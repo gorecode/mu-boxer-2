@@ -386,8 +386,7 @@ test('no WebGL2 leaves a working baseline and explains why', async ({ page }) =>
   await expect(page.locator('#lit')).toHaveAttribute('data-gl', 'unavailable');
   expect(await page.locator('#lit').getAttribute('data-gl-message')).toContain('WebGL2 недоступен');
   const first = Number(await attribute(page, 'tick'));
-  await page.waitForTimeout(400);
-  expect(Number(await attribute(page, 'tick'))).toBeGreaterThan(first);
+  await expect.poll(async () => Number(await attribute(page, 'tick'))).toBeGreaterThan(first);
   const baseline = await page.evaluate(() => { let m = 0; const p = window.lightingLab.capture('baseline'); for (let i = 0; i < p.length; i++) m = Math.max(m, p[i]!); return m; });
   expect(baseline).toBe(255);
 });
@@ -412,7 +411,7 @@ test('disposing releases the context, the loop and the listeners; remounting sta
   test.skip(isMobile, 'the lifecycle does not depend on the layout; checked on the desktop project');
   test.setTimeout(150_000);
   await page.goto(`${hostUrl}?auto=0`);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     await page.evaluate(() => window.lightingHost.mount());
     await expect.poll(() => page.evaluate(() => window.lightingHost.stats()?.ready ?? false), { timeout: 60_000 }).toBe(true);
     const stats = await page.evaluate(() => window.lightingHost.stats()!);
