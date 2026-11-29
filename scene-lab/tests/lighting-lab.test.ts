@@ -216,11 +216,12 @@ test('the moving source sweeps the yard on the fight clock and the contact flash
   assert.equal(contact.light(), null);
   const hit: FightEvent = { type: 'hit', target: 'worker', x: 850, y: 420, power: 8 };
   contact.events([hit], false); assert.equal(contact.level, 0, 'the separate switch and reduced motion keep the flash off');
-  contact.events([hit], true); assert.equal(contact.level, 1);
+  contact.events([hit], true); assert.equal(contact.level, 1); assert.equal(contact.peak, 1);
   assert.deepEqual(contact.light(), { x: 850, height: 420, depth: FIGHTER_DEPTH / MAX_DEPTH, intensity: .9, radius: 220, warmth: .9 });
   contact.events([{ type: 'block', target: 'player', x: 1, y: 1, power: 1 }], true); assert.equal(contact.level, 1, 'a weaker event does not dim a fresh flash');
   contact.events([{ type: 'break', target: 'worker', x: 2, y: 2, power: 1 }], true); assert.equal(contact.level, 1.2); assert.equal(contact.x, 2);
   contact.update(.04); assert.ok(Math.abs(contact.level - 1.2 + .04 / .12) < 1e-9); contact.update(1); assert.equal(contact.level, 0); assert.equal(contact.light(), null);
+  assert.equal(contact.peak, 1.2, 'the peak outlives the flash'); contact.reset(); assert.equal(contact.peak, 0);
   contact.events([{ type: 'jump', target: 'player', x: 3, y: 3, power: 0 }], true); assert.equal(contact.level, 0, 'jumps do not flash');
   const resolved = resolveLights(lightPresets.moderate, 0, contact.light() ?? { ...lightPresets.moderate.point, intensity: 2 });
   assert.ok(resolved.points.length <= 3);

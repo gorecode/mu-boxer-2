@@ -145,6 +145,8 @@ const CONTACT = { hit: 1, break: 1.2, block: .45 } as const;
 /** Short point flash at the real contact point of hit, guard-break and block events; decays within a few frames. */
 export class ContactLight {
   level = 0;
+  /** Highest level since the last reset; a decaying flash is easy to miss by sampling frames. */
+  peak = 0;
   x = 0;
   y = 0;
   private readonly intensity: number;
@@ -156,11 +158,11 @@ export class ContactLight {
     for (const event of events) {
       const level = CONTACT[event.type as keyof typeof CONTACT];
       if (level === undefined) continue;
-      this.level = Math.max(this.level, level); this.x = event.x; this.y = event.y;
+      this.level = Math.max(this.level, level); this.peak = Math.max(this.peak, this.level); this.x = event.x; this.y = event.y;
     }
   }
   update(dt: number): void { this.level = Math.max(0, this.level - dt / this.decay); }
-  reset(): void { this.level = 0; }
+  reset(): void { this.level = 0; this.peak = 0; }
   light(): PointLight | null {
     return this.level > 0 ? { x: this.x, height: this.y, depth: FIGHTER_DEPTH / MAX_DEPTH, intensity: this.intensity * this.level, radius: this.radius, warmth: .9 } : null;
   }

@@ -155,7 +155,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       d.playerX = p.x.toFixed(2); d.playerY = p.y.toFixed(2); d.workerX = w.x.toFixed(2); d.workerY = w.y.toFixed(2);
       d.playerFacing = String(p.facing); d.workerFacing = String(w.facing); d.playerHp = String(p.hp); d.workerHp = String(w.hp);
       d.playerAction = p.action?.kind ?? ''; d.workerAction = w.action?.kind ?? ''; d.playerReaction = p.reaction ?? ''; d.workerReaction = w.reaction ?? '';
-      d.playerHurt = p.hurt.toFixed(3); d.contact = contact.level > 0 ? contact.level.toFixed(3) : '0';
+      d.playerHurt = p.hurt.toFixed(3); d.contact = contact.level > 0 ? contact.level.toFixed(3) : '0'; d.contactPeak = contact.peak.toFixed(3);
       d.frames = String(frames); d.loops = String(loops); d.listeners = String(listeners + (gl?.listeners ?? 0));
     }
     Object.assign(litCanvas.dataset, {
