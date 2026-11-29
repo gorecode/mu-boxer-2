@@ -20,5 +20,6 @@ export const devTools: readonly DevTool[] = [
   { href: './animations.html', key: 'animations' },
   { href: './camera-lab.html', key: 'camera' },
   { href: './lighting-lab.html', key: 'lighting' },
+  { href: './getup-lab.html', key: 'getup' },
   { href: './layered.html', key: 'layers' },
 ];

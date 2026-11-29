@@ -256,6 +256,7 @@ export function describeInfo(scene: Scene, fight: Fight): PlaybackInfo {
 function describePhase(fight: Fight, actor: Fighter): string {
   if (fight.ending) return { fall: 'Падение', ko: 'K.O.', fade: 'Затемнение' }[fight.ending.stage];
   if (actor.reaction === 'down') return actor.stun > 0 ? 'Сбит с ног' : 'Подъём';
+  if (actor.reaction === 'getup') return 'Подъём';
   if (actor.reaction || actor.hurt > 0) return 'Получение удара';
   if (actor.action) {
     const { cel, index } = celAt(actor.action.kind, actor.action.time);

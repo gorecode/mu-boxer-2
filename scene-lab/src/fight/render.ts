@@ -89,8 +89,8 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight);
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number): void {
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise);
     for (const s of sprites) {
       c.save(); c.translate(s.x, s.y); c.scale(s.facing * s.squash, 1);
       c.translate(s.offsetX, -220); c.rotate(s.rotation); c.translate(0, 220);
@@ -98,7 +98,7 @@ export class FightRenderer {
       if (s.hurt) c.filter = 'brightness(1.45) sepia(.22)';
       c.drawImage(this.assets[s.category][s.index], -s.frame.anchorX, -s.frame.anchorY + s.breath, s.frame.width, s.frame.height); c.restore();
     }
-    if (f.hp === 0 || f.reaction === 'down') return;
+    if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     const ground = 820, index = sprites[0].pose;
     if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {
       c.save(); c.translate(f.x, 820); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;
@@ -189,10 +189,11 @@ export class FightRenderer {
     }
     if (s.phase === 'fighting') this.workerCue(s);
     const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
+    const rise = s.getup.state?.phase === 'getup' ? s.getup.state.progress : undefined;
     const pair: [Fighter, boolean][] = flight?.victim === 'worker' ? [[s.player, false], [s.worker, true]] : [[s.worker, true], [s.player, false]];
     for (const [f, worker] of pair) {
       const progress = flight && flight.victim === (worker ? 'worker' : 'player') ? flight.progress : undefined;
-      this.fighter(f, worker, s.time, s.ending, worker && s.brain.stageTime > 0, progress);
+      this.fighter(f, worker, s.time, s.ending, worker && s.brain.stageTime > 0, progress, worker ? undefined : rise);
     }
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
