@@ -1,0 +1,246 @@
+{
+  "tool": {
+    "name": "prepare.py",
+    "version": "1.0.0",
+    "python": "3.12.3",
+    "pillow": "10.2.0"
+  },
+  "profile": {
+    "name": "worker-shove",
+    "path": "assets/prototypes/gameplay/frame-pipeline/profiles/worker-shove.json",
+    "sha256": "0e44ea647f60c93b401d6efd9e5abcf3edebf40f987740b5cdb3772fbfd721d2"
+  },
+  "character": "worker",
+  "variant": "shove",
+  "note": "The one new contact drawing of the Worker's shaft shove, approved as part of the GIF and integrated as worker-12 (assets/prototypes/gameplay/worker-move-previews/README.md). Its source is already on the 500x550 canvas at the shared root and sole; guard worker-5 and idle worker-0 are reused from the runtime unchanged. Timeline follows the shove move: 240/160/80/200 ms.",
+  "allowed_operations": [
+    "crop",
+    "pad"
+  ],
+  "not_performed": [
+    "scaling",
+    "retouch",
+    "filters",
+    "generated or in-between pixels",
+    "project writes without --apply"
+  ],
+  "frames": [
+    {
+      "id": "shove-contact",
+      "source": {
+        "path": "assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png",
+        "sha256": "525694815e9854a7365f17b8b6c0271277de3ee8652c9e32291a31e019639358",
+        "size": [
+          500,
+          550
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 550,
+        "anchorX": 228,
+        "anchorY": 525,
+        "scale": 1.22
+      },
+      "alpha_bounds": [
+        51,
+        90,
+        355,
+        528
+      ],
+      "opaque_bounds": [
+        52,
+        103,
+        354,
+        524
+      ],
+      "webp": {
+        "path": "webp/shove-contact.webp",
+        "sha256": "96a87495d4b494ec00f58700c06c34917d7dd37f159439f43a67495015785f93",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/worker-12.webp",
+        "entry": [
+          "worker",
+          12
+        ],
+        "sha256": "96a87495d4b494ec00f58700c06c34917d7dd37f159439f43a67495015785f93",
+        "manifest": {
+          "width": 500,
+          "height": 550,
+          "anchorX": 228,
+          "anchorY": 525,
+          "scale": 1.22
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "guard",
+      "webp": "scene-lab/public/art/fight/worker-5.webp",
+      "sha256": "a880d3e68921f884486fd38722c2cffaddb161dac591c401490ceaba7c97e1ab",
+      "entry": [
+        "worker",
+        5
+      ],
+      "registration": {
+        "width": 297,
+        "height": 453,
+        "anchorX": 152,
+        "anchorY": 457,
+        "scale": 1.22
+      },
+      "reused_unchanged": true
+    },
+    {
+      "id": "idle",
+      "webp": "scene-lab/public/art/fight/worker-0.webp",
+      "sha256": "b0db4eb58a12047833da6b58cc68325b88c4a805f729aea2f86b93733bedf05f",
+      "entry": [
+        "worker",
+        0
+      ],
+      "registration": {
+        "width": 272,
+        "height": 465,
+        "anchorX": 140,
+        "anchorY": 466,
+        "scale": 1.22
+      },
+      "reused_unchanged": true
+    }
+  ],
+  "runtime_scale": 1.22,
+  "timeline": {
+    "entries": [
+      {
+        "asset": "guard",
+        "ms": 240
+      },
+      {
+        "frame": "shove-contact",
+        "ms": 160
+      },
+      {
+        "asset": "guard",
+        "ms": 80
+      },
+      {
+        "asset": "idle",
+        "ms": 200
+      }
+    ],
+    "total_ms": 680,
+    "unique_drawings": 3,
+    "records": [
+      {
+        "frame": "guard",
+        "start": 0,
+        "end": 240,
+        "ms": 240,
+        "entries": [
+          "guard"
+        ]
+      },
+      {
+        "frame": "shove-contact",
+        "start": 240,
+        "end": 400,
+        "ms": 160,
+        "entries": [
+          "shove-contact"
+        ]
+      },
+      {
+        "frame": "guard",
+        "start": 400,
+        "end": 480,
+        "ms": 80,
+        "entries": [
+          "guard"
+        ]
+      },
+      {
+        "frame": "idle",
+        "start": 480,
+        "end": 680,
+        "ms": 200,
+        "entries": [
+          "idle"
+        ]
+      }
+    ]
+  },
+  "visual_approval": "not assessed; this report is geometric only",
+  "registration": {
+    "preview": {
+      "width": 500,
+      "height": 550,
+      "origin": [
+        228,
+        525
+      ]
+    },
+    "paste": {
+      "shove-contact": [
+        0,
+        0
+      ],
+      "guard": [
+        76,
+        68
+      ],
+      "idle": [
+        88,
+        59
+      ]
+    }
+  },
+  "gifs": {
+    "worker-shove.gif": {
+      "records": 4,
+      "duration_ms": 680,
+      "loop": 0,
+      "size": [
+        500,
+        550
+      ],
+      "sha256": "0c564cd1dd7f3cac02bd42ccc5305e14a50976ca14cd89864c156fc089c01da5",
+      "speed": "1x",
+      "palette": "shared, 256 colors, no dither"
+    },
+    "worker-shove-slow.gif": {
+      "records": 4,
+      "duration_ms": 2720,
+      "loop": 0,
+      "size": [
+        500,
+        550
+      ],
+      "sha256": "2a815d487a5b9145399ceedd2f83334ffbd2c805a7c5444988143446790a2b78",
+      "speed": "1/4x",
+      "palette": "shared, 256 colors, no dither"
+    }
+  },
+  "contact_sheets": {
+    "contact-sheet-dark.png": {
+      "size": [
+        2005,
+        644
+      ],
+      "sha256": "fd3b04fc6505eefc6fea6753318853a09d112abc23f2198176c4463219180a13"
+    },
+    "contact-sheet-light.png": {
+      "size": [
+        2005,
+        644
+      ],
+      "sha256": "228dfc08020fb3eefe2a4e0229a43a674ba7c6259fb90580ed017f16bd7a6e35"
+    }
+  }
+}

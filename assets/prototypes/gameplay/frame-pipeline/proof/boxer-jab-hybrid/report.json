@@ -1,0 +1,316 @@
+{
+  "tool": {
+    "name": "prepare.py",
+    "version": "1.0.0",
+    "python": "3.12.3",
+    "pillow": "10.2.0"
+  },
+  "profile": {
+    "name": "boxer-jab-hybrid",
+    "path": "assets/prototypes/gameplay/frame-pipeline/profiles/boxer-jab-hybrid.json",
+    "sha256": "d71896b78cda3af0a4c452d1d4c8b2d746577370495a40d24e53108ddec7cf3b"
+  },
+  "character": "boxer",
+  "variant": "jab",
+  "note": "Author-approved hybrid jab (assets/prototypes/gameplay/jab-keypose-preview/README.md): original idle boxer-0, one selected in-between on the way out, original whole-body contact boxer-2, one in-between on the way back. The idle and contact drawings are reused from the runtime unchanged; only the two in-betweens are prepared here. 0-40 idle, 40-80 out, 80-160 contact, 160-180 return, 180-340 idle while recovery continues.",
+  "allowed_operations": [
+    "crop",
+    "pad"
+  ],
+  "not_performed": [
+    "scaling",
+    "retouch",
+    "filters",
+    "generated or in-between pixels",
+    "project writes without --apply"
+  ],
+  "frames": [
+    {
+      "id": "jab-out",
+      "source": {
+        "path": "assets/prototypes/gameplay/jab-reference-animation/frames/02.png",
+        "sha256": "db7773d361cfc910e7db7a1ef06cf4293f209fd8afb7fe78d4576b50da2d0de0",
+        "size": [
+          500,
+          530
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 530,
+        "anchorX": 164,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "alpha_bounds": [
+        0,
+        0,
+        322,
+        493
+      ],
+      "opaque_bounds": [
+        0,
+        1,
+        320,
+        493
+      ],
+      "webp": {
+        "path": "webp/jab-out.webp",
+        "sha256": "413f81e3aa4ea97703054453267f99b1d6a21433d012024ac8e66a0ec4765ca1",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/jab-hybrid/jab-0.webp",
+        "entry": [
+          "jab",
+          0
+        ],
+        "sha256": "413f81e3aa4ea97703054453267f99b1d6a21433d012024ac8e66a0ec4765ca1",
+        "manifest": {
+          "width": 500,
+          "height": 530,
+          "anchorX": 164,
+          "anchorY": 495,
+          "scale": 1.19
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    },
+    {
+      "id": "jab-return",
+      "source": {
+        "path": "assets/prototypes/gameplay/jab-reference-animation/frames/12.png",
+        "sha256": "329dc21a9607c418a75942aab6ac0edf778d2448ca63c646e135475c479cfb0a",
+        "size": [
+          500,
+          530
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 530,
+        "anchorX": 164,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "alpha_bounds": [
+        0,
+        0,
+        305,
+        493
+      ],
+      "opaque_bounds": [
+        0,
+        1,
+        303,
+        493
+      ],
+      "webp": {
+        "path": "webp/jab-return.webp",
+        "sha256": "c8dc14cd8229d0c54bbe2091f51ea656044f49f1bbbaec177e5830ec56cd1be6",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/jab-hybrid/jab-1.webp",
+        "entry": [
+          "jab",
+          1
+        ],
+        "sha256": "c8dc14cd8229d0c54bbe2091f51ea656044f49f1bbbaec177e5830ec56cd1be6",
+        "manifest": {
+          "width": 500,
+          "height": 530,
+          "anchorX": 164,
+          "anchorY": 495,
+          "scale": 1.19
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "idle",
+      "webp": "scene-lab/public/art/fight/boxer-0.webp",
+      "sha256": "4ecabf66657cf73ae3f86bf1eb70afb293cf5758dc23c0f671b96d2785dd614d",
+      "entry": [
+        "boxer",
+        0
+      ],
+      "registration": {
+        "width": 281,
+        "height": 493,
+        "anchorX": 164,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "reused_unchanged": true
+    },
+    {
+      "id": "contact",
+      "webp": "scene-lab/public/art/fight/boxer-2.webp",
+      "sha256": "41cf4a0d7159ec6493803c47edfa53e0697261a1e10028a4b0389ae07a37142f",
+      "entry": [
+        "boxer",
+        2
+      ],
+      "registration": {
+        "width": 375,
+        "height": 480,
+        "anchorX": 159,
+        "anchorY": 482,
+        "scale": 1.19
+      },
+      "reused_unchanged": true
+    }
+  ],
+  "runtime_scale": 1.19,
+  "timeline": {
+    "entries": [
+      {
+        "asset": "idle",
+        "ms": 40
+      },
+      {
+        "frame": "jab-out",
+        "ms": 40
+      },
+      {
+        "asset": "contact",
+        "ms": 80
+      },
+      {
+        "frame": "jab-return",
+        "ms": 20
+      },
+      {
+        "asset": "idle",
+        "ms": 160
+      }
+    ],
+    "total_ms": 340,
+    "unique_drawings": 4,
+    "records": [
+      {
+        "frame": "idle",
+        "start": 0,
+        "end": 40,
+        "ms": 40,
+        "entries": [
+          "idle"
+        ]
+      },
+      {
+        "frame": "jab-out",
+        "start": 40,
+        "end": 80,
+        "ms": 40,
+        "entries": [
+          "jab-out"
+        ]
+      },
+      {
+        "frame": "contact",
+        "start": 80,
+        "end": 160,
+        "ms": 80,
+        "entries": [
+          "contact"
+        ]
+      },
+      {
+        "frame": "jab-return",
+        "start": 160,
+        "end": 180,
+        "ms": 20,
+        "entries": [
+          "jab-return"
+        ]
+      },
+      {
+        "frame": "idle",
+        "start": 180,
+        "end": 340,
+        "ms": 160,
+        "entries": [
+          "idle"
+        ]
+      }
+    ]
+  },
+  "visual_approval": "not assessed; this report is geometric only",
+  "registration": {
+    "preview": {
+      "width": 500,
+      "height": 530,
+      "origin": [
+        164,
+        495
+      ]
+    },
+    "paste": {
+      "jab-out": [
+        0,
+        0
+      ],
+      "jab-return": [
+        0,
+        0
+      ],
+      "idle": [
+        0,
+        0
+      ],
+      "contact": [
+        5,
+        13
+      ]
+    }
+  },
+  "gifs": {
+    "boxer-jab-hybrid.gif": {
+      "records": 5,
+      "duration_ms": 340,
+      "loop": 0,
+      "size": [
+        500,
+        530
+      ],
+      "sha256": "0d052930e152da86482fa46aeae1a9e00bf176f5d119e9bffb9354e752be3c5d",
+      "speed": "1x",
+      "palette": "shared, 256 colors, no dither"
+    },
+    "boxer-jab-hybrid-slow.gif": {
+      "records": 5,
+      "duration_ms": 1360,
+      "loop": 0,
+      "size": [
+        500,
+        530
+      ],
+      "sha256": "a5f270c1a760dcbb139823d4d16aba8351411e3061b56e34fe13ee5b3c49e6b0",
+      "speed": "1/4x",
+      "palette": "shared, 256 colors, no dither"
+    }
+  },
+  "contact_sheets": {
+    "contact-sheet-dark.png": {
+      "size": [
+        2506,
+        624
+      ],
+      "sha256": "81a968a1fb9002266d7bfb1a3f70df9b21de8360ccda4801e37d119e1beda41d"
+    },
+    "contact-sheet-light.png": {
+      "size": [
+        2506,
+        624
+      ],
+      "sha256": "c3a3acc4b7fc89ad0a06b53089e1f0973248b74c134b03fc74c70acbea4f6f9f"
+    }
+  }
+}

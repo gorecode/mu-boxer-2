@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createFight, copyTraining, idleInput, moves, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { createFight, copyTraining, directionFrame, idleInput, moves, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 const dt = 1/120;
+const frame = (patch: Partial<Input> = {}) => directionFrame({ ...idleInput(), ...patch });
 function ready(facing: 1 | -1 = 1, wall = false) {
   const s = createFight('street', true); s.phase = 'fighting'; s.training.dummy = 'after-hit';
   s.worker.x = wall ? facing === 1 ? 1385 : 215 : facing === 1 ? 1000 : 600;
@@ -78,4 +79,61 @@ test('dodge retains priority over attack taps and discards the planned series', 
   const s = ready(); advance(s, dt, { attackPresses: ['light', 'light', 'heavy'], dodge: true });
   assert.ok(s.player.dodge > 0); assert.equal(s.player.action, null); assert.deepEqual(s.comboQueue, []);
   advance(s, 1); assert.equal(s.hits, 0);
+});
+
+test('an attack pressed while block is held is consumed and cannot fire after release', () => {
+  const held = ready();
+  stepFight(held, { ...idleInput(), block: true, heavy: true }, dt);
+  advance(held, dt, { block: true });
+  advance(held, .3);
+  assert.equal(held.player.action, null); assert.equal(held.buffered, null); assert.equal(held.heavyHand, 'left');
+  const events = ready();
+  stepFight(events, { ...idleInput(), events: [
+    { type: 'directions', frame: frame({ block: true }) },
+    { type: 'press', button: 'heavy' },
+    { type: 'directions', frame: frame() },
+  ] }, dt);
+  advance(events, .3);
+  assert.equal(events.player.action, null); assert.equal(events.buffered, null); assert.equal(events.heavyHand, 'left');
+});
+
+test('raw taps between model steps keep direction order and use the model command path', () => {
+  const tapped = ready();
+  stepFight(tapped, { ...idleInput(), events: [
+    { type: 'directions', frame: frame({ left: true }) },
+    { type: 'directions', frame: frame() },
+    { type: 'press', button: 'heavy' },
+  ] }, dt);
+  assert.equal(tapped.player.action?.kind, 'backfist');
+  const direct = ready();
+  stepFight(direct, { ...idleInput(), events: [
+    { type: 'directions', frame: frame({ left: true }) },
+    { type: 'attack', kind: 'long' },
+  ] }, dt);
+  assert.equal(direct.player.action?.kind, 'long');
+});
+
+test('command windows run on the fight clock and stay frozen together with hitstop', () => {
+  function guided(wait: number) {
+    const s = ready();
+    s.player.stop = .2; s.hitstop = .2;
+    const start = s.time;
+    stepFight(s, { ...idleInput(), events: [{ type: 'directions', frame: frame({ down: true }) }] }, dt);
+    for (let i = 0; i < 12; i++) stepFight(s, idleInput(), dt);
+    stepFight(s, { ...idleInput(), events: [{ type: 'directions', frame: frame() }] }, dt);
+    while (s.player.stop > 0) stepFight(s, idleInput(), dt);
+    assert.equal(s.time, start);
+    advance(s, wait);
+    stepFight(s, { ...idleInput(), events: [{ type: 'press', button: 'heavy' }] }, dt);
+    return s.player.action?.kind;
+  }
+  assert.equal(guided(.06), 'upper'); assert.equal(guided(.16), 'heavy');
+});
+
+test('fresh specials after pause need a new direction sequence', () => {
+  const s = ready();
+  stepFight(s, { ...idleInput(), events: [{ type: 'directions', frame: frame({ down: true }) }] }, dt);
+  pauseFight(s); resumeFight(s);
+  stepFight(s, { ...idleInput(), events: [{ type: 'press', button: 'heavy' }] }, dt);
+  assert.equal(s.player.action?.kind, 'heavy');
 });

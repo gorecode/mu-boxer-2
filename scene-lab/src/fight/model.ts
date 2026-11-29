@@ -9,8 +9,18 @@ export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Ou
 export const endingTiming = { fall: .7, ko: 1.1, fade: .55 } as const;
 export interface Ending { result: Outcome; reason: 'ko' | 'time'; stage: 'fall' | 'ko' | 'fade'; elapsed: number }
 export type Difficulty = 'warmup' | 'street';
-export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
+export type PressButton = 'light' | 'heavy' | 'leadKick' | 'rearKick';
+export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
+/** Ordered device input since the previous model step. Presses resolve through one command path. */
+export type InputEvent =
+  | { type: 'directions'; frame: DirectionFrame }
+  | { type: 'press'; button: PressButton }
+  | { type: 'attack'; kind: Attack };
+export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; events?: InputEvent[]; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
 export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
+export function directionFrame(input: Input): DirectionFrame {
+  return { left: input.left, right: input.right, down: input.down, up: !!input.up, block: input.block };
+}
 export interface Fighter {
   x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
@@ -107,6 +117,37 @@ function acceptAttack(s: Fight, requested: Attack | 'light' | 'jump' | 'dodge'):
     s.buffered = { kind, remaining: BUFFER_TIME };
   }
 }
+function commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
+  if (button === 'light') return lightCommand(s.commands, held, s.player.facing, s.time, s.player.y === 0);
+  if (button === 'heavy') {
+    return heavyCommand(s.commands, { ...held, down: held.down && s.player.y === 0 }, s.player.facing, s.time, s.player.y === 0);
+  }
+  return kickCommand(s.commands, held, s.player.facing, s.time, s.player.y === 0, button === 'rearKick');
+}
+function frameInput(frame: DirectionFrame): Input {
+  return { ...idleInput(), ...frame };
+}
+function readEvents(s: Fight, events: InputEvent[], input: Input): number {
+  let frame = directionFrame(input);
+  let sampled = false;
+  let accepted = 0;
+  for (const event of events) {
+    if (event.type === 'directions') {
+      frame = event.frame;
+      observeDirections(s.commands, frameInput(frame), s.player.facing, s.time);
+      sampled = true;
+      continue;
+    }
+    if (frame.block) continue;
+    acceptAttack(s, event.type === 'press' ? commandFor(s, event.button, frameInput(frame)) : event.kind);
+    accepted++;
+  }
+  if (sampled && (frame.left !== input.left || frame.right !== input.right || frame.down !== input.down ||
+    frame.up !== !!input.up || frame.block !== input.block)) {
+    observeDirections(s.commands, input, s.player.facing, s.time);
+  }
+  return accepted;
+}
 function readInput(s: Fight, input: Input, dt: number): void {
   if (s.buffered && s.player.stop <= 0) {
     s.buffered.remaining -= dt;
@@ -116,25 +157,37 @@ function readInput(s: Fight, input: Input, dt: number): void {
   if (input.block || s.player.stun > 0 || s.player.reaction ||
     a && (a.result === 'block' || a.time > moves[a.kind].windup + moves[a.kind].active + .12) ||
     !a && !s.buffered) s.comboQueue = [];
-  observeDirections(s.commands, input, s.player.facing, s.time);
-  let kind: Attack | 'jump' | 'dodge' | undefined;
-  if (input.jump && !s.held.jump) kind = 'jump';
-  const crouch = input.down && s.player.y === 0;
-  if (input.light && !s.held.light) {
-    const command = lightCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0);
-    kind = command === 'light' ? s.lightHand : command;
+  const dodge = !!input.dodge && !s.held.dodge;
+  const jump = !!input.jump && !s.held.jump;
+  let accepted = 0;
+  if (input.events) {
+    accepted = readEvents(s, input.events, input);
+  } else {
+    observeDirections(s.commands, input, s.player.facing, s.time);
+    let kind: Attack | 'jump' | 'dodge' | undefined;
+    if (jump) kind = 'jump';
+    const crouch = input.down && s.player.y === 0;
+    if (input.light && !s.held.light) {
+      const command = lightCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0);
+      kind = command === 'light' ? s.lightHand : command;
+    }
+    if (input.heavy && !s.held.heavy) kind = heavyCommand(s.commands, { ...input, down: crouch }, s.player.facing, s.time, s.player.y === 0);
+    if (input.leadKick && !s.held.leadKick) kind = kickCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0);
+    if (input.rearKick && !s.held.rearKick) kind = kickCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0, true);
+    for (const move of ['long', 'overhand', 'backfist', 'ram', 'counter', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'] as const) if (input[move] && !s.held[move]) kind = move;
+    if (input.attackPressed) kind = input.attackPressed;
+    if (dodge) kind = 'dodge';
+    const presses = input.attackPresses?.slice(0, 3);
+    if (kind === 'dodge') acceptAttack(s, kind);
+    else if (presses?.length) { for (const press of presses) acceptAttack(s, press); accepted = presses.length; }
+    else if (kind === 'jump') acceptAttack(s, kind);
+    else if (kind && !input.block) { acceptAttack(s, kind); accepted = 1; }
   }
-  if (input.heavy && !s.held.heavy) kind = heavyCommand(s.commands, { ...input, down: crouch }, s.player.facing, s.time, s.player.y === 0);
-  if (input.leadKick && !s.held.leadKick) kind = kickCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0);
-  if (input.rearKick && !s.held.rearKick) kind = kickCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0, true);
-  for (const move of ['long', 'overhand', 'backfist', 'ram', 'counter', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'] as const) if (input[move] && !s.held[move]) kind = move;
-  if (input.attackPressed) kind = input.attackPressed;
-  if (input.dodge && !s.held.dodge) kind = 'dodge';
-  const presses = input.attackPresses?.slice(0, 3);
-  if (kind === 'dodge') acceptAttack(s, kind);
-  else if (presses?.length) { for (const press of presses) acceptAttack(s, press); }
-  else if (kind) acceptAttack(s, kind);
-  s.held = { ...input };
+  if (input.events) {
+    if (dodge) acceptAttack(s, 'dodge');
+    else if (!accepted && jump) acceptAttack(s, 'jump');
+  }
+  s.held = { ...input, events: undefined };
 }
 function control(s: Fight, input: Input, dt: number): void {
   const p = s.player;

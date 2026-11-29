@@ -55,3 +55,31 @@ test('queued double-light-heavy also connects in a real fight after blocking the
   await page.keyboard.press('k'); await page.clock.runFor(750);
   await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('90 / 120');
 });
+test('a real keyboard press starts its action on the next 60 Hz frame', async ({ page }) => {
+  await begin(page); const arena = page.locator('#arena'); await arena.focus();
+  for (const [key, kind] of [['j', 'jab'], ['k', 'heavy'], ['n', 'leadKick'], ['m', 'rearKick']] as const) {
+    await page.keyboard.press(key); await page.clock.runFor(17);
+    await expect(arena).toHaveAttribute('data-player-action', kind);
+    await page.clock.runFor(900); await expect(arena).toHaveAttribute('data-player-action', '');
+  }
+});
+test('a direction tapped between frames still selects the special', async ({ page }) => {
+  await begin(page); const arena = page.locator('#arena'); await arena.focus();
+  await page.keyboard.press('a'); await page.keyboard.press('k'); await page.clock.runFor(17);
+  await expect(arena).toHaveAttribute('data-player-action', 'backfist');
+});
+test('an attack pressed while holding block is consumed and does not fire after release', async ({ page }) => {
+  await begin(page); const arena = page.locator('#arena'); await arena.focus();
+  await page.keyboard.down('l'); await page.clock.runFor(20); await page.keyboard.press('k'); await page.clock.runFor(30);
+  await expect(arena).toHaveAttribute('data-player-action', ''); await expect(arena).toHaveAttribute('data-buffered', '');
+  await page.keyboard.up('l'); await page.clock.runFor(200);
+  await expect(arena).toHaveAttribute('data-player-action', ''); await expect(arena).toHaveAttribute('data-buffered', '');
+  await page.keyboard.press('k'); await page.clock.runFor(17);
+  await expect(arena).toHaveAttribute('data-player-action', 'heavy');
+});
+test('training slowdown keeps command windows on the fight clock', async ({ page }) => {
+  await begin(page); const arena = page.locator('#arena');
+  await page.locator('#training-speed').selectOption('0.25'); await arena.focus();
+  await page.keyboard.press('d'); await page.clock.runFor(600); await page.keyboard.press('d'); await page.keyboard.press('k');
+  await page.clock.runFor(200); await expect(arena).toHaveAttribute('data-player-action', 'long');
+});

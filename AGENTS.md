@@ -43,6 +43,13 @@ comparisons, read and apply
 It records author-approved choices and rejected methods; for motion-video input,
 use it together with video-reference-animation.
 
+For MK3 as the combat reference (input windows, chains and recovery, strike and
+hurt zones, body separation, knockdown and wakeup, block, AI, round end), read
+and apply [mk3-combat-reference](.claude/skills/mk3-combat-reference/SKILL.md).
+It routes to the pinned section of `docs/research/MK3_COMBAT_PLAYBOOK.md`.
+It does not authorize porting MK3 code, implementing the whole playbook or
+changing balance; those remain the author's decisions.
+
 For swarm task specifications, use
 [factory-lead](.claude/skills/factory-lead/SKILL.md); this role only writes specs
 and task breakdowns, without PR audits or implementation. For an explicitly
