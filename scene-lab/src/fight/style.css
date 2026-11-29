@@ -148,3 +148,24 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .fight-embedded .intro-card > #intro-copy,
 .fight-embedded .intro-card > .selection { display: none; }
 .fight-embedded .intro-card > .load-note { margin-top: 18px; }
+
+/* Practice page: one short exercise, its goal and the attempt outcome under the arena. */
+.practice-card { border: 1px solid #68474a; padding: 14px 16px; margin: 12px 0; background: #221921; }
+.practice-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.practice-pick { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #c8a89c; min-width: 0; }
+.practice-pick select { font: inherit; background: #35232d; color: #edd1bb; border: 1px solid #79544d; padding: 9px; max-width: 100%; }
+.practice-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: clamp(11px, 1vw, 13px); letter-spacing: .08em; color: #d9a18b; }
+#practice-state { font-weight: 700; }
+#practice-timer { color: #a9918b; font-variant-numeric: tabular-nums; }
+#practice-title { margin: 12px 0 6px; font: italic 900 clamp(20px, 2.4vw, 30px)/1.1 Arial, sans-serif; color: #f1d6bc; letter-spacing: -.5px; }
+.practice-goal { margin: 0 0 6px; font-size: clamp(11px, 1vw, 14px); line-height: 1.5; color: #ceb3aa; }
+.practice-hint { margin: 0 0 4px; font-size: clamp(11px, 1vw, 13px); letter-spacing: .08em; color: #e9c9a9; }
+.practice-reason { margin: 8px 0 0; min-height: 1.4em; font-size: clamp(11px, 1vw, 13px); line-height: 1.5; color: #ffc290; }
+.practice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.practice-actions a.text-button { text-decoration: none; }
+.practice-card[data-state="success"] { border-color: #6f8a4a; }
+.practice-card[data-state="success"] #practice-state { color: #c7e29a; }
+.practice-card[data-state="failure"] { border-color: #a04a45; }
+.practice-card[data-state="failure"] #practice-state { color: #ff9b80; }
+.practice-note { margin: 10px 0; font-size: 11px; line-height: 1.6; color: #a9918b; }
+@media (max-width: 600px) { .practice-card { padding: 10px; } .practice-actions > * { flex: 1 1 100%; } }

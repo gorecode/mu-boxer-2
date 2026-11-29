@@ -1,6 +1,6 @@
 import { createInstance, type i18n as I18nInstance } from 'i18next';
-import { common as commonRu, game as gameRu, hud as hudRu } from './resources.ts';
-import { common as commonEn, game as gameEn, hud as hudEn } from './resources.en.ts';
+import { common as commonRu, game as gameRu, hud as hudRu, practice as practiceRu } from './resources.ts';
+import { common as commonEn, game as gameEn, hud as hudEn, practice as practiceEn } from './resources.en.ts';
 
 export type Locale = 'ru' | 'en';
 export const locales: readonly Locale[] = ['ru', 'en'];
@@ -8,8 +8,8 @@ export const defaultLocale: Locale = 'ru';
 const storageKey = 'mu-boxer.locale';
 
 const resources = {
-  ru: { common: commonRu, game: gameRu, hud: hudRu },
-  en: { common: commonEn, game: gameEn, hud: hudEn },
+  ru: { common: commonRu, game: gameRu, hud: hudRu, practice: practiceRu },
+  en: { common: commonEn, game: gameEn, hud: hudEn, practice: practiceEn },
 };
 
 declare module 'i18next' {
