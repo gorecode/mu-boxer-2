@@ -63,7 +63,8 @@ export interface LightingLab {
   setBoxes(on: boolean): void;
   setDebug(view: DebugView): void;
   render(): void;
-  capture(view: CaptureView, debug?: DebugView): Pixels;
+  /** `fighters: false` renders the arena alone; used to prove the light stays inside the silhouette. */
+  capture(view: CaptureView, debug?: DebugView, options?: { fighters?: boolean }): Pixels;
   stats(): LabStats;
   measure(seconds?: number, repeats?: number): Promise<MeasureResult>;
   /** Live model for read-only checks. */
@@ -94,7 +95,7 @@ async function buildNormalMaps(assets: Assets): Promise<{ maps: NormalMaps; ms: 
       const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
       maps[spriteKey(category, index)] = normalMap(canvas.width, canvas.height, data, NORMAL_RADIUS / frame.scale);
     });
-    if (count % 2 === 1) await new Promise(resolve => setTimeout(resolve, 0));
+    if (count % 2 === 1) await new Promise<void>(resolve => { const channel = new MessageChannel(); channel.port1.onmessage = () => resolve(); channel.port2.postMessage(0); });
   }
   return { maps, ms: performance.now() - started };
 }
@@ -247,6 +248,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       normalMapsMs = ms; loadMs = performance.now() - started; assets = loaded; blank = image;
       baseline = new FightRenderer(baselineCanvas, loaded, reduced);
       overlay = new FightRenderer(overlayCanvas, effectAssets(loaded, image), reduced);
+      overlay.shadows = false;
       lit = new LitRenderer(litCanvas, loaded, maps, options.shaders);
       ready = true;
       reset(scenario, !paused);
@@ -274,14 +276,14 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     return canvas.getContext('2d')!.getImageData(0, 0, ARENA.width, ARENA.height).data;
   }
   /** Renders synchronously and reads back in the same task; the drawing buffer is not preserved between tasks. */
-  function capture(view: CaptureView, debugView?: DebugView): Pixels {
+  function capture(view: CaptureView, debugView?: DebugView, options: { fighters?: boolean } = {}): Pixels {
     if (!baseline || !overlay) throw new Error('Лаборатория ещё не загружена.');
     const previous = debug;
     if (debugView) debug = debugView;
     try {
       if (view === 'baseline') { baseline.draw(fight, boxes); return read2d(baselineCanvas); }
       if (view === 'overlay') { overlay.draw(fight, boxes); return read2d(overlayCanvas); }
-      lit?.draw(litFrame(debug));
+      lit?.draw(litFrame(debug, options.fighters ?? true));
       if (view === 'gl') return lit?.readPixels() ?? new Uint8Array(ARENA.width * ARENA.height * 4);
       overlay.draw(fight, boxes);
       scratchCtx.clearRect(0, 0, ARENA.width, ARENA.height);
@@ -324,6 +326,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     if (!assets || !blank) return;
     baseline = new FightRenderer(baselineCanvas, assets, reduced);
     overlay = new FightRenderer(overlayCanvas, effectAssets(assets, blank), reduced);
+    overlay.shadows = false;
     dirty = true;
   });
 

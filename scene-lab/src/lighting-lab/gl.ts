@@ -141,6 +141,8 @@ void main() {
 };
 
 const categories: SpriteCategory[] = ['boxer', 'worker', 'jab', 'cross', 'walk'];
+/** `.frame` background of the pages: the strip left bare by the camera shake shows the same colour as the Canvas 2D baseline. */
+const FRAME_BACKGROUND = [46, 32, 41] as const;
 export type NormalMaps = Record<string, NormalMap>;
 export const spriteKey = (category: SpriteCategory, index: number): string => `${category}:${index}`;
 const uniformNames = ['u_matrix', 'u_size', 'u_shake', 'u_albedo', 'u_normal', 'u_layer', 'u_debug', 'u_mirror', 'u_alpha', 'u_hurt', 'u_depth', 'u_ambient',
@@ -247,7 +249,7 @@ export class LitRenderer {
       });
     }
     gl.enable(gl.BLEND);
-    gl.clearColor(0, 0, 0, 1);
+    gl.clearColor(FRAME_BACKGROUND[0] / 255, FRAME_BACKGROUND[1] / 255, FRAME_BACKGROUND[2] / 255, 1);
   }
   private build(gl: WebGL2RenderingContext): WebGLProgram {
     const compile = (type: number, source: string): WebGLShader => {
@@ -299,7 +301,6 @@ export class LitRenderer {
   draw(frame: LitFrame): boolean {
     const gl = this.gl;
     if (!gl || this.status !== 'ok' || !this.program || gl.isContextLost()) return false;
-    const arena = this.assets.arena;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.useProgram(this.program);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -308,17 +309,9 @@ export class LitRenderer {
     gl.uniform2f(this.uniform('u_shake'), frame.shake.x, frame.shake.y);
     gl.uniform1i(this.uniform('u_debug'), frame.debug === 'light' ? 1 : frame.debug === 'mask' ? 2 : 0);
     this.setLights(gl, frame.lights);
-    const shadow = new Float32Array(6);
-    frame.shadows.slice(0, 2).forEach((s, i) => { shadow[i * 3] = s.x; shadow[i * 3 + 2] = s.alpha; });
-    gl.uniform3fv(this.uniform('u_shadow'), shadow);
-    gl.disable(gl.BLEND);
-    gl.uniform1i(this.uniform('u_layer'), 0);
-    this.scratch.set([ARENA.width / arena.naturalWidth, 0, 0, 0, ARENA.height / arena.naturalHeight, 0, 0, 0, 1]);
-    gl.uniformMatrix3fv(this.uniform('u_matrix'), false, this.scratch);
-    gl.uniform2f(this.uniform('u_size'), arena.naturalWidth, arena.naturalHeight);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.arenaTexture); gl.uniform1i(this.uniform('u_albedo'), 0);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.draws++;
+    // The mask view is coverage only: black background, no arena.
+    if (frame.debug === 'mask') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    else { gl.clearColor(FRAME_BACKGROUND[0] / 255, FRAME_BACKGROUND[1] / 255, FRAME_BACKGROUND[2] / 255, 1); this.drawArena(gl, frame); }
     if (!frame.fighters) return true;
     // Fighters: premultiplied source over premultiplied target.
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -338,6 +331,20 @@ export class LitRenderer {
       this.draws++;
     }
     return true;
+  }
+  private drawArena(gl: WebGL2RenderingContext, frame: LitFrame): void {
+    const arena = this.assets.arena;
+    const shadow = new Float32Array(6);
+    frame.shadows.slice(0, 2).forEach((s, i) => { shadow[i * 3] = s.x; shadow[i * 3 + 2] = s.alpha; });
+    gl.uniform3fv(this.uniform('u_shadow'), shadow);
+    gl.disable(gl.BLEND);
+    gl.uniform1i(this.uniform('u_layer'), 0);
+    this.scratch.set([ARENA.width / arena.naturalWidth, 0, 0, 0, ARENA.height / arena.naturalHeight, 0, 0, 0, 1]);
+    gl.uniformMatrix3fv(this.uniform('u_matrix'), false, this.scratch);
+    gl.uniform2f(this.uniform('u_size'), arena.naturalWidth, arena.naturalHeight);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.arenaTexture); gl.uniform1i(this.uniform('u_albedo'), 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.draws++;
   }
   /** Forces the queued GPU work to finish; used only by the frame-time measurement. */
   finish(): void {

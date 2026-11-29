@@ -40,6 +40,8 @@ export class FightRenderer {
   private visualTime = 0;
   private assets: Assets;
   private reducedMotion: boolean;
+  /** Blob shadows under the fighters; the lighting lab turns them off and draws them itself under the lit sprites. */
+  shadows = true;
   constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean) {
     this.assets = assets; this.reducedMotion = reducedMotion;
     const context = canvas.getContext('2d');
@@ -171,7 +173,7 @@ export class FightRenderer {
     c.clearRect(0, 0, 1600, 900); c.save();
     if (!this.reducedMotion) c.translate(Math.sin(this.visualTime * 91) * this.shake, Math.cos(this.visualTime * 73) * this.shake * .4);
     c.drawImage(this.assets.arena, 0, 0, 1600, 900);
-    for (const f of [s.player, s.worker]) {
+    if (this.shadows) for (const f of [s.player, s.worker]) {
       c.save(); c.translate(f.x, 823); c.scale(1, .19);
       const shadow = c.createRadialGradient(0, 0, 5, 0, 0, 145);
       shadow.addColorStop(0, '#160e22b8'); shadow.addColorStop(1, '#160e2200');
