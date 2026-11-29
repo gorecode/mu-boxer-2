@@ -1,6 +1,9 @@
 import { commandState } from './commands.ts';
 import { mountTraining } from './training.ts';
 import { celAt } from './moves.ts';
+import { neutralDirections, pad, PAD_LAYOUT, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
+import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
+import { PadFightInput, padHeldButtons, type PadFightButton } from './pad-input.ts';
 import {
   createFight, directionFrame, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
   type Attack, type Difficulty, type Input, type InputEvent, type Outcome, type Phase, type PressButton,
@@ -100,6 +103,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keys = new Map<string, Button>();
   const pointers = new Map<number, { action: Button; button: HTMLButtonElement }>();
+  const padInput = new PadFightInput(pad);
   let fight = createFight(options.difficulty ?? 'street');
   let soundEnabled = options.soundEnabled ?? false;
   let renderer: FightRenderer | undefined;
@@ -115,6 +119,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let pendingJump = false;
   let pendingDodge = false;
   let pendingEvents: InputEvent[] = [];
+  let padHeld = new Set<PadFightButton>();
+  let padDirections = neutralDirections();
+  let lastPadStatus = pad.snapshot.status;
+  let padText = '';
 
   if (!page) {
     const container = root instanceof HTMLElement ? root : document.body;
@@ -132,6 +140,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
   };
   showSound();
+  const layout = query('gamepad-layout');
+  if (layout) layout.textContent = PAD_LAYOUT;
 
   function releasePointers(): void {
     for (const [id, held] of pointers) {
@@ -146,23 +156,50 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     pendingJump = false;
     pendingDodge = false;
     pendingEvents = [];
+    padHeld = new Set();
+    padDirections = neutralDirections();
+    pad.suppressHeld();
     fight.commands = commandState();
     fight.comboQueue = [];
     fight.buffered = null;
     fight.held = idleInput();
   }
+  function padInputHeld(): Input {
+    const held = idleInput();
+    for (const action of padHeld) held[action] = true;
+    held.left = padDirections.left; held.right = padDirections.right;
+    held.up = padDirections.up; held.down = padDirections.down;
+    return held;
+  }
+  function keyboardInput(): Input {
+    const held = idleInput();
+    for (const key of [...keys.values(), ...Array.from(pointers.values(), pointer => pointer.action)]) held[key] = true;
+    return held;
+  }
   function input(): Input {
-    const current = idleInput();
-    for (const key of [...keys.values(), ...Array.from(pointers.values(), held => held.action)]) current[key] = true;
+    const current = keyboardInput();
+    const fromPad = padInputHeld();
+    for (const key of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'] as const) {
+      if (fromPad[key]) current[key] = true;
+    }
+    current.up = !!current.up || padDirections.up;
     current.jump = pendingJump; pendingJump = false;
     current.dodge = pendingDodge; pendingDodge = false;
     current.events = pendingEvents; pendingEvents = [];
     return current;
   }
   function heldInput(): Input {
-    const held = idleInput();
-    for (const key of [...keys.values(), ...Array.from(pointers.values(), pointer => pointer.action)]) held[key] = true;
+    const held = keyboardInput();
+    const fromPad = padInputHeld();
+    for (const key of ['left', 'right', 'down', 'up', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'jump', 'dodge'] as const) {
+      if (fromPad[key]) held[key] = true;
+    }
     return held;
+  }
+  function sourceHeld(action: Button | PadFightButton): boolean {
+    for (const key of keys.values()) if (key === action) return true;
+    for (const pointer of pointers.values()) if (pointer.action === action) return true;
+    return false;
   }
   function pressLimitReached(): boolean {
     return pendingEvents.filter(event => event.type !== 'directions').length >= 3;
@@ -180,12 +217,62 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     noteDirections();
     pendingEvents.push({ type: 'attack', kind });
   }
-  function noteBinding(action: Button): void {
-    if (action === 'jump') pendingJump = true;
-    else if (action === 'dodge') pendingDodge = true;
+  function noteBinding(action: Button, duplicate = false): void {
+    if (action === 'jump') { if (!duplicate) pendingJump = true; }
+    else if (action === 'dodge') { if (!duplicate) pendingDodge = true; }
     else if (directionButtons.has(action)) noteDirections();
-    else if (attackButtons.has(action)) notePress(action as PressButton);
+    else if (attackButtons.has(action)) { if (!duplicate) notePress(action as PressButton); }
     else if (directButtons.has(action)) noteAttack(action as Attack);
+  }
+  function padDuplicate(action: Button): boolean {
+    return padHeld.has(action as PadFightButton);
+  }
+  const rootElement = root instanceof HTMLElement ? root : document.body;
+  const overlayNav = createPadNavigation({
+    items: () => {
+      const card = overlayCard();
+      return card ? visibleFocusables(card) : [];
+    },
+    back: () => visibleFocusables(rootElement).find(element => element.hasAttribute('data-pad-back')) ?? null,
+  });
+  let overlayOpen = false;
+  function overlayCard(): HTMLElement | null {
+    if (fight.phase === 'paused') return query('pause-card');
+    if (fight.phase === 'menu') return query('intro-card');
+    if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') return query('result-card');
+    return null;
+  }
+  function pollPad(now: number): void {
+    const result = padInput.poll(sourceHeld);
+    const snapshot = result.snapshot;
+    padHeld = padHeldButtons(snapshot.actions);
+    padDirections = result.directions;
+    updatePadPanel(snapshot);
+    if (snapshot.status === 'disconnected' && lastPadStatus === 'ready') setPause();
+    lastPadStatus = snapshot.status;
+    if (result.pause) {
+      if (fight.phase === 'paused') resume();
+      else if (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') setPause();
+    }
+    if (result.directionsChanged && (fight.phase === 'fighting' || fight.phase === 'countdown')) noteDirections();
+    const open = overlayCard() !== null;
+    if (open !== overlayOpen) { overlayOpen = open; overlayNav.reset(); }
+    if (open) { overlayNav.handle(snapshot, now); return; }
+    if (fight.phase !== 'fighting' && fight.phase !== 'countdown') return;
+    if (result.jump) pendingJump = true;
+    if (result.dodge) pendingDodge = true;
+    for (const press of result.presses) notePress(press as PressButton);
+  }
+  function updatePadPanel(snapshot: PadSnapshot): void {
+    canvas.dataset.pad = snapshot.status;
+    canvas.dataset.padFamily = snapshot.family ?? '';
+    canvas.dataset.padHeld = snapshot.actions.join(',');
+    canvas.dataset.padDirections = (['left', 'right', 'up', 'down'] as const)
+      .filter(key => snapshot.directions[key]).join(',');
+    const panel = query('gamepad-panel');
+    if (panel) panel.dataset.state = snapshot.status;
+    const text = padStatusText(snapshot);
+    if (text !== padText) { padText = text; setText('gamepad-state', text); }
   }
   function chosenDifficulty(): Difficulty {
     if (page && difficulty) return difficulty.value === 'warmup' ? 'warmup' : 'street';
@@ -459,8 +546,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (!action || !['countdown', 'fighting'].includes(fight.phase)) return;
     event.preventDefault();
     if (event.repeat) return;
+    const duplicate = padDuplicate(action);
     keys.set(event.code, action);
-    noteBinding(action);
+    noteBinding(action, duplicate);
   }, { signal });
   document.addEventListener('keyup', event => {
     keys.delete(event.code);
@@ -482,7 +570,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (!['Space', 'Enter'].includes(event.code) || !['fighting', 'countdown'].includes(fight.phase)) return;
       event.preventDefault(); event.stopPropagation();
       if (event.repeat) return;
-      keys.set(key, action); noteBinding(action); button.classList.add('active');
+      keys.set(key, action); noteBinding(action, padDuplicate(action)); button.classList.add('active');
     }, { signal });
     button.addEventListener('keyup', event => {
       if (!['Space', 'Enter'].includes(event.code)) return;
@@ -494,7 +582,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       event.preventDefault();
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       pointers.set(event.pointerId, { action, button });
-      noteBinding(action);
+      noteBinding(action, padDuplicate(action));
       button.classList.add('active');
     }, { signal });
     const release = (event: PointerEvent) => {
@@ -510,6 +598,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (closed) return;
     frames++;
     const dt = lastFrame ? Math.min(.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
+    pollPad(now);
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen();
     if (active) {
       accumulator += dt * training.speed();
@@ -525,6 +614,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     raf = requestAnimationFrame(frame);
   }
   update();
+  pad.suppressHeld();
   void load();
   raf = requestAnimationFrame(frame);
 

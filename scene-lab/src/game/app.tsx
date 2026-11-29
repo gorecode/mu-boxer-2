@@ -3,11 +3,42 @@ import { stageById, stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction } from './flow.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
+import { pad, padStatusText } from '../input/gamepad.ts';
+import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import './style.css';
 
 type Dispatch = (action: FlowAction) => void;
 
 const menuArt = `${import.meta.env?.BASE_URL ?? './'}art/worker-wide-v2.webp`;
+
+/** The fight owns its pad polling; every other screen uses this menu navigator. */
+function usePadNavigation(active: boolean, key: string): void {
+  useEffect(() => {
+    if (!active) return;
+    pad.suppressHeld();
+    const navigation = createPadNavigation({
+      items: () => visibleFocusables(document),
+      back: () => visibleFocusables(document).find(element => element.hasAttribute('data-pad-back')) ?? null,
+    });
+    let frame = 0;
+    const loop = (now: number): void => {
+      const snapshot = pad.poll();
+      const status = document.getElementById('game-pad-status');
+      if (status) {
+        status.dataset.state = snapshot.status;
+        const hint = snapshot.status === 'ready'
+          ? ' · СТРЕЛКИ — ВЫБОР · SOUTH — ПОДТВЕРДИТЬ · EAST — НАЗАД'
+          : '';
+        const text = `${padStatusText(snapshot)}${hint}`;
+        if (status.textContent !== text) status.textContent = text;
+      }
+      navigation.handle(snapshot, now);
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [active, key]);
+}
 
 /** Mirrors the flow state onto the body so tests can read the current screen. */
 function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
@@ -49,7 +80,7 @@ const MenuScreen = ({ dispatch }: { dispatch: Dispatch }) => (
         МЕСТЬ БОКСЁРА <span>II</span>
       </p>
       <div className="game-menu-actions">
-        <button className="primary" id="new-game" onClick={() => dispatch({ type: 'new-game' })}>
+        <button className="primary" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
           Начать игру
         </button>
         <button className="text-button" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
@@ -69,7 +100,7 @@ const StubScreen = ({ screen, dispatch }: { screen: { stage: StageId }; dispatch
     <p className="game-stub-text" id="stub-text">
       {stubMessage(screen.stage)}
     </p>
-    <button className="primary" id="stub-continue" onClick={() => dispatch({ type: 'stub-continue' })}>
+    <button className="primary" id="stub-continue" data-pad-default onClick={() => dispatch({ type: 'stub-continue' })}>
       Продолжить историю
     </button>
   </main>
@@ -78,7 +109,7 @@ const StubScreen = ({ screen, dispatch }: { screen: { stage: StageId }; dispatch
 const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => (
   <main className="game-completed" id="completed">
     <p className="eyebrow">ИСТОРИЯ ПРОЙДЕНА</p>
-    <button className="primary" id="back-to-menu" onClick={() => dispatch({ type: 'back-to-menu' })}>
+    <button className="primary" id="back-to-menu" data-pad-default onClick={() => dispatch({ type: 'back-to-menu' })}>
       В главное меню
     </button>
   </main>
@@ -94,9 +125,17 @@ export function GameApp() {
   const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
   const { screen, soundEnabled } = state;
   useFlowDiagnostics(state);
+  const padActive = screen.kind !== 'fight' || screen.load === 'error';
+  const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
+  usePadNavigation(padActive, padKey);
   return (
     <>
       <Header soundEnabled={soundEnabled} dispatch={dispatch} />
+      {padActive && (
+        <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting">
+          ГЕЙМПАД НЕ ВИДЕН · НАЖМИ КНОПКУ НА КОНТРОЛЛЕРЕ
+        </p>
+      )}
       {screen.kind === 'intro' || screen.kind === 'cutscene' ? (
         <CutsceneScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />
       ) : screen.kind === 'fight' ? (

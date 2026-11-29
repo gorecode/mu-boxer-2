@@ -25,7 +25,9 @@ npm run dev -- --port 3000
 
 При скачивании Git запросит пароль LFS. Бой: http://localhost:3000/fight.html.
 Полная игра — от интро и меню до финала: http://localhost:3000/game.html.
-Подробнее об управлении и стенде: [scene-lab/README.md](scene-lab/README.md).
+Бой и экраны игры управляются клавиатурой, сенсором и геймпадом в раскладке
+Standard с подсказкой под ареной.
+Подробнее о управлении и стенде: [scene-lab/README.md](scene-lab/README.md).
 
 ## Изображения в Git LFS
 

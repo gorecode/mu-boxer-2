@@ -134,6 +134,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .control-group small { line-height: 1.7; }
 
 .player-technique { margin: 0; padding: 6px 0; color: #efd1b6; font-size: 11px; letter-spacing: .06em; overflow-wrap: anywhere; }
+.gamepad-panel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 7px 12px; border-left: 3px solid #493037; background: #1b131c99; font-size: 9px; letter-spacing: .5px; line-height: 1.6; color: #8f7875; }
+.gamepad-state { color: #bda7a0; }
+.gamepad-panel[data-state="ready"] .gamepad-state { color: #d8b48d; }
+.gamepad-panel[data-state="disconnected"] .gamepad-state { color: #f0a284; }
+.gamepad-layout { color: #77615f; }
 
 .fight-embedded .intro-card > .eyebrow,
 .fight-embedded .intro-card > h1,
