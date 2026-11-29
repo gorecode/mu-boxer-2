@@ -123,18 +123,19 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       <button
         className="primary"
         id="retry"
+        data-pad-default
         onClick={() => dispatch({ type: intro ? 'intro-retry' : 'stage-retry' })}
       >
         Повторить
       </button>
       {!intro && (
-        <button className="text-button" id="quit" onClick={() => dispatch({ type: 'quit-to-menu', token })}>
+        <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
           В меню
         </button>
       )}
     </div>
   ) : intro ? (
-    <button className="primary" id="start-intro" disabled={loading} onClick={() => adapter.play()}>
+    <button className="primary" id="start-intro" data-pad-default disabled={loading} onClick={() => adapter.play()}>
       {loading ? 'Загрузка иллюстраций…' : 'Смотреть интро'}
     </button>
   ) : loading ? (
@@ -158,7 +159,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
           {store.error === 'audio' ? 'Звук недоступен в этом браузере. Просмотр продолжится без звука.' : ''}
         </p>
         {intro && (
-          <button className="text-button game-skip" id="skip-intro" onClick={() => adapter.skip()}>
+          <button className="text-button game-skip" id="skip-intro" data-pad-default data-pad-back onClick={() => adapter.skip()}>
             Пропустить интро →
           </button>
         )}

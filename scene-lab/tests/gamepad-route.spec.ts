@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test';
+import { arena, body, button, closeDistance, duration, installPad, openGame, press, winWithPad } from './gamepad-helpers.ts';
+
+test('the main route is playable with the pad alone: intro, menu, loss, retry, win, six stubs and the finale', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop pad route');
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await installPad(page);
+  await openGame(page);
+
+  await press(page, 0); // selects the controller; the press is consumed
+  await expect(page.locator('#game-pad-status')).toContainText('XBOX');
+  await press(page, 1); // East: back/skip on the intro
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await page.locator('.game-menu').screenshot({ path: info.outputPath('gamepad-menu.png') });
+  await press(page, 13);
+  await expect(page.locator('#new-game')).toBeFocused();
+  await press(page, 13);
+  await expect(page.locator('#watch-intro')).toBeFocused();
+  await press(page, 12);
+  await expect(page.locator('#new-game')).toBeFocused();
+
+  await button(page, 0, true); // South, held: the default menu action fires once
+  await page.clock.runFor(500);
+  await button(page, 0, false);
+  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body(page)).toHaveAttribute('data-stage', 'prologue');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await page.clock.fastForward(duration('prologue') + 500);
+  await page.clock.runFor(50);
+  await expect(body(page)).toHaveAttribute('data-stage', 'worker');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await page.clock.fastForward(duration('worker') + 500);
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  let damaged = false;
+  for (let i = 0; i < 12 && !damaged; i++) {
+    await closeDistance(page, 200);
+    await press(page, 2);
+    await page.clock.runFor(650);
+    damaged = Number(await page.locator('#worker-health').getAttribute('aria-valuenow')) < 120;
+  }
+  expect(damaged).toBe(true);
+
+  // A real pad-only loss opens no next chapter; South on the result retries the same stage.
+  const token = Number(await body(page).getAttribute('data-token'));
+  for (let i = 0; i < 14 && await arena(page).getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(2000);
+  await page.clock.runFor(3000);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'loss');
+  await expect(body(page)).toHaveAttribute('data-result', 'loss');
+  await expect(body(page)).toHaveAttribute('data-stage', 'worker');
+  await press(page, 13);
+  await expect(page.locator('#fight-quit')).toBeFocused();
+  await press(page, 12);
+  await expect(page.locator('#restart')).toBeFocused();
+  await press(page, 0);
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  expect(Number(await body(page).getAttribute('data-token'))).toBe(token + 1);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  await winWithPad(page);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#fight-continue')).toBeVisible();
+  await press(page, 0);
+  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body(page)).toHaveAttribute('data-stage', 'precinct');
+
+  for (const stage of ['precinct', 'animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+    await expect(body(page)).toHaveAttribute('data-stage', stage);
+    await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+    await page.clock.fastForward(duration(stage) + 500);
+    await page.clock.runFor(50);
+    await expect(page.locator('#stub')).toBeVisible();
+    await press(page, 0);
+  }
+  await expect(body(page)).toHaveAttribute('data-stage', 'epilogue');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await page.clock.fastForward(duration('epilogue') + 500);
+  await page.clock.runFor(50);
+  await expect(body(page)).toHaveAttribute('data-screen', 'completed');
+  await press(page, 0);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  expect(errors).toEqual([]);
+});
