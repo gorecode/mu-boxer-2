@@ -2,8 +2,8 @@
 export const ARENA = { width: 1600, height: 900, ground: 820, wallBase: 500, shadowY: 823, shadowRadius: 145, shadowSquash: .19 } as const;
 /** World depth px per screen px below the wall base: the floor recedes from the wall towards the camera. */
 export const DEPTH_PER_PX = 1.6;
-/** Half-height of the band where the back wall turns into the floor. */
-export const BLEND = 20;
+/** Half-height of the band where the back wall turns into the floor; wide enough to hide the seam under a grazing key. */
+export const BLEND = 60;
 /** World px of the inflated rim of a fighter: torso and limbs read as volumes, thin props stay flat. */
 export const NORMAL_RADIUS = 70;
 

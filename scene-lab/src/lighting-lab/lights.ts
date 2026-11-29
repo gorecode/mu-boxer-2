@@ -33,15 +33,16 @@ export const LIGHT_LIMITS = {
 /** Seconds for one sweep of the moving source along the yard. */
 export const MOVING_PERIOD = 7;
 
+/** The lamp painted above the door doubles as the practical source. */
 const lamp: PointLight = { x: 1300, height: 380, depth: 0, intensity: .9, radius: 760, warmth: 1 };
-const cool: DirectionalLight = { azimuth: 140, elevation: 48, intensity: .3, warmth: .1 };
+const cool: DirectionalLight = { azimuth: 160, elevation: 45, intensity: .3, warmth: .1 };
 export const lightPresets: Record<LightPreset, LightSettings> = {
   off: { preset: 'off', enabled: false, ambient: 1, minLight: 1, maxLight: 1, normalStrength: 0,
     point: { ...lamp, intensity: 0 }, directional: { ...cool, intensity: 0 }, moving: false, contact: false },
-  moderate: { preset: 'moderate', enabled: true, ambient: .82, minLight: .55, maxLight: 1.1, normalStrength: .55,
+  moderate: { preset: 'moderate', enabled: true, ambient: .8, minLight: .55, maxLight: 1.1, normalStrength: .55,
     point: { ...lamp }, directional: { ...cool }, moving: false, contact: true },
-  strong: { preset: 'strong', enabled: true, ambient: .5, minLight: .26, maxLight: 1.22, normalStrength: 1,
-    point: { ...lamp, intensity: 1.25, radius: 700 }, directional: { ...cool, elevation: 52, intensity: .6, warmth: 0 }, moving: true, contact: true },
+  strong: { preset: 'strong', enabled: true, ambient: .42, minLight: .22, maxLight: 1.25, normalStrength: 1,
+    point: { ...lamp, intensity: 1.1, radius: 720 }, directional: { azimuth: 175, elevation: 28, intensity: .75, warmth: 0 }, moving: true, contact: true },
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -78,9 +79,13 @@ export function validateLightSettings(value: unknown): LightSettings {
 }
 const leaves = (s: LightSettings): (number | boolean)[] => [s.enabled, s.ambient, s.minLight, s.maxLight, s.normalStrength,
   ...Object.values(s.point), ...Object.values(s.directional), s.moving, s.contact];
-/** A change keeps the preset only while every value still equals it; otherwise the settings become custom. */
+/**
+ * A patch naming a known preset starts from that preset; any other values in the patch override it.
+ * The result keeps a preset label only while every value still equals it.
+ */
 export function withLightChange(settings: LightSettings, patch: Partial<LightSettings>): LightSettings {
-  const next = validateLightSettings({ ...settings, ...patch, preset: 'custom' });
+  const base = typeof patch.preset === 'string' && patch.preset !== 'custom' && Object.hasOwn(lightPresets, patch.preset) ? lightPresets[patch.preset as LightPreset] : settings;
+  const next = validateLightSettings({ ...base, ...patch, preset: 'custom' });
   const preset = (Object.keys(lightPresets) as LightPreset[]).find(id => leaves(lightPresets[id]).every((value, i) => value === leaves(next)[i]));
   return preset ? { ...next, preset } : next;
 }
@@ -145,7 +150,7 @@ export class ContactLight {
   private readonly intensity: number;
   private readonly radius: number;
   private readonly decay: number;
-  constructor(intensity = 1.3, radius = 330, decay = .16) { this.intensity = intensity; this.radius = radius; this.decay = decay; }
+  constructor(intensity = .9, radius = 220, decay = .12) { this.intensity = intensity; this.radius = radius; this.decay = decay; }
   events(events: FightEvent[], allowed: boolean): void {
     if (!allowed) return;
     for (const event of events) {

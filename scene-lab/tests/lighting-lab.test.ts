@@ -156,6 +156,10 @@ test('the jump-over scenario really swaps sides: the boxer crosses over the work
 test('light settings validate completely and keep or drop the preset label correctly', () => {
   for (const preset of Object.values(lightPresets)) assert.deepEqual(validateLightSettings(preset), preset);
   assert.equal(withLightChange(lightPresets.moderate, {}).preset, 'moderate');
+  assert.deepEqual(withLightChange(lightPresets.off, { preset: 'strong' }), lightPresets.strong, 'naming a preset applies it');
+  assert.equal(withLightChange(lightPresets.off, { preset: 'strong', contact: false }).preset, 'custom');
+  assert.equal(withLightChange(lightPresets.off, { preset: 'strong', contact: false }).moving, true);
+  assert.deepEqual(withLightChange(lightPresets.off, { preset: 'custom' }), lightPresets.off, 'an unknown or custom preset keeps the current values');
   const changed = withLightChange(lightPresets.moderate, { ambient: .5 });
   assert.equal(changed.preset, 'custom'); assert.equal(changed.ambient, .5); assert.equal(changed.point.radius, lightPresets.moderate.point.radius);
   assert.equal(withLightChange(changed, { ambient: lightPresets.moderate.ambient }).preset, 'moderate');
@@ -213,10 +217,10 @@ test('the moving source sweeps the yard on the fight clock and the contact flash
   const hit: FightEvent = { type: 'hit', target: 'worker', x: 850, y: 420, power: 8 };
   contact.events([hit], false); assert.equal(contact.level, 0, 'the separate switch and reduced motion keep the flash off');
   contact.events([hit], true); assert.equal(contact.level, 1);
-  assert.deepEqual(contact.light(), { x: 850, height: 420, depth: FIGHTER_DEPTH / MAX_DEPTH, intensity: 1.3, radius: 330, warmth: .9 });
+  assert.deepEqual(contact.light(), { x: 850, height: 420, depth: FIGHTER_DEPTH / MAX_DEPTH, intensity: .9, radius: 220, warmth: .9 });
   contact.events([{ type: 'block', target: 'player', x: 1, y: 1, power: 1 }], true); assert.equal(contact.level, 1, 'a weaker event does not dim a fresh flash');
   contact.events([{ type: 'break', target: 'worker', x: 2, y: 2, power: 1 }], true); assert.equal(contact.level, 1.2); assert.equal(contact.x, 2);
-  contact.update(.08); assert.ok(Math.abs(contact.level - .7) < 1e-9); contact.update(1); assert.equal(contact.level, 0); assert.equal(contact.light(), null);
+  contact.update(.04); assert.ok(Math.abs(contact.level - 1.2 + .04 / .12) < 1e-9); contact.update(1); assert.equal(contact.level, 0); assert.equal(contact.light(), null);
   contact.events([{ type: 'jump', target: 'player', x: 3, y: 3, power: 0 }], true); assert.equal(contact.level, 0, 'jumps do not flash');
   const resolved = resolveLights(lightPresets.moderate, 0, contact.light() ?? { ...lightPresets.moderate.point, intensity: 2 });
   assert.ok(resolved.points.length <= 3);

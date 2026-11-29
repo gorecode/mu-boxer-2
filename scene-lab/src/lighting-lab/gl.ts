@@ -4,7 +4,7 @@ import type { NormalMap } from './normal-map.ts';
 import { MAX_POINT_LIGHTS, SPRITE_WRAP, type ResolvedLights } from './lights.ts';
 import { ARENA, BLEND, DEPTH_PER_PX, FIGHTER_DEPTH } from './world.ts';
 
-export type DebugView = 'color' | 'light' | 'mask';
+export type DebugView = 'color' | 'light' | 'mask' | 'normal';
 export type GlStatus = 'ok' | 'lost' | 'error' | 'unavailable';
 export interface ShadowSpec { x: number; alpha: number }
 export interface LitFrame {
@@ -109,7 +109,8 @@ void main() {
     vec3 p = mix(vec3(v_world.x, WALL_BASE - v_world.y, 0.0), vec3(v_world.x, 0.0, (v_world.y - WALL_BASE) * DEPTH_PER_PX), t);
     vec3 n = normalize(mix(vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), t));
     vec3 light = lighting(p, n, 1.0, 0.0);
-    vec3 color = u_debug == 1 ? linearToSrgb(light) : linearToSrgb(srgbToLinear(albedo) * light);
+    // The light view shows the linear factor itself: more contrast than its sRGB encoding.
+    vec3 color = u_debug == 1 ? light : linearToSrgb(srgbToLinear(albedo) * light);
     if (u_debug == 0) {
       // Blob shadows of the Canvas 2D renderer, composited in the same order.
       for (int i = 0; i < 2; i++) {
@@ -135,7 +136,9 @@ void main() {
   vec3 n = normalize(vec3(u_mirror * nSrc.x, -nSrc.y, nSrc.z));
   vec3 light = lighting(vec3(v_world.x, GROUND - v_world.y, u_depth), n, u_normalStrength, WRAP);
   if (u_debug == 2) { fragColor = vec4(a, a, a, a); return; }
-  vec3 color = u_debug == 1 ? linearToSrgb(light) : linearToSrgb(srgbToLinear(albedo) * light);
+  // World-space normals of the drawings, for the method illustration.
+  if (u_debug == 3) { fragColor = vec4((n * 0.5 + 0.5) * a, a); return; }
+  vec3 color = u_debug == 1 ? light : linearToSrgb(srgbToLinear(albedo) * light);
   fragColor = vec4(color * a, a);
 }`,
 };
@@ -307,7 +310,7 @@ export class LitRenderer {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(this.uniform('u_shake'), frame.shake.x, frame.shake.y);
-    gl.uniform1i(this.uniform('u_debug'), frame.debug === 'light' ? 1 : frame.debug === 'mask' ? 2 : 0);
+    gl.uniform1i(this.uniform('u_debug'), frame.debug === 'light' ? 1 : frame.debug === 'mask' ? 2 : frame.debug === 'normal' ? 3 : 0);
     this.setLights(gl, frame.lights);
     // The mask view is coverage only: black background, no arena.
     if (frame.debug === 'mask') { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }

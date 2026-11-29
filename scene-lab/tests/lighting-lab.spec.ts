@@ -44,7 +44,6 @@ async function open(page: Page, query = '', reduced = false): Promise<string[]> 
   return errors;
 }
 const attribute = async (page: Page, name: string): Promise<string> => (await page.locator('#lit').getAttribute(`data-${name}`)) ?? '';
-const encode = (v: number): number => Math.round((v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055) * 255);
 /** The same scenario stepped in Node; the page must show exactly this model state. */
 function reference(id: string, seconds: number): { playerX: number; playerY: number; workerX: number; playerHp: number; playerFacing: number; tick: number } {
   const scenario = scenarios.find(s => s.id === id)!, fight = createScenarioFight(scenario);
@@ -107,7 +106,8 @@ test('the shader runs the documented lighting: the GPU light field equals the CP
   for (let y = 40; y <= 200; y += 40) for (let x = 60; x < 1600; x += 130) points.push([x, y]);
   for (let y = 840; y <= 890; y += 25) for (let x = 60; x < 1600; x += 130) points.push([x, y]);
   for (const [x, y] of points) {
-    const expected = shade(lights, arenaSurface(x, y), 1, 0).map(encode);
+    // The light view writes the linear factor; compare it with the reference scaled to bytes.
+    const expected = shade(lights, arenaSurface(x, y), 1, 0).map(v => Math.round(v * 255));
     for (let c = 0; c < 3; c++) { worst = Math.max(worst, Math.abs(expected[c]! - field[(y * 1600 + x) * 3 + c]!)); checked++; }
   }
   expect(checked).toBeGreaterThan(250);
