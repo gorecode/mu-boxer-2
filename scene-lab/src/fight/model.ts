@@ -27,7 +27,7 @@ export interface Fighter {
   guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right' } | null;
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | null;
 }
-export interface FightEvent { type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish'; target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number }
+export interface FightEvent { type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish'; target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
   victim: 'player' | 'worker'; time: number; duration: number;
@@ -386,7 +386,7 @@ function applyContact(s: Fight, c: Contact): void {
     if (c.kind === 'ram') a.action.time = moves.ram.cels[0].duration + moves.ram.cels[1].duration;
   }
   const event = (type: FightEvent['type'], power: number) => s.events.push({
-    type, target: c.to, x: c.x, y: c.y, power, attack: c.kind, direction: c.direction,
+    type, target: c.to, x: c.x, y: c.y, power, attack: c.kind, direction: c.direction, strike: c.strike,
   });
   if (c.defended) {
     if (c.to === 'worker' && (!s.training.enabled || s.training.dummy === 'cpu')) { s.brain.counter = true; s.brain.defendUntil = s.time + .85; }

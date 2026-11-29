@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "test": "node --test tests/*.test.ts",
     "test:combat-bots": "node --test tests/combat-bots.test.ts",
+    "soak:combat-bots": "node tests/combat-bots-soak.ts",
     "test:browser": "playwright test",
     "build": "vite build",
     "perf:fight": "node scripts/perf/measure.mjs",
