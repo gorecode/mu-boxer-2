@@ -4,6 +4,8 @@
  * Standard mapping positions follow the W3C layout; button names are never
  * treated as universal ("index 0" is South, not necessarily Xbox A).
  */
+import { i18n } from '../i18n/index.ts';
+
 export type PadAction = 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block' | 'jump' | 'dodge' | 'pause';
 export type PadFamily = 'playstation' | 'xbox' | 'nintendo' | 'generic';
 export type PadStatus = 'unavailable' | 'waiting' | 'ready' | 'unsupported' | 'disconnected';
@@ -37,9 +39,8 @@ const TRIGGER_ACTIONS = new Set<PadAction>(['jump', 'dodge']);
 
 export const neutralDirections = (): PadDirections => ({ left: false, right: false, up: false, down: false });
 
-export const PAD_LAYOUT =
-  'A / × — лёгкий · X / □ — тяжёлый · B / ○ — передняя нога · Y / △ — задняя нога · ' +
-  'LB/RB — блок · LT/L2 — прыжок · RT/R2 — отскок · Menu/Options — пауза';
+/** Localized layout hint; `common:padLayout` in both catalogs. */
+export const padLayoutText = (): string => i18n.t('common:padLayout');
 
 export const PAD_FAMILY_LABEL: Readonly<Record<PadFamily, string>> = {
   playstation: 'PLAYSTATION', xbox: 'XBOX', nintendo: 'NINTENDO', generic: 'STANDARD',
@@ -55,11 +56,11 @@ export function padFamily(id: string): PadFamily {
 
 export function padStatusText(snapshot: PadSnapshot): string {
   switch (snapshot.status) {
-    case 'ready': return `ГЕЙМПАД: ${PAD_FAMILY_LABEL[snapshot.family ?? 'generic']} — ГОТОВ`;
-    case 'unsupported': return 'ГЕЙМПАД: НУЖНА РАСКЛАДКА STANDARD · КЛАВИАТУРА И СЕНСОР РАБОТАЮТ';
-    case 'disconnected': return 'ГЕЙМПАД ОТКЛЮЧЁН · ПОДКЛЮЧИ И НАЖМИ КНОПКУ';
-    case 'unavailable': return 'ГЕЙМПАД: API НЕДОСТУПЕН · КЛАВИАТУРА И СЕНСОР РАБОТАЮТ';
-    default: return 'ГЕЙМПАД НЕ ВИДЕН · НАЖМИ КНОПКУ НА КОНТРОЛЛЕРЕ';
+    case 'ready': return i18n.t('common:pad.ready', { family: PAD_FAMILY_LABEL[snapshot.family ?? 'generic'] });
+    case 'unsupported': return i18n.t('common:pad.unsupported');
+    case 'disconnected': return i18n.t('common:pad.disconnected');
+    case 'unavailable': return i18n.t('common:pad.unavailable');
+    default: return i18n.t('common:pad.unseen');
   }
 }
 

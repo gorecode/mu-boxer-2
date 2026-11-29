@@ -3,6 +3,7 @@ import { celAt, strikeAt, strikeMove } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
 import { endingTiming, moves, type Fight, type Fighter, type FightEvent } from './model.ts';
 import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/synth.ts';
+import { i18n } from '../i18n/index.ts';
 
 export interface ViewTransform { scale: number; x: number; y: number }
 export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
@@ -14,18 +15,18 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Не загрузился рисунок: ${url.split('/').pop()}`));
+    image.onerror = () => reject(new Error(i18n.t('hud:load.image', { name: url.split('/').pop() })));
     image.src = url;
   });
 }
 export async function loadAssets(): Promise<Assets> {
   const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache' });
-  if (!response.ok) throw new Error('Не загрузился список рисунков.');
+  if (!response.ok) throw new Error(i18n.t('hud:load.manifest'));
   const manifest = await response.json() as Assets['manifest'];
   for (const name of ['boxer', 'worker', 'jab', 'walk', 'cross'] as const) {
     if (!Array.isArray(manifest[name]) || manifest[name].length !== ({ boxer: 28, worker: 13, jab: 2, walk: 4, cross: 1 }[name]) || manifest[name].some(f =>
       ![f.width, f.height, f.anchorX, f.anchorY, f.scale].every(Number.isFinite) || f.width <= 0 || f.height <= 0 || f.scale <= 0 || f.scale > 3)) {
-      throw new Error('Повреждён список поз бойцов.');
+      throw new Error(i18n.t('hud:load.poses'));
     }
   }
   const images = await Promise.all(['arena.webp', ...Array.from({ length: 28 }, (_, i) => `boxer-${i}.webp`),
@@ -46,7 +47,7 @@ export class FightRenderer {
   constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean) {
     this.assets = assets; this.reducedMotion = reducedMotion;
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('Браузер не поддерживает рисование Canvas.');
+    if (!context) throw new Error(i18n.t('hud:load.canvas'));
     this.ctx = context;
   }
   clear(): void { this.particles = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
@@ -70,8 +71,8 @@ export class FightRenderer {
         }
       }
       if (event.type === 'hit') this.tags.push({ text: `−${event.power}`, x, y: y - 65, life: .65, color: '#ffb18a' });
-      if (event.type === 'block') this.tags.push({ text: 'БЛОК', x, y: y - 50, life: .55, color: '#d3d4ed' });
-      if (event.type === 'break') this.tags.push({ text: 'ЗАЩИТА ПРОБИТА', x, y: y - 50, life: .8, color: '#ffba85' });
+      if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
+      if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
     }
   }
   update(dt: number): void {

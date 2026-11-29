@@ -1,10 +1,12 @@
 import { useEffect, useReducer } from 'react';
-import { stageById, stubMessage, type StageId } from './route.ts';
+import { useTranslation } from 'react-i18next';
+import { stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction } from './flow.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
+import { changeLocale, i18n } from '../i18n/index.ts';
 import './style.css';
 
 type Dispatch = (action: FlowAction) => void;
@@ -26,9 +28,7 @@ function usePadNavigation(active: boolean, key: string): void {
       const status = document.getElementById('game-pad-status');
       if (status) {
         status.dataset.state = snapshot.status;
-        const hint = snapshot.status === 'ready'
-          ? ' · СТРЕЛКИ — ВЫБОР · SOUTH — ПОДТВЕРДИТЬ · EAST — НАЗАД'
-          : '';
+        const hint = snapshot.status === 'ready' ? i18n.t('common:pad.menuHint') : '';
         const text = `${padStatusText(snapshot)}${hint}`;
         if (status.textContent !== text) status.textContent = text;
       }
@@ -54,66 +54,97 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
   }, [state]);
 }
 
-const Header = ({ soundEnabled, dispatch }: { soundEnabled: boolean; dispatch: Dispatch }) => (
-  <header className="game-header">
-    <span className="game-wordmark">
-      МЕСТЬ БОКСЁРА <span>II</span>
-    </span>
-    <button
-      className="text-button game-sound"
-      id="game-sound"
-      aria-pressed={soundEnabled}
-      onClick={() => dispatch({ type: 'set-sound', enabled: !soundEnabled })}
-    >
-      ЗВУК {soundEnabled ? 'ВКЛ' : 'ВЫКЛ'}
-    </button>
-  </header>
+const LangToggle = () => (
+  <span className="game-langs" id="game-langs">
+    {(['ru', 'en'] as const).map(locale => (
+      <button
+        key={locale}
+        className="text-button game-lang"
+        id={`lang-${locale}`}
+        aria-pressed={i18n.language === locale}
+        aria-label={i18n.t(`common:lang.${locale}`)}
+        title={i18n.t(`common:lang.${locale}`)}
+        onClick={() => changeLocale(locale)}
+      >
+        {locale.toUpperCase()}
+      </button>
+    ))}
+  </span>
 );
 
-const MenuScreen = ({ dispatch }: { dispatch: Dispatch }) => (
-  <main className="game-menu" id="menu">
-    <img className="game-menu-art" src={menuArt} alt="" />
-    <div className="game-menu-scrim" />
-    <div className="game-menu-card">
-      <p className="eyebrow">МОСКВА. ДО ТУРНИРА — ОДИН ДЕНЬ</p>
-      <p className="game-menu-title">
+const Header = ({ soundEnabled, dispatch }: { soundEnabled: boolean; dispatch: Dispatch }) => {
+  const { t } = useTranslation();
+  return (
+    <header className="game-header">
+      <span className="game-wordmark" lang="ru">
         МЕСТЬ БОКСЁРА <span>II</span>
-      </p>
-      <div className="game-menu-actions">
-        <button className="primary" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
-          Начать игру
-        </button>
-        <button className="text-button" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
-          Посмотреть интро
-        </button>
+      </span>
+      <LangToggle />
+      <button
+        className="text-button game-sound"
+        id="game-sound"
+        aria-pressed={soundEnabled}
+        onClick={() => dispatch({ type: 'set-sound', enabled: !soundEnabled })}
+      >
+        {t('common:sound.template', { state: t(soundEnabled ? 'common:sound.on' : 'common:sound.off') })}
+      </button>
+    </header>
+  );
+};
+
+const MenuScreen = ({ dispatch }: { dispatch: Dispatch }) => {
+  const { t } = useTranslation();
+  return (
+    <main className="game-menu" id="menu">
+      <img className="game-menu-art" src={menuArt} alt="" />
+      <div className="game-menu-scrim" />
+      <div className="game-menu-card">
+        <p className="eyebrow" lang="ru">МОСКВА. ДО ТУРНИРА — ОДИН ДЕНЬ</p>
+        <p className="game-menu-title" lang="ru">
+          МЕСТЬ БОКСЁРА <span>II</span>
+        </p>
+        <div className="game-menu-actions">
+          <button className="primary" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
+            {t('game:menu.newGame')}
+          </button>
+          <button className="text-button" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
+            {t('game:menu.watchIntro')}
+          </button>
+        </div>
       </div>
-    </div>
-  </main>
-);
+    </main>
+  );
+};
 
-const StubScreen = ({ screen, dispatch }: { screen: { stage: StageId }; dispatch: Dispatch }) => (
-  <main className="game-stub" id="stub">
-    <p className="eyebrow">БОЙ ПОКА ЕЩЁ ВПЕРЕДИ</p>
-    <p className="game-stub-name" id="stub-opponent">
-      {stageById(screen.stage).encounter?.opponent}
-    </p>
-    <p className="game-stub-text" id="stub-text">
-      {stubMessage(screen.stage)}
-    </p>
-    <button className="primary" id="stub-continue" data-pad-default onClick={() => dispatch({ type: 'stub-continue' })}>
-      Продолжить историю
-    </button>
-  </main>
-);
+const StubScreen = ({ screen, dispatch }: { screen: { stage: StageId }; dispatch: Dispatch }) => {
+  const { t } = useTranslation();
+  return (
+    <main className="game-stub" id="stub">
+      <p className="eyebrow">{t('game:stub.eyebrow')}</p>
+      <p className="game-stub-name" id="stub-opponent">
+        {t(`game:opponents.${screen.stage}`)}
+      </p>
+      <p className="game-stub-text" id="stub-text" lang="ru">
+        {stubMessage(screen.stage)}
+      </p>
+      <button className="primary" id="stub-continue" data-pad-default onClick={() => dispatch({ type: 'stub-continue' })}>
+        {t('game:stub.continue')}
+      </button>
+    </main>
+  );
+};
 
-const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => (
-  <main className="game-completed" id="completed">
-    <p className="eyebrow">ИСТОРИЯ ПРОЙДЕНА</p>
-    <button className="primary" id="back-to-menu" data-pad-default onClick={() => dispatch({ type: 'back-to-menu' })}>
-      В главное меню
-    </button>
-  </main>
-);
+const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
+  const { t } = useTranslation();
+  return (
+    <main className="game-completed" id="completed">
+      <p className="eyebrow">{t('game:completed.eyebrow')}</p>
+      <button className="primary" id="back-to-menu" data-pad-default onClick={() => dispatch({ type: 'back-to-menu' })}>
+        {t('game:completed.back')}
+      </button>
+    </main>
+  );
+};
 
 /**
  * The game page shell: intro → menu → story stages → completed. Screens mount
@@ -124,6 +155,7 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => (
 export function GameApp() {
   const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
   const { screen, soundEnabled } = state;
+  const { t } = useTranslation();
   useFlowDiagnostics(state);
   const padActive = screen.kind !== 'fight' || screen.load === 'error';
   const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
@@ -133,7 +165,7 @@ export function GameApp() {
       <Header soundEnabled={soundEnabled} dispatch={dispatch} />
       {padActive && (
         <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting">
-          ГЕЙМПАД НЕ ВИДЕН · НАЖМИ КНОПКУ НА КОНТРОЛЛЕРЕ
+          {t('common:pad.unseen')}
         </p>
       )}
       {screen.kind === 'intro' || screen.kind === 'cutscene' ? (
