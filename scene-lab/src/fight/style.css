@@ -133,3 +133,9 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .control-group small { line-height: 1.7; }
 
 .player-technique { margin: 0; padding: 6px 0; color: #efd1b6; font-size: 11px; letter-spacing: .06em; overflow-wrap: anywhere; }
+
+.fight-embedded .intro-card > .eyebrow,
+.fight-embedded .intro-card > h1,
+.fight-embedded .intro-card > #intro-copy,
+.fight-embedded .intro-card > .selection { display: none; }
+.fight-embedded .intro-card > .load-note { margin-top: 18px; }
