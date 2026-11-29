@@ -276,8 +276,21 @@ export class FightAudio {
     if (!this.context) this.context = new AudioContext();
     await this.context.resume(); this.enabled = !this.enabled; return this.enabled;
   }
+  /** Applies the shared sound setting without waiting for a user gesture. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) { this.stop(); return; }
+    if (!this.context) this.context = new AudioContext();
+    void this.context.resume().catch(() => undefined);
+  }
   stop(): void { void this.context?.suspend().catch(() => undefined); }
   resume(): void { if (this.enabled) void this.context?.resume().catch(() => undefined); }
+  dispose(): void {
+    const context = this.context;
+    this.context = undefined;
+    this.enabled = false;
+    if (context) void context.close().catch(() => undefined);
+  }
   event(event: FightEvent): void {
     if (!this.enabled || !this.context || this.context.state !== 'running') return;
     const context = this.context, now = context.currentTime;
