@@ -11,6 +11,7 @@ export default defineConfig({
         film: 'film.html',
         layered: 'layered.html',
         fight: 'fight.html',
+        animations: 'animations.html',
         game: 'game.html',
         soundLab: 'sound-lab.html',
         'camera-lab': 'camera-lab.html',

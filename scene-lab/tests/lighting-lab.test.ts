@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, stepFight, type Fight, type FightEvent } from '../src/fight/model.ts';
-import { apply, fighterSprites, multiply, rotation, scaling, spriteMatrix, translation, workerPose, type SpriteDraw, type SpriteManifest } from '../src/fight/sprite.ts';
+import { apply, fighterSprites, multiply, rotation, scaling, spriteMatrix, translation, type SpriteDraw, type SpriteManifest } from '../src/fight/sprite.ts';
+import { workerPose } from '../src/fight/boxer-animation.ts';
 import { ContactLight, directionalVector, lightPresets, movingPoint, resolveLights, shade, validateLightSettings, withLightChange, type LightSettings, type PointLight } from '../src/lighting-lab/lights.ts';
 import { normalMap } from '../src/lighting-lab/normal-map.ts';
 import { shaderSources } from '../src/lighting-lab/gl.ts';
