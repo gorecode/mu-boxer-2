@@ -43,9 +43,9 @@ test('second J plays exactly the approved one-drawing hybrid and stays recoverin
   const frames = await samples(page);
   const sequence = frames.map(f=>`${f.source}-${f.frame}`).filter((f,i,a)=>i===0||f!==a[i-1]);
   expect(sequence).toEqual(['boxer-0','cross-0','boxer-3','cross-0','boxer-0']);
-  const outgoing = frames.filter(f=>f.source==='cross'&&f.time<.14), returning = frames.filter(f=>f.source==='cross'&&f.time>=.23);
+  const outgoing = frames.filter(f=>f.source==='cross'&&f.time<.11), returning = frames.filter(f=>f.source==='cross'&&f.time>=.23);
   expect(outgoing.length).toBeGreaterThan(0); expect(returning.length).toBeGreaterThan(0);
-  for (const f of outgoing) { expect(f.time).toBeGreaterThanOrEqual(.1); expect(f.time).toBeLessThan(.14); }
+  for (const f of outgoing) { expect(f.time).toBeGreaterThanOrEqual(.0785); expect(f.time).toBeLessThan(.11); }
   for (const f of returning) { expect(f.time).toBeGreaterThanOrEqual(.23); expect(f.time).toBeLessThan(.25); }
   for (const f of [...outgoing,...returning]) {
     expect(f.dx).toBe(-228); expect(f.dy).toBe(-495); expect(f.a).toBeCloseTo(1.19);expect(f.d).toBeCloseTo(1.19);
@@ -56,7 +56,8 @@ test('second J plays exactly the approved one-drawing hybrid and stays recoverin
 });
 
 test('pause freezes the intermediate frame and the same asset mirrors on the other side', async ({ page }, info) => {
-  await start(page);await cross(page);await page.clock.runFor(120);
+  await start(page);await cross(page);
+  for (let i=0;i<20&&(await samples(page)).at(-1)?.source!=='cross';i++) await page.clock.runFor(8);
   const before=(await samples(page)).at(-1)!;expect(before.source).toBe('cross');
   await page.keyboard.press('Escape');const canvas=await page.locator('#arena').evaluate((c:HTMLCanvasElement)=>c.toDataURL());
   await page.clock.runFor(500);expect(await page.locator('#arena').evaluate((c:HTMLCanvasElement)=>c.toDataURL())).toBe(canvas);
@@ -64,7 +65,9 @@ test('pause freezes the intermediate frame and the same asset mirrors on the oth
   await page.locator('#edit-attack').selectOption('poke');await page.locator('#edit-phase').selectOption('3');
   await page.locator('#training-freeze').click();await page.locator('#arena').focus();
   await page.keyboard.down('d');await page.clock.runFor(500);await page.keyboard.press('Space');await page.clock.runFor(1200);await page.keyboard.up('d');
-  await page.clock.runFor(50);await page.keyboard.press('j');await page.clock.runFor(450);await page.keyboard.press('j');await page.clock.runFor(120);
+  await page.clock.runFor(50);await page.keyboard.press('j');await page.clock.runFor(450);
+  const from=(await samples(page)).length;await page.keyboard.press('j');
+  for (let i=0;i<20;i++) { const frames=await samples(page); if (frames.length>from&&frames.at(-1)?.source==='cross') break; await page.clock.runFor(8); }
   const mirrored=(await samples(page)).at(-1)!;expect(mirrored.source).toBe('cross');
   expect(mirrored.a).toBeCloseTo(-1.19);expect(mirrored.d).toBeCloseTo(1.19);
   expect(mirrored.dx).toBe(-228);expect(mirrored.dy).toBe(-495);expect(mirrored.y).toBe(820);
