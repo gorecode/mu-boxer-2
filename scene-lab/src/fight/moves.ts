@@ -4,6 +4,23 @@ export interface Box { left: number; bottom: number; right: number; top: number 
 export type CelPhase = 'windup' | 'active' | 'settle' | 'recovery';
 export interface Cel { phase: CelPhase; duration: number; pose: number; hurt: Box[]; hit: Box[] }
 export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[] }
+export type CelsSnapshot = Record<Attack, Cel[]>;
+/** Limits shared by the cel editor and the move profile codec. */
+export const celLimits = { minDuration: 1 / 120, maxDuration: 2, minX: -600, maxX: 600, minY: 0, maxY: 800 } as const;
+export function poseLimit(kind: Attack): number {
+  return workerAttacks.includes(kind) ? 12 : 27;
+}
+export function boxValid(b: Box): boolean {
+  return [b.left, b.right, b.bottom, b.top].every(Number.isFinite) &&
+    b.left >= celLimits.minX && b.right <= celLimits.maxX && b.bottom >= celLimits.minY && b.top <= celLimits.maxY &&
+    b.left < b.right && b.bottom < b.top;
+}
+export function durationValid(value: number): boolean {
+  return Number.isFinite(value) && value >= celLimits.minDuration && value <= celLimits.maxDuration;
+}
+export function poseValid(kind: Attack, value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= poseLimit(kind);
+}
 const box = (left: number, bottom: number, right: number, top: number): Box => ({ left, bottom, right, top });
 export const standing = [box(-65, 0, 65, 180), box(-65, 180, 65, 450), box(-45, 450, 50, 570)];
 export const crouching = [box(-65, 0, 65, 155), box(-55, 155, 75, 265)];
@@ -182,12 +199,24 @@ export function resetCels(): void {
 }
 export function editCel(kind: Attack, index: number, patch: Partial<Pick<Cel, 'duration' | 'pose' | 'hit'>>): void {
   const cel = moves[kind]?.cels[index];
-  if (!cel || (patch.duration !== undefined && (!Number.isFinite(patch.duration) || patch.duration < 1/120 || patch.duration > 2)) ||
-    (patch.pose !== undefined && (!Number.isInteger(patch.pose) || patch.pose < 0 || patch.pose > (workerAttacks.includes(kind) ? 12 : 27))) ||
-    (patch.hit !== undefined && (cel.phase !== 'active' || patch.hit.length !== 1 || patch.hit.some(b =>
-      ![b.left, b.right, b.bottom, b.top].every(Number.isFinite) || b.left < -600 || b.right > 600 || b.bottom < 0 || b.top > 800 || b.left >= b.right || b.bottom >= b.top)))) {
+  if (!cel || (patch.duration !== undefined && !durationValid(patch.duration)) ||
+    (patch.pose !== undefined && !poseValid(kind, patch.pose)) ||
+    (patch.hit !== undefined && (cel.phase !== 'active' || patch.hit.length !== 1 || !patch.hit.every(boxValid)))) {
     throw new RangeError('Недопустимые параметры фазы.');
   }
   Object.assign(cel, structuredClone(patch));
   if (patch.pose !== undefined) cel.hurt = structuredClone(hurtForPose(kind, patch.pose));
+}
+export function deriveHurt(kind: Attack, pose: number): Box[] {
+  return structuredClone(hurtForPose(kind, pose));
+}
+export function snapshotCels(): CelsSnapshot {
+  return Object.fromEntries(Object.entries(moves).map(([kind, move]) => [kind, structuredClone(move.cels)])) as CelsSnapshot;
+}
+export function applyCels(snapshot: CelsSnapshot): void {
+  for (const kind of Object.keys(moves) as Attack[]) {
+    const cels = snapshot[kind];
+    if (!cels) throw new RangeError(`Нет фаз приёма ${kind}.`);
+    moves[kind].cels.splice(0, moves[kind].cels.length, ...structuredClone(cels));
+  }
 }
