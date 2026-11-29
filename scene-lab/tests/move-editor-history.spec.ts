@@ -70,6 +70,6 @@ test('move profile import, undo/redo, invalid file and drag each keep one honest
   const time = await arena.getAttribute('data-player-action-time'); await page.clock.runFor(500);
   expect(await arena.getAttribute('data-player-action-time')).toBe(time);
   await expect(page.locator('#edit-right')).toHaveValue('273');
-  await page.screenshot({ path: info.outputPath('move-editor-import.png'), fullPage: true });
+  await page.locator('#training-panel').screenshot({ path: info.outputPath('move-editor-import.png') });
   expect(errors).toEqual([]);
 });
