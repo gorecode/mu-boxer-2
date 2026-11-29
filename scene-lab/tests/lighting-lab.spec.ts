@@ -264,7 +264,8 @@ test('the light field is exactly still on an unchanged drawing and changes smoot
   }
 });
 
-test('hitboxes and the screen HUD stay outside the light', async ({ page }) => {
+test('hitboxes and the screen HUD stay outside the light', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the same Canvas 2D code draws the boxes in both layouts; checked on the desktop project');
   test.setTimeout(120_000);
   await open(page, '?light=strong');
   const boxes = await page.evaluate(() => {
@@ -351,7 +352,8 @@ test('losing the WebGL context keeps the baseline and the fight; restoring rebui
 for (const reduced of [true, false]) {
   test.describe(`contact flash with ${reduced ? 'reduced' : 'full'} motion`, () => {
     test.use({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
-    test('reduced motion disables the contact flash; the checkbox switches it separately', async ({ page }, info) => {
+    test('reduced motion disables the contact flash; the checkbox switches it separately', async ({ page, isMobile }, info) => {
+      test.skip(isMobile, 'the motion preference does not depend on the layout; checked on the desktop project');
       test.setTimeout(120_000);
       await open(page, '?scenario=jabs');
       // The lab records the highest level since the restart, so the result does not depend on where the frame boundary falls.
@@ -390,7 +392,8 @@ test('no WebGL2 leaves a working baseline and explains why', async ({ page }) =>
   expect(baseline).toBe(255);
 });
 
-test('a shader that fails to compile reports the reason and keeps the baseline', async ({ page }) => {
+test('a shader that fails to compile reports the reason and keeps the baseline', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the shader status does not depend on the layout; checked on the desktop project');
   await page.goto(`${hostUrl}?shader=broken&auto=1`);
   await expect(page.locator('#host-root #lit')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   await expect(page.locator('#host-root #lit')).toHaveAttribute('data-gl', 'error');
@@ -405,7 +408,8 @@ test('a shader that fails to compile reports the reason and keeps the baseline',
   expect(state.baseline).toBe(255); expect(state.gl).toBe(0);
 });
 
-test('disposing releases the context, the loop and the listeners; remounting starts clean', async ({ page }) => {
+test('disposing releases the context, the loop and the listeners; remounting starts clean', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the lifecycle does not depend on the layout; checked on the desktop project');
   test.setTimeout(150_000);
   await page.goto(`${hostUrl}?auto=0`);
   for (let i = 0; i < 3; i++) {
