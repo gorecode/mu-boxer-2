@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { arena, button, closeDistance, installPad, num, openTraining, press, selectPad, type PadWindow } from './gamepad-helpers.ts';
 
-test.use({ video: 'on' });
+test.use({ video: process.env.PAD_VIDEO ? 'on' : 'off' });
 
 test('polled pad input drives the real fight: all attack families, blocking, release windows and no repeats', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop pad mechanics');
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -100,7 +101,8 @@ test('polled pad input drives the real fight: all attack families, blocking, rel
   expect(errors).toEqual([]);
 });
 
-test('disconnect pauses and clears input; reconnect needs a new press; keyboard and pad never double a front', async ({ page }) => {
+test('disconnect pauses and clears input; reconnect needs a new press; keyboard and pad never double a front', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop pad mechanics');
   test.setTimeout(90_000);
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await installPad(page);

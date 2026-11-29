@@ -29,10 +29,12 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, w
   await expect(body(page)).toHaveAttribute('data-stage', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('prologue') + 500);
+  await page.clock.fastForward(duration('prologue') + 500);
+  await page.clock.runFor(50);
   await expect(body(page)).toHaveAttribute('data-stage', 'worker');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('worker') + 500);
+  await page.clock.fastForward(duration('worker') + 500);
+  await page.clock.runFor(50);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
@@ -75,13 +77,15 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, w
   for (const stage of ['precinct', 'animator', 'slider', 'service', 'queue', 'bandit'] as const) {
     await expect(body(page)).toHaveAttribute('data-stage', stage);
     await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
-    await page.clock.runFor(duration(stage) + 500);
+    await page.clock.fastForward(duration(stage) + 500);
+    await page.clock.runFor(50);
     await expect(page.locator('#stub')).toBeVisible();
     await press(page, 0);
   }
   await expect(body(page)).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('epilogue') + 500);
+  await page.clock.fastForward(duration('epilogue') + 500);
+  await page.clock.runFor(50);
   await expect(body(page)).toHaveAttribute('data-screen', 'completed');
   await press(page, 0);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
