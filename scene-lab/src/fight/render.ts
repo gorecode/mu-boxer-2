@@ -4,6 +4,8 @@ import { fighterGeometry } from './geometry.ts';
 import { endingTiming, moves, type Fight, type Fighter, type FightEvent } from './model.ts';
 import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/synth.ts';
 
+export interface ViewTransform { scale: number; x: number; y: number }
+export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 type Frame = { width: number; height: number; anchorX: number; anchorY: number; scale: number };
 interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: { boxer: Frame[]; worker: Frame[]; jab: Frame[]; cross: Frame[]; walk: Frame[] } }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
@@ -231,10 +233,14 @@ export class FightRenderer {
     c.fillStyle = '#ff4264'; c.fillText('КРАСНЫЙ — УДАР', 48, 176);
     c.restore();
   }
-  draw(s: Fight, showBoxes = false): void {
+  draw(s: Fight, showBoxes = false, view: ViewTransform = identityView()): void {
     const c = this.ctx;
+    const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
+    const shakeY = this.reducedMotion ? 0 : Math.cos(this.visualTime * 73) * this.shake * .4;
     c.clearRect(0, 0, 1600, 900); c.save();
-    if (!this.reducedMotion) c.translate(Math.sin(this.visualTime * 91) * this.shake, Math.cos(this.visualTime * 73) * this.shake * .4);
+    if (shakeX || shakeY) c.translate(shakeX, shakeY);
+    c.save();
+    c.translate(view.x, view.y); c.scale(view.scale, view.scale);
     c.drawImage(this.assets.arena, 0, 0, 1600, 900);
     for (const f of [s.player, s.worker]) {
       c.save(); c.translate(f.x, 823); c.scale(1, .19);
@@ -262,10 +268,14 @@ export class FightRenderer {
     c.textAlign = 'center'; c.font = 'bold italic 24px Arial'; c.lineWidth = 4;
     for (const tag of this.tags) { c.globalAlpha = Math.min(1, tag.life * 4); c.strokeStyle = '#301c2a'; c.strokeText(tag.text, tag.x, tag.y); c.fillStyle = tag.color; c.fillText(tag.text, tag.x, tag.y); }
     c.globalAlpha = 1;
+    c.restore();
     const vignette = c.createRadialGradient(800, 430, 340, 800, 430, 1000);
     vignette.addColorStop(0, '#100d1900'); vignette.addColorStop(1, '#160f2266'); c.fillStyle = vignette; c.fillRect(0, 0, 1600, 900);
     if (this.flash > 0 && !this.reducedMotion) { c.fillStyle = `rgba(255,195,145,${this.flash * .8})`; c.fillRect(0, 0, 1600, 900); }
-    if (showBoxes) this.boxes(s);
+    if (showBoxes) {
+      c.save(); c.translate(shakeX, shakeY); c.translate(view.x, view.y); c.scale(view.scale, view.scale);
+      this.boxes(s); c.restore();
+    }
     c.restore();
   }
 }
@@ -277,8 +287,21 @@ export class FightAudio {
     if (!this.context) this.context = new AudioContext();
     await this.context.resume(); this.enabled = !this.enabled; return this.enabled;
   }
+  /** Applies the shared sound setting without waiting for a user gesture. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) { this.stop(); return; }
+    if (!this.context) this.context = new AudioContext();
+    void this.context.resume().catch(() => undefined);
+  }
   stop(): void { void this.context?.suspend().catch(() => undefined); }
   resume(): void { if (this.enabled) void this.context?.resume().catch(() => undefined); }
+  dispose(): void {
+    const context = this.context;
+    this.context = undefined;
+    this.enabled = false;
+    if (context) void context.close().catch(() => undefined);
+  }
   event(event: FightEvent): void {
     if (!this.enabled || !this.context || this.context.state !== 'running') return;
     const baseline = baselinePreset.voice(resolveEventSound(event));

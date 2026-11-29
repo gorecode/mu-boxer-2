@@ -141,6 +141,51 @@
 сам создаёт новый запуск и останавливает предыдущий. Тестовый каркас с меню,
 заглушками и финалом для браузерных проверок — `tests/fixtures/cutscene.html`.
 
+## Адаптер боя
+
+`scene-lab/src/fight/app.ts` экспортирует `createFightApp(options)` — тот же бой,
+который показывает `fight.html`, для игровой оболочки. Страница стенда остаётся
+совместимой: `main.ts` монтирует адаптер с `page: true` и сохраняет выбор сложности,
+тренировку, внутренний повтор и ссылку к следующей сцене.
+
+```ts
+import { createFightApp, type FightApp } from './fight/app.ts';
+import './fight/style.css';
+
+const app: FightApp = createFightApp({
+  root: fightContainer,          // контейнер с разметкой боя
+  soundEnabled: state.soundEnabled,
+  onReady: () => dispatch({ type: 'stage-ready', token }),
+  onError: () => dispatch({ type: 'stage-error', token }),
+  onPause: () => dispatch({ type: 'stage-pause', token }),
+  onResume: () => dispatch({ type: 'stage-resume', token }),
+  onResult: outcome => dispatch({ type: 'fight-result', token, outcome }),
+  onContinue: () => dispatch({ type: 'fight-continue', token }),
+  onRetry: () => dispatch({ type: 'fight-retry', token }),
+  onQuit: () => dispatch({ type: 'quit-to-menu', token }),
+});
+```
+
+- `onReady` вызывается после загрузки рисунков; оболочка отправляет `stage-ready`
+  и вызывает `app.start()`. Ошибка загрузки даёт `onError`/`stage-error`; повтор —
+  `app.load()`, выход — `onQuit`. Ошибка не считается победой.
+- `onResult` приходит один раз, только когда после падения, K.O. и затемнения уже
+  показан существующий экран результата. `win` не продвигает историю сам: переход
+  в `precinct` делает `fight-continue` по кнопке. Для `loss`/`draw` доступны
+  `onRetry` (новый запуск без кат-сцены) и `onQuit`; `fight-continue` невозможен.
+- `onPause`/`onResume` сообщают о паузе из Escape, потери фокуса и скрытия вкладки.
+  Вызовы `app.pause()`/`app.resume()` идемпотентны.
+- `app.setSound(state.soundEnabled)` применяет общую настройку; `close()` ставит
+  паузу, освобождает pointer capture, убирает обработчики, останавливает rAF и звук.
+  При смене экрана или токена оболочка обязана вызвать `close()`; повторный запуск
+  создаёт новый `createFightApp`.
+- В игровом режиме сложность по умолчанию «Улица» (`difficulty: 'street'`),
+  тренировка, отладочные хитбоксы и собственный переключатель звука страницы
+  отключены. Разметка контейнера — арена, HUD, оверлеи, тулбар и сенсорные кнопки
+  из `fight.html` (обязателен `#arena`; остальные элементы обновляются, если есть).
+- Разметка результата содержит `#fight-continue` (победа) и `#fight-quit`
+  (поражение/ничья); прямой `fight.html` их не показывает.
+
 ## Минимальная схема оболочки
 
 1. Создать `createFlowState()` и подписаться на состояние.

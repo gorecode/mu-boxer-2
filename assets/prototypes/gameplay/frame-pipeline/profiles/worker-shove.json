@@ -1,0 +1,27 @@
+{
+  "name": "worker-shove",
+  "character": "worker",
+  "variant": "shove",
+  "note": "The one new contact drawing of the Worker's shaft shove, approved as part of the GIF and integrated as worker-12 (assets/prototypes/gameplay/worker-move-previews/README.md). Its source is already on the 500x550 canvas at the shared root and sole; guard worker-5 and idle worker-0 are reused from the runtime unchanged. Timeline follows the shove move: 240/160/80/200 ms.",
+  "preview": { "width": 500, "height": 550, "origin": [228, 525] },
+  "frames": [
+    {
+      "id": "shove-contact",
+      "source": "assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png",
+      "size": [500, 550],
+      "anchor": [228, 525],
+      "scale": 1.22,
+      "runtime": { "webp": "scene-lab/public/art/fight/worker-12.webp", "entry": ["worker", 12] }
+    }
+  ],
+  "assets": [
+    { "id": "guard", "webp": "scene-lab/public/art/fight/worker-5.webp", "entry": ["worker", 5] },
+    { "id": "idle", "webp": "scene-lab/public/art/fight/worker-0.webp", "entry": ["worker", 0] }
+  ],
+  "timeline": [
+    { "asset": "guard", "ms": 240 },
+    { "frame": "shove-contact", "ms": 160 },
+    { "asset": "guard", "ms": 80 },
+    { "asset": "idle", "ms": 200 }
+  ]
+}

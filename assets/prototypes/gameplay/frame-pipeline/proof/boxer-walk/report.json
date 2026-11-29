@@ -1,0 +1,374 @@
+{
+  "tool": {
+    "name": "prepare.py",
+    "version": "1.0.0",
+    "python": "3.12.3",
+    "pillow": "10.2.0"
+  },
+  "profile": {
+    "name": "boxer-walk",
+    "path": "assets/prototypes/gameplay/frame-pipeline/profiles/boxer-walk.json",
+    "sha256": "6b32544a46e226be78c70fe19705a80fd31e1be6cae29eda4699ce1d51cf5775"
+  },
+  "character": "boxer",
+  "variant": "walk",
+  "note": "Four author-approved drawings of one full combat shuffle (assets/prototypes/gameplay/walk-keypose-preview/README.md). The game switches drawings by displacement (a quarter of the 134 px stride at 355 px/s is about 94 ms); the preview timeline rounds that to 90 ms per drawing.",
+  "allowed_operations": [
+    "crop",
+    "pad"
+  ],
+  "not_performed": [
+    "scaling",
+    "retouch",
+    "filters",
+    "generated or in-between pixels",
+    "project writes without --apply"
+  ],
+  "frames": [
+    {
+      "id": "walk-0",
+      "source": {
+        "path": "assets/prototypes/gameplay/walk-keypose-preview/frames/0.png",
+        "sha256": "ce1f69cf00005261a25593cdbde43c4cab1a0ead21e8459e82faa1c9b16f6746",
+        "size": [
+          500,
+          530
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 530,
+        "anchorX": 228,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "alpha_bounds": [
+        64,
+        0,
+        345,
+        493
+      ],
+      "opaque_bounds": [
+        64,
+        1,
+        344,
+        493
+      ],
+      "webp": {
+        "path": "webp/walk-0.webp",
+        "sha256": "3aa8139d9e4041b1b0c997ff6eb69db2e0c97f196544ddd18547d8ee5941e7dc",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/walk/walk-0.webp",
+        "entry": [
+          "walk",
+          0
+        ],
+        "sha256": "3aa8139d9e4041b1b0c997ff6eb69db2e0c97f196544ddd18547d8ee5941e7dc",
+        "manifest": {
+          "width": 500,
+          "height": 530,
+          "anchorX": 228,
+          "anchorY": 495,
+          "scale": 1.19
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    },
+    {
+      "id": "walk-1",
+      "source": {
+        "path": "assets/prototypes/gameplay/walk-keypose-preview/frames/1.png",
+        "sha256": "581126ab615b940f9927aabf294e36ad3655d53ce5ba7faefe929a276966d928",
+        "size": [
+          500,
+          530
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 530,
+        "anchorX": 228,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "alpha_bounds": [
+        35,
+        4,
+        374,
+        493
+      ],
+      "opaque_bounds": [
+        36,
+        5,
+        372,
+        493
+      ],
+      "webp": {
+        "path": "webp/walk-1.webp",
+        "sha256": "76d9be444513849e0cefd025662d23c0f04091f1af862a10de36911d1a73d648",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/walk/walk-1.webp",
+        "entry": [
+          "walk",
+          1
+        ],
+        "sha256": "76d9be444513849e0cefd025662d23c0f04091f1af862a10de36911d1a73d648",
+        "manifest": {
+          "width": 500,
+          "height": 530,
+          "anchorX": 228,
+          "anchorY": 495,
+          "scale": 1.19
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    },
+    {
+      "id": "walk-2",
+      "source": {
+        "path": "assets/prototypes/gameplay/walk-keypose-preview/frames/2.png",
+        "sha256": "e4fdf0f620d5c84ddb74a229080b05cbc51d1b6e48ef66eec111c0690f4e22e0",
+        "size": [
+          500,
+          530
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 530,
+        "anchorX": 228,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "alpha_bounds": [
+        7,
+        8,
+        402,
+        493
+      ],
+      "opaque_bounds": [
+        8,
+        9,
+        400,
+        493
+      ],
+      "webp": {
+        "path": "webp/walk-2.webp",
+        "sha256": "4a737ecf51c30657e252d1f7c26efc490877c60cdf91438955be32d13ff29779",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/walk/walk-2.webp",
+        "entry": [
+          "walk",
+          2
+        ],
+        "sha256": "4a737ecf51c30657e252d1f7c26efc490877c60cdf91438955be32d13ff29779",
+        "manifest": {
+          "width": 500,
+          "height": 530,
+          "anchorX": 228,
+          "anchorY": 495,
+          "scale": 1.19
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    },
+    {
+      "id": "walk-3",
+      "source": {
+        "path": "assets/prototypes/gameplay/walk-keypose-preview/frames/3.png",
+        "sha256": "b5556697941347e465fab8e5c45bb51737ffb76fbfc21ebcc09bb452e9f0b651",
+        "size": [
+          500,
+          530
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 530,
+        "anchorX": 228,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "alpha_bounds": [
+        35,
+        4,
+        374,
+        488
+      ],
+      "opaque_bounds": [
+        36,
+        5,
+        372,
+        488
+      ],
+      "webp": {
+        "path": "webp/walk-3.webp",
+        "sha256": "f6c5101f205a9ba944ebc3dbada769819cc22ac16528945a6a0470b1f221439d",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/walk/walk-3.webp",
+        "entry": [
+          "walk",
+          3
+        ],
+        "sha256": "f6c5101f205a9ba944ebc3dbada769819cc22ac16528945a6a0470b1f221439d",
+        "manifest": {
+          "width": 500,
+          "height": 530,
+          "anchorX": 228,
+          "anchorY": 495,
+          "scale": 1.19
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    }
+  ],
+  "assets": [],
+  "runtime_scale": 1.19,
+  "timeline": {
+    "entries": [
+      {
+        "frame": "walk-0",
+        "ms": 90
+      },
+      {
+        "frame": "walk-1",
+        "ms": 90
+      },
+      {
+        "frame": "walk-2",
+        "ms": 90
+      },
+      {
+        "frame": "walk-3",
+        "ms": 90
+      }
+    ],
+    "total_ms": 360,
+    "unique_drawings": 4,
+    "records": [
+      {
+        "frame": "walk-0",
+        "start": 0,
+        "end": 90,
+        "ms": 90,
+        "entries": [
+          "walk-0"
+        ]
+      },
+      {
+        "frame": "walk-1",
+        "start": 90,
+        "end": 180,
+        "ms": 90,
+        "entries": [
+          "walk-1"
+        ]
+      },
+      {
+        "frame": "walk-2",
+        "start": 180,
+        "end": 270,
+        "ms": 90,
+        "entries": [
+          "walk-2"
+        ]
+      },
+      {
+        "frame": "walk-3",
+        "start": 270,
+        "end": 360,
+        "ms": 90,
+        "entries": [
+          "walk-3"
+        ]
+      }
+    ]
+  },
+  "visual_approval": "not assessed; this report is geometric only",
+  "registration": {
+    "preview": {
+      "width": 500,
+      "height": 530,
+      "origin": [
+        228,
+        495
+      ]
+    },
+    "paste": {
+      "walk-0": [
+        0,
+        0
+      ],
+      "walk-1": [
+        0,
+        0
+      ],
+      "walk-2": [
+        0,
+        0
+      ],
+      "walk-3": [
+        0,
+        0
+      ]
+    }
+  },
+  "gifs": {
+    "boxer-walk.gif": {
+      "records": 4,
+      "duration_ms": 360,
+      "loop": 0,
+      "size": [
+        500,
+        530
+      ],
+      "sha256": "6a967fef47b53d4d53f8466a064217cb2b136348bbcb678963eea7c0abc47fa2",
+      "speed": "1x",
+      "palette": "shared, 256 colors, no dither"
+    },
+    "boxer-walk-slow.gif": {
+      "records": 4,
+      "duration_ms": 1440,
+      "loop": 0,
+      "size": [
+        500,
+        530
+      ],
+      "sha256": "f391b476bcb98f5cb9b441dfed5b26886168b77994a672d8cd6b88fea000f8bd",
+      "speed": "1/4x",
+      "palette": "shared, 256 colors, no dither"
+    }
+  },
+  "contact_sheets": {
+    "contact-sheet-dark.png": {
+      "size": [
+        2005,
+        624
+      ],
+      "sha256": "16cebf6f7fe46184c1d6401144f0b5a95a37188c803c770b3be8a3794be208ea"
+    },
+    "contact-sheet-light.png": {
+      "size": [
+        2005,
+        624
+      ],
+      "sha256": "d094fbe3196849a34102ced6f4d3e8a4b76be66938298f337cef27c9251ba025"
+    }
+  }
+}
