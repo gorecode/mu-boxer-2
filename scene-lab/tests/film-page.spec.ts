@@ -5,7 +5,7 @@ import { compileFilm } from '../src/film.ts';
 const film = compileFilm(scenes);
 
 test('standalone film is linked from the lab and loads the same player bundle', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./scenes.html');
   const player = await page.locator('script[type=module][src]').evaluateAll(scripts => scripts.map(script => script.getAttribute('src')));
   expect(player.length).toBeGreaterThan(0);
   await page.getByRole('link', { name: 'Смотреть игрофильм' }).click();
@@ -19,6 +19,7 @@ test('standalone film is linked from the lab and loads the same player bundle', 
   await expect(page.locator('#start')).toHaveText('Смотреть игрофильм');
   expect(await page.locator('script[type=module][src]').evaluateAll(scripts => scripts.map(script => script.getAttribute('src')))).toEqual(player);
   await page.getByRole('link', { name: 'К сценам' }).click();
+  await expect(page).toHaveURL(/\/mu-boxer\/scenes\.html$/);
   await expect(page.locator('#mode-select')).toHaveValue('scene');
   await expect(page.locator('#cues')).toBeVisible();
 });

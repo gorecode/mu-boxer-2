@@ -2,6 +2,7 @@ import { useEffect, useReducer } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction } from './flow.ts';
+import { devTools } from './dev-tools.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
 import { pad, padStatusText } from '../input/gamepad.ts';
@@ -110,8 +111,36 @@ const MenuScreen = ({ dispatch }: { dispatch: Dispatch }) => {
           <button className="text-button" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
             {t('game:menu.watchIntro')}
           </button>
+          <button className="text-button" id="dev-tools" onClick={() => dispatch({ type: 'open-dev-tools' })}>
+            {t('game:menu.devTools')}
+          </button>
         </div>
       </div>
+    </main>
+  );
+};
+
+const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
+  const { t } = useTranslation();
+  return (
+    <main className="game-dev" id="dev-menu">
+      <p className="eyebrow" id="dev-title">{t('game:dev.title')}</p>
+      <div className="game-dev-list">
+        {devTools.map((tool) => (
+          <a
+            key={tool.href}
+            className="text-button game-dev-tool"
+            id={`dev-${tool.key}`}
+            href={tool.href}
+            {...(tool.href === devTools[0].href ? { 'data-pad-default': true } : {})}
+          >
+            {t(`game:dev.tools.${tool.key}`)}
+          </a>
+        ))}
+      </div>
+      <button className="text-button" id="dev-back" data-pad-back onClick={() => dispatch({ type: 'dev-back' })}>
+        {t('game:dev.back')}
+      </button>
     </main>
   );
 };
@@ -147,10 +176,11 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
 };
 
 /**
- * The game page shell: intro → menu → story stages → completed. Screens mount
- * per flow state; the menu, stub and completed screens need no adapter. The
- * page starts a fresh intro on every load and ignores the stand's `#scene=`
- * links: only this shell moves the story.
+ * The game page shell: intro → menu → story stages → completed, plus the DEV
+ * tools submenu reachable from the menu. Screens mount per flow state; the
+ * menu, dev, stub and completed screens need no adapter. The page starts a
+ * fresh intro on every load and ignores the stand's `#scene=` links: only
+ * this shell moves the story.
  */
 export function GameApp() {
   const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
@@ -176,6 +206,8 @@ export function GameApp() {
         <MenuScreen dispatch={dispatch} />
       ) : screen.kind === 'stub' ? (
         <StubScreen screen={screen} dispatch={dispatch} />
+      ) : screen.kind === 'dev' ? (
+        <DevScreen dispatch={dispatch} />
       ) : (
         <CompletedScreen dispatch={dispatch} />
       )}

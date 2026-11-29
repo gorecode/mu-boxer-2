@@ -36,6 +36,21 @@ export const game = {
   menu: {
     newGame: 'Начать игру',
     watchIntro: 'Посмотреть интро',
+    devTools: 'DEV-инструменты',
+  },
+  dev: {
+    title: 'DEV-ИНСТРУМЕНТЫ',
+    back: 'Назад',
+    tools: {
+      scenes: 'Просмотрщик и монтаж сцен',
+      film: 'Игрофильм',
+      fight: 'Бой: тренировка и редактор',
+      sound: 'Звуковая лаборатория',
+      animations: 'Просмотрщик анимаций',
+      camera: 'Лаборатория камеры',
+      lighting: 'Лаборатория света',
+      layers: 'Многослойный этюд',
+    },
   },
   opponents: {
     worker: 'Рабочий',

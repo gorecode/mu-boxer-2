@@ -53,7 +53,7 @@ export const LayerApp = observer(function LayerApp() {
   const state = store.state;
   return (
     <main>
-      <a href="./">← Основной стенд</a>
+      <a href="./index.html">← К игре</a>
       <p className="eyebrow">GSAP / ЭКСПЕРИМЕНТ 02</p>
       <h1>Город. Справка. Печать.</h1>
       <p>Технический этюд вне сюжета. Одинаковая постановка, два способа анимации.</p>
