@@ -14,10 +14,10 @@ function fighter(time = 0) {
 }
 
 test('the approved one-drawing cross retains contact and returns to idle at 250 ms', () => {
-  for (const [time, expected] of [[0,null],[.099999,null],[.1,0],[.139999,0],[.14,null],[.229999,null],[.23,0],[.249999,0],[.25,null],[.31,null],[.43,null]] as const) {
+  for (const [time, expected] of [[0,null],[.07857,null],[.07858,0],[.109999,0],[.11,null],[.229999,null],[.23,0],[.249999,0],[.25,null],[.31,null],[.43,null]] as const) {
     assert.equal(crossFrame(fighter(time)), expected, String(time));
   }
-  assert.equal(moves.cross.windup, .14); assert.equal(moves.cross.active, .09);
+  assert.equal(moves.cross.windup, .11); assert.equal(moves.cross.active, .12);
   assert.equal(moves.cross.recovery, .2); assert.equal(moves.cross.damage, 9);
 });
 
@@ -25,9 +25,9 @@ test('cross intermediates follow edited phase durations and yield to edited draw
   try {
     editCel('cross',0,{duration:.28}); editCel('cross',2,{duration:.16});
     assert.equal(crossFrame(fighter(.199999)),null); assert.equal(crossFrame(fighter(.2)),0);
-    assert.equal(crossFrame(fighter(.37)),0); assert.equal(crossFrame(fighter(.409999)),0); assert.equal(crossFrame(fighter(.41)),null);
+    assert.equal(crossFrame(fighter(.399999)),null); assert.equal(crossFrame(fighter(.4)),0); assert.equal(crossFrame(fighter(.439999)),0); assert.equal(crossFrame(fighter(.44)),null);
     editCel('cross',0,{pose:5}); assert.equal(crossFrame(fighter(.24)),null);
-    editCel('cross',2,{pose:9}); assert.equal(crossFrame(fighter(.38)),null);
+    editCel('cross',2,{pose:9}); assert.equal(crossFrame(fighter(.42)),null);
   } finally { resetCels(); }
   for (const patch of [{hp:0},{reaction:'guard' as const},{reaction:'heavy' as const},{hurt:.1},{y:10},{action:null},{action:{kind:'heavy' as const,time:.11,connected:false}}]) {
     const f=fighter(.11); Object.assign(f,patch); assert.equal(crossFrame(f),null);
@@ -36,7 +36,7 @@ test('cross intermediates follow edited phase durations and yield to edited draw
 });
 
 test('the same hurt zones follow both intermediate windows and mirror without active return hitboxes', () => {
-  for (const facing of [1,-1] as const) for (const time of [.1,.13999,.23,.24999]) {
+  for (const facing of [1,-1] as const) for (const time of [.08,.10999,.23,.24999]) {
     const f=fighter(time);f.x=700;f.facing=facing;
     const g=fighterGeometry(f);assert.equal(g.hit.length,0);assert.equal(g.hurt.length,7);
     for (const [i,b] of crossHurt.entries()) assert.deepEqual(g.hurt[i],{
@@ -50,9 +50,9 @@ test('the same hurt zones follow both intermediate windows and mirror without ac
 });
 
 test('pause and hitstop preserve the chosen drawing; the 250 ms visual return does not end recovery', () => {
-  const s=createFight('street',true);s.phase='fighting';s.player=fighter(.11);s.worker.stop=10;
-  pauseFight(s);stepFight(s,idleInput(),.05);assert.equal(s.player.action!.time,.11);assert.equal(crossFrame(s.player),0);
-  resumeFight(s);s.player.stop=.04;stepFight(s,idleInput(),.01);assert.equal(s.player.action!.time,.11);
+  const s=createFight('street',true);s.phase='fighting';s.player=fighter(.08);s.worker.stop=10;
+  pauseFight(s);stepFight(s,idleInput(),.05);assert.equal(s.player.action!.time,.08);assert.equal(crossFrame(s.player),0);
+  resumeFight(s);s.player.stop=.04;stepFight(s,idleInput(),.01);assert.equal(s.player.action!.time,.08);
   s.player.stop=0;s.player.action!.time=.25;
   stepFight(s,{...idleInput(),heavy:true},1/120);assert.equal(s.player.action!.kind,'cross');assert.equal(crossFrame(s.player),null);
   for(let i=0;i<30;i++)stepFight(s,idleInput(),1/120);

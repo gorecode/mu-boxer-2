@@ -1,0 +1,36 @@
+{
+  "name": "boxer-jab-hybrid",
+  "character": "boxer",
+  "variant": "jab",
+  "note": "Author-approved hybrid jab (assets/prototypes/gameplay/jab-keypose-preview/README.md): original idle boxer-0, one selected in-between on the way out, original whole-body contact boxer-2, one in-between on the way back. The idle and contact drawings are reused from the runtime unchanged; only the two in-betweens are prepared here. 0-40 idle, 40-80 out, 80-160 contact, 160-180 return, 180-340 idle while recovery continues.",
+  "preview": { "width": 500, "height": 530, "origin": [164, 495] },
+  "frames": [
+    {
+      "id": "jab-out",
+      "source": "assets/prototypes/gameplay/jab-reference-animation/frames/02.png",
+      "size": [500, 530],
+      "anchor": [164, 495],
+      "scale": 1.19,
+      "runtime": { "webp": "scene-lab/public/art/fight/jab-hybrid/jab-0.webp", "entry": ["jab", 0] }
+    },
+    {
+      "id": "jab-return",
+      "source": "assets/prototypes/gameplay/jab-reference-animation/frames/12.png",
+      "size": [500, 530],
+      "anchor": [164, 495],
+      "scale": 1.19,
+      "runtime": { "webp": "scene-lab/public/art/fight/jab-hybrid/jab-1.webp", "entry": ["jab", 1] }
+    }
+  ],
+  "assets": [
+    { "id": "idle", "webp": "scene-lab/public/art/fight/boxer-0.webp", "entry": ["boxer", 0] },
+    { "id": "contact", "webp": "scene-lab/public/art/fight/boxer-2.webp", "entry": ["boxer", 2] }
+  ],
+  "timeline": [
+    { "asset": "idle", "ms": 40 },
+    { "frame": "jab-out", "ms": 40 },
+    { "asset": "contact", "ms": 80 },
+    { "frame": "jab-return", "ms": 20 },
+    { "asset": "idle", "ms": 160 }
+  ]
+}
