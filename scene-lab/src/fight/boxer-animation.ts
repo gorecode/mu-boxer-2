@@ -1,4 +1,4 @@
-import { celAt } from './moves.ts';
+import { celAt, moves, strikeAt } from './moves.ts';
 import type { Fighter } from './model.ts';
 
 export const walkStride = 134;
@@ -60,4 +60,36 @@ export function crossFrame(f: Fighter): number | null {
   const progress = cel.duration > 0 ? elapsed / cel.duration : 0;
   if (index === 0 && progress >= 5 / 7 - 1e-9 || index === 2 && progress < .25 - 1e-9) return 0;
   return null;
+}
+
+export function workerPose(f: Fighter): number {
+  if (f.hp === 0) return 11;
+  if (f.reaction === 'guard') return 5;
+  if (f.reaction === 'down') return 11;
+  if (f.reaction || f.hurt > 0) return 6;
+  if (f.action) {
+    if (f.action.kind === 'spin') {
+      const t = (f.action.time - moves.spin.windup) / moves.spin.active;
+      if (t >= 0 && t < 1) return strikeAt('spin', f.action.time) >= 0 ? celAt('spin', f.action.time).cel.pose : 1;
+    }
+    return celAt(f.action.kind, f.action.time).cel.pose;
+  }
+  if (f.dodge > 0) return 7;
+  if (f.blocking) return 5;
+  if (f.crouch) return 7;
+  if (f.y > 0) return 7;
+  if (Math.abs(f.velocity) > 1) return Math.floor(f.travel / 67) % 2 ? 1 : 10;
+  return 0;
+}
+
+export type SpriteCategory = 'boxer' | 'worker' | 'jab' | 'cross' | 'walk';
+export interface SpriteSelection { category: SpriteCategory; index: number }
+/** Тот же рисунок, что выбирает рендер боя; общий с просмотрщиком анимаций. */
+export function spriteSelection(f: Fighter, worker: boolean, changing = false): SpriteSelection {
+  const index = changing && !f.reaction ? 5 : worker ? workerPose(f) : boxerPose(f);
+  const clip = worker ? null : jabFrame(f);
+  const cross = worker ? null : crossFrame(f);
+  const step = worker ? null : walkFrame(f);
+  const category: SpriteCategory = clip !== null ? 'jab' : cross !== null ? 'cross' : step !== null ? 'walk' : worker ? 'worker' : 'boxer';
+  return { category, index: clip ?? cross ?? step ?? index };
 }
