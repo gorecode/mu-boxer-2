@@ -1,13 +1,13 @@
-import { spriteSelection } from './boxer-animation.ts';
 import { celAt, strikeAt, strikeMove } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
-import { endingTiming, moves, type Fight, type Fighter, type FightEvent } from './model.ts';
+import { moves, type Fight, type Fighter, type FightEvent } from './model.ts';
+import { fighterSprites, type SpriteManifest } from './sprite.ts';
 import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/synth.ts';
 
+export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export interface ViewTransform { scale: number; x: number; y: number }
 export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
-type Frame = { width: number; height: number; anchorX: number; anchorY: number; scale: number };
-export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: { boxer: Frame[]; worker: Frame[]; jab: Frame[]; cross: Frame[]; walk: Frame[] } }
+export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: SpriteManifest }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -43,6 +43,8 @@ export class FightRenderer {
   private visualTime = 0;
   private assets: Assets;
   private reducedMotion: boolean;
+  /** Blob shadows under the fighters; the lighting lab turns them off and draws them itself under the lit sprites. */
+  shadows = true;
   constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean) {
     this.assets = assets; this.reducedMotion = reducedMotion;
     const context = canvas.getContext('2d');
@@ -82,62 +84,22 @@ export class FightRenderer {
     for (const tag of this.tags) { tag.life -= dt; tag.y -= dt * 45; }
     this.tags = this.tags.filter(tag => tag.life > 0);
   }
-  private defeated(f: Fighter, worker: boolean, ending: Fight['ending'], flight?: number): void {
-    const c = this.ctx, key = worker ? 'worker' : 'boxer';
-    const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
-      : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
-    const x = flight !== undefined ? f.x : f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress;
-    const blend = flight !== undefined ? Math.max(0, Math.min(1, (flight - .9) / .1))
-      : f.y === 0 ? 1 : this.reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
-    const tilt = this.reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (worker ? 1 : -1);
-    for (const [index, alpha, angle] of [[6, 1 - blend, tilt], [11, blend, 0]]) {
-      if (alpha <= 0) continue;
-      const frame = this.assets.manifest[key][index];
-      c.save(); c.translate(x, 820 - f.y); c.scale(worker ? -f.facing : f.facing, 1);
-      c.translate(0, -220); c.rotate(angle); c.translate(0, 220);
-      c.scale(frame.scale, frame.scale); c.globalAlpha = alpha;
-      if (f.hurt > .2) c.filter = 'brightness(1.45) sepia(.22)';
-      c.drawImage(this.assets[key][index], -frame.anchorX, -frame.anchorY, frame.width, frame.height); c.restore();
-    }
+  /** Screen-space camera shake for the current visual time; zero with reduced motion. */
+  shakeOffset(): { x: number; y: number } {
+    return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number): void {
-    if (f.hp === 0 || f.reaction === 'down') { this.defeated(f, worker, ending, flight); return; }
-    const c = this.ctx, { category, index: selected } = spriteSelection(f, worker, changing);
-    const frame = this.assets.manifest[category][selected];
-    const image = this.assets[category][selected];
-    const facing = worker ? -f.facing : f.facing;
-    const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
-    const breath = this.reducedMotion || !worker ? 0 : idle ? Math.sin(time * 3.7 + (worker ? 2 : 0)) * 2 : 0;
-    c.save();
-    const ground = 820;
-    c.translate(f.x, ground - f.y);
-    c.scale(facing, 1);
-    if (worker && f.action?.kind === 'spin' && !this.reducedMotion) {
-      const t = (f.action.time - moves.spin.windup) / moves.spin.active;
-      if (t >= 0 && t < 1) {
-        const turn = Math.cos((t - .25) * Math.PI * 4);
-        c.scale(Math.sign(turn) * Math.max(.25, Math.abs(turn)), 1);
-      }
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight);
+    for (const s of sprites) {
+      c.save(); c.translate(s.x, s.y); c.scale(s.facing * s.squash, 1);
+      c.translate(s.offsetX, -220); c.rotate(s.rotation); c.translate(0, 220);
+      c.scale(s.frame.scale, s.frame.scale); c.globalAlpha = s.alpha;
+      if (s.hurt) c.filter = 'brightness(1.45) sepia(.22)';
+      c.drawImage(this.assets[s.category][s.index], -s.frame.anchorX, -s.frame.anchorY + s.breath, s.frame.width, s.frame.height); c.restore();
     }
-    if (!this.reducedMotion) {
-      let offset = 0, tilt = 0;
-      if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh') {
-        const m = moves[f.action.kind], t = f.action.time;
-        offset = t < m.windup ? -8 * Math.sin(t / m.windup * Math.PI / 2)
-          : 10 * Math.max(0, 1 - (t - m.windup) / (m.active + m.recovery));
-        tilt = offset * .002;
-      } else if (f.reaction) {
-        tilt = f.reaction === 'heavy' ? -.13 : f.reaction === 'launch' ? -.22 : f.reaction === 'guard' ? -.035 : -.06;
-        offset = -Math.min(10, f.stun * 24);
-      }
-      const mirror = worker ? -1 : 1;
-      c.translate(offset * mirror, -220); c.rotate(tilt * mirror); c.translate(0, 220);
-    }
-    c.scale(frame.scale, frame.scale);
-    if (f.hurt > .2) c.filter = 'brightness(1.45) sepia(.22)';
-    c.drawImage(image, -frame.anchorX, -frame.anchorY + breath, frame.width, frame.height);
-    c.restore();
-    if (f.action?.kind === 'heelSlide' && selected === 20 && !this.reducedMotion) {
+    if (f.hp === 0 || f.reaction === 'down') return;
+    const ground = 820, index = sprites[0].pose;
+    if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {
       c.save(); c.translate(f.x, 820); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;
       for (let i = 0; i < 7; i++) {
         const drift = (f.action.time * 60 + i) % 7;
@@ -218,7 +180,7 @@ export class FightRenderer {
     c.save();
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
     c.drawImage(this.assets.arena, 0, 0, 1600, 900);
-    for (const f of [s.player, s.worker]) {
+    if (this.shadows) for (const f of [s.player, s.worker]) {
       c.save(); c.translate(f.x, 823); c.scale(1, .19);
       const shadow = c.createRadialGradient(0, 0, 5, 0, 0, 145);
       shadow.addColorStop(0, '#160e22b8'); shadow.addColorStop(1, '#160e2200');
