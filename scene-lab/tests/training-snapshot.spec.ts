@@ -1,0 +1,139 @@
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Restoration evidence is recorded locally; the CI browser has no Playwright ffmpeg, so the same test runs there without video. */
+test.use({ video: process.env.CI ? 'off' : { mode: 'on', size: { width: 720, height: 844 } } });
+
+async function begin(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
+  await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
+  await page.locator('#start').click(); await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-training', 'true');
+}
+async function reload(page: Page): Promise<void> {
+  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-11-20T10:30:00Z'));
+  await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
+  await page.locator('#start').click(); await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-training', 'true');
+}
+async function walkRight(page: Page, milliseconds: number): Promise<void> {
+  await page.keyboard.down('d'); await page.clock.runFor(milliseconds); await page.keyboard.up('d'); await page.clock.runFor(120);
+}
+async function keyboardCommand(page: Page): Promise<void> {
+  for (const key of ['a', 'd']) { await page.keyboard.press(key); await page.clock.runFor(45); }
+  await page.keyboard.press('n'); await page.clock.runFor(20);
+}
+async function pick(page: Page, path: string): Promise<void> {
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#training-import').click();
+  await (await chooser).setFiles(path);
+}
+/** Real clicks on the step button; with a pace the flight stays visible in the recording. */
+async function step(page: Page, times: number, pace = 0): Promise<void> {
+  if (!pace) { await page.locator('#training-step').evaluate((button: HTMLButtonElement, count) => { for (let i = 0; i < count; i++) button.click(); }, times); return; }
+  for (let i = 0; i < times; i++) { await page.locator('#training-step').click(); await page.waitForTimeout(pace); }
+}
+const attr = async (page: Page, key: string) => (await page.locator('#arena').getAttribute(`data-${key}`)) ?? '';
+/** Everything the page shows about the moment, as exact strings: a restored moment must match digit for digit. */
+async function moment(page: Page) {
+  const fighters = ['x', 'y', 'action', 'reaction', 'stop', 'action-time', 'hand', 'facing', 'contacts', 'cel', 'guard', 'dodge']
+    .flatMap(key => [`player-${key}`, `worker-${key}`]);
+  const keys = [...fighters, 'time', 'transfer', 'transfer-time', 'combo', 'ai-intent', 'worker-stage', 'worker-stage-time', 'gap', 'player-block', 'worker-block', 'phase'];
+  return Object.fromEntries([...await Promise.all(keys.map(async key => [key, await attr(page, key)] as const)),
+    ['playerHp', await page.locator('#player-hp').textContent()], ['workerHp', await page.locator('#worker-hp').textContent()],
+    ['technique', await page.locator('#player-technique').textContent()], ['stats', await page.locator('#training-stats').textContent()]]);
+}
+
+test('a moment file survives a reload: corrupt files change nothing, the valid one restores the frozen flight and the same landing', async ({ page }, info) => {
+  test.slow(); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  // The desktop recording keeps the arena and the training panel in one frame.
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 1280, height: 1500 });
+  await begin(page); const arena = page.locator('#arena');
+  await page.locator('#edit-attack').selectOption('overhand'); await page.locator('#edit-duration').fill('300'); await page.locator('#edit-duration').press('Tab');
+  await expect(page.locator('#training-status')).toHaveText('Фаза обновлена. Изменения действуют и в бою.');
+  await page.locator('#training-freeze').click(); await page.clock.runFor(1000);
+  await page.locator('#training-health').click(); await expect(arena).toHaveAttribute('data-gap', 'false');
+  await page.locator('#training-dummy').selectOption('after-hit'); await arena.focus();
+  await walkRight(page, 850);
+  await keyboardCommand(page); await expect(arena).toHaveAttribute('data-player-action', 'heelSlide');
+  await page.clock.runFor(140); await expect(arena).toHaveAttribute('data-transfer', 'worker');
+  await page.clock.runFor(300); await page.locator('#training-freeze').click();
+  await expect(arena).toHaveAttribute('data-frozen', 'true'); await expect(arena).toHaveAttribute('data-transfer', 'worker');
+  expect(Number(await attr(page, 'worker-y'))).toBeGreaterThan(150);
+  await page.locator('#training-speed').selectOption('0.25');
+  const saved = await moment(page);
+  await expect(page.locator('#training-export')).toBeEnabled(); await expect(page.locator('#training-import')).toBeEnabled();
+  const downloadPromise = page.waitForEvent('download'); await page.locator('#training-export').click();
+  const download = await downloadPromise, path = (await download.path())!;
+  expect(download.suggestedFilename()).toMatch(/^mu-boxer-moment-street-after-hit-[\d.]+s\.json$/);
+  expect(await moment(page)).toEqual(saved); await expect(page.locator('#training-status')).toHaveText('Файл момента сохранён.');
+  const data = JSON.parse(await readFile(path, 'utf8'));
+  await copyFile(path, info.outputPath('example-moment.json'));
+  expect(data.kind).toBe('mu-boxer-training-snapshot'); expect(data.version).toBe(1);
+  expect(data.state.transfer.victim).toBe('worker'); expect(data.state.training.dummy).toBe('after-hit');
+  expect(data.options).toEqual({ speed: 0.25, hitboxes: true }); expect(data.profile.kind).toBe('mu-boxer-moves'); expect(data.profile.moves.overhand.cels[0].duration).toBe(.3);
+  for (const field of ['held', 'commands', 'buffered', 'comboQueue', 'events']) expect(field in data.state).toBe(false);
+  await step(page, 70);
+  const landing = await moment(page);
+  expect(landing.transfer).toBe(''); expect(landing['worker-y']).toBe('0.0');
+  expect(Number(landing['worker-x'])).toBeLessThan(Number(landing['player-x']));
+  expect(landing.workerHp).toBe('101 / 120'); expect(landing['player-facing']).toBe('1'); expect(landing['player-action']).toBe('heelSlide');
+
+  await reload(page);
+  await page.locator('#edit-attack').selectOption('overhand'); await expect(page.locator('#edit-duration')).toHaveValue('380');
+  await page.locator('#hitboxes').uncheck();
+  await page.locator('#training-freeze').click(); await page.clock.runFor(1000); await arena.focus(); await walkRight(page, 300);
+  await page.locator('#training-freeze').click(); await expect(arena).toHaveAttribute('data-frozen', 'true');
+  await expect(page.locator('#training-import')).toBeEnabled(); await expect(page.locator('#edit-undo')).toBeDisabled(); await expect(page.locator('#hitboxes')).not.toBeChecked();
+  const before = await moment(page);
+  expect(before).not.toEqual(saved); expect(before.transfer).toBe(''); expect(before['player-x']).not.toBe(saved['player-x']);
+  const corruptState = info.outputPath('corrupt-state.json'), broken = JSON.parse(await readFile(path, 'utf8'));
+  broken.state.worker.hp = 0; await writeFile(corruptState, JSON.stringify(broken));
+  await pick(page, corruptState); await expect(page.locator('#training-status')).toHaveText('Снимок: Рабочий: недопустимое поле «hp».');
+  const kinds = Object.keys(broken.profile.moves), lastKind = kinds[kinds.length - 1];
+  broken.state.worker.hp = 101; broken.profile.moves[lastKind].cels.at(-1).duration = 0;
+  const corruptProfile = info.outputPath('corrupt-profile.json'); await writeFile(corruptProfile, JSON.stringify(broken));
+  await pick(page, corruptProfile); await expect(page.locator('#training-status')).toContainText('недопустимая длительность');
+  await pick(page, corruptState); await expect(page.locator('#training-status')).toHaveText('Снимок: Рабочий: недопустимое поле «hp».');
+  await page.clock.runFor(500);
+  expect(await moment(page)).toEqual(before); await expect(page.locator('#training-dummy')).toHaveValue('idle'); await expect(page.locator('#training-speed')).toHaveValue('1');
+  await expect(page.locator('#edit-undo')).toBeDisabled(); await expect(page.locator('#edit-attack')).toHaveValue('overhand'); await expect(page.locator('#edit-duration')).toHaveValue('380');
+  await expect(page.locator('#hitboxes')).not.toBeChecked();
+
+  await pick(page, path);
+  await expect(page.locator('#training-status')).toHaveText('Момент восстановлен из файла, профиль приёмов применён. Выполните шаг или пустите бой.');
+  await expect(page.locator('#training-freeze')).toHaveText('ПУСТИТЬ'); await expect(page.locator('#training-step')).toBeEnabled();
+  await expect(page.locator('#training-dummy')).toHaveValue('after-hit'); await expect(page.locator('#training-speed')).toHaveValue('0.25');
+  await expect(page.locator('#edit-duration')).toHaveValue('300'); await expect(page.locator('#edit-undo')).toBeEnabled(); await expect(page.locator('#hitboxes')).toBeChecked();
+  expect(await moment(page)).toEqual(saved);
+  await page.clock.runFor(1000); expect(await moment(page)).toEqual(saved);
+  await arena.focus(); await page.keyboard.down('d'); await page.keyboard.up('d'); await page.clock.runFor(200);
+  expect(await moment(page)).toEqual(saved); await expect(arena).toHaveAttribute('data-buffered', ''); await expect(arena).toHaveAttribute('data-combo-queue', '');
+  await step(page, 20, 60); await step(page, 50);
+  expect(await moment(page)).toEqual(landing);
+  await page.locator('#training-panel').screenshot({ path: info.outputPath('training-snapshot-restore.png') });
+  await page.clock.resume(); await page.locator('#training-freeze').click(); await page.waitForTimeout(1500);
+  await expect(arena).toHaveAttribute('data-frozen', 'false'); expect(Number(await attr(page, 'time'))).toBeGreaterThan(Number(landing.time));
+  await expect(page.locator('#worker-hp')).toHaveText('101 / 120'); await expect(arena).toHaveAttribute('data-transfer', '');
+  await expect(arena).toHaveAttribute('data-player-action', ''); await expect(arena).toHaveAttribute('data-player-facing', '-1'); await expect(arena).toHaveAttribute('data-worker-facing', '1');
+  await expect(arena).toHaveAttribute('data-worker-reaction', '');
+  expect(errors).toEqual([]);
+  await page.close();
+  if (info.project.name === 'desktop') await page.video()?.saveAs(info.outputPath('training-snapshot-restore.webm'));
+});
+
+test('moment export and import are available only in an active training fight', async ({ page }) => {
+  await begin(page); const arena = page.locator('#arena');
+  await expect(page.locator('#training-export')).toBeEnabled(); await expect(page.locator('#training-import')).toBeEnabled();
+  await page.locator('#pause').click(); await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await expect(page.locator('#training-export')).toBeDisabled(); await expect(page.locator('#training-import')).toBeDisabled();
+  await page.locator('#resume').click(); await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#training-export')).toBeEnabled(); await expect(page.locator('#training-import')).toBeEnabled();
+  await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).uncheck(); await page.clock.runFor(1900);
+  await expect(arena).toHaveAttribute('data-training', 'false'); await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#training-export')).toBeDisabled(); await expect(page.locator('#training-import')).toBeDisabled();
+});

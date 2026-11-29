@@ -1,0 +1,229 @@
+import { walkStride } from './boxer-animation.ts';
+import { commandState } from './commands.ts';
+import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type Fighter, type Transfer } from './model.ts';
+import { workerAttacks, type CelsSnapshot } from './moves.ts';
+import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
+
+/**
+ * Training snapshot codec: one training moment as a portable JSON file.
+ *
+ * Version 1 has its own kind and version, the page options that change how the moment
+ * is run or shown (speed, hitboxes), the complete move profile the moment was captured
+ * with (the same schema as the profile export, so the file replays the moment with the
+ * editor settings it was made with) and the gameplay state.
+ *
+ * Model compatibility is checked before anything is applied: the embedded profile must
+ * match the current move topology (profile codec rules) and every state enum, number
+ * range and action/contact/transfer relation must match the current model. A file of
+ * another schema is rejected as a whole, never loaded partially.
+ *
+ * Never stored: held/pressed input, command history, the input buffer, the queued chain
+ * and events. They are reset on restore, so the restored moment has no ghost press,
+ * sound or repeated contact. `contacts` keeps the strikes a multi-hit move already
+ * landed, so the remaining ones happen once when the fight continues.
+ */
+export const SNAPSHOT_KIND = 'mu-boxer-training-snapshot';
+export const SNAPSHOT_VERSION = 1;
+/** Text limit for the file input and the codec; the embedded profile alone may reach 256 KB. */
+export const MAX_SNAPSHOT_BYTES = 512 * 1024;
+
+export type SnapshotSpeed = 1 | 0.25;
+export interface SnapshotOptions { speed: SnapshotSpeed; hitboxes: boolean }
+export type SnapshotAction = NonNullable<Fighter['action']>;
+export type SnapshotFighter = Omit<Fighter, 'action'> & { action: SnapshotAction | null };
+export interface SnapshotState {
+  difficulty: Difficulty; time: number; remaining: number; hitstop: number;
+  aiWait: number; aiTurn: number; combo: number; comboTime: number; hits: number; blocked: number;
+  lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean;
+  training: { dummy: Fight['training']['dummy']; firstHit: boolean; gap: boolean };
+  brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null;
+}
+/** A parsed and fully validated snapshot; nothing is applied until the caller does it. */
+export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot }
+
+export class SnapshotError extends Error {}
+
+type Data = Record<string, unknown>;
+type Scope = ReturnType<typeof scope>;
+const record = (value: unknown): value is Data => typeof value === 'object' && value !== null && !Array.isArray(value);
+const REACTIONS = ['light', 'heavy', 'launch', 'down', 'guard'] as const;
+const INTENTS = ['retreat', 'guard', 'attack', 'punish', 'wait'] as const;
+const RESPONSES = ['thrust', 'sweep', 'spin'] as const;
+const DUMMIES = ['idle', 'guard', 'after-hit', 'cpu'] as const;
+const DIFFICULTIES = ['warmup', 'street'] as const;
+const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
+const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand'] as const;
+const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
+  'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering'] as const;
+const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'hits', 'blocked', 'lightHand',
+  'heavyHand', 'comboActive', 'training', 'brain', 'player', 'worker', 'transfer'] as const;
+const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
+const boxerAttacks: readonly Attack[] = (Object.keys(moves) as Attack[]).filter(kind => !workerAttacks.includes(kind));
+
+/** Field readers bound to one place; every failure names the place and the field. */
+function scope(where: string) {
+  const bad = (field: string): never => { throw new SnapshotError(`${where}: недопустимое поле «${field}».`); };
+  return {
+    bad,
+    object: (value: unknown, field: string): Data => record(value) ? value : bad(field),
+    keys: (value: Data, allowed: readonly string[]): void => {
+      const extra = Object.keys(value).find(key => !allowed.includes(key));
+      if (extra !== undefined) throw new SnapshotError(`${where}: неизвестное поле «${extra}».`);
+    },
+    num: (value: unknown, min: number, max: number, field: string): number =>
+      typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : bad(field),
+    int: (value: unknown, min: number, max: number, field: string): number =>
+      typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : bad(field),
+    bool: (value: unknown, field: string): boolean => typeof value === 'boolean' ? value : bad(field),
+    oneOf: <T extends string | number>(value: unknown, allowed: readonly T[], field: string): T =>
+      allowed.includes(value as T) ? value as T : bad(field),
+    nullable: <T>(value: unknown, parse: (value: unknown) => T): T | null => value === null ? null : parse(value),
+  };
+}
+function parseAttack(s: Scope, value: unknown, allowed: readonly Attack[]): Attack {
+  if (typeof value !== 'string' || !allowed.includes(value as Attack)) throw new SnapshotError('Снимок: неизвестный или чужой приём в состоянии.');
+  return value as Attack;
+}
+/** Action times at which each strike of the move starts under the snapshot profile; the index is the strike number. */
+function strikeStarts(kind: Attack, cels: CelsSnapshot[Attack]): number[] {
+  const start = (index: number) => cels.slice(0, index).reduce((sum, cel) => sum + cel.duration, 0);
+  const active = cels.flatMap((cel, index) => cel.phase === 'active' ? [index] : []);
+  const windup = start(active[0]!), duration = start(active.at(-1)! + 1) - windup;
+  return moves[kind].strikes ? active.map(start) : kind === 'spin' ? [windup + duration * .15, windup + duration * .65] : [windup];
+}
+function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: CelsSnapshot): SnapshotAction {
+  s.keys(v, ACTION_FIELDS);
+  const kind = parseAttack(s, v.kind, allowed), cels = profile[kind], starts = strikeStarts(kind, cels);
+  const time = s.num(v.time, 0, cels.reduce((sum, cel) => sum + cel.duration, 0), 'time');
+  const contacts = v.contacts === undefined ? undefined : (Array.isArray(v.contacts) && v.contacts.length ? v.contacts : [undefined])
+    .map(strike => s.int(strike, 0, starts.length - 1, 'contacts'));
+  if (contacts?.some((strike, i) => i > 0 && strike <= contacts[i - 1]! || starts[strike]! > time + 1e-9)) {
+    throw new SnapshotError('Снимок: выполненные контакты не соответствуют моменту приёма.');
+  }
+  const connected = s.bool(v.connected, 'connected');
+  const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'], 'result');
+  const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'], 'opening');
+  const opened = contacts?.includes(0) ?? false;
+  if (connected !== !!contacts?.length || connected !== (result !== undefined) ||
+    ((kind === 'ram' || kind === 'counter') ? opened !== (opening !== undefined) : opening !== undefined)) {
+    throw new SnapshotError('Снимок: результат приёма не соответствует выполненным контактам.');
+  }
+  if (v.hand !== undefined && kind !== 'heavy') throw new SnapshotError('Снимок: рука указана у приёма без смены рук.');
+  return {
+    kind, time, connected,
+    ...(v.chain === undefined ? {} : { chain: s.int(v.chain, 0, 2, 'chain') }),
+    ...(v.lunge === undefined ? {} : { lunge: s.num(v.lunge, 0, 120, 'lunge') }),
+    ...(v.hand === undefined ? {} : { hand: s.oneOf(v.hand, HANDS.hand, 'hand') }),
+    ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
+  };
+}
+function parseFighter(where: string, v: Data, boxer: boolean, maxHp: number, profile: CelsSnapshot): SnapshotFighter {
+  const s = scope(where);
+  s.keys(v, FIGHTER_FIELDS);
+  if (v.maxHp !== maxHp) s.bad('maxHp');
+  return {
+    x: s.num(v.x, 215, 1385, 'x'), y: s.num(v.y, 0, 1000, 'y'), vy: s.num(v.vy, -5000, 5000, 'vy'), velocity: s.num(v.velocity, -20000, 20000, 'velocity'),
+    facing: s.oneOf(v.facing, [1, -1] as const, 'facing'), hp: s.int(v.hp, 1, maxHp, 'hp'), maxHp, guard: s.num(v.guard, 0, 100, 'guard'),
+    crouch: s.bool(v.crouch, 'crouch'), blocking: s.bool(v.blocking, 'blocking'), guardDelay: s.num(v.guardDelay, 0, 1, 'guardDelay'),
+    dodge: s.num(v.dodge, 0, 1, 'dodge'), dodgeCooldown: s.num(v.dodgeCooldown, 0, 1, 'dodgeCooldown'),
+    dodgeDirection: s.oneOf(v.dodgeDirection, [-1, 0, 1] as const, 'dodgeDirection'), stun: s.num(v.stun, 0, 5, 'stun'),
+    invulnerable: s.num(v.invulnerable, 0, 5, 'invulnerable'),
+    action: v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), boxer ? boxerAttacks : workerAttacks, profile),
+    travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, walkStride, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
+    stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
+    reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
+  };
+}
+function parseTransfer(v: Data): Transfer {
+  const s = scope('Снимок: перелёт');
+  s.keys(v, TRANSFER_FIELDS);
+  const duration = s.num(v.duration, 1e-6, 5, 'duration');
+  return {
+    victim: s.oneOf(v.victim, ['player', 'worker'] as const, 'victim'), time: s.num(v.time, 0, duration, 'time'), duration,
+    startX: s.num(v.startX, 215, 1385, 'startX'), startY: s.num(v.startY, 0, 1000, 'startY'), endX: s.num(v.endX, 350, 1250, 'endX'),
+    peak: s.num(v.peak, 0, 1000, 'peak'), shift: s.num(v.shift, -1000, 1000, 'shift'),
+  };
+}
+function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
+  const s = scope('Снимок'), v = s.object(raw, 'Снимок');
+  s.keys(v, STATE_FIELDS);
+  const model = createFight('street', true);
+  const player = parseFighter('Снимок: Боксёр', s.object(v.player, 'Боксёр'), true, model.player.maxHp, profile);
+  const worker = parseFighter('Снимок: Рабочий', s.object(v.worker, 'Рабочий'), false, model.worker.maxHp, profile);
+  const transfer = v.transfer === null ? null : parseTransfer(s.object(v.transfer, 'перелёт'));
+  const victim = transfer?.victim === 'player' ? player : transfer ? worker : null;
+  if (victim && (victim.action !== null || victim.reaction !== 'down')) throw new SnapshotError('Снимок: состояние жертвы перелёта противоречит полёту.');
+  const t = s.object(v.training, 'training');
+  s.keys(t, ['dummy', 'firstHit', 'gap']);
+  const training = { dummy: s.oneOf(t.dummy, DUMMIES, 'dummy'), firstHit: s.bool(t.firstHit, 'firstHit'), gap: s.bool(t.gap, 'gap') };
+  if (training.gap && !training.firstHit) throw new SnapshotError('Снимок: разрыв серии без первого попадания.');
+  const b = s.object(v.brain, 'brain');
+  s.keys(b, BRAIN_FIELDS);
+  const brain = {
+    timer: s.num(b.timer, -1e4, 1e4, 'timer'), decisions: s.int(b.decisions, 0, 1e9, 'decisions'), intent: s.oneOf(b.intent, INTENTS, 'intent'),
+    defendUntil: s.num(b.defendUntil, 0, 1e8, 'defendUntil'), counter: s.bool(b.counter, 'counter'), stage: s.oneOf(b.stage, [1, 2, 3] as const, 'stage'),
+    stageTime: s.num(b.stageTime, 0, 1, 'stageTime'), pressure: s.num(b.pressure, 0, 2, 'pressure'), crouching: s.num(b.crouching, 0, 2, 'crouching'),
+    waiting: s.num(b.waiting, 0, 2, 'waiting'), observedCrouch: s.bool(b.observedCrouch, 'observedCrouch'), observedClosing: s.bool(b.observedClosing, 'observedClosing'),
+    observedIdle: s.bool(b.observedIdle, 'observedIdle'), response: s.nullable(b.response, value => s.oneOf(value, RESPONSES, 'response')),
+    low: s.bool(b.low, 'low'), observedAttack: s.nullable(b.observedAttack, value => parseAttack(s, value, boxerAttacks)),
+    observedDistance: s.num(b.observedDistance, 0, 1170, 'observedDistance'), recovering: s.bool(b.recovering, 'recovering'),
+  };
+  return {
+    difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
+    hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
+    combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'), hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
+    lightHand: s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'), heavyHand: s.oneOf(v.heavyHand, HANDS.heavyHand, 'heavyHand'), comboActive: s.bool(v.comboActive, 'comboActive'),
+    training, brain, player, worker, transfer,
+  };
+}
+function parseOptions(raw: unknown): SnapshotOptions {
+  const s = scope('Снимок'), v = s.object(raw, 'options'), inner = scope('Снимок: настройки');
+  inner.keys(v, ['speed', 'hitboxes']);
+  return { speed: inner.oneOf(v.speed, [1, 0.25] as const, 'speed'), hitboxes: inner.bool(v.hitboxes, 'hitboxes') };
+}
+
+const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}) });
+const fighterData = (f: Fighter): SnapshotFighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
+/** Serializes the current training moment with the current move profile; the fight itself is not changed. */
+export function serializeTrainingSnapshot(s: Fight, options: SnapshotOptions): string {
+  const copy = copyTraining(s);
+  const state: SnapshotState = {
+    difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
+    combo: copy.combo, comboTime: copy.comboTime, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
+    comboActive: copy.comboActive, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
+    brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
+  };
+  const profile = JSON.parse(serializeMovesProfile()) as MovesProfile;
+  return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, options: { ...options }, profile, state }, null, 2);
+}
+/** File name with the moment context (difficulty, dummy, fight time) and no paths. */
+export function trainingSnapshotFileName(s: Fight): string {
+  return `mu-boxer-moment-${s.difficulty}-${s.training.dummy}-${s.time.toFixed(1)}s.json`;
+}
+/** Parses and validates the whole file together with its embedded profile; nothing is applied. */
+export function parseTrainingSnapshot(text: string): TrainingSnapshot {
+  if (text.length > MAX_SNAPSHOT_BYTES) throw new SnapshotError('Файл момента больше 512 КБ.');
+  let root: unknown;
+  try { root = JSON.parse(text); } catch { throw new SnapshotError('Файл не содержит корректный JSON.'); }
+  const s = scope('Снимок'), v = s.object(root, 'Снимок');
+  s.keys(v, ['kind', 'version', 'options', 'profile', 'state']);
+  if (v.kind !== SNAPSHOT_KIND) throw new SnapshotError('Это не файл момента тренировки.');
+  if (v.version !== SNAPSHOT_VERSION) throw new SnapshotError(`Неподдерживаемая версия снимка: ${String(v.version)}.`);
+  const profile = validateMovesProfile(v.profile);
+  return { options: parseOptions(v.options), state: parseState(v.state, profile), profile };
+}
+/** Builds a training fight in the fighting phase from a validated snapshot; input, buffer, chain queue, commands and events start empty. */
+export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
+  const { state } = snapshot, s = createFight(state.difficulty, true);
+  const fighter = (f: SnapshotFighter): Fighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
+  return {
+    ...s, phase: 'fighting', resume: 'fighting', ending: null, countdown: 0,
+    time: state.time, remaining: state.remaining, hitstop: state.hitstop, aiWait: state.aiWait, aiTurn: state.aiTurn, combo: state.combo,
+    comboTime: state.comboTime, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
+    training: { enabled: true, ...state.training }, brain: { ...state.brain }, player: fighter(state.player), worker: fighter(state.worker),
+    transfer: state.transfer ? { ...state.transfer } : null,
+    events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null,
+  };
+}

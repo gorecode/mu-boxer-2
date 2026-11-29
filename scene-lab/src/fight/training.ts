@@ -3,6 +3,9 @@ import { applyCels, celAt, editCel, resetCels, risingHop, snapshotCels, workerAt
 import { CelsHistory } from './history.ts';
 import { MAX_PROFILE_BYTES, parseMovesProfile, serializeMovesProfile } from './profile.ts';
 import { fighterGeometry } from './geometry.ts';
+import {
+  MAX_SNAPSHOT_BYTES, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, trainingSnapshotFileName, type TrainingSnapshot,
+} from './snapshot.ts';
 
 interface Host { fight(): Fight; replace(s: Fight): void; reset(): void; clear(): void; draw(): void; step(): void }
 export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
@@ -10,6 +13,8 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
   const mode = get<HTMLInputElement>('training-mode'), panel = get<HTMLDetailsElement>('training-panel');
   const dummy = get<HTMLSelectElement>('training-dummy'), speed = get<HTMLSelectElement>('training-speed');
   const freeze = get<HTMLButtonElement>('training-freeze'), step = get<HTMLButtonElement>('training-step');
+  const exportMoment = get<HTMLButtonElement>('training-export'), importMoment = get<HTMLButtonElement>('training-import');
+  const momentFile = get<HTMLInputElement>('training-import-file'), hitboxes = get<HTMLInputElement>('hitboxes');
   const status = get<HTMLOutputElement>('training-status'), stats = get<HTMLOutputElement>('training-stats');
   const attack = get<HTMLSelectElement>('edit-attack'), phase = get<HTMLSelectElement>('edit-phase');
   const duration = get<HTMLInputElement>('edit-duration'), pose = get<HTMLInputElement>('edit-pose');
@@ -42,7 +47,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
     freeze.disabled = !active(); step.disabled = !active() || !frozen;
     get<HTMLButtonElement>('training-save').disabled = !active();
     get<HTMLButtonElement>('training-load').disabled = !active() || !saved;
-    for (const id of ['training-health', 'edit-preview', 'edit-import']) get<HTMLButtonElement>(id).disabled = !active();
+    for (const id of ['training-health', 'training-export', 'training-import', 'edit-preview', 'edit-import']) get<HTMLButtonElement>(id).disabled = !active();
     undoButton.disabled = !active() || !history.canUndo;
     redoButton.disabled = !active() || !history.canRedo;
     const s = host.fight();
@@ -67,7 +72,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
     dummy.value = 'idle'; s.training.dummy = 'idle'; s.training.firstHit = false; s.training.gap = false;
     s.transfer = null;
     s.combo = 0; s.comboActive = false; s.hitstop = 0; s.events = [];
-    get<HTMLInputElement>('hitboxes').checked = true;
+    hitboxes.checked = true;
     host.draw(); refresh();
   }
   mode.addEventListener('change', () => { panel.hidden = !mode.checked; panel.open = mode.checked; frozen = false; drag = null; host.reset(); refresh(); });
@@ -87,6 +92,32 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
   });
   get('training-save').addEventListener('click', () => { if (active()) { saved = copyTraining(host.fight()); status.textContent = 'Момент сохранён.'; refresh(); } });
   get('training-load').addEventListener('click', () => { if (active() && saved) { stop(); const restored = copyTraining(saved); dummy.value = restored.training.dummy; host.replace(restored); status.textContent = 'Момент восстановлен. Выполните шаг или пустите бой.'; refresh(); } });
+  exportMoment.addEventListener('click', () => {
+    if (!active()) return;
+    const s = host.fight();
+    try {
+      const url = URL.createObjectURL(new Blob([serializeTrainingSnapshot(s, { speed: speed.value === '0.25' ? 0.25 : 1, hitboxes: hitboxes.checked })], { type: 'application/json' }));
+      const link = document.createElement('a'); link.href = url; link.download = trainingSnapshotFileName(s); link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Файл момента сохранён.';
+    } catch (error) { status.textContent = (error as Error).message; }
+  });
+  importMoment.addEventListener('click', () => { if (active()) momentFile.click(); });
+  momentFile.addEventListener('change', () => {
+    const file = momentFile.files?.[0]; momentFile.value = '';
+    if (!file || !active()) return;
+    if (file.size > MAX_SNAPSHOT_BYTES) { status.textContent = 'Файл момента больше 512 КБ.'; return; }
+    void file.text().then(text => {
+      if (!active()) return;
+      let snapshot: TrainingSnapshot;
+      try { snapshot = parseTrainingSnapshot(text); } catch (error) { status.textContent = (error as Error).message; return; }
+      const before = snapshotCels(); applyCels(snapshot.profile); const changed = history.record(before);
+      stop();
+      const restored = restoreTrainingSnapshot(snapshot);
+      dummy.value = restored.training.dummy; speed.value = String(snapshot.options.speed); hitboxes.checked = snapshot.options.hitboxes;
+      host.replace(restored); fields();
+      status.textContent = `Момент восстановлен из файла${changed ? ', профиль приёмов применён' : ''}. Выполните шаг или пустите бой.`;
+    }, () => { status.textContent = 'Не удалось прочитать файл.'; });
+  });
   for (const select of [attack, phase]) select.addEventListener('change', () => { drag = null; fields(); preview(); });
   get('edit-preview').addEventListener('click', preview);
   for (const input of [duration, pose, ...inputs]) input.addEventListener('change', () => {
@@ -136,7 +167,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
     return { x: (e.clientX - r.left - (r.width - width)/2) * 1600 / width, y: 820 - (e.clientY - r.top - (r.height - height)/2) * 900 / height };
   };
   canvas.addEventListener('pointerdown', e => {
-    if (!active() || !frozen || !get<HTMLInputElement>('hitboxes').checked || moves[kind()].cels[index()].phase !== 'active' || actor().action?.kind !== kind() || celAt(kind(), actor().action!.time).index !== index()) return;
+    if (!active() || !frozen || !hitboxes.checked || moves[kind()].cels[index()].phase !== 'active' || actor().action?.kind !== kind() || celAt(kind(), actor().action!.time).index !== index()) return;
     const p = point(e), b = fighterGeometry(actor()).hit[0];
     if (!b || p.x < b.left || p.x > b.right || p.y < b.bottom || p.y > b.top) return;
     e.preventDefault(); canvas.setPointerCapture(e.pointerId);
