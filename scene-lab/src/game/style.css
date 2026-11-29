@@ -26,6 +26,7 @@
   .game-scene { padding: 10px; gap: 8px; }
   .game-skip { padding: 10px; }
   .game-header { padding: 10px 20px; }
+  .game-pad-status { padding: 0 20px 2px; }
   .game-menu, .game-stub, .game-completed { padding: 10px; }
   .game-menu-art, .game-menu-scrim { inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); }
   .game-menu-card { padding: 12px; }
@@ -42,3 +43,6 @@
 .game-recovery .text-button { font-size: 12px; min-height: 36px; }
 .game-error { margin: 0; font-size: 13px; line-height: 1.5; color: #f0bb9e; max-width: 360px; }
 .game-load { margin: 0; font-size: 12px; color: #c6b4aa; }
+.game-pad-status { max-width: 1480px; width: 100%; margin: 0 auto; padding: 0 48px 4px; font-size: 9px; letter-spacing: .8px; line-height: 1.6; color: #8f7875; }
+.game-pad-status[data-state="ready"] { color: #c3a79a; }
+.game-pad-status[data-state="unsupported"], .game-pad-status[data-state="unavailable"] { color: #a98f86; }

@@ -84,10 +84,10 @@ export function FightScreen({ screen, soundEnabled, dispatch }: FightScreenProps
             <p className="game-error" role="alert">
               Не удалось загрузить бой.
             </p>
-            <button className="primary" id="retry" onClick={() => dispatch({ type: 'stage-retry' })}>
+            <button className="primary" id="retry" data-pad-default onClick={() => dispatch({ type: 'stage-retry' })}>
               Повторить
             </button>
-            <button className="text-button" id="quit" onClick={() => dispatch({ type: 'quit-to-menu', token })}>
+            <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
               В меню
             </button>
           </div>
