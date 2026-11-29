@@ -90,11 +90,13 @@ export class PlayerStore {
       tick: actionBound,
       pause: actionBound,
       play: actionBound,
+      start: actionBound,
       seek: actionBound,
       move: actionBound,
       restart: actionBound,
       setRate: actionBound,
       setVolume: actionBound,
+      setMuted: actionBound,
       toggleMute: actionBound,
       switchScene: actionBound,
       selectScene: actionBound,
@@ -240,6 +242,27 @@ export class PlayerStore {
     });
   }
 
+  /**
+   * Starts or resumes playback without waiting for the audio context, so a
+   * blocked autoplay policy cannot stall the picture. Speech joins from the
+   * current offset once the context runs.
+   */
+  start(): void {
+    if (!this.connected || this.loadState !== 'ready' || this.timeline.playing) return;
+    const generation = ++this.audioGeneration;
+    this.started = true;
+    this.fightResolved = false;
+    this.timeline.play();
+    this.previous = this.services.now();
+    this.refreshAnimation();
+    this.syncSpeech();
+    void this.audio!.setActive(true).then(() => {
+      runInAction(() => {
+        if (generation === this.audioGeneration && this.connected && this.timeline.playing) this.syncSpeech(true);
+      });
+    });
+  }
+
   seek(time: number): void {
     this.pause();
     this.timeline.seek(time);
@@ -272,6 +295,9 @@ export class PlayerStore {
     const generation = this.audioGeneration;
     await this.audio?.setMuted(this.muted);
     if (this.connected && generation === this.audioGeneration) this.syncSpeech(true);
+  }
+  setMuted(muted: boolean): Promise<void> {
+    return this.muted === muted ? Promise.resolve() : this.toggleMute();
   }
 
   private syncSpeech(force = false): void {
