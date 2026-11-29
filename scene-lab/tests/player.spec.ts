@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the masthead links the game page from both player pages', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./scenes.html');
   const gameLink = page.getByRole('link', { name: 'Играть' });
   await expect(gameLink).toHaveCount(1);
   await expect(gameLink).toHaveAttribute('href', './game.html');
@@ -38,7 +38,7 @@ test('the masthead links the game page from both player pages', async ({ page })
 });
 
 test('starts by gesture; renders actual Web Audio signal; pauses and resumes without time drift', async ({ page }) => {
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await expect(page.getByRole('button', { name: 'Смотреть сцену', exact: true })).toBeEnabled();
   await expect(page.locator('#scrub')).toHaveValue('0');
   await expect(page.locator('#subtitle')).toBeHidden();
@@ -64,7 +64,7 @@ test('starts by gesture; renders actual Web Audio signal; pauses and resumes wit
 });
 
 test('cue review, speed, mute, seek to ending, replay, and share link work', async ({ page }) => {
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await page.locator('[data-cue="shoes"]').click();
   await expect(page.locator('#subtitle')).toBeHidden();
   await expect(page.locator('#art')).toHaveAttribute('src', /art\/precinct\.webp$/);
@@ -97,7 +97,7 @@ test('keyboard navigation and layout work without external runtime requests', as
   page.on('request', (request) => {
     if (request.url().startsWith('http') && !request.url().startsWith('http://127.0.0.1:4197/')) external.push(request.url());
   });
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await page.locator('#stage').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-cue=request]')).toHaveAttribute('aria-current', 'step');
@@ -111,14 +111,14 @@ test('keyboard navigation and layout work without external runtime requests', as
 
 test('image failure blocks playback with a visible explanation', async ({ page }) => {
   await page.route('**/art/precinct-idle.webp', (route) => route.abort());
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await expect(page.locator('#status')).toContainText('Не удалось загрузить иллюстрацию');
   await expect(page.locator('#start')).toBeDisabled();
   await expect(page.locator('#play')).toBeDisabled();
 });
 
 test('muting active playback suspends audio; final frame stops and replay restarts', async ({ page }) => {
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await page.getByRole('button', { name: 'Смотреть сцену', exact: true }).click();
   await page.getByRole('button', { name: 'Выключить звук', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as AudioWindow).audioContexts[0].state)).toBe('suspended');
@@ -139,7 +139,7 @@ test('audio failure falls back to subtitle playback', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'AudioContext', { value: class { constructor() { throw new Error('Audio unavailable'); } } });
   });
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await page.getByRole('button', { name: 'Смотреть сцену', exact: true }).click();
   await expect(page.locator('#status')).toContainText('Просмотр продолжится без звука');
   await expect.poll(async () => Number(await page.locator('#scrub').inputValue())).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ test('audio failure falls back to subtitle playback', async ({ page }) => {
 
 
 test('all five panels preload, switch with cues, and a missing later panel blocks start', async ({ page }) => {
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await expect(page.locator('#art')).toHaveAttribute('src', /worker-aftermath-v2.webp$/);
   await page.locator('[data-cue=request]').click();
@@ -165,7 +165,7 @@ test('all five panels preload, switch with cues, and a missing later panel block
 });
 
 test('mid-phrase seek shows only elapsed text and playback continues at selected speed', async ({ page }) => {
-  await page.goto('./#scene=precinct&t=6.5');
+  await page.goto('./scenes.html#scene=precinct&t=6.5');
   await page.getByRole('button', { name: 'Смотреть с этого момента', exact: true }).click();
   await expect(page.locator('#caption-typed')).toContainText('Мне');
   await page.getByRole('button', { name: 'Пауза', exact: true }).click();
@@ -181,7 +181,7 @@ test('mid-phrase seek shows only elapsed text and playback continues at selected
 
 
 test('officer names concrete legs; split reaction pauses before the angry face', async ({ page }) => {
-  await page.goto('./#scene=precinct&t=16');
+  await page.goto('./scenes.html#scene=precinct&t=16');
   await page.getByRole('button', { name: 'Смотреть с этого момента', exact: true }).click();
   await expect(page.locator('#caption-typed')).toHaveText('Ноги в бетоне?');
   await expect(page.locator('[data-cue=shoes]')).toHaveAttribute('aria-current', 'step');
@@ -205,7 +205,7 @@ test('officer names concrete legs; split reaction pauses before the angry face',
 
 
 test('officer reports the beaten worker before asking about concrete on the suspect', async ({ page }) => {
-  await page.goto('./#scene=precinct&t=0');
+  await page.goto('./scenes.html#scene=precinct&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#scrub').fill('12000');
   await expect(page.locator('#caption-typed')).toHaveText('');

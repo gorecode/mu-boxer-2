@@ -1,9 +1,10 @@
 import { commandState } from './commands.ts';
 import { mountTraining } from './training.ts';
 import { celAt } from './moves.ts';
-import { neutralDirections, pad, PAD_LAYOUT, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
+import { neutralDirections, pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { PadFightInput, padHeldButtons, type PadFightButton } from './pad-input.ts';
+import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import {
   createFight, directionFrame, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
   type Attack, type Difficulty, type Input, type InputEvent, type Outcome, type Phase, type PressButton,
@@ -132,16 +133,18 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     query('training-panel')?.setAttribute('hidden', '');
     hitboxes?.closest('label')?.setAttribute('hidden', '');
     pauseRestart?.setAttribute('hidden', '');
+    query('fight-lang-ru')?.setAttribute('hidden', '');
+    query('fight-lang-en')?.setAttribute('hidden', '');
     if (loadQuit) loadQuit.hidden = false;
   }
   const showSound = (): void => {
     if (!soundButton) return;
-    soundButton.textContent = soundEnabled ? 'ЗВУК ВКЛ' : 'ЗВУК ВЫКЛ';
+    soundButton.textContent = soundEnabled ? i18n.t('common:sound.template', { state: i18n.t('common:sound.on') }) : i18n.t('common:sound.template', { state: i18n.t('common:sound.off') });
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
   };
   showSound();
   const layout = query('gamepad-layout');
-  if (layout) layout.textContent = PAD_LAYOUT;
+  if (layout) layout.textContent = padLayoutText();
 
   function releasePointers(): void {
     for (const [id, held] of pointers) {
@@ -313,14 +316,25 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function result(): void {
     const won = fight.phase === 'win', draw = fight.phase === 'draw';
-    setText('result-label', fight.remaining <= 0 ? 'ВРЕМЯ ВЫШЛО' : won ? 'ПУТЬ СВОБОДЕН' : 'БОЙ ОКОНЧЕН');
-    setText('result-title', won ? 'ВОПРОС РЕШЁН.' : draw ? 'ОБА ПРИ СВОЁМ.' : 'НЕ ТОТ АРГУМЕНТ.');
-    setText('result-copy', won ? 'Рабочий больше не возражал.' : draw ? 'Придётся обсудить ещё раз.' : 'У лопаты оказались свои доводы. Попробуй блок и контратаку.');
+    setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
+    setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
+    setText('result-copy', won ? i18n.t('hud:result.copyWin') : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
     const stats = query('result-stats');
     if (stats) {
-      stats.replaceChildren(...[
-        [String(fight.hits), 'ПОПАДАНИЙ'], [String(fight.blocked), 'БЛОКОВ'], [`${Math.ceil(90 - fight.remaining)}с`, 'ВРЕМЯ БОЯ'],
-      ].map(([value, label]) => { const div = document.createElement('div'); const b = document.createElement('b'); b.textContent = value; div.append(b, label); return div; }));
+      const children: HTMLDivElement[] = [];
+      for (const [count, label] of [[fight.hits, 'hud:stats.hits'], [fight.blocked, 'hud:stats.blocks']] as const) {
+        const div = document.createElement('div');
+        const b = document.createElement('b');
+        b.textContent = String(count);
+        div.append(b, ` ${i18n.t(label, { count })}`);
+        children.push(div);
+      }
+      const div = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = `${Math.ceil(90 - fight.remaining)}с`;
+      div.append(b, i18n.t('hud:stats.timeLabel'));
+      children.push(div);
+      stats.replaceChildren(...children);
     }
     const actions = resultActions(fight.phase === 'win' ? 'win' : fight.phase === 'draw' ? 'draw' : 'loss', page);
     const restart = query<HTMLButtonElement>('restart');
@@ -342,7 +356,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (guard) {
         guard.style.width = `${fighter.guard}%`;
         guard.setAttribute('aria-valuenow', String(Math.round(fighter.guard)));
-        guard.setAttribute('aria-valuetext', `${Math.round(fighter.guard)}%${fighter.guard < 30 ? ' · низкая защита' : ''}`);
+        guard.setAttribute('aria-valuetext', `${Math.round(fighter.guard)}%${fighter.guard < 30 ? i18n.t('hud:guardLowSuffix') : ''}`);
         guard.parentElement?.classList.toggle('low-guard', fighter.guard < 30);
       }
       setText(`${name}-guard-value`, `${Math.round(fighter.guard)}%`);
@@ -360,24 +374,23 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       canvas.dataset[`${name}Dodge`] = String(fighter.dodge);
     }
     const p = fight.player, guardStatus = query('guard-state');
-    let guardState = 'idle', guardText = 'L — УДЕРЖИВАЙ БЛОК';
-    if (phase !== 'fighting') { guardState = 'inactive'; guardText = phase === 'paused' ? 'БЛОК НА ПАУЗЕ' : 'L — БЛОК · S + L — НИЗКИЙ'; }
-    else if (p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = 'ЗАЩИТА СЛОМАНА'; }
-    else if (p.reaction === 'guard') { guardState = 'impact'; guardText = p.crouch ? 'НИЗКИЙ БЛОК · УДАР ПРИНЯТ' : 'БЛОК СТОЯ · УДАР ПРИНЯТ'; }
-    else if (p.blocking) { guardState = p.crouch ? 'low' : 'high'; guardText = p.crouch ? 'НИЗКИЙ БЛОК · ОТ ПОДСЕЧКИ' : 'БЛОК СТОЯ · ОТ УДАРА СВЕРХУ'; }
+    let guardState = 'idle', guardText = i18n.t('hud:guardText.idle');
+    if (phase !== 'fighting') { guardState = 'inactive'; guardText = phase === 'paused' ? i18n.t('hud:guardText.paused') : i18n.t('hud:guardText.inactive'); }
+    else if (p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }
+    else if (p.reaction === 'guard') { guardState = 'impact'; guardText = p.crouch ? i18n.t('hud:guardText.impactLow') : i18n.t('hud:guardText.impactHigh'); }
+    else if (p.blocking) { guardState = p.crouch ? 'low' : 'high'; guardText = p.crouch ? i18n.t('hud:guardText.low') : i18n.t('hud:guardText.high'); }
     else if (fight.held.block) {
       guardState = 'unavailable';
-      guardText = p.action ? 'БЛОК ПОСЛЕ ЗАВЕРШЕНИЯ УДАРА' : p.y > 0 ? 'В ВОЗДУХЕ БЛОК НЕДОСТУПЕН'
-        : p.dodge > 0 ? 'БЛОК ПОСЛЕ ОТСКОКА' : 'ОГЛУШЕНИЕ · БЛОК НЕДОСТУПЕН';
+      guardText = p.action ? i18n.t('hud:guardText.afterAttack') : p.y > 0 ? i18n.t('hud:guardText.airborne')
+        : p.dodge > 0 ? i18n.t('hud:guardText.afterDodge') : i18n.t('hud:guardText.stunned');
     }
     if (guardStatus) {
       guardStatus.dataset.state = guardState;
       if (guardStatus.textContent !== guardText) guardStatus.textContent = guardText;
     }
-    const names = { jab: 'ДЖЕБ', cross: 'ВТОРОЙ ЛЁГКИЙ', heavy: 'ТЯЖЁЛЫЙ', low: 'ПО НОГАМ', upper: 'АППЕРКОТ', rising: 'АППЕРКОТ СТОЯ', leadKick: 'ПРЯМОЙ ПЕРЕДНЕЙ НОГОЙ', rearKick: 'ПРЯМОЙ ЗАДНЕЙ НОГОЙ', doublePiston: 'ДВОЙНОЙ ПОРШЕНЬ', heelSlide: 'ПОДКАТ ПЯТКОЙ', crouchKick: 'ПРЯМОЙ ИЗ ПРИСЕДА', crouchSweep: 'ПОДСЕЧКА С ОПОРОЙ', long: 'ДЛИННЫЙ ПРЯМОЙ', overhand: 'СВЕРХУ', backfist: 'БЭКФИСТ', ram: 'ТАРАННЫЙ ПРЯМОЙ', counter: 'ПОДШАГ → ДВОЙКА', poke: 'ТЫЧОК', sweep: 'ПОДСЕЧКА', overhead: 'СВЕРХУ', thrust: 'ВЫПАД', spin: 'ВЕРТУШКА', shove: 'ОТБОЙ ДРЕВКОМ', lowHigh: 'ПОДСЕЧКА → СВЕРХУ' };
-    const technique = fight.player.action?.kind === 'heavy' ? fight.player.action.hand === 'right' ? 'ПРАВЫЙ БОКОВОЙ' : 'ЛЕВЫЙ БОКОВОЙ'
-      : fight.player.action ? names[fight.player.action.kind] : 'СТОЙКА';
-    setText('player-technique', `ПРИЁМ: ${technique}${fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => names[kind]).join(' → ') : ''}`);
+    const technique = fight.player.action?.kind === 'heavy' ? fight.player.action.hand === 'right' ? i18n.t('hud:technique.heavyRight') : i18n.t('hud:technique.heavyLeft')
+      : fight.player.action ? i18n.t(`hud:moves.${fight.player.action.kind}`) : i18n.t('hud:technique.stance');
+    setText('player-technique', i18n.t('hud:technique.template', { name: technique + (fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : '') }));
     canvas.dataset.playerBlock = guardState; canvas.dataset.workerBlock = String(fight.worker.blocking);
     setText('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
     canvas.dataset.training = String(fight.training.enabled); canvas.dataset.frozen = String(training.frozen());
@@ -394,7 +407,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (title) {
       const progress = ending ? Math.min(1, ending.elapsed / endingTiming[ending.stage]) : 0;
       title.hidden = !ending || ending.stage === 'fall';
-      title.textContent = ending?.reason === 'time' ? 'ВРЕМЯ!' : ending?.result === 'draw' ? 'DOUBLE K.O.' : 'K.O.';
+      title.textContent = ending?.reason === 'time' ? i18n.t('hud:result.koTime') : ending?.result === 'draw' ? i18n.t('hud:result.koDouble') : i18n.t('hud:result.ko');
       title.style.transform = `translate(-50%, -50%) scale(${reducedMotion || ending?.stage !== 'ko' ? 1 : 1 + .7 * Math.max(0, 1 - ending.elapsed / .25) ** 3})`;
       title.style.opacity = String(ending?.stage === 'fade' ? 1 - progress : 1);
     }
@@ -410,37 +423,37 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (resultCard) resultCard.hidden = !ended;
     if (pauseButton) {
       pauseButton.disabled = !['fighting', 'countdown', 'ending', 'paused'].includes(phase);
-      if (pauseButton.firstChild) pauseButton.firstChild.textContent = phase === 'paused' ? 'ПРОДОЛЖИТЬ ' : 'ПАУЗА ';
+      if (pauseButton.firstChild) pauseButton.firstChild.textContent = phase === 'paused' ? i18n.t('hud:toolbar.resume') : i18n.t('hud:toolbar.pause');
     }
     let callout = '';
-    if (phase === 'countdown') callout = fight.countdown > .55 ? 'БОКСЁР ПРОТИВ РАБОЧЕГО' : 'БОЙ!';
-    else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) callout = `${fight.combo} УДАРА ПОДРЯД`;
+    if (phase === 'countdown') callout = fight.countdown > .55 ? i18n.t('hud:callout.versus') : i18n.t('hud:callout.fight');
+    else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) callout = i18n.t('hud:callout.combo', { count: fight.combo });
     setText('callout', callout);
     const attack = fight.worker.action, brain = fight.brain;
-    const stageNames = { 1: 'ДЕРЖИТ ДИСТАНЦИЮ', 2: 'ИДЁТ В НАПОР', 3: 'ВЫДЫХАЕТСЯ' };
-    const workerText = `РАБОЧИЙ · ${brain.stage}/3 · ${stageNames[brain.stage]}${brain.stageTime > 0 ? ' · МЕНЯЕТ ХВАТ' : ''}`;
+    const stageNames = { 1: i18n.t('hud:worker.hold'), 2: i18n.t('hud:worker.press'), 3: i18n.t('hud:worker.tired') };
+    const workerText = i18n.t('hud:worker.state', { stage: brain.stage, phase: stageNames[brain.stage], swap: brain.stageTime > 0 ? i18n.t('hud:worker.swap') : '' });
     const workerStatus = query('worker-state');
     if (workerStatus && workerStatus.textContent !== workerText) workerStatus.textContent = workerText;
     canvas.dataset.workerStage = String(brain.stage); canvas.dataset.workerStageTime = String(brain.stageTime);
-    let hint = brain.stageTime > 0 ? 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ' : 'ВЫМАНИ ВЫПАД. ВОЙДИ ПОСЛЕ ПРОМАХА.';
+    let hint = brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : i18n.t('hud:hints.idle');
     if (attack) {
       const m = celAt(attack.kind, attack.time).cel.phase;
-      if (m === 'settle' || m === 'recovery') hint = 'ВОЗВРАЩАЕТ ЛОПАТУ — ОКНО ДЛЯ ОТВЕТА';
-      else hint = attack.kind === 'shove' ? 'ОТБОЙ ДРЕВКОМ — БЛОК ИЛИ ВЫЙДИ ИЗ ТЕСНОТЫ'
-        : attack.kind === 'lowHigh' ? celAt(attack.kind, attack.time).index < 3 ? 'СВЯЗКА: СНАЧАЛА НИЗ — НИЗКИЙ БЛОК' : 'СВЯЗКА: ТЕПЕРЬ СВЕРХУ — ВСТАНЬ В БЛОК'
-        : attack.kind === 'sweep' ? 'ЛОПАТА НИЗКО — НИЗКИЙ БЛОК ИЛИ ОТОЙДИ'
-        : attack.kind === 'overhead' ? 'УДАР СВЕРХУ — БЛОК СТОЯ ИЛИ ОТСТУПИ'
-        : attack.kind === 'spin' ? 'ВЕРТУШКА — ДВА УДАРА. БЛОК И ОТВЕТ ПОСЛЕ ОСТАНОВКИ'
-        : attack.kind === 'thrust' ? 'ДАЛЬНИЙ ВЫПАД — ОТСТУПИ ИЛИ ПОСТАВЬ БЛОК' : 'ТЫЧОК — ПРИСЯДЬ ИЛИ ПОСТАВЬ БЛОК';
+      if (m === 'settle' || m === 'recovery') hint = i18n.t('hud:hints.recover');
+      else hint = attack.kind === 'shove' ? i18n.t('hud:hints.shove')
+        : attack.kind === 'lowHigh' ? celAt(attack.kind, attack.time).index < 3 ? i18n.t('hud:hints.lowHighLow') : i18n.t('hud:hints.lowHighHigh')
+        : attack.kind === 'sweep' ? i18n.t('hud:hints.sweep')
+        : attack.kind === 'overhead' ? i18n.t('hud:hints.overhead')
+        : attack.kind === 'spin' ? i18n.t('hud:hints.spin')
+        : attack.kind === 'thrust' ? i18n.t('hud:hints.thrust') : i18n.t('hud:hints.poke');
     }
     setText('fight-hint', phase === 'ending' ? '' : hint);
-    setText('worker-tell', phase === 'fighting' ? hint : phase === 'paused' ? 'БОЙ НА ПАУЗЕ' : '');
+    setText('worker-tell', phase === 'fighting' ? hint : phase === 'paused' ? i18n.t('hud:pause.note') : '');
     const workerTell = query('worker-tell');
     if (workerTell) workerTell.hidden = !['fighting', 'paused'].includes(phase);
     if (lastPhase !== phase) {
       const previous = lastPhase;
       lastPhase = phase;
-      const labels: Record<Phase, string> = { menu: 'Двор у участкового', countdown: 'Боксёр против Рабочего', fighting: 'Бой идёт', ending: 'Завершение боя', paused: 'Пауза', win: 'Победа Боксёра', loss: 'Победа Рабочего', draw: 'Ничья' };
+      const labels: Record<Phase, string> = { menu: i18n.t('hud:phases.menu'), countdown: i18n.t('hud:phases.countdown'), fighting: i18n.t('hud:phases.fighting'), ending: i18n.t('hud:phases.ending'), paused: i18n.t('hud:phases.paused'), win: i18n.t('hud:phases.win'), loss: i18n.t('hud:phases.loss'), draw: i18n.t('hud:phases.draw') };
       setText('state-label', labels[phase]);
       if (phase === 'ending') clearInput();
       if (ended) {
@@ -457,7 +470,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (phase === 'paused' && pauseCard) query<HTMLButtonElement>('resume')?.focus({ preventScroll: true });
     }
     if (phase === 'ending' && ending?.stage === 'ko') {
-      const label = ending.reason === 'ko' ? 'Нокаут' : 'Время вышло';
+      const label = ending.reason === 'ko' ? i18n.t('hud:phases.koLabel') : i18n.t('hud:phases.timeUp');
       const stateLabel = query('state-label');
       if (stateLabel && stateLabel.textContent !== label) stateLabel.textContent = label;
     }
@@ -467,10 +480,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     loading = true;
     if (startButton) {
       startButton.disabled = true;
-      startButton.textContent = 'ЗАГРУЗКА РИСУНКОВ…';
+      startButton.textContent = i18n.t('hud:load.art');
       startButton.hidden = false;
     }
-    setText('load-status', 'Готовим двор и бойцов.');
+    setText('load-status', i18n.t('hud:load.prepare'));
     try {
       const assets = await loadAssets();
       if (closed) return;
@@ -478,18 +491,18 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       renderer.draw(fight, hitboxes?.checked ?? false);
       if (startButton) {
         startButton.disabled = false;
-        startButton.textContent = page ? 'НАЧАТЬ БОЙ →' : 'ПОВТОРИТЬ ЗАГРУЗКУ';
+        startButton.textContent = page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload');
         startButton.hidden = !page;
       }
-      setText('load-status', page ? 'Клавиатура или кнопки под ареной.' : 'Бой готов.');
+      setText('load-status', page ? i18n.t('hud:load.readyPage') : i18n.t('hud:load.readyEmbedded'));
       options.onReady?.();
     } catch (error) {
       if (closed) return;
-      const message = error instanceof Error ? error.message : 'Не удалось подготовить бой.';
+      const message = error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
       setText('load-status', message);
       if (startButton) {
         startButton.disabled = false;
-        startButton.textContent = 'ПОВТОРИТЬ ЗАГРУЗКУ';
+        startButton.textContent = i18n.t('hud:load.reload');
         startButton.hidden = false;
       }
       options.onError?.(message);
@@ -526,12 +539,32 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       soundEnabled = await audio.toggle();
       showSound();
       if (fight.phase === 'paused' || fight.phase === 'menu') audio.stop();
-    } catch { setText('sound', 'ЗВУК НЕДОСТУПЕН'); }
+    } catch { setText('sound', i18n.t('common:sound.unavailable')); }
   }, { signal });
   fullscreenButton?.addEventListener('click', async () => {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.querySelector('.arena-shell')?.requestFullscreen(); }
-    catch { setText('state-label', 'Полный экран недоступен в этом браузере.'); }
+    catch { setText('state-label', i18n.t('hud:toolbar.fullscreenError')); }
   }, { signal });
+  for (const locale of ['ru', 'en'] as const) {
+    const button = query<HTMLButtonElement>(`fight-lang-${locale}`);
+    button?.addEventListener('click', () => changeLocale(locale), { signal });
+  }
+  const syncLangButtons = (): void => {
+    for (const locale of ['ru', 'en'] as const) {
+      query<HTMLButtonElement>(`fight-lang-${locale}`)?.setAttribute('aria-pressed', String(i18n.language === locale));
+    }
+  };
+  applyDomTranslations(rootElement);
+  syncLangButtons();
+  const offLocaleChange = onLocaleChange(() => {
+    applyDomTranslations(rootElement);
+    showSound();
+    if (layout) layout.textContent = padLayoutText();
+    syncLangButtons();
+    update();
+    if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') result();
+    renderer?.draw(fight, hitboxes?.checked ?? false);
+  });
   document.addEventListener('keydown', event => {
     if (closed) return;
     if (event.target instanceof HTMLElement && event.target.closest('input:not([type=checkbox]),select,textarea,[contenteditable=true]')) return;
@@ -639,6 +672,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     close(): void {
       if (closed) return;
       closed = true;
+      offLocaleChange();
       controller.abort();
       if (raf) cancelAnimationFrame(raf);
       raf = 0;

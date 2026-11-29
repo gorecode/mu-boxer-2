@@ -19,7 +19,7 @@ test.beforeAll(async () => {
 });
 
 test('real synthesized voices have signal, silence between words, different pitch and no clipping', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./scenes.html');
   await page.addScriptTag({ content: bundle });
   const plans = ['officer', 'boxer', 'boxer-angry', 'grandma'].map((voice) => planSpeech('Му, му?', voice as SpeechPlan['voice']));
   const results = await page.evaluate(async (plans) => {
@@ -62,7 +62,7 @@ test('real synthesized voices have signal, silence between words, different pitc
 });
 
 test('real voice resumes inside a syllable at 2x and stops immediately', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./scenes.html');
   await page.addScriptTag({ content: bundle });
   const plan = planSpeech('Му му му');
   const result = await page.evaluate(async (plan) => {

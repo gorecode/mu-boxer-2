@@ -41,12 +41,17 @@ export interface CompletedScreen {
   kind: 'completed';
 }
 
+export interface DevScreen {
+  kind: 'dev';
+}
+
 export type Screen =
   | IntroScreen
   | MenuScreen
   | CutsceneScreen
   | FightScreen
   | StubScreen
+  | DevScreen
   | CompletedScreen;
 
 export interface FlowState {
@@ -77,7 +82,9 @@ export type FlowAction =
   | { type: 'fight-retry'; token: number }
   | { type: 'quit-to-menu'; token: number }
   | { type: 'stub-continue' }
-  | { type: 'back-to-menu' };
+  | { type: 'back-to-menu' }
+  | { type: 'open-dev-tools' }
+  | { type: 'dev-back' };
 
 export function createFlowState(): FlowState {
   return {
@@ -250,6 +257,16 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
 
     case 'back-to-menu': {
       if (screen.kind !== 'completed') return state;
+      return toMenu(state);
+    }
+
+    case 'open-dev-tools': {
+      if (screen.kind !== 'menu') return state;
+      return { ...state, screen: { kind: 'dev' } };
+    }
+
+    case 'dev-back': {
+      if (screen.kind !== 'dev') return state;
       return toMenu(state);
     }
   }

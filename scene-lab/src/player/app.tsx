@@ -429,7 +429,7 @@ export function PlayerApp({ filmPage }: { filmPage: boolean }) {
         <a className="view-link" href="./game.html">
           Играть
         </a>
-        <a className="view-link" href={filmPage ? './' : './film.html'}>
+        <a className="view-link" href={filmPage ? './scenes.html' : './film.html'}>
           {filmPage ? 'К сценам' : 'Смотреть игрофильм'} ↗
         </a>
         <a className="view-link" href="./sound-lab.html">Звуковая лаборатория ↗</a>

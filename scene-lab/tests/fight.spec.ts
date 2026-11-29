@@ -113,7 +113,7 @@ test('a player sees the fall, animated KO and fade before victory, then continue
   await expect(arena).toHaveAttribute('data-phase', 'win'); await expect(page.locator('#restart')).toBeFocused();
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('ending-result.png') });
   await expect(page.locator('#result-title')).toHaveText('ВОПРОС РЕШЁН.');
-  await expect(page.locator('#next-scene')).toHaveAttribute('href', './index.html#scene=precinct&t=0');
+  await expect(page.locator('#next-scene')).toHaveAttribute('href', './scenes.html#scene=precinct&t=0');
 });
 
 test('pointer controls release on cancellation and tab loss pauses without stuck movement', async ({ page }) => {

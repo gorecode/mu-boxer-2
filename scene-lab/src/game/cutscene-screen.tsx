@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
+import { useTranslation } from 'react-i18next';
 import { scenes } from '../scenes.ts';
 import { Stage } from '../player/app.tsx';
 import { browserServices } from '../player/browser.ts';
@@ -33,6 +34,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const { kind, token } = screen;
   const intro = kind === 'intro';
   const scene = sceneFor(screen);
+  const { t } = useTranslation();
   const stage = useRef<HTMLDivElement>(null);
   const dispatchRef = useRef(dispatch);
   useEffect(() => {
@@ -118,7 +120,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const overlay = failed ? (
     <div className="game-recovery">
       <p className="game-error" role="alert">
-        Не удалось загрузить иллюстрацию.
+        {t('game:errors.artLoad')}
       </p>
       <button
         className="primary"
@@ -126,21 +128,21 @@ export const CutsceneScreen = observer(function CutsceneScreen({
         data-pad-default
         onClick={() => dispatch({ type: intro ? 'intro-retry' : 'stage-retry' })}
       >
-        Повторить
+        {t('common:actions.retry')}
       </button>
       {!intro && (
         <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
-          В меню
+          {t('common:actions.menu')}
         </button>
       )}
     </div>
   ) : intro ? (
     <button className="primary" id="start-intro" data-pad-default disabled={loading} onClick={() => adapter.play()}>
-      {loading ? 'Загрузка иллюстраций…' : 'Смотреть интро'}
+      {loading ? t('game:load.art') : t('game:intro.watch')}
     </button>
   ) : loading ? (
     <p className="game-load" role="status">
-      Загрузка иллюстраций…
+      {t('game:load.art')}
     </p>
   ) : null;
 
@@ -156,11 +158,11 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       <Stage store={store} stage={stage} game={overlay} />
       <div className="game-bar">
         <p className="game-status" id="game-status" role="status">
-          {store.error === 'audio' ? 'Звук недоступен в этом браузере. Просмотр продолжится без звука.' : ''}
+          {store.error === 'audio' ? t('game:errors.audio') : ''}
         </p>
         {intro && (
           <button className="text-button game-skip" id="skip-intro" data-pad-default data-pad-back onClick={() => adapter.skip()}>
-            Пропустить интро →
+            {t('game:intro.skip')}
           </button>
         )}
       </div>
