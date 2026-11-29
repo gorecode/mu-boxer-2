@@ -1,14 +1,15 @@
 import { commandState, observeDirections, heavyCommand, lightCommand, kickCommand, rebaseDirections, type CommandState } from './commands.ts';
+import { difficultyProfiles, type Difficulty } from './difficulty.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { canWalk, walkStride } from './boxer-animation.ts';
 
 import { moves, celAt, heelSlideOffset, risingHop, strikeAt, strikeMove, type Attack, type Move } from './moves.ts';
 export { moves, type Attack, type Move } from './moves.ts';
+export { difficultyProfiles, type Difficulty } from './difficulty.ts';
 export type Outcome = 'win' | 'loss' | 'draw';
 export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Outcome;
 export const endingTiming = { fall: .7, ko: 1.1, fade: .55 } as const;
 export interface Ending { result: Outcome; reason: 'ko' | 'time'; stage: 'fall' | 'ko' | 'fade'; elapsed: number }
-export type Difficulty = 'warmup' | 'street';
 export type PressButton = 'light' | 'heavy' | 'leadKick' | 'rearKick';
 export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
 /** Ordered device input since the previous model step. Presses resolve through one command path. */
@@ -50,7 +51,8 @@ export interface Fight {
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: { timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';
     defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
-    observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean };
+    observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
+    jabStreak: number; recoverStreak: number };
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
 }
 function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
@@ -60,7 +62,7 @@ function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
 export function createFight(difficulty: Difficulty = 'street', training = false): Fight {
   return { phase: 'menu', resume: 'countdown', difficulty, ending: null, player: fighter(430, 100, 1), worker: fighter(1170, 120, -1),
     time: 0, remaining: 90, countdown: 1.6, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], transfer: null, getup: { policy: null, state: null },
-    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficulty === 'warmup' ? .24 : .10, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false };
+    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, jabStreak: 0, recoverStreak: 0 }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false };
 }
 export function startFight(fight: Fight): void { if (fight.phase === 'menu') fight.phase = 'countdown'; }
 export function pauseFight(fight: Fight): void {
@@ -310,12 +312,13 @@ function control(s: Fight, input: Input, dt: number): void {
 }
 function ai(s: Fight, dt: number): void {
   const w = s.worker, p = s.player, brain = s.brain;
+  const profile = difficultyProfiles[s.difficulty];
   if (w.reaction !== 'guard' || w.stun <= 0) { w.blocking = false; w.crouch = false; }
   w.velocity = 0;
   if (!s.training.enabled || s.training.dummy === 'cpu') {
     brain.timer -= dt;
     if (brain.timer <= 0) {
-      const interval = s.difficulty === 'warmup' ? .24 : .10;
+      const interval = profile.decideEvery;
       brain.timer = interval; brain.decisions++;
       const distance = brain.observedDistance, recovering = brain.recovering;
       const accumulate = (value: number, condition: boolean) => clamp(value + (condition ? interval : -interval * 2), 0, 2);
@@ -323,15 +326,17 @@ function ai(s: Fight, dt: number): void {
       brain.crouching = accumulate(brain.crouching, brain.observedCrouch && distance <= 430);
       brain.waiting = accumulate(brain.waiting, brain.observedIdle && distance > 320);
       brain.response = brain.crouching >= .5 ? 'sweep' : brain.pressure >= .35 ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
-      const mistake = brain.decisions % (s.difficulty === 'warmup' ? 3 : 5) === 0;
+      const mistake = brain.decisions % profile.mistakeEvery === 0;
       const threatened = brain.observedAttack && distance <= moves[brain.observedAttack].range + 60;
       brain.intent = threatened && !recovering && !mistake ? 'guard'
-        : recovering && !mistake ? 'punish' : distance < 210 ? 'retreat' : distance > 320 ? 'wait' : 'attack';
+        : recovering && !mistake && brain.recoverStreak >= profile.punishAfter ? 'punish' : distance < 210 ? 'retreat' : distance > 320 ? 'wait' : 'attack';
       brain.low = !!brain.observedAttack && moves[brain.observedAttack].level === 'low';
       const action = p.action;
       brain.observedDistance = Math.abs(p.x - w.x);
       brain.observedAttack = action && action.time >= .06 ? action.kind : null;
       brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
+      brain.jabStreak = brain.observedAttack === 'jab' ? Math.min(brain.jabStreak + 1, 99) : 0;
+      brain.recoverStreak = brain.recovering ? Math.min(brain.recoverStreak + 1, 99) : 0;
       brain.observedCrouch = p.crouch;
       brain.observedClosing = !p.reaction && p.stun <= 0 && p.velocity * Math.sign(w.x - p.x) > 50;
       brain.observedIdle = Math.abs(p.velocity) < 20 && !p.action && !p.crouch && !p.reaction && p.stun <= 0;
@@ -369,7 +374,7 @@ function ai(s: Fight, dt: number): void {
   if (brain.counter && distance <= 320) {
     const kind = distance <= moves.shove.range ? 'shove' : 'poke';
     begin(w, kind, kind === 'shove' ? .08 : 0);
-    brain.counter = false; s.aiWait = s.difficulty === 'warmup' ? .65 : .3; return;
+    brain.counter = false; s.aiWait = profile.counterDelay; return;
   }
   if (s.time < brain.defendUntil) brain.intent = 'guard';
   const response = brain.response;
@@ -377,19 +382,23 @@ function ai(s: Fight, dt: number): void {
     : response === 'thrust' ? distance > 240 && distance <= 520 : response === 'sweep' && distance <= 345;
   if (s.aiWait <= 0 && response && responseInRange) {
     begin(w, response); brain.response = null; brain.pressure = 0; brain.crouching = 0; brain.waiting = 0;
-    s.aiTurn++; s.aiWait = s.difficulty === 'warmup' ? 1.2 : brain.stage === 3 ? .65 : brain.stage === 2 ? .18 : .32;
+    s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
     return;
   }
   if (brain.intent === 'retreat' && distance < 210) move(w, -sign * 190, dt);
   else if (brain.intent === 'guard') { w.blocking = true; w.crouch = brain.low; }
   if (!w.blocking && s.aiWait <= 0 && brain.decisions >= 4) {
-    if (distance <= moves.shove.range) begin(w, 'shove');
+    const answer = brain.jabStreak >= profile.jabPatience
+      ? distance <= moves.shove.range ? 'shove' : distance <= 345 ? 'sweep' : distance <= 800 ? 'spin' : null
+      : null;
+    if (answer) { begin(w, answer); brain.jabStreak = 0; }
+    else if (distance <= moves.shove.range) begin(w, 'shove');
     else if (distance <= 320) {
       const pattern: Attack[] = brain.stage === 2 ? ['poke', 'lowHigh', 'poke', 'sweep', 'lowHigh'] : ['poke', 'lowHigh', 'overhead', 'sweep'];
       begin(w, brain.intent === 'punish' ? 'poke' : pattern[s.aiTurn % pattern.length]);
-    } else if (s.difficulty === 'street' && brain.intent !== 'guard') move(w, sign * 170, dt);
+    } else if (profile.approachSpeed > 0 && brain.intent !== 'guard') move(w, sign * profile.approachSpeed, dt);
     if (w.action) {
-      s.aiTurn++; s.aiWait = s.difficulty === 'warmup' ? 1.2 : brain.stage === 3 ? .65 : brain.stage === 2 ? .18 : .32;
+      s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
     }
   }
 }
@@ -442,7 +451,7 @@ function applyContact(s: Fight, c: Contact): void {
     b.knockback = c.direction * (c.kind === 'shove' ? 480 : 140);
     return;
   }
-  const damage = Math.ceil(m.damage * (c.from === 'worker' && s.difficulty === 'warmup' ? .65 : 1) * (1 - c.chain * .15));
+  const damage = Math.ceil(m.damage * (c.from === 'worker' ? difficultyProfiles[s.difficulty].damageScale : 1) * (1 - c.chain * .15));
   b.hp = Math.max(s.training.enabled ? 1 : 0, b.hp - damage); b.stun = m.hitstun; b.dodge = 0;
   b.hurt = .28; b.invulnerable = moves[c.kind].strikes && c.strike === 0 ? .06 : .19; b.action = null; b.blocking = false; b.crouch = false;
   b.reaction = m.reaction; b.knockback = c.direction * m.push * 12;
