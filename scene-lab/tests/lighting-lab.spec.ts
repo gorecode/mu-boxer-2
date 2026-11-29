@@ -55,7 +55,7 @@ function reference(id: string, seconds: number): { playerX: number; playerY: num
   return { playerX: fight.player.x, playerY: fight.player.y, workerX: fight.worker.x, playerHp: fight.player.hp, playerFacing: fight.player.facing, tick };
 }
 
-test('one simulation drives both views, and lighting off reproduces the baseline pixel for pixel', async ({ page, isMobile }, info) => {
+test('one simulation drives both views; lighting off reproduces the baseline and keeps hitboxes and HUD unlit', async ({ page, isMobile }, info) => {
   test.skip(isMobile, 'full-frame pixel reads run on the desktop project');
   test.setTimeout(120_000);
   const errors = await open(page, '?light=off');
@@ -81,6 +81,20 @@ test('one simulation drives both views, and lighting off reproduces the baseline
     expect(result.lit['playerFacing']).toBe(String(ref.playerFacing)); expect(result.lit['tick']).toBe(String(ref.tick));
   }
   info.attach('lighting-off-diff', { body: JSON.stringify(report, null, 1), contentType: 'application/json' });
+  // Hitboxes and the screen HUD stay outside the light: the box outlines are the same Canvas 2D pixels in both views.
+  const boxes = await page.evaluate(() => {
+    const l = window.lightingLab;
+    l.scenario('jabs'); l.seek(.62); l.setBoxes(true); l.setLight({ preset: 'strong' });
+    const a = l.capture('baseline'), b = l.capture('lit');
+    let hurt = 0, mismatch = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      if (!(a[i] === 66 && a[i + 1] === 232 && a[i + 2] === 239 || a[i] === 255 && a[i + 1] === 66 && a[i + 2] === 100)) continue;
+      hurt++; if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) mismatch++;
+    }
+    return { hurt, mismatch };
+  });
+  expect(boxes.hurt).toBeGreaterThan(500); expect(boxes.mismatch).toBe(0);
+  expect(await page.locator('.view-lit .lab-hud').evaluate(el => getComputedStyle(el).filter)).toContain('drop-shadow');
   // Residual: bilinear GL resampling of the 1672 × 941 arena against the Canvas 2D filter (≈ 0.6/255 mean) and the
   // sub-pixel sampling phase of 1.19× drawings on single-pixel ink lines. No structural difference remains.
   for (const [name, d] of Object.entries(report)) {
@@ -92,7 +106,7 @@ test('one simulation drives both views, and lighting off reproduces the baseline
   expect(errors).toEqual([]);
 });
 
-test('the shader runs the documented lighting: the GPU light field equals the CPU reference', async ({ page, isMobile }) => {
+test('the shader runs the documented lighting (GPU field equals the CPU reference) and stays still on an unchanged drawing', async ({ page, isMobile }) => {
   test.skip(isMobile, 'reference comparison runs on the desktop project');
   test.setTimeout(120_000);
   await open(page, '?light=strong&moving=0');
@@ -112,6 +126,41 @@ test('the shader runs the documented lighting: the GPU light field equals the CP
   }
   expect(checked).toBeGreaterThan(250);
   expect(worst, 'largest channel difference between GPU and reference, 0..255').toBeLessThanOrEqual(1);
+  // Static sources from here on: an unchanged drawing keeps a bit-identical field, a new drawing changes it smoothly.
+  await page.evaluate(() => { window.lightingLab.setLight({ preset: 'moderate', moving: false, contact: false }); });
+  const stats = await page.evaluate(([idle, jabs, walk]) => {
+    const l = window.lightingLab;
+    const run = (id: string, ticks: number[]) => {
+      l.scenario(id);
+      const frames = ticks.map(tick => {
+        l.seek(tick / 120);
+        return { tick, field: l.capture('gl', 'light'), mask: l.capture('gl', 'mask'), x: l.fight().player.x };
+      });
+      return frames.slice(1).map((b, i) => {
+        const a = frames[i]!, cx = Math.round(a.x);
+        let sum = 0, count = 0, max = 0; const all: number[] = [];
+        for (let y = 430; y < 690; y++) for (let x = cx - 70; x < cx + 70; x++) {
+          const ia = (y * 1600 + x) * 4;
+          if (a.mask[ia]! < 250 || b.mask[ia]! < 250) continue;
+          const d = Math.abs(a.field[ia]! - b.field[ia]!); sum += d; count++; all.push(d); if (d > max) max = d;
+        }
+        all.sort((m, n) => m - n);
+        return { from: a.tick, to: b.tick, mean: sum / count, p99: all[Math.floor(all.length * .99)]!, max, count };
+      });
+    };
+    return { idle: run('idle', idle), changed: [...run('jabs', jabs), ...run('walk', walk)] };
+  }, [[30, 60, 90, 120], [30, 46, 52], [60, 66, 72, 78, 84, 90]] as [number[], number[], number[]]);
+  for (const s of stats.idle) {
+    expect(s.count, `idle ticks ${s.from}→${s.to}: pixels inside the body in both frames`).toBeGreaterThan(20_000);
+    expect(s.max, `idle ticks ${s.from}→${s.to}: an unchanged drawing under static lights keeps a bit-identical field`).toBe(0);
+  }
+  expect(stats.changed.length).toBeGreaterThanOrEqual(6);
+  for (const s of stats.changed) {
+    expect(s.count, `ticks ${s.from}→${s.to}: pixels inside the body in both frames`).toBeGreaterThan(10_000);
+    // A new drawing brings new silhouette normals; the change follows the drawing and stays smooth (measured: mean 0.2–8, p99 ≤ 28).
+    expect(s.mean, `ticks ${s.from}→${s.to}: mean light-field change in the chest window`).toBeLessThan(10);
+    expect(s.p99, `ticks ${s.from}→${s.to}: 99th percentile`).toBeLessThan(40);
+  }
 });
 
 test('transparent edges keep their colour under a uniform light, and the background is never lit by the fighter mask', async ({ page, isMobile }) => {
@@ -224,66 +273,7 @@ test('mirrored fighters turn their shading with them at both walls and after a s
   expect(after.balance, 'facing left under the same light: the half towards the light is still lit').toBeGreaterThan(0);
 });
 
-test('the light field is exactly still on an unchanged drawing and changes smoothly between drawings', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'pixel reads run on the desktop project');
-  test.setTimeout(120_000);
-  // Static sources: no moving light and no contact flash, so only the drawing itself can change the field.
-  await open(page, '?light=moderate&moving=0&contact=0');
-  const stats = await page.evaluate(([idle, jabs, walk]) => {
-    const l = window.lightingLab;
-    const run = (id: string, ticks: number[]) => {
-      l.scenario(id);
-      const frames = ticks.map(tick => {
-        l.seek(tick / 120);
-        return { tick, field: l.capture('gl', 'light'), mask: l.capture('gl', 'mask'), x: l.fight().player.x };
-      });
-      return frames.slice(1).map((b, i) => {
-        const a = frames[i]!, cx = Math.round(a.x);
-        let sum = 0, count = 0, max = 0; const all: number[] = [];
-        for (let y = 430; y < 690; y++) for (let x = cx - 70; x < cx + 70; x++) {
-          const ia = (y * 1600 + x) * 4;
-          if (a.mask[ia]! < 250 || b.mask[ia]! < 250) continue;
-          const d = Math.abs(a.field[ia]! - b.field[ia]!); sum += d; count++; all.push(d); if (d > max) max = d;
-        }
-        all.sort((m, n) => m - n);
-        return { from: a.tick, to: b.tick, mean: sum / count, p99: all[Math.floor(all.length * .99)]!, max, count };
-      });
-    };
-    return { idle: run('idle', idle), changed: [...run('jabs', jabs), ...run('walk', walk)] };
-  }, [[30, 60, 90, 120], [30, 46, 52], [60, 66, 72, 78, 84, 90]] as [number[], number[], number[]]);
-  for (const s of stats.idle) {
-    expect(s.count, `idle ticks ${s.from}→${s.to}: pixels inside the body in both frames`).toBeGreaterThan(20_000);
-    expect(s.max, `idle ticks ${s.from}→${s.to}: an unchanged drawing under static lights keeps a bit-identical field`).toBe(0);
-  }
-  expect(stats.changed.length).toBeGreaterThanOrEqual(6);
-  for (const s of stats.changed) {
-    expect(s.count, `ticks ${s.from}→${s.to}: pixels inside the body in both frames`).toBeGreaterThan(10_000);
-    // A new drawing brings new silhouette normals; the change follows the drawing and stays smooth (measured: mean 0.2–8, p99 ≤ 28).
-    expect(s.mean, `ticks ${s.from}→${s.to}: mean light-field change in the chest window`).toBeLessThan(10);
-    expect(s.p99, `ticks ${s.from}→${s.to}: 99th percentile`).toBeLessThan(40);
-  }
-});
-
-test('hitboxes and the screen HUD stay outside the light', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'the same Canvas 2D code draws the boxes in both layouts; checked on the desktop project');
-  test.setTimeout(120_000);
-  await open(page, '?light=strong');
-  const boxes = await page.evaluate(() => {
-    const l = window.lightingLab;
-    l.scenario('jabs'); l.seek(.62); l.setBoxes(true);
-    const a = l.capture('baseline'), b = l.capture('lit');
-    let hurt = 0, mismatch = 0;
-    for (let i = 0; i < a.length; i += 4) {
-      if (!(a[i] === 66 && a[i + 1] === 232 && a[i + 2] === 239 || a[i] === 255 && a[i + 1] === 66 && a[i + 2] === 100)) continue;
-      hurt++; if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) mismatch++;
-    }
-    return { hurt, mismatch };
-  });
-  expect(boxes.hurt).toBeGreaterThan(500); expect(boxes.mismatch).toBe(0);
-  expect(await page.locator('.view-lit .lab-hud').evaluate(el => getComputedStyle(el).filter)).toContain('drop-shadow');
-});
-
-test('pause, restart, scenario change, resize and DPR keep one loop and one set of resources', async ({ page }) => {
+test('pause, restart, scenario change, resize, DPR and context loss keep one loop and one set of resources', async ({ page }) => {
   test.setTimeout(150_000);
   const errors = await open(page);
   const stats = (): Promise<LabStats> => page.evaluate(() => window.lightingLab.stats());
@@ -322,12 +312,8 @@ test('pause, restart, scenario change, resize and DPR keep one loop and one set 
   expect(last.frames).toBeGreaterThan(first.frames + 20);
   expect(await page.evaluate(() => [document.querySelector<HTMLCanvasElement>('#lit')!.width, document.querySelector<HTMLCanvasElement>('#lit')!.height])).toEqual([1600, 900]);
   expect(errors).toEqual([]);
-});
-
-test('losing the WebGL context keeps the baseline and the fight; restoring rebuilds exactly one set of resources', async ({ page }) => {
-  test.setTimeout(120_000);
-  await open(page, '?scenario=walk');
-  await page.evaluate(() => window.lightingLab.resume());
+  // Losing the context keeps the baseline and the fight; restoring rebuilds exactly one set of resources.
+  await setPaused(false);
   const before = await page.evaluate(() => window.lightingLab.stats());
   await page.evaluate(() => { window.loseContext = document.querySelector<HTMLCanvasElement>('#lit')!.getContext('webgl2')!.getExtension('WEBGL_lose_context'); window.loseContext!.loseContext(); });
   await page.clock.runFor(100);
@@ -349,30 +335,28 @@ test('losing the WebGL context keeps the baseline and the fight; restoring rebui
   expect(frame).toBeGreaterThan(200);
 });
 
-for (const reduced of [true, false]) {
-  test.describe(`contact flash with ${reduced ? 'reduced' : 'full'} motion`, () => {
-    test.use({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
-    test('reduced motion disables the contact flash; the checkbox switches it separately', async ({ page, isMobile }, info) => {
-      test.skip(isMobile, 'the motion preference does not depend on the layout; checked on the desktop project');
-      test.setTimeout(120_000);
-      await open(page, '?scenario=jabs');
-      // The lab records the highest level since the restart, so the result does not depend on where the frame boundary falls.
-      const peak = async (): Promise<number> => {
-        for (let i = 0; i < 14; i++) await page.clock.runFor(100);
-        return Number(await attribute(page, 'contact-peak'));
-      };
-      await page.locator('#play').click();
-      const value = await peak();
-      info.attach(`contact-peak-${reduced ? 'reduced' : 'motion'}`, { body: String(value), contentType: 'text/plain' });
-      if (reduced) { expect(value).toBe(0); expect(await page.locator('#contact').isChecked()).toBe(true); }
-      else {
-        expect(value).toBeGreaterThan(.5);
-        await page.locator('#contact').uncheck(); await page.locator('#restart').click();
-        expect(await peak()).toBe(0);
-      }
-    });
-  });
-}
+test('reduced motion disables the contact flash; the checkbox switches it separately', async ({ page }, info) => {
+  test.skip((test.info().project.name !== 'desktop'), 'the motion preference does not depend on the layout; checked on the desktop project');
+  test.setTimeout(120_000);
+  // The lab records the highest level since the restart, so the result does not depend on where the frame boundary falls.
+  const peak = async (): Promise<number> => {
+    for (let i = 0; i < 14; i++) await page.clock.runFor(100);
+    return Number(await attribute(page, 'contact-peak'));
+  };
+  await open(page, '?scenario=jabs', true);
+  await page.locator('#play').click();
+  const reduced = await peak();
+  info.attach('contact-peak-reduced', { body: String(reduced), contentType: 'text/plain' });
+  expect(reduced).toBe(0); expect(await page.locator('#contact').isChecked()).toBe(true);
+  // Switching the preference live keeps the lab working and lets the flash through.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.runFor(50); await page.locator('#restart').click();
+  const motion = await peak();
+  info.attach('contact-peak-motion', { body: String(motion), contentType: 'text/plain' });
+  expect(motion).toBeGreaterThan(.5);
+  await page.locator('#contact').uncheck(); await page.locator('#restart').click();
+  expect(await peak()).toBe(0);
+});
 
 test('no WebGL2 leaves a working baseline and explains why', async ({ page }) => {
   await page.addInitScript(() => {
