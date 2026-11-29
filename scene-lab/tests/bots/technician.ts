@@ -1,0 +1,473 @@
+/**
+ * Техник — сценарный исполнитель ботов проверки боя.
+ *
+ * Прогоняет упражнения модельного боя обычным вводом: логические кнопки
+ * проходят production-распознаватель (`readEvents` → `commandFor`), а не
+ * прямую установку `attackPressed`. Ведёт упорядоченную трассу ввода,
+ * воспроизводимую повтором на той же ревизии.
+ */
+import { strikeAt, type Attack } from '../../src/fight/moves.ts';
+import {
+  createFight, idleInput, pauseFight, resumeFight, stepFight,
+  type DirectionFrame, type Fight, type Input, type InputEvent, type PressButton,
+} from '../../src/fight/model.ts';
+import { Judge, type JudgeViolation } from './judge.ts';
+
+export const STEP = 1 / 120;
+
+export interface FixtureSpec {
+  id: 'training-idle' | 'duel-frozen' | 'guard-dummy' | 'worker-attack';
+  /** Дистанция до Рабочего вперёд по взгляду. */
+  distance: number;
+  facing: 1 | -1;
+  /** Явная привязка к стене: «far» — Рабочий у дальней стены, «near» — Боксёр у своей. */
+  wall?: 'far' | 'near';
+  /** Приём Рабочего для fixture worker-attack. */
+  attack?: Attack;
+  /** Сложность боя для duel-frozen и worker-attack. */
+  difficulty?: 'street' | 'warmup';
+}
+
+export interface TraceInput { id: number; step: number; events: InputEvent[] }
+
+export interface TraceCommand { inputId: number | null; kind: string; hand: string | null; started: number }
+
+export interface TraceContact {
+  time: number; type: string; target: 'player' | 'worker'; attack?: string; power: number;
+}
+
+export interface TraceResult {
+  phase: string; playerX: number; workerX: number; playerHp: number; workerHp: number; hits: number; time: number;
+  /** Число модельных шагов живого прогона; повтор идёт по нему же. */
+  steps: number;
+}
+
+export interface Trace {
+  fixture: FixtureSpec;
+  inputs: TraceInput[];
+  commands: TraceCommand[];
+  contacts: TraceContact[];
+  result: TraceResult;
+}
+
+export interface FilmstripFrame {
+  step: number; time: number; phase: string;
+  playerX: number; playerY: number; playerAction: string; playerReaction: string;
+  workerX: number; workerY: number; workerAction: string; workerReaction: string;
+  events: string[];
+}
+
+/** Структурная проверка трассы: неполные данные отвергаются, а не дают ложный pass. */
+export function verifyTrace(value: unknown): Trace {
+  const trace = value as Trace;
+  if (!trace || typeof trace !== 'object') throw new Error('trace is not an object');
+  if (!trace.fixture || !trace.fixture.id || typeof trace.fixture.distance !== 'number') throw new Error('trace: missing fixture');
+  if (!Array.isArray(trace.inputs)) throw new Error('trace: missing inputs');
+  if (!Array.isArray(trace.contacts)) throw new Error('trace: missing contacts');
+  if (!Array.isArray(trace.commands)) throw new Error('trace: missing commands');
+  if (!trace.result || typeof trace.result.phase !== 'string' || !Number.isFinite(trace.result.workerHp)
+    || !Number.isInteger(trace.result.steps) || trace.result.steps < 0) {
+    throw new Error('trace: missing result');
+  }
+  for (const input of trace.inputs) {
+    if (typeof input.step !== 'number' || input.step < 0 || !Array.isArray(input.events)) {
+      throw new Error('trace: incomplete input entry');
+    }
+  }
+  if (trace.contacts.length > 0 && trace.inputs.length === 0) throw new Error('trace: contacts without inputs');
+  return trace;
+}
+
+/** Повтор записанного ввода на той же ревизии; сверяет контакты и итог. */
+export function replayTrace(trace: Trace): { matches: boolean; mismatches: string[] } {
+  verifyTrace(trace);
+  const fight = buildFixture(trace.fixture);
+  const held: DirectionFrame = { left: false, right: false, down: false, up: false, block: false };
+  const byStep = new Map<number, InputEvent[]>();
+  let maxStep = 0;
+  for (const input of trace.inputs) {
+    byStep.set(input.step, input.events);
+    maxStep = Math.max(maxStep, input.step);
+  }
+  const contacts: TraceContact[] = [];
+  let step = 0;
+  for (; step < trace.result.steps; step++) {
+    const events = byStep.get(step);
+    if (events) {
+      for (const event of events) if (event.type === 'directions') Object.assign(held, event.frame);
+    }
+    const input: Input = { ...idleInput(), left: held.left, right: held.right, down: held.down, up: held.up, block: held.block };
+    if (events) input.events = events;
+    stepFight(fight, input, STEP);
+    for (const event of fight.events) {
+      contacts.push({ time: fight.time, type: event.type, target: event.target, attack: event.attack, power: event.power });
+    }
+  }
+  const mismatches: string[] = [];
+  const limit = Math.max(contacts.length, trace.contacts.length);
+  for (let index = 0; index < limit; index++) {
+    const a = contacts[index], b = trace.contacts[index];
+    if (!a || !b) { mismatches.push(`contact ${index}: missing on one side`); continue; }
+    const same = a.type === b.type && a.target === b.target && a.attack === b.attack
+      && Math.abs(a.power - b.power) < 1e-9 && Math.abs(a.time - b.time) < 1e-6;
+    if (!same) mismatches.push(`contact ${index}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`);
+  }
+  const result = snapshot(fight, trace.result.steps);
+  for (const [key, value] of Object.entries(trace.result) as [keyof TraceResult, number | string][]) {
+    const actual = result[key];
+    const equal = typeof value === 'number' && typeof actual === 'number'
+      ? Math.abs(value - actual) < 1e-6 : value === actual;
+    if (!equal) mismatches.push(`result.${String(key)}: ${String(actual)} != ${String(value)}`);
+  }
+  return { matches: mismatches.length === 0, mismatches };
+}
+
+function snapshot(fight: Fight, steps: number): TraceResult {
+  return {
+    phase: fight.phase, playerX: fight.player.x, workerX: fight.worker.x,
+    playerHp: fight.player.hp, workerHp: fight.worker.hp, hits: fight.hits, time: fight.time, steps,
+  };
+}
+
+/** Результат прогона для сценария, чья fixture не построилась: запуск не удался. */
+function failedResult(scenario: Scenario, error: unknown, wallMs: number): ScenarioResult {
+  return {
+    id: scenario.id, group: scenario.group, title: scenario.title, device: 'model',
+    fixture: scenario.fixture, seconds: 0, wallMs, samples: 0, checked: 0, contacts: 0, inputs: 0,
+    violations: [{ code: 'load-error', message: error instanceof Error ? error.message : String(error) }],
+    latencies: [], result: 'violation',
+    trace: {
+      fixture: scenario.fixture, inputs: [], commands: [], contacts: [],
+      result: { phase: 'menu', playerX: 0, workerX: 0, playerHp: 0, workerHp: 0, hits: 0, time: 0, steps: 0 },
+    },
+    filmstrip: [],
+  };
+}
+
+/** Явные fixture начального состояния; помечены в отчёте и трассе. */
+export function buildFixture(spec: FixtureSpec): Fight {
+  const training = spec.id !== 'duel-frozen' && spec.id !== 'worker-attack';
+  const difficulty = spec.difficulty ?? 'street';
+  const fight = createFight(difficulty, training);
+  fight.phase = 'fighting';
+  if (spec.id === 'duel-frozen' || spec.id === 'worker-attack') {
+    fight.brain.timer = 999;
+    fight.aiWait = 999;
+  }
+  if (spec.id === 'guard-dummy') fight.training.dummy = 'guard';
+  if (spec.id === 'worker-attack') {
+    if (!spec.attack) throw new Error(`fixture worker-attack requires an attack kind`);
+    fight.worker.action = { kind: spec.attack, time: 0, connected: false };
+  }
+  if (spec.wall === 'far') {
+    fight.worker.x = spec.facing === 1 ? 1385 : 215;
+    fight.player.x = fight.worker.x - spec.facing * spec.distance;
+    fight.player.facing = spec.facing;
+    fight.worker.facing = spec.facing === 1 ? -1 : 1;
+  } else if (spec.wall === 'near') {
+    fight.player.x = spec.facing === 1 ? 215 : 1385;
+    fight.worker.x = fight.player.x + spec.facing * spec.distance;
+    fight.player.facing = spec.facing;
+    fight.worker.facing = spec.facing === 1 ? -1 : 1;
+  } else {
+    fight.player.x = 800;
+    fight.worker.x = 800 + spec.facing * spec.distance;
+    fight.player.facing = spec.facing;
+    fight.worker.facing = spec.facing === 1 ? -1 : 1;
+  }
+  return fight;
+}
+
+class DeadlineError extends Error {
+  constructor() { super('scenario exceeded its total time budget'); }
+}
+
+export interface CommandOptions {
+  within?: number;
+  recognitionBudgetMs?: number;
+  activeBudgetMs?: number;
+}
+
+export interface ContactOptions {
+  target?: 'player' | 'worker';
+  within?: number;
+}
+
+export interface Scenario {
+  id: string;
+  group: 'commands' | 'timing' | 'exercises' | 'side-swap';
+  title: string;
+  fixture: FixtureSpec;
+  /** Общий бюджет сценария в модельных секундах. */
+  timeout: number;
+  script: (t: Technician) => void;
+}
+
+export interface ScenarioResult {
+  id: string;
+  group: Scenario['group'];
+  title: string;
+  device: 'model';
+  fixture: FixtureSpec;
+  seconds: number;
+  wallMs: number;
+  samples: number;
+  checked: number;
+  contacts: number;
+  inputs: number;
+  violations: JudgeViolation[];
+  latencies: { kind: string; recognitionMs: number; activeMs?: number }[];
+  result: 'pass' | 'violation';
+  trace: Trace;
+  filmstrip: FilmstripFrame[];
+}
+
+const FILMSTRIP_LIMIT = 240;
+
+export class Technician {
+  readonly judge = new Judge();
+  readonly fight: Fight;
+  readonly actions: TraceCommand[] = [];
+  private held: DirectionFrame = { left: false, right: false, down: false, up: false, block: false };
+  private pending: InputEvent[] = [];
+  private inputSeq = 0;
+  private stepIndex = 0;
+  private traceInputs: TraceInput[] = [];
+  private traceContacts: TraceContact[] = [];
+  private expectationSeq = 0;
+  private lastAction: Fight['player']['action'] = null;
+  private activeRecorded = false;
+  private filmstrip: FilmstripFrame[] = [];
+  private budget: number;
+  private source: string;
+
+  readonly scenario: Scenario;
+
+  constructor(scenario: Scenario) {
+    this.scenario = scenario;
+    this.fight = buildFixture(scenario.fixture);
+    this.budget = scenario.timeout / STEP;
+    this.source = `${scenario.id} [model]`;
+    this.judge.phase(this.fight.phase);
+  }
+
+  get now(): number { return this.fight.time; }
+
+  hold(directions: Partial<DirectionFrame>): void {
+    this.held = { ...this.held, ...directions };
+    this.pending.push({ type: 'directions', frame: { ...this.held } });
+  }
+
+  release(directions: Partial<DirectionFrame>): void {
+    const cleared: Partial<DirectionFrame> = {};
+    for (const key of Object.keys(directions) as (keyof DirectionFrame)[]) {
+      if (!directions[key]) continue;
+      this.held[key] = false;
+      cleared[key] = false;
+    }
+    if (Object.keys(cleared).length) this.pending.push({ type: 'directions', frame: { ...this.held } });
+  }
+
+  /** Направления вперёд/назад относительно текущего взгляда игрока. */
+  holdRelative(directions: { forward?: boolean; back?: boolean; down?: boolean; up?: boolean; block?: boolean }): void {
+    const facing = this.fight.player.facing;
+    const mapped: Partial<DirectionFrame> = {};
+    if (directions.forward !== undefined) mapped[facing === 1 ? 'right' : 'left'] = directions.forward;
+    if (directions.back !== undefined) mapped[facing === 1 ? 'left' : 'right'] = directions.back;
+    if (directions.down !== undefined) mapped.down = directions.down;
+    if (directions.up !== undefined) mapped.up = directions.up;
+    if (directions.block !== undefined) mapped.block = directions.block;
+    this.hold(mapped);
+  }
+
+  tap(button: PressButton): void {
+    this.pending.push({ type: 'directions', frame: { ...this.held } });
+    this.pending.push({ type: 'press', button });
+  }
+
+  /** Нажатие с объявленным ожиданием распознанной команды и ограниченным ожиданием. */
+  press(button: PressButton, kind: string, options: CommandOptions = {}): void {
+    const id = this.expectCommand(kind, options);
+    this.tap(button);
+    this.until(() => this.judge.isResolved(id), `command ${kind} resolved`, (options.within ?? 0.2) + 0.3);
+  }
+
+  /** Нажатие, после которого команда обязана не возникнуть (механический отказ). */
+  pressRefusal(button: PressButton, label: string, window: number): void {
+    const id = ++this.expectationSeq;
+    this.judge.expectRefusal(id, label, window);
+    this.tap(button);
+    this.until(() => this.judge.isResolved(id), `refusal ${label} window elapsed`, window + 0.3);
+  }
+
+  expectCommand(kind: string, options: CommandOptions = {}): number {
+    const id = ++this.expectationSeq;
+    this.judge.expectCommand(id, kind, options);
+    return id;
+  }
+
+  /** Объявленный контракт контактов: тип события, цель, число. */
+  contacts(type: 'hit' | 'block' | 'break' | 'miss' | 'land' | 'finish', count: number, attack?: string, options: ContactOptions = {}): void {
+    const id = ++this.expectationSeq;
+    this.judge.expectContacts(id, type, count, attack, options);
+    this.until(() => this.judge.isResolved(id), `${type} ${attack ?? ''} x${count} resolved`, (options.within ?? 1.5) + 0.3);
+  }
+
+  /** Регистрация ожидания события без блокирующего ожидания; resolving проверяется сценарием. */
+  expectEvent(type: 'hit' | 'block' | 'break' | 'miss' | 'land' | 'finish', count: number, attack?: string, options: ContactOptions = {}): number {
+    const id = ++this.expectationSeq;
+    this.judge.expectContacts(id, type, count, attack, options);
+    return id;
+  }
+
+  /** Объявленный пропуск ожидаемых встречных атак противника. */
+  allow(target: 'player' | 'worker', attack: string): void {
+    this.judge.allow(target, attack);
+  }
+
+  /** Ограниченное ожидание условия; тайм-аут — нарушение Судьи. */
+  until(predicate: () => boolean, label: string, timeout = 2): boolean {
+    const limit = Math.round(timeout / STEP);
+    for (let i = 0; i < limit; i++) {
+      if (predicate()) return true;
+      this.step();
+    }
+    return predicate() || (this.judge.violations.push({ code: 'timeout', message: label, time: this.now }), false);
+  }
+
+  /** Мгновенная проверка состояния без шага модели. */
+  expectState(label: string, predicate: () => boolean): void {
+    if (!predicate()) this.judge.failed(label, this.now);
+  }
+
+  pause(): void {
+    pauseFight(this.fight);
+    this.judge.phase(this.fight.phase);
+  }
+
+  resume(): void {
+    resumeFight(this.fight);
+    this.judge.phase(this.fight.phase);
+  }
+
+  /** Один шаг модели с доставкой отложенного ввода через production-путь. */
+  step(): void {
+    if (this.stepIndex >= this.budget) throw new DeadlineError();
+    const input: Input = { ...idleInput(), left: this.held.left, right: this.held.right, down: this.held.down, up: this.held.up, block: this.held.block };
+    if (this.pending.length) {
+      input.events = this.pending;
+      this.traceInputs.push({ id: ++this.inputSeq, step: this.stepIndex, events: this.pending });
+      this.judge.input(this.inputSeq, this.now, 'model', this.pending.map(event =>
+        event.type === 'press' ? `press:${event.button}` : 'directions'));
+      this.pending = [];
+    }
+    const before = this.fight.player.action;
+    this.judge.phase(this.fight.phase);
+    stepFight(this.fight, input, STEP);
+    const after = this.fight.player.action;
+    if (after && after !== before) {
+      this.activeRecorded = false;
+      this.actions.push({ inputId: null, kind: after.kind, hand: after.hand ?? null, started: this.now });
+      this.judge.action(this.now, after.kind);
+    }
+    if (after && after === before && !this.activeRecorded && strikeAt(after.kind, after.time) >= 0) {
+      this.activeRecorded = true;
+      this.judge.active(after.kind, this.now);
+    }
+    for (const event of this.fight.events) {
+      this.traceContacts.push({ time: this.now, type: event.type, target: event.target, attack: event.attack, power: event.power });
+      if (event.type === 'hit' || event.type === 'block' || event.type === 'break' || event.type === 'miss'
+        || event.type === 'land' || event.type === 'finish') {
+        this.judge.contact({ time: this.now, type: event.type, target: event.target, attack: event.attack, power: event.power });
+      }
+    }
+    this.judge.sample({
+      time: this.now, phase: this.fight.phase,
+      playerX: this.fight.player.x, playerY: this.fight.player.y,
+      workerX: this.fight.worker.x, workerY: this.fight.worker.y,
+      playerFacing: this.fight.player.facing, workerFacing: this.fight.worker.facing,
+      playerHp: this.fight.player.hp, workerHp: this.fight.worker.hp,
+    });
+    this.judge.tick(this.now);
+    this.pushFilmstrip();
+    this.stepIndex++;
+  }
+
+  run(seconds: number): void {
+    for (let i = 0; i < Math.round(seconds / STEP); i++) this.step();
+  }
+
+  private pushFilmstrip(): void {
+    const fight = this.fight;
+    const frame: FilmstripFrame = {
+      step: this.stepIndex, time: fight.time, phase: fight.phase,
+      playerX: fight.player.x, playerY: fight.player.y,
+      playerAction: fight.player.action?.kind ?? '', playerReaction: fight.player.reaction ?? '',
+      workerX: fight.worker.x, workerY: fight.worker.y,
+      workerAction: fight.worker.action?.kind ?? '', workerReaction: fight.worker.reaction ?? '',
+      events: fight.events.map(event => `${event.type}:${event.target}:${event.attack ?? ''}`),
+    };
+    this.filmstrip.push(frame);
+    if (this.filmstrip.length > FILMSTRIP_LIMIT) this.filmstrip.shift();
+  }
+
+  finish(): ScenarioResult {
+    let violations: JudgeViolation[];
+    try {
+      if (this.pending.length) {
+        this.judge.violations.push({ code: 'stuck-input', message: 'undelivered input left in the queue', time: this.now });
+      }
+      violations = this.judge.finish(this.source);
+    } catch (error) {
+      violations = [{ code: 'load-error', message: error instanceof Error ? error.message : String(error) }];
+    }
+    return {
+      id: this.scenario.id,
+      group: this.scenario.group,
+      title: this.scenario.title,
+      device: 'model',
+      fixture: this.scenario.fixture,
+      seconds: this.now,
+      wallMs: 0,
+      samples: this.judge.sampleCount,
+      checked: this.judge.checkedCount,
+      contacts: this.traceContacts.length,
+      inputs: this.traceInputs.length,
+      violations,
+      latencies: this.judge.latencies.map(latency => ({
+        kind: latency.kind,
+        recognitionMs: Number(latency.recognitionMs.toFixed(2)),
+        ...(latency.activeMs !== undefined ? { activeMs: Number(latency.activeMs.toFixed(2)) } : {}),
+      })),
+      result: violations.length ? 'violation' : 'pass',
+      trace: {
+        fixture: this.scenario.fixture,
+        inputs: this.traceInputs,
+        commands: this.actions,
+        contacts: this.traceContacts,
+        result: snapshot(this.fight, this.stepIndex),
+      },
+      filmstrip: this.filmstrip,
+    };
+  }
+}
+
+/** Прогон одного сценария: ошибка драйвера или fixture — ошибка запуска, а не успешный конец. */
+export function runScenario(scenario: Scenario): ScenarioResult {
+  const started = performance.now();
+  let technician: Technician;
+  try {
+    technician = new Technician(scenario);
+  } catch (error) {
+    return failedResult(scenario, error, Math.round(performance.now() - started));
+  }
+  try {
+    scenario.script(technician);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    technician.judge.violations.push({ code: 'load-error', message, time: technician.now });
+  }
+  const result = technician.finish();
+  result.wallMs = Math.round(performance.now() - started);
+  return result;
+}
