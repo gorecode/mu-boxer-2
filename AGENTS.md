@@ -25,6 +25,15 @@
 - Сохранять пользовательские изменения, не публиковать секреты и соблюдать
   прямые указания пользователя о ветках, коммитах и публикации.
 
+## Автономное завершение задач роя
+
+Владелец явно разрешил исполнителям `agent-task` / `agent-task-loop` завершать
+взятые задачи, исправлять конфликты, проходить проверки и самостоятельно мержить
+PR после зелёного CI без вопросов и подтверждения оператора. Ожидание «operator
+merge» не является допустимым результатом. Неустранимый блокер записывается
+в issue; цикл продолжает другие задачи. Это поручение действует в рамках ТЗ
+и не разрешает выбирать неутверждённый арт, обходить проверки или чужое владение.
+
 # Project skills
 
 For narrative planning, opponent concepts, dialogue, storyboards, illustrations,
@@ -57,3 +66,7 @@ requested worker iteration or loop, use
 [agent-task](.claude/skills/agent-task/SKILL.md) or
 [agent-task-loop](.claude/skills/agent-task-loop/SKILL.md).
 Queue ownership, issue access and setup: [docs/AGENT_FACTORY.md](docs/AGENT_FACTORY.md).
+
+For explicitly requested hourly swarm supervision, apply
+[swarm-watch](.claude/skills/swarm-watch/SKILL.md). Schedule and journal locations
+are documented in `docs/AGENT_FACTORY.md`; this does not run supervision by itself.
