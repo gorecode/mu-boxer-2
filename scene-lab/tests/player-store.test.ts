@@ -307,3 +307,54 @@ test('image failure takes priority over a late audio error until image loading r
   assert.match(h.store.status, /Звук недоступен/);
   h.store.disconnect();
 });
+
+test('start() plays without waiting for audio; late activation re-syncs speech from the current frame and interruptions cancel it', async () => {
+  const h = setup();
+  h.store.connect();
+  h.loads[0].resolve();
+  await flush();
+  const pending = h.delayAudio();
+  h.store.start();
+  assert.equal(h.store.timeline.playing, true);
+  h.store.tick(500);
+  h.store.tick(700);
+  assert.equal(h.store.timeline.time, 700);
+  const spoken = h.calls.filter((call) => call.startsWith('speak:')).length;
+  pending.resolve();
+  await flush();
+  assert.equal(h.calls.at(-1), 'speak:700:1');
+  assert.equal(h.calls.filter((call) => call.startsWith('speak:')).length, spoken + 1);
+  const second = h.delayAudio();
+  h.store.pause();
+  h.setNow(3000);
+  h.store.start();
+  const beforeCancel = h.calls.filter((call) => call.startsWith('speak:')).length;
+  h.store.pause();
+  second.resolve();
+  await flush();
+  assert.equal(h.calls.filter((call) => call.startsWith('speak:')).length, beforeCancel);
+  assert.equal(h.store.timeline.playing, false);
+  h.store.disconnect();
+});
+
+test('start() is a no-op before the art is ready and while already playing; setMuted applies a target value once', async () => {
+  const h = setup();
+  h.store.connect();
+  h.store.start();
+  assert.equal(h.store.timeline.playing, false);
+  await h.store.setMuted(true);
+  await h.store.setMuted(true);
+  assert.equal(h.store.muted, true);
+  assert.equal(h.calls.filter((call) => call === 'muted:true').length, 1);
+  h.loads[0].resolve();
+  await flush();
+  h.store.start();
+  h.store.start();
+  assert.equal(h.calls.filter((call) => call === 'active:true').length, 1);
+  const boundary = h.calls.length;
+  await h.store.setMuted(false);
+  assert.equal(h.store.muted, false);
+  assert.equal(h.calls.slice(boundary)[0], 'muted:false');
+  assert.equal(h.calls.slice(boundary).filter((call) => call === 'muted:false').length, 1);
+  h.store.disconnect();
+});
