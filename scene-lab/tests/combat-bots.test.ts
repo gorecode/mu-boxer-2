@@ -11,9 +11,13 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { buildReport, currentCommit, exitCode, validateReport } from './bots/report.ts';
+import {
+  buildReport, currentCommit, exitCode, validateReport, validateSparringReport,
+} from './bots/report.ts';
 import { replayTrace, runScenario, verifyTrace, type Scenario, type ScenarioResult, type Trace } from './bots/technician.ts';
 import { scenarios } from './bots/scenarios.ts';
+import { sparringScenario } from './bots/sparring.ts';
+import { sparringExercises, sparringScenarios } from './bots/sparring-scenarios.ts';
 
 const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
 
@@ -120,4 +124,130 @@ test('tool self-check: incomplete traces are rejected and replay reproduces real
   const bad = replayTrace(corrupted);
   assert.equal(bad.matches, false, 'bad data must not pass silently');
   assert.ok(bad.mismatches.some(line => line.includes('power')), bad.mismatches.join('\n'));
+});
+
+function sparringArtifactDir(): string {
+  const dir = join(import.meta.dirname, '../test-results/combat-bots');
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+test('combat bots: the sparring fast set plays 16 natural episodes plus labelled fixtures', () => {
+  const runs = [...sparringScenarios(), ...sparringExercises()].map(runScenario);
+  const report = buildReport(runs);
+  validateReport(report);
+  validateSparringReport(report);
+  const dir = sparringArtifactDir();
+  writeFileSync(join(dir, 'sparring-report.json'), JSON.stringify(report, null, 1));
+
+  const broken = runs.filter(run => run.result === 'violation');
+  for (const run of broken) saveArtifacts(run);
+  const details = broken.map(run =>
+    `${run.id}: ${run.violations.map(v => `${v.code} ${v.message}${v.time !== undefined ? ` @${v.time.toFixed(3)}s` : ''}`).join('; ')}`);
+  assert.deepEqual(broken.map(run => run.id), [], `sparring Judge violations:\n${details.join('\n')}`);
+  assert.equal(exitCode(report), 0);
+
+  const natural = runs.filter(run => run.category === 'natural');
+  assert.equal(natural.length, 16);
+  assert.equal(report.totals.fixtures, runs.length - 16);
+  const combos = new Set(natural.map(run => `${run.sparring!.policy}:${run.fixture.difficulty}:${run.fixture.facing}`));
+  for (const policy of ['idle', 'jab-pressure', 'guard', 'mixed']) {
+    for (const difficulty of ['street', 'warmup']) {
+      for (const facing of [1, -1]) {
+        assert.ok(combos.has(`${policy}:${difficulty}:${facing}`), `missing natural episode ${policy}/${difficulty}/${facing}`);
+      }
+    }
+  }
+  for (const run of natural) {
+    const sparring = run.sparring!;
+    assert.equal(sparring.start.phase, 'menu', `${run.id}: a natural episode must start as a fresh fight`);
+    assert.equal(sparring.start.playerHp, 100, `${run.id}: player HP must start full`);
+    assert.equal(sparring.start.workerHp, 120, `${run.id}: worker HP must start full`);
+    assert.deepEqual(
+      [sparring.start.playerX, sparring.start.workerX],
+      run.fixture.facing === 1 ? [430, 1170] : [1170, 430],
+      `${run.id}: natural positions must be the createFight pair, mirrored for the other side`,
+    );
+    assert.ok(sparring.terminal, `${run.id}: no natural result`);
+    assert.ok(sparring.countdownSeconds >= 1.5, `${run.id}: countdown did not run`);
+    assert.ok(sparring.activeFightingSeconds > 0, `${run.id}: no active fighting time`);
+    assert.ok(sparring.stepsAfterTerminal > 0, `${run.id}: result was not held/observed`);
+    assert.equal(sparring.contactsAfterTerminal, 0, `${run.id}: contacts after the closed result`);
+  }
+  // Оба естественных исхода: KO со всеми стадиями и таймер без KO.
+  const ko = natural.find(run => run.sparring!.terminal!.reason === 'ko');
+  assert.ok(ko, 'the fast set must reach a natural K.O.');
+  assert.deepEqual(ko.sparring!.endingStages, ['fall', 'ko', 'fade'], `${ko.id}: K.O. must show fall → KO → fade`);
+  const time = natural.find(run => run.sparring!.terminal!.reason === 'time');
+  assert.ok(time, 'the fast set must reach the natural timer result');
+  // Заявленное покрытие не пустое.
+  for (const run of natural.filter(item => item.sparring!.policy === 'idle' && item.fixture.difficulty === 'street')) {
+    assert.ok(run.sparring!.metrics.workerHits > 0, `${run.id}: Street must reach and hit the idle player`);
+  }
+  const guard = natural.find(run => run.sparring!.policy === 'guard' && run.fixture.difficulty === 'street' && run.fixture.facing === 1)!;
+  assert.ok(guard.sparring!.metrics.playerBreaks > 0, 'guard episodes must observe a real guard break');
+  assert.ok(guard.sparring!.metrics.playerGuardMaxAfterBreak > 0, 'guard must recover after the break');
+  const mixed = natural.find(run => run.sparring!.policy === 'mixed' && run.fixture.difficulty === 'street' && run.fixture.facing === 1)!;
+  assert.ok(Object.keys(mixed.sparring!.metrics.actionsByKind).length >= 2, 'mixed policy must use several real attacks');
+
+  const fixtures = runs.filter(run => run.category === 'fixture');
+  for (const stage of [1, 2, 3]) {
+    const run = fixtures.find(item => item.id.includes(`worker-stage-${stage}`))!;
+    assert.ok(run.sparring!.metrics.workerStages.includes(stage), `${run.id}: labelled phase ${stage} not observed`);
+  }
+  for (const wall of ['far', 'near']) {
+    const run = fixtures.find(item => item.id === `sparring-fixture-wall-${wall}`)!;
+    assert.ok(run.sparring!.metrics.wallSamples > 0, `${run.id}: wall fixture was not at a wall`);
+  }
+  const drill = fixtures.find(item => item.id === 'sparring-exercise-jab-answer')!;
+  assert.ok(drill.sparring!.metrics.workerBlocks > 0, 'the jab drill must meet a real block');
+  assert.ok(drill.sparring!.metrics.workerHits > 0, 'the jab drill must meet a lawful worker answer');
+  assert.ok(drill.checked >= 3, 'the drill checks must count as real expectations');
+});
+
+test('combat bots: sparring traces replay on the same revision, including pause/resume', () => {
+  const natural = sparringScenarios().filter(run =>
+    (run.id === 'sparring-idle-street-fr' || run.id === 'sparring-mixed-warmup-fl')).map(runScenario);
+  const paused = runScenario(sparringScenario({
+    id: 'selfcheck-sparring-paused', policy: 'mixed', seed: 909, difficulty: 'street', facing: 1,
+    timeoutSeconds: 40, pauseAt: [2, 5],
+    check: (t, stats) => t.expectState('two deliberate pauses ran', () => stats.pauses === 2),
+  }));
+  for (const run of [...natural, paused]) {
+    assert.equal(run.result, 'pass', JSON.stringify(run.violations));
+    const replay = replayTrace(run.trace);
+    assert.deepEqual(replay.mismatches, [], `${run.id}: replay must reproduce contacts and result`);
+    assert.ok(run.trace.transitions.some(transition => transition.type === 'start'), `${run.id}: missing start transition`);
+  }
+  assert.deepEqual(paused.trace.transitions.filter(transition => transition.type === 'pause').length, 2);
+  const corrupted = structuredClone(natural[0]!.trace);
+  corrupted.contacts[0]!.time += 1;
+  const bad = replayTrace(corrupted);
+  assert.equal(bad.matches, false, 'a corrupted sparring trace must not pass');
+  assert.ok(bad.mismatches.some(line => line.includes('time')), bad.mismatches.join('\n'));
+});
+
+test('combat bots: policy seed is recorded, same seed replays, another seed varies bounded decisions', () => {
+  const base = { policy: 'mixed' as const, difficulty: 'warmup' as const, facing: 1 as const, timeoutSeconds: 100 };
+  const first = runScenario(sparringScenario({ ...base, seed: 1234, id: 'seed-same-a' }));
+  const same = runScenario(sparringScenario({ ...base, seed: 1234, id: 'seed-same-b' }));
+  const other = runScenario(sparringScenario({ ...base, seed: 1235, id: 'seed-other' }));
+  for (const run of [first, same, other]) assert.equal(run.result, 'pass', JSON.stringify(run.violations));
+  assert.deepEqual(first.trace.inputs, same.trace.inputs, 'the same seed must reproduce the same input trace');
+  assert.notDeepEqual(first.trace.inputs, other.trace.inputs, 'a different seed must vary allowed decisions');
+  for (const run of [first, other]) {
+    assert.equal(run.sparring!.seed, run.id === 'seed-other' ? 1235 : 1234);
+    assert.equal(run.sparring!.observationDelayMs, 150);
+    assert.equal(run.sparring!.decisionIntervalMs, 100);
+  }
+});
+
+test('tool self-check: a sparring episode without a bounded result is red', () => {
+  const run = runScenario(sparringScenario({
+    id: 'selfcheck-sparring-no-result', policy: 'mixed', seed: 5, facing: 1, difficulty: 'street',
+    fixture: { id: 'training-idle', distance: 260, facing: 1 }, timeoutSeconds: 5,
+  }));
+  assert.equal(run.result, 'violation');
+  assert.equal(run.category, 'fixture');
+  assert.ok(run.violations.some(v => v.code === 'missing-result'), JSON.stringify(run.violations));
 });
