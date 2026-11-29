@@ -1,0 +1,1 @@
+../skills/swarm-watch/SKILL.md
