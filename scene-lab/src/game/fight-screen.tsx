@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createFightApp, type FightApp } from '../fight/app.ts';
 import fightHtml from '../../fight.html?raw';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
@@ -30,6 +31,7 @@ export interface FightScreenProps {
  * the menu, so the adapter's page-only reload button stays unreachable.
  */
 export function FightScreen({ screen, soundEnabled, dispatch }: FightScreenProps) {
+  const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const fight = useRef<FightApp | undefined>(undefined);
   const token = screen.token;
@@ -82,13 +84,13 @@ export function FightScreen({ screen, soundEnabled, dispatch }: FightScreenProps
         <div className="game-fight-recovery">
           <div className="game-recovery">
             <p className="game-error" role="alert">
-              Не удалось загрузить бой.
+              {t('game:errors.fightLoad')}
             </p>
             <button className="primary" id="retry" data-pad-default onClick={() => dispatch({ type: 'stage-retry' })}>
-              Повторить
+              {t('common:actions.retry')}
             </button>
             <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
-              В меню
+              {t('common:actions.menu')}
             </button>
           </div>
         </div>
