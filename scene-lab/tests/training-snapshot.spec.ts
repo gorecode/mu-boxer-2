@@ -1,8 +1,8 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
-/** The desktop run records the arena and the training panel together as restoration evidence. */
-test.use({ video: { mode: 'on', size: { width: 720, height: 844 } } });
+/** Restoration evidence is recorded locally; the CI browser has no Playwright ffmpeg, so the same test runs there without video. */
+test.use({ video: process.env.CI ? 'off' : { mode: 'on', size: { width: 720, height: 844 } } });
 
 async function begin(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
