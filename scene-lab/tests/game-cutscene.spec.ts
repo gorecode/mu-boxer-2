@@ -292,6 +292,79 @@ test('the shared sound setting mutes without blocking, applies live during playb
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
 });
 
+type LifecycleWindow = Window & {
+  lifecycleProbe(): { listeners: [string, number][]; audio: string[] };
+};
+
+test('reopening the intro and changing chapters never accumulate browser listeners; a closed launch closes its audio and logs nothing', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
+  await page.addInitScript(() => {
+    const tracked = new Map<string, Set<EventListenerOrEventListenerObject>>();
+    const watched = new Set(['blur', 'focus', 'pagehide', 'pageshow', 'visibilitychange']);
+    const add = EventTarget.prototype.addEventListener;
+    const remove = EventTarget.prototype.removeEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+      if ((this === window || this === document) && watched.has(type) && listener) {
+        const key = `${this === window ? 'window' : 'document'}:${type}`;
+        if (!tracked.has(key)) tracked.set(key, new Set());
+        tracked.get(key)!.add(listener);
+      }
+      return add.call(this, type, listener, options);
+    };
+    EventTarget.prototype.removeEventListener = function(type, listener, options) {
+      if ((this === window || this === document) && listener) tracked.get(`${this === window ? 'window' : 'document'}:${type}`)?.delete(listener);
+      return remove.call(this, type, listener, options);
+    };
+    const contexts: AudioContext[] = [];
+    const Native = window.AudioContext;
+    window.AudioContext = class extends Native {
+      constructor() {
+        super();
+        contexts.push(this);
+      }
+    };
+    Object.assign(window, {
+      lifecycleProbe: () => ({ listeners: [...tracked].map(([key, listeners]) => [key, listeners.size]), audio: contexts.map((context) => context.state) }),
+    });
+  });
+  await page.goto(fixture);
+  const probe = () => page.evaluate(() => (window as unknown as LifecycleWindow).lifecycleProbe());
+  const cutscene = page.locator('#game-scene');
+  const body = page.locator('body');
+  const mountedOnce = async () => {
+    const { listeners } = await probe();
+    expect(listeners.map(([key]) => key).sort()).toEqual(['document:visibilitychange', 'window:blur', 'window:focus', 'window:pagehide', 'window:pageshow']);
+    for (const [, count] of listeners) expect(count).toBe(1);
+  };
+  for (let round = 0; round < 3; round++) {
+    if (round > 0) await page.locator('#watch-intro').click();
+    await expect(cutscene).toHaveAttribute('data-scene', 'intro');
+    await mountedOnce();
+    await page.locator('#skip-intro').click();
+    await expect(body).toHaveAttribute('data-screen', 'menu');
+    await expect.poll(async () => (await probe()).listeners.every(([, count]) => count === 0)).toBe(true);
+  }
+  expect((await probe()).audio).toEqual([]);
+
+  await page.locator('#new-game').click();
+  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene).toHaveAttribute('data-playing', 'true');
+  await mountedOnce();
+  await expect.poll(async () => (await probe()).audio).toEqual(['running']);
+  await page.locator('#fixture-end-scene').click();
+  await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+  await expect(cutscene).toHaveAttribute('data-playing', 'true');
+  await mountedOnce();
+  await expect.poll(async () => (await probe()).audio).toEqual(['closed', 'running']);
+  await page.locator('#fixture-end-scene').click();
+  await expect(body).toHaveAttribute('data-screen', 'fight');
+  await expect.poll(async () => (await probe()).listeners.every(([, count]) => count === 0)).toBe(true);
+  await expect.poll(async () => (await probe()).audio).toEqual(['closed', 'closed']);
+  expect(errors).toEqual([]);
+});
+
 test('unavailable audio is announced under the frame and does not block the scene or its end', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'AudioContext', { value: class { constructor() { throw new Error('Audio unavailable'); } } });

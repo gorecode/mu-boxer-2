@@ -9,7 +9,7 @@
 .game-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 36px; }
 .game-status { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .game-status:empty { display: none; }
-.game-skip { font-size: 12px; min-height: 44px; padding: 10px 0; }
+.game-skip { margin-left: auto; font-size: 12px; min-height: 44px; padding: 10px 0; }
 .game-recovery { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .game-recovery .text-button { font-size: 12px; min-height: 36px; }
 .game-error { margin: 0; font-size: 13px; line-height: 1.5; color: #f0bb9e; max-width: 360px; }
