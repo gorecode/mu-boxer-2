@@ -1,0 +1,103 @@
+import type { Fighter, Fight } from '../fight/model.ts';
+import type { ViewTransform } from '../fight/render.ts';
+
+export const ARENA = { width: 1600, height: 900, left: 215, right: 1385, ground: 820 } as const;
+const MARGIN = 16;
+const STANDING_HALF = 340;
+const STANDING_HEIGHT = 640;
+const DOWN_HALF = 520;
+const DOWN_HEIGHT = 440;
+const GROUND_EXTENT = ARENA.ground + 52;
+
+export interface CameraSettings { maxZoom: number; inertia: number }
+export interface CameraState { scale: number; left: number; top: number }
+interface Extent { left: number; right: number; top: number; bottom: number }
+
+export const defaultCameraSettings = (): CameraSettings => ({ maxZoom: 1.16, inertia: .18 });
+
+const clamp = (n: number, a: number, b: number): number => Math.max(a, Math.min(b, n));
+
+function fighterExtent(f: Fighter): Extent {
+  const down = f.hp === 0 || f.reaction === 'down';
+  const half = down ? DOWN_HALF : STANDING_HALF;
+  const height = down ? DOWN_HEIGHT : STANDING_HEIGHT;
+  return { left: f.x - half - MARGIN, right: f.x + half + MARGIN, top: ARENA.ground - f.y - height - MARGIN, bottom: GROUND_EXTENT };
+}
+
+function fightExtent(s: Fight): Extent {
+  const a = fighterExtent(s.player), b = fighterExtent(s.worker);
+  return {
+    left: Math.min(a.left, b.left), right: Math.max(a.right, b.right),
+    top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom),
+  };
+}
+
+export function cameraExtent(fight: Fight): Extent {
+  return fightExtent(fight);
+}
+
+function axis(start: number, size: number, limit: number, minExtent: number, maxExtent: number): number {
+  let value = start;
+  if (maxExtent - minExtent <= size) {
+    value = Math.min(value, minExtent);
+    value = Math.max(value, maxExtent - size);
+  }
+  return clamp(value, 0, Math.max(0, limit - size));
+}
+
+export function constrainCamera(candidate: CameraState, fight: Fight, maxZoom = defaultCameraSettings().maxZoom): CameraState {
+  const extent = fightExtent(fight);
+  const width = Math.max(1, extent.right - extent.left), height = Math.max(1, extent.bottom - extent.top);
+  const required = Math.min(ARENA.width / width, ARENA.height / height);
+  const scale = clamp(candidate.scale, 1, Math.max(1, Math.min(Number.isFinite(maxZoom) ? maxZoom : 1, required)));
+  const spanX = ARENA.width / scale, spanY = ARENA.height / scale;
+  return {
+    scale,
+    left: axis(candidate.left, spanX, ARENA.width, extent.left, extent.right),
+    top: axis(candidate.top, spanY, ARENA.height, extent.top, extent.bottom),
+  };
+}
+
+export function fitCamera(fight: Fight, maxZoom = defaultCameraSettings().maxZoom): CameraState {
+  const extent = fightExtent(fight);
+  const zoom = Number.isFinite(maxZoom) ? Math.max(1, maxZoom) : 1;
+  const scale = clamp(Math.min(zoom, ARENA.width / Math.max(1, extent.right - extent.left), ARENA.height / Math.max(1, extent.bottom - extent.top)), 1, zoom);
+  const spanX = ARENA.width / scale, spanY = ARENA.height / scale;
+  const centerX = (extent.left + extent.right) / 2, centerY = (extent.top + extent.bottom) / 2;
+  return {
+    scale,
+    left: axis(centerX - spanX / 2, spanX, ARENA.width, extent.left, extent.right),
+    top: axis(centerY - spanY / 2, spanY, ARENA.height, extent.top, extent.bottom),
+  };
+}
+
+export const identityCamera = (): CameraState => ({ scale: 1, left: 0, top: 0 });
+
+export function updateCamera(state: CameraState, fight: Fight, settings: CameraSettings, dt: number, reducedMotion = false): CameraState {
+  if (reducedMotion) return identityCamera();
+  const target = fitCamera(fight, settings.maxZoom);
+  if (!Number.isFinite(settings.inertia) || settings.inertia <= 0) return target;
+  if (!Number.isFinite(dt) || dt <= 0) return constrainCamera(state, fight, settings.maxZoom);
+  const alpha = 1 - Math.exp(-dt / settings.inertia);
+  return constrainCamera({
+    scale: target.scale,
+    left: state.left + (target.left - state.left) * alpha,
+    top: state.top + (target.top - state.top) * alpha,
+  }, fight, settings.maxZoom);
+}
+
+export function cameraView(state: CameraState): ViewTransform {
+  return { scale: state.scale, x: -state.left * state.scale, y: -state.top * state.scale };
+}
+
+export function worldToScreen(view: ViewTransform, x: number, y: number): { x: number; y: number } {
+  return { x: x * view.scale + view.x, y: y * view.scale + view.y };
+}
+
+export function screenToWorld(view: ViewTransform, x: number, y: number): { x: number; y: number } {
+  return { x: (x - view.x) / view.scale, y: (y - view.y) / view.scale };
+}
+
+export function visibleWorld(state: CameraState): { left: number; top: number; right: number; bottom: number } {
+  return { left: state.left, top: state.top, right: state.left + ARENA.width / state.scale, bottom: state.top + ARENA.height / state.scale };
+}
