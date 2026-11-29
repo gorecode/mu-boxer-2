@@ -5,7 +5,7 @@ test('the narration starts after a held image, pauses and replays without autopl
     Object.defineProperty(window, 'AudioContext', { value: class { constructor() { throw new Error('No audio before gesture'); } } });
   });
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./');
+  await page.goto('./scenes.html');
   await expect(page.locator('#scene-select')).toHaveValue('intro');
   await expect(page.locator('#story-intro')).toHaveText('Моё прошлое');
   await expect(page.locator('#story-duration')).toContainText('64.254 с');
@@ -46,7 +46,7 @@ test('the narration starts after a held image, pauses and replays without autopl
 
 test('gun framing moves continuously during the hesitation and pauses with the scene', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./#scene=intro&t=6.079');
+  await page.goto('./scenes.html#scene=intro&t=6.079');
   await expect(page.locator('#start')).toBeEnabled();
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await page.getByRole('button', { name: 'Выключить звук', exact: true }).click();
@@ -70,7 +70,7 @@ test('gun framing moves continuously during the hesitation and pauses with the s
 });
 
 test('camera settles on the puzzled face before speech; the judge line clears in silence', async ({ page }) => {
-  await page.goto('./#scene=intro&t=0');
+  await page.goto('./scenes.html#scene=intro&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#scrub').fill('11434');
   await expect(page.locator('#subtitle')).toBeHidden();
@@ -108,7 +108,7 @@ test('camera settles on the puzzled face before speech; the judge line clears in
 });
 
 test('linked silent moments restore framing and other scenes keep their normal subtitle start', async ({ page }) => {
-  await page.goto('./#scene=intro&t=12.2');
+  await page.goto('./scenes.html#scene=intro&t=12.2');
   await expect(page.locator('#start')).toBeEnabled();
   const camera = await page.locator('#art').getAttribute('style');
   await page.getByRole('button', { name: 'Ссылка на этот момент' }).click();
@@ -129,7 +129,7 @@ test('linked silent moments restore framing and other scenes keep their normal s
 
 test('a missing later plan blocks playback and switching scenes recovers', async ({ page }) => {
   await page.route('**/art/intro-road-v4.webp', (route) => route.abort());
-  await page.goto('./#scene=unknown&t=35');
+  await page.goto('./scenes.html#scene=unknown&t=35');
   await expect(page.locator('#scene-select')).toHaveValue('intro');
   await expect(page.locator('#status')).toContainText('Не удалось загрузить иллюстрацию');
   await expect(page.locator('#start')).toBeDisabled();
@@ -140,7 +140,7 @@ test('a missing later plan blocks playback and switching scenes recovers', async
 
 test('reduced motion retains dramatic pauses and cuts without camera motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./#scene=intro&t=6.079');
+  await page.goto('./scenes.html#scene=intro&t=6.079');
   await expect(page.locator('#start')).toBeEnabled();
   const initial = await page.locator('#art').getAttribute('style');
   await page.locator('#scrub').fill('7000');
@@ -154,7 +154,7 @@ test('reduced motion retains dramatic pauses and cuts without camera motion', as
 test('short thought-sized captions and controls fit narrow screens', async ({ page }) => {
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto('./#scene=intro&t=56.8');
+    await page.goto('./scenes.html#scene=intro&t=56.8');
     await expect(page.locator('#start')).toBeEnabled();
     await page.locator('#scrub').fill('56800');
     await expect(page.locator('#caption-typed')).toContainText('подставил.');
@@ -168,7 +168,7 @@ test('short thought-sized captions and controls fit narrow screens', async ({ pa
 
 
 test('reveals keep the image and growing narration through the pullback', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./scenes.html');
   await expect(page.locator('#start')).toBeEnabled();
   const reveals = [
     { start: 22842, early: 375, late: 1350, end: 1450, asset: 'intro-escape-v6.webp' },
@@ -207,7 +207,7 @@ test('reveals keep the image and growing narration through the pullback', async 
 
 test('revealed images and completed captions hold during playback before the next cut', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./');
+  await page.goto('./scenes.html');
   await expect(page.locator('#start')).toBeEnabled();
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await page.getByRole('button', { name: 'Выключить звук', exact: true }).click();

@@ -36,6 +36,21 @@ export const game = {
   menu: {
     newGame: 'New game',
     watchIntro: 'Watch the intro',
+    devTools: 'DEV tools',
+  },
+  dev: {
+    title: 'DEV TOOLS',
+    back: 'Back',
+    tools: {
+      scenes: 'Scene viewer and editing',
+      film: 'The film',
+      fight: 'Fight: training and editor',
+      sound: 'Sound lab',
+      animations: 'Animation viewer',
+      camera: 'Camera lab',
+      lighting: 'Lighting lab',
+      layers: 'Layer experiment',
+    },
   },
   opponents: {
     worker: 'Worker',

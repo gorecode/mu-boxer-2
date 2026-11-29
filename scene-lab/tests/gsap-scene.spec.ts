@@ -9,7 +9,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`every fight title flashes exactly on entry and settles safely: ${reducedMotion}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion });
     await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-    await page.goto('./');
+    await page.goto('./scenes.html');
     await expect(page.locator('#start')).toBeEnabled();
     await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
     expect(fights).toHaveLength(7);
@@ -53,7 +53,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
 test('film uses the same flash and title motion at chapter-local boundaries without a second start', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./#scene=film&t=0');
+  await page.goto('./scenes.html#scene=film&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   for (const { scene, cue } of fights) {

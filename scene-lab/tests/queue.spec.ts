@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('queue deep link shows its own intro, approved dialogue, deadpan excuse and opponent', async ({ page }) => {
-  await page.goto('./#scene=queue&t=0');
+  await page.goto('./scenes.html#scene=queue&t=0');
   await expect(page.locator('#scene-select')).toHaveValue('queue');
   await expect(page.locator('#title')).toHaveText('Только через мой труп');
   await expect(page.locator('#story-intro')).toHaveText('К другим сотрудникам.');
@@ -43,7 +43,7 @@ test('switching scenes pauses real audio, resets position and restores the selec
       constructor() { super(); browser.sceneContexts.push(this); }
     };
   });
-  await page.goto('./#scene=precinct&t=22.4');
+  await page.goto('./scenes.html#scene=precinct&t=22.4');
   await page.getByRole('button', { name: 'Смотреть с этого момента', exact: true }).click();
   await page.getByLabel('СЦЕНА', { exact: true }).selectOption('queue');
   await expect(page.locator('#scrub')).toHaveValue('0');
@@ -65,7 +65,7 @@ test('switching scenes pauses real audio, resets position and restores the selec
 
 test('a missing later queue panel blocks start and another scene can still be reviewed', async ({ page }) => {
   await page.route('**/art/queue-boxer-ready.webp', (route) => route.abort());
-  await page.goto('./#scene=queue&t=0');
+  await page.goto('./scenes.html#scene=queue&t=0');
   await expect(page.locator('#status')).toContainText('Не удалось загрузить иллюстрацию');
   await expect(page.locator('#start')).toBeDisabled();
   await expect(page.locator('#play')).toBeDisabled();
@@ -77,7 +77,7 @@ test('a missing later queue panel blocks start and another scene can still be re
 
 test('cross-scene hash links preserve the chosen playback speed in the actual timeline', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./');
+  await page.goto('./scenes.html');
   await expect(page.locator('#start')).toBeEnabled();
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await page.getByRole('button', { name: 'Выключить звук', exact: true }).click();
@@ -113,7 +113,7 @@ test('calling ticket 111 schedules its two-note chime through real Web Audio', a
       }
     };
   });
-  await page.goto('./#scene=queue&t=14.5');
+  await page.goto('./scenes.html#scene=queue&t=14.5');
   await page.getByRole('button', { name: 'Смотреть с этого момента', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as Window & { queuePitches: number[] }).queuePitches)).toEqual(expect.arrayContaining([880, 1244]));
   await expect(page.locator('[data-cue=called]')).toHaveAttribute('aria-current', 'step');
@@ -121,7 +121,7 @@ test('calling ticket 111 schedules its two-note chime through real Web Audio', a
 });
 
 test('transition art, camera and subtitle boundaries survive seeking before the existing queue', async ({ page }) => {
-  await page.goto('./#scene=queue&t=0');
+  await page.goto('./scenes.html#scene=queue&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   for (const [time, art, text] of [[0, 'aftermath-v2', ''], [3500, 'aftermath-v2', 'Мои способности её убедили.'],
     [4200, 'entrance-v1', ''], [8500, 'entrance-v1', 'Но за справкой пришлось обратиться к другим сотрудникам.'],
@@ -146,7 +146,7 @@ test('transition art, camera and subtitle boundaries survive seeking before the 
 
 test('new transition artwork failures block start and recover on retry', async ({ page }) => {
   await page.route('**/art/queue-terminal-v2.webp', route => route.abort());
-  await page.goto('./#scene=queue&t=0');
+  await page.goto('./scenes.html#scene=queue&t=0');
   await expect(page.locator('#status')).toContainText('Не удалось загрузить иллюстрацию');
   await expect(page.locator('#start')).toBeDisabled();
   await page.unroute('**/art/queue-terminal-v2.webp');
