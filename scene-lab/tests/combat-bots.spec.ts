@@ -8,7 +8,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
-test.use({ video: { mode: 'retain-on-failure' } });
+// Диагностика на сбое — trace (retain-on-failure из конфига) и скриншоты filmstrip;
+// видеозапись не включается: установка Chromium на CI не ставит ffmpeg-кодек.
 
 const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
 const arena = (page: Page) => page.locator('#arena');
