@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { observer } from 'mobx-react-lite';
 import { scenes } from '../scenes.ts';
 import { sceneLink } from '../scene.ts';
@@ -14,12 +14,18 @@ function formatTime(milliseconds: number): string {
     .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
-const Stage = observer(function Stage({
+/**
+ * `game` switches the frame to the game shell: no stand tooling, and the
+ * node replaces the start button and duration note inside the start overlay.
+ */
+export const Stage = observer(function Stage({
   store,
   stage,
+  game,
 }: {
   store: PlayerStore;
   stage: RefObject<HTMLDivElement | null>;
+  game?: ReactNode;
 }) {
   const { timeline, cue, source, animation, visual, started } = store;
   const camera = animation?.camera ?? visual.camera;
@@ -30,7 +36,7 @@ const Stage = observer(function Stage({
       id="stage"
       ref={stage}
       tabIndex={0}
-      aria-label="Кадр сцены. Пробел — пауза, стрелки — смена кадра"
+      aria-label={game === undefined ? 'Кадр сцены. Пробел — пауза, стрелки — смена кадра' : 'Кадр сцены'}
     >
       <img
         id="art"
@@ -58,7 +64,7 @@ const Stage = observer(function Stage({
         aria-hidden="true"
         style={{ opacity: started ? (animation?.blackout ?? 0) : 0 }}
       />
-      <span className="frame-counter" id="frame-counter">
+      <span className="frame-counter" id="frame-counter" hidden={game !== undefined}>
         КАДР {String(store.cueIndex + 1).padStart(2, '0')} / {store.scene.cues.length}
       </span>
       <span
@@ -71,7 +77,11 @@ const Stage = observer(function Stage({
       <span
         className="paused-mark"
         id="paused-mark"
-        hidden={!started || timeline.playing || !!cue.fight || !!cue.titleCard}
+        hidden={
+          !started ||
+          timeline.playing ||
+          (game === undefined && (!!cue.fight || !!cue.titleCard))
+        }
       >
         ПАУЗА
       </span>
@@ -97,20 +107,25 @@ const Stage = observer(function Stage({
         <p className="start-title" id="story-intro">
           {store.scene.intro?.title ?? store.scene.title}
         </p>
-        <button
-          className="primary"
-          id="start"
-          disabled={store.loadState !== 'ready'}
-          onClick={() => {
-            void store.play();
-            stage.current?.focus();
-          }}
-        >
-          {store.startLabel}
-        </button>
-        <span className="start-note" id="story-duration">
-          Длительность: {store.scene.duration / 1000} с · субтитры и му-озвучка
-        </span>
+        {game === undefined && (
+          <button
+            className="primary"
+            id="start"
+            disabled={store.loadState !== 'ready'}
+            onClick={() => {
+              void store.play();
+              stage.current?.focus();
+            }}
+          >
+            {store.startLabel}
+          </button>
+        )}
+        {game === undefined && (
+          <span className="start-note" id="story-duration">
+            Длительность: {store.scene.duration / 1000} с · субтитры и му-озвучка
+          </span>
+        )}
+        {game}
       </div>
       <div
         className="fight-overlay"
@@ -132,12 +147,12 @@ const Stage = observer(function Stage({
         <button
           className="primary"
           id="resolve"
-          hidden={!!store.chapter || store.fightResolved}
+          hidden={game !== undefined || !!store.chapter || store.fightResolved}
           onClick={store.resolveFight}
         >
           Разобраться
         </button>
-        <p id="fight-note" hidden={!store.fightResolved}>
+        <p id="fight-note" hidden={game !== undefined || !store.fightResolved}>
           Дальше — бой. В этом стенде проверяем только сюжетную сцену.
         </p>
       </div>
