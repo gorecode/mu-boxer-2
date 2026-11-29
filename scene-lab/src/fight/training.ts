@@ -1,5 +1,7 @@
 import { copyTraining, idleInput, moves, type Attack, type Fight } from './model.ts';
-import { celAt, editCel, resetCels, risingHop, workerAttacks, type Box } from './moves.ts';
+import { applyCels, celAt, editCel, resetCels, risingHop, snapshotCels, workerAttacks, type Box, type CelsSnapshot } from './moves.ts';
+import { CelsHistory } from './history.ts';
+import { MAX_PROFILE_BYTES, parseMovesProfile, serializeMovesProfile } from './profile.ts';
 import { fighterGeometry } from './geometry.ts';
 
 interface Host { fight(): Fight; replace(s: Fight): void; reset(): void; clear(): void; draw(): void; step(): void }
@@ -11,10 +13,13 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
   const status = get<HTMLOutputElement>('training-status'), stats = get<HTMLOutputElement>('training-stats');
   const attack = get<HTMLSelectElement>('edit-attack'), phase = get<HTMLSelectElement>('edit-phase');
   const duration = get<HTMLInputElement>('edit-duration'), pose = get<HTMLInputElement>('edit-pose');
+  const undoButton = get<HTMLButtonElement>('edit-undo'), redoButton = get<HTMLButtonElement>('edit-redo');
+  const importButton = get<HTMLButtonElement>('edit-import'), importFile = get<HTMLInputElement>('edit-import-file');
+  const history = new CelsHistory();
   const edges = ['left', 'bottom', 'right', 'top'] as const;
   const inputs = edges.map(edge => get<HTMLInputElement>(`edit-${edge}`));
   let frozen = false, saved: Fight | null = null;
-  let drag: { id: number; index: number; x: number; y: number; box: Box } | null = null;
+  let drag: { id: number; index: number; x: number; y: number; box: Box; before: CelsSnapshot } | null = null;
   const kind = () => attack.value as Attack;
   const index = () => Number(phase.value);
   const actor = () => workerAttacks.includes(kind()) ? host.fight().worker : host.fight().player;
@@ -37,7 +42,9 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
     freeze.disabled = !active(); step.disabled = !active() || !frozen;
     get<HTMLButtonElement>('training-save').disabled = !active();
     get<HTMLButtonElement>('training-load').disabled = !active() || !saved;
-    for (const id of ['training-health', 'edit-preview']) get<HTMLButtonElement>(id).disabled = !active();
+    for (const id of ['training-health', 'edit-preview', 'edit-import']) get<HTMLButtonElement>(id).disabled = !active();
+    undoButton.disabled = !active() || !history.canUndo;
+    redoButton.disabled = !active() || !history.canRedo;
     const s = host.fight();
     const remaining = (f: Fight['player']) => Math.round(1000 * (f.stop + Math.max(f.stun, f.action ? moves[f.action.kind].windup + moves[f.action.kind].active + moves[f.action.kind].recovery - f.action.time : 0)));
     const names = { windup: 'замах', active: 'контакт', settle: 'выдержка', recovery: 'возврат' };
@@ -83,20 +90,47 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
   for (const select of [attack, phase]) select.addEventListener('change', () => { drag = null; fields(); preview(); });
   get('edit-preview').addEventListener('click', preview);
   for (const input of [duration, pose, ...inputs]) input.addEventListener('change', () => {
+    const before = snapshotCels();
     try {
       if (!input.value.trim()) throw new RangeError('Введите число.');
       const patch = input === duration ? { duration: Number(input.value) / 1000 } : input === pose ? { pose: Number(input.value) }
         : { hit: [Object.fromEntries(inputs.map((v, i) => [edges[i], Number(v.value)])) as unknown as Box] };
-      editCel(kind(), index(), patch); status.textContent = 'Фаза обновлена. Изменения действуют и в бою.'; preview();
+      editCel(kind(), index(), patch); history.record(before); status.textContent = 'Фаза обновлена. Изменения действуют и в бою.'; preview();
     } catch (error) { status.textContent = (error as Error).message; }
     fields();
   });
-  get('edit-defaults').addEventListener('click', () => { resetCels(); fields(); preview(); status.textContent = 'Исходные фазы восстановлены.'; });
+  get('edit-defaults').addEventListener('click', () => {
+    const before = snapshotCels(); resetCels(); history.record(before);
+    fields(); preview(); status.textContent = 'Исходные фазы восстановлены.';
+  });
   get('edit-export').addEventListener('click', () => {
-    const data = Object.fromEntries(Object.entries(moves).map(([kind, move]) => [kind, move.cels]));
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, moves: data }, null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([serializeMovesProfile()], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = 'mu-boxer-moves.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+  importButton.addEventListener('click', () => { if (active()) importFile.click(); });
+  importFile.addEventListener('change', () => {
+    const file = importFile.files?.[0]; importFile.value = '';
+    if (!file || !active()) return;
+    if (file.size > MAX_PROFILE_BYTES) { status.textContent = 'Файл профиля больше 256 КБ.'; return; }
+    void file.text().then(text => {
+      if (!active()) return;
+      let next: CelsSnapshot;
+      try { next = parseMovesProfile(text); } catch (error) { status.textContent = (error as Error).message; return; }
+      const before = snapshotCels(); applyCels(next);
+      const changed = history.record(before);
+      fields(); preview(); status.textContent = changed ? 'Профиль применён.' : 'Профиль не изменил настройки.';
+    }, () => { status.textContent = 'Не удалось прочитать файл.'; });
+  });
+  const rewind = (direction: 'undo' | 'redo') => {
+    if (!active() || (direction === 'undo' ? !history.canUndo : !history.canRedo)) return;
+    stop();
+    const moved = direction === 'undo' ? history.undo() : history.redo();
+    if (!moved) { refresh(); return; }
+    fields(); preview();
+    status.textContent = direction === 'undo' ? 'Правка отменена.' : 'Правка повторена.';
+  };
+  undoButton.addEventListener('click', () => rewind('undo'));
+  redoButton.addEventListener('click', () => rewind('redo'));
   const point = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect(), width = Math.min(r.width, r.height * 16/9), height = width * 9/16;
     return { x: (e.clientX - r.left - (r.width - width)/2) * 1600 / width, y: 820 - (e.clientY - r.top - (r.height - height)/2) * 900 / height };
@@ -105,7 +139,8 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
     if (!active() || !frozen || !get<HTMLInputElement>('hitboxes').checked || moves[kind()].cels[index()].phase !== 'active' || actor().action?.kind !== kind() || celAt(kind(), actor().action!.time).index !== index()) return;
     const p = point(e), b = fighterGeometry(actor()).hit[0];
     if (!b || p.x < b.left || p.x > b.right || p.y < b.bottom || p.y > b.top) return;
-    e.preventDefault(); canvas.setPointerCapture(e.pointerId); drag = { id: e.pointerId, index: index(), ...p, box: { ...moves[kind()].cels[index()].hit[0] } };
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, index: index(), ...p, box: { ...moves[kind()].cels[index()].hit[0] }, before: snapshotCels() };
   });
   canvas.addEventListener('pointermove', e => {
     if (!drag || drag.id !== e.pointerId || !active() || !frozen) return;
@@ -113,7 +148,11 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
     try { editCel(kind(), drag.index, { hit: [{ left: Math.round(b.left + dx), right: Math.round(b.right + dx), bottom: Math.round(b.bottom + dy), top: Math.round(b.top + dy) }] }); fields(); host.draw(); }
     catch { status.textContent = 'Зона должна оставаться в пределах редактора.'; }
   });
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(event, () => { drag = null; });
+  const endDrag = () => {
+    if (!drag) return;
+    history.record(drag.before); drag = null; refresh();
+  };
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(event, endDrag);
   fields();
   return { frozen: () => mode.checked && frozen, speed: () => mode.checked ? Number(speed.value) : 1, refresh,
     reset: () => { frozen = false; drag = null; refresh(); } };
