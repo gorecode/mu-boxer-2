@@ -71,7 +71,10 @@ test('cel editor changes real poses and contact, validates inputs, drags zones a
   const downloadPromise = page.waitForEvent('download'); await page.locator('#edit-export').click(); const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('mu-boxer-moves.json');
   const data = JSON.parse(await readFile((await download.path())!, 'utf8'));
-  expect(data.version).toBe(1); expect(data.moves.jab[0].duration).toBe(.2); expect(data.moves.jab[1].hit[0].right).toBe(205);
+  expect(data.kind).toBe('mu-boxer-moves'); expect(data.version).toBe(2);
+  expect(data.moves.jab.topology.phases).toEqual(['windup', 'active', 'settle', 'recovery']);
+  expect(data.moves.jab.cels[0].duration).toBe(.2); expect(data.moves.jab.cels[1].hit[0].right).toBe(205);
+  expect(data.moves.jab.cels[0].hurt).toBeUndefined();
   await page.locator('#edit-defaults').click(); await expect(page.locator('#edit-right')).toHaveValue('273');
   await page.locator('#training-step').click(); await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
   await page.screenshot({ path: info.outputPath('fight-training.png'), fullPage: true });
