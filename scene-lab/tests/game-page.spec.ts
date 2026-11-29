@@ -53,6 +53,7 @@ async function reachFight(page: Page, fightArtError = false): Promise<void> {
     await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить бой.');
     return;
   }
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
@@ -111,6 +112,7 @@ test('a full run: intro, menu, story scenes, the real fight, six stubs and the f
   await expect(page.locator('#menu')).toHaveCount(0);
   await playStage(page, 'prologue', { screen: 'cutscene', stage: 'worker' });
   await playStage(page, 'worker', { screen: 'fight', stage: 'worker' });
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('fight.png') });
@@ -189,6 +191,7 @@ test('a loss offers a clean retry without the cutscene and a way back to the men
   await expect(body(page)).toHaveAttribute('data-stage', 'worker');
   expect(Number(await body(page).getAttribute('data-token'))).toBe(token + 1);
   await expect(page.locator('#game-scene')).toHaveCount(0);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(page.locator('#player-hp')).toHaveText('100 / 100');
@@ -242,6 +245,7 @@ test('the shared sound setting reaches the real fight muted and flips live', asy
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
   await page.clock.runFor(duration('worker') + 500);
   await expect(arena(page)).toBeVisible();
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(await audioStates(page)).toEqual([]);
@@ -268,6 +272,7 @@ test('a missing fight art shows the shell recovery; retry brings the fight back 
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'worker');
   expect(Number(await body(page).getAttribute('data-token'))).toBe(token + 1);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(page.getByRole('alert')).toHaveCount(0);
