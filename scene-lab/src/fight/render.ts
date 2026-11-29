@@ -2,6 +2,7 @@ import { boxerPose, jabFrame, crossFrame, walkFrame } from './boxer-animation.ts
 import { celAt, strikeAt, strikeMove } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
 import { endingTiming, moves, type Fight, type Fighter, type FightEvent } from './model.ts';
+import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/synth.ts';
 
 export interface ViewTransform { scale: number; x: number; y: number }
 export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
@@ -303,22 +304,7 @@ export class FightAudio {
   }
   event(event: FightEvent): void {
     if (!this.enabled || !this.context || this.context.state !== 'running') return;
-    const context = this.context, now = context.currentTime;
-    if (['hit', 'block', 'break', 'land', 'miss', 'jump'].includes(event.type)) {
-      const duration = event.type === 'hit' ? .13 : .08;
-      const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate), data = buffer.getChannelData(0);
-      let seed = 917;
-      for (let i = 0; i < data.length; i++) { seed = (seed * 16807) % 2147483647; data[i] = (seed / 1073741824 - 1) * (1 - i / data.length); }
-      const noise = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
-      noise.buffer = buffer; filter.type = 'lowpass'; filter.frequency.value = event.type === 'block' ? 3200 : event.type === 'miss' ? 1100 : 650;
-      gain.gain.setValueAtTime(event.type === 'hit' ? event.power >= 17 ? .32 : .21 : .12, now); gain.gain.exponentialRampToValueAtTime(.001, now + duration);
-      noise.connect(filter).connect(gain).connect(context.destination); noise.start(now); noise.stop(now + duration);
-    }
-    if (event.type === 'hit' || event.type === 'start' || event.type === 'finish') {
-      const oscillator = context.createOscillator(), gain = context.createGain(); oscillator.type = 'triangle';
-      oscillator.frequency.setValueAtTime(event.type === 'hit' ? event.power >= 17 ? 95 : 155 : event.type === 'start' ? 260 : 180, now);
-      oscillator.frequency.exponentialRampToValueAtTime(45, now + .2); gain.gain.setValueAtTime(.23, now); gain.gain.exponentialRampToValueAtTime(.001, now + .23);
-      oscillator.connect(gain).connect(context.destination); oscillator.start(now); oscillator.stop(now + .24);
-    }
+    const baseline = baselinePreset.voice(resolveEventSound(event));
+    renderVoice(this.context, this.context.destination, baseline, this.context.currentTime);
   }
 }
