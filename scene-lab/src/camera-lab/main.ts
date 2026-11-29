@@ -1,0 +1,284 @@
+import './style.css';
+import { stepFight } from '../fight/model.ts';
+import { FightRenderer, identityView, loadAssets } from '../fight/render.ts';
+import {
+  cameraView, fitCamera, identityCamera, updateCamera, visibleWorld,
+  type CameraSettings, type CameraState,
+} from './camera.ts';
+import { STEP, appliesAt, createScenarioFight, scenarios, scriptedInput, type CameraScenario } from './scenarios.ts';
+
+const must = <T extends Element>(selector: string): T => {
+  const node = document.querySelector<T>(selector);
+  if (!node) throw new Error(`Не найден элемент: ${selector}`);
+  return node;
+};
+
+const baselineCanvas = must<HTMLCanvasElement>('#baseline');
+const cameraCanvas = must<HTMLCanvasElement>('#camera');
+const scenarioSelect = must<HTMLSelectElement>('#scenario');
+const playButton = must<HTMLButtonElement>('#play');
+const restartButton = must<HTMLButtonElement>('#restart');
+const baselineButton = must<HTMLButtonElement>('#to-baseline');
+const retryButton = must<HTMLButtonElement>('#retry');
+const seek = must<HTMLInputElement>('#seek');
+const seekLabel = must<HTMLOutputElement>('#seek-label');
+const zoom = must<HTMLInputElement>('#zoom');
+const zoomLabel = must<HTMLOutputElement>('#zoom-label');
+const inertia = must<HTMLInputElement>('#inertia');
+const inertiaLabel = must<HTMLOutputElement>('#inertia-label');
+const boxes = must<HTMLInputElement>('#boxes');
+const status = must<HTMLElement>('#status');
+const scenarioNote = must<HTMLElement>('#scenario-note');
+const baselineScale = must<HTMLElement>('#baseline-scale');
+const baselineWindow = must<HTMLElement>('#baseline-window');
+const cameraScale = must<HTMLElement>('#camera-scale');
+const cameraWindow = must<HTMLElement>('#camera-window');
+const media = matchMedia('(prefers-reduced-motion: reduce)');
+const controller = new AbortController();
+const signal = controller.signal;
+
+let reduced = media.matches;
+let showBoxes = false;
+let scenarioIndex = Math.max(0, scenarios.findIndex(s => s.id === new URLSearchParams(location.search).get('scenario')));
+let scenario: CameraScenario = scenarios[scenarioIndex]!;
+let fight = createScenarioFight(scenario);
+let settings: CameraSettings = { maxZoom: Number(zoom.value) / 100, inertia: Number(inertia.value) / 1000 };
+let camera: CameraState = reduced ? identityCamera() : fitCamera(fight, settings.maxZoom);
+let tick = 0;
+let accumulator = 0;
+let hold = 0;
+let last = 0;
+let raf = 0;
+let paused = false;
+let dirty = true;
+let disposed = false;
+let frames = 0;
+let assets: Awaited<ReturnType<typeof loadAssets>> | undefined;
+let baselineRenderer: FightRenderer | undefined;
+let cameraRenderer: FightRenderer | undefined;
+
+const durationTicks = (s: CameraScenario): number => Math.max(1, Math.round(s.duration / STEP));
+const clampTick = (target: number): number => Math.max(0, Math.min(durationTicks(scenario), Math.round(target)));
+
+for (const s of scenarios) {
+  const option = document.createElement('option');
+  option.value = s.id; option.textContent = s.label;
+  scenarioSelect.append(option);
+}
+scenarioSelect.value = scenario.id;
+scenarioNote.textContent = scenario.note;
+
+function createRenderers(assets: Awaited<ReturnType<typeof loadAssets>>): void {
+  baselineRenderer = new FightRenderer(baselineCanvas, assets, reduced);
+  cameraRenderer = new FightRenderer(cameraCanvas, assets, reduced);
+}
+
+function syncCamera(): void {
+  camera = reduced ? identityCamera() : fitCamera(fight, settings.maxZoom);
+}
+
+function resetSimulation(index = scenarioIndex, play = true): void {
+  scenarioIndex = index;
+  scenario = scenarios[index] ?? scenarios[0]!;
+  scenarioSelect.value = scenario.id;
+  scenarioNote.textContent = scenario.note;
+  fight = createScenarioFight(scenario);
+  tick = 0; accumulator = 0; hold = 0; last = 0;
+  paused = !play;
+  syncCamera();
+  baselineRenderer?.clear(); cameraRenderer?.clear();
+  updatePanel();
+  dirty = true;
+}
+
+function feedEvents(update: boolean): void {
+  for (const renderer of [baselineRenderer, cameraRenderer]) {
+    renderer?.events(fight.events, fight);
+    if (update) renderer?.update(STEP);
+  }
+}
+
+function stepOnce(render = true): void {
+  for (const beat of appliesAt(scenario, tick)) beat.apply?.(fight);
+  stepFight(fight, scriptedInput(scenario, tick), STEP);
+  if (render) feedEvents(true);
+  tick++;
+  camera = updateCamera(camera, fight, settings, STEP, reduced);
+}
+
+function seekTo(target: number): void {
+  if (!baselineRenderer || !cameraRenderer) return;
+  paused = true;
+  accumulator = 0; hold = 0;
+  fight = createScenarioFight(scenario);
+  tick = 0; syncCamera();
+  baselineRenderer.clear(); cameraRenderer.clear();
+  const end = clampTick(target);
+  while (tick < end) stepOnce(false);
+  updatePanel();
+  dirty = true;
+}
+
+function advance(dt: number): void {
+  const full = durationTicks(scenario);
+  if (tick >= full) {
+    hold += dt;
+    if (hold >= .5) { resetSimulation(scenarioIndex, true); }
+    return;
+  }
+  accumulator += dt;
+  let steps = 0;
+  while (accumulator >= STEP && tick < full && steps < 12) {
+    stepOnce(true);
+    accumulator -= STEP;
+    steps++;
+  }
+  if (steps === 12) accumulator = 0;
+  if (tick >= full) { hold = 0; accumulator = 0; }
+  dirty = true;
+}
+
+function stateAttributes(canvas: HTMLCanvasElement, view: CameraState, label: string): void {
+  const d = canvas.dataset;
+  d.mode = label;
+  d.ready = baselineRenderer && cameraRenderer ? 'true' : 'false';
+  d.time = (tick * STEP).toFixed(3);
+  d.tick = String(tick);
+  d.paused = String(paused);
+  d.scenario = scenario.id;
+  d.phase = fight.phase;
+  d.scale = view.scale.toFixed(4);
+  d.left = view.left.toFixed(3);
+  d.top = view.top.toFixed(3);
+  d.playerX = fight.player.x.toFixed(2); d.playerY = fight.player.y.toFixed(2);
+  d.workerX = fight.worker.x.toFixed(2); d.workerY = fight.worker.y.toFixed(2);
+  d.playerFacing = String(fight.player.facing); d.workerFacing = String(fight.worker.facing);
+  d.playerHp = String(fight.player.hp); d.workerHp = String(fight.worker.hp);
+  d.playerAction = fight.player.action?.kind ?? ''; d.workerAction = fight.worker.action?.kind ?? '';
+  d.boxes = String(showBoxes); d.frames = String(frames);
+  const visible = visibleWorld(view);
+  d.visibleLeft = visible.left.toFixed(2); d.visibleTop = visible.top.toFixed(2);
+  d.visibleRight = visible.right.toFixed(2); d.visibleBottom = visible.bottom.toFixed(2);
+}
+
+function updatePanel(): void {
+  const total = scenario.duration;
+  const time = tick * STEP;
+  const shown = Math.min(1, tick / durationTicks(scenario));
+  seek.value = String(Math.round(shown * 1000));
+  seekLabel.textContent = `${time.toFixed(2)} / ${total.toFixed(2)} с`;
+  playButton.textContent = paused ? 'ПРОДОЛЖИТЬ' : 'ПАУЗА';
+  playButton.setAttribute('aria-pressed', String(paused));
+  zoomLabel.textContent = `×${settings.maxZoom.toFixed(2)}`;
+  inertiaLabel.textContent = `${Math.round(settings.inertia * 1000)} мс`;
+  status.textContent = `${scenario.label} · ${time.toFixed(2)} / ${total.toFixed(2)} с · ${paused ? 'пауза' : 'идёт'}${reduced ? ' · уменьшенное движение: baseline' : ''}`;
+  for (const node of document.querySelectorAll<HTMLElement>('[data-player-health]')) node.style.width = `${fight.player.hp / fight.player.maxHp * 100}%`;
+  for (const node of document.querySelectorAll<HTMLElement>('[data-worker-health]')) node.style.width = `${fight.worker.hp / fight.worker.maxHp * 100}%`;
+  for (const node of document.querySelectorAll<HTMLElement>('[data-clock]')) node.textContent = String(Math.ceil(fight.remaining)).padStart(2, '0');
+  const ended = !!fight.ending && fight.ending.stage !== 'fall';
+  for (const node of document.querySelectorAll<HTMLElement>('[data-ko]')) node.hidden = !ended;
+  const base = identityCamera();
+  stateAttributes(baselineCanvas, base, 'baseline');
+  stateAttributes(cameraCanvas, reduced ? identityCamera() : camera, 'camera');
+  baselineScale.textContent = '×1.000';
+  baselineWindow.textContent = 'окно 0,0 · 1600 × 900';
+  const live = reduced ? identityCamera() : camera;
+  const view = visibleWorld(live);
+  cameraScale.textContent = `×${live.scale.toFixed(3)}`;
+  cameraWindow.textContent = `окно ${view.left.toFixed(0)},${view.top.toFixed(0)} · ${(view.right - view.left).toFixed(0)} × ${(view.bottom - view.top).toFixed(0)}`;
+}
+
+function draw(): void {
+  if (!baselineRenderer || !cameraRenderer) return;
+  baselineRenderer.draw(fight, showBoxes, identityView());
+  cameraRenderer.draw(fight, showBoxes, reduced ? identityView() : cameraView(camera));
+  frames++;
+  updatePanel();
+}
+
+function startLoop(): void {
+  if (raf) return;
+  last = 0;
+  const frame = (now: number): void => {
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    const dt = Math.min(.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (!paused) advance(dt);
+    if (dirty) { draw(); dirty = false; }
+  };
+  raf = requestAnimationFrame(frame);
+}
+
+function pause(): void {
+  if (paused) return;
+  paused = true; last = 0; accumulator = 0;
+  updatePanel();
+  dirty = true;
+}
+
+function resume(): void {
+  if (!paused) return;
+  paused = false; last = 0; accumulator = 0;
+  updatePanel();
+}
+
+async function load(): Promise<void> {
+  playButton.disabled = true; retryButton.hidden = true;
+  status.textContent = 'Готовим двор и бойцов.';
+  try {
+    assets = await loadAssets();
+    if (disposed) return;
+    createRenderers(assets);
+    resetSimulation(scenarioIndex, true);
+    startLoop();
+    playButton.disabled = false;
+    dirty = true;
+  } catch (error) {
+    if (disposed) return;
+    const message = error instanceof Error ? error.message : 'Не удалось подготовить рисунки.';
+    status.textContent = `${message} Нажмите «Повторить загрузку».`;
+    retryButton.hidden = false;
+    playButton.disabled = true;
+    baselineCanvas.dataset.ready = 'false'; cameraCanvas.dataset.ready = 'false';
+  }
+}
+
+scenarioSelect.addEventListener('change', () => {
+  const index = scenarios.findIndex(s => s.id === scenarioSelect.value);
+  resetSimulation(index >= 0 ? index : scenarioIndex, true);
+}, { signal });
+playButton.addEventListener('click', () => { if (paused) resume(); else pause(); }, { signal });
+restartButton.addEventListener('click', () => { resetSimulation(scenarioIndex, true); dirty = true; }, { signal });
+baselineButton.addEventListener('click', () => {
+  zoom.value = '100'; inertia.value = '0';
+  settings = { maxZoom: 1, inertia: 0 };
+  syncCamera(); updatePanel(); dirty = true;
+}, { signal });
+seek.addEventListener('input', () => { seekTo(Number(seek.value) / 1000 * durationTicks(scenario)); }, { signal });
+zoom.addEventListener('input', () => {
+  settings = { ...settings, maxZoom: Math.max(1, Number(zoom.value) / 100) };
+  syncCamera(); updatePanel(); dirty = true;
+}, { signal });
+inertia.addEventListener('input', () => {
+  settings = { ...settings, inertia: Math.max(0, Number(inertia.value) / 1000) };
+  updatePanel(); dirty = true;
+}, { signal });
+boxes.addEventListener('change', () => { showBoxes = boxes.checked; updatePanel(); dirty = true; }, { signal });
+retryButton.addEventListener('click', () => { void load(); }, { signal });
+media.addEventListener('change', event => {
+  reduced = event.matches;
+  if (assets) createRenderers(assets);
+  syncCamera();
+  updatePanel(); dirty = true;
+}, { signal });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, { signal });
+window.addEventListener('blur', () => pause(), { signal });
+window.addEventListener('pagehide', () => {
+  disposed = true;
+  controller.abort();
+  if (raf) cancelAnimationFrame(raf);
+  raf = 0;
+}, { signal });
+
+void load();
