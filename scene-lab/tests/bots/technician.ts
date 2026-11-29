@@ -8,15 +8,19 @@
  */
 import { strikeAt, type Attack } from '../../src/fight/moves.ts';
 import {
-  createFight, idleInput, pauseFight, resumeFight, stepFight,
+  createFight, idleInput, pauseFight, resumeFight, startFight, stepFight,
   type DirectionFrame, type Fight, type Input, type InputEvent, type PressButton,
 } from '../../src/fight/model.ts';
 import { Judge, type JudgeViolation } from './judge.ts';
+import type { SparringStats } from './sparring.ts';
 
 export const STEP = 1 / 120;
 
+/** Стартовая дистанция обычного боя из `createFight`: позиции не переписываются. */
+export const NATURAL_DISTANCE = 740;
+
 export interface FixtureSpec {
-  id: 'training-idle' | 'duel-frozen' | 'guard-dummy' | 'worker-attack';
+  id: 'training-idle' | 'duel-frozen' | 'guard-dummy' | 'worker-attack' | 'duel';
   /** Дистанция до Рабочего вперёд по взгляду. */
   distance: number;
   facing: 1 | -1;
@@ -24,20 +28,29 @@ export interface FixtureSpec {
   wall?: 'far' | 'near';
   /** Приём Рабочего для fixture worker-attack. */
   attack?: Attack;
-  /** Сложность боя для duel-frozen и worker-attack. */
+  /** Сложность боя для duel-frozen, worker-attack и duel. */
   difficulty?: 'street' | 'warmup';
+  /**
+   * duel: начальные HP для отдельно обозначенной редкой фазы Рабочего.
+   * Обычный natural-эпизод HP не меняет.
+   */
+  hp?: { player?: number; worker?: number };
 }
 
 export interface TraceInput { id: number; step: number; events: InputEvent[] }
 
+/** Переход сессии (старт отсчёта, пауза, продолжение), воспроизводимый повтором. */
+export interface TraceTransition { step: number; type: 'start' | 'pause' | 'resume' }
+
 export interface TraceCommand { inputId: number | null; kind: string; hand: string | null; started: number }
 
 export interface TraceContact {
-  time: number; type: string; target: 'player' | 'worker'; attack?: string; power: number;
+  time: number; type: string; target: 'player' | 'worker'; attack?: string; power: number; strike?: number;
 }
 
 export interface TraceResult {
   phase: string; playerX: number; workerX: number; playerHp: number; workerHp: number; hits: number; time: number;
+  remaining: number;
   /** Число модельных шагов живого прогона; повтор идёт по нему же. */
   steps: number;
 }
@@ -47,6 +60,7 @@ export interface Trace {
   inputs: TraceInput[];
   commands: TraceCommand[];
   contacts: TraceContact[];
+  transitions: TraceTransition[];
   result: TraceResult;
 }
 
@@ -65,7 +79,9 @@ export function verifyTrace(value: unknown): Trace {
   if (!Array.isArray(trace.inputs)) throw new Error('trace: missing inputs');
   if (!Array.isArray(trace.contacts)) throw new Error('trace: missing contacts');
   if (!Array.isArray(trace.commands)) throw new Error('trace: missing commands');
+  if (!Array.isArray(trace.transitions)) throw new Error('trace: missing transitions');
   if (!trace.result || typeof trace.result.phase !== 'string' || !Number.isFinite(trace.result.workerHp)
+    || !Number.isFinite(trace.result.remaining)
     || !Number.isInteger(trace.result.steps) || trace.result.steps < 0) {
     throw new Error('trace: missing result');
   }
@@ -74,7 +90,15 @@ export function verifyTrace(value: unknown): Trace {
       throw new Error('trace: incomplete input entry');
     }
   }
-  if (trace.contacts.length > 0 && trace.inputs.length === 0) throw new Error('trace: contacts without inputs');
+  for (const transition of trace.transitions) {
+    if (typeof transition.step !== 'number' || transition.step < 0
+      || !['start', 'pause', 'resume'].includes(transition.type)) {
+      throw new Error('trace: incomplete transition entry');
+    }
+  }
+  if (trace.contacts.length > 0 && trace.inputs.length === 0 && !trace.fixture.id.startsWith('duel')) {
+    throw new Error('trace: contacts without inputs');
+  }
   return trace;
 }
 
@@ -90,8 +114,19 @@ export function replayTrace(trace: Trace): { matches: boolean; mismatches: strin
     maxStep = Math.max(maxStep, input.step);
   }
   const contacts: TraceContact[] = [];
+  const transitions = trace.transitions ?? [];
+  const applyTransitions = (step: number) => {
+    for (const transition of transitions) {
+      if (transition.step !== step) continue;
+      if (transition.type === 'start') startFight(fight);
+      else if (transition.type === 'pause') pauseFight(fight);
+      else resumeFight(fight);
+    }
+  };
+  applyTransitions(0);
   let step = 0;
   for (; step < trace.result.steps; step++) {
+    if (step > 0) applyTransitions(step);
     const events = byStep.get(step);
     if (events) {
       for (const event of events) if (event.type === 'directions') Object.assign(held, event.frame);
@@ -100,7 +135,7 @@ export function replayTrace(trace: Trace): { matches: boolean; mismatches: strin
     if (events) input.events = events;
     stepFight(fight, input, STEP);
     for (const event of fight.events) {
-      contacts.push({ time: fight.time, type: event.type, target: event.target, attack: event.attack, power: event.power });
+      contacts.push({ time: fight.time, type: event.type, target: event.target, attack: event.attack, power: event.power, strike: event.strike });
     }
   }
   const mismatches: string[] = [];
@@ -109,7 +144,7 @@ export function replayTrace(trace: Trace): { matches: boolean; mismatches: strin
     const a = contacts[index], b = trace.contacts[index];
     if (!a || !b) { mismatches.push(`contact ${index}: missing on one side`); continue; }
     const same = a.type === b.type && a.target === b.target && a.attack === b.attack
-      && Math.abs(a.power - b.power) < 1e-9 && Math.abs(a.time - b.time) < 1e-6;
+      && a.strike === b.strike && Math.abs(a.power - b.power) < 1e-9 && Math.abs(a.time - b.time) < 1e-6;
     if (!same) mismatches.push(`contact ${index}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`);
   }
   const result = snapshot(fight, trace.result.steps);
@@ -125,7 +160,8 @@ export function replayTrace(trace: Trace): { matches: boolean; mismatches: strin
 function snapshot(fight: Fight, steps: number): TraceResult {
   return {
     phase: fight.phase, playerX: fight.player.x, workerX: fight.worker.x,
-    playerHp: fight.player.hp, workerHp: fight.worker.hp, hits: fight.hits, time: fight.time, steps,
+    playerHp: fight.player.hp, workerHp: fight.worker.hp, hits: fight.hits, time: fight.time,
+    remaining: fight.remaining, steps,
   };
 }
 
@@ -133,12 +169,13 @@ function snapshot(fight: Fight, steps: number): TraceResult {
 function failedResult(scenario: Scenario, error: unknown, wallMs: number): ScenarioResult {
   return {
     id: scenario.id, group: scenario.group, title: scenario.title, device: 'model',
+    category: scenario.category ?? 'fixture',
     fixture: scenario.fixture, seconds: 0, wallMs, samples: 0, checked: 0, contacts: 0, inputs: 0,
     violations: [{ code: 'load-error', message: error instanceof Error ? error.message : String(error) }],
     latencies: [], result: 'violation',
     trace: {
-      fixture: scenario.fixture, inputs: [], commands: [], contacts: [],
-      result: { phase: 'menu', playerX: 0, workerX: 0, playerHp: 0, workerHp: 0, hits: 0, time: 0, steps: 0 },
+      fixture: scenario.fixture, inputs: [], commands: [], contacts: [], transitions: [],
+      result: { phase: 'menu', playerX: 0, workerX: 0, playerHp: 0, workerHp: 0, hits: 0, time: 0, remaining: 0, steps: 0 },
     },
     filmstrip: [],
   };
@@ -146,10 +183,12 @@ function failedResult(scenario: Scenario, error: unknown, wallMs: number): Scena
 
 /** Явные fixture начального состояния; помечены в отчёте и трассе. */
 export function buildFixture(spec: FixtureSpec): Fight {
-  const training = spec.id !== 'duel-frozen' && spec.id !== 'worker-attack';
+  const duel = spec.id === 'duel';
+  const training = spec.id !== 'duel-frozen' && spec.id !== 'worker-attack' && !duel;
   const difficulty = spec.difficulty ?? 'street';
   const fight = createFight(difficulty, training);
-  fight.phase = 'fighting';
+  // Обычный бой начинается из меню: production countdown, полный HP, живой AI.
+  if (!duel) fight.phase = 'fighting';
   if (spec.id === 'duel-frozen' || spec.id === 'worker-attack') {
     fight.brain.timer = 999;
     fight.aiWait = 999;
@@ -159,6 +198,10 @@ export function buildFixture(spec: FixtureSpec): Fight {
     if (!spec.attack) throw new Error(`fixture worker-attack requires an attack kind`);
     fight.worker.action = { kind: spec.attack, time: 0, connected: false };
   }
+  if (duel && spec.hp) {
+    if (spec.hp.player !== undefined) fight.player.hp = spec.hp.player;
+    if (spec.hp.worker !== undefined) fight.worker.hp = spec.hp.worker;
+  }
   if (spec.wall === 'far') {
     fight.worker.x = spec.facing === 1 ? 1385 : 215;
     fight.player.x = fight.worker.x - spec.facing * spec.distance;
@@ -167,6 +210,12 @@ export function buildFixture(spec: FixtureSpec): Fight {
   } else if (spec.wall === 'near') {
     fight.player.x = spec.facing === 1 ? 215 : 1385;
     fight.worker.x = fight.player.x + spec.facing * spec.distance;
+    fight.player.facing = spec.facing;
+    fight.worker.facing = spec.facing === 1 ? -1 : 1;
+  } else if (duel && spec.distance === NATURAL_DISTANCE) {
+    // Позиции createFight не переписываются; вторая сторона — только зеркало.
+    fight.player.x = spec.facing === 1 ? 430 : 1170;
+    fight.worker.x = spec.facing === 1 ? 1170 : 430;
     fight.player.facing = spec.facing;
     fight.worker.facing = spec.facing === 1 ? -1 : 1;
   } else {
@@ -195,9 +244,11 @@ export interface ContactOptions {
 
 export interface Scenario {
   id: string;
-  group: 'commands' | 'timing' | 'exercises' | 'side-swap';
+  group: 'commands' | 'timing' | 'exercises' | 'side-swap' | 'sparring';
   title: string;
   fixture: FixtureSpec;
+  /** natural — обычный бой из меню без переписанных HP/позиций; fixture — отдельно обозначенная граница. */
+  category?: 'natural' | 'fixture';
   /** Общий бюджет сценария в модельных секундах. */
   timeout: number;
   script: (t: Technician) => void;
@@ -208,6 +259,7 @@ export interface ScenarioResult {
   group: Scenario['group'];
   title: string;
   device: 'model';
+  category: 'natural' | 'fixture';
   fixture: FixtureSpec;
   seconds: number;
   wallMs: number;
@@ -220,6 +272,8 @@ export interface ScenarioResult {
   result: 'pass' | 'violation';
   trace: Trace;
   filmstrip: FilmstripFrame[];
+  /** Диагностика спарринга: политика, seed, задержка наблюдения, метрики и результат боя. */
+  sparring?: SparringStats;
 }
 
 const FILMSTRIP_LIMIT = 240;
@@ -234,6 +288,7 @@ export class Technician {
   private stepIndex = 0;
   private traceInputs: TraceInput[] = [];
   private traceContacts: TraceContact[] = [];
+  private traceTransitions: TraceTransition[] = [];
   private expectationSeq = 0;
   private lastAction: Fight['player']['action'] = null;
   private activeRecorded = false;
@@ -242,6 +297,7 @@ export class Technician {
   private source: string;
 
   readonly scenario: Scenario;
+  sparring?: SparringStats;
 
   constructor(scenario: Scenario) {
     this.scenario = scenario;
@@ -306,6 +362,13 @@ export class Technician {
     return id;
   }
 
+  /** Объявленный конечный результат боя за ограниченное модельное время. */
+  expectTerminal(label: string, within: number): number {
+    const id = ++this.expectationSeq;
+    this.judge.expectTerminal(id, label, within);
+    return id;
+  }
+
   /** Объявленный контракт контактов: тип события, цель, число. */
   contacts(type: 'hit' | 'block' | 'break' | 'miss' | 'land' | 'finish', count: number, attack?: string, options: ContactOptions = {}): void {
     const id = ++this.expectationSeq;
@@ -335,18 +398,27 @@ export class Technician {
     return predicate() || (this.judge.violations.push({ code: 'timeout', message: label, time: this.now }), false);
   }
 
-  /** Мгновенная проверка состояния без шага модели. */
+  /** Мгновенная проверка состояния без шага модели; входит в знаменатель checked. */
   expectState(label: string, predicate: () => boolean): void {
-    if (!predicate()) this.judge.failed(label, this.now);
+    this.judge.check(label, predicate(), this.now);
+  }
+
+  /** Старт обычного боя из меню: production countdown. */
+  start(): void {
+    startFight(this.fight);
+    this.traceTransitions.push({ step: this.stepIndex, type: 'start' });
+    this.judge.phase(this.fight.phase);
   }
 
   pause(): void {
     pauseFight(this.fight);
+    this.traceTransitions.push({ step: this.stepIndex, type: 'pause' });
     this.judge.phase(this.fight.phase);
   }
 
   resume(): void {
     resumeFight(this.fight);
+    this.traceTransitions.push({ step: this.stepIndex, type: 'resume' });
     this.judge.phase(this.fight.phase);
   }
 
@@ -362,6 +434,7 @@ export class Technician {
       this.pending = [];
     }
     const before = this.fight.player.action;
+    const beforeWorker = this.fight.worker.action;
     this.judge.phase(this.fight.phase);
     stepFight(this.fight, input, STEP);
     const after = this.fight.player.action;
@@ -370,15 +443,21 @@ export class Technician {
       this.actions.push({ inputId: null, kind: after.kind, hand: after.hand ?? null, started: this.now });
       this.judge.action(this.now, after.kind);
     }
+    const afterWorker = this.fight.worker.action;
+    if (afterWorker && afterWorker !== beforeWorker) this.judge.action(this.now, afterWorker.kind, 'worker');
     if (after && after === before && !this.activeRecorded && strikeAt(after.kind, after.time) >= 0) {
       this.activeRecorded = true;
       this.judge.active(after.kind, this.now);
     }
     for (const event of this.fight.events) {
-      this.traceContacts.push({ time: this.now, type: event.type, target: event.target, attack: event.attack, power: event.power });
+      this.traceContacts.push({
+        time: this.now, type: event.type, target: event.target, attack: event.attack, power: event.power, strike: event.strike,
+      });
       if (event.type === 'hit' || event.type === 'block' || event.type === 'break' || event.type === 'miss'
         || event.type === 'land' || event.type === 'finish') {
-        this.judge.contact({ time: this.now, type: event.type, target: event.target, attack: event.attack, power: event.power });
+        this.judge.contact({
+          time: this.now, type: event.type, target: event.target, attack: event.attack, power: event.power, strike: event.strike,
+        });
       }
     }
     this.judge.sample({
@@ -387,6 +466,7 @@ export class Technician {
       workerX: this.fight.worker.x, workerY: this.fight.worker.y,
       playerFacing: this.fight.player.facing, workerFacing: this.fight.worker.facing,
       playerHp: this.fight.player.hp, workerHp: this.fight.worker.hp,
+      playerGuard: this.fight.player.guard, workerGuard: this.fight.worker.guard,
     });
     this.judge.tick(this.now);
     this.pushFilmstrip();
@@ -417,6 +497,7 @@ export class Technician {
       if (this.pending.length) {
         this.judge.violations.push({ code: 'stuck-input', message: 'undelivered input left in the queue', time: this.now });
       }
+      this.judge.phase(this.fight.phase);
       violations = this.judge.finish(this.source);
     } catch (error) {
       violations = [{ code: 'load-error', message: error instanceof Error ? error.message : String(error) }];
@@ -426,6 +507,7 @@ export class Technician {
       group: this.scenario.group,
       title: this.scenario.title,
       device: 'model',
+      category: this.scenario.category ?? 'fixture',
       fixture: this.scenario.fixture,
       seconds: this.now,
       wallMs: 0,
@@ -445,9 +527,11 @@ export class Technician {
         inputs: this.traceInputs,
         commands: this.actions,
         contacts: this.traceContacts,
+        transitions: this.traceTransitions,
         result: snapshot(this.fight, this.stepIndex),
       },
       filmstrip: this.filmstrip,
+      ...(this.sparring ? { sparring: this.sparring } : {}),
     };
   }
 }
