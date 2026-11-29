@@ -62,7 +62,8 @@ gh api --method PUT repos/gorecode/mu-boxer-2/interaction-limits \
 
 Приложение и npm-команды находятся в `scene-lab/`, не в корне. CI:
 `npm run check` и браузерные тесты; Pages публикует успешный `main`.
-Рабочие ветки начинаются с `feature/`, чтобы попадать также под push-триггер CI.
+Рабочие ветки начинаются с `feature/`; проверки CI запускаются на `pull_request`
+и на push в `main`.
 Правки только инструкций проверяются чтением, ссылками и diff, без тестов игры.
 
 LFS не требует нового пароля в worktree. В нём достаточно `git lfs pull`.

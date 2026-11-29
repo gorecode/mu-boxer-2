@@ -9,6 +9,7 @@ export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.ts',
   retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 4 : undefined,
   reporter: 'list',
   use: {
     baseURL: `http://127.0.0.1:${previewPort}/mu-boxer/`,
