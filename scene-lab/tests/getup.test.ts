@@ -342,4 +342,8 @@ test('training snapshots carry the lying, the chosen delay and the rise progress
   assert.deepEqual(parseTrainingSnapshot(serializeTrainingSnapshot(plain, options)).state.getup, { policy: null, state: null });
   const setting = arena(); advance(setting, .1, { down: true });
   assert.deepEqual(parseTrainingSnapshot(serializeTrainingSnapshot(setting, options)).state.getup, { policy: POLICY, state: null }, 'a policy without a state is a setting');
+  const older = JSON.parse(serializeTrainingSnapshot(plain, options)) as { state: Record<string, unknown> };
+  delete older.state.getup;
+  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(older)).state.getup, { policy: null, state: null }, 'a file written before the experiment loads as the approved behaviour');
+  assert.deepEqual(restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(older))).getup, { policy: null, state: null });
 });
