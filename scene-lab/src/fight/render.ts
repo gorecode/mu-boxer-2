@@ -2,8 +2,11 @@ import { celAt, strikeAt, strikeMove } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
 import { moves, type Fight, type Fighter, type FightEvent } from './model.ts';
 import { fighterSprites, type SpriteManifest } from './sprite.ts';
+import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/synth.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
+export interface ViewTransform { scale: number; x: number; y: number }
+export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: SpriteManifest }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
@@ -168,10 +171,14 @@ export class FightRenderer {
     c.fillStyle = '#ff4264'; c.fillText('КРАСНЫЙ — УДАР', 48, 176);
     c.restore();
   }
-  draw(s: Fight, showBoxes = false): void {
+  draw(s: Fight, showBoxes = false, view: ViewTransform = identityView()): void {
     const c = this.ctx;
+    const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
+    const shakeY = this.reducedMotion ? 0 : Math.cos(this.visualTime * 73) * this.shake * .4;
     c.clearRect(0, 0, 1600, 900); c.save();
-    if (!this.reducedMotion) c.translate(Math.sin(this.visualTime * 91) * this.shake, Math.cos(this.visualTime * 73) * this.shake * .4);
+    if (shakeX || shakeY) c.translate(shakeX, shakeY);
+    c.save();
+    c.translate(view.x, view.y); c.scale(view.scale, view.scale);
     c.drawImage(this.assets.arena, 0, 0, 1600, 900);
     if (this.shadows) for (const f of [s.player, s.worker]) {
       c.save(); c.translate(f.x, 823); c.scale(1, .19);
@@ -199,10 +206,14 @@ export class FightRenderer {
     c.textAlign = 'center'; c.font = 'bold italic 24px Arial'; c.lineWidth = 4;
     for (const tag of this.tags) { c.globalAlpha = Math.min(1, tag.life * 4); c.strokeStyle = '#301c2a'; c.strokeText(tag.text, tag.x, tag.y); c.fillStyle = tag.color; c.fillText(tag.text, tag.x, tag.y); }
     c.globalAlpha = 1;
+    c.restore();
     const vignette = c.createRadialGradient(800, 430, 340, 800, 430, 1000);
     vignette.addColorStop(0, '#100d1900'); vignette.addColorStop(1, '#160f2266'); c.fillStyle = vignette; c.fillRect(0, 0, 1600, 900);
     if (this.flash > 0 && !this.reducedMotion) { c.fillStyle = `rgba(255,195,145,${this.flash * .8})`; c.fillRect(0, 0, 1600, 900); }
-    if (showBoxes) this.boxes(s);
+    if (showBoxes) {
+      c.save(); c.translate(shakeX, shakeY); c.translate(view.x, view.y); c.scale(view.scale, view.scale);
+      this.boxes(s); c.restore();
+    }
     c.restore();
   }
 }
@@ -231,22 +242,7 @@ export class FightAudio {
   }
   event(event: FightEvent): void {
     if (!this.enabled || !this.context || this.context.state !== 'running') return;
-    const context = this.context, now = context.currentTime;
-    if (['hit', 'block', 'break', 'land', 'miss', 'jump'].includes(event.type)) {
-      const duration = event.type === 'hit' ? .13 : .08;
-      const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate), data = buffer.getChannelData(0);
-      let seed = 917;
-      for (let i = 0; i < data.length; i++) { seed = (seed * 16807) % 2147483647; data[i] = (seed / 1073741824 - 1) * (1 - i / data.length); }
-      const noise = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
-      noise.buffer = buffer; filter.type = 'lowpass'; filter.frequency.value = event.type === 'block' ? 3200 : event.type === 'miss' ? 1100 : 650;
-      gain.gain.setValueAtTime(event.type === 'hit' ? event.power >= 17 ? .32 : .21 : .12, now); gain.gain.exponentialRampToValueAtTime(.001, now + duration);
-      noise.connect(filter).connect(gain).connect(context.destination); noise.start(now); noise.stop(now + duration);
-    }
-    if (event.type === 'hit' || event.type === 'start' || event.type === 'finish') {
-      const oscillator = context.createOscillator(), gain = context.createGain(); oscillator.type = 'triangle';
-      oscillator.frequency.setValueAtTime(event.type === 'hit' ? event.power >= 17 ? 95 : 155 : event.type === 'start' ? 260 : 180, now);
-      oscillator.frequency.exponentialRampToValueAtTime(45, now + .2); gain.gain.setValueAtTime(.23, now); gain.gain.exponentialRampToValueAtTime(.001, now + .23);
-      oscillator.connect(gain).connect(context.destination); oscillator.start(now); oscillator.stop(now + .24);
-    }
+    const baseline = baselinePreset.voice(resolveEventSound(event));
+    renderVoice(this.context, this.context.destination, baseline, this.context.currentTime);
   }
 }

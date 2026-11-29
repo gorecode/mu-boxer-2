@@ -426,9 +426,13 @@ export function PlayerApp({ filmPage }: { filmPage: boolean }) {
         <span className="lab-mark">
           <i /> СТЕНД СЮЖЕТНЫХ СЦЕН
         </span>
+        <a className="view-link" href="./game.html">
+          Играть
+        </a>
         <a className="view-link" href={filmPage ? './' : './film.html'}>
           {filmPage ? 'К сценам' : 'Смотреть игрофильм'} ↗
         </a>
+        <a className="view-link" href="./sound-lab.html">Звуковая лаборатория ↗</a>
       </header>
       <main>
         <Heading store={store} />
