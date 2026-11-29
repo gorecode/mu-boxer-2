@@ -49,6 +49,7 @@ export const game = {
       animations: 'Animation viewer',
       camera: 'Camera lab',
       lighting: 'Lighting lab',
+      getup: 'Getup lab',
       layers: 'Layer experiment',
     },
   },

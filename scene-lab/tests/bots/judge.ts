@@ -72,6 +72,9 @@ export interface JudgeSampleRecord {
   workerHp: number;
   playerGuard: number;
   workerGuard: number;
+  /** Hero's reaction and experimental getup phase (#52); absent in hand-written records of the self-checks. */
+  playerReaction?: string;
+  playerGetup?: string;
 }
 
 export interface CommandExpectationOptions {
@@ -300,6 +303,14 @@ export class Judge {
     if (record.workerHp < 0 || record.workerHp > 120) invalid.push('workerHp-range');
     if (record.playerGuard < 0 || record.playerGuard > 100) invalid.push('playerGuard-range');
     if (record.workerGuard < 0 || record.workerGuard > 100) invalid.push('workerGuard-range');
+    // The knockdown/getup bookkeeping of the hero must agree with its reaction at every sampled step.
+    if (record.playerGetup !== undefined || record.playerReaction !== undefined) {
+      const phase = record.playerGetup ?? '', reaction = record.playerReaction ?? '';
+      if (!['', 'airborne', 'down', 'delay', 'getup'].includes(phase)) invalid.push('playerGetup-phase');
+      if ((phase === 'getup') !== (reaction === 'getup')) invalid.push('playerGetup-reaction');
+      if (phase === 'airborne' && record.playerY <= 0) invalid.push('playerGetup-airborne');
+      if ((phase === 'down' || phase === 'delay') && reaction !== 'down') invalid.push('playerGetup-lying');
+    }
     if (invalid.length) {
       this.violations.push({ code: 'invalid-state', message: invalid.join(','), time: record.time });
     }

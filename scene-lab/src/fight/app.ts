@@ -1,19 +1,17 @@
 import { commandState } from './commands.ts';
+import { createDeviceInput, typingTarget } from './device-input.ts';
 import { mountTraining } from './training.ts';
 import { mountPractice } from './practice.ts';
 import { celAt } from './moves.ts';
-import { neutralDirections, pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
+import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
-import { PadFightInput, padHeldButtons, type PadFightButton } from './pad-input.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import {
-  createFight, directionFrame, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
-  type Attack, type Difficulty, type Input, type InputEvent, type Outcome, type Phase, type PressButton,
+  createFight, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
+  type Difficulty, type Outcome, type Phase,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets } from './render.ts';
 import { resultActions } from './result.ts';
-
-type Button = Exclude<keyof Input, 'attackPressed' | 'attackPresses' | 'events'>;
 
 export interface FightAppOptions {
   /** Element or document that contains the fight markup. Defaults to `document`. */
@@ -65,15 +63,6 @@ interface Trainer {
 
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
 
-const bindings: Record<string, Button> = {
-  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyS: 'down', ArrowDown: 'down',
-  KeyW: 'up', ArrowUp: 'up', Space: 'jump', KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', KeyU: 'dodge',
-  KeyN: 'leadKick', KeyM: 'rearKick',
-};
-const directionButtons = new Set<Button>(['left', 'right', 'down', 'up', 'block']);
-const attackButtons = new Set<Button>(['light', 'heavy', 'leadKick', 'rearKick']);
-const directButtons = new Set<Button>(['long', 'overhand', 'backfist', 'ram', 'counter', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep']);
-
 export function createFightApp(options: FightAppOptions = {}): FightApp {
   const root = options.root ?? document;
   const page = options.page ?? false;
@@ -107,9 +96,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const controller = new AbortController();
   const signal = controller.signal;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const keys = new Map<string, Button>();
-  const pointers = new Map<number, { action: Button; button: HTMLButtonElement }>();
-  const padInput = new PadFightInput(pad);
   let fight = createFight(options.difficulty ?? 'street');
   let soundEnabled = options.soundEnabled ?? false;
   let renderer: FightRenderer | undefined;
@@ -122,13 +108,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let closed = false;
   let frames = 0;
   let raf = 0;
-  let pendingJump = false;
-  let pendingDodge = false;
-  let pendingEvents: InputEvent[] = [];
-  let padHeld = new Set<PadFightButton>();
-  let padDirections = neutralDirections();
   let lastPadStatus = pad.snapshot.status;
   let padText = '';
+  const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'));
 
   if (!page) {
     const container = root instanceof HTMLElement ? root : document.body;
@@ -150,90 +132,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   showSound();
   const layout = query('gamepad-layout');
   if (layout) layout.textContent = padLayoutText();
-
-  function releasePointers(): void {
-    for (const [id, held] of pointers) {
-      try { held.button.releasePointerCapture(id); } catch { /* Capture already released. */ }
-    }
-    pointers.clear();
-    root.querySelectorAll('.touch-controls .active').forEach(button => button.classList.remove('active'));
-  }
   function clearInput(): void {
-    keys.clear();
-    releasePointers();
-    pendingJump = false;
-    pendingDodge = false;
-    pendingEvents = [];
-    padHeld = new Set();
-    padDirections = neutralDirections();
-    pad.suppressHeld();
+    device.clear();
     fight.commands = commandState();
     fight.comboQueue = [];
     fight.buffered = null;
     fight.held = idleInput();
-  }
-  function padInputHeld(): Input {
-    const held = idleInput();
-    for (const action of padHeld) held[action] = true;
-    held.left = padDirections.left; held.right = padDirections.right;
-    held.up = padDirections.up; held.down = padDirections.down;
-    return held;
-  }
-  function keyboardInput(): Input {
-    const held = idleInput();
-    for (const key of [...keys.values(), ...Array.from(pointers.values(), pointer => pointer.action)]) held[key] = true;
-    return held;
-  }
-  function input(): Input {
-    const current = keyboardInput();
-    const fromPad = padInputHeld();
-    for (const key of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'] as const) {
-      if (fromPad[key]) current[key] = true;
-    }
-    current.up = !!current.up || padDirections.up;
-    current.jump = pendingJump; pendingJump = false;
-    current.dodge = pendingDodge; pendingDodge = false;
-    current.events = pendingEvents; pendingEvents = [];
-    return current;
-  }
-  function heldInput(): Input {
-    const held = keyboardInput();
-    const fromPad = padInputHeld();
-    for (const key of ['left', 'right', 'down', 'up', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'jump', 'dodge'] as const) {
-      if (fromPad[key]) held[key] = true;
-    }
-    return held;
-  }
-  function sourceHeld(action: Button | PadFightButton): boolean {
-    for (const key of keys.values()) if (key === action) return true;
-    for (const pointer of pointers.values()) if (pointer.action === action) return true;
-    return false;
-  }
-  function pressLimitReached(): boolean {
-    return pendingEvents.filter(event => event.type !== 'directions').length >= 3;
-  }
-  function noteDirections(): void {
-    pendingEvents.push({ type: 'directions', frame: directionFrame(heldInput()) });
-  }
-  function notePress(button: PressButton): void {
-    if (pressLimitReached()) return;
-    noteDirections();
-    pendingEvents.push({ type: 'press', button });
-  }
-  function noteAttack(kind: Attack): void {
-    if (pressLimitReached()) return;
-    noteDirections();
-    pendingEvents.push({ type: 'attack', kind });
-  }
-  function noteBinding(action: Button, duplicate = false): void {
-    if (action === 'jump') { if (!duplicate) pendingJump = true; }
-    else if (action === 'dodge') { if (!duplicate) pendingDodge = true; }
-    else if (directionButtons.has(action)) noteDirections();
-    else if (attackButtons.has(action)) { if (!duplicate) notePress(action as PressButton); }
-    else if (directButtons.has(action)) noteAttack(action as Attack);
-  }
-  function padDuplicate(action: Button): boolean {
-    return padHeld.has(action as PadFightButton);
   }
   const rootElement = root instanceof HTMLElement ? root : document.body;
   const overlayNav = createPadNavigation({
@@ -251,10 +155,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     return null;
   }
   function pollPad(now: number): void {
-    const result = padInput.poll(sourceHeld);
+    const result = device.pollPad(fight.phase === 'fighting' || fight.phase === 'countdown');
     const snapshot = result.snapshot;
-    padHeld = padHeldButtons(snapshot.actions);
-    padDirections = result.directions;
     updatePadPanel(snapshot);
     if (snapshot.status === 'disconnected' && lastPadStatus === 'ready') setPause();
     lastPadStatus = snapshot.status;
@@ -262,14 +164,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (fight.phase === 'paused') resume();
       else if (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') setPause();
     }
-    if (result.directionsChanged && (fight.phase === 'fighting' || fight.phase === 'countdown')) noteDirections();
     const open = overlayCard() !== null;
     if (open !== overlayOpen) { overlayOpen = open; overlayNav.reset(); }
-    if (open) { overlayNav.handle(snapshot, now); return; }
-    if (fight.phase !== 'fighting' && fight.phase !== 'countdown') return;
-    if (result.jump) pendingJump = true;
-    if (result.dodge) pendingDodge = true;
-    for (const press of result.presses) notePress(press as PressButton);
+    if (open) overlayNav.handle(snapshot, now);
   }
   function updatePadPanel(snapshot: PadSnapshot): void {
     canvas.dataset.pad = snapshot.status;
@@ -520,7 +417,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function tick(): void {
     practice?.beforeStep(fight);
-    stepFight(fight, input(), 1 / 120);
+    stepFight(fight, device.input(), 1 / 120);
     practice?.afterStep(fight, fight.events);
     renderer?.events(fight.events, fight);
     for (const event of fight.events) audio.event(event);
@@ -575,29 +472,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') result();
     renderer?.draw(fight, hitboxes?.checked ?? false);
   });
+  // Pause and restart keys; the gameplay bindings live in the shared device input.
   document.addEventListener('keydown', event => {
-    if (closed) return;
-    if (event.target instanceof HTMLElement && event.target.closest('input:not([type=checkbox]),select,textarea,[contenteditable=true]')) return;
-    if (event.code === 'Space' && event.target instanceof HTMLElement && event.target.closest('button,a,input,summary')) return;
+    if (closed || typingTarget(event.target)) return;
     if (event.code === 'Escape' || event.code === 'KeyP') {
       if (!event.repeat) { if (fight.phase === 'paused') resume(); else setPause(); } return;
     }
     if (event.code === 'KeyR' && !event.repeat && renderer && fight.phase !== 'menu') {
       if (!page && (fight.phase === 'paused' || fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw')) return;
-      reset(); return;
+      reset();
     }
-    const action = bindings[event.code];
-    if (!action || !['countdown', 'fighting'].includes(fight.phase)) return;
-    event.preventDefault();
-    if (event.repeat) return;
-    const duplicate = padDuplicate(action);
-    keys.set(event.code, action);
-    noteBinding(action, duplicate);
-  }, { signal });
-  document.addEventListener('keyup', event => {
-    keys.delete(event.code);
-    const action = bindings[event.code];
-    if (action && directionButtons.has(action) && ['countdown', 'fighting'].includes(fight.phase)) noteDirections();
   }, { signal });
   let audioUnlocked = false;
   const unlockAudio = (): void => {
@@ -607,34 +491,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   };
   document.addEventListener('pointerdown', unlockAudio, { signal });
   document.addEventListener('keydown', unlockAudio, { signal });
-  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-input]')) {
-    const action = button.dataset.input as Button;
-    const key = `button:${action}`;
-    button.addEventListener('keydown', event => {
-      if (!['Space', 'Enter'].includes(event.code) || !['fighting', 'countdown'].includes(fight.phase)) return;
-      event.preventDefault(); event.stopPropagation();
-      if (event.repeat) return;
-      keys.set(key, action); noteBinding(action, padDuplicate(action)); button.classList.add('active');
-    }, { signal });
-    button.addEventListener('keyup', event => {
-      if (!['Space', 'Enter'].includes(event.code)) return;
-      event.preventDefault(); keys.delete(key); if (directionButtons.has(action)) noteDirections(); button.classList.remove('active');
-    }, { signal });
-    button.addEventListener('blur', () => { keys.delete(key); if (directionButtons.has(action)) noteDirections(); button.classList.remove('active'); }, { signal });
-    button.addEventListener('pointerdown', event => {
-      if (fight.phase !== 'fighting' && fight.phase !== 'countdown') return;
-      event.preventDefault();
-      try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
-      pointers.set(event.pointerId, { action, button });
-      noteBinding(action, padDuplicate(action));
-      button.classList.add('active');
-    }, { signal });
-    const release = (event: PointerEvent) => {
-      pointers.delete(event.pointerId); if (directionButtons.has(action)) noteDirections();
-      button.classList.toggle('active', [...Array.from(pointers.values(), held => held.action)].includes(button.dataset.input as Button));
-    };
-    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(name, release, { signal });
-  }
   window.addEventListener('blur', setPause, { signal });
   window.addEventListener('pagehide', setPause, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(); }, { signal });

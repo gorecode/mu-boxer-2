@@ -18,6 +18,7 @@ export default defineConfig({
         soundLab: 'sound-lab.html',
         'camera-lab': 'camera-lab.html',
         'lighting-lab': 'lighting-lab.html',
+        'getup-lab': 'getup-lab.html',
       },
     },
   },
