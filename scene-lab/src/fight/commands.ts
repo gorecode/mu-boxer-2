@@ -1,9 +1,20 @@
 import type { Input } from './model.ts';
 export interface CommandState { forward: boolean; back: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
 export const commandState = (): CommandState => ({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
-export function observeDirections(state: CommandState, input: Input, facing: number, now: number): void {
-  if (state.facing !== facing) Object.assign(state, commandState(), { facing });
+/** Re-anchors held directions when the side changes; returns true when a previous facing was replaced. */
+export function rebaseDirections(state: CommandState, input: Input, facing: number): boolean {
+  if (state.facing === facing) return false;
   const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  const replaced = state.facing !== 0;
+  if (replaced) Object.assign(state, commandState(), { facing, forward, back });
+  else state.facing = facing;
+  return replaced;
+}
+export function observeDirections(state: CommandState, input: Input, facing: number, now: number): void {
+  if (rebaseDirections(state, input, facing)) return;
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (forward && !state.forward) {
     state.forwardDouble = now - state.forwardTap <= .28 ? now : -Infinity;
     state.backForward = now - state.backTap <= .28 ? now : -Infinity;
@@ -11,7 +22,6 @@ export function observeDirections(state: CommandState, input: Input, facing: num
     state.backTap = -Infinity;
   }
   state.forward = forward;
-  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (back && !state.back) {
     state.backTap = now;
     state.forwardTap = state.forwardDouble = state.backForward = -Infinity;

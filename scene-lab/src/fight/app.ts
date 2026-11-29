@@ -384,6 +384,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.dataset.time = String(fight.time); canvas.dataset.aiIntent = fight.brain.intent; canvas.dataset.gap = String(fight.training.gap);
     canvas.dataset.combo = String(fight.combo);
     canvas.dataset.buffered = fight.buffered?.kind ?? ''; canvas.dataset.comboQueue = fight.comboQueue.join(',');
+    canvas.dataset.transfer = fight.transfer?.victim ?? ''; canvas.dataset.transferTime = String(fight.transfer?.time ?? 0);
     canvas.dataset.phase = phase;
     canvas.dataset.loaded = renderer ? 'true' : 'false';
     const ended = phase === 'win' || phase === 'loss' || phase === 'draw';

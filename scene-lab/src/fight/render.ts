@@ -102,12 +102,13 @@ export class FightRenderer {
     if (Math.abs(f.velocity) > 1) return Math.floor(f.travel / 67) % 2 ? 1 : 10;
     return 0;
   }
-  private defeated(f: Fighter, worker: boolean, ending: Fight['ending']): void {
+  private defeated(f: Fighter, worker: boolean, ending: Fight['ending'], flight?: number): void {
     const c = this.ctx, key = worker ? 'worker' : 'boxer';
-    const progress = ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
-      : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1;
-    const x = f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress;
-    const blend = f.y === 0 ? 1 : this.reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
+    const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
+      : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
+    const x = flight !== undefined ? f.x : f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress;
+    const blend = flight !== undefined ? Math.max(0, Math.min(1, (flight - .9) / .1))
+      : f.y === 0 ? 1 : this.reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
     const tilt = this.reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (worker ? 1 : -1);
     for (const [index, alpha, angle] of [[6, 1 - blend, tilt], [11, blend, 0]]) {
       if (alpha <= 0) continue;
@@ -119,8 +120,8 @@ export class FightRenderer {
       c.drawImage(this.assets[key][index], -frame.anchorX, -frame.anchorY, frame.width, frame.height); c.restore();
     }
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false): void {
-    if (f.hp === 0 || f.reaction === 'down') { this.defeated(f, worker, ending); return; }
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number): void {
+    if (f.hp === 0 || f.reaction === 'down') { this.defeated(f, worker, ending, flight); return; }
     const c = this.ctx, key = worker ? 'worker' : 'boxer', index = changing && !f.reaction ? 5 : this.pose(f, worker);
     const clip = worker ? null : jabFrame(f);
     const cross = worker ? null : crossFrame(f);
@@ -249,7 +250,12 @@ export class FightRenderer {
       c.fillStyle = shadow; c.globalAlpha = Math.max(.3, 1 - f.y / 300); c.beginPath(); c.arc(0, 0, 145, 0, Math.PI * 2); c.fill(); c.restore();
     }
     if (s.phase === 'fighting') this.workerCue(s);
-    this.fighter(s.worker, true, s.time, s.ending, s.brain.stageTime > 0); this.fighter(s.player, false, s.time, s.ending);
+    const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
+    const pair: [Fighter, boolean][] = flight?.victim === 'worker' ? [[s.player, false], [s.worker, true]] : [[s.worker, true], [s.player, false]];
+    for (const [f, worker] of pair) {
+      const progress = flight && flight.victim === (worker ? 'worker' : 'player') ? flight.progress : undefined;
+      this.fighter(f, worker, s.time, s.ending, worker && s.brain.stageTime > 0, progress);
+    }
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
     glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');

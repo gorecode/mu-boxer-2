@@ -1,4 +1,4 @@
-import { commandState, observeDirections, heavyCommand, lightCommand, kickCommand, type CommandState } from './commands.ts';
+import { commandState, observeDirections, heavyCommand, lightCommand, kickCommand, rebaseDirections, type CommandState } from './commands.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { canWalk, walkStride } from './boxer-animation.ts';
 
@@ -28,11 +28,16 @@ export interface Fighter {
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | null;
 }
 export interface FightEvent { type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish'; target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number }
+/** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
+export interface Transfer {
+  victim: 'player' | 'worker'; time: number; duration: number;
+  startX: number; startY: number; endX: number; peak: number; shift: number;
+}
 export interface Fight {
   phase: Phase; resume: 'countdown' | 'fighting' | 'ending'; difficulty: Difficulty; ending: Ending | null;
   player: Fighter; worker: Fighter; time: number; remaining: number; countdown: number;
   hitstop: number; aiWait: number; aiTurn: number; combo: number; comboTime: number;
-  hits: number; blocked: number; events: FightEvent[];
+  hits: number; blocked: number; events: FightEvent[]; transfer: Transfer | null;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: { timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';
     defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
@@ -45,7 +50,7 @@ function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
 }
 export function createFight(difficulty: Difficulty = 'street', training = false): Fight {
   return { phase: 'menu', resume: 'countdown', difficulty, ending: null, player: fighter(430, 100, 1), worker: fighter(1170, 120, -1),
-    time: 0, remaining: 90, countdown: 1.6, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficulty === 'warmup' ? .24 : .10, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false };
+    time: 0, remaining: 90, countdown: 1.6, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], transfer: null, training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficulty === 'warmup' ? .24 : .10, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false };
 }
 export function startFight(fight: Fight): void { if (fight.phase === 'menu') fight.phase = 'countdown'; }
 export function pauseFight(fight: Fight): void {
@@ -64,6 +69,7 @@ function begin(f: Fighter, kind: Attack, time = 0): void {
 }
 function body(f: Fighter, dt: number, s: Fight, name: 'player' | 'worker'): boolean {
   if (f.stop > 0) { f.stop = Math.max(0, f.stop - dt); return false; }
+  if (s.transfer?.victim === name) { advanceTransfer(s, dt); return true; }
   f.stun = Math.max(0, f.stun - dt); f.invulnerable = Math.max(0, f.invulnerable - dt); f.hurt = Math.max(0, f.hurt - dt);
   f.guardDelay = Math.max(0, f.guardDelay - dt);
   if (f.guardDelay === 0 && !f.blocking && f.stun <= 0) f.guard = clamp(f.guard + dt * 27, 0, 100);
@@ -99,6 +105,11 @@ function body(f: Fighter, dt: number, s: Fight, name: 'player' | 'worker'): bool
 function move(f: Fighter, velocity: number, dt: number): void {
   f.velocity = velocity;
   const before = f.x; f.x = clamp(f.x + velocity * dt, 215, 1385); f.travel += Math.abs(f.x - before);
+}
+function slide(f: Fighter, dt: number): void {
+  const time = f.action!.time;
+  f.crouch = celAt('heelSlide', time).cel.pose !== 0;
+  move(f, f.facing * (heelSlideOffset(time) - heelSlideOffset(Math.max(0, time - dt))) / dt, dt);
 }
 const BUFFER_TIME = .12;
 const cancelTargets: Partial<Record<Attack, Attack[]>> = { jab: ['cross', 'heavy', 'backfist'], cross: ['heavy', 'backfist'], long: ['heavy'], heavy: ['upper'], low: ['upper'] };
@@ -149,6 +160,7 @@ function readEvents(s: Fight, events: InputEvent[], input: Input): number {
   return accepted;
 }
 function readInput(s: Fight, input: Input, dt: number): void {
+  rebaseDirections(s.commands, input, s.player.facing);
   if (s.buffered && s.player.stop <= 0) {
     s.buffered.remaining -= dt;
     if (s.buffered.remaining <= 0) s.buffered = null;
@@ -232,12 +244,7 @@ function control(s: Fight, input: Input, dt: number): void {
   }
   if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston') p.crouch = false;
   if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep') p.crouch = true;
-  if (p.action?.kind === 'heelSlide') {
-    const time = p.action.time;
-    p.crouch = celAt('heelSlide', time).cel.pose !== 0;
-    move(p, p.facing * (heelSlideOffset(time) - heelSlideOffset(Math.max(0, time - dt))) / dt, dt);
-    return;
-  }
+  if (p.action?.kind === 'heelSlide') { slide(p, dt); return; }
   if (p.action?.kind === 'ram' || p.action?.kind === 'counter') {
     p.crouch = false;
     const a = p.action, cels = moves[a.kind].cels;
@@ -406,14 +413,46 @@ function applyContact(s: Fight, c: Contact): void {
     s.hits++; s.combo = c.continuing ? s.combo + 1 : 1; s.comboTime = 1.05; s.comboActive = true;
   } else { s.comboQueue = []; s.comboActive = false; s.combo = 0; }
   event('hit', damage);
+  if (c.kind === 'heelSlide') startTransfer(s, c.from, c.to, c.direction);
+}
+/** Clearance behind the attacker, the arc peak and the composition band the renderer keeps a downed body inside. */
+const TRANSFER = { duration: .62, peak: 190, clearance: 200, low: 350, high: 1250 } as const;
+function startTransfer(s: Fight, from: 'player' | 'worker', to: 'player' | 'worker', direction: 1 | -1): void {  if (s.transfer) return;
+  const a = s[from], b = s[to];
+  const total = moves.heelSlide.windup + moves.heelSlide.active + moves.heelSlide.recovery;
+  const remaining = heelSlideOffset(total) - heelSlideOffset(a.action?.kind === 'heelSlide' ? a.action.time : total);
+  const finalX = clamp(a.x + direction * remaining, 215, 1385);
+  const raw = finalX - direction * TRANSFER.clearance;
+  const endX = clamp(raw, TRANSFER.low, TRANSFER.high);
+  s.transfer = { victim: to, time: 0, duration: TRANSFER.duration, startX: b.x, startY: Math.max(0, b.y), endX, peak: TRANSFER.peak, shift: endX - raw };
+  b.vy = 0; b.knockback = 0; b.walk = null;
+  b.invulnerable = Math.max(b.invulnerable, TRANSFER.duration);
+}
+function advanceTransfer(s: Fight, dt: number): void {
+  const transfer = s.transfer!;
+  const before = transfer.time / transfer.duration;
+  transfer.time = Math.min(transfer.duration, transfer.time + dt);
+  const progress = transfer.time / transfer.duration;
+  const victim = s[transfer.victim], attacker = s[transfer.victim === 'player' ? 'worker' : 'player'];
+  victim.stun = Math.max(0, victim.stun - dt); victim.invulnerable = Math.max(0, victim.invulnerable - dt);
+  victim.x = transfer.startX + (transfer.endX - transfer.startX) * progress;
+  victim.y = Math.max(0, transfer.startY * (1 - progress) + 4 * transfer.peak * progress * (1 - progress));
+  victim.vy = 0;
+  if (transfer.shift && progress > before) attacker.x = clamp(attacker.x + transfer.shift * (progress - before), 215, 1385);
+  if (transfer.time < transfer.duration) return;
+  victim.x = transfer.endX; victim.y = 0; victim.vy = 0; victim.knockback = 0; victim.walk = null;
+  victim.stun = Math.max(victim.stun, .3); victim.reaction = 'down';
+  s.transfer = null;
+  emit(s, 'land', transfer.victim);
 }
 function separate(s: Fight): void {
-  const p = s.player, w = s.worker, delta = w.x - p.x;
-  if (Math.abs(delta) < 140 && Math.abs(p.y - w.y) < 125) {
+  const p = s.player, w = s.worker, delta = w.x - p.x, facing = p.facing;
+  if (!s.transfer && Math.abs(delta) < 140 && Math.abs(p.y - w.y) < 125) {
     const direction = delta >= 0 ? 1 : -1, middle = clamp((p.x + w.x) / 2, 285, 1315);
     p.x = middle - direction * 70; w.x = middle + direction * 70;
   }
-  for (const [f, other] of [[p, w], [w, p]]) if (!f.action) f.facing = other.x >= f.x ? 1 : -1;
+  for (const [f, other] of [[p, w], [w, p]]) if (!f.action && f.reaction !== 'down') f.facing = other.x >= f.x ? 1 : -1;
+  if (p.facing !== facing) { s.comboQueue = []; s.buffered = null; }
 }
 function finish(s: Fight): void {
   const p = s.player, w = s.worker;
@@ -421,9 +460,12 @@ function finish(s: Fight): void {
   const delta = p.hp / p.maxHp - w.hp / w.maxHp;
   s.ending = { result: delta > 0 ? 'win' : delta < 0 ? 'loss' : 'draw', reason: p.hp === 0 || w.hp === 0 ? 'ko' : 'time', stage: 'fall', elapsed: 0 };
   s.phase = 'ending';
-  for (const f of [p, w]) {
+  for (const [name, f] of [['player', p], ['worker', w]] as const) {
     f.blocking = false; f.velocity = 0; f.crouch = false; f.dodge = 0;
-    if (f.hp === 0) { f.action = null; f.y = Math.max(.1, f.y); f.vy = Math.max(420, f.vy); f.reaction = 'down'; }
+    if (f.hp === 0) {
+      f.action = null; f.reaction = 'down';
+      if (s.transfer?.victim !== name) { f.y = Math.max(.1, f.y); f.vy = Math.max(420, f.vy); }
+    }
   }
   s.comboQueue = []; s.buffered = null; s.held = idleInput();
 }
@@ -431,7 +473,8 @@ function stepEnding(s: Fight, dt: number): void {
   const ending = s.ending!;
   const stopped = s.player.stop > 0 || s.worker.stop > 0;
   for (const [name, f] of [['player', s.player], ['worker', s.worker]] as const) {
-    body(f, dt, s, name);
+    const ready = body(f, dt, s, name);
+    if (ready && f.action?.kind === 'heelSlide') slide(f, dt);
     if (f.hp === 0) f.reaction = 'down';
   }
   s.hitstop = Math.max(s.player.stop, s.worker.stop);
