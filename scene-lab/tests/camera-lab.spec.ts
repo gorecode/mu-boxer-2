@@ -13,7 +13,7 @@ async function open(page: Page, reduced = false): Promise<string[]> {
   if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./camera-lab.html');
   await expect(page.locator('#baseline')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await page.clock.pauseAt(new Date('2026-11-29T10:00:01Z'));
+  await page.clock.pauseAt(new Date('2026-11-29T10:10:00Z'));
   await page.clock.runFor(200);
   return errors;
 }
