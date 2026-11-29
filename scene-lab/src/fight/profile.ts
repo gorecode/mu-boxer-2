@@ -4,7 +4,7 @@ import {
 } from './moves.ts';
 
 /**
- * Move profile shared by export/import and by later training snapshots.
+ * Move profile shared by export/import and by the training snapshot codec.
  *
  * Version 2 stores explicit profile kind, schema version and per-move topology.
  * Version 1 is the former `{version: 1, moves: {kind: Cel[]}}` export: it is accepted
@@ -114,6 +114,10 @@ export function parseMovesProfile(text: string): CelsSnapshot {
   if (text.length > MAX_PROFILE_BYTES) throw new ProfileError('Файл профиля больше 256 КБ.');
   let root: unknown;
   try { root = JSON.parse(text); } catch { throw new ProfileError('Файл не содержит корректный JSON.'); }
+  return validateMovesProfile(root);
+}
+/** Validates an already parsed profile value without applying it; the training snapshot codec embeds the same profile. */
+export function validateMovesProfile(root: unknown): CelsSnapshot {
   if (!record(root)) throw new ProfileError('Профиль должен быть JSON-объектом.');
   const version = root.version, legacy = version === 1;
   if (version !== 1 && version !== 2) throw new ProfileError('Неподдерживаемая версия профиля.');

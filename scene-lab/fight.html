@@ -32,12 +32,12 @@
   <p id="worker-tell">ВЫМАНИ ВЫПАД. ВОЙДИ ПОСЛЕ ПРОМАХА.</p>
   <details id="training-panel" class="training-panel" hidden lang="ru">
     <summary>ТРЕНИРОВКА И РЕДАКТОР ПРИЁМОВ</summary>
-    <p class="training-note">Тренировка без лимита времени и нокаута. Опция начинает отдельный бой. Изменения фаз действуют до перезагрузки страницы.</p>
+    <p class="training-note">Тренировка без лимита времени и нокаута. Опция начинает отдельный бой. Изменения фаз действуют до перезагрузки страницы. «Скачать момент» сохраняет текущий момент вместе с профилем приёмов в JSON-файл; «Импорт момента» проверяет файл и профиль целиком до применения и возвращает момент замороженным, без автозапуска. Нажатия, буфер и история команд не переносятся.</p>
     <div class="training-controls">
       <label>Манекен <select id="training-dummy"><option value="idle">Стоит</option><option value="guard">Всегда блокирует</option><option value="after-hit">Блок после первого попадания</option><option value="cpu">AI</option></select></label>
       <label>Скорость <select id="training-speed"><option value="1">1×</option><option value="0.25">¼×</option></select></label>
       <button id="training-freeze">ЗАМОРОЗИТЬ</button><button id="training-step" disabled>ШАГ · 1/120 с</button>
-      <button id="training-health">ЗДОРОВЬЕ И ЗАЩИТА</button><button id="training-save">СОХРАНИТЬ МОМЕНТ</button><button id="training-load" disabled>ВОССТАНОВИТЬ</button>
+      <button id="training-health">ЗДОРОВЬЕ И ЗАЩИТА</button><button id="training-save">СОХРАНИТЬ МОМЕНТ</button><button id="training-load" disabled>ВОССТАНОВИТЬ</button><button id="training-export" disabled>СКАЧАТЬ МОМЕНТ</button><button id="training-import" disabled>ИМПОРТ МОМЕНТА</button><input id="training-import-file" type="file" accept="application/json,.json" hidden>
     </div>
     <p id="training-stats" aria-live="off"></p><output id="training-status" role="status"></output>
     <div class="move-editor">
