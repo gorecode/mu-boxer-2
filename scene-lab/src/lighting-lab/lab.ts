@@ -175,9 +175,13 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     tick++;
   }
   function litFrame(debugView = debug, fighters = true): LitFrame {
-    const m = assets!.manifest;
+    const m = assets!.manifest, transfer = fight.transfer;
+    const flight = (worker: boolean) => transfer && transfer.victim === (worker ? 'worker' : 'player') ? transfer.time / transfer.duration : undefined;
+    const worker = fighterSprites(fight.worker, true, m, fight.time, fight.ending, reduced, fight.brain.stageTime > 0, flight(true));
+    const player = fighterSprites(fight.player, false, m, fight.time, fight.ending, reduced, false, flight(false));
     return {
-      sprites: [...fighterSprites(fight.worker, true, m, fight.time, fight.ending, reduced, fight.brain.stageTime > 0), ...fighterSprites(fight.player, false, m, fight.time, fight.ending, reduced)],
+      // The transfer victim is drawn on top so the lit view shares the baseline's overlap order.
+      sprites: transfer?.victim === 'worker' ? [...player, ...worker] : [...worker, ...player],
       shadows: [fight.player, fight.worker].map(f => ({ x: f.x, alpha: Math.max(.3, 1 - f.y / 300) })),
       lights: resolveLights(settings, fight.time, contact.light()),
       shake: baseline?.shakeOffset() ?? { x: 0, y: 0 }, debug: debugView, fighters,

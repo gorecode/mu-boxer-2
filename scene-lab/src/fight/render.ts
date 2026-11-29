@@ -89,8 +89,8 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing);
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number): void {
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight);
     for (const s of sprites) {
       c.save(); c.translate(s.x, s.y); c.scale(s.facing * s.squash, 1);
       c.translate(s.offsetX, -220); c.rotate(s.rotation); c.translate(0, 220);
@@ -188,7 +188,12 @@ export class FightRenderer {
       c.fillStyle = shadow; c.globalAlpha = Math.max(.3, 1 - f.y / 300); c.beginPath(); c.arc(0, 0, 145, 0, Math.PI * 2); c.fill(); c.restore();
     }
     if (s.phase === 'fighting') this.workerCue(s);
-    this.fighter(s.worker, true, s.time, s.ending, s.brain.stageTime > 0); this.fighter(s.player, false, s.time, s.ending);
+    const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
+    const pair: [Fighter, boolean][] = flight?.victim === 'worker' ? [[s.player, false], [s.worker, true]] : [[s.worker, true], [s.player, false]];
+    for (const [f, worker] of pair) {
+      const progress = flight && flight.victim === (worker ? 'worker' : 'player') ? flight.progress : undefined;
+      this.fighter(f, worker, s.time, s.ending, worker && s.brain.stageTime > 0, progress);
+    }
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
     glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');

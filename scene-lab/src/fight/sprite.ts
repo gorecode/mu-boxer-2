@@ -33,13 +33,14 @@ function base(worker: boolean, category: SpriteCategory, index: number, pose: nu
 }
 
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number): SpriteDraw[] {
   const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
   if (f.hp === 0 || f.reaction === 'down') {
-    const progress = ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
-      : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1;
-    const x = f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress;
-    const blend = f.y === 0 ? 1 : reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
+    const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
+      : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
+    const x = flight !== undefined ? f.x : f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress;
+    const blend = flight !== undefined ? Math.max(0, Math.min(1, (flight - .9) / .1))
+      : f.y === 0 ? 1 : reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
     const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (worker ? 1 : -1);
     const sprites: SpriteDraw[] = [];
     for (const [index, alpha, angle] of [[6, 1 - blend, tilt], [11, blend, 0]]) {

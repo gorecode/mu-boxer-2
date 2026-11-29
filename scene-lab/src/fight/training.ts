@@ -58,6 +58,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
     if (kind() === 'rising') actor().y = risingHop(actor().action!.time);
     if (kind() === 'ram' && index() >= 2) Object.assign(actor().action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });
     dummy.value = 'idle'; s.training.dummy = 'idle'; s.training.firstHit = false; s.training.gap = false;
+    s.transfer = null;
     s.combo = 0; s.comboActive = false; s.hitstop = 0; s.events = [];
     get<HTMLInputElement>('hitboxes').checked = true;
     host.draw(); refresh();
@@ -65,6 +66,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host) {
   mode.addEventListener('change', () => { panel.hidden = !mode.checked; panel.open = mode.checked; frozen = false; drag = null; host.reset(); refresh(); });
   dummy.addEventListener('change', () => {
     const s = host.fight(); s.training.dummy = dummy.value as Fight['training']['dummy']; s.training.firstHit = false; s.training.gap = false;
+    s.transfer = null;
     Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
     host.draw(); refresh();
   });
