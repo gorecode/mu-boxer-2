@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141115"><meta name="description" content="Месть Боксёра 2 — просмотрщик боевых анимаций и справочник приёмов."><title>Просмотрщик анимаций · Месть Боксёра II</title></head>
+<body>
+<main class="viewer-page">
+  <header class="masthead"><a href="./index.html" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ВНУТРЕННИЕ ИНСТРУМЕНТЫ <i></i> АНИМАЦИИ БОЯ</span><a class="prototype" href="./fight.html">К БОЮ ↗</a></header>
+  <section class="viewer-shell" aria-label="Просмотр анимации">
+    <canvas id="viewer-canvas" width="1600" height="900" aria-label="Кадр анимации. Управление воспроизведением — под ареной."></canvas>
+    <div id="viewer-callout" aria-hidden="true" hidden>K.O.</div>
+    <div id="viewer-fade" aria-hidden="true"></div>
+    <div id="viewer-error" class="viewer-overlay-card" hidden><span class="eyebrow">РИСУНКИ НЕ ЗАГРУЗИЛИСЬ</span><p id="viewer-error-text"></p><button id="viewer-retry" class="primary">ПОВТОРИТЬ ЗАГРУЗКУ</button></div>
+  </section>
+  <p id="viewer-load" role="status">Загрузка рисунков…</p>
+  <p id="viewer-status" aria-live="off"></p>
+  <div class="viewer-controls">
+    <div class="viewer-row">
+      <label>Персонаж <select id="viewer-char"></select></label>
+      <label>Действие <select id="viewer-scene"></select></label>
+      <label id="viewer-outcome-box">Исход <select id="viewer-outcome"><option value="hit">Попадание</option><option value="block">Блок</option><option value="whiff">Промах</option></select></label>
+      <button id="viewer-side" aria-label="Сменить направление взгляда">ВЗГЛЯД →</button>
+      <label>Масштаб <select id="viewer-zoom"><option value="1">Арена</option><option value="1.5" selected>1,5×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+    </div>
+    <div class="viewer-row">
+      <button id="viewer-play">ПАУЗА</button>
+      <button id="viewer-restart">ЗАНОВО</button>
+      <label class="viewer-check"><input id="viewer-loop" type="checkbox" checked> ЦИКЛ</label>
+      <label>Скорость <select id="viewer-speed"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+      <button id="viewer-back" aria-label="Шаг назад по сменам рисунка и фаз">ШАГ ←</button>
+      <button id="viewer-forward" aria-label="Шаг вперёд по сменам рисунка и фаз">ШАГ →</button>
+      <label class="viewer-check"><input id="viewer-boxes" type="checkbox"> ХИТБОКСЫ</label>
+      <label class="viewer-check"><input id="viewer-anchor" type="checkbox" checked> ПОЛ И ЯКОРЬ</label>
+      <button id="viewer-sound" aria-pressed="false">ЗВУК ВЫКЛ</button>
+    </div>
+    <div class="viewer-timeline">
+      <div id="viewer-marks" aria-hidden="true"></div>
+      <input id="viewer-range" type="range" min="0" max="100" value="0" step="1" aria-label="Время сцены">
+    </div>
+  </div>
+  <p id="viewer-note" class="viewer-note"></p>
+  <details id="viewer-reference" class="viewer-reference">
+    <summary>СПРАВОЧНИК ПРИЁМОВ</summary>
+    <p class="viewer-note">Команды даны для взгляда вправо и зеркалятся при взгляде влево. ↑ — модификатор, Space — отдельный прыжок, «назад → вперёд» — контркоманда. Время, зоны и рисунки в превью — боевые.</p>
+    <div id="viewer-moves" class="viewer-moves"></div>
+    <h3>Рабочий: угрозы и ответы</h3>
+    <div id="worker-reference" class="worker-reference"></div>
+  </details>
+  <footer><span>ИНСТРУМЕНТ ОТСМОТРА ДВИЖЕНИЙ</span><a href="./fight.html">ТРЕНИРОВКА И БОЙ ↗</a></footer>
+</main>
+<script type="module" src="/src/animation-viewer/main.ts"></script>
+</body>
+</html>

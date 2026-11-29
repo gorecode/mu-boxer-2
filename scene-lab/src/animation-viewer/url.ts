@@ -1,0 +1,49 @@
+import { characterById, type CharacterId, type OutcomeId } from './catalog.ts';
+
+export interface ViewState {
+  char: CharacterId;
+  sceneId: string;
+  outcome: OutcomeId;
+  side: 1 | -1;
+  speed: number;
+  zoom: number;
+  t: number;
+}
+
+export const speeds = [.25, .5, 1, 2] as const;
+export const zooms = [1, 1.5, 2, 3] as const;
+
+const asCharacter = (value: string | null): CharacterId => value === 'worker' ? 'worker' : 'boxer';
+const asOutcome = (value: string | null): OutcomeId => value === 'block' || value === 'whiff' ? value : 'hit';
+const asSide = (value: string | null): 1 | -1 => value === '-1' ? -1 : 1;
+const asChoice = <T extends number>(value: string | null, choices: readonly T[], fallback: T): T =>
+  choices.includes(Number(value) as T) ? Number(value) as T : fallback;
+const asTime = (value: string | null): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+};
+
+/** Разбор адреса; невалидные значения дают безопасный просмотр с первого приёма. */
+export function parseView(params: URLSearchParams): ViewState {
+  const char = asCharacter(params.get('char'));
+  const character = characterById(char);
+  const requested = params.get('id') ?? '';
+  const sceneId = character.scenes.some(scene => scene.id === requested) ? requested : character.scenes[0].id;
+  return {
+    char, sceneId,
+    outcome: asOutcome(params.get('out')),
+    side: asSide(params.get('side')),
+    speed: asChoice(params.get('speed'), speeds, 1),
+    zoom: asChoice(params.get('zoom'), zooms, 1.5),
+    t: asTime(params.get('t')),
+  };
+}
+
+export function serializeView(state: ViewState): string {
+  const params = new URLSearchParams({
+    char: state.char, id: state.sceneId, out: state.outcome,
+    side: String(state.side), speed: String(state.speed), zoom: String(state.zoom),
+  });
+  if (state.t > 0) params.set('t', (Math.round(state.t * 1000) / 1000).toString());
+  return `?${params.toString()}`;
+}

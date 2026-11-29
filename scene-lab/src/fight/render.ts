@@ -1,4 +1,4 @@
-import { boxerPose, jabFrame, crossFrame, walkFrame } from './boxer-animation.ts';
+import { spriteSelection } from './boxer-animation.ts';
 import { celAt, strikeAt, strikeMove } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
 import { endingTiming, moves, type Fight, type Fighter, type FightEvent } from './model.ts';
@@ -7,7 +7,7 @@ import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/syn
 export interface ViewTransform { scale: number; x: number; y: number }
 export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 type Frame = { width: number; height: number; anchorX: number; anchorY: number; scale: number };
-interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: { boxer: Frame[]; worker: Frame[]; jab: Frame[]; cross: Frame[]; walk: Frame[] } }
+export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: { boxer: Frame[]; worker: Frame[]; jab: Frame[]; cross: Frame[]; walk: Frame[] } }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -82,26 +82,6 @@ export class FightRenderer {
     for (const tag of this.tags) { tag.life -= dt; tag.y -= dt * 45; }
     this.tags = this.tags.filter(tag => tag.life > 0);
   }
-  private pose(f: Fighter, worker: boolean): number {
-    if (!worker) return boxerPose(f);
-    if (f.hp === 0) return 11;
-    if (f.reaction === 'guard') return worker ? 5 : f.crouch ? 5 : 4;
-    if (f.reaction === 'down') return 11;
-    if (f.reaction || f.hurt > 0) return 6;
-    if (f.action) {
-      if (f.action.kind === 'spin') {
-        const t = (f.action.time - moves.spin.windup) / moves.spin.active;
-        if (t >= 0 && t < 1) return strikeAt('spin', f.action.time) >= 0 ? celAt('spin', f.action.time).cel.pose : 1;
-      }
-      return celAt(f.action.kind, f.action.time).cel.pose;
-    }
-    if (f.dodge > 0) return 7;
-    if (f.blocking) return worker ? 5 : f.crouch ? 5 : 4;
-    if (f.crouch) return worker ? 7 : 5;
-    if (f.y > 0) return worker ? 7 : 7;
-    if (Math.abs(f.velocity) > 1) return Math.floor(f.travel / 67) % 2 ? 1 : 10;
-    return 0;
-  }
   private defeated(f: Fighter, worker: boolean, ending: Fight['ending'], flight?: number): void {
     const c = this.ctx, key = worker ? 'worker' : 'boxer';
     const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
@@ -122,12 +102,7 @@ export class FightRenderer {
   }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number): void {
     if (f.hp === 0 || f.reaction === 'down') { this.defeated(f, worker, ending, flight); return; }
-    const c = this.ctx, key = worker ? 'worker' : 'boxer', index = changing && !f.reaction ? 5 : this.pose(f, worker);
-    const clip = worker ? null : jabFrame(f);
-    const cross = worker ? null : crossFrame(f);
-    const step = worker ? null : walkFrame(f);
-    const category = clip !== null ? 'jab' : cross !== null ? 'cross' : step !== null ? 'walk' : key;
-    const selected = clip ?? cross ?? step ?? index;
+    const c = this.ctx, { category, index: selected } = spriteSelection(f, worker, changing);
     const frame = this.assets.manifest[category][selected];
     const image = this.assets[category][selected];
     const facing = worker ? -f.facing : f.facing;
@@ -162,7 +137,7 @@ export class FightRenderer {
     if (f.hurt > .2) c.filter = 'brightness(1.45) sepia(.22)';
     c.drawImage(image, -frame.anchorX, -frame.anchorY + breath, frame.width, frame.height);
     c.restore();
-    if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {
+    if (f.action?.kind === 'heelSlide' && selected === 20 && !this.reducedMotion) {
       c.save(); c.translate(f.x, 820); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;
       for (let i = 0; i < 7; i++) {
         const drift = (f.action.time * 60 + i) % 7;

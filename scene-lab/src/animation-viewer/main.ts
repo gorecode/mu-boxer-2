@@ -1,0 +1,397 @@
+import './style.css';
+import { fighterGeometry } from '../fight/geometry.ts';
+import { endingTiming } from '../fight/model.ts';
+import { FightAudio, FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
+import { buildScene, resolveScene, STEP } from './scenarios.ts';
+import { PreviewPlayer } from './player.ts';
+import { characters, characterById, copyFor, outcomeLabels, outcomeNote, supportsOutcome, type CharacterId, type OutcomeId } from './catalog.ts';
+import { parseView, serializeView, speeds, zooms, type ViewState } from './url.ts';
+
+const W = 1600, H = 900, FLOOR = 820;
+const required = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const canvas = required<HTMLCanvasElement>('viewer-canvas');
+const screen = canvas.getContext('2d') as CanvasRenderingContext2D;
+const status = required<HTMLOutputElement>('viewer-status');
+const loadNote = required<HTMLParagraphElement>('viewer-load');
+const note = required<HTMLParagraphElement>('viewer-note');
+const range = required<HTMLInputElement>('viewer-range');
+const marksEl = required<HTMLDivElement>('viewer-marks');
+const playButton = required<HTMLButtonElement>('viewer-play');
+const sideButton = required<HTMLButtonElement>('viewer-side');
+const soundButton = required<HTMLButtonElement>('viewer-sound');
+const charSelect = required<HTMLSelectElement>('viewer-char');
+const sceneSelect = required<HTMLSelectElement>('viewer-scene');
+const outcomeSelect = required<HTMLSelectElement>('viewer-outcome');
+const outcomeBox = required<HTMLElement>('viewer-outcome-box');
+const zoomSelect = required<HTMLSelectElement>('viewer-zoom');
+const speedSelect = required<HTMLSelectElement>('viewer-speed');
+const loopBox = required<HTMLInputElement>('viewer-loop');
+const boxesBox = required<HTMLInputElement>('viewer-boxes');
+const anchorBox = required<HTMLInputElement>('viewer-anchor');
+const callout = required<HTMLDivElement>('viewer-callout');
+const fade = required<HTMLDivElement>('viewer-fade');
+const errorCard = required<HTMLDivElement>('viewer-error');
+const errorText = required<HTMLParagraphElement>('viewer-error-text');
+const retryButton = required<HTMLButtonElement>('viewer-retry');
+const movesGrid = required<HTMLDivElement>('viewer-moves');
+const workerGrid = required<HTMLDivElement>('worker-reference');
+
+const audio = new FightAudio();
+const off = document.createElement('canvas');
+off.width = W; off.height = H;
+const miniOff = document.createElement('canvas');
+miniOff.width = W; miniOff.height = H;
+let renderer: FightRenderer | undefined;
+let miniRenderer: FightRenderer | undefined;
+
+const view: ViewState = parseView(new URLSearchParams(location.search));
+const player = new PreviewPlayer(resolveScene(view.char, view.sceneId, view.outcome));
+view.t = Math.min(view.t, player.totalSteps * STEP);
+player.seek(Math.round(view.t / STEP));
+view.t = player.currentStep * STEP;
+if (view.t > 0) player.pause();
+player.setSpeed(view.speed);
+player.onEvents = fight => {
+  if (!renderer) return;
+  renderer.events(fight.events, fight);
+  for (const event of fight.events) audio.event(event);
+};
+
+for (const character of characters) {
+  const option = document.createElement('option');
+  option.value = character.id; option.textContent = character.label;
+  charSelect.append(option);
+}
+function fillScenes(): void {
+  const character = characterById(view.char);
+  for (const group of ['Удары', 'Состояния'] as const) {
+    const scenes = character.scenes.filter(scene => scene.group === group);
+    if (!scenes.length) continue;
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = group;
+    for (const scene of scenes) {
+      const option = document.createElement('option');
+      option.value = scene.id; option.textContent = scene.label;
+      optgroup.append(option);
+    }
+    sceneSelect.append(optgroup);
+  }
+}
+fillScenes();
+
+let anchorX = W / 2, anchorY = FLOOR - 295;
+
+function worldToScreen(x: number, y: number): [number, number] {
+  if (view.zoom === 1) return [view.side === 1 ? x : W - x, y];
+  return [W / 2 + (x - anchorX) * view.zoom * view.side, H * .51 + (y - anchorY) * view.zoom];
+}
+
+function drawScene(): void {
+  if (!renderer) { screen.clearRect(0, 0, W, H); return; }
+  renderer.draw(player.state, false);
+  const actor = player.state[view.char === 'boxer' ? 'player' : 'worker'];
+  anchorX = actor.x; anchorY = FLOOR - actor.y - 295;
+  screen.clearRect(0, 0, W, H);
+  screen.save();
+  if (view.zoom === 1) {
+    if (view.side === -1) { screen.translate(W, 0); screen.scale(-1, 1); }
+    screen.drawImage(off, 0, 0);
+  } else {
+    screen.translate(W / 2, H * .51);
+    screen.scale(view.zoom * view.side, view.zoom);
+    screen.translate(-anchorX, -anchorY);
+    screen.drawImage(off, 0, 0);
+  }
+  screen.restore();
+  if (anchorBox.checked) drawAnchor(actor.x, FLOOR - actor.y);
+  if (boxesBox.checked) drawBoxes();
+}
+
+function drawAnchor(x: number, y: number): void {
+  const [sx, sy] = worldToScreen(x, y), size = 10 * Math.min(3, view.zoom);
+  screen.save();
+  screen.strokeStyle = '#9df1ff'; screen.fillStyle = '#52b7dc55'; screen.lineWidth = 2;
+  screen.beginPath(); screen.arc(sx, sy, size, 0, Math.PI * 2); screen.fill(); screen.stroke();
+  screen.beginPath();
+  screen.moveTo(sx - size * 1.8, sy); screen.lineTo(sx + size * 1.8, sy);
+  screen.moveTo(sx, sy - size * 1.8); screen.lineTo(sx, sy + size * 1.8);
+  screen.stroke();
+  const [fx1, fy] = worldToScreen(120, FLOOR), [fx2] = worldToScreen(W - 120, FLOOR);
+  screen.strokeStyle = '#d39072'; screen.setLineDash([14, 10]);
+  screen.beginPath(); screen.moveTo(fx1, fy); screen.lineTo(fx2, fy); screen.stroke();
+  screen.restore();
+}
+
+function drawBoxes(): void {
+  screen.save();
+  screen.lineWidth = 2 / Math.min(3, view.zoom) * 1.5;
+  for (const name of ['worker', 'player'] as const) {
+    const geometry = fighterGeometry(player.state[name]);
+    for (const kind of ['hurt', 'hit'] as const) {
+      screen.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
+      screen.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
+      for (const box of geometry[kind]) {
+        const [x1, y1] = worldToScreen(box.left, box.bottom), [x2, y2] = worldToScreen(box.right, box.top);
+        screen.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+        screen.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      }
+    }
+  }
+  screen.font = 'bold 16px Arial'; screen.textAlign = 'left';
+  screen.fillStyle = '#42e8ef'; screen.fillText('ГОЛУБОЙ — УЯЗВИМОСТЬ', 20, 32);
+  screen.fillStyle = '#ff4264'; screen.fillText('КРАСНЫЙ — УДАР', 20, 54);
+  screen.restore();
+}
+
+function updateEnding(): void {
+  const ending = player.state.ending;
+  callout.hidden = !ending || ending.stage === 'fall';
+  const progress = ending ? Math.min(1, ending.elapsed / endingTiming[ending.stage]) : 0;
+  callout.style.opacity = String(ending?.stage === 'fade' ? 1 - progress : 1);
+  fade.style.opacity = String(ending?.stage === 'fade' ? progress * .92 : 0);
+}
+
+function renderMarks(): void {
+  const total = player.totalSteps, marks = player.marks();
+  const left = (step: number) => `${step / total * 100}%`;
+  const spans: HTMLElement[] = [];
+  for (let index = 0; index < marks.length; index++) {
+    const mark = marks[index];
+    if (mark.kind === 'strike') {
+      const end = marks.find((later, offset) => offset > index && later.kind === 'strikeEnd');
+      const segment = document.createElement('span');
+      segment.className = 'mark-strike';
+      segment.style.left = left(mark.step);
+      segment.style.width = `${((end?.step ?? total) - mark.step) / total * 100}%`;
+      spans.push(segment);
+      continue;
+    }
+    const el = document.createElement('span');
+    el.className = `mark-${mark.kind === 'strikeEnd' ? 'sprite' : mark.kind}`;
+    el.style.left = left(mark.step);
+    if (mark.kind === 'cel') el.textContent = mark.label;
+    spans.push(el);
+  }
+  marksEl.replaceChildren(...spans);
+  range.max = String(total);
+}
+
+function syncUrl(): void {
+  view.t = Math.round(player.currentStep * STEP * 1000) / 1000;
+  history.replaceState(null, '', serializeView(view));
+}
+
+function syncControls(): void {
+  charSelect.value = view.char;
+  sceneSelect.value = view.sceneId;
+  outcomeSelect.value = view.outcome;
+  zoomSelect.value = String(view.zoom);
+  speedSelect.value = String(view.speed);
+  const meta = characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!;
+  outcomeBox.hidden = !supportsOutcome(meta);
+  note.textContent = `${meta.kind === 'attack' ? `Исход: ${outcomeLabels[view.outcome]}. ${outcomeNote[view.outcome]}` : ''} ${player.sceneNote}`.trim();
+}
+
+function applyScene(patch: Partial<ViewState>): void {
+  const previous = view.char;
+  Object.assign(view, patch);
+  if (view.char !== previous) {
+    sceneSelect.replaceChildren();
+    fillScenes();
+  }
+  if (view.char !== previous && !characterById(view.char).scenes.some(scene => scene.id === view.sceneId)) {
+    view.sceneId = characterById(view.char).scenes[0].id;
+  }
+  const meta = characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!;
+  const outcome: OutcomeId | null = supportsOutcome(meta) ? view.outcome : null;
+  const wasPlaying = player.playing;
+  view.t = 0;
+  player.setScene(view.char, meta, outcome);
+  if (!wasPlaying) player.pause();
+  player.setSpeed(view.speed);
+  renderMarks();
+  syncControls();
+  syncUrl();
+  updateReadouts();
+}
+
+charSelect.addEventListener('change', () => applyScene({ char: charSelect.value as CharacterId }));
+sceneSelect.addEventListener('change', () => applyScene({ sceneId: sceneSelect.value }));
+outcomeSelect.addEventListener('change', () => applyScene({ outcome: outcomeSelect.value as OutcomeId }));
+zoomSelect.addEventListener('change', () => { const zoom = Number(zoomSelect.value) as typeof zooms[number]; if (zooms.includes(zoom)) view.zoom = zoom; syncUrl(); updateReadouts(); });
+speedSelect.addEventListener('change', () => {
+  const speed = Number(speedSelect.value) as typeof speeds[number];
+  if (speeds.includes(speed)) view.speed = speed;
+  player.setSpeed(view.speed); syncUrl();
+});
+loopBox.addEventListener('change', () => { player.loop = loopBox.checked; });
+boxesBox.addEventListener('change', updateReadouts);
+anchorBox.addEventListener('change', updateReadouts);
+sideButton.addEventListener('click', () => { view.side = view.side === 1 ? -1 : 1; syncSide(); syncUrl(); });
+playButton.addEventListener('click', () => { if (player.playing) player.pause(); else player.play(); updateReadouts(); syncUrl(); });
+required<HTMLButtonElement>('viewer-restart').addEventListener('click', () => { player.restart(); updateReadouts(); syncUrl(); });
+required<HTMLButtonElement>('viewer-back').addEventListener('click', () => { player.pause(); player.stepByMark(-1); updateReadouts(); syncUrl(); });
+required<HTMLButtonElement>('viewer-forward').addEventListener('click', () => { player.pause(); player.stepByMark(1); updateReadouts(); syncUrl(); });
+soundButton.addEventListener('click', async () => {
+  try {
+    const enabled = await audio.toggle();
+    soundButton.textContent = enabled ? 'ЗВУК ВКЛ' : 'ЗВУК ВЫКЛ';
+    soundButton.setAttribute('aria-pressed', String(enabled));
+  } catch { loadNote.textContent = 'Звук недоступен в этом браузере.'; }
+});
+range.addEventListener('input', () => { player.pause(); player.seek(Number(range.value)); updateReadouts(); syncUrl(); });
+document.addEventListener('keydown', event => {
+  if (event.target instanceof HTMLElement && event.target.closest('input:not([type=checkbox]),select,textarea,button,summary,a')) return;
+  if (event.code === 'Space') { event.preventDefault(); if (player.playing) player.pause(); else player.play(); updateReadouts(); }
+  if (event.code === 'ArrowLeft') { player.pause(); player.stepByMark(-1); updateReadouts(); }
+  if (event.code === 'ArrowRight') { player.pause(); player.stepByMark(1); updateReadouts(); }
+});
+window.addEventListener('blur', () => player.pause());
+window.addEventListener('pagehide', () => player.pause());
+document.addEventListener('visibilitychange', () => { if (document.hidden) player.pause(); });
+function syncSide(): void {
+  sideButton.textContent = view.side === 1 ? 'ВЗГЛЯД →' : 'ВЗГЛЯД ←';
+}
+
+function updateReadouts(): void {
+  const info = player.info();
+  const seconds = (player.currentStep * STEP).toFixed(3);
+  status.textContent = `t ${seconds} с · ${info.phase}`
+    + ` · рисунок ${info.sprite}${player.isSpriteNew() ? ' · НОВЫЙ' : ''}`
+    + ` · корень ${info.rootDx >= 0 ? '+' : ''}${info.rootDx} / ${info.rootY >= 0 ? '+' : ''}${info.rootY} px`
+    + ` · шаг ${player.currentStep}/${player.totalSteps}`;
+  canvas.dataset.step = String(player.currentStep);
+  canvas.dataset.total = String(player.totalSteps);
+  canvas.dataset.time = seconds;
+  canvas.dataset.phase = info.phase;
+  canvas.dataset.sprite = info.sprite;
+  canvas.dataset.spriteNew = String(player.isSpriteNew());
+  canvas.dataset.rootX = String(info.rootDx);
+  canvas.dataset.rootY = String(info.rootY);
+  canvas.dataset.playing = String(player.playing);
+  canvas.dataset.scene = view.char + ':' + view.sceneId + (supportsOutcome(characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!) ? ':' + view.outcome : '');
+  canvas.dataset.side = String(view.side);
+  canvas.dataset.zoom = String(view.zoom);
+  playButton.textContent = player.playing ? 'ПАУЗА' : 'ПУСК';
+  range.value = String(player.currentStep);
+  updateEnding();
+}
+
+/* Справочник: зацикленные превью на том же рендере. */
+interface Mini { player: PreviewPlayer; ctx: CanvasRenderingContext2D; card: HTMLElement; due: number; visible: boolean }
+const minis: Mini[] = [];
+let observer: IntersectionObserver | undefined;
+
+function buildReference(assets: Assets): void {
+  miniRenderer = new FightRenderer(miniOff, assets, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const boxer = characters[0];
+  for (const meta of boxer.scenes.filter(scene => scene.kind === 'attack')) {
+    const copy = copyFor(boxer, meta);
+    const card = document.createElement('article');
+    card.className = 'move-card';
+    const canvasMini = document.createElement('canvas');
+    canvasMini.width = 480; canvasMini.height = 270;
+    canvasMini.setAttribute('aria-label', `Циклическое превью: ${copy?.label ?? meta.label}`);
+    const title = document.createElement('h4');
+    title.textContent = copy?.label ?? meta.label;
+    const command = document.createElement('span');
+    command.className = 'command';
+    command.textContent = copy?.command ?? '';
+    const use = document.createElement('p');
+    use.textContent = copy?.use ?? '';
+    const limit = document.createElement('p');
+    limit.textContent = copy?.limit ?? '';
+    card.append(canvasMini, title, command, use, limit);
+    movesGrid.append(card);
+    const mini: Mini = {
+      player: new PreviewPlayer(buildScene(boxer.id, meta, 'hit')),
+      ctx: canvasMini.getContext('2d')!,
+      card, due: 0, visible: false,
+    };
+    minis.push(mini);
+  }
+  observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const mini = minis.find(candidate => candidate.card === entry.target);
+      if (mini) mini.visible = entry.isIntersecting;
+    }
+  }, { rootMargin: '120px' });
+  for (const mini of minis) observer.observe(mini.card);
+  for (const meta of characters[1].scenes.filter(scene => scene.kind === 'attack')) {
+    const copy = copyFor(characters[1], meta);
+    const card = document.createElement('article');
+    card.className = 'move-card';
+    const title = document.createElement('h4');
+    title.textContent = copy?.label ?? meta.label;
+    const use = document.createElement('p');
+    use.textContent = `Угроза: ${copy?.use ?? ''}`;
+    const limit = document.createElement('p');
+    limit.textContent = `Ответ: ${copy?.limit ?? ''}`;
+    card.append(title, use, limit);
+    workerGrid.append(card);
+  }
+}
+
+function tickMinis(now: number): void {
+  if (!miniRenderer) return;
+  for (const mini of minis) {
+    if (!mini.visible || now < mini.due) continue;
+    mini.due = now + 90;
+    mini.player.advance(.09);
+    miniRenderer.clear();
+    miniRenderer.draw(mini.player.state, false);
+    const actor = mini.player.state.player;
+    const sx = Math.max(0, Math.min(W - 640, actor.x - 320));
+    mini.ctx.drawImage(miniOff, sx, 470, 640, 360, 0, 0, 480, 270);
+  }
+}
+
+let lastFrame = 0;
+let frames = 0;
+let advanced = 0;
+function frame(now: number): void {
+  const dt = lastFrame ? Math.min(.1, (now - lastFrame) / 1000) : 0;
+  lastFrame = now;
+  player.advance(dt);
+  if (player.playing) advanced++;
+  renderer?.update(dt);
+  drawScene();
+  updateReadouts();
+  tickMinis(now);
+  frames++;
+  canvas.dataset.frames = String(frames);
+  canvas.dataset.advanced = String(advanced);
+  requestAnimationFrame(frame);
+}
+
+let loadingAssets = false;
+async function load(): Promise<void> {
+  if (loadingAssets) return;
+  loadingAssets = true;
+  retryButton.disabled = true;
+  loadNote.textContent = 'Загрузка рисунков…';
+  try {
+    const assets = await loadAssets();
+    renderer = new FightRenderer(off, assets, matchMedia('(prefers-reduced-motion: reduce)').matches);
+    buildReference(assets);
+    errorCard.hidden = true;
+    loadNote.textContent = 'Готово. Управление воспроизведением — под ареной, Space — пауза, стрелки — шаг по сменам рисунка.';
+    canvas.dataset.loaded = 'true';
+  } catch (error) {
+    if (error instanceof Error) errorText.textContent = `${error.message} Обычно это недоступный Git LFS: проверьте сеть и нажмите «Повторить загрузку».`;
+    errorCard.hidden = false;
+    loadNote.textContent = 'Рисунки не загрузились.';
+    canvas.dataset.loaded = 'error';
+  } finally {
+    loadingAssets = false;
+    retryButton.disabled = false;
+  }
+}
+retryButton.addEventListener('click', () => void load());
+
+renderMarks();
+syncControls();
+syncSide();
+canvas.dataset.loaded = 'pending';
+void load();
+requestAnimationFrame(frame);
