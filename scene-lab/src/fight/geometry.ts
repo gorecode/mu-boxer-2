@@ -12,6 +12,7 @@ export function fighterGeometry(f: Fighter): Geometry {
   const frame = jabFrame(f);
   const step = walkFrame(f);
   const hurt = f.reaction === 'down' && f.y === 0 ? [{ left: -105, bottom: 0, right: 105, top: 85 }]
+    : f.reaction === 'getup' ? crouching
     : frame !== null ? jabHurtByFrame[frame]
     : crossFrame(f) !== null ? crossHurt
     : step !== null ? walkHurtByFrame[step]

@@ -25,7 +25,7 @@ export interface Fighter {
   x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
   guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right' } | null;
-  travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | null;
+  travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
 }
 export interface FightEvent { type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish'; target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
@@ -33,11 +33,20 @@ export interface Transfer {
   victim: 'player' | 'worker'; time: number; duration: number;
   startX: number; startY: number; endX: number; peak: number; shift: number;
 }
+/**
+ * Experimental getup timing of the hero after a non-lethal knockdown; `policy: null` is the approved behaviour.
+ * Holding screen-down within `window` seconds after landing arms a delay; the delay lasts while down is held,
+ * at most `max` seconds past the natural getup moment, then the rise takes `getup` seconds without control.
+ */
+export interface GetupPolicy { window: number; max: number; getup: number }
+/** `airborne`: falling with a knockdown reaction; `down`: lying until the natural moment; `delay`: lying by choice; `getup`: rising. */
+export interface GetupState { phase: 'airborne' | 'down' | 'delay' | 'getup'; armed: boolean; landing: number | null; deadline: number | null; progress: number }
+export interface Getup { policy: GetupPolicy | null; state: GetupState | null }
 export interface Fight {
   phase: Phase; resume: 'countdown' | 'fighting' | 'ending'; difficulty: Difficulty; ending: Ending | null;
   player: Fighter; worker: Fighter; time: number; remaining: number; countdown: number;
   hitstop: number; aiWait: number; aiTurn: number; combo: number; comboTime: number;
-  hits: number; blocked: number; events: FightEvent[]; transfer: Transfer | null;
+  hits: number; blocked: number; events: FightEvent[]; transfer: Transfer | null; getup: Getup;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: { timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';
     defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
@@ -50,7 +59,8 @@ function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
 }
 export function createFight(difficulty: Difficulty = 'street', training = false): Fight {
   return { phase: 'menu', resume: 'countdown', difficulty, ending: null, player: fighter(430, 100, 1), worker: fighter(1170, 120, -1),
-    time: 0, remaining: 90, countdown: 1.6, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], transfer: null, training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficulty === 'warmup' ? .24 : .10, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false };
+    time: 0, remaining: 90, countdown: 1.6, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], transfer: null, getup: { policy: null, state: null },
+    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficulty === 'warmup' ? .24 : .10, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false };
 }
 export function startFight(fight: Fight): void { if (fight.phase === 'menu') fight.phase = 'countdown'; }
 export function pauseFight(fight: Fight): void {
@@ -76,13 +86,17 @@ function body(f: Fighter, dt: number, s: Fight, name: 'player' | 'worker'): bool
   f.dodge = Math.max(0, f.dodge - dt); f.dodgeCooldown = Math.max(0, f.dodgeCooldown - dt);
   if (f.action?.kind !== 'rising' && (f.y > 0 || f.vy > 0)) {
     f.vy -= 1750 * dt; f.y = Math.max(0, f.y + f.vy * dt);
-    if (f.y === 0) { f.vy = 0; emit(s, 'land', name); }
+    if (f.y === 0) {
+      f.vy = 0; emit(s, 'land', name);
+      const state = s.getup.state;
+      if (name === 'player' && state?.phase === 'airborne') { state.phase = 'down'; state.landing = s.time; }
+    }
   }
   if (f.knockback) {
     move(f, f.knockback, dt); f.knockback *= Math.exp(-dt * 12);
     if (Math.abs(f.knockback) < 1) f.knockback = 0;
   }
-  if (f.stun <= 0 && f.y === 0) f.reaction = null;
+  if (f.stun <= 0 && f.y === 0 && !(name === 'player' && s.getup.state)) f.reaction = null;
   if (f.action) {
     f.action.time += dt;
     if (f.action.kind === 'rising') {
@@ -201,8 +215,35 @@ function readInput(s: Fight, input: Input, dt: number): void {
   }
   s.held = { ...input, events: undefined };
 }
+/** Starts the rising animation of the hero: hittable with a crouching profile, without control. */
+function beginRise(s: Fight): void {
+  const state = s.getup.state!;
+  state.phase = 'getup'; state.progress = 0; s.player.reaction = 'getup';
+}
+/** Advances the experimental knockdown → delay/getup → ready sequence; true while the hero has no control. */
+function stepGetup(s: Fight, input: Input, dt: number): boolean {
+  const p = s.player, policy = s.getup.policy, state = s.getup.state;
+  if (!state) return false;
+  if (!policy || p.hp <= 0 || s.ending || p.reaction !== 'down' && p.reaction !== 'getup') { s.getup.state = null; return false; }
+  if (state.phase === 'airborne') return true;
+  if (state.phase === 'down') {
+    if (state.landing !== null && s.time - state.landing <= policy.window && input.down) state.armed = true;
+    if (p.stun > 0 || p.y > 0) return true;
+    if (state.armed && input.down) { state.phase = 'delay'; state.deadline = s.time + policy.max; return true; }
+    beginRise(s); return true;
+  }
+  if (state.phase === 'delay') {
+    if (input.down && (state.deadline === null || s.time < state.deadline)) return true;
+    beginRise(s); return true;
+  }
+  state.progress = Math.min(1, state.progress + dt / policy.getup);
+  if (state.progress < 1 - 1e-9) return true;
+  s.getup.state = null; p.reaction = null;
+  return false;
+}
 function control(s: Fight, input: Input, dt: number): void {
   const p = s.player;
+  if (stepGetup(s, input, dt)) { p.blocking = false; p.crouch = false; return; }
   if (p.stun > 0 || p.reaction) { p.blocking = p.reaction === 'guard' && input.block && p.y === 0; if (p.reaction !== 'guard') p.crouch = false; return; }
   p.crouch = input.down && p.y === 0;
   p.blocking = input.block && p.y === 0 && !p.action;
@@ -414,6 +455,10 @@ function applyContact(s: Fight, c: Contact): void {
   } else { s.comboQueue = []; s.comboActive = false; s.combo = 0; }
   event('hit', damage);
   if (c.kind === 'heelSlide') startTransfer(s, c.from, c.to, c.direction);
+  if (c.to === 'player') {
+    const knockdown = s.getup.policy !== null && m.reaction === 'down' && b.hp > 0;
+    s.getup.state = knockdown ? { phase: b.y > 0 ? 'airborne' : 'down', armed: false, landing: b.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;
+  }
 }
 /** Clearance behind the attacker, the arc peak and the composition band the renderer keeps a downed body inside. */
 const TRANSFER = { duration: .62, peak: 190, clearance: 200, low: 350, high: 1250 } as const;
@@ -467,7 +512,7 @@ function finish(s: Fight): void {
       if (s.transfer?.victim !== name) { f.y = Math.max(.1, f.y); f.vy = Math.max(420, f.vy); }
     }
   }
-  s.comboQueue = []; s.buffered = null; s.held = idleInput();
+  s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.getup.state = null;
 }
 function stepEnding(s: Fight, dt: number): void {
   const ending = s.ending!;

@@ -1,6 +1,6 @@
 import { walkStride } from './boxer-animation.ts';
 import { commandState } from './commands.ts';
-import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type Fighter, type Transfer } from './model.ts';
+import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type Fighter, type Getup, type Transfer } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 
@@ -21,6 +21,10 @@ import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from '
  * and events. They are reset on restore, so the restored moment has no ghost press,
  * sound or repeated contact. `contacts` keeps the strikes a multi-hit move already
  * landed, so the remaining ones happen once when the fight continues.
+ *
+ * The experimental getup (#52) is stored with the moment: its policy and the phase,
+ * armed flag, landing time, forced deadline and rise progress. A restored hero stays
+ * lying or rising exactly where the file was taken; the held down input is not restored.
  */
 export const SNAPSHOT_KIND = 'mu-boxer-training-snapshot';
 export const SNAPSHOT_VERSION = 1;
@@ -36,7 +40,7 @@ export interface SnapshotState {
   aiWait: number; aiTurn: number; combo: number; comboTime: number; hits: number; blocked: number;
   lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean;
   training: { dummy: Fight['training']['dummy']; firstHit: boolean; gap: boolean };
-  brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null;
+  brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null; getup: Getup;
 }
 /** A parsed and fully validated snapshot; nothing is applied until the caller does it. */
 export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot }
@@ -46,7 +50,7 @@ export class SnapshotError extends Error {}
 type Data = Record<string, unknown>;
 type Scope = ReturnType<typeof scope>;
 const record = (value: unknown): value is Data => typeof value === 'object' && value !== null && !Array.isArray(value);
-const REACTIONS = ['light', 'heavy', 'launch', 'down', 'guard'] as const;
+const REACTIONS = ['light', 'heavy', 'launch', 'down', 'guard', 'getup'] as const;
 const INTENTS = ['retreat', 'guard', 'attack', 'punish', 'wait'] as const;
 const RESPONSES = ['thrust', 'sweep', 'spin'] as const;
 const DUMMIES = ['idle', 'guard', 'after-hit', 'cpu'] as const;
@@ -58,8 +62,11 @@ const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'openi
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'training', 'brain', 'player', 'worker', 'transfer'] as const;
+  'heavyHand', 'comboActive', 'training', 'brain', 'player', 'worker', 'transfer', 'getup'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
+const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
+/** Ranges of the experimental getup parameters; the rise lasts at least one model step. */
+const GETUP_POLICY_RANGE = { window: [0, 2], max: [0, 3], getup: [1 / 120, 2] } as const;
 const boxerAttacks: readonly Attack[] = (Object.keys(moves) as Attack[]).filter(kind => !workerAttacks.includes(kind));
 
 /** Field readers bound to one place; every failure names the place and the field. */
@@ -146,6 +153,38 @@ function parseTransfer(v: Data): Transfer {
     peak: s.num(v.peak, 0, 1000, 'peak'), shift: s.num(v.shift, -1000, 1000, 'shift'),
   };
 }
+/** The experimental getup: a policy without a state is a setting; a state must agree with the hero's reaction, height and the fight clock. */
+function parseGetup(raw: unknown, player: SnapshotFighter, time: number): Getup {
+  const s = scope('Снимок: подъём'), g = s.object(raw, 'подъём');
+  s.keys(g, ['policy', 'state']);
+  if (g.policy === null) {
+    if (g.state !== null) throw new SnapshotError('Снимок: состояние подъёма без экспериментального правила.');
+    return { policy: null, state: null };
+  }
+  const p = s.object(g.policy, 'policy');
+  s.keys(p, ['window', 'max', 'getup']);
+  const policy = {
+    window: s.num(p.window, GETUP_POLICY_RANGE.window[0], GETUP_POLICY_RANGE.window[1], 'window'),
+    max: s.num(p.max, GETUP_POLICY_RANGE.max[0], GETUP_POLICY_RANGE.max[1], 'max'),
+    getup: s.num(p.getup, GETUP_POLICY_RANGE.getup[0], GETUP_POLICY_RANGE.getup[1], 'getup'),
+  };
+  if (g.state === null) return { policy, state: null };
+  const t = s.object(g.state, 'state');
+  s.keys(t, ['phase', 'armed', 'landing', 'deadline', 'progress']);
+  const phase = s.oneOf(t.phase, GETUP_PHASES, 'phase');
+  const armed = s.bool(t.armed, 'armed');
+  const landing = s.nullable(t.landing, value => s.num(value, 0, 1e7, 'landing'));
+  const deadline = s.nullable(t.deadline, value => s.num(value, 0, 1e7, 'deadline'));
+  const progress = s.num(t.progress, 0, 1, 'progress');
+  const grounded = landing !== null && landing <= time && player.y === 0;
+  const consistent = player.reaction === (phase === 'getup' ? 'getup' : 'down') && (phase === 'airborne') === (player.y > 0)
+    && (phase === 'airborne' ? landing === null && deadline === null && progress === 0
+      : phase === 'down' ? grounded && deadline === null && progress === 0
+        : phase === 'delay' ? grounded && armed && deadline !== null && deadline > time && progress === 0
+          : grounded && progress < 1);
+  if (!consistent) throw new SnapshotError('Снимок: состояние подъёма не соответствует Боксёру.');
+  return { policy, state: { phase, armed, landing, deadline, progress } };
+}
 function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
   const s = scope('Снимок'), v = s.object(raw, 'Снимок');
   s.keys(v, STATE_FIELDS);
@@ -175,7 +214,7 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'), hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
     lightHand: s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'), heavyHand: s.oneOf(v.heavyHand, HANDS.heavyHand, 'heavyHand'), comboActive: s.bool(v.comboActive, 'comboActive'),
-    training, brain, player, worker, transfer,
+    training, brain, player, worker, transfer, getup: parseGetup(v.getup, player, s.num(v.time, 0, 1e7, 'time')),
   };
 }
 function parseOptions(raw: unknown): SnapshotOptions {
@@ -186,6 +225,7 @@ function parseOptions(raw: unknown): SnapshotOptions {
 
 const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}) });
 const fighterData = (f: Fighter): SnapshotFighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
+const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.policy } : null, state: getup.state ? { ...getup.state } : null });
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
 export function serializeTrainingSnapshot(s: Fight, options: SnapshotOptions): string {
   const copy = copyTraining(s);
@@ -194,6 +234,7 @@ export function serializeTrainingSnapshot(s: Fight, options: SnapshotOptions): s
     combo: copy.combo, comboTime: copy.comboTime, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
+    getup: copyGetup(copy.getup),
   };
   const profile = JSON.parse(serializeMovesProfile()) as MovesProfile;
   return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, options: { ...options }, profile, state }, null, 2);
@@ -223,7 +264,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     time: state.time, remaining: state.remaining, hitstop: state.hitstop, aiWait: state.aiWait, aiTurn: state.aiTurn, combo: state.combo,
     comboTime: state.comboTime, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
     training: { enabled: true, ...state.training }, brain: { ...state.brain }, player: fighter(state.player), worker: fighter(state.worker),
-    transfer: state.transfer ? { ...state.transfer } : null,
+    transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup),
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null,
   };
 }

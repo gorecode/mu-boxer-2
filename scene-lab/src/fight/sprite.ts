@@ -32,10 +32,24 @@ function base(worker: boolean, category: SpriteCategory, index: number, pose: nu
   return { category, index, pose, frame, x, y, facing, squash: 1, offsetX: 0, rotation: 0, breath: 0, alpha: 1, hurt };
 }
 
+/** The rise after a knockdown (`rise` 0 → 1): the fall's own drawings in reverse — lying → hit pose untilting — dissolving into the stance. */
+function risingSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, facing: number, hurt: boolean, rise: number, reducedMotion: boolean): SpriteDraw[] {
+  const key: SpriteCategory = worker ? 'worker' : 'boxer';
+  const x = f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * (1 - rise);
+  const tilt = reducedMotion ? 0 : 1.05 * (worker ? 1 : -1) * Math.max(0, 1 - 2 * rise);
+  const hit = 1 - Math.abs(2 * rise - 1), stance = Math.max(0, 2 * rise - 1);
+  const sprites: SpriteDraw[] = [];
+  for (const [index, alpha, angle] of [[11, 1 - 2 * rise, 0], [6, hit, tilt], [0, stance, 0]]) {
+    if (alpha > 0) sprites.push({ ...base(worker, key, index!, index!, manifest[key][index!], x, 820 - f.y, facing, hurt), rotation: angle, alpha });
+  }
+  return sprites;
+}
+
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number): SpriteDraw[] {
   const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
-  if (f.hp === 0 || f.reaction === 'down') {
+  if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
+    if (f.reaction === 'getup') return risingSprites(f, worker, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
     const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
       : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
     const x = flight !== undefined ? f.x : f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress;

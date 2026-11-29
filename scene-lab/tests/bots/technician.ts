@@ -467,6 +467,7 @@ export class Technician {
       playerFacing: this.fight.player.facing, workerFacing: this.fight.worker.facing,
       playerHp: this.fight.player.hp, workerHp: this.fight.worker.hp,
       playerGuard: this.fight.player.guard, workerGuard: this.fight.worker.guard,
+      playerReaction: this.fight.player.reaction ?? '', playerGetup: this.fight.getup.state?.phase ?? '',
     });
     this.judge.tick(this.now);
     this.pushFilmstrip();
