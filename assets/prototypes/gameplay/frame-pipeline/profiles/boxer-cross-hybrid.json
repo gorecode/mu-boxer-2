@@ -1,0 +1,28 @@
+{
+  "name": "boxer-cross-hybrid",
+  "character": "boxer",
+  "variant": "cross",
+  "note": "Author chose +1 DRAWING (assets/prototypes/gameplay/cross-keypose-preview/README.md): one in-between shown on the way out and the same drawing on the way back. Idle boxer-0 and the other-hand contact boxer-3 are reused from the runtime unchanged. 0-100 idle, 100-140 in-between, 140-230 contact, 230-250 in-between, 250-430 idle while recovery continues.",
+  "preview": { "width": 500, "height": 530, "origin": [228, 495] },
+  "frames": [
+    {
+      "id": "cross-inbetween",
+      "source": "assets/prototypes/gameplay/cross-keypose-preview/frames/outgoing.png",
+      "size": [500, 530],
+      "anchor": [228, 495],
+      "scale": 1.19,
+      "runtime": { "webp": "scene-lab/public/art/fight/cross-hybrid/cross-0.webp", "entry": ["cross", 0] }
+    }
+  ],
+  "assets": [
+    { "id": "idle", "webp": "scene-lab/public/art/fight/boxer-0.webp", "entry": ["boxer", 0] },
+    { "id": "contact", "webp": "scene-lab/public/art/fight/boxer-3.webp", "entry": ["boxer", 3] }
+  ],
+  "timeline": [
+    { "asset": "idle", "ms": 100 },
+    { "frame": "cross-inbetween", "ms": 40 },
+    { "asset": "contact", "ms": 90 },
+    { "frame": "cross-inbetween", "ms": 20 },
+    { "asset": "idle", "ms": 180 }
+  ]
+}
