@@ -1,0 +1,1858 @@
+{
+ "revision": "6d708dccb04f24756fa49e747fb13757b04ff6a5",
+ "runId": "2026-11-29T04-17-48-183Z-978973",
+ "options": {
+  "port": 4381,
+  "repeats": 3,
+  "cpuThrottle": 1,
+  "network": "none"
+ },
+ "environment": {
+  "revision": "6d708dccb04f24756fa49e747fb13757b04ff6a5",
+  "dirty": false,
+  "capturedAt": "2026-11-29T04:17:48.186Z",
+  "node": "v24.22.2",
+  "os": "linux 6.8.0-100-generic (x64)",
+  "cpu": "AMD Ryzen 7 PRO 8700GE w/ Radeon 780M Graphics",
+  "cores": 16,
+  "memoryGb": 61.9,
+  "loadAverage": [
+   6.19,
+   10.7,
+   19.24
+  ],
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "deviceScaleFactor": 1,
+  "server": {
+   "basePath": "/mu-boxer/",
+   "httpCompression": false,
+   "htmlCache": "no-store",
+   "assetCache": "public, max-age=31536000, immutable"
+  },
+  "launchArgs": [
+   "--no-sandbox",
+   "--disable-background-timer-throttling",
+   "--disable-renderer-backgrounding",
+   "--disable-backgrounding-occluded-windows",
+   "--enable-precise-memory-info"
+  ],
+  "buildSeconds": 1.7,
+  "chrome": "154.0.8037.97",
+  "launchMode": "headless",
+  "cpuThrottle": 1,
+  "networkProfile": "none",
+  "systemGpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)"
+ },
+ "loads": [
+  {
+   "profile": "cold",
+   "repeat": 1,
+   "readyMs": 190.20000076293945,
+   "domContentLoadedMs": 116.29999923706055,
+   "loadMs": 122.29999923706055,
+   "totalRequests": 54,
+   "artRequests": 50,
+   "artTransferBytes": 4851096,
+   "artEncodedBytes": 4836096,
+   "cacheHits": 0,
+   "rgbEstimateBytes": 44769524,
+   "jsHeapBytes": 1699552
+  },
+  {
+   "profile": "warm",
+   "repeat": 1,
+   "readyMs": 89.4000015258789,
+   "domContentLoadedMs": 35.400001525878906,
+   "loadMs": 38.900001525878906,
+   "totalRequests": 53,
+   "artRequests": 50,
+   "artTransferBytes": 300,
+   "artEncodedBytes": 4836096,
+   "cacheHits": 49,
+   "rgbEstimateBytes": 44769524,
+   "jsHeapBytes": 1702432
+  },
+  {
+   "profile": "cold",
+   "repeat": 2,
+   "readyMs": 686.5999984741211,
+   "domContentLoadedMs": 109.29999923706055,
+   "loadMs": 124.29999923706055,
+   "totalRequests": 53,
+   "artRequests": 50,
+   "artTransferBytes": 4851096,
+   "artEncodedBytes": 4836096,
+   "cacheHits": 0,
+   "rgbEstimateBytes": 44769524,
+   "jsHeapBytes": 1664600
+  },
+  {
+   "profile": "warm",
+   "repeat": 2,
+   "readyMs": 114.89999771118164,
+   "domContentLoadedMs": 50.599998474121094,
+   "loadMs": 56.29999923706055,
+   "totalRequests": 53,
+   "artRequests": 50,
+   "artTransferBytes": 300,
+   "artEncodedBytes": 4836096,
+   "cacheHits": 49,
+   "rgbEstimateBytes": 44769524,
+   "jsHeapBytes": 1641532
+  },
+  {
+   "profile": "cold",
+   "repeat": 3,
+   "readyMs": 264.39999771118164,
+   "domContentLoadedMs": 98,
+   "loadMs": 100,
+   "totalRequests": 53,
+   "artRequests": 50,
+   "artTransferBytes": 4851096,
+   "artEncodedBytes": 4836096,
+   "cacheHits": 0,
+   "rgbEstimateBytes": 44769524,
+   "jsHeapBytes": 1661644
+  },
+  {
+   "profile": "warm",
+   "repeat": 3,
+   "readyMs": 138.4000015258789,
+   "domContentLoadedMs": 62.70000076293945,
+   "loadMs": 70.79999923706055,
+   "totalRequests": 53,
+   "artRequests": 50,
+   "artTransferBytes": 300,
+   "artEncodedBytes": 4836096,
+   "cacheHits": 49,
+   "rgbEstimateBytes": 44769524,
+   "jsHeapBytes": 1657960
+  }
+ ],
+ "scenarios": [
+  {
+   "scenario": "idle-walk",
+   "repeats": 3,
+   "frames": 999,
+   "byRepeat": [
+    {
+     "repeat": 1,
+     "frames": 237,
+     "seconds": 6.299600000000001,
+     "frame": {
+      "count": 237,
+      "min": 16.599999999998545,
+      "mean": 26.58059071729957,
+      "p50": 16.700000000000273,
+      "p95": 66.59999999999991,
+      "p99": 100,
+      "max": 116.60000000000036
+     }
+    },
+    {
+     "repeat": 2,
+     "frames": 381,
+     "seconds": 6.3497,
+     "frame": {
+      "count": 381,
+      "min": 16.5,
+      "mean": 16.665879265091885,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999272,
+      "p99": 16.800000000000182,
+      "max": 16.800000000000182
+     }
+    },
+    {
+     "repeat": 3,
+     "frames": 381,
+     "seconds": 6.3496999999999995,
+     "frame": {
+      "count": 381,
+      "min": 16.5,
+      "mean": 16.6658792650919,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 16.800000000000182
+     }
+    }
+   ],
+   "p95Median": 16.799999999999272,
+   "p99Median": 16.800000000000182,
+   "p95Min": 16.700000000000728,
+   "p95Max": 66.59999999999991,
+   "longTasks": 17,
+   "maxLongTask": 125
+  },
+  {
+   "scenario": "exchange",
+   "repeats": 3,
+   "frames": 1596,
+   "byRepeat": [
+    {
+     "repeat": 1,
+     "frames": 533,
+     "seconds": 8.8996,
+     "frame": {
+      "count": 533,
+      "min": 16.5,
+      "mean": 16.69718574108817,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 33.30000000000018
+     }
+    },
+    {
+     "repeat": 2,
+     "frames": 532,
+     "seconds": 8.883,
+     "frame": {
+      "count": 532,
+      "min": 16.5,
+      "mean": 16.69736842105263,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 33.40000000000009
+     }
+    },
+    {
+     "repeat": 3,
+     "frames": 531,
+     "seconds": 8.883,
+     "frame": {
+      "count": 531,
+      "min": 16.5,
+      "mean": 16.72881355932204,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 33.30000000000018
+     }
+    }
+   ],
+   "p95Median": 16.700000000000728,
+   "p99Median": 16.800000000000182,
+   "p95Min": 16.700000000000728,
+   "p95Max": 16.700000000000728,
+   "longTasks": 1,
+   "maxLongTask": 51
+  },
+  {
+   "scenario": "contact-burst",
+   "repeats": 3,
+   "frames": 1619,
+   "byRepeat": [
+    {
+     "repeat": 1,
+     "frames": 538,
+     "seconds": 9.032999999999998,
+     "frame": {
+      "count": 538,
+      "min": 16.5,
+      "mean": 16.789962825278792,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "p99": 16.80000000000109,
+      "max": 33.399999999999636
+     }
+    },
+    {
+     "repeat": 2,
+     "frames": 540,
+     "seconds": 9.0162,
+     "frame": {
+      "count": 540,
+      "min": 16.5,
+      "mean": 16.696666666666662,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 33.30000000000018
+     }
+    },
+    {
+     "repeat": 3,
+     "frames": 541,
+     "seconds": 9.0163,
+     "frame": {
+      "count": 541,
+      "min": 16.5,
+      "mean": 16.665988909426986,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 16.80000000000109
+     }
+    }
+   ],
+   "p95Median": 16.700000000000728,
+   "p99Median": 16.800000000000182,
+   "p95Min": 16.700000000000728,
+   "p95Max": 16.799999999999727,
+   "longTasks": 0,
+   "maxLongTask": 0
+  },
+  {
+   "scenario": "worker-spin",
+   "repeats": 3,
+   "frames": 1119,
+   "byRepeat": [
+    {
+     "repeat": 1,
+     "frames": 374,
+     "seconds": 6.2497,
+     "frame": {
+      "count": 374,
+      "min": 16.599999999999454,
+      "mean": 16.71042780748666,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 33.30000000000018
+     }
+    },
+    {
+     "repeat": 2,
+     "frames": 373,
+     "seconds": 6.233,
+     "frame": {
+      "count": 373,
+      "min": 16.5,
+      "mean": 16.71045576407511,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 33.30000000000018
+     }
+    },
+    {
+     "repeat": 3,
+     "frames": 372,
+     "seconds": 6.233099999999999,
+     "frame": {
+      "count": 372,
+      "min": 16.5,
+      "mean": 16.755645161290353,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "p99": 16.800000000000182,
+      "max": 33.400000000000546
+     }
+    }
+   ],
+   "p95Median": 16.700000000000728,
+   "p99Median": 16.800000000000182,
+   "p95Min": 16.700000000000728,
+   "p95Max": 16.799999999999727,
+   "longTasks": 1,
+   "maxLongTask": 53
+  },
+  {
+   "scenario": "ko",
+   "repeats": 3,
+   "frames": 3289,
+   "byRepeat": [
+    {
+     "repeat": 1,
+     "frames": 1100,
+     "seconds": 18.465899999999998,
+     "frame": {
+      "count": 1100,
+      "min": 16.5,
+      "mean": 16.787181818181946,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "p99": 16.80000000000109,
+      "max": 50
+     }
+    },
+    {
+     "repeat": 2,
+     "frames": 1093,
+     "seconds": 18.266,
+     "frame": {
+      "count": 1093,
+      "min": 16.5,
+      "mean": 16.71180237877417,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "p99": 16.80000000000109,
+      "max": 33.30000000000109
+     }
+    },
+    {
+     "repeat": 3,
+     "frames": 1096,
+     "seconds": 18.465899999999998,
+     "frame": {
+      "count": 1096,
+      "min": 16.5,
+      "mean": 16.84844890510964,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "p99": 33.29999999999927,
+      "max": 33.5
+     }
+    }
+   ],
+   "p95Median": 16.799999999999272,
+   "p99Median": 16.80000000000109,
+   "p95Min": 16.799999999999272,
+   "p95Max": 16.799999999999272,
+   "longTasks": 0,
+   "maxLongTask": 0
+  },
+  {
+   "scenario": "restart-cycles",
+   "repeats": 3,
+   "frames": 891,
+   "byRepeat": [
+    {
+     "repeat": 1,
+     "frames": 298,
+     "seconds": 4.999899999999999,
+     "frame": {
+      "count": 298,
+      "min": 16.5,
+      "mean": 16.77818791946311,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 33.299999999999955
+     }
+    },
+    {
+     "repeat": 2,
+     "frames": 296,
+     "seconds": 4.9998,
+     "frame": {
+      "count": 296,
+      "min": 16.599999999999454,
+      "mean": 16.891216216216215,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999955,
+      "p99": 33.30000000000018,
+      "max": 49.90000000000009
+     }
+    },
+    {
+     "repeat": 3,
+     "frames": 297,
+     "seconds": 4.9998,
+     "frame": {
+      "count": 297,
+      "min": 16.5,
+      "mean": 16.83434343434345,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999272,
+      "p99": 33.19999999999982,
+      "max": 33.40000000000009
+     }
+    }
+   ],
+   "p95Median": 16.799999999999272,
+   "p99Median": 33.19999999999982,
+   "p95Min": 16.700000000000728,
+   "p95Max": 16.799999999999955,
+   "longTasks": 1,
+   "maxLongTask": 56
+  }
+ ],
+ "sessions": [
+  {
+   "scenario": "idle-walk",
+   "repeat": 1,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "40 / 100",
+    "workerHp": "120 / 120",
+    "timer": "84",
+    "playerX": 564.9,
+    "workerX": 902.7,
+    "playerAction": "",
+    "workerAction": "overhead",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 6.3525,
+   "frames": 237,
+   "frame": {
+    "count": 237,
+    "min": 16.599999999998545,
+    "mean": 26.58059071729957,
+    "p50": 16.700000000000273,
+    "p95": 66.59999999999991,
+    "p99": 100,
+    "max": 116.60000000000036
+   },
+   "longTaskCount": 16,
+   "longTasksSupported": true,
+   "driverCostMs": 14.900012969970703,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [
+    "thrust",
+    "lowHigh",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2307852,
+     "Nodes": 746,
+     "Documents": 1,
+     "TaskDuration": 0.302376,
+     "ScriptDuration": 0.030502,
+     "LayoutDuration": 0.025633,
+     "RecalcStyleDuration": 0.00396
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2817432,
+     "Nodes": 760,
+     "Documents": 1,
+     "TaskDuration": 7.804238,
+     "ScriptDuration": 0.368171,
+     "LayoutDuration": 0.179275,
+     "RecalcStyleDuration": 0.061369
+    }
+   }
+  },
+  {
+   "scenario": "idle-walk",
+   "repeat": 2,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "40 / 100",
+    "workerHp": "120 / 120",
+    "timer": "84",
+    "playerX": 567.8,
+    "workerX": 907,
+    "playerAction": "",
+    "workerAction": "overhead",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 6.363299999237061,
+   "frames": 381,
+   "frame": {
+    "count": 381,
+    "min": 16.5,
+    "mean": 16.665879265091885,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999272,
+    "p99": 16.800000000000182,
+    "max": 16.800000000000182
+   },
+   "longTaskCount": 1,
+   "longTasksSupported": true,
+   "driverCostMs": 17.399978637695312,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [
+    "thrust",
+    "lowHigh",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2307516,
+     "Nodes": 746,
+     "Documents": 1,
+     "TaskDuration": 0.161365,
+     "ScriptDuration": 0.013773,
+     "LayoutDuration": 0.017048,
+     "RecalcStyleDuration": 0.006662
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2805096,
+     "Nodes": 749,
+     "Documents": 1,
+     "TaskDuration": 5.301032,
+     "ScriptDuration": 0.258192,
+     "LayoutDuration": 0.122342,
+     "RecalcStyleDuration": 0.047309
+    }
+   }
+  },
+  {
+   "scenario": "idle-walk",
+   "repeat": 3,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "40 / 100",
+    "workerHp": "120 / 120",
+    "timer": "84",
+    "playerX": 567.8,
+    "workerX": 907,
+    "playerAction": "",
+    "workerAction": "overhead",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 6.3665,
+   "frames": 381,
+   "frame": {
+    "count": 381,
+    "min": 16.5,
+    "mean": 16.6658792650919,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 16.800000000000182
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 15.39999008178711,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [
+    "thrust",
+    "lowHigh",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2289288,
+     "Nodes": 746,
+     "Documents": 1,
+     "TaskDuration": 0.090718,
+     "ScriptDuration": 0.007365,
+     "LayoutDuration": 0.00806,
+     "RecalcStyleDuration": 0.002172
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2814076,
+     "Nodes": 760,
+     "Documents": 1,
+     "TaskDuration": 4.758388,
+     "ScriptDuration": 0.235535,
+     "LayoutDuration": 0.101595,
+     "RecalcStyleDuration": 0.039874
+    }
+   }
+  },
+  {
+   "scenario": "exchange",
+   "repeat": 1,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "54 / 100",
+    "workerHp": "56 / 120",
+    "timer": "82",
+    "playerX": 962.8,
+    "workerX": 1273,
+    "playerAction": "",
+    "workerAction": "shove",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 8.9165,
+   "frames": 533,
+   "frame": {
+    "count": 533,
+    "min": 16.5,
+    "mean": 16.69718574108817,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 33.30000000000018
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 22.900005340576172,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "jab",
+    "cross",
+    "heavy",
+    "leadKick"
+   ],
+   "observedWorker": [
+    "thrust",
+    "shove",
+    "lowHigh",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1590504,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.086493,
+     "ScriptDuration": 0.00816,
+     "LayoutDuration": 0.011603,
+     "RecalcStyleDuration": 0.003396
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2889636,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 6.62682,
+     "ScriptDuration": 0.315814,
+     "LayoutDuration": 0.135492,
+     "RecalcStyleDuration": 0.064821
+    }
+   }
+  },
+  {
+   "scenario": "exchange",
+   "repeat": 2,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "54 / 100",
+    "workerHp": "56 / 120",
+    "timer": "82",
+    "playerX": 965.8,
+    "workerX": 1273,
+    "playerAction": "",
+    "workerAction": "shove",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 8.903,
+   "frames": 532,
+   "frame": {
+    "count": 532,
+    "min": 16.5,
+    "mean": 16.69736842105263,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 33.40000000000009
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 25.29998779296875,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "jab",
+    "cross",
+    "heavy",
+    "leadKick"
+   ],
+   "observedWorker": [
+    "thrust",
+    "shove",
+    "lowHigh",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1590436,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.087618,
+     "ScriptDuration": 0.007083,
+     "LayoutDuration": 0.008898,
+     "RecalcStyleDuration": 0.002494
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2888624,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 7.050784,
+     "ScriptDuration": 0.326999,
+     "LayoutDuration": 0.141386,
+     "RecalcStyleDuration": 0.063777
+    }
+   }
+  },
+  {
+   "scenario": "exchange",
+   "repeat": 3,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "54 / 100",
+    "workerHp": "56 / 120",
+    "timer": "82",
+    "playerX": 965.8,
+    "workerX": 1273,
+    "playerAction": "",
+    "workerAction": "shove",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 8.901100002288818,
+   "frames": 531,
+   "frame": {
+    "count": 531,
+    "min": 16.5,
+    "mean": 16.72881355932204,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 33.30000000000018
+   },
+   "longTaskCount": 1,
+   "longTasksSupported": true,
+   "driverCostMs": 22.199970245361328,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "jab",
+    "cross",
+    "heavy",
+    "leadKick"
+   ],
+   "observedWorker": [
+    "thrust",
+    "shove",
+    "lowHigh",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1596052,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.070583,
+     "ScriptDuration": 0.008208,
+     "LayoutDuration": 0.008711,
+     "RecalcStyleDuration": 0.002547
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2890536,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 6.706743,
+     "ScriptDuration": 0.321756,
+     "LayoutDuration": 0.138912,
+     "RecalcStyleDuration": 0.062744
+    }
+   }
+  },
+  {
+   "scenario": "contact-burst",
+   "repeat": 1,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "100 / 100",
+    "workerHp": "1 / 120",
+    "timer": "90",
+    "playerX": 1245,
+    "workerX": 1385,
+    "playerAction": "heavy",
+    "workerAction": "",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 9.049800003051757,
+   "frames": 538,
+   "frame": {
+    "count": 538,
+    "min": 16.5,
+    "mean": 16.789962825278792,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999727,
+    "p99": 16.80000000000109,
+    "max": 33.399999999999636
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 19.89999771118164,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "heavy",
+    "leadKick",
+    "jab",
+    "cross"
+   ],
+   "observedWorker": [],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2369760,
+     "Nodes": 749,
+     "Documents": 1,
+     "TaskDuration": 0.116422,
+     "ScriptDuration": 0.012421,
+     "LayoutDuration": 0.012496,
+     "RecalcStyleDuration": 0.004131
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2894660,
+     "Nodes": 763,
+     "Documents": 1,
+     "TaskDuration": 6.956951,
+     "ScriptDuration": 0.321648,
+     "LayoutDuration": 0.190493,
+     "RecalcStyleDuration": 0.060714
+    }
+   }
+  },
+  {
+   "scenario": "contact-burst",
+   "repeat": 2,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "100 / 100",
+    "workerHp": "1 / 120",
+    "timer": "90",
+    "playerX": 1245,
+    "workerX": 1385,
+    "playerAction": "heavy",
+    "workerAction": "",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 9.0335,
+   "frames": 540,
+   "frame": {
+    "count": 540,
+    "min": 16.5,
+    "mean": 16.696666666666662,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 33.30000000000018
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 20.800037384033203,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "heavy",
+    "leadKick",
+    "jab",
+    "cross"
+   ],
+   "observedWorker": [],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2373564,
+     "Nodes": 749,
+     "Documents": 1,
+     "TaskDuration": 0.196289,
+     "ScriptDuration": 0.01425,
+     "LayoutDuration": 0.01624,
+     "RecalcStyleDuration": 0.007452
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2892824,
+     "Nodes": 763,
+     "Documents": 1,
+     "TaskDuration": 6.942336,
+     "ScriptDuration": 0.322156,
+     "LayoutDuration": 0.1922,
+     "RecalcStyleDuration": 0.063706
+    }
+   }
+  },
+  {
+   "scenario": "contact-burst",
+   "repeat": 3,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "100 / 100",
+    "workerHp": "1 / 120",
+    "timer": "90",
+    "playerX": 1245,
+    "workerX": 1385,
+    "playerAction": "heavy",
+    "workerAction": "",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 9.0365,
+   "frames": 541,
+   "frame": {
+    "count": 541,
+    "min": 16.5,
+    "mean": 16.665988909426986,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 16.80000000000109
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 22.599960327148438,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "heavy",
+    "leadKick",
+    "jab",
+    "cross"
+   ],
+   "observedWorker": [],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2369100,
+     "Nodes": 749,
+     "Documents": 1,
+     "TaskDuration": 0.111708,
+     "ScriptDuration": 0.01026,
+     "LayoutDuration": 0.010097,
+     "RecalcStyleDuration": 0.003511
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2892964,
+     "Nodes": 763,
+     "Documents": 1,
+     "TaskDuration": 6.841651,
+     "ScriptDuration": 0.315486,
+     "LayoutDuration": 0.182372,
+     "RecalcStyleDuration": 0.059539
+    }
+   }
+  },
+  {
+   "scenario": "worker-spin",
+   "repeat": 1,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "54 / 100",
+    "workerHp": "120 / 120",
+    "timer": "84",
+    "playerX": 215,
+    "workerX": 534.7,
+    "playerAction": "",
+    "workerAction": "overhead",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 6.2665,
+   "frames": 374,
+   "frame": {
+    "count": 374,
+    "min": 16.599999999999454,
+    "mean": 16.71042780748666,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 33.30000000000018
+   },
+   "longTaskCount": 1,
+   "longTasksSupported": true,
+   "driverCostMs": 13.70001220703125,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [
+    "spin",
+    "shove",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1595772,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.072042,
+     "ScriptDuration": 0.006574,
+     "LayoutDuration": 0.007636,
+     "RecalcStyleDuration": 0.002458
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2812824,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 4.669742,
+     "ScriptDuration": 0.237455,
+     "LayoutDuration": 0.103027,
+     "RecalcStyleDuration": 0.040438
+    }
+   }
+  },
+  {
+   "scenario": "worker-spin",
+   "repeat": 2,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "54 / 100",
+    "workerHp": "120 / 120",
+    "timer": "84",
+    "playerX": 215,
+    "workerX": 534.7,
+    "playerAction": "",
+    "workerAction": "overhead",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 6.249900001525879,
+   "frames": 373,
+   "frame": {
+    "count": 373,
+    "min": 16.5,
+    "mean": 16.71045576407511,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 33.30000000000018
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 12.900012969970703,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [
+    "spin",
+    "shove",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1589872,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.101149,
+     "ScriptDuration": 0.008576,
+     "LayoutDuration": 0.014384,
+     "RecalcStyleDuration": 0.002832
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2815832,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 4.855206,
+     "ScriptDuration": 0.255657,
+     "LayoutDuration": 0.115796,
+     "RecalcStyleDuration": 0.041108
+    }
+   }
+  },
+  {
+   "scenario": "worker-spin",
+   "repeat": 3,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "54 / 100",
+    "workerHp": "120 / 120",
+    "timer": "84",
+    "playerX": 215,
+    "workerX": 534.7,
+    "playerAction": "",
+    "workerAction": "overhead",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 6.2498000030517575,
+   "frames": 372,
+   "frame": {
+    "count": 372,
+    "min": 16.5,
+    "mean": 16.755645161290353,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999727,
+    "p99": 16.800000000000182,
+    "max": 33.400000000000546
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 14.60000991821289,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [
+    "spin",
+    "shove",
+    "overhead"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting"
+   ],
+   "endingStages": [],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1591384,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.085417,
+     "ScriptDuration": 0.008656,
+     "LayoutDuration": 0.012546,
+     "RecalcStyleDuration": 0.005557
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2815896,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 4.533156,
+     "ScriptDuration": 0.233773,
+     "LayoutDuration": 0.108572,
+     "RecalcStyleDuration": 0.042517
+    }
+   }
+  },
+  {
+   "scenario": "ko",
+   "repeat": 1,
+   "endReason": "phase:win",
+   "final": {
+    "phase": "win",
+    "playerHp": "60 / 100",
+    "workerHp": "0 / 120",
+    "timer": "76",
+    "playerX": 1218.2,
+    "workerX": 1385,
+    "playerAction": "",
+    "workerAction": "",
+    "ending": "fade",
+    "endingReason": "ko"
+   },
+   "capturedSeconds": 18.482899997711183,
+   "frames": 1100,
+   "frame": {
+    "count": 1100,
+    "min": 16.5,
+    "mean": 16.787181818181946,
+    "p50": 16.69999999999891,
+    "p95": 16.799999999999272,
+    "p99": 16.80000000000109,
+    "max": 50
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 39.1999626159668,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "heavy",
+    "jab",
+    "cross"
+   ],
+   "observedWorker": [
+    "thrust",
+    "shove"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting",
+    "ending",
+    "win"
+   ],
+   "endingStages": [
+    "fall",
+    "ko",
+    "fade"
+   ],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2289468,
+     "Nodes": 746,
+     "Documents": 1,
+     "TaskDuration": 0.082511,
+     "ScriptDuration": 0.006127,
+     "LayoutDuration": 0.008175,
+     "RecalcStyleDuration": 0.002494
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2853340,
+     "Nodes": 762,
+     "Documents": 1,
+     "TaskDuration": 12.32903,
+     "ScriptDuration": 0.592357,
+     "LayoutDuration": 0.260367,
+     "RecalcStyleDuration": 0.133602
+    }
+   }
+  },
+  {
+   "scenario": "ko",
+   "repeat": 2,
+   "endReason": "phase:win",
+   "final": {
+    "phase": "win",
+    "playerHp": "60 / 100",
+    "workerHp": "0 / 120",
+    "timer": "76",
+    "playerX": 1215.6,
+    "workerX": 1385,
+    "playerAction": "",
+    "workerAction": "",
+    "ending": "fade",
+    "endingReason": "ko"
+   },
+   "capturedSeconds": 18.28309999847412,
+   "frames": 1093,
+   "frame": {
+    "count": 1093,
+    "min": 16.5,
+    "mean": 16.71180237877417,
+    "p50": 16.69999999999891,
+    "p95": 16.799999999999272,
+    "p99": 16.80000000000109,
+    "max": 33.30000000000109
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 40.70002365112305,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "heavy",
+    "jab",
+    "cross"
+   ],
+   "observedWorker": [
+    "thrust",
+    "shove"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting",
+    "ending",
+    "win"
+   ],
+   "endingStages": [
+    "fall",
+    "ko",
+    "fade"
+   ],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2290980,
+     "Nodes": 746,
+     "Documents": 1,
+     "TaskDuration": 0.097033,
+     "ScriptDuration": 0.007761,
+     "LayoutDuration": 0.010821,
+     "RecalcStyleDuration": 0.002502
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2852756,
+     "Nodes": 762,
+     "Documents": 1,
+     "TaskDuration": 12.119816,
+     "ScriptDuration": 0.593867,
+     "LayoutDuration": 0.257424,
+     "RecalcStyleDuration": 0.136351
+    }
+   }
+  },
+  {
+   "scenario": "ko",
+   "repeat": 3,
+   "endReason": "phase:win",
+   "final": {
+    "phase": "win",
+    "playerHp": "60 / 100",
+    "workerHp": "0 / 120",
+    "timer": "76",
+    "playerX": 1218.2,
+    "workerX": 1385,
+    "playerAction": "",
+    "workerAction": "",
+    "ending": "fade",
+    "endingReason": "ko"
+   },
+   "capturedSeconds": 18.48260000228882,
+   "frames": 1096,
+   "frame": {
+    "count": 1096,
+    "min": 16.5,
+    "mean": 16.84844890510964,
+    "p50": 16.69999999999891,
+    "p95": 16.799999999999272,
+    "p99": 33.29999999999927,
+    "max": 33.5
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 42.4000129699707,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [
+    "heavy",
+    "jab",
+    "cross"
+   ],
+   "observedWorker": [
+    "thrust",
+    "shove"
+   ],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting",
+    "ending",
+    "win"
+   ],
+   "endingStages": [
+    "fall",
+    "ko",
+    "fade"
+   ],
+   "cycles": [],
+   "cycleListeners": [],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2288948,
+     "Nodes": 746,
+     "Documents": 1,
+     "TaskDuration": 0.089258,
+     "ScriptDuration": 0.006771,
+     "LayoutDuration": 0.008082,
+     "RecalcStyleDuration": 0.002578
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2853784,
+     "Nodes": 762,
+     "Documents": 1,
+     "TaskDuration": 12.748118,
+     "ScriptDuration": 0.619867,
+     "LayoutDuration": 0.25919,
+     "RecalcStyleDuration": 0.141743
+    }
+   }
+  },
+  {
+   "scenario": "restart-cycles",
+   "repeat": 1,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "100 / 100",
+    "workerHp": "120 / 120",
+    "timer": "90",
+    "playerX": 430,
+    "workerX": 1170,
+    "playerAction": "",
+    "workerAction": "",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 5.016700000762939,
+   "frames": 298,
+   "frame": {
+    "count": 298,
+    "min": 16.5,
+    "mean": 16.77818791946311,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 33.299999999999955
+   },
+   "longTaskCount": 1,
+   "longTasksSupported": true,
+   "driverCostMs": 15.800003051757812,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting",
+    "paused"
+   ],
+   "endingStages": [],
+   "cycles": [
+    {
+     "cycle": 1,
+     "at": 1895.7000007629395
+    },
+    {
+     "cycle": 2,
+     "at": 3545.2000007629395
+    },
+    {
+     "cycle": 3,
+     "at": 5227.5
+    }
+   ],
+   "cycleListeners": [
+    {
+     "cycle": 1,
+     "listeners": 293,
+     "heap": 2680332
+    },
+    {
+     "cycle": 2,
+     "listeners": 293,
+     "heap": 3552564
+    },
+    {
+     "cycle": 3,
+     "listeners": 293,
+     "heap": 3105248
+    }
+   ],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1595008,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.074573,
+     "ScriptDuration": 0.006832,
+     "LayoutDuration": 0.00993,
+     "RecalcStyleDuration": 0.00227
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2724004,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 3.512128,
+     "ScriptDuration": 0.177258,
+     "LayoutDuration": 0.090487,
+     "RecalcStyleDuration": 0.035064
+    }
+   }
+  },
+  {
+   "scenario": "restart-cycles",
+   "repeat": 2,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "100 / 100",
+    "workerHp": "120 / 120",
+    "timer": "90",
+    "playerX": 430,
+    "workerX": 1170,
+    "playerAction": "",
+    "workerAction": "",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 5.0162000007629395,
+   "frames": 296,
+   "frame": {
+    "count": 296,
+    "min": 16.599999999999454,
+    "mean": 16.891216216216215,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999955,
+    "p99": 33.30000000000018,
+    "max": 49.90000000000009
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 16,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting",
+    "paused"
+   ],
+   "endingStages": [],
+   "cycles": [
+    {
+     "cycle": 1,
+     "at": 1894.7999992370605
+    },
+    {
+     "cycle": 2,
+     "at": 3546.099998474121
+    },
+    {
+     "cycle": 3,
+     "at": 5218
+    }
+   ],
+   "cycleListeners": [
+    {
+     "cycle": 1,
+     "listeners": 293,
+     "heap": 2653796
+    },
+    {
+     "cycle": 2,
+     "listeners": 293,
+     "heap": 3526660
+    },
+    {
+     "cycle": 3,
+     "listeners": 293,
+     "heap": 3080904
+    }
+   ],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1591624,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.078104,
+     "ScriptDuration": 0.007123,
+     "LayoutDuration": 0.008233,
+     "RecalcStyleDuration": 0.002167
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2720300,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 3.452159,
+     "ScriptDuration": 0.176033,
+     "LayoutDuration": 0.087797,
+     "RecalcStyleDuration": 0.035087
+    }
+   }
+  },
+  {
+   "scenario": "restart-cycles",
+   "repeat": 3,
+   "endReason": "duration",
+   "final": {
+    "phase": "fighting",
+    "playerHp": "100 / 100",
+    "workerHp": "120 / 120",
+    "timer": "90",
+    "playerX": 430,
+    "workerX": 1170,
+    "playerAction": "",
+    "workerAction": "",
+    "ending": "",
+    "endingReason": ""
+   },
+   "capturedSeconds": 5.016599998474121,
+   "frames": 297,
+   "frame": {
+    "count": 297,
+    "min": 16.5,
+    "mean": 16.83434343434345,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999272,
+    "p99": 33.19999999999982,
+    "max": 33.40000000000009
+   },
+   "longTaskCount": 0,
+   "longTasksSupported": true,
+   "driverCostMs": 15.400005340576172,
+   "maxSameCallbackPerFrame": 1,
+   "resourcesAtStart": 53,
+   "resourcesAtEnd": 53,
+   "observedPlayer": [],
+   "observedWorker": [],
+   "phases": [
+    "menu",
+    "countdown",
+    "fighting",
+    "paused"
+   ],
+   "endingStages": [],
+   "cycles": [
+    {
+     "cycle": 1,
+     "at": 1896
+    },
+    {
+     "cycle": 2,
+     "at": 3559.3999977111816
+    },
+    {
+     "cycle": 3,
+     "at": 5223.899997711182
+    }
+   ],
+   "cycleListeners": [
+    {
+     "cycle": 1,
+     "listeners": 293,
+     "heap": 2883580
+    },
+    {
+     "cycle": 2,
+     "listeners": 293,
+     "heap": 3486764
+    },
+    {
+     "cycle": 3,
+     "listeners": 293,
+     "heap": 3055760
+    }
+   ],
+   "metrics": {
+    "before": {
+     "JSEventListeners": 280,
+     "JSHeapUsedSize": 1591624,
+     "Nodes": 745,
+     "Documents": 1,
+     "TaskDuration": 0.075415,
+     "ScriptDuration": 0.007396,
+     "LayoutDuration": 0.008108,
+     "RecalcStyleDuration": 0.002323
+    },
+    "after": {
+     "JSEventListeners": 293,
+     "JSHeapUsedSize": 2720392,
+     "Nodes": 759,
+     "Documents": 1,
+     "TaskDuration": 3.449433,
+     "ScriptDuration": 0.174732,
+     "LayoutDuration": 0.085641,
+     "RecalcStyleDuration": 0.037013
+    }
+   }
+  }
+ ],
+ "failures": []
+}
