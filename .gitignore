@@ -3,4 +3,5 @@
 **/playwright-report/
 **/test-results/
 **/.perf/
+**/.lighting/
 **/.DS_Store

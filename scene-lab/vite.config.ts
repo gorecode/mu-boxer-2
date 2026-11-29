@@ -15,6 +15,7 @@ export default defineConfig({
         game: 'game.html',
         soundLab: 'sound-lab.html',
         'camera-lab': 'camera-lab.html',
+        'lighting-lab': 'lighting-lab.html',
       },
     },
   },
