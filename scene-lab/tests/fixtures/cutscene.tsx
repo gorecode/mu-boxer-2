@@ -1,9 +1,11 @@
 import { StrictMode, useEffect, useReducer } from 'react';
 import { createRoot } from 'react-dom/client';
 import { configure } from 'mobx';
+import { I18nextProvider } from 'react-i18next';
 import { createFlowState, reduceFlow } from '../../src/game/flow.ts';
 import { stageById } from '../../src/game/route.ts';
 import { CutsceneScreen } from '../../src/game/cutscene-screen.tsx';
+import { i18n } from '../../src/i18n/index.ts';
 
 configure({ enforceActions: 'always' });
 
@@ -74,6 +76,8 @@ function Harness() {
 
 createRoot(document.getElementById('app')!).render(
   <StrictMode>
-    <Harness />
+    <I18nextProvider i18n={i18n}>
+      <Harness />
+    </I18nextProvider>
   </StrictMode>,
 );
