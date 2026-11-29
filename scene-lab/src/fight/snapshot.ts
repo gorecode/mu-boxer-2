@@ -60,7 +60,8 @@ const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'gu
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
-  'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering'] as const;
+  'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
+  'jabStreak', 'recoverStreak'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'hits', 'blocked', 'lightHand',
   'heavyHand', 'comboActive', 'training', 'brain', 'player', 'worker', 'transfer', 'getup'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
@@ -208,6 +209,9 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     observedIdle: s.bool(b.observedIdle, 'observedIdle'), response: s.nullable(b.response, value => s.oneOf(value, RESPONSES, 'response')),
     low: s.bool(b.low, 'low'), observedAttack: s.nullable(b.observedAttack, value => parseAttack(s, value, boxerAttacks)),
     observedDistance: s.num(b.observedDistance, 0, 1170, 'observedDistance'), recovering: s.bool(b.recovering, 'recovering'),
+    // Files written before #53 carry no adaptation memory: they load with both streaks empty.
+    jabStreak: b.jabStreak === undefined ? 0 : s.int(b.jabStreak, 0, 99, 'jabStreak'),
+    recoverStreak: b.recoverStreak === undefined ? 0 : s.int(b.recoverStreak, 0, 99, 'recoverStreak'),
   };
   return {
     difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
