@@ -1,6 +1,7 @@
 import { commandState } from './commands.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { mountTraining } from './training.ts';
+import { mountPractice } from './practice.ts';
 import { celAt } from './moves.ts';
 import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
@@ -17,6 +18,10 @@ export interface FightAppOptions {
   root?: ParentNode;
   /** Standalone page wiring: difficulty select, training, internal retry and next-scene link. */
   page?: boolean;
+  /** Practice page: mount the lesson harness, its picker and quick retry instead of training. */
+  practice?: boolean;
+  /** Standalone start button label after the art has loaded. */
+  startLabel?: string;
   difficulty?: Difficulty;
   /** Shared game sound setting; applied to fight audio on start and change. */
   soundEnabled?: boolean;
@@ -180,7 +185,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function reset(play = true): void {
     fight = createFight(chosenDifficulty(), page && (trainingMode?.checked ?? false));
-    if (trainingDummy) fight.training.dummy = trainingDummy.value as typeof fight.training.dummy;
+    if (practice) fight = practice.prepare();
+    if (!practice && trainingDummy) fight.training.dummy = trainingDummy.value as typeof fight.training.dummy;
     renderer?.clear();
     clearInput();
     accumulator = 0; lastPhase = undefined; lastDrawPhase = undefined;
@@ -299,6 +305,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.dataset.loaded = renderer ? 'true' : 'false';
     const ended = phase === 'win' || phase === 'loss' || phase === 'draw';
     training.refresh();
+    practice?.refresh(fight);
     if (overlay) overlay.hidden = phase === 'fighting' || phase === 'countdown' || phase === 'ending';
     const ending = fight.ending, title = query('ko-callout');
     if (title) {
@@ -388,7 +395,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       renderer.draw(fight, hitboxes?.checked ?? false);
       if (startButton) {
         startButton.disabled = false;
-        startButton.textContent = page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload');
+        startButton.textContent = options.startLabel ?? (page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload'));
         startButton.hidden = !page;
       }
       setText('load-status', page ? i18n.t('hud:load.readyPage') : i18n.t('hud:load.readyEmbedded'));
@@ -409,11 +416,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
   }
   function tick(): void {
+    practice?.beforeStep(fight);
     stepFight(fight, device.input(), 1 / 120);
+    practice?.afterStep(fight, fight.events);
     renderer?.events(fight.events, fight);
     for (const event of fight.events) audio.event(event);
     renderer?.update(1 / 120);
   }
+  const practice = options.practice ? mountPractice({ fight: () => fight, restart: () => reset(), canvas }) : undefined;
   training = page && trainingMode
     ? mountTraining(canvas, {
       fight: () => fight, clear: clearInput, step: tick,
@@ -489,12 +499,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     frames++;
     const dt = lastFrame ? Math.min(.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
     pollPad(now);
-    const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen();
+    const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
     if (active) {
       accumulator += dt * training.speed();
       while (accumulator >= 1 / 120) {
         tick(); accumulator -= 1 / 120;
         if (fight.phase !== 'fighting' && fight.phase !== 'countdown' && fight.phase !== 'ending') { accumulator = 0; break; }
+        if (practice?.frozen()) { accumulator = 0; break; }
       }
     }
     if (!active) accumulator = 0;
@@ -535,6 +546,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       clearInput();
       audio.stop();
       audio.dispose();
+      practice?.close();
       renderer = undefined;
       fight.events = [];
     },
