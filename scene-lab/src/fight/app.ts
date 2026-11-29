@@ -1,14 +1,14 @@
-import { commandState, heavyCommand, lightCommand, kickCommand, observeDirections } from './commands.ts';
+import { commandState } from './commands.ts';
 import { mountTraining } from './training.ts';
 import { celAt } from './moves.ts';
 import {
-  createFight, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
-  type Difficulty, type Input, type Outcome, type Phase,
+  createFight, directionFrame, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
+  type Attack, type Difficulty, type Input, type InputEvent, type Outcome, type Phase, type PressButton,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets } from './render.ts';
 import { resultActions } from './result.ts';
 
-type Button = Exclude<keyof Input, 'attackPressed' | 'attackPresses'>;
+type Button = Exclude<keyof Input, 'attackPressed' | 'attackPresses' | 'events'>;
 
 export interface FightAppOptions {
   /** Element or document that contains the fight markup. Defaults to `document`. */
@@ -61,6 +61,9 @@ const bindings: Record<string, Button> = {
   KeyW: 'up', ArrowUp: 'up', Space: 'jump', KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', KeyU: 'dodge',
   KeyN: 'leadKick', KeyM: 'rearKick',
 };
+const directionButtons = new Set<Button>(['left', 'right', 'down', 'up', 'block']);
+const attackButtons = new Set<Button>(['light', 'heavy', 'leadKick', 'rearKick']);
+const directButtons = new Set<Button>(['long', 'overhand', 'backfist', 'ram', 'counter', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep']);
 
 export function createFightApp(options: FightAppOptions = {}): FightApp {
   const root = options.root ?? document;
@@ -111,8 +114,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let raf = 0;
   let pendingJump = false;
   let pendingDodge = false;
-  let pendingAttacks: NonNullable<Input['attackPresses']> = [];
-  let commands = commandState();
+  let pendingEvents: InputEvent[] = [];
 
   if (!page) {
     const container = root instanceof HTMLElement ? root : document.body;
@@ -139,13 +141,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     root.querySelectorAll('.touch-controls .active').forEach(button => button.classList.remove('active'));
   }
   function clearInput(): void {
-    commands = commandState();
     keys.clear();
     releasePointers();
     pendingJump = false;
     pendingDodge = false;
-    pendingAttacks = [];
+    pendingEvents = [];
+    fight.commands = commandState();
     fight.comboQueue = [];
+    fight.buffered = null;
     fight.held = idleInput();
   }
   function input(): Input {
@@ -153,7 +156,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     for (const key of [...keys.values(), ...Array.from(pointers.values(), held => held.action)]) current[key] = true;
     current.jump = pendingJump; pendingJump = false;
     current.dodge = pendingDodge; pendingDodge = false;
-    current.attackPresses = pendingAttacks; pendingAttacks = [];
+    current.events = pendingEvents; pendingEvents = [];
     return current;
   }
   function heldInput(): Input {
@@ -161,23 +164,28 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     for (const key of [...keys.values(), ...Array.from(pointers.values(), pointer => pointer.action)]) held[key] = true;
     return held;
   }
-  function directions(): void { observeDirections(commands, heldInput(), fight.player.facing, performance.now() / 1000); }
-  function queueAttack(action: Button): void {
-    directions();
-    if (action === 'dodge') pendingDodge = true;
-    if (action === 'leadKick' || action === 'rearKick') {
-      if (pendingAttacks.length < 3) pendingAttacks.push(kickCommand(commands, heldInput(), fight.player.facing, performance.now() / 1000, fight.player.y === 0, action === 'rearKick'));
-      return;
-    }
-    if (action === 'long' || action === 'overhand' || action === 'backfist' || action === 'ram' || action === 'counter' || action === 'crouchKick' || action === 'crouchSweep' || action === 'doublePiston' || action === 'heelSlide') {
-      if (pendingAttacks.length < 3) pendingAttacks.push(action);
-      return;
-    }
-    if (action !== 'light' && action !== 'heavy') return;
-    const held = heldInput();
-    if (pendingAttacks.length >= 3) return;
-    pendingAttacks.push(action === 'heavy' ? heavyCommand(commands, { ...held, down: held.down && fight.player.y === 0 }, fight.player.facing, performance.now() / 1000, fight.player.y === 0)
-      : lightCommand(commands, held, fight.player.facing, performance.now() / 1000, fight.player.y === 0));
+  function pressLimitReached(): boolean {
+    return pendingEvents.filter(event => event.type !== 'directions').length >= 3;
+  }
+  function noteDirections(): void {
+    pendingEvents.push({ type: 'directions', frame: directionFrame(heldInput()) });
+  }
+  function notePress(button: PressButton): void {
+    if (pressLimitReached()) return;
+    noteDirections();
+    pendingEvents.push({ type: 'press', button });
+  }
+  function noteAttack(kind: Attack): void {
+    if (pressLimitReached()) return;
+    noteDirections();
+    pendingEvents.push({ type: 'attack', kind });
+  }
+  function noteBinding(action: Button): void {
+    if (action === 'jump') pendingJump = true;
+    else if (action === 'dodge') pendingDodge = true;
+    else if (directionButtons.has(action)) noteDirections();
+    else if (attackButtons.has(action)) notePress(action as PressButton);
+    else if (directButtons.has(action)) noteAttack(action as Attack);
   }
   function chosenDifficulty(): Difficulty {
     if (page && difficulty) return difficulty.value === 'warmup' ? 'warmup' : 'street';
@@ -451,13 +459,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (!action || !['countdown', 'fighting'].includes(fight.phase)) return;
     event.preventDefault();
     if (event.repeat) return;
-    if (action === 'jump' && !event.repeat && ![...keys.values()].includes('jump')) pendingJump = true;
     keys.set(event.code, action);
-    queueAttack(action);
+    noteBinding(action);
   }, { signal });
   document.addEventListener('keyup', event => {
     keys.delete(event.code);
-    directions();
+    const action = bindings[event.code];
+    if (action && directionButtons.has(action) && ['countdown', 'fighting'].includes(fight.phase)) noteDirections();
   }, { signal });
   let audioUnlocked = false;
   const unlockAudio = (): void => {
@@ -474,25 +482,23 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (!['Space', 'Enter'].includes(event.code) || !['fighting', 'countdown'].includes(fight.phase)) return;
       event.preventDefault(); event.stopPropagation();
       if (event.repeat) return;
-      if (action === 'jump' && !event.repeat) pendingJump = true;
-      keys.set(key, action); queueAttack(action); button.classList.add('active');
+      keys.set(key, action); noteBinding(action); button.classList.add('active');
     }, { signal });
     button.addEventListener('keyup', event => {
       if (!['Space', 'Enter'].includes(event.code)) return;
-      event.preventDefault(); keys.delete(key); directions(); button.classList.remove('active');
+      event.preventDefault(); keys.delete(key); if (directionButtons.has(action)) noteDirections(); button.classList.remove('active');
     }, { signal });
-    button.addEventListener('blur', () => { keys.delete(key); directions(); button.classList.remove('active'); }, { signal });
+    button.addEventListener('blur', () => { keys.delete(key); if (directionButtons.has(action)) noteDirections(); button.classList.remove('active'); }, { signal });
     button.addEventListener('pointerdown', event => {
       if (fight.phase !== 'fighting' && fight.phase !== 'countdown') return;
       event.preventDefault();
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       pointers.set(event.pointerId, { action, button });
-      if (action === 'jump') pendingJump = true;
-      queueAttack(action);
+      noteBinding(action);
       button.classList.add('active');
     }, { signal });
     const release = (event: PointerEvent) => {
-      pointers.delete(event.pointerId); directions();
+      pointers.delete(event.pointerId); if (directionButtons.has(action)) noteDirections();
       button.classList.toggle('active', [...Array.from(pointers.values(), held => held.action)].includes(button.dataset.input as Button));
     };
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(name, release, { signal });

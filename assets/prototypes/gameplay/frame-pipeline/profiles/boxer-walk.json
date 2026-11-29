@@ -1,0 +1,47 @@
+{
+  "name": "boxer-walk",
+  "character": "boxer",
+  "variant": "walk",
+  "note": "Four author-approved drawings of one full combat shuffle (assets/prototypes/gameplay/walk-keypose-preview/README.md). The game switches drawings by displacement (a quarter of the 134 px stride at 355 px/s is about 94 ms); the preview timeline rounds that to 90 ms per drawing.",
+  "preview": { "width": 500, "height": 530, "origin": [228, 495] },
+  "frames": [
+    {
+      "id": "walk-0",
+      "source": "assets/prototypes/gameplay/walk-keypose-preview/frames/0.png",
+      "size": [500, 530],
+      "anchor": [228, 495],
+      "scale": 1.19,
+      "runtime": { "webp": "scene-lab/public/art/fight/walk/walk-0.webp", "entry": ["walk", 0] }
+    },
+    {
+      "id": "walk-1",
+      "source": "assets/prototypes/gameplay/walk-keypose-preview/frames/1.png",
+      "size": [500, 530],
+      "anchor": [228, 495],
+      "scale": 1.19,
+      "runtime": { "webp": "scene-lab/public/art/fight/walk/walk-1.webp", "entry": ["walk", 1] }
+    },
+    {
+      "id": "walk-2",
+      "source": "assets/prototypes/gameplay/walk-keypose-preview/frames/2.png",
+      "size": [500, 530],
+      "anchor": [228, 495],
+      "scale": 1.19,
+      "runtime": { "webp": "scene-lab/public/art/fight/walk/walk-2.webp", "entry": ["walk", 2] }
+    },
+    {
+      "id": "walk-3",
+      "source": "assets/prototypes/gameplay/walk-keypose-preview/frames/3.png",
+      "size": [500, 530],
+      "anchor": [228, 495],
+      "scale": 1.19,
+      "runtime": { "webp": "scene-lab/public/art/fight/walk/walk-3.webp", "entry": ["walk", 3] }
+    }
+  ],
+  "timeline": [
+    { "frame": "walk-0", "ms": 90 },
+    { "frame": "walk-1", "ms": 90 },
+    { "frame": "walk-2", "ms": 90 },
+    { "frame": "walk-3", "ms": 90 }
+  ]
+}

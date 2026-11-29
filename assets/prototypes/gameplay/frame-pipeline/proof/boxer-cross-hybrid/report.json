@@ -1,0 +1,259 @@
+{
+  "tool": {
+    "name": "prepare.py",
+    "version": "1.0.0",
+    "python": "3.12.3",
+    "pillow": "10.2.0"
+  },
+  "profile": {
+    "name": "boxer-cross-hybrid",
+    "path": "assets/prototypes/gameplay/frame-pipeline/profiles/boxer-cross-hybrid.json",
+    "sha256": "8a94dae2bd18c09e431b6416653e3a377a3f933d44c177021da4594a38157ac7"
+  },
+  "character": "boxer",
+  "variant": "cross",
+  "note": "Author chose +1 DRAWING (assets/prototypes/gameplay/cross-keypose-preview/README.md): one in-between shown on the way out and the same drawing on the way back. Idle boxer-0 and the other-hand contact boxer-3 are reused from the runtime unchanged. 0-100 idle, 100-140 in-between, 140-230 contact, 230-250 in-between, 250-430 idle while recovery continues.",
+  "allowed_operations": [
+    "crop",
+    "pad"
+  ],
+  "not_performed": [
+    "scaling",
+    "retouch",
+    "filters",
+    "generated or in-between pixels",
+    "project writes without --apply"
+  ],
+  "frames": [
+    {
+      "id": "cross-inbetween",
+      "source": {
+        "path": "assets/prototypes/gameplay/cross-keypose-preview/frames/outgoing.png",
+        "sha256": "1772707dbbde76fdc74263a48734323b6e55629d206e2be8adadfcce65168304",
+        "size": [
+          500,
+          530
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 500,
+        "height": 530,
+        "anchorX": 228,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "alpha_bounds": [
+        64,
+        0,
+        345,
+        493
+      ],
+      "opaque_bounds": [
+        64,
+        1,
+        344,
+        493
+      ],
+      "webp": {
+        "path": "webp/cross-inbetween.webp",
+        "sha256": "cfbff9f3120ff22ba3aeca0a218fc53ef02dea207a60939d1c5e7125f2c49491",
+        "lossless_roundtrip": true
+      },
+      "runtime": {
+        "webp": "scene-lab/public/art/fight/cross-hybrid/cross-0.webp",
+        "entry": [
+          "cross",
+          0
+        ],
+        "sha256": "cfbff9f3120ff22ba3aeca0a218fc53ef02dea207a60939d1c5e7125f2c49491",
+        "manifest": {
+          "width": 500,
+          "height": 530,
+          "anchorX": 228,
+          "anchorY": 495,
+          "scale": 1.19
+        },
+        "registration_equal": true,
+        "rgba_equal": true
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "idle",
+      "webp": "scene-lab/public/art/fight/boxer-0.webp",
+      "sha256": "4ecabf66657cf73ae3f86bf1eb70afb293cf5758dc23c0f671b96d2785dd614d",
+      "entry": [
+        "boxer",
+        0
+      ],
+      "registration": {
+        "width": 281,
+        "height": 493,
+        "anchorX": 164,
+        "anchorY": 495,
+        "scale": 1.19
+      },
+      "reused_unchanged": true
+    },
+    {
+      "id": "contact",
+      "webp": "scene-lab/public/art/fight/boxer-3.webp",
+      "sha256": "d791ebd68928c26ec5b3031ccd2528957636ed5d7b3e3a9d18060e449ae0153e",
+      "entry": [
+        "boxer",
+        3
+      ],
+      "registration": {
+        "width": 342,
+        "height": 478,
+        "anchorX": 150,
+        "anchorY": 480,
+        "scale": 1.19
+      },
+      "reused_unchanged": true
+    }
+  ],
+  "runtime_scale": 1.19,
+  "timeline": {
+    "entries": [
+      {
+        "asset": "idle",
+        "ms": 100
+      },
+      {
+        "frame": "cross-inbetween",
+        "ms": 40
+      },
+      {
+        "asset": "contact",
+        "ms": 90
+      },
+      {
+        "frame": "cross-inbetween",
+        "ms": 20
+      },
+      {
+        "asset": "idle",
+        "ms": 180
+      }
+    ],
+    "total_ms": 430,
+    "unique_drawings": 3,
+    "records": [
+      {
+        "frame": "idle",
+        "start": 0,
+        "end": 100,
+        "ms": 100,
+        "entries": [
+          "idle"
+        ]
+      },
+      {
+        "frame": "cross-inbetween",
+        "start": 100,
+        "end": 140,
+        "ms": 40,
+        "entries": [
+          "cross-inbetween"
+        ]
+      },
+      {
+        "frame": "contact",
+        "start": 140,
+        "end": 230,
+        "ms": 90,
+        "entries": [
+          "contact"
+        ]
+      },
+      {
+        "frame": "cross-inbetween",
+        "start": 230,
+        "end": 250,
+        "ms": 20,
+        "entries": [
+          "cross-inbetween"
+        ]
+      },
+      {
+        "frame": "idle",
+        "start": 250,
+        "end": 430,
+        "ms": 180,
+        "entries": [
+          "idle"
+        ]
+      }
+    ]
+  },
+  "visual_approval": "not assessed; this report is geometric only",
+  "registration": {
+    "preview": {
+      "width": 500,
+      "height": 530,
+      "origin": [
+        228,
+        495
+      ]
+    },
+    "paste": {
+      "cross-inbetween": [
+        0,
+        0
+      ],
+      "idle": [
+        64,
+        0
+      ],
+      "contact": [
+        78,
+        15
+      ]
+    }
+  },
+  "gifs": {
+    "boxer-cross-hybrid.gif": {
+      "records": 5,
+      "duration_ms": 430,
+      "loop": 0,
+      "size": [
+        500,
+        530
+      ],
+      "sha256": "8ef602b549c4a8b37090dca74b38ac73f15c2de0eabe502029ed0e2c6b4ce337",
+      "speed": "1x",
+      "palette": "shared, 256 colors, no dither"
+    },
+    "boxer-cross-hybrid-slow.gif": {
+      "records": 5,
+      "duration_ms": 1720,
+      "loop": 0,
+      "size": [
+        500,
+        530
+      ],
+      "sha256": "d36d98a776d581095662e7d9767542fb0a5bcfaa479a114782b52af86da12ce7",
+      "speed": "1/4x",
+      "palette": "shared, 256 colors, no dither"
+    }
+  },
+  "contact_sheets": {
+    "contact-sheet-dark.png": {
+      "size": [
+        2506,
+        624
+      ],
+      "sha256": "ffcf7fa3d929303bbcc26a35fe5bdbc4852ee6864e31174d0f58e7479d6f792d"
+    },
+    "contact-sheet-light.png": {
+      "size": [
+        2506,
+        624
+      ],
+      "sha256": "0704e6e708ee3112f425898c1c1d8d0ee90a882646032e3c985b65ca170a26e3"
+    }
+  }
+}
