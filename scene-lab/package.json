@@ -13,6 +13,7 @@
     "test": "node --test tests/*.test.ts",
     "test:browser": "playwright test",
     "build": "vite build",
+    "perf:fight": "node scripts/perf/measure.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "preview": "vite preview --host 0.0.0.0"
   },
