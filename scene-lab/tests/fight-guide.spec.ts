@@ -35,6 +35,12 @@ async function startFight(page: Page, training = false): Promise<void> {
 
 const step = async (page: Page) => Number(await page.locator('#guide-preview').getAttribute('data-step'));
 
+/** Category tabs hide the other catalogs; the row click still happens inside the list. */
+async function chooseMove(page: Page, group: string, name: string): Promise<void> {
+  await page.locator('#guide-groups').getByRole('button', { name: group, exact: true }).click();
+  await page.locator('#guide-list').getByRole('button', { name }).click();
+}
+
 test('the pause guide opens from a running fight and leaves the live state untouched', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -50,6 +56,9 @@ test('the pause guide opens from a running fight and leaves the live state untou
   const entry = page.locator('#guide-card');
   await expect(entry).toHaveAttribute('data-device', isMobile() ? 'touch' : 'keyboard');
   await expect(entry).toHaveAttribute('data-entry', 'jab');
+  await expect(entry).toHaveAttribute('data-group', 'punches');
+  await expect(page.locator('#guide-list .guide-item')).toHaveCount(11);
+  await expect(entry).not.toContainText('MOVES-B');
   await expect(page.locator('#guide-name')).toHaveText('Джеб');
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? 'УДАР' : 'J');
   await expect(entry).toHaveAttribute('data-facing', '1');
@@ -61,12 +70,14 @@ test('the pause guide opens from a running fight and leaves the live state untou
   await page.clock.runFor(250);
   expect(await step(page)).toBeGreaterThan(first);
 
-  await page.locator('#guide-list').getByRole('button', { name: 'Подсечка с опорой' }).click();
+  await chooseMove(page, 'Ноги', 'Подсечка с опорой');
   await expect(entry).toHaveAttribute('data-entry', 'crouchSweep');
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? '↓ + ← + ПЕРЕДНЯЯ НОГА' : '↓ + ← + N');
-  await page.locator('#guide-list').getByRole('button', { name: 'Серия' }).click();
+  await expect(page.locator('#guide-command .guide-op-and')).toHaveCount(2);
+  await expect(page.locator('#guide-command .guide-key')).toHaveCount(3);
+  await chooseMove(page, 'Серии', 'Серия');
   await expect(entry).toHaveAttribute('data-entry', 'series');
-  await page.locator('#guide-list').getByRole('button', { name: 'Блок' }).click();
+  await chooseMove(page, 'Защита', 'Блок');
   await expect(entry).toHaveAttribute('data-entry', 'block');
   await expect(page.locator('#guide-command')).toContainText(isMobile() ? 'или' : 'или');
 
@@ -130,7 +141,7 @@ test('after the heel-slide throw the recipes and legend follow the new side', as
   await page.locator('#pause-guide').click();
   const entry = page.locator('#guide-card');
   await expect(entry).toHaveAttribute('data-facing', '-1');
-  await page.locator('#guide-list').getByRole('button', { name: 'Подсечка с опорой' }).click();
+  await chooseMove(page, 'Ноги', 'Подсечка с опорой');
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? '↓ + → + ПЕРЕДНЯЯ НОГА' : '↓ + → + N');
   await expect(page.locator('#guide-legend')).toContainText('вперёд ←');
   await page.keyboard.press('Escape');
@@ -227,9 +238,100 @@ test('the language switch re-renders the open guide in place', async ({ page }) 
   await expect(page.locator('#guide-name')).toHaveText('Jab');
   await expect(page.locator('#guide-back')).toHaveText('Back to pause');
   await expect(page.locator('#guide-legend')).toContainText('forward is →');
-  await page.locator('#guide-list').getByRole('button', { name: 'Propped sweep' }).click();
+  await chooseMove(page, 'Kicks', 'Propped sweep');
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? '↓ + ← + FRONT LEG' : '↓ + ← + N');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
+});
+
+test('keyboard moves focus without selecting, Space only toggles the preview, categories keep a visible row', async ({ page }, info) => {
+  await startFight(page);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.keyboard.press('Escape');
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-card')).toBeVisible();
+  const punches = page.locator('#guide-list .guide-item');
+  await expect(punches).toHaveCount(11);
+  await expect(punches.first()).toBeFocused();
+  const commands = await page.locator('#guide-list .guide-item-command').allTextContents();
+  expect(commands.every(text => text.trim().length > 0)).toBe(true);
+  await page.locator('#guide-card').screenshot({ path: info.outputPath('guide-wide-ru.png') });
+
+  await page.keyboard.press('ArrowDown');
+  await expect(punches.nth(1)).toBeFocused();
+  await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'jab');
+  await page.evaluate(() => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'ArrowDown', code: 'ArrowDown', repeat: true, bubbles: true, cancelable: true,
+    }));
+  });
+  await expect(punches.nth(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'cross');
+  await expect(page.locator('#guide-command .guide-op-then')).toHaveCount(1);
+
+  await page.keyboard.press('ArrowUp');
+  await expect(punches.first()).toBeFocused();
+  await page.clock.runFor(250);
+  const playing = await step(page);
+  await page.keyboard.press('Space');
+  const paused = await page.locator('#guide-play').getAttribute('aria-pressed');
+  await page.clock.runFor(400);
+  expect(await step(page)).toBe(playing);
+  await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'cross');
+  await page.evaluate(() => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {
+      key: ' ', code: 'Space', repeat: true, bubbles: true, cancelable: true,
+    }));
+  });
+  await expect(page.locator('#guide-play')).toHaveAttribute('aria-pressed', paused ?? 'false');
+  await page.keyboard.press('Space');
+  await page.clock.runFor(250);
+  expect(await step(page)).toBeGreaterThan(playing);
+
+  await chooseMove(page, 'Защита', 'Блок');
+  await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'block');
+  await expect(page.locator('#guide-list .guide-item[aria-current="true"]')).toBeFocused();
+  await page.locator('#guide-groups').getByRole('button', { name: 'Руки', exact: true }).click();
+  await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'jab');
+  await expect(punches.first()).toBeFocused();
+  await page.locator('#guide-list .guide-item').last().focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#guide-play')).toBeFocused();
+
+  for (const [width, height] of [[390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    const box = await page.locator('#guide-back').boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const viewport = page.viewportSize()!;
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+    const overflow = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      card: document.querySelector('#guide-card')!.scrollWidth - document.querySelector('#guide-card')!.clientWidth,
+    }));
+    expect(overflow.page).toBeLessThanOrEqual(1);
+    expect(overflow.card).toBeLessThanOrEqual(1);
+    await expect(page.locator('#guide-back')).toBeVisible();
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+});
+
+test('reduced motion opens a stopped preview that can still be stepped', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startFight(page);
+  await page.keyboard.press('Escape');
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-play')).toHaveAttribute('aria-pressed', 'false');
+  await page.clock.runFor(400);
+  expect(await step(page)).toBe(0);
+  await page.locator('#guide-next').click();
+  expect(await step(page)).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
 });

@@ -17,7 +17,41 @@
     <div id="overlay" class="overlay">
       <div class="intro-card" id="intro-card"><span class="eyebrow" data-i18n="hud:intro.eyebrow">ДВОР У УЧАСТКОВОГО</span><h1 data-i18n-html="hud:intro.titleHtml">ПРИДЁТСЯ<br><em>ПОДВИНУТЬСЯ.</em></h1><p id="intro-copy" lang="ru">Дверь рядом. Путь закрыт.<br>У каждого свои аргументы.</p><div class="selection"><label for="difficulty" data-i18n="hud:difficulty.label">Сложность</label><select id="difficulty"><option value="street" data-i18n="hud:difficulty.street">Улица</option><option value="warmup" data-i18n="hud:difficulty.warmup">Разминка</option></select></div><button id="start" class="primary" data-pad-default disabled>ЗАГРУЗКА РИСУНКОВ…</button><button id="load-quit" class="text-button" data-pad-back hidden data-i18n="hud:actions.toMenu">В МЕНЮ</button><p class="load-note" id="load-status" role="status">Готовим двор и бойцов.</p></div>
       <div id="pause-card" class="pause-card" hidden><span class="eyebrow" data-i18n="hud:pause.eyebrow">ПЕРЕДЫШКА</span><h2 data-i18n="hud:pause.title">НЕ РАСХОДИТЬСЯ.</h2><p data-i18n="hud:pause.note">Бой на паузе.</p><button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button><button id="pause-guide" class="text-button" data-i18n="hud:actions.guide">Приёмы</button><button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button><button id="fight-export" class="text-button" data-i18n="hud:actions.exportFight">СКАЧАТЬ БОЙ</button><output id="fight-export-status" class="load-note" role="status" hidden></output></div>
-      <div id="guide-card" class="guide-card" hidden><span class="eyebrow" data-i18n="hud:guide.eyebrow">СПРАВОЧНИК</span><h2 data-i18n="hud:guide.title">ПРИЁМЫ БОКСЁРА.</h2><div class="guide-body"><div class="guide-side"><p class="guide-device" id="guide-device" role="status"></p><div id="guide-list" class="guide-list"></div></div><div class="guide-detail"><canvas id="guide-preview" width="480" height="270" data-i18n-aria="hud:guide.preview" aria-label="Циклическое превью приёма"></canvas><p id="guide-preview-note" class="guide-preview-note" role="status" hidden data-i18n="hud:guide.previewError">Превью не запустилось. Текст и выход доступны.</p><h3 id="guide-name"></h3><p class="guide-command" id="guide-command"></p><dl class="guide-copy"><dt data-i18n="hud:guide.use">Когда применять</dt><dd id="guide-use"></dd><dt data-i18n="hud:guide.risk">Чего опасаться</dt><dd id="guide-risk"></dd></dl><div class="guide-controls"><button id="guide-play" class="text-button" aria-pressed="false"></button><button id="guide-prev" class="text-button" data-i18n="hud:guide.stepBack">Кадр назад</button><button id="guide-next" class="text-button" data-i18n="hud:guide.stepForward">Кадр вперёд</button></div></div></div><p class="guide-legend" id="guide-legend"></p><button id="guide-back" class="text-button" data-pad-back data-i18n="hud:guide.back">Назад к паузе</button></div>
+      <div id="guide-card" class="guide-card" hidden>
+        <header class="guide-banner">
+          <h2 data-i18n="hud:guide.title">ПРИЁМЫ БОКСЁРА</h2>
+          <p class="guide-banner-note" data-i18n="hud:pause.note">Бой на паузе.</p>
+        </header>
+        <div class="guide-spread">
+          <div class="guide-side">
+            <div id="guide-groups" class="guide-groups"></div>
+            <p class="guide-device" id="guide-device" role="status"></p>
+            <div id="guide-list" class="guide-list"></div>
+          </div>
+          <div class="guide-detail">
+            <div class="guide-stage">
+              <span class="guide-stage-label" data-i18n="hud:guide.previewLabel">Превью</span>
+              <canvas id="guide-preview" width="640" height="360" data-i18n-aria="hud:guide.preview" aria-label="Циклическое превью приёма"></canvas>
+              <p id="guide-preview-note" class="guide-preview-note" role="status" hidden data-i18n="hud:guide.previewError">Превью не запустилось. Текст и выход доступны.</p>
+            </div>
+            <h3 id="guide-name"></h3>
+            <div class="guide-command" id="guide-command"></div>
+            <p id="guide-use"></p>
+            <p id="guide-risk"></p>
+            <div class="guide-controls">
+              <button id="guide-play" class="text-button" type="button" aria-pressed="false"></button>
+              <button id="guide-prev" class="text-button" type="button" data-i18n="hud:guide.stepBack">Кадр назад</button>
+              <button id="guide-next" class="text-button" type="button" data-i18n="hud:guide.stepForward">Кадр вперёд</button>
+            </div>
+          </div>
+        </div>
+        <div class="guide-foot">
+          <p class="guide-nav" data-i18n="hud:guide.nav">↑↓ выбор · SPACE превью · ESC к паузе</p>
+          <p class="guide-operators" data-i18n="hud:guide.operators">×2 — два нажатия · + — одновременно · → — затем</p>
+          <p class="guide-legend" id="guide-legend"></p>
+          <button id="guide-back" class="text-button" type="button" data-pad-back data-i18n="hud:guide.back">Назад к паузе</button>
+        </div>
+      </div>
       <div id="result-card" class="result-card" hidden><span class="eyebrow" id="result-label">БОЙ ОКОНЧЕН</span><h2 id="result-title"></h2><p id="result-copy"></p><div class="result-stats" id="result-stats"></div><button id="restart" class="primary" data-pad-default data-i18n="hud:actions.again">ЕЩЁ РАЗ</button><button id="fight-continue" class="primary" data-pad-default hidden data-i18n="hud:actions.continue">ПРОДОЛЖИТЬ →</button><a href="./scenes.html#scene=precinct&t=0" id="next-scene" data-i18n="hud:actions.nextScene">Дальше — к участковому ↗</a><button id="fight-quit" class="text-button" data-pad-back hidden data-i18n="hud:actions.toMenu">В МЕНЮ</button></div>
     </div>
     <div class="arena-caption"><span lang="ru">МОСКВА. ДО ТУРНИРА — ОДИН ДЕНЬ.</span><span id="fight-hint">СОБЛЮДАЙТЕ ДИСТАНЦИЮ</span></div>
