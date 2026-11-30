@@ -379,3 +379,18 @@ test('completed ending does not loop and the sound setting survives runs and scr
   assert.equal(state.soundEnabled, true);
   assert.deepEqual(act(state, { type: 'new-game' }).soundEnabled, true);
 });
+
+test('returning from DEV refocuses the DEV menu item; every other menu entry is plain', () => {
+  assert.deepEqual(menu().screen, { kind: 'menu' });
+
+  const dev = act(menu(), { type: 'open-dev-tools' });
+  assert.deepEqual(dev.screen, { kind: 'dev' });
+  const back = act(dev, { type: 'dev-back' });
+  assert.deepEqual(back.screen, { kind: 'menu', focus: 'dev' });
+
+  const run = act(back, { type: 'new-game' });
+  assert.equal(currentStage(run), 'prologue', 'the focused menu still starts a run');
+
+  const replay = act(back, { type: 'watch-intro' });
+  assert.deepEqual(act(replay, { type: 'intro-skip', token: token(replay) }).screen, { kind: 'menu' });
+});

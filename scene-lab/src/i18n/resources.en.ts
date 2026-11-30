@@ -25,7 +25,8 @@ export const common = {
     disconnected: 'GAMEPAD DISCONNECTED · CONNECT IT AND PRESS A BUTTON',
     unavailable: 'GAMEPAD: API UNAVAILABLE · KEYBOARD AND TOUCH WORK',
     unseen: 'NO GAMEPAD · PRESS A BUTTON ON THE CONTROLLER',
-    menuHint: ' · ARROWS — MOVE · SOUTH — CONFIRM · EAST — BACK',
+    menuHint: ' · D-PAD — MOVE · SOUTH — CONFIRM · EAST — BACK',
+    keysHint: 'ARROWS — MOVE · ENTER — CONFIRM',
   },
   padLayout:
     'A / × — light · X / □ — heavy · B / ○ — front leg · Y / △ — rear leg · ' +
@@ -34,6 +35,7 @@ export const common = {
 
 export const game = {
   menu: {
+    label: 'Main menu',
     newGame: 'New game',
     watchIntro: 'Watch the intro',
     devTools: 'DEV tools',

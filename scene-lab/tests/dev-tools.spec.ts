@@ -93,8 +93,7 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 0); // selects the controller; the press is consumed
   await press(page, 1); // East skips the intro
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-  await press(page, 13); // down: the first item takes focus
-  await expect(page.locator('#new-game')).toBeFocused();
+  await expect(page.locator('#new-game')).toBeFocused(); // the title screen opens selected
   await press(page, 13);
   await press(page, 13);
   await expect(menuButton(page)).toBeFocused();
