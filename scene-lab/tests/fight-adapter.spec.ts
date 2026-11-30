@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
 
-/** The fixture lives in the dev server only; `MU_BOXER_DEV_ORIGIN` moves it when the default port is busy. */
-const hostUrl = `${process.env.MU_BOXER_DEV_ORIGIN ?? 'http://127.0.0.1:4198'}/mu-boxer/tests/fixtures/fight-host.html`;
+/** The fixture lives in the dev server only. */
+const hostUrl = harness.devUrl('/tests/fixtures/fight-host.html');
 
 interface HostState {
   mounts: number;

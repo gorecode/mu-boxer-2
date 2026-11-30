@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
+import { harness } from '../browser-harness.ts';
 
-export const origin = `${process.env.MU_BOXER_PAGE_ORIGIN ?? 'http://127.0.0.1:4197'}/mu-boxer`;
+export const origin = harness.previewBase;
 export const fightUrl = `${origin}/fight.html`;
 export const gameUrl = `${origin}/game.html`;
 export const arena = (page: Page) => page.locator('#arena');

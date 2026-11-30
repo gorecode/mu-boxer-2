@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { stageById } from '../src/game/route.ts';
+import { harness } from '../browser-harness.ts';
 
 const scene = (id: string) => scenes.find((item) => item.id === id)!;
 const duration = (id: string) => scene(id).duration;
 const startOf = (id: string, cueId: string) => scene(id).cues.find((item) => item.id === cueId)!.start;
-/** Page tests hit the built preview; `MU_BOXER_PAGE_ORIGIN` moves it when the default port is busy. */
-const origin = `${process.env.MU_BOXER_PAGE_ORIGIN ?? 'http://127.0.0.1:4197'}/mu-boxer`;
+/** Page tests hit the built preview. */
+const origin = harness.previewBase;
 const gameUrl = (hash = '') => `${origin}/game.html${hash}`;
 const arena = (page: Page) => page.locator('#arena');
 const body = (page: Page) => page.locator('body');
