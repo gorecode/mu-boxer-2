@@ -178,8 +178,10 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       if (!alive) return;
       const sampled = holdSample(hold.current, now, tokenRef.current);
       hold.current = sampled.state;
-      if (sampled.effect === 'skip') actions.current.performSkip();
-      else if (hold.current.phase === 'holding') actions.current.paint(true, holdProgress(hold.current, now));
+      if (sampled.effect === 'skip') {
+        actions.current.performSkip();
+        actions.current.paint(false, 0);
+      } else if (hold.current.phase === 'holding') actions.current.paint(true, holdProgress(hold.current, now));
       if (!alive) return;
       adapter.tick(now);
       if (!alive) return;

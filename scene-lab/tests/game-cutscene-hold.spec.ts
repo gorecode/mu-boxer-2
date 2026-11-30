@@ -305,6 +305,7 @@ test('South pages and skips a cutscene; East still skips the intro; losing the p
   await page.clock.runFor(820);
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'worker');
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-hold', '');
   await button(page, 0, false);
   await page.clock.runFor(40);
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'worker');
@@ -380,7 +381,7 @@ test('English hold copy and reduced motion keep a readable bar', async ({ page }
   await page.keyboard.up('Space');
 });
 
-test('an intro art error keeps the instant skip available and drops the gesture hint', async ({ page }) => {
+test('an intro art error keeps the instant skip available and drops the gesture hint', async ({ page }, info) => {
   await page.route('**/art/*.webp', (route) => route.abort());
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(game);
@@ -388,6 +389,7 @@ test('an intro art error keeps the instant skip available and drops the gesture 
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'error');
   await expect(page.locator('#skip-intro')).toBeVisible();
   await expect(page.locator('#cutscene-next')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('intro-error.png') });
   await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
 });
