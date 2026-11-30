@@ -3,6 +3,7 @@ import { mountTraining } from './training.ts';
 import { mountPractice } from './practice.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
+import { workerAttackHint } from './worker-hint.ts';
 import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
@@ -353,17 +354,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const workerStatus = query('worker-state');
     if (workerStatus && workerStatus.textContent !== workerText) workerStatus.textContent = workerText;
     canvas.dataset.workerStage = String(brain.stage); canvas.dataset.workerStageTime = String(brain.stageTime);
-    let hint = brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : i18n.t('hud:hints.idle');
-    if (attack) {
-      const m = celAt(attack.kind, attack.time).cel.phase;
-      if (m === 'settle' || m === 'recovery') hint = i18n.t('hud:hints.recover');
-      else hint = attack.kind === 'shove' ? i18n.t('hud:hints.shove')
-        : attack.kind === 'lowHigh' ? celAt(attack.kind, attack.time).index < 3 ? i18n.t('hud:hints.lowHighLow') : i18n.t('hud:hints.lowHighHigh')
-        : attack.kind === 'sweep' ? i18n.t('hud:hints.sweep')
-        : attack.kind === 'overhead' ? i18n.t('hud:hints.overhead')
-        : attack.kind === 'spin' ? i18n.t('hud:hints.spin')
-        : attack.kind === 'thrust' ? i18n.t('hud:hints.thrust') : i18n.t('hud:hints.poke');
-    }
+    const hint = attack ? workerAttackHint(attack.kind, attack.time, session.moves)
+      : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : i18n.t('hud:hints.idle');
     setText('fight-hint', phase === 'ending' ? '' : hint);
     setText('worker-tell', phase === 'fighting' ? hint : phase === 'paused' ? i18n.t('hud:pause.note') : '');
     const workerTell = query('worker-tell');
