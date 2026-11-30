@@ -1,9 +1,7 @@
-import { buildScene } from '../animation-viewer/scenarios.ts';
-import { PreviewPlayer } from '../animation-viewer/player.ts';
-import type { SceneMeta } from '../animation-viewer/catalog.ts';
 import { i18n } from '../i18n/index.ts';
 import { pad } from '../input/gamepad.ts';
 import { FightRenderer, type Assets } from './render.ts';
+import { MovePreview, previewScene, type PreviewScene } from './move-preview.ts';
 import {
   formatRecipe, guideCopy, guideEntries, keyboardLabels, padLabels,
   type GuideDevice, type GuideEntry, type GuideGroup, type RecipeLabels,
@@ -70,11 +68,8 @@ export function commandText(entry: GuideEntry, device: GuideDevice, facing: 1 | 
 }
 
 /** The approved scene a card previews: the move itself, a jab for the series, standing block for defense. */
-function previewMeta(entry: GuideEntry): SceneMeta {
-  const label = guideCopy(entry, i18n.language).label;
-  if (entry.move) return { id: entry.move, label, kind: 'attack', move: entry.move, group: 'Удары' };
-  if (entry.id === 'block') return { id: 'blockStand', label, kind: 'state', group: 'Состояния' };
-  return { id: 'jab', label, kind: 'attack', move: 'jab', group: 'Удары' };
+function previewFor(entry: GuideEntry): PreviewScene {
+  return previewScene(entry.move ?? entry.id);
 }
 
 export function createGuide(options: GuideOptions): GuideHandle {
@@ -103,7 +98,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
   let selected: GuideEntry = guideEntries[0];
   let off: HTMLCanvasElement | null = null;
   let renderer: FightRenderer | null = null;
-  let player: PreviewPlayer | null = null;
+  let player: MovePreview | null = null;
   let playing = false;
   let broken = false;
   let due = 0;
@@ -190,7 +185,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
     selected = entry;
     if (ensureRenderer()) {
       try {
-        player = new PreviewPlayer(buildScene('boxer', previewMeta(entry), 'hit'));
+        player = new MovePreview(previewFor(entry));
         playing = !options.reducedMotion;
         preview.dataset.preview = 'live';
         if (previewNote) previewNote.hidden = true;
@@ -226,11 +221,12 @@ export function createGuide(options: GuideOptions): GuideHandle {
     syncControls();
   }
 
-  function stepByMark(direction: 1 | -1): void {
+  /** Manual fine stepping for reduced motion: ±0.1 s of scene time per press. */
+  function stepByFrames(direction: 1 | -1): void {
     if (!player || broken) return;
     playing = false;
     player.pause();
-    player.stepByMark(direction);
+    player.seek(player.currentStep + direction * 12);
     syncControls();
     draw();
   }
@@ -264,8 +260,8 @@ export function createGuide(options: GuideOptions): GuideHandle {
 
   backButton?.addEventListener('click', () => hide(), { signal: options.signal });
   playButton?.addEventListener('click', togglePlay, { signal: options.signal });
-  prevButton?.addEventListener('click', () => stepByMark(-1), { signal: options.signal });
-  nextButton?.addEventListener('click', () => stepByMark(1), { signal: options.signal });
+  prevButton?.addEventListener('click', () => stepByFrames(-1), { signal: options.signal });
+  nextButton?.addEventListener('click', () => stepByFrames(1), { signal: options.signal });
 
   return {
     get open() { return isOpen; },
