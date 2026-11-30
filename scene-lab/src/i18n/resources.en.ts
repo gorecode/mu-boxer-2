@@ -82,10 +82,14 @@ export const game = {
     skip: 'Skip intro →',
   },
   cutscene: {
-    next: 'Next / hold: skip',
-    holdSpace: 'Hold [Space] to skip',
-    holdSouth: 'Hold [South] to skip',
-    holdTouch: 'Hold to skip',
+    next: 'Next',
+    hold: 'hold to skip',
+    holdActive: 'Skip',
+    input: {
+      space: 'Space',
+      pad: 'South',
+      touch: 'Tap',
+    },
   },
   load: {
     art: 'Loading artwork…',

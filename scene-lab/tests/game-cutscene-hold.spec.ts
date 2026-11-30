@@ -50,7 +50,10 @@ test('a partial hold shows progress and advances once; 799ms does not skip; 800m
   await page.keyboard.down('Space');
   await page.clock.runFor(400);
   await expect(page.locator('#cutscene-hold')).toBeVisible();
-  await expect(page.locator('#cutscene-hold-label')).toHaveText('Удерживайте [Пробел], чтобы пропустить');
+  await expect(page.locator('#cutscene-hold-label')).toHaveText('Пропуск');
+  await expect(page.locator('#cutscene-input')).toHaveText('Пробел');
+  await expect(page.locator('#cutscene-controls #cutscene-next')).toHaveCount(1);
+  await expect(page.locator('#cutscene-controls #cutscene-hold')).toHaveCount(1);
   const progress = await holdProgress(page);
   expect(progress).toBeGreaterThan(0.35);
   expect(progress).toBeLessThan(0.75);
@@ -284,7 +287,8 @@ test('South pages and skips a cutscene; East still skips the intro; losing the p
 
   await button(page, 0, true);
   await page.clock.runFor(200);
-  await expect(page.locator('#cutscene-hold-label')).toHaveText('Удерживайте [South], чтобы пропустить');
+  await expect(page.locator('#cutscene-input')).toHaveText('South');
+  await expect(page.locator('#cutscene-hold')).toBeVisible();
   await page.evaluate(() => (window as unknown as PadWindow).__pad.connect(false));
   await page.clock.runFor(50);
   await expect(page.locator('#game-scene')).toHaveAttribute('data-hold', '');
@@ -362,8 +366,10 @@ test('English hold copy and reduced motion keep a readable bar', async ({ page }
   await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
   await page.keyboard.down('Space');
   await page.clock.runFor(300);
-  await expect(page.locator('#cutscene-hold-label')).toHaveText('Hold [Space] to skip');
-  await expect(page.locator('#cutscene-next')).toHaveText('Next / hold: skip');
+  await expect(page.locator('#cutscene-input')).toHaveText('Space');
+  await expect(page.locator('#cutscene-next-action')).toHaveText('Next');
+  await expect(page.locator('#cutscene-next-hold')).toHaveText('hold to skip');
+  await expect(page.locator('#cutscene-hold-label')).toHaveText('Skip');
   const motion = await page.locator('#cutscene-hold-bar').evaluate((node) => {
     const style = getComputedStyle(node);
     return { width: style.width, animation: style.animationName, transition: style.transitionProperty };
@@ -372,4 +378,125 @@ test('English hold copy and reduced motion keep a readable bar', async ({ page }
   expect(motion.animation).toBe('none');
   expect(motion.transition).toBe('none');
   await page.keyboard.up('Space');
+});
+
+test('the intro keeps its hint, hold progress and instant skip in one control block', async ({ page }, info) => {
+  await openFixture(page);
+  const controls = page.locator('#cutscene-controls');
+  await expect(controls).toBeVisible();
+  await expect(controls.locator('#cutscene-next')).toHaveCount(1);
+  await expect(controls.locator('#cutscene-hold')).toHaveCount(1);
+  await expect(controls.locator('#skip-intro')).toHaveCount(1);
+  await expect(page.locator('.game-bar #skip-intro')).toHaveCount(0);
+  await expect(page.locator('#game-bar')).toHaveCount(0);
+  const mobile = info.project.name === 'mobile';
+  await expect(controls).toHaveAttribute('data-input', mobile ? 'pointer' : 'keyboard');
+  await expect(page.locator('#cutscene-input')).toHaveText(mobile ? 'Касание' : 'Пробел');
+
+  await page.locator('#start-intro').click();
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
+  const next = page.locator('#cutscene-next');
+  await next.hover();
+  await page.mouse.down();
+  await page.clock.runFor(80);
+  await expect(controls).toHaveAttribute('data-input', 'pointer');
+  await expect(page.locator('#cutscene-input')).toHaveText('Касание');
+  await page.screenshot({ path: info.outputPath('touch-badge.png') });
+  await page.mouse.up();
+  await page.clock.runFor(40);
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-cue', 'pistol');
+
+  await page.keyboard.down('Space');
+  await expect(controls).toHaveAttribute('data-input', 'keyboard');
+  await expect(page.locator('#cutscene-input')).toHaveText('Пробел');
+  await page.keyboard.up('Space');
+
+  await page.locator('#skip-intro').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+});
+
+test('the control block stays inside the frame and clear of the subtitle at wide, portrait, short landscape and narrow sizes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'viewport matrix');
+  test.setTimeout(180_000);
+  type Box = { x: number; y: number; width: number; height: number };
+  const overlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const box = async (selector: string): Promise<Box> => (await page.locator(selector).boundingBox())!;
+  const waitForSubtitle = async () => {
+    for (let step = 0; step < 40; step++) {
+      if (await page.locator('#subtitle').isVisible()) return;
+      await page.clock.runFor(200);
+    }
+    await expect(page.locator('#subtitle')).toBeVisible();
+  };
+  const sizes = [
+    { width: 1600, height: 900 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+    { width: 320, height: 568 },
+  ];
+
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(game);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await expect(page.locator('#cutscene-controls')).toBeVisible();
+    await expect(page.locator('#skip-intro')).toBeVisible();
+    const stage = await box('#stage');
+    const controls = await box('#cutscene-controls');
+    expect(controls.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+    expect(controls.x).toBeGreaterThanOrEqual(stage.x);
+    expect(controls.x + controls.width).toBeLessThanOrEqual(stage.x + stage.width + 1);
+    expect(controls.width).toBeLessThanOrEqual(stage.width);
+    expect(overlap(controls, await box('#start-intro'))).toBe(false);
+    await page.screenshot({ path: info.outputPath(`intro-idle-${size.width}x${size.height}.png`) });
+  }
+
+  await page.setViewportSize(sizes[0]);
+  await page.locator('#start-intro').click();
+  await page.clock.runFor(700);
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.clock.runFor(700);
+    await waitForSubtitle();
+    const stage = await box('#stage');
+    const controls = await box('#cutscene-controls');
+    expect(controls.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+    expect(overlap(controls, await box('#subtitle'))).toBe(false);
+    await page.screenshot({ path: info.outputPath(`intro-${size.width}x${size.height}.png`) });
+    await page.keyboard.down('Space');
+    await page.clock.runFor(400);
+    await expect(page.locator('#cutscene-hold')).toBeVisible();
+    expect(overlap(await box('#cutscene-controls'), await box('#subtitle'))).toBe(false);
+    await page.screenshot({ path: info.outputPath(`intro-hold-${size.width}x${size.height}.png`) });
+    await page.keyboard.up('Space');
+    await page.clock.runFor(60);
+  }
+
+  await page.locator('#skip-intro').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#new-game').click();
+  const cutscene = page.locator('#game-scene');
+  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.clock.runFor(400);
+    await expect(cutscene).toHaveAttribute('data-playing', 'true');
+    await waitForSubtitle();
+    const stage = await box('#stage');
+    const controls = await box('#cutscene-controls');
+    expect(controls.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+    expect(overlap(controls, await box('#subtitle'))).toBe(false);
+    await page.screenshot({ path: info.outputPath(`story-${size.width}x${size.height}.png`) });
+    await page.keyboard.down('Space');
+    await page.clock.runFor(400);
+    await expect(page.locator('#cutscene-hold')).toBeVisible();
+    expect(overlap(await box('#cutscene-controls'), await box('#subtitle'))).toBe(false);
+    await page.screenshot({ path: info.outputPath(`story-hold-${size.width}x${size.height}.png`) });
+    await page.keyboard.up('Space');
+    await page.clock.runFor(60);
+  }
 });
