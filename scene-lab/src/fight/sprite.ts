@@ -1,5 +1,7 @@
+import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { boxerPose, spriteSelection, workerPose, type SpriteCategory } from './boxer-animation.ts';
-import { endingTiming, moves, type Fighter, type Fight } from './model.ts';
+import { endingTiming } from './state.ts';
+import type { FighterView as Fighter, FightView as Fight } from './types.ts';
 
 export type { SpriteCategory } from './boxer-animation.ts';
 export interface SpriteFrame { width: number; height: number; anchorX: number; anchorY: number; scale: number }
@@ -46,7 +48,7 @@ function risingSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, fa
 }
 
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves): SpriteDraw[] {
   const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
     if (f.reaction === 'getup') return risingSprites(f, worker, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
@@ -63,19 +65,19 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     return sprites;
   }
   // The drawing comes from the selection shared with the animation viewer; only the placement lives here.
-  const { category, index } = spriteSelection(f, worker, changing);
-  const pose = changing && !f.reaction ? 5 : worker ? workerPose(f) : boxerPose(f);
+  const { category, index } = spriteSelection(f, worker, changing, catalog);
+  const pose = changing && !f.reaction ? 5 : worker ? workerPose(f, catalog) : boxerPose(f, catalog);
   const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
   const breath = reducedMotion || !worker ? 0 : idle ? Math.sin(time * 3.7 + (worker ? 2 : 0)) * 2 : 0;
   let squash = 1;
   if (worker && f.action?.kind === 'spin' && !reducedMotion) {
-    const t = (f.action.time - moves.spin.windup) / moves.spin.active;
+    const t = (f.action.time - catalog.spin.windup) / catalog.spin.active;
     if (t >= 0 && t < 1) { const turn = Math.cos((t - .25) * Math.PI * 4); squash = Math.sign(turn) * Math.max(.25, Math.abs(turn)); }
   }
   let offsetX = 0, rotation = 0;
   if (!reducedMotion) {
     if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh') {
-      const m = moves[f.action.kind], t = f.action.time;
+      const m = catalog[f.action.kind], t = f.action.time;
       offsetX = t < m.windup ? -8 * Math.sin(t / m.windup * Math.PI / 2) : 10 * Math.max(0, 1 - (t - m.windup) / (m.active + m.recovery));
       rotation = offsetX * .002;
     } else if (f.reaction) {

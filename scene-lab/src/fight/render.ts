@@ -1,6 +1,7 @@
-import { celAt, strikeAt, strikeMove } from './moves.ts';
+import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
-import { moves, type Fight, type Fighter, type FightEvent } from './model.ts';
+import { moves } from './moves.ts';
+import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
 import { fighterSprites, type SpriteManifest } from './sprite.ts';
 import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/synth.ts';
 import { i18n } from '../i18n/index.ts';
@@ -51,7 +52,9 @@ export class FightRenderer {
   private raster: RasterScale;
   /** Blob shadows under the fighters; the lighting lab turns them off and draws them itself under the lit sprites. */
   shadows = true;
-  constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, rasterScale: RasterScale = 1) {
+  private readonly catalog: () => MoveCatalog;
+  constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, catalog: () => MoveCatalog = () => moves, rasterScale: RasterScale = 1) {
+    this.catalog = catalog;
     this.assets = assets; this.reducedMotion = reducedMotion;
     // Opt-in smaller backing store (browser tests that measure logic or input): a quarter of the
     // pixels per frame, the same logical coordinates, CSS size and input mapping.
@@ -65,7 +68,7 @@ export class FightRenderer {
     this.ctx = context;
   }
   clear(): void { this.particles = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
-  events(events: FightEvent[], s: Fight): void {
+  events(events: readonly DeepReadonly<FightEvent>[], s: Fight): void {
     for (const event of events) {
       const f = s[event.target];
       let y = 820 - event.y;
@@ -102,7 +105,7 @@ export class FightRenderer {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise);
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog());
     for (const s of sprites) {
       c.save(); c.translate(s.x, s.y); c.scale(s.facing * s.squash, 1);
       c.translate(s.offsetX, -220); c.rotate(s.rotation); c.translate(0, 220);
@@ -121,13 +124,13 @@ export class FightRenderer {
       c.restore();
     }
     if (f.action && !this.reducedMotion) {
-      const m = moves[f.action.kind], t = f.action.time;
-      if (strikeAt(f.action.kind, t) >= 0) {
+      const m = this.catalog()[f.action.kind], t = f.action.time;
+      if (strikeAt(f.action.kind, t, this.catalog()) >= 0) {
         c.save(); c.globalAlpha = .28 * (1 - (t - m.windup) / m.active);
         c.strokeStyle = '#ffd1aa'; c.lineWidth = worker ? 5 : 8;
         const kick = f.action.kind === 'leadKick' || f.action.kind === 'rearKick' || f.action.kind === 'doublePiston' || f.action.kind === 'heelSlide' || f.action.kind === 'crouchKick' || f.action.kind === 'crouchSweep';
-        const hit = celAt(f.action.kind, t).cel.hit[0];
-        const level = strikeMove(f.action.kind, strikeAt(f.action.kind, t)).level;
+        const hit = celAt(f.action.kind, t, this.catalog()).cel.hit[0];
+        const level = strikeMove(f.action.kind, strikeAt(f.action.kind, t, this.catalog()), this.catalog()).level;
         const y = ground - f.y - (kick ? (hit.bottom + hit.top) / 2 : level === 'low' ? 115 : 405);
         c.beginPath(); c.moveTo(f.x + f.facing * 90, y - 15);
         if (kick) c.quadraticCurveTo(f.x + f.facing * hit.right * .6, y, f.x + f.facing * hit.right, y);
@@ -141,7 +144,7 @@ export class FightRenderer {
   private workerCue(s: Fight): void {
     const f = s.worker, a = f.action, c = this.ctx;
     if (!a || f.hp <= 0 || f.reaction) return;
-    const { cel, index } = celAt(a.kind, a.time), winding = cel.phase === 'windup';
+    const { cel, index } = celAt(a.kind, a.time, this.catalog()), winding = cel.phase === 'windup';
     if (!['thrust', 'sweep', 'spin', 'overhead', 'shove', 'lowHigh'].includes(a.kind)) return;
     c.save(); c.translate(f.x, 820 - f.y); c.scale(f.facing, 1);
     const height = a.kind === 'sweep' || a.kind === 'lowHigh' && index < 3 ? -65
@@ -169,7 +172,7 @@ export class FightRenderer {
     const c = this.ctx;
     c.save(); c.lineWidth = 2;
     for (const f of [s.worker, s.player]) {
-      const geometry = fighterGeometry(f);
+      const geometry = fighterGeometry(f, this.catalog());
       for (const kind of ['hurt', 'hit'] as const) {
         c.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
         c.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';

@@ -1,4 +1,4 @@
-import { applyCels, snapshotCels, type Box, type Cel, type CelsSnapshot } from './moves.ts';
+import { type Box, type Cel, type CelsSnapshot } from './moves.ts';
 
 export const HISTORY_LIMIT = 50;
 
@@ -17,30 +17,36 @@ export class CelsHistory {
   private readonly limit: number;
   private undoStack: CelsSnapshot[] = [];
   private redoStack: CelsSnapshot[] = [];
-  constructor(limit = HISTORY_LIMIT) { this.limit = limit; }
+  private readonly target: { snapshot(): CelsSnapshot; apply(snapshot: CelsSnapshot): void };
+  constructor(target: { snapshot(): CelsSnapshot; apply(snapshot: CelsSnapshot): void }, limit = HISTORY_LIMIT) {
+    if (!Number.isInteger(limit) || limit < 1) throw new RangeError('History limit must be a positive integer');
+    this.limit = limit; this.target = target;
+  }
   get canUndo(): boolean { return this.undoStack.length > 0; }
   get canRedo(): boolean { return this.redoStack.length > 0; }
   record(before: CelsSnapshot): boolean {
-    if (sameSnapshot(before, snapshotCels())) return false;
-    this.undoStack.push(before);
+    if (sameSnapshot(before, this.target.snapshot())) return false;
+    this.undoStack.push(structuredClone(before));
     if (this.undoStack.length > this.limit) this.undoStack.shift();
     this.redoStack = [];
     return true;
   }
   undo(): boolean {
-    const before = this.undoStack.pop();
+    const before = this.undoStack.at(-1);
     if (!before) return false;
-    this.redoStack.push(snapshotCels());
+    const current = this.target.snapshot();
+    this.target.apply(before); this.undoStack.pop();
+    this.redoStack.push(current);
     if (this.redoStack.length > this.limit) this.redoStack.shift();
-    applyCels(before);
     return true;
   }
   redo(): boolean {
-    const after = this.redoStack.pop();
+    const after = this.redoStack.at(-1);
     if (!after) return false;
-    this.undoStack.push(snapshotCels());
+    const current = this.target.snapshot();
+    this.target.apply(after); this.redoStack.pop();
+    this.undoStack.push(current);
     if (this.undoStack.length > this.limit) this.undoStack.shift();
-    applyCels(after);
     return true;
   }
 }

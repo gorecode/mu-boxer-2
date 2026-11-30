@@ -1,9 +1,13 @@
+import type { DeepReadonly } from './types.ts';
 export type Attack = 'jab' | 'cross' | 'heavy' | 'low' | 'upper' | 'poke' | 'sweep' | 'overhead' | 'thrust' | 'spin' | 'shove' | 'lowHigh' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep';
 export const workerAttacks: Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh'];
 export interface Box { left: number; bottom: number; right: number; top: number }
 export type CelPhase = 'windup' | 'active' | 'settle' | 'recovery';
 export interface Cel { phase: CelPhase; duration: number; pose: number; hurt: Box[]; hit: Box[] }
 export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[] }
+export type EditableMoveCatalog = Record<Attack, Move>;
+export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
+export type MoveDefinition = DeepReadonly<Move>;
 export type CelsSnapshot = Record<Attack, Cel[]>;
 /** Limits shared by the cel editor and the move profile codec. */
 export const celLimits = { minDuration: 1 / 120, maxDuration: 2, minX: -600, maxX: 600, minY: 0, maxY: 800 } as const;
@@ -39,7 +43,7 @@ function sequence(cels: Cel[], data: Omit<Move, 'cels' | 'windup' | 'active' | '
 function cel(phase: CelPhase, duration: number, pose: number, hit: Box[] = []): Cel {
   return { phase, duration, pose, hit, hurt: structuredClone(standing) };
 }
-export const moves: Record<Attack, Move> = {
+const initialMoves: EditableMoveCatalog = {
   jab: move([.08, .08, .08, .10], [0, 2, 0, 0], [420, 493], false, { range: 338, damage: 8, level: 'mid', push: 18, hitstun: .32, stop: [.04, .065], reaction: 'light', lift: 0 }),
   cross: move([.11, .12, .08, .12], [0, 3, 0, 0], [397, 469], false, { range: 310, damage: 9, level: 'mid', push: 22, hitstun: .32, stop: [.04, .065], reaction: 'light', lift: 0 }),
   heavy: move([.25, .12, .09, .19], [0, 12, 0, 0], [397, 525], false, { range: 243, damage: 20, level: 'mid', push: 60, hitstun: .42, stop: [.065, .09], reaction: 'heavy', lift: 0 }),
@@ -95,15 +99,15 @@ export const moves: Record<Attack, Move> = {
   ], { range: 497, damage: 8, level: 'low', push: 12, hitstun: .26, stop: [.04, .06], reaction: 'light', lift: 0,
     strikes: [{}, { damage: 16, level: 'overhead', push: 75, hitstun: .45, stop: [.065, .085], reaction: 'heavy' }] }),
 };
-export function risingHop(time: number): number {
-  const start = moves.rising.cels[0].duration;
-  const end = moves.rising.cels.slice(0, -1).reduce((sum, c) => sum + c.duration, 0);
+export function risingHop(time: number, catalog: MoveCatalog = moves): number {
+  const start = catalog.rising.cels[0].duration;
+  const end = catalog.rising.cels.slice(0, -1).reduce((sum, c) => sum + c.duration, 0);
   if (time <= start || time >= end - 1e-9) return 0;
   const u = (time - start) / (end - start);
   return 48 * 4 * u * (1 - u);
 }
-export function heelSlideOffset(time: number): number {
-  const cels = moves.heelSlide.cels, start = cels[0].duration, end = start + cels[1].duration;
+export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): number {
+  const cels = catalog.heelSlide.cels, start = cels[0].duration, end = start + cels[1].duration;
   const ease = (from: number, to: number) => 1 - (1 - Math.max(0, Math.min(1, (time - from) / (to - from)))) ** 2;
   return 160 * ease(start, start + cels[1].duration * 5 / 12) + 60 * ease(start + cels[1].duration / 2, end);
 }
@@ -141,7 +145,7 @@ function hurtForPose(kind: string, pose: number): Box[] {
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }
-for (const [kind, m] of Object.entries(moves)) {
+for (const [kind, m] of Object.entries(initialMoves)) {
   for (const cel of m.cels) {
     cel.hurt = structuredClone(hurtForPose(kind, cel.pose));
   }
@@ -171,21 +175,21 @@ export const walkHurtByFrame: Box[][] = [
   box(15 + spread / 2, frontLift, 120 + spread, 225 - drop / 2),
   box(-65, 180 - drop, 65, 450 - drop), box(-45, 450 - drop, 50, 570 - drop),
 ]);
-export function strikeAt(kind: Attack, time: number): number {
-  if (moves[kind].strikes) {
-    const { cel, index } = celAt(kind, time);
-    return cel.phase === 'active' ? moves[kind].cels.slice(0, index).filter(c => c.phase === 'active').length : -1;
+export function strikeAt(kind: Attack, time: number, catalog: MoveCatalog = moves): number {
+  if (catalog[kind].strikes) {
+    const { cel, index } = celAt(kind, time, catalog);
+    return cel.phase === 'active' ? catalog[kind].cels.slice(0, index).filter(c => c.phase === 'active').length : -1;
   }
-  const m = moves[kind], t = (time - m.windup) / m.active;
+  const m = catalog[kind], t = (time - m.windup) / m.active;
   if (t < -1e-9 || t >= 1 - 1e-9) return -1;
   if (kind !== 'spin') return 0;
   return t >= .15 - 1e-9 && t < .35 - 1e-9 ? 0 : t >= .65 - 1e-9 && t < .85 - 1e-9 ? 1 : -1;
 }
-export function strikeMove(kind: Attack, strike: number): Move {
-  return { ...moves[kind], ...moves[kind].strikes?.[strike] };
+export function strikeMove(kind: Attack, strike: number, catalog: MoveCatalog = moves): MoveDefinition {
+  return { ...catalog[kind], ...catalog[kind].strikes?.[strike] };
 }
-export function celAt(kind: Attack, time: number): { cel: Cel; index: number; elapsed: number } {
-  const cels = moves[kind].cels;
+export function celAt(kind: Attack, time: number, catalog: MoveCatalog = moves): { cel: DeepReadonly<Cel>; index: number; elapsed: number } {
+  const cels = catalog[kind].cels;
   let elapsed = Math.max(0, time);
   for (let i = 0; i < cels.length; i++) {
     if (elapsed < cels[i].duration - 1e-9 || i === cels.length - 1) return { cel: cels[i], index: i, elapsed };
@@ -193,12 +197,12 @@ export function celAt(kind: Attack, time: number): { cel: Cel; index: number; el
   }
   throw new RangeError('Missing move cels');
 }
-const defaults = Object.fromEntries(Object.entries(moves).map(([kind, m]) => [kind, structuredClone(m.cels)])) as Record<Attack, Cel[]>;
-export function resetCels(): void {
-  for (const kind of Object.keys(moves) as Attack[]) moves[kind].cels.splice(0, moves[kind].cels.length, ...structuredClone(defaults[kind]));
+const defaults = Object.fromEntries(Object.entries(initialMoves).map(([kind, m]) => [kind, structuredClone(m.cels)])) as Record<Attack, Cel[]>;
+export function resetCels(catalog: EditableMoveCatalog): void {
+  for (const kind of Object.keys(catalog) as Attack[]) catalog[kind].cels.splice(0, catalog[kind].cels.length, ...structuredClone(defaults[kind]));
 }
-export function editCel(kind: Attack, index: number, patch: Partial<Pick<Cel, 'duration' | 'pose' | 'hit'>>): void {
-  const cel = moves[kind]?.cels[index];
+export function editCel(kind: Attack, index: number, patch: Partial<Pick<Cel, 'duration' | 'pose' | 'hit'>>, catalog: EditableMoveCatalog): void {
+  const cel = catalog[kind]?.cels[index];
   if (!cel || (patch.duration !== undefined && !durationValid(patch.duration)) ||
     (patch.pose !== undefined && !poseValid(kind, patch.pose)) ||
     (patch.hit !== undefined && (cel.phase !== 'active' || patch.hit.length !== 1 || !patch.hit.every(boxValid)))) {
@@ -210,13 +214,30 @@ export function editCel(kind: Attack, index: number, patch: Partial<Pick<Cel, 'd
 export function deriveHurt(kind: Attack, pose: number): Box[] {
   return structuredClone(hurtForPose(kind, pose));
 }
-export function snapshotCels(): CelsSnapshot {
-  return Object.fromEntries(Object.entries(moves).map(([kind, move]) => [kind, structuredClone(move.cels)])) as CelsSnapshot;
+export function snapshotCels(catalog: MoveCatalog = moves): CelsSnapshot {
+  return Object.fromEntries(Object.entries(catalog).map(([kind, move]) => [kind, structuredClone(move.cels) as Cel[]])) as CelsSnapshot;
 }
-export function applyCels(snapshot: CelsSnapshot): void {
-  for (const kind of Object.keys(moves) as Attack[]) {
+export function applyCels(snapshot: CelsSnapshot, catalog: EditableMoveCatalog): void {
+  for (const kind of Object.keys(catalog) as Attack[]) {
     const cels = snapshot[kind];
     if (!cels) throw new RangeError(`Нет фаз приёма ${kind}.`);
-    moves[kind].cels.splice(0, moves[kind].cels.length, ...structuredClone(cels));
+    catalog[kind].cels.splice(0, catalog[kind].cels.length, ...structuredClone(cels));
   }
 }
+
+/** A private catalog preserves computed timing/range getters over its own cel arrays. */
+export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMoveCatalog {
+  return Object.fromEntries((Object.keys(moves) as Attack[]).map(kind => {
+    const data = moves[kind];
+    return [kind, sequence(structuredClone(snapshot[kind]), {
+      damage: data.damage, level: data.level, push: data.push, hitstun: data.hitstun,
+      stop: [...data.stop], reaction: data.reaction, lift: data.lift,
+      ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}), range: data.range,
+    })];
+  })) as EditableMoveCatalog;
+}
+export function freeze<T>(value: T): T {
+  if (value && typeof value === 'object') { for (const child of Object.values(value)) freeze(child); Object.freeze(value); }
+  return value;
+}
+export const moves: MoveCatalog = freeze(initialMoves);

@@ -1,3 +1,4 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -6,12 +7,14 @@ import { commandState, observeDirections, lightCommand, heavyCommand } from '../
 import { createFight, idleInput, stepFight, pauseFight, resumeFight, copyTraining, type Fight, type Input } from '../src/fight/model.ts';
 import { boxerPose } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
-import { moves, celAt, editCel, resetCels, boxerHurtByPose, risingHop } from '../src/fight/moves.ts';
+import { celAt, editCel, resetCels, boxerHurtByPose, risingHop } from '../src/fight/moves.ts';
+
+const moves = createMoveCatalog();
 
 const dt = 1 / 120;
 const actionKind = (s: Fight) => s.player.action?.kind;
 function ready(distance = 180, facing: 1 | -1 = 1, wall = false) {
-  const s = createFight('street', true); s.phase = 'fighting';
+  const s = createFight('street', true, moves); s.phase = 'fighting';
   s.worker.x = wall ? facing === 1 ? 1385 : 215 : 800;
   s.player.x = s.worker.x - facing * distance; s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
   s.worker.stop = 10;
@@ -40,17 +43,17 @@ test('up plus light invokes rising in either facing, with release grace; old com
 });
 
 test('selected three drawings and per-key boxes follow exact phase boundaries with no return hitbox', () => {
-  const f = createFight().player;
+  const f = createFight(undefined, undefined, moves).player;
   for (const [time, pose, active] of [[0,0,false],[.039999,0,false],[.04,14,false],[.079999,14,false],[.08,15,true],[.219999,15,true],[.22,14,false],[.239999,14,false],[.24,0,false],[.539999,0,false]] as const) {
     f.action = { kind: 'rising', time, connected: false };
-    assert.equal(boxerPose(f), pose); assert.equal(fighterGeometry(f).hit.length, active ? 1 : 0);
-    if (pose !== 0) assert.deepEqual(celAt('rising', time).cel.hurt, boxerHurtByPose[pose]);
+    assert.equal(boxerPose(f, moves), pose); assert.equal(fighterGeometry(f, moves).hit.length, active ? 1 : 0);
+    if (pose !== 0) assert.deepEqual(celAt('rising', time, moves).cel.hurt, boxerHurtByPose[pose]);
   }
   assert.equal(moves.rising.windup, .08); assert.equal(moves.rising.active, .14); assert.equal(moves.rising.recovery, .32);
   for (const facing of [1, -1] as const) {
     f.facing = facing; f.x = 700; f.y = 30;
     f.action = { kind: 'rising', time: .08, connected: false };
-    const g = fighterGeometry(f);
+    const g = fighterGeometry(f, moves);
     assert.deepEqual(g.hit, [{ left: 700 + (facing === 1 ? 55 : -175), right: 700 + (facing === 1 ? 175 : -55), bottom: 430, top: 570 }]);
     assert.equal(g.hurt.length, 7);
   }
@@ -94,15 +97,15 @@ test('actual up-light input hops vertically, does not repeat on hold or consume 
 });
 
 test('hop shares the action clock and boxes, lands on idle, and interruption resumes ordinary falling', () => {
-  assert.deepEqual([0, .04, .14, .24, .54].map(risingHop), [0, 0, 48, 0, 0]);
+  assert.deepEqual([0, .04, .14, .24, .54].map(time => risingHop(time, moves)), [0, 0, 48, 0, 0]);
   for (const time of [.08, .14, .219]) {
     const s = ready(240);
     s.player.action = { kind: 'rising', time: time - dt, connected: false };
     stepFight(s, idleInput(), dt);
     assert.equal(s.worker.hp, 97, `extended edge still hits during hop at ${time}`);
-    assert.ok(Math.abs(s.player.y - risingHop(time)) < 1e-8);
+    assert.ok(Math.abs(s.player.y - risingHop(time, moves)) < 1e-8);
     const height = s.player.y, clock = s.player.action!.time;
-    const g = fighterGeometry(s.player);
+    const g = fighterGeometry(s.player, moves);
     assert.equal(g.hit[0].bottom, 400 + height); assert.equal(g.hurt[0].bottom, height);
     advance(s, .025); assert.equal(s.player.y, height); assert.equal(s.player.action?.time, clock);
     pauseFight(s); advance(s, .2); assert.equal(s.player.y, height);
@@ -112,7 +115,7 @@ test('hop shares the action clock and boxes, lands on idle, and interruption res
   const land = ready(500); stepFight(land, { ...idleInput(), up: true, light: true }, dt);
   const events: string[] = [];
   for (let i = 0; i < 30; i++) { stepFight(land, idleInput(), dt); events.push(...land.events.map(e => e.type)); }
-  assert.equal(land.player.y, 0); assert.equal(boxerPose(land.player), 0);
+  assert.equal(land.player.y, 0); assert.equal(boxerPose(land.player, moves), 0);
   assert.equal(events.filter(e => e === 'jump').length, 1); assert.equal(events.filter(e => e === 'land').length, 1);
   const interrupted = ready(180); interrupted.worker.stop = 0;
   interrupted.player.action = { kind: 'rising', time: .06 - dt, connected: false };
@@ -123,26 +126,26 @@ test('hop shares the action clock and boxes, lands on idle, and interruption res
   advance(interrupted, .1);
   assert.ok(interrupted.player.y < height); advance(interrupted, .3); assert.equal(interrupted.player.y, 0);
   try {
-    editCel('rising', 2, { duration: .24 });
-    assert.equal(risingHop(.34), 0); assert.ok(Math.abs(risingHop(.19) - 48) < 1e-8);
-  } finally { resetCels(); }
+    editCel('rising', 2, { duration: .24 }, moves);
+    assert.equal(risingHop(.34, moves), 0); assert.ok(Math.abs(risingHop(.19, moves) - 48) < 1e-8);
+  } finally { resetCels(moves); }
 });
 
 test('pause, hitstop, snapshot, interruption and editor changes preserve the correct action state', () => {
   const s = ready(500); s.player.action = { kind: 'rising', time: .1, connected: true };
   pauseFight(s); advance(s, .2); assert.equal(s.player.action?.time, .1);
   resumeFight(s); s.player.stop = .05; advance(s, .025); assert.equal(s.player.action?.time, .1);
-  const saved = copyTraining(s); assert.equal(saved.player.action?.kind, 'rising'); assert.equal(boxerPose(saved.player), 15);
+  const saved = copyTraining(s); assert.equal(saved.player.action?.kind, 'rising'); assert.equal(boxerPose(saved.player, moves), 15);
   assert.equal(saved.commands.modifier, null);
   const hit = ready(180); hit.worker.stop = 0; hit.worker.action = { kind: 'poke', time: moves.poke.windup - dt, connected: false };
   hit.player.action = { kind: 'rising', time: 0, connected: false }; stepFight(hit, idleInput(), dt);
-  assert.equal(hit.player.action, null); assert.equal(boxerPose(hit.player), 6);
+  assert.equal(hit.player.action, null); assert.equal(boxerPose(hit.player, moves), 6);
   try {
-    editCel('rising', 2, { pose: 14 }); assert.deepEqual(moves.rising.cels[2].hurt, boxerHurtByPose[14]);
-    editCel('rising', 2, { pose: 15 });
-    assert.throws(() => editCel('rising', 2, { pose: 28 }), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 14 }), RangeError);
-  } finally { resetCels(); }
+    editCel('rising', 2, { pose: 14 }, moves); assert.deepEqual(moves.rising.cels[2].hurt, boxerHurtByPose[14]);
+    editCel('rising', 2, { pose: 15 }, moves);
+    assert.throws(() => editCel('rising', 2, { pose: 28 }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 14 }, moves), RangeError);
+  } finally { resetCels(moves); }
 });
 
 test('runtime frame origins and hashes match the chosen preview; the contact box extends beyond the fist', () => {

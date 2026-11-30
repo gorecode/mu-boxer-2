@@ -2,15 +2,15 @@
 
 Короткая памятка об исполняемых границах импортов. Правила проверяет
 `npm run lint` (ESLint 10, flat config), поэтому `npm run check` и CI не
-пропускают новую запрещённую зависимость. Первая итерация закрепляет текущее
-разделение; она не переводит проект на ECS/FSD и не переписывает боёвку.
+пропускают новую запрещённую зависимость. Импортные правила закрепляют границы; боевое ядро использует небольшую
+ООП-композицию, описанную в [COMPONENT_SYSTEM.md](COMPONENT_SYSTEM.md).
 Исторический аудит и предложение по компонентам: [research/ARCHITECTURE_AUDIT.md](research/ARCHITECTURE_AUDIT.md).
 
 ## Слои
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `profile`, `snapshot`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `profile`, `snapshot`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
 | `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, спрайты, UI, ввод, звук, сюжет, player, `fight/render`, `fight/training`, `fight/practice`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов). | `core`, `shared`, `presentation`, `dev`, `perf` |

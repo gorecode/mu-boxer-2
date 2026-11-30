@@ -1,14 +1,17 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandState, lightCommand, observeDirections } from '../src/fight/commands.ts';
 import { createFight, copyTraining, idleInput, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
-import { celAt, editCel, moves, resetCels, strikeAt } from '../src/fight/moves.ts';
+import { celAt, editCel, resetCels, strikeAt } from '../src/fight/moves.ts';
 import { fighterGeometry, overlaps } from '../src/fight/geometry.ts';
 import { boxerPose, crossFrame, jabFrame, walkFrame } from '../src/fight/boxer-animation.ts';
 
+const moves = createMoveCatalog();
+
 const dt = 1 / 120;
 function ready(distance = 320, facing: 1 | -1 = 1, wall = false) {
-  const s = createFight('street', true); s.phase = 'fighting';
+  const s = createFight('street', true, moves); s.phase = 'fighting';
   s.worker.x = wall ? facing === 1 ? 1385 : 215 : facing === 1 ? 1000 : 600;
   s.player.x = s.worker.x - facing * distance; s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
   return s;
@@ -162,9 +165,9 @@ test('two independent contact windows follow real poses, padded fists and mirror
     const f = ready().player; f.x = 700; f.facing = facing; let time = 0, strike = 0;
     for (const cel of moves[kind].cels) {
       f.action = { kind, time: time + cel.duration / 2, connected: false };
-      const boxes = fighterGeometry(f);
+      const boxes = fighterGeometry(f, moves);
       if (cel.phase === 'active') {
-        assert.equal(strikeAt(kind, f.action.time), strike++); assert.equal(boxes.hit.length, 1);
+        assert.equal(strikeAt(kind, f.action.time, moves), strike++); assert.equal(boxes.hit.length, 1);
         const tip = cel.pose === 2 ? 254.66 : cel.pose === 3 ? 227.29 : 139.23;
         assert.ok(cel.hit[0].right - tip >= 12 && cel.hit[0].right - tip <= 40);
         const edge = facing === 1 ? boxes.hit[0].right : boxes.hit[0].left;
@@ -172,16 +175,16 @@ test('two independent contact windows follow real poses, padded fists and mirror
         assert.equal(overlaps(boxes.hit[0], target), true);
         target.left += facing * .1; target.right += facing * .1;
         assert.equal(overlaps(boxes.hit[0], target), false);
-      } else { assert.equal(boxes.hit.length, 0); assert.equal(strikeAt(kind, f.action.time), -1); }
+      } else { assert.equal(boxes.hit.length, 0); assert.equal(strikeAt(kind, f.action.time, moves), -1); }
       time += cel.duration;
     }
     assert.equal(strike, 2);
   }
-  const f = ready().player; f.action = { kind: 'counter', time: .01, connected: false }; assert.equal(walkFrame(f), 3);
-  f.action.time = .1; assert.equal(walkFrame(f), 0);
-  f.action.time = .32; assert.equal(boxerPose(f), 3); f.action.time = .48; assert.equal(boxerPose(f), 12);
-  f.action = { kind: 'ram', time: 0, connected: false }; assert.equal(jabFrame(f), 0);
-  f.action.time = .42; assert.equal(crossFrame(f), 0);
+  const f = ready().player; f.action = { kind: 'counter', time: .01, connected: false }; assert.equal(walkFrame(f, moves), 3);
+  f.action.time = .1; assert.equal(walkFrame(f, moves), 0);
+  f.action.time = .32; assert.equal(boxerPose(f, moves), 3); f.action.time = .48; assert.equal(boxerPose(f, moves), 12);
+  f.action = { kind: 'ram', time: 0, connected: false }; assert.equal(jabFrame(f, moves), 0);
+  f.action.time = .42; assert.equal(crossFrame(f, moves), 0);
 });
 
 test('ram knockdown falls, lands and recovers; neither airborne nor grounded knockdown can be hit again', () => {
@@ -200,23 +203,23 @@ test('ram knockdown falls, lands and recovers; neither airborne nor grounded kno
 test('multi-stage editor changes remain atomic and reset restores every stage without duplicates', () => {
   const before = structuredClone(moves.counter.cels);
   try {
-    editCel('counter', 7, { duration: .2, pose: 13 }); assert.equal(moves.counter.cels[7].pose, 13);
-    assert.equal(celAt('counter', .5).cel.pose, 13);
+    editCel('counter', 7, { duration: .2, pose: 13 }, moves); assert.equal(moves.counter.cels[7].pose, 13);
+    assert.equal(celAt('counter', .5, moves).cel.pose, 13);
     const edited = structuredClone(moves.counter.cels);
-    assert.throws(() => editCel('counter', 10, { duration: .1 }), RangeError);
-    assert.throws(() => editCel('counter', 7, { pose: 28 }), RangeError); assert.deepEqual(moves.counter.cels, edited);
-  } finally { resetCels(); }
-  assert.deepEqual(moves.counter.cels, before); resetCels(); assert.deepEqual(moves.counter.cels, before);
+    assert.throws(() => editCel('counter', 10, { duration: .1 }, moves), RangeError);
+    assert.throws(() => editCel('counter', 7, { pose: 28 }, moves), RangeError); assert.deepEqual(moves.counter.cels, edited);
+  } finally { resetCels(moves); }
+  assert.deepEqual(moves.counter.cels, before); resetCels(moves); assert.deepEqual(moves.counter.cels, before);
 });
 
 test('held player guard also survives the stun between two closely spaced weapon contacts', () => {
   try {
-    editCel('spin', 1, { duration: .2 });
+    editCel('spin', 1, { duration: .2 }, moves);
     for (const facing of [1, -1] as const) {
       const s = ready(200, facing); s.worker.action = { kind: 'spin', time: moves.spin.windup, connected: false };
       advance(s, .6, { block: true }); assert.equal(s.blocked, 2); assert.equal(s.player.hp, 100);
     }
-  } finally { resetCels(); }
+  } finally { resetCels(moves); }
 });
 
 test('both finishers can end a real round and enter the existing visible KO sequence', () => {
