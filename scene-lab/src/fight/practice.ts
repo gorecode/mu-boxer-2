@@ -1,28 +1,12 @@
+import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
 import { LessonAttempt, lessonIds, lessons, prepareLesson, type LessonId, type LessonProgress } from './lessons.ts';
 import type { Fight, FightEvent } from './model.ts';
 
-/** The fight page host: the current fight, an internal retry and the shared canvas diagnostics. */
-export interface PracticeHost {
-  fight(): Fight;
-  restart(): void;
-  canvas: HTMLCanvasElement;
-}
-
-export interface Practice {
-  /** Replaces the host's fresh fight with the deterministic lesson scenario. */
-  prepare(): Fight;
-  beforeStep(fight: Fight): void;
-  afterStep(fight: Fight, events: FightEvent[]): boolean;
-  frozen(): boolean;
-  refresh(fight: Fight): void;
-  close(): void;
-}
-
 const isLesson = (value: string): value is LessonId => (lessonIds as readonly string[]).includes(value);
 
 /** Lesson page UI: exercise picker, live goal and hint, attempt result and quick retry. */
-export function mountPractice(host: PracticeHost): Practice {
+export function mountPractice(host: PracticeHost): PracticeTools {
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
   const select = get<HTMLSelectElement>('practice-lesson');
   const title = get('practice-title'), goal = get('practice-goal'), hint = get('practice-hint');

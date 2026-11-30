@@ -1,3 +1,4 @@
+import type { Trainer, TrainingHost } from './app.ts';
 import { copyTraining, sessionOf, type Attack, type Fight } from './model.ts';
 import { celAt, workerAttacks, type Box, type CelsSnapshot } from './moves.ts';
 import { CelsHistory } from './history.ts';
@@ -7,8 +8,7 @@ import {
   MAX_SNAPSHOT_BYTES, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, trainingSnapshotFileName, type TrainingSnapshot,
 } from './snapshot.ts';
 
-interface Host { fight(): Fight; replace(s: Fight): void; reset(): void; clear(): void; draw(): void; step(): void }
-export function mountTraining(canvas: HTMLCanvasElement, host: Host, signal: AbortSignal) {
+export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, signal: AbortSignal): Trainer {
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const mode = get<HTMLInputElement>('training-mode'), panel = get<HTMLDetailsElement>('training-panel');
   const dummy = get<HTMLSelectElement>('training-dummy'), speed = get<HTMLSelectElement>('training-speed');

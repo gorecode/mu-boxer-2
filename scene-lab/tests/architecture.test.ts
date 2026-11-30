@@ -62,6 +62,15 @@ test('presentation may import core, shared and packages', () => {
   assert.deepEqual(lint('fight/render.ts'), []);
 });
 
+test('the game host cannot import the DEV fight tools', () => {
+  assert.equal(classifySource('fight/training.ts'), 'dev');
+  assert.equal(classifySource('fight/practice.ts'), 'dev');
+  const messages = lint('fight/app.ts');
+  assert.deepEqual(messageIds(messages), ['entryAsLibrary', 'layer', 'layer']);
+  const text = messageText(messages);
+  assert.match(text, /'fight\/training\.ts' \(dev\)/);
+});
+
 test('core cannot import or re-export presentation', () => {
   const messages = lint('fight/model.ts');
   assert.deepEqual(messageIds(messages), ['layer', 'layer']);
@@ -115,7 +124,7 @@ test('production cannot import tests', () => {
 
 test('presentation cannot import DEV modules or page entries', () => {
   const messages = lint('fight/app.ts');
-  assert.deepEqual(messageIds(messages), ['entryAsLibrary', 'layer']);
+  assert.deepEqual(messageIds(messages), ['entryAsLibrary', 'layer', 'layer']);
   const text = messageText(messages);
   assert.match(text, /camera-lab\/camera\.ts/);
   assert.match(text, /camera-lab\/main\.ts/);

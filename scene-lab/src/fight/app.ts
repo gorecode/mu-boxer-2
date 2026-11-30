@@ -1,6 +1,4 @@
 import { createDeviceInput, typingTarget } from './device-input.ts';
-import { mountTraining } from './training.ts';
-import { mountPractice } from './practice.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { workerAttackHint } from './worker-hint.ts';
@@ -9,7 +7,7 @@ import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import {
   FightSession, sessionOf, endingTiming,
-  type Difficulty, type Outcome, type Phase,
+  type Difficulty, type Fight, type FightEvent, type Outcome, type Phase,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
 import { resultActions } from './result.ts';
@@ -17,12 +15,22 @@ import { resultActions } from './result.ts';
 export interface FightAppOptions {
   /** Element or document that contains the fight markup. Defaults to `document`. */
   root?: ParentNode;
-  /** Standalone page wiring: difficulty select, training, internal retry and next-scene link. */
+  /** Standalone page wiring: difficulty select, internal retry and next-scene link. */
   page?: boolean;
-  /** Practice page: mount the lesson harness, its picker and quick retry instead of training. */
-  practice?: boolean;
   /** Standalone start button label after the art has loaded. */
   startLabel?: string;
+  /**
+   * DEV training editor mount (fight/training.ts). Only the standalone fight
+   * page passes it; the game host never passes it, so editor DOM code stays out
+   * of the game runtime graph.
+   */
+  training?: TrainingMount;
+  /**
+   * Practice lesson harness mount (fight/practice.ts). Only the practice page
+   * passes it; the game host never passes it, so harness DOM code stays out of
+   * the game runtime graph.
+   */
+  practice?: PracticeMount;
   /** Opt-in smaller arena backing store for browser tests that measure logic or input; undefined keeps the full 1600 × 900 raster. */
   renderScale?: number;
   difficulty?: Difficulty;
@@ -57,12 +65,46 @@ export interface FightApp {
   close(): void;
 }
 
-interface Trainer {
+/** Editor contract the DEV training tool (fight/training.ts) implements. */
+export interface Trainer {
   frozen(): boolean;
   speed(): number;
   refresh(): void;
   reset(): void;
 }
+
+/** Fight-app side of the DEV training editor host. */
+export interface TrainingHost {
+  fight(): Fight;
+  replace(fight: Fight): void;
+  reset(): void;
+  clear(): void;
+  draw(): void;
+  step(): void;
+}
+
+/** Fight-app side of the practice lesson harness host. */
+export interface PracticeHost {
+  fight(): Fight;
+  restart(): void;
+  canvas: HTMLCanvasElement;
+}
+
+/** Lesson-harness contract the practice page tool (fight/practice.ts) implements. */
+export interface PracticeTools {
+  /** Replaces the host's fresh fight with the deterministic lesson scenario. */
+  prepare(): Fight;
+  beforeStep(fight: Fight): void;
+  afterStep(fight: Fight, events: FightEvent[]): boolean;
+  frozen(): boolean;
+  refresh(fight: Fight): void;
+  close(): void;
+}
+
+/** The DEV training editor mount; only the standalone fight page (fight/main.ts) passes it. */
+export type TrainingMount = (canvas: HTMLCanvasElement, host: TrainingHost, signal: AbortSignal) => Trainer;
+/** The practice lesson harness mount; only the practice page (practice/main.ts) passes it. */
+export type PracticeMount = (host: PracticeHost) => PracticeTools;
 
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
 /** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
@@ -451,9 +493,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     for (const event of fight.events) audio.event(event);
     renderer?.update(1 / 120);
   }
-  const practice = options.practice ? mountPractice({ fight: () => fight, restart: () => reset(), canvas }) : undefined;
-  training = page && trainingMode
-    ? mountTraining(canvas, {
+  const practice = options.practice?.({ fight: () => fight, restart: () => reset(), canvas });
+  training = page && trainingMode && options.training
+    ? options.training(canvas, {
       fight: () => fight, clear: clearInput, step: tick,
       draw: () => { update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
       reset: () => reset(fight.phase !== 'menu'),
