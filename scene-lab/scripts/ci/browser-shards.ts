@@ -3,15 +3,22 @@
 // that is missing from the timing map still runs, with fallbackMs; the map
 // cannot drop a listed test.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  appendStepSummary,
+  collectBrowserTestResults,
+  testId,
+  writeBrowserTestResults,
+  type BrowserTestResults,
+} from './browser-report.ts';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const sceneLabRoot = path.resolve(scriptDir, '../..');
 export const defaultTimingsPath = path.join(scriptDir, 'browser-timings.json');
-const REQUIRED_PROJECTS = ['desktop', 'mobile'];
+export const REQUIRED_PROJECTS = ['desktop', 'mobile'];
 
 export type ListedTest = {
   id: string;
@@ -47,9 +54,7 @@ export type ProjectLike = {
   testMatch?: string | RegExp | Array<string | RegExp>;
 };
 
-export function testId(project: string, file: string, title: string): string {
-  return `[${project}] ${file} \u203A ${title}`;
-}
+export { testId };
 
 export function readTimingManifestText(text: string): TimingManifest {
   let value: unknown;
@@ -311,53 +316,6 @@ function sameTests(expected: string[], actual: ListedTest[]): string | undefined
   return `missing ${missing.length} (${missing.slice(0, 3).join(' | ')}), extra ${extra.length} (${extra.slice(0, 3).join(' | ')})`;
 }
 
-type ActualRun = {
-  durationMs: number;
-  expected: number;
-  unexpected: number;
-  skipped: number;
-  testMs: number;
-};
-
-function summarizePlaywrightJson(value: unknown): ActualRun | undefined {
-  if (!value || typeof value !== 'object') return undefined;
-  const record = value as Record<string, unknown>;
-  const stats = record.stats;
-  if (!stats || typeof stats !== 'object') return undefined;
-  const numbers = stats as Record<string, unknown>;
-  const durationMs = typeof numbers.duration === 'number' ? numbers.duration : 0;
-  let testMs = 0;
-  const visit = (node: unknown): void => {
-    if (!node || typeof node !== 'object') return;
-    const suite = node as Record<string, unknown>;
-    if (Array.isArray(suite.specs)) {
-      for (const spec of suite.specs) {
-        if (!spec || typeof spec !== 'object') continue;
-        const tests = (spec as Record<string, unknown>).tests;
-        if (!Array.isArray(tests)) continue;
-        for (const test of tests) {
-          if (!test || typeof test !== 'object') continue;
-          const results = (test as Record<string, unknown>).results;
-          if (!Array.isArray(results) || results.length === 0) continue;
-          const last = results[results.length - 1];
-          if (last && typeof last === 'object' && typeof (last as Record<string, unknown>).duration === 'number') {
-            testMs += (last as Record<string, unknown>).duration as number;
-          }
-        }
-      }
-    }
-    if (Array.isArray(suite.suites)) for (const child of suite.suites) visit(child);
-  };
-  visit(record);
-  return {
-    durationMs,
-    expected: typeof numbers.expected === 'number' ? numbers.expected : 0,
-    unexpected: typeof numbers.unexpected === 'number' ? numbers.unexpected : 0,
-    skipped: typeof numbers.skipped === 'number' ? numbers.skipped : 0,
-    testMs,
-  };
-}
-
 function writeReport(root: string, report: Record<string, unknown>): void {
   const dir = path.join(root, 'test-results');
   mkdirSync(dir, { recursive: true });
@@ -384,7 +342,9 @@ function main(): void {
     const selectionPath = path.join(scratch, 'selection.json');
     writeFileSync(selectionPath, JSON.stringify(assignment.filesByProject));
     const env = { ...process.env, BROWSER_SHARD_SELECTION: selectionPath };
-    let actual: ActualRun | undefined;
+    const fallbackTests = assignment.testIds.filter(id => partition.fallbackTestIds.includes(id)).length;
+    let results: BrowserTestResults | undefined;
+    let resultsError: string | undefined;
     let status = 0;
     try {
       const filtered = playwrightList(sceneLabRoot, ['--config=browser-shard.config.ts'], env);
@@ -401,33 +361,72 @@ function main(): void {
       }, false);
       status = run.status;
       try {
-        actual = summarizePlaywrightJson(JSON.parse(readFileSync(resultsPath, 'utf8')));
-      } catch {
-        actual = undefined;
+        results = collectBrowserTestResults(JSON.parse(readFileSync(resultsPath, 'utf8')), {
+          shard,
+          shards: partition.shards,
+          workers: partition.workers,
+          expectedTestIds: assignment.testIds,
+          fallbackTests,
+          staleTimingIds: partition.staleTimingIds,
+          status,
+          sha: process.env.GITHUB_SHA,
+          runId: process.env.GITHUB_RUN_ID,
+          runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+          job: process.env.GITHUB_JOB,
+        });
+      } catch (error) {
+        resultsError = error instanceof Error ? error.message : String(error);
+        status = status === 0 ? 1 : status;
       }
     } finally {
       rmSync(scratch, { recursive: true, force: true });
       if (args.command === 'run') {
         writeReport(sceneLabRoot, {
-          version: 1,
+          version: 2,
           generatedAt: new Date().toISOString(),
           sha: process.env.GITHUB_SHA ?? null,
+          runId: process.env.GITHUB_RUN_ID ?? null,
+          runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+          job: process.env.GITHUB_JOB ?? null,
           shard,
           shards: partition.shards,
           workers: partition.workers,
           tests: assignment.testIds.length,
+          planTests: listed.length,
           estimatedTestMs: assignment.estimatedTestMs,
           estimatedWallMs: assignment.estimatedWallMs,
           filesByProject: assignment.filesByProject,
-          fallbackTests: assignment.testIds.filter(id => partition.fallbackTestIds.includes(id)).length,
+          fallbackTests,
           staleTimings: partition.staleTimingIds.length,
           status,
-          actual: actual ?? null,
+          resultsError: resultsError ?? null,
+          summary: results?.summary ?? null,
+          actual: results ? {
+            durationMs: results.summary.wallMs,
+            expected: results.summary.passed,
+            unexpected: results.summary.failed,
+            flaky: results.summary.flaky,
+            skipped: results.summary.skipped,
+            retries: results.summary.retries,
+            testMs: results.summary.testMs,
+          } : null,
         });
+        if (results) {
+          writeBrowserTestResults(sceneLabRoot, results);
+          appendStepSummary(results);
+        } else {
+          appendMissingResultsSummary(shard, partition.shards, status, resultsError);
+        }
       }
     }
     if (args.command === 'run' && status !== 0) process.exit(status);
   }
+}
+
+function appendMissingResultsSummary(shard: number, shards: number, status: number, error: string | undefined): void {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  appendFileSync(file, `### Browser shard ${shard}/${shards}\n- result: failed (exit ${status})\n- per-test results unavailable: ${error ?? 'playwright json report was not written'}\n\n`);
 }
 
 function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'all'; shards: number; workers: number } {

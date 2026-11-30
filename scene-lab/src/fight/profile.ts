@@ -116,6 +116,10 @@ export function parseMovesProfile(text: string): CelsSnapshot {
   try { root = JSON.parse(text); } catch { throw new ProfileError('Файл не содержит корректный JSON.'); }
   return validateMovesProfile(root);
 }
+/** Validates an in-memory editor candidate without converting numbers through JSON. */
+export function validateCelsSnapshot(snapshot: unknown): CelsSnapshot {
+  return validateMovesProfile({ version: 1, moves: snapshot });
+}
 /** Validates an already parsed profile value without applying it; the training snapshot codec embeds the same profile. */
 export function validateMovesProfile(root: unknown): CelsSnapshot {
   if (!record(root)) throw new ProfileError('Профиль должен быть JSON-объектом.');

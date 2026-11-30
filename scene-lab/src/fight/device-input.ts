@@ -1,3 +1,4 @@
+import type { FightInput } from './control-input.ts';
 import { neutralDirections, pad } from '../input/gamepad.ts';
 import { cutsceneSpaceLatched } from '../game/cutscene-hold.ts';
 import { PadFightInput, padHeldButtons, type PadFightButton, type PadFightPoll } from './pad-input.ts';
@@ -26,7 +27,7 @@ export function spaceOnControl(event: KeyboardEvent): boolean {
 
 export interface DeviceInput {
   /** Ordered device input for the next model step; consumes the presses recorded since the previous step. */
-  input(): Input;
+  input(): FightInput;
   /** Polls the gamepad once per animation frame; while `active`, pad edges are recorded like the other devices. */
   pollPad(active: boolean): PadFightPoll;
   /** Drops every held key, pointer and pad button together with the recorded presses; each needs a new press. */
@@ -34,7 +35,7 @@ export interface DeviceInput {
 }
 
 /**
- * Keyboard, touch buttons (`[data-input]` under `root`) and gamepad → one `Input` of raw presses and ordered
+ * Keyboard, touch buttons (`[data-input]` under `root`) and gamepad → one `FightInput` of raw presses and ordered
  * direction frames. The model recognizes the commands; this only merges devices and drops a press that would
  * duplicate an action another device already holds. Outside `active()` nothing is recorded.
  */
@@ -67,7 +68,7 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
     for (const key of [...keys.values(), ...Array.from(pointers.values(), pointer => pointer.action)]) held[key] = true;
     return held;
   }
-  function input(): Input {
+  function input(): FightInput {
     const current = keyboardInput();
     const fromPad = padInputHeld();
     for (const key of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'] as const) {
@@ -77,7 +78,7 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
     current.jump = pendingJump; pendingJump = false;
     current.dodge = pendingDodge; pendingDodge = false;
     current.events = pendingEvents; pendingEvents = [];
-    return current;
+    return { held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge };
   }
   function heldInput(): Input {
     const held = keyboardInput();

@@ -3,13 +3,14 @@ import { mountTraining } from './training.ts';
 import { mountPractice } from './practice.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
+import { FixedStepDriver, frameSeconds } from './time.ts';
 import { workerAttackHint } from './worker-hint.ts';
 import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import {
   FightSession, sessionOf, endingTiming,
-  type Difficulty, type Input, type Outcome, type Phase,
+  type Difficulty, type Outcome, type Phase,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
 import { resultActions } from './result.ts';
@@ -114,7 +115,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let training: Trainer = noTraining;
   let lastPhase: Phase | undefined;
   let lastDrawPhase: Phase | undefined;
-  let accumulator = 0;
+  const driver = new FixedStepDriver();
   let lastFrame = 0;
   let loadGeneration = 0;
   let loadAbort: AbortController | undefined;
@@ -210,7 +211,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     session.dispose(); session = next;
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
     fight = session.state;
-    if (!practice && trainingDummy) fight.training.dummy = trainingDummy.value as typeof fight.training.dummy;
+    if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
     replayRecorder = practice ? undefined : new FightReplayRecorder({
       difficulty: fight.difficulty, training: fight.training.enabled, dummy: fight.training.dummy, build: BUILD_ID,
     }, session.profile());
@@ -219,7 +220,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (exportFightStatus) { exportFightStatus.hidden = true; exportFightStatus.textContent = ''; }
     renderer?.clear();
     clearInput();
-    accumulator = 0; lastPhase = undefined; lastDrawPhase = undefined;
+    driver.reset(); lastPhase = undefined; lastDrawPhase = undefined;
     if (play) {
       session.start();
       replayRecorder?.transition('start');
@@ -242,7 +243,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (fight.phase !== before) replayRecorder?.transition('pause');
     clearInput();
     audio.stop();
-    accumulator = 0;
+    driver.reset();
     update();
   }
   function resume(): void {
@@ -253,7 +254,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     clearInput();
     audio.setEnabled(soundEnabled);
     audio.resume();
-    accumulator = 0;
+    driver.reset();
     canvas.focus({ preventScroll: true });
     update();
   }
@@ -460,27 +461,28 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       }
     }
   }
-  function tick(): void {
-    practice?.beforeStep(fight);
-    const input: Input = device.input();
-    session.step(input, 1 / 120);
+  function tick(dt: number): boolean {
+    practice?.beforeStep(session);
+    const input = device.input();
+    session.stepFrame(input);
     replayRecorder?.record(fight, input);
     practice?.afterStep(fight, fight.events);
     renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event);
-    renderer?.update(1 / 120);
+    renderer?.update(dt);
+    return (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !practice?.frozen();
   }
   const practice = options.practice ? mountPractice({ fight: () => fight, restart: () => reset(), canvas }) : undefined;
   training = page && trainingMode
     ? mountTraining(canvas, {
-      fight: () => fight, clear: clearInput, step: tick,
+      session: () => session, fight: () => fight, clear: clearInput, step: () => { driver.step(tick); },
       draw: () => { update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
       reset: () => reset(fight.phase !== 'menu'),
       replace: s => {
         session.dispose(); session = sessionOf(s); fight = session.state;
         // A restored moment starts outside the recorded initial state; its earlier recording cannot cover it.
         replayRecorder = undefined; exportFightButton?.setAttribute('hidden', '');
-        clearInput(); accumulator = 0; lastPhase = undefined; renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false);
+        clearInput(); driver.reset(); lastPhase = undefined; renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false);
       },
     }, signal)
     : noTraining;
@@ -575,19 +577,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function frame(now: number): void {
     if (closed) return;
     frames++;
-    const dt = lastFrame ? Math.min(.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
+    const dt = frameSeconds(now, lastFrame); lastFrame = now;
     pollPad(now);
     if (guide.open) guide.tick(dt, now);
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
-    if (active) {
-      accumulator += dt * training.speed();
-      while (accumulator >= 1 / 120) {
-        tick(); accumulator -= 1 / 120;
-        if (fight.phase !== 'fighting' && fight.phase !== 'countdown' && fight.phase !== 'ending') { accumulator = 0; break; }
-        if (practice?.frozen()) { accumulator = 0; break; }
-      }
-    }
-    if (!active) accumulator = 0;
+    driver.advance(dt, tick, { active, speed: training.speed() });
     if (active || lastDrawPhase !== fight.phase) {
       update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); lastDrawPhase = fight.phase;
     }
