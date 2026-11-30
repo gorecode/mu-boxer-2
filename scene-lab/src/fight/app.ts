@@ -1,4 +1,3 @@
-import { commandState } from './commands.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { mountTraining } from './training.ts';
 import { mountPractice } from './practice.ts';
@@ -7,7 +6,7 @@ import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/ga
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import {
-  createFight, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
+  FightSession, sessionOf, endingTiming,
   type Difficulty, type Outcome, type Phase,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets } from './render.ts';
@@ -96,7 +95,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const controller = new AbortController();
   const signal = controller.signal;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let fight = createFight(options.difficulty ?? 'street');
+  let session = new FightSession(options.difficulty ?? 'street');
+  let fight = session.state;
   let soundEnabled = options.soundEnabled ?? false;
   let renderer: FightRenderer | undefined;
   let training: Trainer = noTraining;
@@ -134,10 +134,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   if (layout) layout.textContent = padLayoutText();
   function clearInput(): void {
     device.clear();
-    fight.commands = commandState();
-    fight.comboQueue = [];
-    fight.buffered = null;
-    fight.held = idleInput();
+    session.clearInput();
   }
   const rootElement = root instanceof HTMLElement ? root : document.body;
   const overlayNav = createPadNavigation({
@@ -184,14 +181,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     return options.difficulty ?? 'street';
   }
   function reset(play = true): void {
-    fight = createFight(chosenDifficulty(), page && (trainingMode?.checked ?? false));
-    if (practice) fight = practice.prepare();
+    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves);
+    session.dispose(); session = next;
+    if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
+    fight = session.state;
     if (!practice && trainingDummy) fight.training.dummy = trainingDummy.value as typeof fight.training.dummy;
     renderer?.clear();
     clearInput();
     accumulator = 0; lastPhase = undefined; lastDrawPhase = undefined;
     if (play) {
-      startFight(fight);
+      session.start();
       audio.setEnabled(soundEnabled);
       audio.resume();
       canvas.focus({ preventScroll: true });
@@ -201,7 +200,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function setPause(): void {
     if (fight.phase === 'paused') return;
-    pauseFight(fight);
+    session.pause();
     clearInput();
     audio.stop();
     accumulator = 0;
@@ -209,7 +208,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function resume(): void {
     if (fight.phase !== 'paused') return;
-    resumeFight(fight);
+    session.resume();
     clearInput();
     audio.setEnabled(soundEnabled);
     audio.resume();
@@ -272,7 +271,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       canvas.dataset[`${name}Hand`] = fighter.action?.hand ?? '';
       canvas.dataset[`${name}Facing`] = String(fighter.facing);
       canvas.dataset[`${name}Contacts`] = fighter.action?.contacts?.join(',') ?? '';
-      canvas.dataset[`${name}Cel`] = fighter.action ? celAt(fighter.action.kind, fighter.action.time).cel.phase : '';
+      canvas.dataset[`${name}Cel`] = fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '';
       canvas.dataset[`${name}Guard`] = String(fighter.guard);
       canvas.dataset[`${name}Dodge`] = String(fighter.dodge);
     }
@@ -391,8 +390,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     try {
       const assets = await loadAssets();
       if (closed) return;
-      renderer = new FightRenderer(canvas, assets, reducedMotion);
-      renderer.draw(fight, hitboxes?.checked ?? false);
+      renderer = new FightRenderer(canvas, assets, reducedMotion, () => session.moves);
+      renderer.draw(session.view(), hitboxes?.checked ?? false);
       if (startButton) {
         startButton.disabled = false;
         startButton.textContent = options.startLabel ?? (page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload'));
@@ -417,9 +416,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function tick(): void {
     practice?.beforeStep(fight);
-    stepFight(fight, device.input(), 1 / 120);
+    session.step(device.input(), 1 / 120);
     practice?.afterStep(fight, fight.events);
-    renderer?.events(fight.events, fight);
+    renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event);
     renderer?.update(1 / 120);
   }
@@ -427,12 +426,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   training = page && trainingMode
     ? mountTraining(canvas, {
       fight: () => fight, clear: clearInput, step: tick,
-      draw: () => { update(); renderer?.draw(fight, hitboxes?.checked ?? false); },
+      draw: () => { update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
       reset: () => reset(fight.phase !== 'menu'),
-      replace: s => { fight = s; clearInput(); accumulator = 0; lastPhase = undefined; renderer?.clear(); update(); renderer?.draw(fight, hitboxes?.checked ?? false); },
-    })
+      replace: s => { session.dispose(); session = sessionOf(s); fight = session.state; clearInput(); accumulator = 0; lastPhase = undefined; renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
+    }, signal)
     : noTraining;
-  hitboxes?.addEventListener('change', () => renderer?.draw(fight, hitboxes.checked), { signal });
+  hitboxes?.addEventListener('change', () => renderer?.draw(session.view(), hitboxes.checked), { signal });
   startButton?.addEventListener('click', () => { if (!renderer) { void load(); return; } reset(); }, { signal });
   query('resume')?.addEventListener('click', resume, { signal });
   pauseButton?.addEventListener('click', () => { if (fight.phase === 'paused') resume(); else setPause(); }, { signal });
@@ -470,7 +469,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     syncLangButtons();
     update();
     if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') result();
-    renderer?.draw(fight, hitboxes?.checked ?? false);
+    renderer?.draw(session.view(), hitboxes?.checked ?? false);
   });
   // Pause and restart keys; the gameplay bindings live in the shared device input.
   document.addEventListener('keydown', event => {
@@ -510,7 +509,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     if (!active) accumulator = 0;
     if (active || lastDrawPhase !== fight.phase) {
-      update(); renderer?.draw(fight, hitboxes?.checked ?? false); lastDrawPhase = fight.phase;
+      update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); lastDrawPhase = fight.phase;
     }
     raf = requestAnimationFrame(frame);
   }
@@ -548,7 +547,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       audio.dispose();
       practice?.close();
       renderer = undefined;
-      fight.events = [];
+      session.dispose();
     },
   };
 }

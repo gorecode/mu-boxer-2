@@ -1,0 +1,45 @@
+import type { Fighter, FightEvent } from '../types.ts';
+import { risingHop, type Attack, type MoveCatalog } from '../moves.ts';
+
+export class ActionComponent {
+  private readonly state: Fighter;
+  private readonly catalog: () => MoveCatalog;
+  private get moves(): MoveCatalog { return this.catalog(); }
+  constructor(state: Fighter, catalog: () => MoveCatalog) { this.state = state; this.catalog = catalog; }
+  begin(kind: Attack, time = 0): void {
+    const f = this.state;
+    if (!f.action && f.stun <= 0 && !f.reaction) this.play(kind, { time });
+  }
+  play(kind: Attack, options: Partial<Pick<NonNullable<Fighter['action']>, 'time' | 'chain' | 'lunge' | 'hand'>> = {}): void {
+    const f = this.state;
+    f.action = { kind, time: 0, connected: false, ...options }; f.blocking = false; f.velocity = 0;
+  }
+  advance(dt: number, emit: (type: FightEvent['type']) => void): void {
+    const f = this.state;
+    if (!f.action) return;
+    f.action.time += dt;
+    if (f.action.kind === 'rising') {
+      const before = f.y;
+      f.y = risingHop(f.action.time, this.moves); f.vy = 0;
+      if (before === 0 && f.y > 0) emit('jump');
+      if (before > 0 && f.y === 0) emit('land');
+    }
+    const m = this.moves[f.action.kind];
+    if (f.action.kind === 'ram' && !f.action.contacts?.includes(0) && f.action.time - dt >= m.cels[0].duration + m.cels[1].duration - 1e-9) {
+      f.action.time = Math.max(f.action.time, m.windup + m.active + m.cels[5].duration);
+    }
+    if (f.action.time >= m.windup + m.active + m.recovery) {
+      if (!f.action.connected) emit('miss');
+      f.action = null;
+    }
+  }
+  connect(strike: number, defended: boolean): void {
+    const a = this.state.action;
+    if (!a) return;
+    (a.contacts ??= []).push(strike); a.connected = true; a.result = defended ? 'block' : 'hit';
+    if ((a.kind === 'ram' || a.kind === 'counter') && strike === 0) {
+      a.opening = a.result;
+      if (a.kind === 'ram') a.time = this.moves.ram.cels[0].duration + this.moves.ram.cels[1].duration;
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { FightSession, sessionOf } from './session.ts';
+import { createMoveCatalog } from './moves.ts';
 import { walkStride } from './boxer-animation.ts';
 import { commandState } from './commands.ts';
 import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type Fighter, type Getup, type Transfer } from './model.ts';
@@ -241,7 +243,7 @@ export function serializeTrainingSnapshot(s: Fight, options: SnapshotOptions): s
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
     getup: copyGetup(copy.getup),
   };
-  const profile = JSON.parse(serializeMovesProfile()) as MovesProfile;
+  const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
   return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, options: { ...options }, profile, state }, null, 2);
 }
 /** File name with the moment context (difficulty, dummy, fight time) and no paths. */
@@ -264,7 +266,7 @@ export function parseTrainingSnapshot(text: string): TrainingSnapshot {
 export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
   const { state } = snapshot, s = createFight(state.difficulty, true);
   const fighter = (f: SnapshotFighter): Fighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
-  return {
+  const restored: Fight = {
     ...s, phase: 'fighting', resume: 'fighting', ending: null, countdown: 0,
     time: state.time, remaining: state.remaining, hitstop: state.hitstop, aiWait: state.aiWait, aiTurn: state.aiTurn, combo: state.combo,
     comboTime: state.comboTime, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
@@ -272,4 +274,5 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup),
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null,
   };
+  return new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile)).state;
 }
