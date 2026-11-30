@@ -55,14 +55,18 @@
 .game-system-error { flex-basis: 100%; margin: 0; font-size: 9px; line-height: 1.4; color: #f0bb9e; text-align: right; }
 
 /* The title screen fills the shell: art as the scenic background, gradient
-   bands keep the wordmark and items readable without a solid near-black panel. */
-.game-menu { position: relative; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0; padding: 16px; display: flex; overflow-y: auto; }
-.game-menu-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+   bands keep the wordmark and items readable without a solid near-black panel.
+   object-position frames the same picture per orientation: portrait favours the
+   Boxer's recognizable figure on the left of the art, landscape raises the crop
+   so the heads stay below the top edge, short landscape keeps them on screen. */
+.game-menu { position: relative; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0; padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); display: flex; overflow-y: auto; }
+.game-menu-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .game-menu-scrim { position: absolute; inset: 0; background:
   linear-gradient(90deg, #100b09c9 0%, #100b093d 46%, #100b0900 62%),
   linear-gradient(180deg, #100b09b3 0%, #100b0900 36%, #100b0900 52%, #100b09eb 86%); }
 .game-menu-card { position: relative; margin: auto 0; padding: 8px clamp(16px, 4vw, 56px); max-width: 720px; display: grid; justify-items: start; text-align: left; gap: 8px; }
-.game-menu-title { margin: 0 0 16px; font-family: Impact, 'Arial Narrow', sans-serif; font-size: clamp(30px, 4.6vw + 8px, 76px); line-height: 1.04; letter-spacing: 1px; color: #f4dec7; text-shadow: 0 3px 0 #150a08, 0 0 28px #e06b3933, 0 6px 24px #000c; }
+.game-menu .eyebrow { color: #e2896a; text-shadow: 0 1px 2px #150a08cc; }
+.game-menu-title { margin: 0 0 16px; font-family: Impact, 'Arial Narrow', sans-serif; font-size: clamp(30px, 4.6vw + 8px, 76px); line-height: 1.04; letter-spacing: 1px; color: #f4dec7; text-shadow: 0 3px 0 #150a08, 0 0 28px #e06b3933, 0 6px 24px #000c; text-wrap: balance; }
 .game-menu-title span { color: var(--red); }
 .game-menu-actions { display: grid; gap: 10px; justify-items: stretch; width: min(100%, 420px); }
 .game-menu-item { display: grid; grid-template-columns: 20px 1fr; align-items: center; min-height: 54px; padding: 10px 18px 10px 12px; border: 1px solid #ffffff1f; background: #241d1bd9; color: #d8c2b4; font-size: 14px; font-weight: 700; letter-spacing: .8px; text-align: left; }
@@ -75,12 +79,22 @@
   .game-menu-item, .game-menu-item::before { transition: none; }
   .game-menu-item:active { transform: none; }
 }
-/* Landscape phones: a compact title block so nothing clips or scrolls. */
+/* Portrait: the card spans nearly the whole width, so the left band fades and
+   an even vertical veil carries the wordmark over the brighter paint. */
+@media (orientation: portrait) {
+  .game-menu-art { object-position: 16% 50%; }
+  .game-menu-scrim { background: linear-gradient(180deg, #100b0987 0%, #100b0900 22%, #100b09b3 42%, #100b09ee 72%); }
+}
+/* Landscape phones: a compact title block so nothing clips or scrolls, and the
+   crop stays high enough to keep both heads under the top edge. */
 @media (max-height: 480px) {
   .game-menu-card { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
   .game-menu-title { margin-bottom: 8px; font-size: clamp(26px, 4.2vw, 40px); }
   .game-menu-actions { gap: 6px; }
   .game-menu-item { min-height: 44px; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .game-menu-art { object-position: 50% 12%; }
 }
 
 /* Comic workshop. Texture stays on the page; titles and labels sit on opaque plates. */
@@ -454,7 +468,7 @@
   .game-skip { padding: 10px; }
   .game-system { top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); gap: 0 6px; padding: 3px 6px; }
   .game-system .text-button { min-height: 34px; font-size: 9px; }
-  .game-menu { padding: 10px; }
+  .game-menu { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
   .game-menu-card { padding: 4px 14px; }
   .game-menu-item { min-height: 48px; font-size: 13px; }
   .game-stub, .game-completed { padding: 24px 14px; }

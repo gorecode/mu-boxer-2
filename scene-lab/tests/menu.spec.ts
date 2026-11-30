@@ -17,6 +17,27 @@ async function toMenu(page: Page): Promise<void> {
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
 
+/** Visible fraction of the menu art under object-fit: cover with object-position. */
+type ArtWindow = { left: number; top: number; right: number; bottom: number };
+type Point = { x: number; y: number };
+const artWindow = (page: Page): Promise<ArtWindow> =>
+  page.locator('.game-menu-art').evaluate((element) => {
+    const img = element as HTMLImageElement;
+    const box = img.getBoundingClientRect();
+    const scaledWidth = img.naturalWidth * Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const scaledHeight = img.naturalHeight * Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const [x, y] = getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+    const left = (scaledWidth - box.width) * x / 100 / scaledWidth;
+    const top = (scaledHeight - box.height) * y / 100 / scaledHeight;
+    return { left, top, right: left + box.width / scaledWidth, bottom: top + box.height / scaledHeight };
+  });
+const inWindow = (window: ArtWindow, point: Point): boolean =>
+  point.x >= window.left && point.x <= window.right && point.y >= window.top && point.y <= window.bottom;
+const overlaps = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
 test('the title screen opens with «Начать игру» selected and arrows move that selection', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop keyboard route');
   await toMenu(page);
@@ -96,7 +117,7 @@ test('before a pad connects the hint line offers keyboard keys, not the gamepad 
 
 test('the title screen keeps the wordmark and every item visible in both languages', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop compositions');
-  for (const [width, height] of [[1440, 900], [844, 390]] as const) {
+  for (const [width, height] of [[1600, 900], [844, 390], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
     await toMenu(page);
     await expect(page.locator('#dev-tools')).toBeVisible();
@@ -111,6 +132,33 @@ test('the title screen keeps the wordmark and every item visible in both languag
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-en-${width}x${height}.png`) });
     await page.locator('#lang-ru').click();
     await expect(page.locator('#new-game')).toHaveText('Начать игру');
+  }
+});
+
+test('the menu crop keeps the hero in frame and the layers stay apart', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop viewport matrix');
+  // Head centers in worker-wide-v2.webp (1448x1086), as fractions of the picture.
+  const boxerHead = { x: 0.238, y: 0.147 };
+  const workerHead = { x: 0.66, y: 0.152 };
+  await toMenu(page);
+  await expect.poll(() => page.locator('.game-menu-art').evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  for (const [width, height, workerVisible] of [
+    [1600, 900, true], [844, 390, true], [390, 844, false], [320, 568, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const where = `${width}x${height}`;
+    const window = await artWindow(page);
+    expect(inWindow(window, boxerHead), `${where}: the Boxer stays in the crop`).toBe(true);
+    if (workerVisible) expect(inWindow(window, workerHead), `${where}: the Worker stays in the crop`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const panel = await page.locator('#game-system').boundingBox();
+    expect(panel).not.toBeNull();
+    const layers = [page.locator('.game-menu-title'), ...['new-game', 'watch-intro', 'dev-tools'].map(id => page.locator(`#${id}`))];
+    for (const layer of layers) {
+      const box = await layer.boundingBox();
+      expect(box, `${where}: ${layer}`).not.toBeNull();
+      expect(overlaps(box!, panel!), `${where}: the menu clears the system panel`).toBe(false);
+    }
   }
 });
 
