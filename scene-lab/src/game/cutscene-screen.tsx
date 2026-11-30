@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { scenes } from '../scenes.ts';
 import { Stage } from '../player/app.tsx';
 import { browserServices } from '../player/browser.ts';
-import { i18n } from '../i18n/index.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { FlowAction, CutsceneScreen as CutsceneState, IntroScreen } from './flow.ts';
 import { CutsceneAdapter } from './cutscene-adapter.ts';
@@ -37,20 +36,19 @@ const hasFocus = () => document.hasFocus();
 
 type HoldSource = 'keyboard' | 'pad' | 'pointer';
 
+const inputKey = (source: HoldSource): string =>
+  source === 'pad' ? 'pad' : source === 'pointer' ? 'touch' : 'space';
+
+const initialSource = (): HoldSource =>
+  typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'pointer' : 'keyboard';
+
 function editableTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable="true"]');
-}
-
-function holdLabel(source: HoldSource | null): string {
-  if (source === 'pad') return i18n.t('game:cutscene.holdSouth');
-  if (source === 'pointer') return i18n.t('game:cutscene.holdTouch');
-  return i18n.t('game:cutscene.holdSpace');
 }
 
 interface HoldView {
   active: boolean;
   progress: number;
-  label: string;
 }
 
 /**
@@ -106,13 +104,14 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const hold = useRef<HoldState>(createHold());
   const source = useRef<HoldSource | null>(null);
   const pointerId = useRef<number | null>(null);
-  const [holdView, setHoldView] = useState<HoldView>({ active: false, progress: 0, label: '' });
+  const [inputMode, setInputMode] = useState<HoldSource>(initialSource);
+  const [holdView, setHoldView] = useState<HoldView>({ active: false, progress: 0 });
 
-  const paint = (active: boolean, progress: number, label: string) => {
+  const paint = (active: boolean, progress: number) => {
     setHoldView((prev) => {
       if (!active && !prev.active) return prev;
-      if (prev.active === active && prev.label === label && Math.round(prev.progress * 100) === Math.round(progress * 100)) return prev;
-      return { active, progress, label };
+      if (prev.active === active && Math.round(prev.progress * 100) === Math.round(progress * 100)) return prev;
+      return { active, progress };
     });
   };
 
@@ -127,7 +126,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     if (!canSkipNow()) {
       hold.current = createHold();
       source.current = null;
-      paint(false, 0, '');
+      paint(false, 0);
       return;
     }
     latchCutsceneSpace();
@@ -147,7 +146,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const dropHold = () => {
     hold.current = holdCancel(hold.current);
     if (hold.current.phase !== 'consumed') source.current = null;
-    paint(false, 0, '');
+    paint(false, 0);
   };
 
   const actions = useRef({ performSkip, performAdvance, applyEffect, dropHold, paint });
@@ -179,8 +178,10 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       if (!alive) return;
       const sampled = holdSample(hold.current, now, tokenRef.current);
       hold.current = sampled.state;
-      if (sampled.effect === 'skip') actions.current.performSkip();
-      else if (hold.current.phase === 'holding') actions.current.paint(true, holdProgress(hold.current, now), holdLabel(source.current));
+      if (sampled.effect === 'skip') {
+        actions.current.performSkip();
+        actions.current.paint(false, 0);
+      } else if (hold.current.phase === 'holding') actions.current.paint(true, holdProgress(hold.current, now));
       if (!alive) return;
       adapter.tick(now);
       if (!alive) return;
@@ -225,9 +226,10 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
       if (event.repeat || cutsceneSpaceLatched() || hold.current.phase !== 'idle') return;
+      setInputMode('keyboard');
       source.current = 'keyboard';
       hold.current = holdPress(hold.current, performance.now(), tokenRef.current, adapterRef.current.store.cue.id);
-      actions.current.paint(true, 0, holdLabel('keyboard'));
+      actions.current.paint(true, 0);
     };
     const up = (event: KeyboardEvent) => {
       if (event.code !== 'Space') return;
@@ -238,7 +240,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       const released = holdRelease(hold.current, performance.now(), adapterRef.current.store.cue.id);
       hold.current = released.state;
       source.current = null;
-      actions.current.paint(false, 0, '');
+      actions.current.paint(false, 0);
       actions.current.applyEffect(released.effect);
     };
     window.addEventListener('keydown', down);
@@ -261,16 +263,24 @@ export const CutsceneScreen = observer(function CutsceneScreen({
         if (source.current === 'pad') actions.current.dropHold();
         return;
       }
+      if (
+        snapshot.pressed.length ||
+        snapshot.released.length ||
+        snapshot.directions.up ||
+        snapshot.directions.down ||
+        snapshot.directions.left ||
+        snapshot.directions.right
+      ) setInputMode('pad');
       if (snapshot.pressed.includes('light') && hold.current.phase === 'idle' && !cutsceneSpaceLatched()) {
         source.current = 'pad';
         hold.current = holdPress(hold.current, now, tokenRef.current, adapterRef.current.store.cue.id);
-        actions.current.paint(true, 0, holdLabel('pad'));
+        actions.current.paint(true, 0);
       }
       if (snapshot.released.includes('light') && source.current === 'pad') {
         const released = holdRelease(hold.current, now, adapterRef.current.store.cue.id);
         hold.current = released.state;
         source.current = null;
-        actions.current.paint(false, 0, '');
+        actions.current.paint(false, 0);
         actions.current.applyEffect(released.effect);
       }
     };
@@ -328,9 +338,10 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     pointerId.current = event.pointerId;
     event.currentTarget.dataset.pointer = String(event.pointerId);
     if (cutsceneSpaceLatched() || hold.current.phase !== 'idle') return;
+    setInputMode('pointer');
     source.current = 'pointer';
     hold.current = holdPress(hold.current, performance.now(), token, store.cue.id);
-    paint(true, 0, holdLabel('pointer'));
+    paint(true, 0);
   };
   const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (pointerId.current !== event.pointerId) return;
@@ -340,7 +351,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     const released = holdRelease(hold.current, performance.now(), store.cue.id);
     hold.current = released.state;
     source.current = null;
-    paint(false, 0, '');
+    paint(false, 0);
     applyEffect(released.effect);
   };
   const onPointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -349,6 +360,8 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     delete event.currentTarget.dataset.pointer;
     if (source.current === 'pointer') dropHold();
   };
+
+  const progress = Math.round(holdView.progress * 100);
 
   return (
     <section
@@ -363,41 +376,69 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     >
       <div className="cutscene-frame">
         <Stage store={store} stage={stage} game={overlay} />
-        <div className="cutscene-hold" id="cutscene-hold" role="status" hidden={!holdView.active}>
-          <p id="cutscene-hold-label">{holdView.label}</p>
-          <div className="cutscene-hold-track" aria-hidden="true">
-            <span id="cutscene-hold-bar" style={{ width: `${Math.round(holdView.progress * 100)}%` }} />
-          </div>
+      </div>
+      {(!failed || intro) && (
+        <div className="cutscene-controls" id="cutscene-controls" data-input={inputMode} data-failed={failed}>
+          {!failed && (
+            <button
+              type="button"
+              className="cutscene-next"
+              id="cutscene-next"
+              tabIndex={-1}
+              onPointerDown={onPointerDown}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerCancel}
+              onLostPointerCapture={(event) => {
+                if (pointerId.current !== event.pointerId) return;
+                onPointerCancel(event);
+              }}
+              onClick={(event) => event.preventDefault()}
+            >
+              <span className="cutscene-input" id="cutscene-input">
+                {t(`game:cutscene.input.${inputKey(inputMode)}`)}
+              </span>
+              <span className="cutscene-next-text">
+                <span className="cutscene-next-action" id="cutscene-next-action">
+                  {t('game:cutscene.next')}
+                </span>
+                <span className="cutscene-next-hold" id="cutscene-next-hold">
+                  {t('game:cutscene.hold')}
+                </span>
+              </span>
+            </button>
+          )}
+          {!failed && (
+            <div className="cutscene-hold" id="cutscene-hold">
+              <span className="sr-only" id="cutscene-hold-label" role="status">
+                {holdView.active ? t('game:cutscene.holdActive') : ''}
+              </span>
+              <div
+                className="cutscene-hold-track"
+                id="cutscene-hold-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+                aria-label={t('game:cutscene.holdActive')}
+              >
+                <span id="cutscene-hold-bar" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
+          {intro && (
+            <button className="cutscene-skip" id="skip-intro" data-pad-default data-pad-back onClick={() => adapter.skip()}>
+              {t('game:intro.skip')}
+            </button>
+          )}
         </div>
-        {!failed && (
-          <button
-            type="button"
-            className="cutscene-next"
-            id="cutscene-next"
-            tabIndex={-1}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerCancel}
-            onLostPointerCapture={(event) => {
-              if (pointerId.current !== event.pointerId) return;
-              onPointerCancel(event);
-            }}
-            onClick={(event) => event.preventDefault()}
-          >
-            {t('game:cutscene.next')}
-          </button>
-        )}
-      </div>
-      <div className="game-bar">
-        <p className="game-status" id="game-status" role="status">
-          {store.error === 'audio' ? t('game:errors.audio') : ''}
-        </p>
-        {intro && (
-          <button className="text-button game-skip" id="skip-intro" data-pad-default data-pad-back onClick={() => adapter.skip()}>
-            {t('game:intro.skip')}
-          </button>
-        )}
-      </div>
+      )}
+      {store.error === 'audio' && (
+        <div className="game-bar">
+          <p className="game-status" id="game-status" role="status">
+            {t('game:errors.audio')}
+          </p>
+        </div>
+      )}
     </section>
   );
 });

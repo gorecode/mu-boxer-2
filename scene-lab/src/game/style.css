@@ -20,7 +20,11 @@
   width: 100%;
   height: 100%;
   margin: 0;
-  padding: var(--game-pad);
+  padding:
+    max(var(--game-pad), env(safe-area-inset-top))
+    max(var(--game-pad), env(safe-area-inset-right))
+    max(var(--game-pad), env(safe-area-inset-bottom))
+    max(var(--game-pad), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -371,44 +375,110 @@
   overscroll-behavior: contain;
 }
 .cutscene-frame { position: relative; width: min(100%, var(--game-frame-max)); }
-.cutscene-hold {
-  position: absolute;
-  z-index: 5;
-  top: 3%;
-  left: 3%;
-  right: 42%;
+/* One compact strip under the frame holds the gesture hint, its hold progress
+   and the intro's instant skip. It never covers the 4:3 art or its subtitles. */
+.cutscene-controls {
   display: grid;
-  gap: 6px;
-  padding: 8px 10px;
-  background: #140e0cd4;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  width: max-content;
+  max-width: min(100%, var(--game-frame-max));
+  padding: 5px 8px;
+  background: #22161ce6;
+  border: 2px solid #140d0f;
+  box-shadow: 3px 3px 0 #0b0708a6;
   color: #f6e6d4;
-  font-size: 12px;
-  line-height: 1.35;
-  pointer-events: none;
-  border: 1px solid #e07a4566;
 }
-.cutscene-hold p { margin: 0; }
-.cutscene-hold-track { height: 6px; background: #3a2c26; }
-.cutscene-hold-track > span { display: block; height: 100%; width: 0; background: #e07a45; }
 .cutscene-next {
-  position: absolute;
-  z-index: 5;
-  top: 3%;
-  right: 3%;
-  min-height: 44px;
-  max-width: 38%;
-  padding: 8px 10px;
-  font-size: 11px;
-  line-height: 1.25;
-  letter-spacing: .3px;
-  color: #f6e6d4;
-  background: #140e0cd4;
-  border: 1px solid #e07a4566;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
   touch-action: none;
 }
+.cutscene-input {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  background: #f3e3c9;
+  color: #1b1114;
+  border: 2px solid #140d0f;
+  box-shadow: 2px 2px 0 #140d0f;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.cutscene-next-text { display: grid; gap: 1px; min-width: 0; }
+.cutscene-next-action { font-size: 13px; font-weight: 700; line-height: 1.15; letter-spacing: .3px; }
+.cutscene-next-hold { font-size: 10.5px; line-height: 1.25; color: #d8c2b4; }
+.cutscene-hold { grid-column: 1; grid-row: 2; }
+.cutscene-hold-track { height: 8px; background: #140d0f; border: 1px solid #f3e3c933; }
+.cutscene-hold-track > span { display: block; height: 100%; width: 0; background: #e07a45; }
+.cutscene-skip {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 34px;
+  padding: 5px 8px;
+  background: #f3e3c9;
+  color: #1b1114;
+  border: 2px solid #140d0f;
+  box-shadow: 2px 2px 0 #140d0f;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .4px;
+  text-align: center;
+}
+.cutscene-skip:hover { background: #ffe9d0; }
+/* Game subtitles: a paper nameplate and a heavier shadow keep the line
+   readable on the drawn art without turning it into a speech bubble. */
+.game-scene .subtitle {
+  bottom: 5%;
+  left: 4%;
+  right: 4%;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding-bottom: 2px;
+  text-shadow: 0 2px 2px #000, 0 0 10px #000, 0 0 24px #000;
+}
+.game-scene .subtitle > span {
+  margin: 0;
+  padding: 2px 8px;
+  background: #f3e3c9;
+  color: #1b1114;
+  border: 2px solid #140d0f;
+  box-shadow: 2px 2px 0 #140d0f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  line-height: 1.2;
+  text-shadow: none;
+}
+.game-scene .subtitle > span:empty { display: none; }
+.game-scene .subtitle p {
+  max-width: 46ch;
+  font-size: clamp(17px, 1.65vw, 25px);
+  line-height: 1.38;
+  color: #fff7ef;
+}
 @media (prefers-reduced-motion: reduce) {
   .cutscene-hold, .cutscene-hold-track > span { animation: none; transition: none; }
+}
+@media (max-height: 480px) {
+  .cutscene-controls { padding: 3px 6px; gap: 4px 8px; }
+  .cutscene-next, .cutscene-skip { min-height: 30px; }
 }
 .game-fight .fight-page {
   max-width: 1480px;
@@ -521,15 +591,20 @@
 .game-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 36px; }
 .game-status { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .game-status:empty { display: none; }
-.game-skip { margin-left: auto; font-size: 12px; min-height: 44px; padding: 10px 0; }
 .game-recovery { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .game-recovery .text-button { font-size: 12px; min-height: 36px; }
 .game-error { margin: 0; font-size: 13px; line-height: 1.5; color: #f0bb9e; max-width: 360px; }
 .game-load { margin: 0; font-size: 12px; color: #c6b4aa; }
 
 @media (max-width: 760px) {
-  .game-scene { padding: 10px; gap: 8px; }
-  .game-skip { padding: 10px; }
+  .game-scene {
+    padding:
+      max(10px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+    gap: 8px;
+  }
   .game-system { top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); max-width: calc(100% - 12px); }
   .game-root:has(.game-fight) .game-system {
     top: auto;
