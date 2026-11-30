@@ -97,12 +97,201 @@
   .game-menu-art { object-position: 50% 12%; }
 }
 
-.game-dev { width: 100%; max-width: none; height: 100%; margin: 0; padding: clamp(28px, 6vmin, 56px) 24px; display: grid; justify-items: center; align-content: center; text-align: center; gap: 10px; overflow-y: auto; }
-.game-dev-list { display: grid; gap: 12px; justify-items: stretch; min-width: min(340px, 82vw); margin-top: 8px; }
-.game-dev-tool { display: grid; place-items: center; min-height: 44px; padding: 10px 18px; font-size: 13px; color: #e8d6c4; border: 1px solid #ffffff1f; background: #241d1b; }
-.game-dev-tool:hover { border-color: #df89746b; color: #f5d4b7; }
-.game-dev .eyebrow { margin-bottom: 2px; }
-.game-dev #dev-back { margin-top: 12px; font-size: 12px; min-height: 40px; padding: 10px; }
+/* Comic workshop. Texture stays on the page; titles and labels sit on opaque plates. */
+.game-dev, .game-dev * { box-sizing: border-box; }
+.game-dev {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 76px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f6eadf;
+  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, .28) .7px, transparent .85px) 0 0 / 7px 7px,
+    radial-gradient(ellipse at 50% 0%, #5a2434 0%, #1c0c12 58%, #10080c 100%);
+}
+.game-dev-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 10px;
+  padding: 8px 16px 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.game-dev-scroll > * { flex: 0 0 auto; width: min(1180px, 100%); }
+.game-dev-head, .game-dev-caption { width: min(720px, 100%); }
+.game-dev-head { display: grid; justify-items: center; gap: 2px; width: min(920px, 100%); text-align: center; }
+.game-dev-kicker {
+  margin: 0;
+  padding: 2px 10px;
+  background: #140910;
+  color: #f0d2b4;
+  font-size: clamp(12px, 1.5vw, 16px);
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.game-dev-title {
+  margin: 0;
+  padding: 0 12px;
+  background: #140910;
+  color: #f7ecdf;
+  font-family: Impact, 'Arial Narrow', sans-serif;
+  font-size: clamp(34px, 5vw, 68px);
+  font-weight: 400;
+  letter-spacing: .04em;
+  line-height: .92;
+  text-shadow: 0 3px 0 #3a1014;
+}
+.game-dev-ribbon {
+  margin: 6px 0 0;
+  padding: 5px 18px;
+  background: #e25a48;
+  color: #2a0c10;
+  font-size: clamp(12px, 1.5vw, 15px);
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.game-dev-stage {
+  width: min(1180px, 100%);
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+.game-dev-side { display: none; position: relative; min-height: 0; overflow: hidden; }
+.game-dev-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  align-content: center;
+}
+.game-dev-tool {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 3px solid #12080c;
+  background: #1a0e14;
+  color: #f7ecdf;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px #f0d2b833;
+}
+.game-dev-tool:hover { border-color: #f0d2b888; }
+.game-dev-tool:focus {
+  outline: none;
+  border-color: #ffe1b0;
+  box-shadow: inset 0 0 0 3px #ff4d3a, 0 0 0 2px #ffb25a;
+  position: relative;
+  z-index: 1;
+}
+.game-dev-art {
+  position: relative;
+  display: block;
+  height: clamp(64px, 14vh, 132px);
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, transparent 55%, #140910 100%),
+    repeating-linear-gradient(135deg, #321820 0 7px, #241018 7px 14px);
+}
+.game-dev-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; pointer-events: none; }
+.game-dev-wave { position: absolute; left: 8%; right: 8%; top: 18%; height: 58%; color: #f6e2d2; }
+.game-dev-tool[data-tool="camera"] .game-dev-art::after,
+.game-dev-tool[data-tool="lighting"] .game-dev-art::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.game-dev-tool[data-tool="camera"] .game-dev-art::after {
+  inset: 16%;
+  border: 2px solid #f6eadfcc;
+  box-shadow: 0 0 0 1px #14080c;
+}
+.game-dev-tool[data-tool="lighting"] .game-dev-art::after {
+  inset: 0;
+  background: radial-gradient(circle at 72% 28%, #ffb35a66, transparent 46%);
+}
+.game-dev-label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 8px 8px 10px;
+  background: #140910;
+  color: #f4e7da;
+  font-size: clamp(12px, 1.45vw, 15px);
+  font-weight: 800;
+  letter-spacing: .05em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.game-dev-caption {
+  margin: 0;
+  width: min(720px, 100%);
+  min-height: 44px;
+  padding: 8px 14px;
+  display: grid;
+  place-items: center;
+  background: #140910;
+  color: #f0d8c4;
+  font-size: clamp(13px, 1.6vw, 16px);
+  line-height: 1.35;
+  text-align: center;
+}
+.game-dev-footer { width: min(1180px, 100%); display: flex; justify-content: flex-start; }
+.game-dev-back {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border: 2px solid #f0d2b888;
+  background: #1a1016;
+  color: #f6eadf;
+  font-size: clamp(13px, 1.5vw, 15px);
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.game-dev-back::before { content: '← '; }
+.game-dev-back:focus { outline: 3px solid #ffb25a; outline-offset: 3px; }
+@media (min-width: 1180px) and (min-height: 700px) {
+  .game-dev-stage { grid-template-columns: 128px minmax(0, 1fr) 128px; gap: 10px; }
+  .game-dev-side { display: block; }
+  .game-dev-side[hidden] { display: none; }
+  .game-dev-side img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    filter: sepia(.25) contrast(1.04);
+  }
+  .game-dev-side-boxer img { object-position: center 18%; }
+  .game-dev-side-worker img { object-position: 84% 32%; }
+}
+@media (max-width: 960px), (max-height: 560px) {
+  .game-dev-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .game-dev { padding-top: 76px; }
+  .game-dev-scroll { padding: 8px 10px 12px; }
+  .game-dev-grid { grid-template-columns: minmax(0, 1fr); }
+  .game-dev-art { height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-dev, .game-dev * { scroll-behavior: auto; animation: none; transition: none; }
+}
 
 .game-stub, .game-completed { width: 100%; max-width: none; height: 100%; margin: 0; padding: clamp(24px, 6vmin, 56px) 24px; display: grid; justify-items: center; align-content: center; text-align: center; gap: 10px; overflow-y: auto; }
 .game-stub-name { margin: 0; font-family: Impact, 'Arial Narrow', sans-serif; font-size: clamp(30px, 4.4vw, 54px); letter-spacing: 1px; color: #f4dec7; text-shadow: 0 3px 0 #150a08, 0 0 28px #e06b3933; }
@@ -282,6 +471,6 @@
   .game-menu { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
   .game-menu-card { padding: 4px 14px; }
   .game-menu-item { min-height: 48px; font-size: 13px; }
-  .game-stub, .game-completed, .game-dev { padding: 24px 14px; }
+  .game-stub, .game-completed { padding: 24px 14px; }
   .game-fight .fight-page { padding: 6px max(6px, env(safe-area-inset-right)) 12px max(6px, env(safe-area-inset-left)); }
 }

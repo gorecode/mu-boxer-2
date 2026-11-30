@@ -73,6 +73,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/cutscene-adapter.ts': 'presentation',
   'game/cutscene-hold.ts': 'presentation',
   'game/cutscene-screen.tsx': 'presentation',
+  'game/dev-grid.ts': 'presentation',
   'game/dev-tools.ts': 'presentation',
   'game/fight-screen.tsx': 'presentation',
   'game/fullscreen.ts': 'presentation',
