@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
 
 type DecodeProbe = { decodes: { resolve(): void; reject(reason: Error): void }[] };
 
@@ -12,7 +13,7 @@ for (const staleResult of ['success', 'failure']) {
           probe.decodes.push({ resolve, reject });
         });
     });
-    await page.goto('http://127.0.0.1:4198/mu-boxer/tests/fixtures/lifecycle.html?view=layers');
+    await page.goto(harness.devUrl('/tests/fixtures/lifecycle.html?view=layers'));
     await expect
       .poll(() => page.evaluate(() => (window as unknown as DecodeProbe).decodes.length))
       .toBe(2);

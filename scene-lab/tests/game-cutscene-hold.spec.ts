@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { button, installPad, press, type PadWindow } from './gamepad-helpers.ts';
+import { harness } from '../browser-harness.ts';
 
-const dev = process.env.MU_BOXER_DEV_ORIGIN ?? 'http://127.0.0.1:4198';
-const fixture = `${dev}/mu-boxer/tests/fixtures/cutscene.html`;
-const game = `${dev}/mu-boxer/game.html`;
-const scenesPage = `${dev}/mu-boxer/scenes.html`;
+const fixture = harness.devUrl('/tests/fixtures/cutscene.html');
+const game = harness.devUrl('/game.html');
+const scenesPage = harness.devUrl('/scenes.html');
 const scene = (id: string) => scenes.find((item) => item.id === id)!;
 
 async function openFixture(page: Page) {
