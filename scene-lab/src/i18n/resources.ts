@@ -54,6 +54,11 @@ export const game = {
     title: 'МАСТЕРСКАЯ',
     ribbon: 'DEV-ИНСТРУМЕНТЫ',
     back: 'Назад в меню',
+    hints: {
+      select: 'ВЫБОР',
+      open: 'ОТКРЫТЬ',
+      back: 'НАЗАД',
+    },
     tools: {
       fight: 'Бой и редактор',
       animations: 'Анимации',
