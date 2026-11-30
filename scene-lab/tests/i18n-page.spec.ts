@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
+import { harness } from '../browser-harness.ts';
 
-const origin = `${process.env.MU_BOXER_PAGE_ORIGIN ?? 'http://127.0.0.1:4197'}/mu-boxer`;
+const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
 const fightUrl = `${origin}/fight.html`;
 const num = async (page: Page, key: string) => Number(await page.locator('#arena').getAttribute(`data-${key}`));

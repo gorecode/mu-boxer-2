@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 test.setTimeout(60_000);
-async function begin(page: Page): Promise<void> {
+
+// The keyboard/touch/chord command tests check actions, HP and reach only and use the reduced raster;
+// the editor poses/hitboxes test counts draw calls and stays on the full raster.
+const REDUCED = '?renderScale=0.25';
+
+async function begin(page: Page, query = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-11-21T09:00:00Z') });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-21T10:00:00Z'));
   await page.locator('#training-mode').check(); await page.locator('#start').click(); await page.clock.runFor(1800);
 }
@@ -21,7 +26,7 @@ async function command(page: Page, kind: string): Promise<void> {
 async function release(page: Page): Promise<void> { for (const key of ['k', 'd', 's', 'a', 'w']) await page.keyboard.up(key); }
 
 test('MK commands perform distinct grounded attacks, long reaches with its real step and holding never repeats', async ({ page }, info) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await begin(page); const arena = page.locator('#arena');
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await begin(page, REDUCED); const arena = page.locator('#arena');
   for (const [kind, walk, hp] of [['long', 880, '106 / 120'], ['overhand', 1500, '98 / 120'], ['backfist', 1500, '102 / 120']] as const) {
     await position(page, walk); const x = await num(page, 'player-x');
     await command(page, kind); await page.clock.runFor(180); await expect(arena).toHaveAttribute('data-player-action', kind);
@@ -71,7 +76,7 @@ test('new touch commands and editor poses/hitboxes work, without mirrored flatte
 
 test('direction buttons compose MK chords and consecutive light presses use different hands', async ({ page }, info) => {
   if (info.project.name === 'desktop') await page.setViewportSize({ width: 800, height: 900 });
-  await begin(page); const arena = page.locator('#arena');
+  await begin(page, REDUCED); const arena = page.locator('#arena');
   for (const [kind, direction] of [['long', 'right'], ['overhand', 'up'], ['backfist', 'left']] as const) {
     await position(page, 1500);
     const button = page.locator(`[data-input=${direction}]`);

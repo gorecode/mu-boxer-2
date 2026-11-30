@@ -4,11 +4,15 @@ import { button, installPad, press } from './gamepad-helpers.ts';
 // The default 30s limit is inside the max measured on 2 CI workers.
 test.setTimeout(60_000);
 
+// Every test here checks commands, transfers, positions and HP through real keyboard, touch and pad input;
+// no pixel or draw contracts, so the whole file uses the reduced raster.
+const REDUCED = '?renderScale=0.25';
+
 const num = async (page: Page, key: string) => Number(await page.locator('#arena').getAttribute(`data-${key}`));
 async function begin(page: Page, training: boolean): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-29T09:00:00Z') });
-  await page.goto('./fight.html');
+  await page.goto(`./fight.html${REDUCED}`);
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-29T10:00:00Z'));
   if (training) await page.locator('#training-mode').check();
@@ -87,7 +91,7 @@ test('the production pad adapter performs the throw after the swap on real relat
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-29T09:00:00Z') });
   await installPad(page);
-  await page.goto('./fight.html');
+  await page.goto(`./fight.html${REDUCED}`);
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-29T10:00:00Z'));
   await page.locator('#training-mode').check();

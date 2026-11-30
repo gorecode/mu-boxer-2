@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
 
 test('editor profile survives a session restart, saved moments restore their own profile, undo follows the restored session', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -26,8 +27,7 @@ test('editor profile survives a session restart, saved moments restore their own
 test('closing a standalone training host releases its UI listeners and a fresh host still fights', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-30T10:00:00Z') });
-  const host = process.env.MU_BOXER_DEV_ORIGIN ?? 'http://127.0.0.1:4198';
-  await page.goto(`${host}/mu-boxer/tests/fixtures/fight-host.html?page=1`);
+  await page.goto(harness.devUrl('/tests/fixtures/fight-host.html?page=1'));
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
   await page.clock.pauseAt(new Date('2026-11-30T11:00:00Z'));
   await page.locator('#training-mode').check(); await page.clock.runFor(1800);

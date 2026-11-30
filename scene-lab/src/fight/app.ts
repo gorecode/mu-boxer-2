@@ -112,6 +112,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let lastFrame = 0;
   let loadGeneration = 0;
   let loadAbort: AbortController | undefined;
+  /** Hidden tab or unfocused window; a fight started then must wait for an explicit resume. */
+  let tabHidden = document.hidden;
+  let windowBlurred = !document.hasFocus();
+  const hostInactive = (): boolean => tabHidden || windowBlurred;
   let closed = false;
   let frames = 0;
   let raf = 0;
@@ -206,9 +210,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     accumulator = 0; lastPhase = undefined; lastDrawPhase = undefined;
     if (play) {
       session.start();
-      audio.setEnabled(soundEnabled);
-      audio.resume();
-      canvas.focus({ preventScroll: true });
+      // A countdown that becomes ready while the tab is hidden or the window is
+      // blurred waits behind the pause card; focus return alone never resumes it.
+      if (hostInactive()) setPause();
+      else {
+        audio.setEnabled(soundEnabled);
+        audio.resume();
+        canvas.focus({ preventScroll: true });
+      }
     }
     training.reset();
     update();
@@ -519,9 +528,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   };
   document.addEventListener('pointerdown', unlockAudio, { signal });
   document.addEventListener('keydown', unlockAudio, { signal });
-  window.addEventListener('blur', setPause, { signal });
-  window.addEventListener('pagehide', setPause, { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(); }, { signal });
+  window.addEventListener('blur', () => { windowBlurred = true; setPause(); }, { signal });
+  window.addEventListener('focus', () => { windowBlurred = false; }, { signal });
+  window.addEventListener('pagehide', () => { tabHidden = true; setPause(); }, { signal });
+  window.addEventListener('pageshow', () => { tabHidden = document.hidden; windowBlurred = !document.hasFocus(); }, { signal });
+  document.addEventListener('visibilitychange', () => { tabHidden = document.hidden; if (tabHidden) setPause(); }, { signal });
   function frame(now: number): void {
     if (closed) return;
     frames++;

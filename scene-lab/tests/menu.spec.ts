@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { body } from './gamepad-helpers.ts';
+import { harness } from '../browser-harness.ts';
 
-/** Page tests hit the built preview; `MU_BOXER_PAGE_ORIGIN` moves it when the default port is busy. */
-const origin = `${process.env.MU_BOXER_PAGE_ORIGIN ?? 'http://127.0.0.1:4197'}/mu-boxer`;
+/** Page tests hit the built preview. */
+const origin = harness.previewBase;
 const gameUrl = () => `${origin}/game.html`;
 const keysHint = (page: Page) => page.locator('#game-pad-status');
 const markerOpacity = (page: Page, id: string) =>

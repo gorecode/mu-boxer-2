@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 interface Raster { width: number; height: number; cssWidth: number; cssHeight: number; scale: string }
-interface Snapshot { phase: string; x: string; y: string; workerX: string; action: string; contacts: string; combo: string; buffered: string; comboQueue: string; workerHp: string }
+interface Snapshot { phase: string; x: string; y: string; workerX: string; action: string; contacts: string; combo: string; buffered: string; comboQueue: string; block: string; workerHp: string }
 
 const raster = (page: Page): Promise<Raster> => page.evaluate(() => {
   const c = document.querySelector<HTMLCanvasElement>('#arena')!;
@@ -12,7 +12,7 @@ const snapshot = (page: Page): Promise<Snapshot> => page.evaluate(() => {
   return {
     phase: d.phase ?? '', x: d.playerX ?? '', y: d.playerY ?? '', workerX: d.workerX ?? '',
     action: d.playerAction ?? '', contacts: d.playerContacts ?? '', combo: d.combo ?? '',
-    buffered: d.buffered ?? '', comboQueue: d.comboQueue ?? '',
+    buffered: d.buffered ?? '', comboQueue: d.comboQueue ?? '', block: d.playerBlock ?? '',
     workerHp: document.querySelector('#worker-hp')?.textContent ?? '',
   };
 });
@@ -60,6 +60,12 @@ async function scriptedRun(page: Page, query: string): Promise<{ mode: Raster; f
   frames.push(await snapshot(page));
   await tap('KeyJ'); await steps(4); await tap('KeyK'); await steps(100);
   frames.push(await snapshot(page));
+  await tap('KeyN'); await steps(16);
+  frames.push(await snapshot(page));
+  await steps(80); // let the kick recovery finish so the held guard reads as high
+  await down('KeyL'); await steps(8);
+  frames.push(await snapshot(page));
+  await up('KeyL');
   await tap('KeyR');
   await page.clock.runFor(1700); // through the second countdown
   await page.locator('#training-freeze').click();
@@ -90,8 +96,11 @@ test('the reduced raster drives the same deterministic simulation as the full on
   expect(full.mode.scale).toBe('1');
   expect(full.frames[0]!.action, 'the scripted jab is recognized').toBe('jab');
   expect(full.frames[2]!.workerHp, 'the scripted combo lands damage').toBe('86 / 120');
-  expect(full.frames[3]!.phase, 'the restart ends in a fresh fight').toBe('fighting');
-  expect(full.frames[3]!.workerHp).toBe('120 / 120');
+  expect(full.frames[3]!.action, 'the scripted kick is recognized').toBe('leadKick');
+  expect(Number.parseInt(full.frames[3]!.workerHp), 'the scripted kick lands damage').toBeLessThan(Number.parseInt(full.frames[2]!.workerHp));
+  expect(full.frames[4]!.block, 'the scripted held guard is high').toBe('high');
+  expect(full.frames[5]!.phase, 'the restart ends in a fresh fight').toBe('fighting');
+  expect(full.frames[5]!.workerHp).toBe('120 / 120');
   const reduced = await scriptedRun(page, '?renderScale=0.25');
   expect(reduced.mode.scale).toBe('0.25');
   // Same clock, same input, same steps → same commands, contacts, HP, positions, phases and outcome.
