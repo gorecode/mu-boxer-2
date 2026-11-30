@@ -86,6 +86,11 @@ test('recipes print arrows relative to the boxer side and device buttons', () =>
   const long = guideEntryById('long')!;
   assert.equal(formatRecipe(long.steps, keyboardLabels(1), 1), '→ ×2 + K');
   assert.equal(formatRecipe(long.steps, padLabels(1), 1), '→ ×2 + X/□');
+  const counter = guideEntryById('counter')!;
+  assert.equal(formatRecipe(counter.steps, keyboardLabels(1), 1), '← › → + J');
+  assert.equal(formatRecipe(counter.steps, keyboardLabels(1), -1), '→ › ← + J');
+  const heelSlide = guideEntryById('heelSlide')!;
+  assert.equal(formatRecipe(heelSlide.steps, keyboardLabels(1), 1), '← › → + N');
   assert.equal(formatRecipe(guideEntryById('jab')!.steps, padLabels(1), 1), 'A/×');
 });
 

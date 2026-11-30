@@ -208,6 +208,11 @@ test('a broken preview keeps the texts and the exit reachable', async ({ page })
   await expect(page.locator('#guide-preview-note')).toBeVisible();
   await expect(page.locator('#guide-name')).toHaveText('Джеб');
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? 'УДАР' : 'J');
+  // A second selection keeps the fallback note and the texts, not a blank frame.
+  await page.locator('#guide-list .guide-item[data-id="cross"]').click();
+  await expect(page.locator('#guide-preview')).toHaveAttribute('data-preview', 'error');
+  await expect(page.locator('#guide-preview-note')).toBeVisible();
+  await expect(page.locator('#guide-name')).toHaveText('Второй лёгкий');
   await page.locator('#guide-back').click();
   await expect(page.locator('#guide-card')).toBeHidden();
   await expect(page.locator('#pause-card')).toBeVisible();
@@ -215,26 +220,14 @@ test('a broken preview keeps the texts and the exit reachable', async ({ page })
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
 });
 
-test('the language switch re-renders the open guide in place', async ({ page }) => {
+test('the language switch from the pause card opens the guide in the new locale', async ({ page }) => {
   await startFight(page);
-  if (isMobile()) {
-    // The full-screen guide covers the toolbar on narrow screens: switch before opening.
-    await page.locator('#fight-lang-en').click();
-    await page.keyboard.press('Escape');
-  } else {
-    await page.keyboard.press('Escape');
-  }
+  // The full-screen guide owns the viewport, so the toolbar switch happens from the pause card.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#fight-lang-en').click();
   await page.locator('#pause-guide').click();
-  if (!isMobile()) await expect(page.locator('#guide-name')).toHaveText('Джеб');
-  await expect(page.locator('#guide-back')).toHaveText(isMobile() ? 'Back to pause' : 'Назад к паузе');
-  if (isMobile()) {
-    // The guide is a full-screen card on touch layouts; reopen it after the switch.
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#pause-card')).toBeVisible();
-    await page.locator('#pause-guide').click();
-  } else {
-    await page.locator('#fight-lang-en').click();
-  }
+  await expect(page.locator('#guide-card')).toBeVisible();
   await expect(page.locator('#guide-name')).toHaveText('Jab');
   await expect(page.locator('#guide-back')).toHaveText('Back to pause');
   await expect(page.locator('#guide-legend')).toContainText('forward is →');
@@ -243,6 +236,12 @@ test('the language switch re-renders the open guide in place', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
+
+  await page.locator('#fight-lang-ru').click();
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-name')).toHaveText('Подсечка с опорой');
+  await expect(page.locator('#guide-back')).toHaveText('Назад к паузе');
+  await expect(page.locator('#guide-groups').getByRole('button', { name: 'Ноги', exact: true })).toBeVisible();
 });
 
 test('keyboard moves focus without selecting, Space only toggles the preview, categories keep a visible row', async ({ page }, info) => {

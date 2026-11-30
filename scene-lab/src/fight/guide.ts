@@ -64,21 +64,33 @@ function deviceLabels(device: GuideDevice, facing: 1 | -1): RecipeLabels {
   };
 }
 
-function stepParts(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): { text: string; twice: boolean }[] {
-  return [
-    ...(step.hold ?? []).map(dir => ({ text: labels.directions[dir](facing), twice: false })),
-    ...(step.seq ?? []).map(tap => ({
-      text: labels.directions[tap.dir](facing) + (tap.taps === 2 ? ' ×2' : ''),
-      twice: tap.taps === 2,
-    })),
-    ...(step.button ? [{ text: labels.buttons[step.button], twice: false }] : []),
-  ];
+interface CommandGroup { join: 'and' | 'then'; parts: { text: string; twice: boolean }[] }
+
+/** Held directions and the button are simultaneous; two taps of one direction are sequential. */
+function stepGroups(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): CommandGroup[] {
+  const groups: CommandGroup[] = [];
+  if (step.hold?.length) {
+    groups.push({ join: 'and', parts: step.hold.map(dir => ({ text: labels.directions[dir](facing), twice: false })) });
+  }
+  if (step.seq?.length) {
+    groups.push({
+      join: 'then',
+      parts: step.seq.map(tap => ({
+        text: labels.directions[tap.dir](facing) + (tap.taps === 2 ? ' ×2' : ''),
+        twice: tap.taps === 2,
+      })),
+    });
+  }
+  if (step.button) groups.push({ join: 'and', parts: [{ text: labels.buttons[step.button], twice: false }] });
+  return groups;
 }
 
 /** Command line of one entry; alternative steps (standing/crouching) join with "or". */
 export function commandText(entry: GuideEntry, device: GuideDevice, facing: 1 | -1): string {
   const labels = deviceLabels(device, facing);
-  const lines = entry.steps.map(step => stepParts(step, labels, facing).map(part => part.text).join(' + '));
+  const lines = entry.steps.map(step => stepGroups(step, labels, facing)
+    .map(group => group.parts.map(part => part.text).join(group.join === 'then' ? ' › ' : ' + '))
+    .join(' + '));
   return entry.alternatives ? lines.join(` ${i18n.t('hud:guide.or')} `) : lines.join(' → ');
 }
 
@@ -97,13 +109,16 @@ function commandNodes(entry: GuideEntry, device: GuideDevice, facing: 1 | -1): N
   const nodes: Node[] = [];
   entry.steps.forEach((step, index) => {
     if (index > 0) nodes.push(operator(entry.alternatives ? ` ${i18n.t('hud:guide.or')} ` : ' → ', entry.alternatives ? 'or' : 'then'));
-    stepParts(step, labels, facing).forEach((part, partIndex) => {
-      if (partIndex > 0) nodes.push(operator(' + ', 'and'));
-      const key = document.createElement('kbd');
-      key.className = 'guide-key';
-      key.textContent = part.text;
-      if (part.twice) key.title = i18n.t('hud:guide.operator.twice');
-      nodes.push(key);
+    stepGroups(step, labels, facing).forEach((group, groupIndex) => {
+      if (groupIndex > 0) nodes.push(operator(' + ', 'and'));
+      group.parts.forEach((part, partIndex) => {
+        if (partIndex > 0) nodes.push(operator(group.join === 'then' ? ' › ' : ' + ', group.join === 'then' ? 'then' : 'and'));
+        const key = document.createElement('kbd');
+        key.className = 'guide-key';
+        key.textContent = part.text;
+        if (part.twice) key.title = i18n.t('hud:guide.operator.twice');
+        nodes.push(key);
+      });
     });
   });
   return nodes;
@@ -163,8 +178,8 @@ export function createGuide(options: GuideOptions): GuideHandle {
 
   /** One offscreen canvas over the already loaded assets; the preview never mutates the live fight. */
   function ensureRenderer(): boolean {
-    if (renderer) return true;
     if (broken) return false;
+    if (renderer) return true;
     const assets = options.assets();
     if (!assets) { previewBroken(); return false; }
     try {
@@ -189,7 +204,10 @@ export function createGuide(options: GuideOptions): GuideHandle {
       button.className = 'guide-tab';
       button.dataset.group = group;
       button.setAttribute('aria-pressed', String(selected.group === group));
-      button.textContent = i18n.t(`hud:guide.groups.${group}`);
+      // The tab shape is slanted; the label stays upright inside it.
+      const label = document.createElement('span');
+      label.textContent = i18n.t(`hud:guide.groups.${group}`);
+      button.append(label);
       button.addEventListener('click', () => showGroup(group), { signal: options.signal });
       return button;
     }));

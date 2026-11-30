@@ -30,7 +30,7 @@ export interface GuideEntry {
 }
 
 /** Sequence and simultaneity separators; the glyphs stay latin in both locales. */
-const ADD = ' + ', SEQ = ' → ', TWICE = ' ×2';
+const ADD = ' + ', SEQ = ' → ', TAP_SEQ = ' › ', TWICE = ' ×2';
 
 const directionGlyph = (dir: GuideDirection, facing: 1 | -1): string => {
   if (dir === 'up') return '↑';
@@ -63,12 +63,12 @@ export const padLabels = (facing: 1 | -1): RecipeLabels => ({
 /** Recipe rendered as one line, e.g. `↓ + ← + N` or `→ ×2 + K`. */
 export function formatRecipe(steps: GuideStep[], labels: RecipeLabels, facing: 1 | -1): string {
   return steps.map(step => {
-    const parts = [
-      ...(step.hold ?? []).map(dir => labels.directions[dir](facing)),
-      ...(step.seq ?? []).flatMap(tap => [labels.directions[tap.dir](facing) + (tap.taps === 2 ? TWICE : '')]),
-      ...(step.button ? [labels.buttons[step.button]] : []),
-    ];
-    return parts.join(ADD);
+    const groups: string[] = [];
+    // Held directions and the button are simultaneous; two taps of one direction are sequential.
+    if (step.hold?.length) groups.push(step.hold.map(dir => labels.directions[dir](facing)).join(ADD));
+    if (step.seq?.length) groups.push(step.seq.map(tap => labels.directions[tap.dir](facing) + (tap.taps === 2 ? TWICE : '')).join(TAP_SEQ));
+    if (step.button) groups.push(labels.buttons[step.button]);
+    return groups.join(ADD);
   }).join(SEQ);
 }
 
