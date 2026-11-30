@@ -250,9 +250,12 @@ test('the shared sound setting reaches the real fight muted and flips live', asy
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(await audioStates(page)).toEqual([]);
 
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
   await page.locator('#game-sound').click();
   await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => audioStates(page)).toEqual(['running']);
+  await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 });
 
