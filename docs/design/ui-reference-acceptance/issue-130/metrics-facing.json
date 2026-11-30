@@ -1,0 +1,236 @@
+[
+  {
+    "name": "after-1672x941-ru-facing-left",
+    "url": "http://127.0.0.1:4397/mu-boxer/fight.html",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "crouchSweep",
+    "group": "kicks",
+    "device": "keyboard",
+    "facing": "-1",
+    "scroll": {
+      "width": 1672,
+      "height": 2006
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 309.8
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.329
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.4,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 852.2,
+      "width": 1530.3,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 824.7
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 824.7
+    },
+    "cardGrid": "824.672px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "step": "0",
+    "rowCount": 6,
+    "groupCount": 4
+  }
+]

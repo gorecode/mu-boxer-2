@@ -1,0 +1,2350 @@
+[
+  {
+    "name": "after-1672x941-ru-ram",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "ram",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1672,
+      "height": 941
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 562.9
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.598
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.5,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 852.2,
+      "width": 1530.3,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 824.7
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 824.7
+    },
+    "cardGrid": "824.672px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "30",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-1672x941-ru-first",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "jab",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1672,
+      "height": 941
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 562.9
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.598
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.5,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 852.2,
+      "width": 1530.3,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 824.7
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 824.7
+    },
+    "cardGrid": "824.672px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(247, 237, 214)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "30",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-1672x941-ru-kicks",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "crouchSweep",
+    "group": "kicks",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1672,
+      "height": 941
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 309.8
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.329
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.4,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 852.2,
+      "width": 1530.3,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 824.7
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 824.7
+    },
+    "cardGrid": "824.672px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "23",
+    "rowCount": 6,
+    "groupCount": 4
+  },
+  {
+    "name": "after-1672x941-ru-last",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "counter",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1672,
+      "height": 941
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 562.9
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.598
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.5,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 852.2,
+      "width": 1530.3,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 824.7
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 824.7
+    },
+    "cardGrid": "824.672px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "30",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-1672x941-en-ram",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "en",
+    "entry": "ram",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1672,
+      "height": 941
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 562.9
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.598
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.5,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 845.6,
+      "width": 1530.3,
+      "height": 72.6
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 818.1
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 818.1
+    },
+    "cardGrid": "818.078px 72.5938px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "26",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-1920x1080-ru-ram",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "ram",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1920,
+      "height": 1080
+    },
+    "card": {
+      "x": 76.8,
+      "y": 27,
+      "width": 1766.4,
+      "height": 1031.4
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 138.4,
+      "y": 241.5,
+      "width": 783,
+      "height": 645
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.224,
+      "width": 0.408,
+      "height": 0.597
+    },
+    "preview": {
+      "x": 989.1,
+      "y": 153,
+      "width": 804,
+      "height": 454.9
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.142,
+      "width": 0.419,
+      "height": 0.421
+    },
+    "row": {
+      "x": 141.4,
+      "y": 244.5,
+      "width": 777,
+      "height": 58.1
+    },
+    "keycap": {
+      "x": 871.9,
+      "y": 252.6,
+      "width": 36.4,
+      "height": 41.8
+    },
+    "foot": {
+      "x": 80.8,
+      "y": 988.4,
+      "width": 1758.4,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 80.8,
+      "y": 31,
+      "width": 854.6,
+      "height": 957.4
+    },
+    "rightPage": {
+      "x": 935.4,
+      "y": 31,
+      "width": 903.8,
+      "height": 957.4
+    },
+    "cardGrid": "957.406px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "78px",
+        "lineHeight": "73.32px",
+        "letterSpacing": "0.78px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "26px",
+        "lineHeight": "26px",
+        "letterSpacing": "0.52px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "27px",
+        "lineHeight": "30.24px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "27px",
+        "lineHeight": "27px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "50px",
+        "lineHeight": "51px",
+        "letterSpacing": "0.5px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "20px",
+        "lineHeight": "26.4px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "20px",
+        "lineHeight": "26.4px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "64",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-390x844-ru-ram",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "ram",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 390,
+      "height": 844
+    },
+    "card": {
+      "x": 6,
+      "y": 6,
+      "width": 378,
+      "height": 832
+    },
+    "cardNormalized": {
+      "x": 0.015,
+      "y": 0.007,
+      "width": 0.969,
+      "height": 0.986
+    },
+    "table": {
+      "x": 22,
+      "y": 206.8,
+      "width": 346,
+      "height": 534
+    },
+    "tableNormalized": {
+      "x": 0.056,
+      "y": 0.245,
+      "width": 0.887,
+      "height": 0.633
+    },
+    "preview": {
+      "x": 22,
+      "y": 825.8,
+      "width": 346,
+      "height": 295.3
+    },
+    "previewNormalized": {
+      "x": 0.056,
+      "y": 0.978,
+      "width": 0.887,
+      "height": 0.35
+    },
+    "row": {
+      "x": 25,
+      "y": 209.8,
+      "width": 340,
+      "height": 48
+    },
+    "keycap": {
+      "x": 335.4,
+      "y": 221,
+      "width": 21.6,
+      "height": 25.6
+    },
+    "foot": {
+      "x": 10,
+      "y": 1322.5,
+      "width": 370,
+      "height": 198.6
+    },
+    "leftPage": {
+      "x": 10,
+      "y": 10,
+      "width": 370,
+      "height": 747.8
+    },
+    "rightPage": {
+      "x": 10,
+      "y": 757.8,
+      "width": 370,
+      "height": 564.8
+    },
+    "cardGrid": "minmax(0px, 1fr) auto",
+    "cardDisplay": "block",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "30px",
+        "lineHeight": "28.2px",
+        "letterSpacing": "0.3px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "16px",
+        "letterSpacing": "0.32px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "19.04px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "16px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "17.6px",
+        "letterSpacing": "0.32px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24px",
+        "lineHeight": "24.48px",
+        "letterSpacing": "0.24px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "22px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "21.12px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "21.12px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "84",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-844x390-ru-ram",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "ram",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 844,
+      "height": 390
+    },
+    "card": {
+      "x": 6,
+      "y": 6,
+      "width": 832,
+      "height": 378
+    },
+    "cardNormalized": {
+      "x": 0.007,
+      "y": 0.015,
+      "width": 0.986,
+      "height": 0.969
+    },
+    "table": {
+      "x": 22,
+      "y": 221.8,
+      "width": 800,
+      "height": 534
+    },
+    "tableNormalized": {
+      "x": 0.026,
+      "y": 0.569,
+      "width": 0.948,
+      "height": 1.369
+    },
+    "preview": {
+      "x": 22,
+      "y": 840.8,
+      "width": 800,
+      "height": 506.6
+    },
+    "previewNormalized": {
+      "x": 0.026,
+      "y": 2.156,
+      "width": 0.948,
+      "height": 1.299
+    },
+    "row": {
+      "x": 25,
+      "y": 224.8,
+      "width": 794,
+      "height": 48
+    },
+    "keycap": {
+      "x": 789.4,
+      "y": 236,
+      "width": 21.6,
+      "height": 25.6
+    },
+    "foot": {
+      "x": 10,
+      "y": 1516.9,
+      "width": 824,
+      "height": 121.8
+    },
+    "leftPage": {
+      "x": 10,
+      "y": 10,
+      "width": 824,
+      "height": 762.8
+    },
+    "rightPage": {
+      "x": 10,
+      "y": 772.8,
+      "width": 824,
+      "height": 744.1
+    },
+    "cardGrid": "minmax(0px, 1fr) auto",
+    "cardDisplay": "block",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46px",
+        "lineHeight": "43.24px",
+        "letterSpacing": "0.46px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "16px",
+        "letterSpacing": "0.32px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "19.04px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "16px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "17.6px",
+        "letterSpacing": "0.32px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "34px",
+        "lineHeight": "34.68px",
+        "letterSpacing": "0.34px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "22px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "21.12px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "21.12px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "16px",
+        "lineHeight": "25.6px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "16px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic",
+      "Workshop Display 900 italic"
+    ],
+    "step": "103",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-1672x941-ru-standalone-ram",
+    "url": "http://127.0.0.1:4397/mu-boxer/fight.html",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "ram",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1672,
+      "height": 1550
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 562.9
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.598
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.5,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 852.2,
+      "width": 1530.3,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 824.7
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 824.7
+    },
+    "cardGrid": "824.672px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "step": "0",
+    "rowCount": 11,
+    "groupCount": 4
+  },
+  {
+    "name": "after-1672x941-ru-broken-preview",
+    "url": "http://127.0.0.1:4397/mu-boxer/fight.html",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "locale": "ru",
+    "entry": "ram",
+    "group": "punches",
+    "device": "keyboard",
+    "facing": "1",
+    "scroll": {
+      "width": 1672,
+      "height": 1550
+    },
+    "card": {
+      "x": 66.9,
+      "y": 23.5,
+      "width": 1538.3,
+      "height": 898.7
+    },
+    "cardNormalized": {
+      "x": 0.04,
+      "y": 0.025,
+      "width": 0.92,
+      "height": 0.955
+    },
+    "table": {
+      "x": 121,
+      "y": 229,
+      "width": 679.5,
+      "height": 562.9
+    },
+    "tableNormalized": {
+      "x": 0.072,
+      "y": 0.243,
+      "width": 0.406,
+      "height": 0.598
+    },
+    "preview": {
+      "x": 861.4,
+      "y": 149.5,
+      "width": 699.6,
+      "height": 396.2
+    },
+    "previewNormalized": {
+      "x": 0.515,
+      "y": 0.159,
+      "width": 0.418,
+      "height": 0.421
+    },
+    "row": {
+      "x": 124,
+      "y": 232,
+      "width": 673.5,
+      "height": 50.6
+    },
+    "keycap": {
+      "x": 751.5,
+      "y": 236.6,
+      "width": 36.1,
+      "height": 41.5
+    },
+    "foot": {
+      "x": 70.9,
+      "y": 852.2,
+      "width": 1530.3,
+      "height": 66
+    },
+    "leftPage": {
+      "x": 70.9,
+      "y": 27.5,
+      "width": 743.7,
+      "height": 824.7
+    },
+    "rightPage": {
+      "x": 814.6,
+      "y": 27.5,
+      "width": 786.6,
+      "height": 824.7
+    },
+    "cardGrid": "824.672px 66px",
+    "cardDisplay": "grid",
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "70.224px",
+        "lineHeight": "66.0106px",
+        "letterSpacing": "0.70224px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "tab": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24.244px",
+        "lineHeight": "24.244px",
+        "letterSpacing": "0.48488px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(217, 90, 65)"
+      },
+      "device": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "17px",
+        "lineHeight": "27.2px",
+        "letterSpacing": "1.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "rowName": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "29.9622px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "keycap": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "26.752px",
+        "lineHeight": "26.752px",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(251, 242, 223)"
+      },
+      "previewLabel": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "22px",
+        "letterSpacing": "0.4px",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 232, 206)"
+      },
+      "name": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.816px",
+        "lineHeight": "47.7523px",
+        "letterSpacing": "0.46816px",
+        "color": "rgb(248, 232, 206)",
+        "backgroundColor": "rgb(26, 18, 15)"
+      },
+      "command": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "30px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "use": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "risk": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "19.228px",
+        "lineHeight": "25.381px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "nav": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "operators": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "legend": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "400",
+        "fontSize": "18px",
+        "lineHeight": "28.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(28, 20, 15)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "Arial, Helvetica, sans-serif",
+        "fontStyle": "normal",
+        "fontWeight": "800",
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "normal",
+        "color": "rgb(26, 18, 15)",
+        "backgroundColor": "rgb(248, 237, 215)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "step": null,
+    "rowCount": 11,
+    "groupCount": 4
+  }
+]

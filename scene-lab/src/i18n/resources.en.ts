@@ -194,6 +194,7 @@ export const hud = {
     back: 'Back to pause',
     or: 'or',
     previewLabel: 'Preview',
+    pauseBadge: 'PAUSE',
     operators: '×2 — two presses · + — together · → — then',
     nav: '↑↓ choose · SPACE preview · ESC back to pause',
     operator: {
@@ -222,9 +223,9 @@ export const hud = {
       touch: 'Touch',
     },
     legend: {
-      keyboard: 'Keyboard: directions point at the opponent; right now forward is {{fwd}}, back {{back}}. Press attacks anew for every hit.',
-      pad: 'Gamepad: stick or D-pad points at the opponent; right now forward is {{fwd}}, back {{back}}. South confirms, East goes back.',
-      touch: 'Touch: the direction buttons under the arena point at the opponent; right now forward is {{fwd}}, back {{back}}.',
+      keyboard: 'Toward the opponent: forward is {{fwd}} · back is {{back}}',
+      pad: 'Toward the opponent: forward is {{fwd}} · back is {{back}}',
+      touch: 'Toward the opponent: forward is {{fwd}} · back is {{back}}',
     },
     buttons: {
       light: 'HIT',
