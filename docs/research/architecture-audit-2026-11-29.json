@@ -1,0 +1,229 @@
+{
+  "revision": "a286d97b7b8ab46c839cd689ff47c95222a1c103",
+  "date": "2026-11-29",
+  "node": "v24.22.2",
+  "scope": {
+    "productionTsFiles": 38,
+    "physicalSourceLines": 4450,
+    "runtimeCyclesInRelativeStaticGraph": [],
+    "typeOnlyCyclesAreNotRuntimeCycles": true
+  },
+  "hotspots": [
+    {
+      "file": "src/fight/main.ts",
+      "line": 92,
+      "message": "Function 'update' has a complexity of 90. Maximum allowed is 0.",
+      "score": 90
+    },
+    {
+      "file": "src/game/flow.ts",
+      "line": 134,
+      "message": "Function 'reduceFlow' has a complexity of 90. Maximum allowed is 0.",
+      "score": 90
+    },
+    {
+      "file": "src/fight/model.ts",
+      "line": 139,
+      "message": "Function 'control' has a complexity of 89. Maximum allowed is 0.",
+      "score": 89
+    },
+    {
+      "file": "src/fight/model.ts",
+      "line": 210,
+      "message": "Function 'ai' has a complexity of 85. Maximum allowed is 0.",
+      "score": 85
+    },
+    {
+      "file": "src/fight/render.ts",
+      "line": 119,
+      "message": "Method 'fighter' has a complexity of 63. Maximum allowed is 0.",
+      "score": 63
+    },
+    {
+      "file": "src/player/app.tsx",
+      "line": 17,
+      "message": "Function 'Stage' has a complexity of 41. Maximum allowed is 0.",
+      "score": 41
+    },
+    {
+      "file": "src/scene.ts",
+      "line": 54,
+      "message": "Arrow function has a complexity of 39. Maximum allowed is 0.",
+      "score": 39
+    },
+    {
+      "file": "src/fight/model.ts",
+      "line": 110,
+      "message": "Function 'readInput' has a complexity of 36. Maximum allowed is 0.",
+      "score": 36
+    },
+    {
+      "file": "src/fight/model.ts",
+      "line": 321,
+      "message": "Function 'applyContact' has a complexity of 31. Maximum allowed is 0.",
+      "score": 31
+    }
+  ],
+  "baseline": {
+    "command": "npm run check",
+    "exitCode": 0,
+    "unitTestsPassed": 305,
+    "typecheck": "pass",
+    "lint": "pass",
+    "build": "pass",
+    "elapsedSeconds": 18.83
+  },
+  "typedLintDiagnosticProbe": [
+    {
+      "file": "src/fight/main.ts",
+      "line": 226,
+      "rule": "@typescript-eslint/no-misused-promises",
+      "message": "Promise returned in function argument where a void return was expected."
+    },
+    {
+      "file": "src/fight/main.ts",
+      "line": 233,
+      "rule": "@typescript-eslint/no-misused-promises",
+      "message": "Promise returned in function argument where a void return was expected."
+    }
+  ],
+  "noUncheckedIndexedAccessDiagnosticProbe": {
+    "exitCode": 2,
+    "diagnostics": 479,
+    "sourceAndTests": true,
+    "flagNotEnabledInProject": true
+  },
+  "boundaryPluginProbe": {
+    "eslint": "10.15.0",
+    "eslintPluginBoundaries": "7.4.5",
+    "scope": "isolated JS fixtures; project TS resolution not certified",
+    "results": [
+      {
+        "file": "core/bad-dynamic.js",
+        "errors": 1,
+        "messages": [
+          {
+            "rule": "boundaries/dependencies",
+            "text": "Dependencies to elements of type \"render\" are not allowed in elements of type \"core\". Denied by policy at index 0"
+          }
+        ]
+      },
+      {
+        "file": "core/bad-import.js",
+        "errors": 1,
+        "messages": [
+          {
+            "rule": "boundaries/dependencies",
+            "text": "Dependencies to elements of type \"render\" are not allowed in elements of type \"core\". Denied by policy at index 0"
+          }
+        ]
+      },
+      {
+        "file": "core/bad-platform.js",
+        "errors": 3,
+        "messages": [
+          {
+            "rule": "no-restricted-globals",
+            "text": "Unexpected use of 'window'. Browser API belongs in an adapter."
+          },
+          {
+            "rule": "no-restricted-properties",
+            "text": "'Math.random' is restricted from being used. Simulation uses explicit seeded RNG."
+          },
+          {
+            "rule": "no-restricted-properties",
+            "text": "'Date.now' is restricted from being used. Simulation receives time."
+          }
+        ]
+      },
+      {
+        "file": "core/bad-reexport.js",
+        "errors": 1,
+        "messages": [
+          {
+            "rule": "boundaries/dependencies",
+            "text": "Dependencies to elements of type \"tools\" are not allowed in elements of type \"core\". Denied by policy at index 0"
+          }
+        ]
+      },
+      {
+        "file": "core/definitions.js",
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "file": "core/good.js",
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "file": "render/draw.js",
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "file": "tools/editor.js",
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "file": "tools/good.js",
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "file": "unclassified.js",
+        "errors": 1,
+        "messages": [
+          {
+            "rule": "boundaries/no-unknown-files",
+            "text": "File does not match any file pattern and does not belong to any known element"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "key": "wakeup",
+      "number": 52,
+      "title": "Эксперимент: выбор момента подъёма после нокдауна",
+      "url": "https://github.com/gorecode/mu-boxer-2/issues/52",
+      "file": "/tmp/mu-boxer-architecture-audit/wakeup-published.md"
+    },
+    {
+      "key": "difficulty",
+      "number": 53,
+      "title": "Рабочий: различимая сложность через поведение",
+      "url": "https://github.com/gorecode/mu-boxer-2/issues/53",
+      "file": "/tmp/mu-boxer-architecture-audit/difficulty-published.md"
+    },
+    {
+      "key": "lighting",
+      "number": 54,
+      "title": "Эксперимент: динамическое шейдерное освещение существующих ассетов",
+      "url": "https://github.com/gorecode/mu-boxer-2/issues/54",
+      "file": "/tmp/mu-boxer-architecture-audit/lighting-published.md"
+    }
+  ],
+  "browserBaseline": {
+    "exitCode": 0,
+    "passed": 58,
+    "failed": 0,
+    "elapsedSeconds": 322.31,
+    "specs": [
+      "fight.spec.ts",
+      "fight-lab.spec.ts",
+      "fight-ending.spec.ts",
+      "kick-specials.spec.ts"
+    ],
+    "projects": [
+      "desktop",
+      "mobile-emulated"
+    ],
+    "base": "/mu-boxer-2/",
+    "previewPort": 4297,
+    "reuseExistingServer": false,
+    "fullCutsceneBrowserSuiteRun": false
+  }
+}
