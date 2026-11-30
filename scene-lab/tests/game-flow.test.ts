@@ -304,6 +304,51 @@ test('repeated, closed and previous-run events never advance the story', () => {
   assert.deepEqual(act(restart, { type: 'watch-intro' }).screen, restart.screen);
 });
 
+test('scene skip follows the natural continuation and does not award a fight', () => {
+  let state = beginRun();
+  const prologue = token(state);
+  assert.equal(act(state, { type: 'scene-skip', token: prologue }).screen, state.screen);
+  state = ready(state);
+  state = act(state, { type: 'scene-skip', token: prologue });
+  assert.equal(currentStage(state), 'worker');
+  assert.equal(state.screen.kind, 'cutscene');
+  assert.equal(act(state, { type: 'scene-skip', token: prologue }).screen, state.screen);
+
+  const worker = token(state);
+  assert.equal(act(state, { type: 'scene-skip', token: worker }).screen, state.screen);
+  state = ready(state);
+  state = act(state, { type: 'stage-pause', token: worker });
+  assert.equal(act(state, { type: 'scene-skip', token: worker }).screen, state.screen);
+  state = act(state, { type: 'stage-resume', token: worker });
+  state = act(state, { type: 'scene-skip', token: worker });
+  assert.equal(state.screen.kind, 'fight');
+  assert.equal(state.screen.kind === 'fight' && state.screen.result, null);
+  assert.equal(state.screen.kind === 'fight' && state.screen.stage, 'worker');
+  assert.equal(act(state, { type: 'intro-skip', token: token(state) }).screen, state.screen);
+  assert.equal(act(state, { type: 'scene-skip', token: worker }).screen, state.screen);
+});
+
+test('skipping a stub chapter opens that stub, and skipping the finale opens the ending', () => {
+  const reach = (id: string) => {
+    let state = beginRun();
+    while (currentStage(state) !== id) {
+      if (state.screen.kind === 'cutscene') state = finishCutscene(state);
+      else if (state.screen.kind === 'fight') {
+        state = ready(state);
+        state = act(state, { type: 'fight-result', token: token(state), outcome: 'win' });
+        state = act(state, { type: 'fight-continue', token: token(state) });
+      } else if (state.screen.kind === 'stub') state = act(state, { type: 'stub-continue' });
+      else assert.fail(state.screen.kind);
+    }
+    return ready(state);
+  };
+
+  const precinctState = reach('precinct');
+  assert.deepEqual(act(precinctState, { type: 'scene-skip', token: token(precinctState) }).screen, { kind: 'stub', stage: 'precinct' });
+  const finale = reach('epilogue');
+  assert.deepEqual(act(finale, { type: 'scene-skip', token: token(finale) }).screen, { kind: 'completed' });
+});
+
 test('completed ending does not loop and the sound setting survives runs and screens', () => {
   let state = act(createFlowState(), { type: 'set-sound', enabled: false });
   assert.equal(state.screen.kind, 'intro');

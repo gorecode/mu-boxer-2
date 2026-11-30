@@ -406,6 +406,52 @@ test('flow integration: tagged intro events drive the reducer; stale, closed and
   assert.deepEqual(left.events, ['ready', 'end']);
 });
 
+test('nextCue keeps playing from the next cue and does not write the stand link', async () => {
+  const h = launch(scene('prologue'), { autoplay: () => true, sound: false });
+  h.loads[0].resolve();
+  await flush();
+  h.adapter.tick(500);
+  assert.equal(h.store.cue.id, 'line');
+  assert.equal(h.adapter.nextCue(), 'advanced');
+  assert.equal(h.store.cue.id, 'last');
+  assert.equal(h.store.timeline.time, 2000);
+  assert.equal(h.store.timeline.playing, true);
+  assert.equal(h.store.muted, true);
+  await flush();
+  assert.ok(h.calls.includes('speak:0:1'));
+  h.adapter.tick(100);
+  assert.equal(h.store.timeline.time, 2100);
+  assert.equal(h.store.cue.id, 'last');
+  assert.deepEqual(h.events, ['ready']);
+});
+
+test('nextCue does not seek while art is loading or failed, and the last cue finishes once', async () => {
+  const loading = launch(scene('worker', true));
+  assert.equal(loading.adapter.nextCue(), 'blocked');
+  assert.equal(loading.store.timeline.time, 0);
+  assert.deepEqual(loading.events, []);
+  loading.loads[0].reject(new Error('missing.webp'));
+  await flush();
+  assert.equal(loading.adapter.nextCue(), 'blocked');
+  assert.deepEqual(loading.events, ['error']);
+  assert.equal(loading.store.timeline.time, 0);
+
+  const h = launch(scene('intro'), { autoplay: () => true });
+  h.loads[0].resolve();
+  await flush();
+  assert.equal(h.adapter.nextCue(), 'advanced');
+  assert.equal(h.store.cue.id, 'last');
+  assert.equal(h.adapter.nextCue(), 'finished');
+  assert.deepEqual(h.events, ['ready', 'end']);
+  assert.equal(h.adapter.finished, true);
+  assert.equal(h.calls.at(-1), 'dispose');
+  h.adapter.tick(10_000);
+  h.adapter.nextCue();
+  h.adapter.finish();
+  h.adapter.skip();
+  assert.deepEqual(h.events, ['ready', 'end']);
+});
+
 test('flow integration: a story scene pauses and resumes through the flow, and a blur racing the last frame is resolved on resume', async () => {
   const f = flow(createFlowState());
   f.dispatch({ type: 'intro-skip', token: 1 }, { type: 'new-game' });

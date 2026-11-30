@@ -81,6 +81,12 @@ export const game = {
     watch: 'Watch the intro',
     skip: 'Skip intro →',
   },
+  cutscene: {
+    next: 'Next / hold: skip',
+    holdSpace: 'Hold [Space] to skip',
+    holdSouth: 'Hold [South] to skip',
+    holdTouch: 'Hold to skip',
+  },
   load: {
     art: 'Loading artwork…',
   },

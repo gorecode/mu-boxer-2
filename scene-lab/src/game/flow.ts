@@ -79,6 +79,7 @@ export type FlowAction =
   | { type: 'stage-pause'; token: number }
   | { type: 'stage-resume'; token: number }
   | { type: 'scene-end'; token: number }
+  | { type: 'scene-skip'; token: number }
   | { type: 'fight-result'; token: number; outcome: Outcome }
   | { type: 'fight-continue'; token: number }
   | { type: 'fight-retry'; token: number }
@@ -138,6 +139,20 @@ function advance(state: FlowState, stage: StageId): FlowState {
 
 function matches(screen: IntroScreen | CutsceneScreen | FightScreen, token: number): boolean {
   return screen.token === token;
+}
+
+/** Natural end and an explicit skip share one guarded transition. */
+function finishCutscene(state: FlowState): FlowState {
+  const { screen } = state;
+  if (screen.kind !== 'cutscene') return state;
+  const definition = stageById(screen.stage);
+  if (definition.encounter?.kind === 'fight') {
+    return launched(state, (token) => fight(screen.stage, token));
+  }
+  if (definition.encounter?.kind === 'stub') {
+    return { ...state, screen: { kind: 'stub', stage: screen.stage } };
+  }
+  return advance(state, screen.stage);
 }
 
 export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
@@ -214,17 +229,11 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
       return { ...state, screen: { ...screen, paused: false } };
     }
 
-    case 'scene-end': {
+    case 'scene-end':
+    case 'scene-skip': {
       if (screen.kind !== 'cutscene' || !matches(screen, action.token) ||
         screen.load !== 'ready' || screen.paused) return state;
-      const definition = stageById(screen.stage);
-      if (definition.encounter?.kind === 'fight') {
-        return launched(state, (token) => fight(screen.stage, token));
-      }
-      if (definition.encounter?.kind === 'stub') {
-        return { ...state, screen: { kind: 'stub', stage: screen.stage } };
-      }
-      return advance(state, screen.stage);
+      return finishCutscene(state);
     }
 
     case 'fight-result': {
