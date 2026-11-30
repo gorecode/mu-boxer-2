@@ -43,6 +43,46 @@
   .game-stub { padding: 32px 14px; }
 }
 .game-scene .stage { width: 100%; }
+.cutscene-frame { position: relative; }
+.cutscene-hold {
+  position: absolute;
+  z-index: 5;
+  top: 3%;
+  left: 3%;
+  right: 42%;
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #140e0cd4;
+  color: #f6e6d4;
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+  border: 1px solid #e07a4566;
+}
+.cutscene-hold p { margin: 0; }
+.cutscene-hold-track { height: 6px; background: #3a2c26; }
+.cutscene-hold-track > span { display: block; height: 100%; width: 0; background: #e07a45; }
+.cutscene-next {
+  position: absolute;
+  z-index: 5;
+  top: 3%;
+  right: 3%;
+  min-height: 44px;
+  max-width: 38%;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.25;
+  letter-spacing: .3px;
+  color: #f6e6d4;
+  background: #140e0cd4;
+  border: 1px solid #e07a4566;
+  cursor: pointer;
+  touch-action: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cutscene-hold, .cutscene-hold-track > span { animation: none; transition: none; }
+}
 .game-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 36px; }
 .game-status { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .game-status:empty { display: none; }

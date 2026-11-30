@@ -1,4 +1,5 @@
 import { neutralDirections, pad } from '../input/gamepad.ts';
+import { cutsceneSpaceLatched } from '../game/cutscene-hold.ts';
 import { PadFightInput, padHeldButtons, type PadFightButton, type PadFightPoll } from './pad-input.ts';
 import { directionFrame, idleInput, type Attack, type Input, type InputEvent, type PressButton } from './model.ts';
 
@@ -118,6 +119,8 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
 
   document.addEventListener('keydown', event => {
     if (typingTarget(event.target) || spaceOnControl(event)) return;
+    // A Space hold that already skipped a cutscene is not a jump.
+    if (event.code === 'Space' && cutsceneSpaceLatched()) return;
     const action = bindings[event.code];
     if (!action || !active()) return;
     event.preventDefault();
