@@ -51,6 +51,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/move-preview.ts': 'core',
   'fight/moves.ts': 'core',
   'fight/profile.ts': 'core',
+  'fight/replay.ts': 'core',
   'fight/result.ts': 'core',
   'fight/snapshot.ts': 'core',
   'game/flow.ts': 'core',
@@ -64,6 +65,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/app.ts': 'presentation',
   'fight/device-input.ts': 'presentation',
   'fight/guide.ts': 'presentation',
+  'fight/guide-frame.ts': 'presentation',
   'fight/pad-input.ts': 'presentation',
   'fight/render.ts': 'presentation',
   'fight/sprite.ts': 'core',
@@ -72,6 +74,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/cutscene-adapter.ts': 'presentation',
   'game/cutscene-hold.ts': 'presentation',
   'game/cutscene-screen.tsx': 'presentation',
+  'game/dev-grid.ts': 'presentation',
   'game/dev-tools.ts': 'presentation',
   'game/fight-screen.tsx': 'presentation',
   'game/fullscreen.ts': 'presentation',
@@ -134,6 +137,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'lighting-lab/main.ts': 'entry',
   'main.tsx': 'entry',
   'practice/main.ts': 'entry',
+  'replay/main.ts': 'entry',
   'sound-lab/main.ts': 'entry',
 };
 
@@ -145,6 +149,7 @@ const PREFIXES: ReadonlyArray<readonly [string, Layer]> = [
   ['camera-lab/', 'dev'],
   ['getup-lab/', 'dev'],
   ['lighting-lab/', 'dev'],
+  ['replay/', 'dev'],
   ['experiments/layers/', 'dev'],
 ];
 

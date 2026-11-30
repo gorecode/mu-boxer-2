@@ -10,11 +10,11 @@
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
 | `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
-| `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
+| `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts`, `replay/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
 | `node-tool` | Node-скрипты в `src`: `sound-lab/record-fight-trace.ts`, `render-ab-wav.ts`. | `core`, `shared`, `node-tool` |
 | `perf` | `scripts/perf/stats.ts`. | `core`, `shared`, `perf` |
 | `test` | `tests/` и прочие тестовые модули. | всё; правило границ к тестам не применяется |
@@ -57,7 +57,7 @@
 Карта слоёв — `scene-lab/eslint/architecture.ts`. Смешанные каталоги
 (`fight`, `game`, `sound-lab`, корень `src`) перечислены по файлам. Однородные
 каталоги используют префикс: `player/`, `input/`, `i18n/` — presentation;
-`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lighting-lab/`,
+`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lighting-lab/`, `replay/`,
 `experiments/layers/` — dev. Bootstrap-файлы перечислены явно и имеют приоритет
 над префиксом.
 
