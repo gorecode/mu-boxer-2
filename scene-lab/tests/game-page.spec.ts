@@ -30,6 +30,23 @@ async function trackAudio(page: Page) {
 const audioStates = (page: Page) =>
   page.evaluate(() => (window as unknown as AudioWindow).audioContexts.map((context) => context.state));
 
+/** Holds the first matching response until released; later matches pass through. */
+async function holdFirstRoute(page: Page, pattern: string): Promise<{ started: Promise<void>; release: () => void }> {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let started!: () => void;
+  const hit = new Promise<void>(resolve => { started = resolve; });
+  let first = true;
+  await page.route(pattern, async route => {
+    if (!first) { await route.continue().catch(() => undefined); return; }
+    first = false;
+    started();
+    await gate;
+    await route.continue().catch(() => undefined);
+  });
+  return { started: hit, release };
+}
+
 async function openGame(page: Page, hash = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(gameUrl(hash));
@@ -201,6 +218,46 @@ test('a loss offers a clean retry without the cutscene and a way back to the men
   await page.locator('#fight-quit').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(arena(page)).toHaveCount(0);
+});
+
+test('a fight that finishes loading blurred stays paused through the flow until an explicit resume', async ({ page }) => {
+  test.setTimeout(120_000);
+  const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
+  await openGame(page);
+  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#new-game').click();
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('prologue') + 500);
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('worker') + 500);
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await held.started;
+
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  held.release();
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expect(body(page)).toHaveAttribute('data-load', 'ready');
+  await expect(body(page)).toHaveAttribute('data-paused', 'true');
+  await expect(page.locator('#timer')).toHaveText('90');
+  expect(await num(page, 'time')).toBe(0);
+
+  await page.clock.runFor(3000);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  expect(await num(page, 'time')).toBe(0);
+
+  // Focus return alone never starts the countdown; the player resumes explicitly.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.clock.runFor(1000);
+  await expect(body(page)).toHaveAttribute('data-paused', 'true');
+  await page.locator('#resume').click();
+  await expect(body(page)).toHaveAttribute('data-paused', 'false');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await num(page, 'time')).toBeGreaterThan(0);
 });
 
 test('watching the intro from the menu ends in the menu, naturally and by skipping; a reload restarts it', async ({ page }) => {
