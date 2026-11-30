@@ -200,7 +200,7 @@ const workshopItems = (): HTMLElement[] =>
 
 /** Drawn mark for the sound panel: no approved waveform asset exists. */
 const SoundWave = () => (
-  <svg className="game-dev-wave" viewBox="0 0 160 64" aria-hidden="true">
+  <svg className="game-dev-wave" viewBox="0 0 160 64" preserveAspectRatio="none" aria-hidden="true">
     <path
       d="M6 34h10l8-18 10 36 10-28 10 22 10-14 12 10 10-8 12 8 10-6h14"
       fill="none"
@@ -258,6 +258,20 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
   });
   return (
     <main className="game-dev" id="dev-menu" onKeyDown={(event) => keyboard.handle(event.nativeEvent)}>
+      <div className="game-dev-side game-dev-side-boxer" hidden={hiddenSides.has('boxer')} aria-hidden="true">
+        <img
+          src={publicAsset(devPortraits.boxer)}
+          alt=""
+          onError={() => setHiddenSides((current) => new Set(current).add('boxer'))}
+        />
+      </div>
+      <div className="game-dev-side game-dev-side-worker" hidden={hiddenSides.has('worker')} aria-hidden="true">
+        <img
+          src={publicAsset(devPortraits.worker)}
+          alt=""
+          onError={() => setHiddenSides((current) => new Set(current).add('worker'))}
+        />
+      </div>
       <div className="game-dev-scroll">
       <header className="game-dev-head">
         <p className="game-dev-kicker">{t('game:dev.kicker')}</p>
@@ -265,13 +279,6 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
         <p className="game-dev-ribbon" id="dev-ribbon">{t('game:dev.ribbon')}</p>
       </header>
       <div className="game-dev-stage">
-        <div className="game-dev-side game-dev-side-boxer" hidden={hiddenSides.has('boxer')}>
-          <img
-            src={publicAsset(devPortraits.boxer)}
-            alt=""
-            onError={() => setHiddenSides((current) => new Set(current).add('boxer'))}
-          />
-        </div>
         <div className="game-dev-grid">
           {devTools.map((tool, index) => (
             <a
@@ -288,19 +295,17 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
             </a>
           ))}
         </div>
-        <div className="game-dev-side game-dev-side-worker" hidden={hiddenSides.has('worker')}>
-          <img
-            src={publicAsset(devPortraits.worker)}
-            alt=""
-            onError={() => setHiddenSides((current) => new Set(current).add('worker'))}
-          />
-        </div>
       </div>
       <p className="game-dev-caption" id="dev-caption">{t(`game:dev.captions.${caption}`)}</p>
       <div className="game-dev-footer">
         <button className="game-dev-back" id="dev-back" type="button" data-pad-back onClick={() => dispatch({ type: 'dev-back' })}>
           {t('game:dev.back')}
         </button>
+        <div className="game-dev-hints">
+          <span className="game-dev-hint"><kbd>↑</kbd><kbd>↓</kbd>{t('game:dev.hints.select')}</span>
+          <span className="game-dev-hint"><kbd>ENTER</kbd>{t('game:dev.hints.open')}</span>
+          <span className="game-dev-hint"><kbd>ESC</kbd>{t('game:dev.hints.back')}</span>
+        </div>
       </div>
       </div>
     </main>

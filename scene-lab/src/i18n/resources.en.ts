@@ -54,6 +54,11 @@ export const game = {
     title: 'WORKSHOP',
     ribbon: 'DEV TOOLS',
     back: 'Back to menu',
+    hints: {
+      select: 'SELECT',
+      open: 'OPEN',
+      back: 'BACK',
+    },
     tools: {
       fight: 'Fight and editor',
       animations: 'Animations',

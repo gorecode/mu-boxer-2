@@ -46,6 +46,71 @@ test('game.html keeps ignoring stand hashes: the shell starts the intro in place
   await expect(page).toHaveURL(/\/mu-boxer\/game\.html#scene=worker&t=0$/);
 });
 
+test('the workshop keeps the approved composition, type scale and selection', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop composition');
+  for (const [width, height] of [[1672, 941], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height });
+    await openSubmenu(page);
+    await page.evaluate(() => document.fonts.ready);
+    const metrics = await page.evaluate(() => {
+      const element = (selector: string) => document.querySelector(selector)!;
+      const rect = (selector: string) => {
+        const box = element(selector).getBoundingClientRect();
+        return { x: box.x, y: box.y, width: box.width, height: box.height, top: box.top, bottom: box.bottom, left: box.left, right: box.right };
+      };
+      const fontSize = (selector: string) => Number.parseFloat(getComputedStyle(element(selector)).fontSize);
+      const grid = rect('.game-dev-grid');
+      const panels = Array.from(document.querySelectorAll('.game-dev-tool'), (panel) => {
+        const box = panel.getBoundingClientRect();
+        return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth;
+      });
+      const canvas = document.createElement('canvas').getContext('2d')!;
+      canvas.font = 'italic 900 100px "Workshop Display"';
+      const displayWidth = canvas.measureText('МАСТЕРСКАЯ').width;
+      canvas.font = 'italic 900 100px "DejaVu Sans"';
+      const fallbackWidth = canvas.measureText('МАСТЕРСКАЯ').width;
+      return {
+        grid: { x: grid.x / innerWidth, y: grid.y / innerHeight, width: grid.width / innerWidth, height: grid.height / innerHeight },
+        titleFont: fontSize('#dev-title'),
+        labelFont: fontSize('#dev-fight .game-dev-label'),
+        captionFont: fontSize('#dev-caption'),
+        backFont: fontSize('#dev-back'),
+        selectedLabel: getComputedStyle(element('#dev-fight .game-dev-label')).backgroundColor,
+        idleLabel: getComputedStyle(element('#dev-lighting .game-dev-label')).backgroundColor,
+        displayFontLoaded: document.fonts.check('italic 900 100px "Workshop Display"', 'МАСТЕРСКАЯ'),
+        displayWidth,
+        fallbackWidth,
+        allPanelsVisible: panels.length === 9 && panels.every(Boolean),
+        backVisible: (() => { const box = element('#dev-back').getBoundingClientRect(); return box.bottom <= innerHeight && box.top >= 0; })(),
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+      };
+    });
+    const tolerance = { x: .03, y: .03, width: .03, height: .03 };
+    expect(metrics.grid.x).toBeGreaterThanOrEqual(.135 - tolerance.x);
+    expect(metrics.grid.x).toBeLessThanOrEqual(.135 + tolerance.x);
+    expect(metrics.grid.y).toBeGreaterThanOrEqual(.220 - tolerance.y);
+    expect(metrics.grid.y).toBeLessThanOrEqual(.220 + tolerance.y);
+    expect(metrics.grid.width).toBeGreaterThanOrEqual(.740 - tolerance.width);
+    expect(metrics.grid.width).toBeLessThanOrEqual(.740 + tolerance.width);
+    expect(metrics.grid.height).toBeGreaterThanOrEqual(.655 - tolerance.height);
+    expect(metrics.grid.height).toBeLessThanOrEqual(.655 + tolerance.height);
+    expect(metrics.titleFont).toBeGreaterThanOrEqual(90);
+    expect(metrics.titleFont).toBeLessThanOrEqual(115);
+    expect(metrics.labelFont).toBeGreaterThanOrEqual(28);
+    expect(metrics.labelFont).toBeLessThanOrEqual(36);
+    expect(metrics.captionFont).toBeGreaterThanOrEqual(18);
+    expect(metrics.backFont).toBeGreaterThanOrEqual(18);
+    expect(metrics.selectedLabel).not.toBe(metrics.idleLabel);
+    expect(metrics.displayFontLoaded).toBe(true);
+    expect(Math.abs(metrics.displayWidth - metrics.fallbackWidth)).toBeGreaterThan(metrics.fallbackWidth * .05);
+    expect(metrics.allPanelsVisible).toBe(true);
+    expect(metrics.backVisible).toBe(true);
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(height + 1);
+    await page.screenshot({ path: info.outputPath(`dev-workshop-${width}x${height}.png`) });
+  }
+});
+
 test('the submenu lists every built tool and «Назад» returns to the menu', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop submenu');
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -213,7 +278,7 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
 
 test('a broken thumbnail keeps the label, the link and the way out', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop fallback');
-  await page.route('**/art/intro-gym-v4.webp', (route) => route.abort());
+  await page.route('**/art/worker-boxer-point-v2.webp', (route) => route.abort());
   await openSubmenu(page);
   await expect(page.locator('#dev-fight .game-dev-art')).toHaveAttribute('data-art', 'missing');
   await expect(page.locator('#dev-fight')).toHaveText('Бой и редактор');
@@ -248,6 +313,10 @@ test('phone layouts keep every tool and the return control without horizontal ov
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeGreaterThanOrEqual(44);
+    const labelFont = await page.locator('#dev-layers .game-dev-label').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    expect(labelFont).toBeGreaterThanOrEqual(16);
+    const backFont = await page.locator('#dev-back').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    expect(backFont).toBeGreaterThanOrEqual(16);
     await page.locator('#dev-back').scrollIntoViewIfNeeded();
     await expect(page.locator('#dev-back')).toBeInViewport();
     await expect(page.locator('#lang-en')).toBeVisible();
