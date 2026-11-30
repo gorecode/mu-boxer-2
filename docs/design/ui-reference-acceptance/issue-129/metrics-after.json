@@ -1,0 +1,638 @@
+[
+  {
+    "name": "after-1672x941-ru-first",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "grid": {
+      "x": 217.4,
+      "y": 207.1,
+      "width": 1237.3,
+      "height": 616.1
+    },
+    "gridNormalized": {
+      "x": 0.13,
+      "y": 0.22,
+      "width": 0.74,
+      "height": 0.655
+    },
+    "title": {
+      "x": 474.5,
+      "y": 28.1,
+      "width": 732.7,
+      "height": 111.2
+    },
+    "selected": {
+      "x": 217.4,
+      "y": 205.1,
+      "width": 405.8,
+      "height": 198.7
+    },
+    "lastPanel": {
+      "x": 1048.9,
+      "y": 624.5,
+      "width": 405.8,
+      "height": 198.7
+    },
+    "caption": {
+      "x": 594.5,
+      "y": 826.9,
+      "width": 483,
+      "height": 22.8
+    },
+    "back": {
+      "x": 36.4,
+      "y": 871.2,
+      "width": 231.2,
+      "height": 46
+    },
+    "portrait": {
+      "x": 1441.3,
+      "y": 10,
+      "width": 220.7,
+      "height": 921
+    },
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "110.352px",
+        "lineHeight": "99.3168px",
+        "letterSpacing": "1.10352px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "label": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "30.096px",
+        "lineHeight": "30.6979px",
+        "letterSpacing": "0.30096px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(247, 226, 196)"
+      },
+      "caption": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "19px",
+        "lineHeight": "22.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(245, 223, 197)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "normal",
+        "letterSpacing": "0.8px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(224, 96, 74)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "scrollWidth": 1672,
+    "scrollHeight": 941,
+    "screen": "dev",
+    "focus": "dev-fight"
+  },
+  {
+    "name": "after-1672x941-en-first",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "grid": {
+      "x": 217.4,
+      "y": 207.1,
+      "width": 1237.3,
+      "height": 616.1
+    },
+    "gridNormalized": {
+      "x": 0.13,
+      "y": 0.22,
+      "width": 0.74,
+      "height": 0.655
+    },
+    "title": {
+      "x": 522.1,
+      "y": 28.1,
+      "width": 637.5,
+      "height": 111.2
+    },
+    "selected": {
+      "x": 217.4,
+      "y": 207.1,
+      "width": 405.8,
+      "height": 198.7
+    },
+    "lastPanel": {
+      "x": 1048.9,
+      "y": 624.5,
+      "width": 405.8,
+      "height": 198.7
+    },
+    "caption": {
+      "x": 641,
+      "y": 826.9,
+      "width": 390,
+      "height": 22.8
+    },
+    "back": {
+      "x": 36.4,
+      "y": 871.2,
+      "width": 220.8,
+      "height": 46
+    },
+    "portrait": {
+      "x": 1441.3,
+      "y": 10,
+      "width": 220.7,
+      "height": 921
+    },
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "110.352px",
+        "lineHeight": "99.3168px",
+        "letterSpacing": "1.10352px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "label": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "30.096px",
+        "lineHeight": "30.6979px",
+        "letterSpacing": "0.30096px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgb(21, 10, 15)"
+      },
+      "caption": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "19px",
+        "lineHeight": "22.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(245, 223, 197)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "normal",
+        "letterSpacing": "0.8px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(224, 96, 74)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "scrollWidth": 1672,
+    "scrollHeight": 941,
+    "screen": "dev",
+    "focus": "lang-en"
+  },
+  {
+    "name": "after-1672x941-ru-last",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1672,
+      "height": 941,
+      "dpr": 1
+    },
+    "grid": {
+      "x": 217.4,
+      "y": 207.1,
+      "width": 1237.3,
+      "height": 616.1
+    },
+    "gridNormalized": {
+      "x": 0.13,
+      "y": 0.22,
+      "width": 0.74,
+      "height": 0.655
+    },
+    "title": {
+      "x": 474.5,
+      "y": 28.1,
+      "width": 732.7,
+      "height": 111.2
+    },
+    "selected": {
+      "x": 217.4,
+      "y": 207.1,
+      "width": 405.8,
+      "height": 198.7
+    },
+    "lastPanel": {
+      "x": 1048.9,
+      "y": 622.5,
+      "width": 405.8,
+      "height": 198.7
+    },
+    "caption": {
+      "x": 610.5,
+      "y": 826.9,
+      "width": 451.1,
+      "height": 22.8
+    },
+    "back": {
+      "x": 36.4,
+      "y": 871.2,
+      "width": 231.2,
+      "height": 46
+    },
+    "portrait": {
+      "x": 1441.3,
+      "y": 10,
+      "width": 220.7,
+      "height": 921
+    },
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "110.352px",
+        "lineHeight": "99.3168px",
+        "letterSpacing": "1.10352px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "label": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "30.096px",
+        "lineHeight": "30.6979px",
+        "letterSpacing": "0.30096px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgb(21, 10, 15)"
+      },
+      "caption": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "19px",
+        "lineHeight": "22.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(245, 223, 197)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "normal",
+        "letterSpacing": "0.8px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(224, 96, 74)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "scrollWidth": 1672,
+    "scrollHeight": 941,
+    "screen": "dev",
+    "focus": "dev-lighting"
+  },
+  {
+    "name": "after-1920x1080-ru-first",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1
+    },
+    "grid": {
+      "x": 249.6,
+      "y": 236.8,
+      "width": 1420.8,
+      "height": 709.1
+    },
+    "gridNormalized": {
+      "x": 0.13,
+      "y": 0.219,
+      "width": 0.74,
+      "height": 0.657
+    },
+    "title": {
+      "x": 593.1,
+      "y": 27.9,
+      "width": 743.7,
+      "height": 112.9
+    },
+    "selected": {
+      "x": 249.6,
+      "y": 234.8,
+      "width": 466.9,
+      "height": 229.7
+    },
+    "lastPanel": {
+      "x": 1203.5,
+      "y": 716.2,
+      "width": 466.9,
+      "height": 229.7
+    },
+    "caption": {
+      "x": 718.5,
+      "y": 950.2,
+      "width": 483,
+      "height": 22.8
+    },
+    "back": {
+      "x": 40.4,
+      "y": 1008.1,
+      "width": 231.2,
+      "height": 46
+    },
+    "portrait": {
+      "x": 1656.6,
+      "y": 10,
+      "width": 253.4,
+      "height": 1060
+    },
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "112px",
+        "lineHeight": "100.8px",
+        "letterSpacing": "1.12px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "label": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "34px",
+        "lineHeight": "34.68px",
+        "letterSpacing": "0.34px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(247, 226, 196)"
+      },
+      "caption": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "19px",
+        "lineHeight": "22.8px",
+        "letterSpacing": "normal",
+        "color": "rgb(245, 223, 197)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "back": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "20px",
+        "lineHeight": "normal",
+        "letterSpacing": "0.8px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(224, 96, 74)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "scrollWidth": 1920,
+    "scrollHeight": 1080,
+    "screen": "dev",
+    "focus": "dev-fight"
+  },
+  {
+    "name": "after-390x844-ru-first",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1
+    },
+    "grid": {
+      "x": 16,
+      "y": 220.9,
+      "width": 358,
+      "height": 1601
+    },
+    "gridNormalized": {
+      "x": 0.041,
+      "y": 0.262,
+      "width": 0.918,
+      "height": 1.897
+    },
+    "title": {
+      "x": 41.7,
+      "y": 130.9,
+      "width": 310.7,
+      "height": 47.2
+    },
+    "selected": {
+      "x": 16,
+      "y": 218.9,
+      "width": 358,
+      "height": 169
+    },
+    "lastPanel": {
+      "x": 16,
+      "y": 1652.9,
+      "width": 358,
+      "height": 169
+    },
+    "caption": {
+      "x": 16,
+      "y": 1831.9,
+      "width": 358,
+      "height": 44
+    },
+    "back": {
+      "x": 16,
+      "y": 1885.9,
+      "width": 193.7,
+      "height": 44
+    },
+    "portrait": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "46.8px",
+        "lineHeight": "42.12px",
+        "letterSpacing": "0.468px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "label": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "18px",
+        "lineHeight": "18.36px",
+        "letterSpacing": "0.18px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(247, 226, 196)"
+      },
+      "caption": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "19.2px",
+        "letterSpacing": "normal",
+        "color": "rgb(240, 216, 196)",
+        "backgroundColor": "rgb(20, 9, 16)"
+      },
+      "back": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "normal",
+        "letterSpacing": "0.64px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(224, 96, 74)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "screen": "dev",
+    "focus": "dev-fight"
+  },
+  {
+    "name": "after-844x390-ru-first",
+    "url": "http://127.0.0.1:4397/mu-boxer/",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1
+    },
+    "grid": {
+      "x": 18,
+      "y": 236.4,
+      "width": 808,
+      "height": 945
+    },
+    "gridNormalized": {
+      "x": 0.021,
+      "y": 0.606,
+      "width": 0.957,
+      "height": 2.423
+    },
+    "title": {
+      "x": 212.3,
+      "y": 129.1,
+      "width": 424.9,
+      "height": 64.5
+    },
+    "selected": {
+      "x": 18,
+      "y": 234.4,
+      "width": 399,
+      "height": 181
+    },
+    "lastPanel": {
+      "x": 18,
+      "y": 1000.4,
+      "width": 399,
+      "height": 181
+    },
+    "caption": {
+      "x": 62,
+      "y": 1191.4,
+      "width": 720,
+      "height": 44
+    },
+    "back": {
+      "x": 18,
+      "y": 1245.4,
+      "width": 193.7,
+      "height": 44
+    },
+    "portrait": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "fonts": {
+      "title": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "64px",
+        "lineHeight": "57.6px",
+        "letterSpacing": "0.64px",
+        "color": "rgb(247, 232, 211)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "label": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "24px",
+        "lineHeight": "24.48px",
+        "letterSpacing": "0.24px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(247, 226, 196)"
+      },
+      "caption": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "19.2px",
+        "letterSpacing": "normal",
+        "color": "rgb(240, 216, 196)",
+        "backgroundColor": "rgb(20, 9, 16)"
+      },
+      "back": {
+        "fontFamily": "\"Workshop Display\", \"Arial Narrow\", Arial, sans-serif",
+        "fontStyle": "italic",
+        "fontWeight": "900",
+        "fontSize": "16px",
+        "lineHeight": "normal",
+        "letterSpacing": "0.64px",
+        "color": "rgb(27, 10, 14)",
+        "backgroundColor": "rgb(224, 96, 74)"
+      }
+    },
+    "loadedFonts": [
+      "Workshop Display 900 italic"
+    ],
+    "scrollWidth": 844,
+    "scrollHeight": 390,
+    "screen": "dev",
+    "focus": "dev-fight"
+  }
+]
