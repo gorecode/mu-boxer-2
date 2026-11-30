@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, stepFight, type Input } from '../src/fight/model.ts';
 import { moves, workerAttacks, type Attack } from '../src/fight/moves.ts';
+import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
+import { guidePreviewCrop, previewFighterDraws } from '../src/fight/guide-frame.ts';
 import { formatRecipe, guideCopy, guideEntries, guideEntryById, guideEntryByMove, keyboardLabels, padLabels, type GuideEntry } from '../src/fight/move-guide.ts';
+import { MovePreview, previewScene } from '../src/fight/move-preview.ts';
+import { apply, spriteMatrix, type SpriteManifest } from '../src/fight/sprite.ts';
+import type { Fight } from '../src/fight/types.ts';
 import { characters, copyFor } from '../src/animation-viewer/catalog.ts';
 
 const dt = 1 / 120;
@@ -93,6 +98,49 @@ test('the DEV viewer catalog reuses the shared guide copy and recipes', () => {
     assert.equal(copy.label, guideCopy(entry, 'ru').label);
     assert.equal(copy.command, formatRecipe(entry.steps, keyboardLabels(1), 1));
     assert.ok(!/\b(вперёд|назад)\b/.test(copy.command), 'command prints arrows, not side words');
+  }
+});
+
+const manifest = manifestJson as SpriteManifest;
+
+function spriteCorners(state: Fight): [number, number][] {
+  return previewFighterDraws(state, manifest, false).flatMap(draw => {
+    const matrix = spriteMatrix(draw);
+    const { width, height } = draw.frame;
+    return ([[0, 0], [width, 0], [0, height], [width, height]] as const).map(([x, y]) => apply(matrix, x, y));
+  });
+}
+
+/** The preview window keeps whole sprites, including a hop and a long reach, without stretching them. */
+test('the guide preview frames heads, feet, hops and long reaches', () => {
+  for (const id of ['jab', 'rising', 'long', 'rearKick'] as const) {
+    const preview = new MovePreview(previewScene(id));
+    preview.pause();
+    const stride = Math.max(1, Math.floor(preview.totalSteps / 24));
+    let hopped = false;
+    let reached = false;
+    for (let index = 0; index <= preview.totalSteps; index += stride) {
+      preview.seek(index);
+      const state = preview.state;
+      const crop = guidePreviewCrop(state, manifest, false);
+      assert.ok(Math.abs(crop.sw / crop.sh - 16 / 9) < 0.02, `${id} crop is 16:9`);
+      assert.ok(crop.sx >= -0.01 && crop.sy >= -0.01 && crop.sx + crop.sw <= 1600.5 && crop.sy + crop.sh <= 900.5, `${id} crop stays on the arena`);
+      const points = spriteCorners(state);
+      for (const [x, y] of points) {
+        if (x < -1 || y < -1 || x > 1601 || y > 901) continue;
+        assert.ok(x >= crop.sx - 1.5 && x <= crop.sx + crop.sw + 1.5 && y >= crop.sy - 1.5 && y <= crop.sy + crop.sh + 1.5,
+          `${id}@${index} point ${x.toFixed(0)},${y.toFixed(0)} outside the preview`);
+      }
+      if (id === 'jab' && index === 0) {
+        const head = Math.min(...points.map(([, y]) => y));
+        assert.ok(head < 420, `jab head ${head} is still in the old cropped band`);
+        assert.ok(crop.sy <= head + 1, 'the preview includes the jab head');
+      }
+      if (state.player.y > 20) hopped = true;
+      if (Math.max(...points.map(([x]) => x)) > state.player.x + 180) reached = true;
+    }
+    if (id === 'rising') assert.ok(hopped, 'rising uppercut leaves the ground');
+    if (id === 'long' || id === 'rearKick') assert.ok(reached, `${id} extends past the body`);
   }
 });
 
