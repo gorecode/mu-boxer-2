@@ -5,6 +5,8 @@ export interface GameFullscreen {
   supported: boolean;
   /** The game root is the current fullscreen element. */
   expanded: boolean;
+  /** A request or exit is in flight; repeated activation is ignored. */
+  pending: boolean;
   /** The last request or exit failed; the shell stays viewport-sized. */
   failed: boolean;
   toggle(): void;
@@ -24,8 +26,9 @@ export function useGameFullscreen(root: RefObject<HTMLElement | null>): GameFull
       typeof Element.prototype.requestFullscreen === 'function',
   );
   const [expanded, setExpanded] = useState(false);
+  const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const pending = useRef(false);
+  const pendingRequest = useRef(false);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -46,20 +49,23 @@ export function useGameFullscreen(root: RefObject<HTMLElement | null>): GameFull
   }, [root]);
 
   const toggle = useCallback((): void => {
-    if (pending.current) return;
+    if (pendingRequest.current) return;
     const element = root.current;
     if (!element) return;
+    const settle = (): void => {
+      pendingRequest.current = false;
+      if (alive.current) setPending(false);
+    };
     if (document.fullscreenElement === element) {
       if (typeof document.exitFullscreen !== 'function') return;
-      pending.current = true;
+      pendingRequest.current = true;
+      setPending(true);
       try {
         void document.exitFullscreen().catch(() => {
           if (alive.current) setFailed(true);
-        }).finally(() => {
-          pending.current = false;
-        });
+        }).finally(settle);
       } catch {
-        pending.current = false;
+        settle();
         setFailed(true);
       }
       return;
@@ -68,7 +74,8 @@ export function useGameFullscreen(root: RefObject<HTMLElement | null>): GameFull
       setFailed(true);
       return;
     }
-    pending.current = true;
+    pendingRequest.current = true;
+    setPending(true);
     setFailed(false);
     try {
       void element.requestFullscreen().then(() => {
@@ -78,14 +85,12 @@ export function useGameFullscreen(root: RefObject<HTMLElement | null>): GameFull
         if (!alive.current) return;
         setExpanded(document.fullscreenElement === element);
         setFailed(document.fullscreenElement !== element);
-      }).finally(() => {
-        pending.current = false;
-      });
+      }).finally(settle);
     } catch {
-      pending.current = false;
+      settle();
       setFailed(true);
     }
   }, [root, supported]);
 
-  return { supported, expanded, failed, toggle };
+  return { supported, expanded, pending, failed, toggle };
 }

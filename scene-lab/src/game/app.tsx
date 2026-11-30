@@ -79,23 +79,27 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
   }, [state]);
 }
 
-const LangToggle = () => (
-  <span className="game-langs" id="game-langs">
-    {(['ru', 'en'] as const).map(locale => (
-      <button
-        key={locale}
-        className="text-button game-lang"
-        id={`lang-${locale}`}
-        aria-pressed={i18n.language === locale}
-        aria-label={i18n.t(`common:lang.${locale}`)}
-        title={i18n.t(`common:lang.${locale}`)}
-        onClick={() => changeLocale(locale)}
-      >
-        {locale.toUpperCase()}
-      </button>
-    ))}
-  </span>
-);
+const LangToggle = () => {
+  const { t } = useTranslation();
+  return (
+    <span className="game-langs" id="game-langs" role="group" aria-label={t('common:lang.label')}>
+      {(['ru', 'en'] as const).map(locale => (
+        <button
+          key={locale}
+          type="button"
+          className="game-lang"
+          id={`lang-${locale}`}
+          aria-pressed={i18n.language === locale}
+          aria-label={`${locale.toUpperCase()} — ${i18n.t(`common:lang.${locale}`)}`}
+          title={i18n.t(`common:lang.${locale}`)}
+          onClick={() => void changeLocale(locale)}
+        >
+          {locale.toUpperCase()}
+        </button>
+      ))}
+    </span>
+  );
+};
 
 /** Compact in-game settings: the only place interface-wide controls live. */
 const SystemPanel = ({
@@ -108,11 +112,13 @@ const SystemPanel = ({
   fullscreen: GameFullscreen;
 }) => {
   const { t } = useTranslation();
+  const fullscreenLabel = t(fullscreen.expanded ? 'game:system.exitFullscreenAria' : 'game:system.fullscreenAria');
   return (
-    <div className="game-system" id="game-system">
+    <div className="game-system" id="game-system" role="group" aria-label={t('game:system.label')}>
       <LangToggle />
       <button
-        className="text-button game-sound"
+        type="button"
+        className="game-sound"
         id="game-sound"
         aria-pressed={soundEnabled}
         onClick={() => dispatch({ type: 'set-sound', enabled: !soundEnabled })}
@@ -121,9 +127,12 @@ const SystemPanel = ({
       </button>
       {fullscreen.supported && (
         <button
-          className="text-button game-fullscreen"
+          type="button"
+          className="game-fullscreen"
           id="game-fullscreen"
           aria-pressed={fullscreen.expanded}
+          aria-busy={fullscreen.pending || undefined}
+          aria-label={fullscreenLabel}
           onClick={fullscreen.toggle}
         >
           {t(fullscreen.expanded ? 'game:system.exitFullscreen' : 'game:system.fullscreen')}
