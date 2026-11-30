@@ -8,6 +8,10 @@ import { i18n } from '../i18n/index.ts';
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export interface ViewTransform { scale: number; x: number; y: number }
 export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
+/** Raster scales of the arena backing store; drawing always uses the 1600 × 900 logical coordinates. */
+export type RasterScale = 1 | 0.25;
+export const supportedRasterScale = (value: number | undefined): RasterScale => value === 0.25 ? 0.25 : 1;
+export const logicalArena = { width: 1600, height: 900 } as const;
 export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: SpriteManifest }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
@@ -44,10 +48,18 @@ export class FightRenderer {
   private visualTime = 0;
   private assets: Assets;
   private reducedMotion: boolean;
+  private raster: RasterScale;
   /** Blob shadows under the fighters; the lighting lab turns them off and draws them itself under the lit sprites. */
   shadows = true;
-  constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean) {
+  constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, rasterScale: RasterScale = 1) {
     this.assets = assets; this.reducedMotion = reducedMotion;
+    // Opt-in smaller backing store (browser tests that measure logic or input): a quarter of the
+    // pixels per frame, the same logical coordinates, CSS size and input mapping.
+    this.raster = supportedRasterScale(rasterScale);
+    if (this.raster !== 1) {
+      canvas.width = Math.round(logicalArena.width * this.raster);
+      canvas.height = Math.round(logicalArena.height * this.raster);
+    }
     const context = canvas.getContext('2d');
     if (!context) throw new Error(i18n.t('hud:load.canvas'));
     this.ctx = context;
@@ -176,6 +188,7 @@ export class FightRenderer {
     const c = this.ctx;
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
     const shakeY = this.reducedMotion ? 0 : Math.cos(this.visualTime * 73) * this.shake * .4;
+    c.setTransform(this.raster, 0, 0, this.raster, 0, 0);
     c.clearRect(0, 0, 1600, 900); c.save();
     if (shakeX || shakeY) c.translate(shakeX, shakeY);
     c.save();
