@@ -79,7 +79,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: browser-shard-report-${{ matrix.shard }}
-          path: scene-lab/test-results/browser-shard-report.json
+          path: |
+            scene-lab/test-results/browser-shard-report.json
+            scene-lab/test-results/browser-test-results.json
           if-no-files-found: warn
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.shard == 1
         uses: actions/upload-pages-artifact@v4

@@ -25,12 +25,20 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   const history = new CelsHistory({ snapshot: () => session().profile(), apply: profile => session().applyProfile(profile) });
   const edges = ['left', 'bottom', 'right', 'top'] as const;
   const inputs = edges.map(edge => get<HTMLInputElement>(`edit-${edge}`));
-  let frozen = false, saved: Fight | null = null;
+  let frozen = false, saved: Fight | null = null, importEpoch = 0;
   let drag: { id: number; index: number; x: number; y: number; box: Box; before: CelsSnapshot } | null = null;
   const kind = () => attack.value as Attack;
   const index = () => Number(phase.value);
   const actor = () => workerAttacks.includes(kind()) ? host.fight().worker : host.fight().player;
   const active = () => !signal.aborted && mode.checked && host.fight().phase === 'fighting';
+  // A newer file, edit, undo, restore, restart or close must win even if an older read finishes last.
+  const invalidateImports = (): void => { importEpoch += 1; };
+  const startImport = (file: File, maxBytes: number, tooBig: string, apply: (text: string, current: () => boolean) => void): void => {
+    const epoch = ++importEpoch;
+    const current = (): boolean => epoch === importEpoch && active();
+    if (file.size > maxBytes) { status.textContent = tooBig; return; }
+    void file.text().then(text => { if (current()) apply(text, current); }, () => { if (current()) status.textContent = 'Не удалось прочитать файл.'; });
+  };
   function fields(): void {
     const selected = Math.min(index(), catalog()[kind()].cels.length - 1);
     const labels = { windup: 'Замах', active: 'Контакт', settle: 'Выдержка', recovery: 'Возврат' };
@@ -82,7 +90,11 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     host.draw(); refresh();
   }, { signal });
   get('training-save').addEventListener('click', () => { if (active()) { saved = copyTraining(host.fight()); status.textContent = 'Момент сохранён.'; refresh(); } }, { signal });
-  get('training-load').addEventListener('click', () => { if (active() && saved) { stop(); const restored = copyTraining(saved); dummy.value = restored.training.dummy; host.replace(restored); fields(); status.textContent = 'Момент восстановлен. Выполните шаг или пустите бой.'; refresh(); } }, { signal });
+  get('training-load').addEventListener('click', () => {
+    if (!active() || !saved) return;
+    invalidateImports();
+    stop(); const restored = copyTraining(saved); dummy.value = restored.training.dummy; host.replace(restored); fields(); status.textContent = 'Момент восстановлен. Выполните шаг или пустите бой.'; refresh();
+  }, { signal });
   exportMoment.addEventListener('click', () => {
     if (!active()) return;
     const s = host.fight();
@@ -96,22 +108,22 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   momentFile.addEventListener('change', () => {
     const file = momentFile.files?.[0]; momentFile.value = '';
     if (!file || !active()) return;
-    if (file.size > MAX_SNAPSHOT_BYTES) { status.textContent = 'Файл момента больше 512 КБ.'; return; }
-    void file.text().then(text => {
-      if (!active()) return;
+    startImport(file, MAX_SNAPSHOT_BYTES, 'Файл момента больше 512 КБ.', (text, current) => {
       let snapshot: TrainingSnapshot;
-      try { snapshot = parseTrainingSnapshot(text); } catch (error) { status.textContent = (error as Error).message; return; }
+      try { snapshot = parseTrainingSnapshot(text); } catch (error) { if (current()) status.textContent = (error as Error).message; return; }
+      if (!current()) return;
       const before = session().profile(); session().applyProfile(snapshot.profile); const changed = history.record(before);
       stop();
       const restored = restoreTrainingSnapshot(snapshot);
       dummy.value = restored.training.dummy; speed.value = String(snapshot.options.speed); hitboxes.checked = snapshot.options.hitboxes;
       host.replace(restored); fields();
       status.textContent = `Момент восстановлен из файла${changed ? ', профиль приёмов применён' : ''}. Выполните шаг или пустите бой.`;
-    }, () => { status.textContent = 'Не удалось прочитать файл.'; });
+    });
   }, { signal });
   for (const select of [attack, phase]) select.addEventListener('change', () => { drag = null; fields(); preview(); }, { signal });
   get('edit-preview').addEventListener('click', preview, { signal });
   for (const input of [duration, pose, ...inputs]) input.addEventListener('change', () => {
+    invalidateImports();
     const before = session().profile();
     try {
       if (!input.value.trim()) throw new RangeError('Введите число.');
@@ -122,6 +134,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     fields();
   }, { signal });
   get('edit-defaults').addEventListener('click', () => {
+    invalidateImports();
     const before = session().profile(); session().resetProfile(); history.record(before);
     fields(); preview(); status.textContent = 'Исходные фазы восстановлены.';
   }, { signal });
@@ -133,18 +146,18 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   importFile.addEventListener('change', () => {
     const file = importFile.files?.[0]; importFile.value = '';
     if (!file || !active()) return;
-    if (file.size > MAX_PROFILE_BYTES) { status.textContent = 'Файл профиля больше 256 КБ.'; return; }
-    void file.text().then(text => {
-      if (!active()) return;
+    startImport(file, MAX_PROFILE_BYTES, 'Файл профиля больше 256 КБ.', (text, current) => {
       let next: CelsSnapshot;
-      try { next = parseMovesProfile(text); } catch (error) { status.textContent = (error as Error).message; return; }
+      try { next = parseMovesProfile(text); } catch (error) { if (current()) status.textContent = (error as Error).message; return; }
+      if (!current()) return;
       const before = session().profile(); session().applyProfile(next);
       const changed = history.record(before);
       fields(); preview(); status.textContent = changed ? 'Профиль применён.' : 'Профиль не изменил настройки.';
-    }, () => { status.textContent = 'Не удалось прочитать файл.'; });
+    });
   }, { signal });
   const rewind = (direction: 'undo' | 'redo') => {
     if (!active() || (direction === 'undo' ? !history.canUndo : !history.canRedo)) return;
+    invalidateImports();
     stop();
     const moved = direction === 'undo' ? history.undo() : history.redo();
     if (!moved) { refresh(); return; }
@@ -162,6 +175,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     const p = point(e), b = fighterGeometry(actor(), catalog()).hit[0];
     if (!b || p.x < b.left || p.x > b.right || p.y < b.bottom || p.y > b.top) return;
     e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    invalidateImports();
     drag = { id: e.pointerId, index: index(), ...p, box: { ...catalog()[kind()].cels[index()].hit[0] }, before: session().profile() };
   }, { signal });
   canvas.addEventListener('pointermove', e => {
@@ -177,5 +191,5 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(event, endDrag, { signal });
   fields();
   return { frozen: () => mode.checked && frozen, speed: () => mode.checked ? Number(speed.value) : 1, refresh,
-    reset: () => { frozen = false; drag = null; refresh(); } };
+    reset: () => { invalidateImports(); frozen = false; drag = null; refresh(); } };
 }
