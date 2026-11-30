@@ -40,6 +40,11 @@ export const game = {
     watchIntro: 'Watch the intro',
     devTools: 'DEV tools',
   },
+  system: {
+    fullscreen: 'FULLSCREEN',
+    exitFullscreen: 'EXIT FULLSCREEN',
+    fullscreenError: 'Fullscreen is unavailable in this browser.',
+  },
   dev: {
     title: 'DEV TOOLS',
     back: 'Back',

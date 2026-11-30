@@ -40,6 +40,11 @@ export const game = {
     watchIntro: 'Посмотреть интро',
     devTools: 'DEV-инструменты',
   },
+  system: {
+    fullscreen: 'ПОЛНЫЙ ЭКРАН',
+    exitFullscreen: 'ВЫЙТИ ИЗ ПОЛНОГО ЭКРАНА',
+    fullscreenError: 'Полный экран недоступен в этом браузере.',
+  },
   dev: {
     title: 'DEV-ИНСТРУМЕНТЫ',
     back: 'Назад',
