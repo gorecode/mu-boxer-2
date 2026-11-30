@@ -51,6 +51,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/move-preview.ts': 'core',
   'fight/moves.ts': 'core',
   'fight/profile.ts': 'core',
+  'fight/replay.ts': 'core',
   'fight/result.ts': 'core',
   'fight/snapshot.ts': 'core',
   'game/flow.ts': 'core',
@@ -135,6 +136,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'lighting-lab/main.ts': 'entry',
   'main.tsx': 'entry',
   'practice/main.ts': 'entry',
+  'replay/main.ts': 'entry',
   'sound-lab/main.ts': 'entry',
 };
 
@@ -146,6 +148,7 @@ const PREFIXES: ReadonlyArray<readonly [string, Layer]> = [
   ['camera-lab/', 'dev'],
   ['getup-lab/', 'dev'],
   ['lighting-lab/', 'dev'],
+  ['replay/', 'dev'],
   ['experiments/layers/', 'dev'],
 ];
 
