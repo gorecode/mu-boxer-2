@@ -375,50 +375,54 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       <div className="cutscene-frame">
         <Stage store={store} stage={stage} game={overlay} />
       </div>
-      {!failed && (
-        <div className="cutscene-controls" id="cutscene-controls" data-input={inputMode}>
-          <button
-            type="button"
-            className="cutscene-next"
-            id="cutscene-next"
-            tabIndex={-1}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerCancel}
-            onLostPointerCapture={(event) => {
-              if (pointerId.current !== event.pointerId) return;
-              onPointerCancel(event);
-            }}
-            onClick={(event) => event.preventDefault()}
-          >
-            <span className="cutscene-input" id="cutscene-input">
-              {t(`game:cutscene.input.${inputKey(inputMode)}`)}
-            </span>
-            <span className="cutscene-next-text">
-              <span className="cutscene-next-action" id="cutscene-next-action">
-                {t('game:cutscene.next')}
-              </span>
-              <span className="cutscene-next-hold" id="cutscene-next-hold">
-                {t('game:cutscene.hold')}
-              </span>
-            </span>
-          </button>
-          <div className="cutscene-hold" id="cutscene-hold">
-            <span className="sr-only" id="cutscene-hold-label" role="status">
-              {holdView.active ? t('game:cutscene.holdActive') : ''}
-            </span>
-            <div
-              className="cutscene-hold-track"
-              id="cutscene-hold-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress}
-              aria-label={t('game:cutscene.holdActive')}
+      {(!failed || intro) && (
+        <div className="cutscene-controls" id="cutscene-controls" data-input={inputMode} data-failed={failed}>
+          {!failed && (
+            <button
+              type="button"
+              className="cutscene-next"
+              id="cutscene-next"
+              tabIndex={-1}
+              onPointerDown={onPointerDown}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerCancel}
+              onLostPointerCapture={(event) => {
+                if (pointerId.current !== event.pointerId) return;
+                onPointerCancel(event);
+              }}
+              onClick={(event) => event.preventDefault()}
             >
-              <span id="cutscene-hold-bar" style={{ width: `${progress}%` }} />
+              <span className="cutscene-input" id="cutscene-input">
+                {t(`game:cutscene.input.${inputKey(inputMode)}`)}
+              </span>
+              <span className="cutscene-next-text">
+                <span className="cutscene-next-action" id="cutscene-next-action">
+                  {t('game:cutscene.next')}
+                </span>
+                <span className="cutscene-next-hold" id="cutscene-next-hold">
+                  {t('game:cutscene.hold')}
+                </span>
+              </span>
+            </button>
+          )}
+          {!failed && (
+            <div className="cutscene-hold" id="cutscene-hold">
+              <span className="sr-only" id="cutscene-hold-label" role="status">
+                {holdView.active ? t('game:cutscene.holdActive') : ''}
+              </span>
+              <div
+                className="cutscene-hold-track"
+                id="cutscene-hold-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+                aria-label={t('game:cutscene.holdActive')}
+              >
+                <span id="cutscene-hold-bar" style={{ width: `${progress}%` }} />
+              </div>
             </div>
-          </div>
+          )}
           {intro && (
             <button className="cutscene-skip" id="skip-intro" data-pad-default data-pad-back onClick={() => adapter.skip()}>
               {t('game:intro.skip')}

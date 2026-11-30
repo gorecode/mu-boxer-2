@@ -380,6 +380,18 @@ test('English hold copy and reduced motion keep a readable bar', async ({ page }
   await page.keyboard.up('Space');
 });
 
+test('an intro art error keeps the instant skip available and drops the gesture hint', async ({ page }) => {
+  await page.route('**/art/*.webp', (route) => route.abort());
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(game);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'error');
+  await expect(page.locator('#skip-intro')).toBeVisible();
+  await expect(page.locator('#cutscene-next')).toHaveCount(0);
+  await page.locator('#skip-intro').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+});
+
 test('the intro keeps its hint, hold progress and instant skip in one control block', async ({ page }, info) => {
   await openFixture(page);
   const controls = page.locator('#cutscene-controls');
