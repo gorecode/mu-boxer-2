@@ -5,6 +5,11 @@ export const STEP_SECONDS = 1 / SIMULATION_HZ;
 export const MAX_FRAME_SECONDS = .1;
 export const MAX_STEP_SECONDS = .05;
 
+export function frameSeconds(nowMilliseconds: number, previousMilliseconds: number): number {
+  if (!previousMilliseconds || !Number.isFinite(nowMilliseconds) || !Number.isFinite(previousMilliseconds)) return 0;
+  return Math.max(0, Math.min(MAX_FRAME_SECONDS, (nowMilliseconds - previousMilliseconds) / 1000));
+}
+
 export function validateStep(dt: number): void {
   if (!Number.isFinite(dt) || dt < 0 || dt > MAX_STEP_SECONDS) throw new RangeError('Fight step must be between 0 and 50 ms');
 }

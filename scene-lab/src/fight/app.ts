@@ -3,7 +3,7 @@ import { mountTraining } from './training.ts';
 import { mountPractice } from './practice.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
-import { FixedStepDriver } from './time.ts';
+import { FixedStepDriver, frameSeconds } from './time.ts';
 import { workerAttackHint } from './worker-hint.ts';
 import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
@@ -538,7 +538,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function frame(now: number): void {
     if (closed) return;
     frames++;
-    const dt = lastFrame ? Math.min(.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
+    const dt = frameSeconds(now, lastFrame); lastFrame = now;
     pollPad(now);
     if (guide.open) guide.tick(dt, now);
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();

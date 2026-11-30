@@ -1,7 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FixedStepDriver, STEP_SECONDS } from '../src/fight/time.ts';
+import { FixedStepDriver, STEP_SECONDS, frameSeconds } from '../src/fight/time.ts';
 import { createFight, sessionOf, idleInput } from '../src/fight/model.ts';
+
+test('the host rebases a reset timestamp without sending negative or unbounded time to the driver', () => {
+  const driver = new FixedStepDriver();
+  let previous = 1500;
+  const advance = (now: number) => {
+    const elapsed = frameSeconds(now, previous); previous = now;
+    return driver.advance(elapsed, () => undefined);
+  };
+  assert.equal(frameSeconds(1000, 0), 0);
+  assert.equal(advance(0), 0); assert.equal(advance(16), 0); assert.equal(advance(32), 1);
+  assert.equal(frameSeconds(10, 10), 0); assert.equal(frameSeconds(10000, 10), .1);
+  for (const invalid of [NaN, Infinity, -Infinity]) {
+    assert.equal(frameSeconds(invalid, 10), 0); assert.equal(frameSeconds(10, invalid), 0);
+  }
+});
 
 test('driver carries a partial step, numbers ticks and uses identical fixed durations', () => {
   const driver = new FixedStepDriver(), calls: [number, number][] = [];
