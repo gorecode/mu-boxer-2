@@ -16,6 +16,7 @@ export const common = {
     unavailable: 'SOUND UNAVAILABLE',
   },
   lang: {
+    label: 'Interface language',
     ru: 'Русский язык интерфейса',
     en: 'English interface',
   },
@@ -41,8 +42,11 @@ export const game = {
     devTools: 'DEV tools',
   },
   system: {
+    label: 'System actions',
     fullscreen: 'FULLSCREEN',
-    exitFullscreen: 'EXIT FULLSCREEN',
+    fullscreenAria: 'Fullscreen',
+    exitFullscreen: 'EXIT',
+    exitFullscreenAria: 'Exit fullscreen',
     fullscreenError: 'Fullscreen is unavailable in this browser.',
   },
   dev: {

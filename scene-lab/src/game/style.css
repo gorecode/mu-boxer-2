@@ -30,29 +30,93 @@
 .game-scene .stage { width: min(100%, var(--game-frame-max)); flex: 0 1 auto; }
 .game-scene .game-bar { width: min(100%, var(--game-frame-max)); }
 
+/* System actions: one ink-framed comic sticker groups the language pair, sound
+   and fullscreen. Chips keep 44px targets, wrap inside the sticker on narrow
+   screens and mark every active state with both fill and text/underline. */
 .game-system {
   position: absolute;
   z-index: 20;
   top: max(8px, env(safe-area-inset-top));
   right: max(8px, env(safe-area-inset-right));
-  max-width: calc(100% - 16px);
+  max-width: min(208px, calc(100% - 16px));
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-end;
-  gap: 2px 8px;
-  padding: 4px 8px;
-  border: 1px solid #ffffff1a;
-  background: #14100fd9;
-  backdrop-filter: blur(4px);
+  gap: 3px;
+  padding: 3px;
+  border: 2px solid #17100e;
+  background: #f3e3cd;
+  color: #24151a;
+  box-shadow: 3px 3px 0 #0b0706d9, 0 8px 20px #0006;
 }
-.game-system .text-button { min-height: 36px; padding: 6px 2px; font-size: 10px; letter-spacing: 1px; white-space: nowrap; }
-.game-sound { padding: 10px 4px; white-space: nowrap; }
-.game-langs { display: inline-flex; gap: 4px; }
-.game-lang { min-height: 36px; padding: 6px 2px; letter-spacing: 1px; font-size: 10px; }
-.game-lang[aria-pressed="true"] { color: #f5d4b7; text-decoration: underline; text-underline-offset: 4px; }
-.game-fullscreen[aria-pressed="true"] { color: #f5d4b7; }
-.game-system-error { flex-basis: 100%; margin: 0; font-size: 9px; line-height: 1.4; color: #f0bb9e; text-align: right; }
+.game-system button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 9px;
+  border: 1px solid #24151a;
+  background: #fbf2e4;
+  color: #24151a;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: .4px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.game-system button:hover { background: #fffaf1; }
+.game-system button:active { transform: translateY(1px); }
+.game-system button[aria-pressed="true"] {
+  background: #b8443a;
+  color: #fff6ea;
+  box-shadow: inset 0 -3px 0 #792620;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.game-system button[aria-pressed="true"]:hover { background: #c65348; }
+.game-system button:focus-visible {
+  outline: 2px solid #17100e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #f2a273;
+}
+.game-system button[aria-pressed="true"]:focus-visible {
+  box-shadow: inset 0 -3px 0 #8c322b, 0 0 0 4px #f2a273;
+}
+.game-system button[aria-busy="true"] { opacity: .65; cursor: progress; }
+.game-system button:disabled, .game-system button[aria-disabled="true"] { opacity: .48; cursor: default; }
+.game-langs { display: inline-flex; gap: 0; min-width: 0; }
+.game-langs .game-lang + .game-lang { margin-left: -1px; }
+.game-system-error {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 3px 2px 0;
+  border-top: 1px solid #24151a33;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #7d2620;
+  text-align: right;
+}
+/* The fight pauses over the arena, so the sticker drops to the free bottom-left
+   corner of the dimmed stage instead of the guard and technique hints. */
+.game-root:has(.game-fight) .game-system {
+  top: auto;
+  right: auto;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: max(8px, env(safe-area-inset-left));
+  max-width: calc(100% - 16px);
+  justify-content: flex-start;
+}
+/* A failed fight shows the recovery card in the middle; the top-left corner
+   stays free there, while the bottom line belongs to the pad status. */
+.game-root:has(.game-fight-recovery) .game-system {
+  top: max(8px, env(safe-area-inset-top));
+  bottom: auto;
+}
+/* The move guide is a full-screen pause overlay with its own back control; the
+   sticker steps aside instead of covering the guide's list, legend and footer. */
+.game-root:has(.guide-card:not([hidden])) .game-system { display: none; }
 
 /* The title screen fills the shell: art as the scenic background, gradient
    bands keep the wordmark and items readable without a solid near-black panel.
@@ -466,8 +530,18 @@
 @media (max-width: 760px) {
   .game-scene { padding: 10px; gap: 8px; }
   .game-skip { padding: 10px; }
-  .game-system { top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); gap: 0 6px; padding: 3px 6px; }
-  .game-system .text-button { min-height: 34px; font-size: 9px; }
+  .game-system { top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); max-width: calc(100% - 12px); }
+  .game-root:has(.game-fight) .game-system {
+    top: auto;
+    right: auto;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    left: max(6px, env(safe-area-inset-left));
+    max-width: calc(100% - 12px);
+  }
+  .game-root:has(.game-fight-recovery) .game-system {
+    top: max(6px, env(safe-area-inset-top));
+    bottom: auto;
+  }
   .game-menu { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
   .game-menu-card { padding: 4px 14px; }
   .game-menu-item { min-height: 48px; font-size: 13px; }
