@@ -1,0 +1,21 @@
+import { commandState } from './commands.ts';
+import { difficultyProfiles, type Difficulty } from './difficulty.ts';
+import type { Fight, Fighter, Input, DirectionFrame } from './types.ts';
+export const endingTiming = { fall: .7, ko: 1.1, fade: .55 } as const;
+export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
+export function directionFrame(input: Input): DirectionFrame {
+  return { left: input.left, right: input.right, down: input.down, up: !!input.up, block: input.block };
+}
+function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
+  return {
+    x, y: 0, vy: 0, velocity: 0, facing, hp, maxHp: hp, guard: 100, crouch: false, blocking: false,
+    guardDelay: 0, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0, stun: 0, invulnerable: 0, action: null, travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null
+  };
+}
+export function createFightState(difficulty: Difficulty = 'street', training = false): Fight {
+  return {
+    phase: 'menu', resume: 'countdown', difficulty, ending: null, player: fighter(430, 100, 1), worker: fighter(1170, 120, -1),
+    time: 0, remaining: 90, countdown: 1.6, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], transfer: null, getup: { policy: null, state: null },
+    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, jabStreak: 0, recoverStreak: 0 }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false
+  };
+}

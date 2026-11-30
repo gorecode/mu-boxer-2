@@ -1,0 +1,223 @@
+import type { Attack } from './moves.ts';
+
+/**
+ * Player-facing move reference: one catalog of command recipes and short
+ * descriptions shared by the in-game pause guide and the DEV animation viewer.
+ * Timings and zones live in moves.ts; nothing here duplicates them.
+ */
+export type GuideDevice = 'keyboard' | 'pad' | 'touch';
+export type GuideButton = 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block';
+export type GuideDirection = 'forward' | 'back' | 'up' | 'down';
+export type GuideGroup = 'punches' | 'kicks' | 'series' | 'defense';
+
+/** A direction tapped as its own part, once or twice (double-tap window). */
+export interface GuideTap { dir: GuideDirection; taps?: 1 | 2 }
+/**
+ * One command step: directions from `hold` stay pressed while the `seq` taps
+ * and the button press happen; all parts of a step print joined by `+`.
+ */
+export interface GuideStep { hold?: GuideDirection[]; seq?: GuideTap[]; button?: GuideButton }
+export interface GuideCopy { label: string; use: string; limit: string }
+export interface GuideEntry {
+  id: string;
+  group: GuideGroup;
+  /** Runtime move the recipe resolves to; composition cards (series, block) have none. */
+  move?: Attack;
+  steps: GuideStep[];
+  /** Steps are interchangeable alternatives (standing/crouching block), not a sequence. */
+  alternatives?: boolean;
+  copy: Record<'ru' | 'en', GuideCopy>;
+}
+
+/** Sequence and simultaneity separators; the glyphs stay latin in both locales. */
+const ADD = ' + ', SEQ = ' → ', TWICE = ' ×2';
+
+const directionGlyph = (dir: GuideDirection, facing: 1 | -1): string => {
+  if (dir === 'up') return '↑';
+  if (dir === 'down') return '↓';
+  const forward = facing === 1 ? '→' : '←';
+  return dir === 'forward' ? forward : forward === '→' ? '←' : '→';
+};
+
+export interface RecipeLabels { directions: Record<GuideDirection, (facing: 1 | -1) => string>; buttons: Record<GuideButton, string> }
+
+const labelDirections = (facing: 1 | -1): RecipeLabels['directions'] => ({
+  forward: f => directionGlyph('forward', f),
+  back: f => directionGlyph('back', f),
+  up: () => directionGlyph('up', facing),
+  down: () => directionGlyph('down', facing),
+});
+
+/** Keyboard command labels; letters are layout-independent, arrows follow the current side. */
+export const keyboardLabels = (facing: 1 | -1): RecipeLabels => ({
+  directions: labelDirections(facing),
+  buttons: { light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L' },
+});
+
+/** Standard gamepad mapping, printed like the arena layout hint (both families). */
+export const padLabels = (facing: 1 | -1): RecipeLabels => ({
+  directions: labelDirections(facing),
+  buttons: { light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'RB' },
+});
+
+/** Recipe rendered as one line, e.g. `↓ + ← + N` or `→ ×2 + K`. */
+export function formatRecipe(steps: GuideStep[], labels: RecipeLabels, facing: 1 | -1): string {
+  return steps.map(step => {
+    const parts = [
+      ...(step.hold ?? []).map(dir => labels.directions[dir](facing)),
+      ...(step.seq ?? []).flatMap(tap => [labels.directions[tap.dir](facing) + (tap.taps === 2 ? TWICE : '')]),
+      ...(step.button ? [labels.buttons[step.button]] : []),
+    ];
+    return parts.join(ADD);
+  }).join(SEQ);
+}
+
+const entries: GuideEntry[] = [
+  {
+    id: 'jab', group: 'punches', move: 'jab', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Джеб', use: 'Быстрый размен на ближней дистанции, начало серии.', limit: 'После промаха и блока отмены нет.' },
+      en: { label: 'Jab', use: 'Quick exchange at close range; starts a series.', limit: 'No cancel after a miss or a block.' },
+    },
+  },
+  {
+    id: 'cross', group: 'punches', move: 'cross', steps: [{ button: 'light' }, { button: 'light' }],
+    copy: {
+      ru: { label: 'Второй лёгкий', use: 'Второй удар серии после попавшего джеба.', limit: 'Сам по себе серии не начинает; руки чередуются.' },
+      en: { label: 'Second light', use: 'The second hit of a series after a jab that connected.', limit: 'Never starts a series on its own; hands alternate.' },
+    },
+  },
+  {
+    id: 'heavy', group: 'punches', move: 'heavy', steps: [{ button: 'heavy' }],
+    copy: {
+      ru: { label: 'Тяжёлый боковой', use: 'Сильный удар в голову, большой отброс.', limit: 'Долгий замах; руки чередуются левая/правая — это один приём, не две команды.' },
+      en: { label: 'Heavy hook', use: 'Strong head hit with a big knockback.', limit: 'Long windup; hands alternate left/right — one move, not two commands.' },
+    },
+  },
+  {
+    id: 'low', group: 'punches', move: 'low', steps: [{ hold: ['down'], button: 'light' }],
+    copy: {
+      ru: { label: 'По ногам', use: 'Низкий удар, достаёт стоящего без блока.', limit: 'Блокируется низким блоком.' },
+      en: { label: 'Leg hit', use: 'Low hit that reaches a standing, unguarding target.', limit: 'Blocked by a crouching block.' },
+    },
+  },
+  {
+    id: 'upper', group: 'punches', move: 'upper', steps: [{ hold: ['down'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Апперкот', use: 'Подбрасывает цель, начинает воздушный размен.', limit: 'Короткая дальность; долгий возврат после промаха.' },
+      en: { label: 'Uppercut', use: 'Launches the target and starts an air exchange.', limit: 'Short range; long recovery after a miss.' },
+    },
+  },
+  {
+    id: 'rising', group: 'punches', move: 'rising', steps: [{ hold: ['up'], button: 'light' }],
+    copy: {
+      ru: { label: 'Апперкот с подскоком', use: 'Апперкот с вертикальным подскоком.', limit: 'Блокируется стоя; выполняется только с земли.' },
+      en: { label: 'Rising uppercut', use: 'Uppercut with a vertical hop.', limit: 'Blocked while standing; only from the ground.' },
+    },
+  },
+  {
+    id: 'overhand', group: 'punches', move: 'overhand', steps: [{ hold: ['up'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Размашистый сверху', use: 'Пробивает низкий блок, достаёт присевшего.', limit: 'Стоячий блок сохраняет здоровье; долгий замах.' },
+      en: { label: 'Overhand', use: 'Breaks a crouching block and reaches a crouching target.', limit: 'A standing block still guards it; long windup.' },
+    },
+  },
+  {
+    id: 'backfist', group: 'punches', move: 'backfist', steps: [{ hold: ['back'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Бэкфист', use: 'Удар наотмашь со средним отбросом.', limit: 'Под высокой зоной удара можно присесть.' },
+      en: { label: 'Backfist', use: 'Backhand swing with medium knockback.', limit: 'Duck under the high hit zone.' },
+    },
+  },
+  {
+    id: 'long', group: 'punches', move: 'long', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Длинный прямой', use: 'Прямой с подшагом, добирает дистанцию.', limit: 'Подшаг сокращается у самой цели.' },
+      en: { label: 'Long straight', use: 'Straight with a step-in that closes distance.', limit: 'The step-in shortens at point-blank range.' },
+    },
+  },
+  {
+    id: 'ram', group: 'punches', move: 'ram', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'light' }],
+    copy: {
+      ru: { label: 'Таранный прямой', use: 'Скольжение с ударом; при попадании следует второй удар.', limit: 'После промаха первого удара второго не будет.' },
+      en: { label: 'Ram straight', use: 'Slide with a hit; a connected first strike follows with a second.', limit: 'Miss the first strike and the second never comes.' },
+    },
+  },
+  {
+    id: 'counter', group: 'punches', move: 'counter', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
+    copy: {
+      ru: { label: 'Подшаг → двойка', use: 'Отход и прямой, затем боковой другой рукой.', limit: 'Второй удар оставляет цель стоять, без падения.' },
+      en: { label: 'Step-back → two', use: 'Back off with a straight, then a hook with the other hand.', limit: 'The second hit leaves the target standing, no knockdown.' },
+    },
+  },
+  {
+    id: 'leadKick', group: 'kicks', move: 'leadKick', steps: [{ button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Прямой передней ногой', use: 'Быстрый удар ногой в корпус.', limit: 'Слабее задней ноги, короче досягаемость.' },
+      en: { label: 'Front-leg straight', use: 'Fast body kick.', limit: 'Weaker than the rear leg, shorter reach.' },
+    },
+  },
+  {
+    id: 'rearKick', group: 'kicks', move: 'rearKick', steps: [{ button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Прямой задней ногой', use: 'Дальний и сильный удар ногой в корпус.', limit: 'Дольше восстановление, чем у передней ноги.' },
+      en: { label: 'Rear-leg straight', use: 'Long, strong body kick.', limit: 'Slower recovery than the front leg.' },
+    },
+  },
+  {
+    id: 'crouchKick', group: 'kicks', move: 'crouchKick', steps: [{ hold: ['down'], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Прямой из приседа', use: 'Низкий удар с места, проходит под высоким тычком.', limit: 'Блокируется низким блоком.' },
+      en: { label: 'Crouch straight', use: 'Low hit from the spot that goes under a high poke.', limit: 'Blocked by a crouching block.' },
+    },
+  },
+  {
+    id: 'crouchSweep', group: 'kicks', move: 'crouchSweep', steps: [{ hold: ['down', 'back'], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Подсечка с опорой', use: 'Сбивает с ног, стороны не меняет.', limit: 'Блокируется низким блоком; долгий возврат.' },
+      en: { label: 'Propped sweep', use: 'Knocks down without swapping sides.', limit: 'Blocked by a crouching block; long recovery.' },
+    },
+  },
+  {
+    id: 'doublePiston', group: 'kicks', move: 'doublePiston', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Двойной поршень', use: 'Два контакта: передняя → задняя нога, второй сильнее.', limit: 'Промах первого удара оставляет время для ответа.' },
+      en: { label: 'Double piston', use: 'Two contacts: front then rear leg, the second hits harder.', limit: 'Missing the first strike leaves an opening for a reply.' },
+    },
+  },
+  {
+    id: 'heelSlide', group: 'kicks', move: 'heelSlide', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Подкат пяткой', use: 'Низкий удар со скольжением, сбивает с ног и переносит цель на другую сторону.', limit: 'Блокируется низким блоком; после переноса «вперёд» — уже в новую сторону.' },
+      en: { label: 'Heel slide', use: 'Low sliding hit that knocks down and throws the target over your head.', limit: 'Blocked by a crouching block; after the throw, "forward" points the new way.' },
+    },
+  },
+  {
+    id: 'series', group: 'series', steps: [{ button: 'light' }, { button: 'light' }, { button: 'heavy' }],
+    copy: {
+      ru: { label: 'Серия', use: 'Удары набираются заранее и выходят один за другим: например J → J → K или J → K → апперкот.', limit: 'Каждый удар нажимается заново; блок, промах и смена стороны обрывают серию.' },
+      en: { label: 'Series', use: 'Hits queue up in advance and come out one after another: for example J → J → K or J → K → uppercut.', limit: 'Press every hit anew; a block, a miss or a side swap breaks the series.' },
+    },
+  },
+  {
+    id: 'block', group: 'defense', alternatives: true,
+    steps: [{ button: 'block' }, { hold: ['down'], button: 'block' }],
+    copy: {
+      ru: { label: 'Блок', use: 'Держи блок стоя от ударов в голову и корпус; с приседом — низкий блок против ударов по ногам и подсечек.', limit: 'Шкала защиты пустеет — блок ломается; удары сверху проходят под низкий блок.' },
+      en: { label: 'Block', use: 'Hold block standing against head and body hits; with crouch it guards legs and sweeps.', limit: 'The guard breaks when its meter empties; overhead hits beat a crouching block.' },
+    },
+  },
+];
+
+/** Display order: punches, kicks, series, defense. */
+export const guideEntries: readonly GuideEntry[] = entries;
+
+const byId = new Map(entries.map(entry => [entry.id, entry]));
+const byMove = new Map(entries.filter(entry => entry.move).map(entry => [entry.move!, entry]));
+export function guideEntryById(id: string): GuideEntry | undefined { return byId.get(id); }
+export function guideEntryByMove(move: Attack): GuideEntry | undefined { return byMove.get(move); }
+
+/** Descriptions of one entry in the requested language; anything but EN reads RU. */
+export function guideCopy(entry: GuideEntry, locale: string): GuideCopy {
+  return locale === 'en' && entry.copy.en.label ? entry.copy.en : entry.copy.ru;
+}

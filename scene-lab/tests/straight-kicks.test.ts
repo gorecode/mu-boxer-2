@@ -1,18 +1,21 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createFight, idleInput, stepFight, pauseFight, resumeFight, copyTraining, type Fight, type Input } from '../src/fight/model.ts';
-import { moves, boxerHurtByPose, celAt, editCel, resetCels } from '../src/fight/moves.ts';
+import { boxerHurtByPose, celAt, editCel, resetCels } from '../src/fight/moves.ts';
 import { boxerPose } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
+
+const moves = createMoveCatalog();
 
 const dt = 1 / 120;
 const kicks = ['leadKick', 'rearKick'] as const;
 const kindOf = (s: Fight) => s.player.action?.kind;
 const handOf = (s: Fight) => s.player.action?.hand;
 function ready(distance = 600, facing: 1 | -1 = 1, wall = false) {
-  const s = createFight('street', true); s.phase = 'fighting';
+  const s = createFight('street', true, moves); s.phase = 'fighting';
   s.worker.x = wall ? facing === 1 ? 1385 : 215 : facing === 1 ? 900 : 700;
   s.player.x = s.worker.x - facing * distance;
   s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1; s.worker.stop = 10;
@@ -28,8 +31,8 @@ test('both kicks play selected preparation/contact/quick return at exact phase b
     const total = kind === 'leadKick' ? .44 : .56;
     for (const [time, pose, active] of [[0,first,false],[.079999,first,false],[.08,first+1,true],[.199999,first+1,true],[.2,first,false],[.239999,first,false],[.24,0,false],[total-dt,0,false]] as const) {
       f.action = { kind, time, connected: false };
-      assert.equal(boxerPose(f), pose);
-      const g = fighterGeometry(f), c = celAt(kind, time).cel;
+      assert.equal(boxerPose(f, moves), pose);
+      const g = fighterGeometry(f, moves), c = celAt(kind, time, moves).cel;
       assert.equal(g.hit.length, active ? 1 : 0);
       assert.deepEqual(c.hurt, pose === 0 ? moves[kind].cels[3].hurt : boxerHurtByPose[pose]);
       if (active) {
@@ -101,27 +104,27 @@ test('contact hitstop, pause and training load preserve exact cel; a received hi
   for (const kind of kicks) {
     const s = ready(240); s.player.action = { kind, time: .08 - dt, connected: false };
     stepFight(s, idleInput(), dt); assert.equal(s.player.action?.result, 'hit');
-    const time = s.player.action!.time, pose = boxerPose(s.player);
-    advance(s, .025); assert.equal(s.player.action?.time, time); assert.equal(boxerPose(s.player), pose);
+    const time = s.player.action!.time, pose = boxerPose(s.player, moves);
+    advance(s, .025); assert.equal(s.player.action?.time, time); assert.equal(boxerPose(s.player, moves), pose);
     pauseFight(s); advance(s, .2); assert.equal(s.player.action?.time, time);
-    resumeFight(s); const restored = copyTraining(s); assert.equal(boxerPose(restored.player), pose);
+    resumeFight(s); const restored = copyTraining(s); assert.equal(boxerPose(restored.player, moves), pose);
     advance(restored, 1); assert.equal(restored.player.action, null); assert.equal(s.player.action?.time, time);
     const hit = ready(240); hit.worker.stop = 0;
     hit.player.action = { kind, time: 0, connected: false };
     hit.worker.action = { kind: 'poke', time: moves.poke.windup - dt, connected: false };
-    stepFight(hit, idleInput(), dt); assert.equal(hit.player.action, null); assert.equal(boxerPose(hit.player), 6);
+    stepFight(hit, idleInput(), dt); assert.equal(hit.player.action, null); assert.equal(boxerPose(hit.player, moves), 6);
   }
 });
 
 test('new editor poses update hurt zones atomically, reject invalid data and reset to chosen keys', () => {
   try {
-    editCel('leadKick', 1, { pose: 19 }); assert.deepEqual(moves.leadKick.cels[1].hurt, boxerHurtByPose[19]);
+    editCel('leadKick', 1, { pose: 19 }, moves); assert.deepEqual(moves.leadKick.cels[1].hurt, boxerHurtByPose[19]);
     const saved = structuredClone(moves.leadKick.cels[1]);
-    for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('leadKick', 1, { pose }), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 16 }), RangeError);
-    assert.throws(() => editCel('rearKick', 2, { hit: [{ left: 55, bottom: 280, right: 366, top: 418 }] }), RangeError);
+    for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('leadKick', 1, { pose }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 16 }, moves), RangeError);
+    assert.throws(() => editCel('rearKick', 2, { hit: [{ left: 55, bottom: 280, right: 366, top: 418 }] }, moves), RangeError);
     assert.deepEqual(moves.leadKick.cels[1], saved);
-  } finally { resetCels(); }
+  } finally { resetCels(moves); }
   assert.deepEqual(moves.leadKick.cels.map(c => c.pose), [16,17,16,0]);
   assert.deepEqual(moves.rearKick.cels.map(c => c.pose), [18,19,18,0]);
 });

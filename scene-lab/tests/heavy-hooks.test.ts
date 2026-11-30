@@ -1,3 +1,4 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
@@ -5,10 +6,12 @@ import { readFileSync } from 'node:fs';
 import { boxerPose } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { createFight, copyTraining, idleInput, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
-import { boxerHurtByPose, editCel, moves, resetCels } from '../src/fight/moves.ts';
+import { boxerHurtByPose, editCel, resetCels } from '../src/fight/moves.ts';
+
+const moves = createMoveCatalog();
 
 const dt = 1 / 120;
-function ready() { const s = createFight('street', true); s.phase = 'fighting'; s.worker.stop = 999; return s; }
+function ready() { const s = createFight('street', true, moves); s.phase = 'fighting'; s.worker.stop = 999; return s; }
 const handOf = (s: Fight) => s.player.action?.hand;
 function advance(s: Fight, seconds: number, input: Partial<Input> = {}) {
   for (let i = 0; i < Math.round(seconds * 120); i++) stepFight(s, { ...idleInput(), ...input }, dt);
@@ -25,7 +28,7 @@ test('K alternates approved hands only when an attack starts; holding and reject
   stepFight(s, { ...idleInput(), heavy: true }, dt);
   assert.equal(handOf(s), 'right'); assert.equal(s.heavyHand, 'left');
   advance(s, .8); stepFight(s, { ...idleInput(), heavy: true }, dt);
-  assert.equal(handOf(s), 'left'); assert.equal(createFight().heavyHand, 'left');
+  assert.equal(handOf(s), 'left'); assert.equal(createFight(undefined, undefined, moves).heavyHand, 'left');
 });
 
 test('light hands and direction specials do not consume the next heavy hand', () => {
@@ -41,23 +44,23 @@ test('light hands and direction specials do not consume the next heavy hand', ()
 
 test('both hooks use only idle and their selected contact on exact phase boundaries', () => {
   for (const [hand, pose] of [['left', 12], ['right', 13]] as const) {
-    const f = createFight().player;
+    const f = createFight(undefined, undefined, moves).player;
     for (const [time, expected] of [[0,0],[.249999,0],[.25,pose],[.369999,pose],[.37,0],[.46,0],[.65,0]]) {
       f.action = { kind: 'heavy', time, connected: false, hand };
-      assert.equal(boxerPose(f), expected); assert.equal(fighterGeometry(f).hit.length, expected === pose ? 1 : 0);
+      assert.equal(boxerPose(f, moves), expected); assert.equal(fighterGeometry(f, moves).hit.length, expected === pose ? 1 : 0);
     }
-    f.action!.time = .25; f.reaction = 'guard'; assert.equal(boxerPose(f), 4);
-    f.reaction = 'heavy'; assert.equal(boxerPose(f), 6);
-    f.hp = 0; assert.equal(boxerPose(f), 11);
+    f.action!.time = .25; f.reaction = 'guard'; assert.equal(boxerPose(f, moves), 4);
+    f.reaction = 'heavy'; assert.equal(boxerPose(f, moves), 6);
+    f.hp = 0; assert.equal(boxerPose(f, moves), 11);
   }
   assert.equal(moves.heavy.damage, 20); assert.equal(moves.heavy.active, .12); assert.equal(moves.heavy.recovery, .28);
 });
 
 test('per-hand hurt zones and generous fist hitboxes mirror and follow airborne height', () => {
   for (const [hand, pose, visibleTip] of [['left',12,139.23],['right',13,155.89]] as const) for (const facing of [1,-1] as const) {
-    const f = createFight().player; Object.assign(f, { x: 700, y: 30, facing });
+    const f = createFight(undefined, undefined, moves).player; Object.assign(f, { x: 700, y: 30, facing });
     f.action = { kind: 'heavy', time: .25, connected: false, hand };
-    const geometry = fighterGeometry(f);
+    const geometry = fighterGeometry(f, moves);
     const transform = (b: { left: number; right: number; bottom: number; top: number }) => ({
       left: 700 + (facing === 1 ? b.left : -b.right), right: 700 + (facing === 1 ? b.right : -b.left), bottom: b.bottom + 30, top: b.top + 30,
     });
@@ -83,15 +86,15 @@ test('pause, hitstop and training snapshots preserve current and next hands; edi
   const s = ready(); s.heavyHand = 'left'; s.player.action = { kind: 'heavy', hand: 'right', time: .29, connected: true };
   const saved = copyTraining(s); s.heavyHand = 'right';
   assert.equal(saved.heavyHand, 'left'); assert.equal(saved.player.action?.hand, 'right');
-  pauseFight(saved); advance(saved, .2); assert.equal(boxerPose(saved.player), 13);
+  pauseFight(saved); advance(saved, .2); assert.equal(boxerPose(saved.player, moves), 13);
   resumeFight(saved); saved.player.stop = .05; advance(saved, .025); assert.equal(saved.player.action?.time, .29);
   try {
-    editCel('heavy', 1, { pose: 7 }); assert.equal(boxerPose(saved.player), 7);
-    editCel('heavy', 1, { pose: 13 }); assert.equal(boxerPose(saved.player), 13);
-    editCel('heavy', 1, { duration: .2 }); assert.equal(moves.heavy.active, .2);
-    saved.player.action!.time = .44; assert.equal(boxerPose(saved.player), 13);
-    saved.player.action!.time = .45; assert.equal(boxerPose(saved.player), 0);
-  } finally { resetCels(); }
+    editCel('heavy', 1, { pose: 7 }, moves); assert.equal(boxerPose(saved.player, moves), 7);
+    editCel('heavy', 1, { pose: 13 }, moves); assert.equal(boxerPose(saved.player, moves), 13);
+    editCel('heavy', 1, { duration: .2 }, moves); assert.equal(moves.heavy.active, .2);
+    saved.player.action!.time = .44; assert.equal(boxerPose(saved.player, moves), 13);
+    saved.player.action!.time = .45; assert.equal(boxerPose(saved.player, moves), 0);
+  } finally { resetCels(moves); }
   assert.equal(moves.heavy.cels[1].pose, 12);
 });
 

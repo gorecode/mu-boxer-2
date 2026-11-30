@@ -43,6 +43,13 @@ test('the layer map covers every current source file', () => {
   assert.equal(classifySource('game/main.tsx'), 'entry');
 });
 
+test('session orchestration and every simulation component stay in the pure core layer', () => {
+  for (const file of ['session', 'state', 'types', 'context', 'fighter', 'contacts', 'player-controller', 'round', 'worker-brain', 'math',
+    'components/motion', 'components/action', 'components/defense', 'components/reaction', 'components/vitality']) {
+    assert.equal(classifySource(`fight/${file}.ts`), 'core', file);
+  }
+});
+
 test('mixed directories require an explicit entry; uniform directories inherit a layer', () => {
   assert.equal(classifySource('camera-lab/new-lab.ts'), 'dev');
   assert.equal(classifySource('player/new-view.tsx'), 'presentation');

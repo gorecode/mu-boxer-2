@@ -1,7 +1,8 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandState } from '../src/fight/commands.ts';
-import { copyTraining, createFight, idleInput, moves, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { copyTraining, createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { applyCels, editCel, resetCels, snapshotCels } from '../src/fight/moves.ts';
 import { ProfileError } from '../src/fight/profile.ts';
 import {
@@ -9,9 +10,11 @@ import {
   serializeTrainingSnapshot, trainingSnapshotFileName,
 } from '../src/fight/snapshot.ts';
 
+const moves = createMoveCatalog();
+
 const dt = 1 / 120, options = { speed: 1 as const, hitboxes: false };
 function training(dummy: Fight['training']['dummy'] = 'idle', gap = 260): Fight {
-  const s = createFight('street', true);
+  const s = createFight('street', true, moves);
   s.phase = 'fighting'; s.training.dummy = dummy; s.player.x = 600; s.worker.x = 600 + gap;
   return s;
 }
@@ -25,7 +28,7 @@ function until(s: Fight, predicate: () => boolean, limit = 600): boolean {
   return predicate();
 }
 /** The in-memory copy of the same moment: the reference the file roundtrip must reproduce. */
-const reference = (s: Fight): Fight => ({ ...copyTraining(s), resume: 'fighting', countdown: 0 });
+const reference = (s: Fight): Fight => { const copy = copyTraining(s); copy.resume = 'fighting'; copy.countdown = 0; return copy; };
 const roundtrip = (s: Fight): Fight => restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, options)));
 /** Steps the reference and the restored fight side by side and checks they stay identical at every checkpoint. */
 function replay(s: Fight, checkpoints: number[], input: Partial<Input> = {}): [Fight, Fight] {
@@ -123,15 +126,15 @@ test('hitstop freezes time, the AI phase keeps its clocks and edited move settin
   assert.equal(phase.brain.stage, 2); assert.equal(phase.brain.stageTime, 0); assert.ok(phase.brain.decisions > cpu.brain.decisions); assert.equal(phase.training.dummy, 'cpu');
 
   try {
-    editCel('jab', 0, { duration: .2, pose: 12 });
-    editCel('jab', 1, { hit: [{ left: 60, right: 300, bottom: 420, top: 510 }] });
+    editCel('jab', 0, { duration: .2, pose: 12 }, moves);
+    editCel('jab', 1, { hit: [{ left: 60, right: 300, bottom: 420, top: 510 }] }, moves);
     const s = training();
     advance(s, .12, { light: true });
     assert.equal(s.worker.hp, 120, 'the longer windup has not landed yet');
     const parsed = parseTrainingSnapshot(serializeTrainingSnapshot(s, options));
-    resetCels();
+    resetCels(moves);
     assert.equal(moves.jab.windup, .08);
-    applyCels(parsed.profile);
+    applyCels(parsed.profile, moves);
     assert.equal(moves.jab.windup, .2); assert.equal(moves.jab.range, 365); assert.equal(moves.jab.cels[0].pose, 12);
     const restored = restoreTrainingSnapshot(parsed), expected = reference(s);
     const hits = [0, 0];
@@ -140,7 +143,7 @@ test('hitstop freezes time, the AI phase keeps its clocks and edited move settin
       hits[0] += restored.events.filter(event => event.type === 'hit').length; hits[1] += expected.events.filter(event => event.type === 'hit').length;
     }
     assert.deepEqual(hits, [1, 1]); assert.deepEqual(restored, expected); assert.equal(restored.worker.hp, 112);
-  } finally { resetCels(); }
+  } finally { resetCels(moves); }
 });
 
 test('walk phase, guard impact, dodge, buffered chain and hands restore without ghost input or direction history', () => {
@@ -181,7 +184,7 @@ test('walk phase, guard impact, dodge, buffered chain and hands restore without 
 test('invalid numbers, versions, relations and oversized files are rejected before anything changes', () => {
   const s = training('after-hit');
   advance(s, .12, { light: true });
-  const before = JSON.stringify(snapshotCels()), text = serializeTrainingSnapshot(s, options);
+  const before = JSON.stringify(snapshotCels(moves)), text = serializeTrainingSnapshot(s, options);
   const cases: Array<(data: SnapshotData) => void> = [
     data => { data.version = 2; }, data => { data.kind = 'mu-boxer-moves'; }, data => { delete data.kind; }, data => { data.extra = 1; },
     data => { data.options.speed = 2; }, data => { data.options.speed = '1'; }, data => { data.options.hitboxes = 'yes'; }, data => { data.options.extra = 1; },
@@ -237,12 +240,12 @@ test('invalid numbers, versions, relations and oversized files are rejected befo
   assert.throws(() => parseTrainingSnapshot('[]'), SnapshotError);
   assert.throws(() => parseTrainingSnapshot(JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, moves: {} })), SnapshotError);
   assert.throws(() => parseTrainingSnapshot(' '.repeat(MAX_SNAPSHOT_BYTES + 1)), /512 КБ/);
-  assert.equal(JSON.stringify(snapshotCels()), before);
+  assert.equal(JSON.stringify(snapshotCels(moves)), before);
   assert.deepEqual(roundtrip(s), reference(s), 'a correct file still loads after the failures');
 });
 
 test('an incompatible embedded profile rejects the whole file, even when it fails at its last cel', () => {
-  const before = JSON.stringify(snapshotCels()), text = serializeTrainingSnapshot(training(), options);
+  const before = JSON.stringify(snapshotCels(moves)), text = serializeTrainingSnapshot(training(), options);
   const cases: Array<(data: SnapshotData) => void> = [
     data => { data.profile.kind = 'other'; }, data => { data.profile = null as unknown as SnapshotData['profile']; }, data => { data.profile.moves.jab.cels[1].hit[0] = { damage: 2 }; },
     data => { data.profile.moves.jab.cels[0].duration = 0; }, data => { delete data.profile.moves.jab; },
@@ -256,8 +259,8 @@ test('an incompatible embedded profile rejects the whole file, even when it fail
   const last = JSON.parse(text) as SnapshotData, kinds = Object.keys(last.profile.moves), kind = kinds[kinds.length - 1]!;
   last.profile.moves[kind]!.cels.at(-1)!.duration = 0;
   assert.throws(() => parseTrainingSnapshot(JSON.stringify(last)), ProfileError);
-  assert.equal(JSON.stringify(snapshotCels()), before);
-  assert.deepEqual(parseTrainingSnapshot(text).profile, snapshotCels());
+  assert.equal(JSON.stringify(snapshotCels(moves)), before);
+  assert.deepEqual(parseTrainingSnapshot(text).profile, snapshotCels(moves));
 });
 
 test('copies are independent, export does not change the fight and the name carries the moment context', () => {
@@ -266,19 +269,19 @@ test('copies are independent, export does not change the fight and the name carr
   const before = JSON.stringify(s), text = serializeTrainingSnapshot(s, { speed: 0.25, hitboxes: true });
   assert.equal(JSON.stringify(s), before);
   assert.equal(trainingSnapshotFileName(s), 'mu-boxer-moment-street-after-hit-12.3s.json');
-  assert.equal(trainingSnapshotFileName({ ...createFight('warmup', true), time: 3 }), 'mu-boxer-moment-warmup-idle-3.0s.json');
+  assert.equal(trainingSnapshotFileName({ ...createFight('warmup', true, moves), time: 3 }), 'mu-boxer-moment-warmup-idle-3.0s.json');
   const parsed = parseTrainingSnapshot(text);
   assert.deepEqual(parsed.options, { speed: 0.25, hitboxes: true });
   const a = restoreTrainingSnapshot(parsed), b = restoreTrainingSnapshot(parsed);
   a.player.x = 1; a.player.action!.contacts!.push(9); a.brain.intent = 'wait'; a.training.dummy = 'cpu'; a.lightHand = 'cross';
   assert.equal(b.player.x, 600); assert.deepEqual(b.player.action!.contacts, [0]); assert.equal(b.brain.intent, s.brain.intent); assert.equal(b.training.dummy, 'after-hit');
   assert.equal(b.lightHand, s.lightHand); assert.equal(parsed.state.player.x, 600); assert.deepEqual(parsed.state.player.action?.contacts, [0]);
-  applyCels(parsed.profile);
+  applyCels(parsed.profile, moves);
   parsed.profile.jab[0].duration = 9;
   assert.equal(moves.jab.cels[0].duration, .08);
   s.player.x = 1300; s.worker.hp = 1;
   assert.equal(parseTrainingSnapshot(text).state.player.x, 600); assert.equal(parseTrainingSnapshot(text).state.worker.hp, 112);
-  for (const fight of [createFight(), createFight('street', true), { ...training(), phase: 'win' as const }, { ...training(), phase: 'ending' as const }]) {
+  for (const fight of [createFight(undefined, undefined, moves), createFight('street', true, moves), { ...training(), phase: 'win' as const }, { ...training(), phase: 'ending' as const }]) {
     assert.throws(() => serializeTrainingSnapshot(fight, options), /активной тренировке/);
   }
 });
