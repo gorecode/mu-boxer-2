@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141115">
+  <meta name="description" content="Месть Боксёра 2 — воспроизведение записанного боя для расследования дефектов.">
+  <title>Повтор боя · Месть Боксёра II</title>
+</head>
+<body>
+<main class="replay-page" id="replay-page">
+  <header class="masthead">
+    <a href="./index.html" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a>
+    <span class="chapter">ДИАГНОСТИКА <i></i> ПОВТОР БОЯ</span>
+    <a class="back" href="./fight.html">К БОЮ ↗</a>
+  </header>
+
+  <section class="lead">
+    <p class="eyebrow">DEV-ИНСТРУМЕНТ</p>
+    <h1>ТОЧНЫЙ<br><em>ПОВТОР.</em></h1>
+    <p>Файл скачивается из паузы обычного боя, включая встроенный. Страница проверяет весь файл до запуска и проигрывает записанный ввод на той же модели и профиле приёмов. Посторонний боевой ввод не принимается; запись без известного SHA помечается как локальная.</p>
+  </section>
+
+  <section class="controls" aria-label="Проверка записи боя">
+    <label class="control">Файл боя
+      <input id="replay-file" type="file" accept="application/json,.json">
+    </label>
+    <button id="replay-check" type="button" disabled>ПРОВЕРИТЬ</button>
+    <button id="replay-play" type="button" disabled>ИГРАТЬ</button>
+    <button id="replay-restart" type="button" disabled>С НАЧАЛА</button>
+    <output id="replay-progress">0 / 0</output>
+  </section>
+
+  <p id="replay-status" role="status" data-state="idle">Выберите файл боя.</p>
+  <p id="replay-summary"></p>
+  <ul id="replay-details"></ul>
+
+  <figure class="frame">
+    <canvas id="replay-arena" width="1600" height="900" aria-label="Воспроизведение записанного боя"></canvas>
+  </figure>
+
+  <section class="notes">
+    <div>
+      <span class="control-title">ЧТО ПРОВЕРЯЕТСЯ</span>
+      <p>Формат, версия, шаг симуляции, порядок переходов и ввода, совместимость профиля и сборки. При повторе сверяются распознанные команды, все события контактов и конечное состояние: фаза, время, HP, защита, позиции, приёмы и реакции.</p>
+    </div>
+    <div>
+      <span class="control-title">ГРАНИЦА</span>
+      <p>Повтор использует настоящие <code>FightSession</code> и фиксированные шаги 1/120 с. Запись до паузы заканчивается на записанном шаге и не выдаёт себя за законченный матч. Переносимость в Unity этой задачей не проверяется.</p>
+    </div>
+  </section>
+</main>
+<script type="module" src="/src/replay/main.ts"></script>
+</body>
+</html>
