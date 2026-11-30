@@ -26,6 +26,8 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/history.ts': 'core',
   'fight/lessons.ts': 'core',
   'fight/model.ts': 'core',
+  'fight/move-guide.ts': 'core',
+  'fight/move-preview.ts': 'core',
   'fight/moves.ts': 'core',
   'fight/profile.ts': 'core',
   'fight/result.ts': 'core',
@@ -40,6 +42,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   // Browser presentation: rendering, UI, input, audio adapters and story.
   'fight/app.ts': 'presentation',
   'fight/device-input.ts': 'presentation',
+  'fight/guide.ts': 'presentation',
   'fight/pad-input.ts': 'presentation',
   'fight/practice.ts': 'presentation',
   'fight/render.ts': 'presentation',

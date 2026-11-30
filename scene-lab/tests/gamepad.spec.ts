@@ -88,7 +88,11 @@ test('polled pad input drives the real fight: all attack families, blocking, rel
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
   await button(page, 9, false);
   await press(page, 13);
+  await expect(page.locator('#pause-guide')).toBeFocused();
+  await press(page, 13);
   await expect(page.locator('#pause-restart')).toBeFocused();
+  await press(page, 12);
+  await expect(page.locator('#pause-guide')).toBeFocused();
   await press(page, 12);
   await expect(page.locator('#resume')).toBeFocused();
   await page.locator('#pause-card').screenshot({ path: info.outputPath('gamepad-pause.png') });
