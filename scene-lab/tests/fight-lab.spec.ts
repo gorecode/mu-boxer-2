@@ -1,9 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-async function begin(page: Page): Promise<void> {
+
+// The freeze/step, after-hit dummy and corner-jab tests check model state only and use the reduced raster;
+// the cel editor test compares canvas pixels and stays on the full raster.
+const REDUCED = '?renderScale=0.25';
+
+async function begin(page: Page, query = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
   await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
   await page.locator('#start').click(); await page.clock.runFor(1800);
@@ -13,7 +18,7 @@ const num = async (page: Page, key: string) => Number(await page.locator('#arena
 
 test('training freezes, steps exactly once, restores detached moments and slows the simulation', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-  await begin(page); const arena = page.locator('#arena');
+  await begin(page, REDUCED); const arena = page.locator('#arena');
   await page.locator('#training-panel summary').focus(); await page.keyboard.press('Space');
   await expect(page.locator('#training-panel')).toHaveJSProperty('open', false);
   await page.keyboard.press('Space'); await expect(page.locator('#training-panel')).toHaveJSProperty('open', true);
@@ -90,7 +95,7 @@ test('cel editor changes real poses and contact, validates inputs, drags zones a
 });
 
 test('after-hit dummy accepts a close true combo, blocks a gap, and backdash works through real controls', async ({ page }) => {
-  await begin(page); const arena = page.locator('#arena');
+  await begin(page, REDUCED); const arena = page.locator('#arena');
   await page.locator('#training-dummy').selectOption('after-hit'); await arena.focus();
   await page.keyboard.down('d'); await page.clock.runFor(1500); await page.keyboard.up('d');
   expect(await num(page, 'worker-x') - await num(page, 'player-x')).toBeLessThan(220);
@@ -113,7 +118,7 @@ test('after-hit dummy accepts a close true combo, blocks a gap, and backdash wor
 });
 
 test('repeated corner jabs can be blocked instead of trapping the dummy in an endless combo', async ({ page }) => {
-  await begin(page); const arena = page.locator('#arena');
+  await begin(page, REDUCED); const arena = page.locator('#arena');
   await page.locator('#training-dummy').selectOption('after-hit'); await arena.focus();
   await page.keyboard.down('d'); await page.clock.runFor(4000); await page.keyboard.up('d');
   expect(await num(page, 'worker-x')).toBeCloseTo(1385, 1);
