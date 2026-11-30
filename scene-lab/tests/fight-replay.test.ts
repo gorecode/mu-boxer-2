@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FightSession, idleInput, type DirectionFrame, type Input, type InputEvent } from '../src/fight/model.ts';
+import { FightSession, type DirectionFrame, type InputEvent } from '../src/fight/model.ts';
+import type { FightInput } from '../src/fight/control-input.ts';
 import { createMoveCatalog, editCel, snapshotCels } from '../src/fight/moves.ts';
 import {
   checkFightReplay, FightReplayRecorder, fightReplayFinal, MAX_REPLAY_BYTES, MAX_REPLAY_STEPS,
@@ -10,8 +11,8 @@ import {
 const BUILD = 'test-build';
 const frame = (overrides: Partial<DirectionFrame> = {}): DirectionFrame =>
   ({ left: false, right: false, down: false, up: false, block: false, ...overrides });
-const device = (overrides: Partial<Input> = {}, events: InputEvent[] = []): Input =>
-  ({ ...idleInput(), up: false, ...overrides, events });
+const frameInput = (overrides: Partial<DirectionFrame> = {}, events: InputEvent[] = [], extra: { jump?: boolean; dodge?: boolean } = {}): FightInput =>
+  ({ held: frame(overrides), events, jump: extra.jump ?? false, dodge: extra.dodge ?? false });
 const directions = (overrides: Partial<DirectionFrame> = {}): InputEvent => ({ type: 'directions', frame: frame(overrides) });
 const press = (button: 'light' | 'heavy' | 'leadKick' | 'rearKick'): InputEvent => ({ type: 'press', button });
 
@@ -24,9 +25,9 @@ function started(difficulty: 'street' | 'warmup' = 'street', training = false): 
   recorder.transition('start');
   return { session, recorder };
 }
-function advance(recorded: Recorded, steps: number, input: Input = device()): void {
+function advance(recorded: Recorded, steps: number, input: FightInput = frameInput()): void {
   for (let index = 0; index < steps; index++) {
-    recorded.session.step(input, REPLAY_STEP);
+    recorded.session.stepFrame(input);
     recorded.recorder.record(recorded.session.state, input);
   }
 }
@@ -49,11 +50,11 @@ test('a normal fight recording replays commands, contacts and the paused checkpo
   advance(recorded, 200);
   assert.equal(recorded.session.state.phase, 'fighting');
 
-  for (let index = 0; index < 70; index++) advance(recorded, 1, device({ right: true }));
-  advance(recorded, 1, device({}, [directions(), press('light')]));
-  for (let index = 0; index < 120; index++) advance(recorded, 1, device());
-  for (let index = 0; index < 240; index++) advance(recorded, 1, device({ block: true }));
-  for (let index = 0; index < 240; index++) advance(recorded, 1, device());
+  for (let index = 0; index < 70; index++) advance(recorded, 1, frameInput({ right: true }));
+  advance(recorded, 1, frameInput({}, [directions(), press('light')]));
+  for (let index = 0; index < 120; index++) advance(recorded, 1, frameInput());
+  for (let index = 0; index < 240; index++) advance(recorded, 1, frameInput({ block: true }));
+  for (let index = 0; index < 240; index++) advance(recorded, 1, frameInput());
 
   const replay = exportReplay(recorded, true);
   assert.equal(replay.final.phase, 'paused');
@@ -73,13 +74,13 @@ test('a normal fight recording replays commands, contacts and the paused checkpo
 
 test('external frame intervals do not change the recorded model steps', () => {
   const fixed = started(), variable = started();
-  const script: Input[] = [];
+  const script: FightInput[] = [];
   for (let index = 0; index < 500; index++) {
-    script.push(device({ right: index < 80, down: index >= 160 && index < 220, block: index >= 300 && index < 360 },
+    script.push(frameInput({ right: index < 80, down: index >= 160 && index < 220, block: index >= 300 && index < 360 },
       index === 80 ? [directions({ right: true }), press('light')] : index === 100 ? [directions(), press('leadKick')] : []));
   }
   for (const input of script) {
-    fixed.session.step(input, REPLAY_STEP);
+    fixed.session.stepFrame(input);
     fixed.recorder.record(fixed.session.state, input);
   }
   const chunks = [1 / 30, 1 / 120, 1 / 24, 1 / 60];
@@ -88,7 +89,7 @@ test('external frame intervals do not change the recorded model steps', () => {
     accumulator += chunks[frame % chunks.length]!;
     while (accumulator >= REPLAY_STEP && consumed < script.length) {
       const input = script[consumed]!;
-      variable.session.step(input, REPLAY_STEP);
+      variable.session.stepFrame(input);
       variable.recorder.record(variable.session.state, input);
       consumed++; accumulator -= REPLAY_STEP;
     }
@@ -104,14 +105,14 @@ test('recording does not change the simulated fight: the same script ends identi
   const plain = new FightSession('street');
   const recorded = started();
   plain.start();
-  const script: Input[] = [];
+  const script: FightInput[] = [];
   for (let index = 0; index < 900; index++) {
     const phase = index % 300;
-    script.push(device({ right: phase < 60, block: phase >= 120 && phase < 200 }, phase === 60 ? [directions({ right: true }), press('light')] : []));
+    script.push(frameInput({ right: phase < 60, block: phase >= 120 && phase < 200 }, phase === 60 ? [directions({ right: true }), press('light')] : []));
   }
   for (const input of script) {
-    plain.step(input, REPLAY_STEP);
-    recorded.session.step(input, REPLAY_STEP);
+    plain.stepFrame(input);
+    recorded.session.stepFrame(input);
     recorded.recorder.record(recorded.session.state, input);
   }
   assert.deepEqual(fightReplayFinal(recorded.session.state), fightReplayFinal(plain.state));
@@ -123,20 +124,20 @@ test('a heel-slide side switch, hitstop and the modified profile replay from the
   const profile = snapshotCels(catalog);
   const session = new FightSession('street', true, undefined, createMoveCatalog(profile));
   // The idle training dummy stands still; walking close makes the slide contact deterministic.
-  session.state.training.dummy = 'idle';
+  session.training.setDummy('idle');
   const recorder = new FightReplayRecorder({ difficulty: 'street', training: true, dummy: 'idle', build: BUILD }, session.profile());
   session.start();
   recorder.transition('start');
   const recorded: Recorded = { session, recorder };
   advance(recorded, 200);
   assert.equal(session.state.phase, 'fighting');
-  for (let index = 0; index < 130; index++) advance(recorded, 1, device({ right: true }));
-  advance(recorded, 2, device({}, [directions()]));
-  advance(recorded, 1, device({}, [directions(), { type: 'attack', kind: 'heelSlide' }]));
+  for (let index = 0; index < 130; index++) advance(recorded, 1, frameInput({ right: true }));
+  advance(recorded, 2, frameInput({}, [directions()]));
+  advance(recorded, 1, frameInput({}, [directions(), { type: 'attack', kind: 'heelSlide' }]));
   assert.equal(session.state.player.action?.kind, 'heelSlide');
   let hitstop = 0;
   for (let index = 0; index < 180; index++) {
-    advance(recorded, 1, device());
+    advance(recorded, 1, frameInput());
     hitstop = Math.max(hitstop, session.state.hitstop);
   }
   assert.ok(hitstop > 0, 'the sliding contact produces hitstop');
@@ -177,11 +178,11 @@ test('pausing before the first model step exports an empty but valid checkpoint'
 test('resume after a pause continues the same recording at the next fixed step', () => {
   const recorded = started();
   advance(recorded, 200);
-  for (let index = 0; index < 30; index++) advance(recorded, 1, device({ right: true }));
+  for (let index = 0; index < 30; index++) advance(recorded, 1, frameInput({ right: true }));
   recorded.session.pause(); recorded.recorder.transition('pause');
   // Paused wall time never becomes a model step.
   recorded.session.resume(); recorded.recorder.transition('resume');
-  for (let index = 0; index < 120; index++) advance(recorded, 1, device({ left: true }));
+  for (let index = 0; index < 120; index++) advance(recorded, 1, frameInput({ left: true }));
   const replay = exportReplay(recorded);
   const check = checkFightReplay(replay, { build: BUILD });
   assert.deepEqual(check.mismatches, []);
@@ -198,7 +199,7 @@ test('restart isolates recordings: a new recorder never contains the previous fi
 
   const second = started();
   advance(second, 220);
-  for (let index = 0; index < 40; index++) advance(second, 1, device({ left: true }));
+  for (let index = 0; index < 40; index++) advance(second, 1, frameInput({ left: true }));
   const secondReplay = exportReplay(second, true);
   assert.equal(secondReplay.steps, 260);
   assert.equal(secondReplay.contacts.filter(contact => !['start', 'jump', 'land'].includes(contact.type)).length, 0);
@@ -236,9 +237,9 @@ test('a long recording is capped, marked truncated and still replays to the cap'
 test('the file validator rejects unsupported versions, builds, order, sizes and a broken profile', () => {
   const recorded = started();
   advance(recorded, 200);
-  advance(recorded, 1, device({ right: true }));
-  advance(recorded, 1, device());
-  advance(recorded, 1, device({ right: true }));
+  advance(recorded, 1, frameInput({ right: true }));
+  advance(recorded, 1, frameInput());
+  advance(recorded, 1, frameInput({ right: true }));
   const replay = exportReplay(recorded, true);
   const text = serializeFightReplay(replay);
 
@@ -268,7 +269,7 @@ test('the file validator rejects unsupported versions, builds, order, sizes and 
 test('a tampered checkpoint reports a concrete mismatch instead of success', () => {
   const recorded = started();
   advance(recorded, 200);
-  advance(recorded, 1, device({}, [directions(), press('light')]));
+  advance(recorded, 1, frameInput({}, [directions(), press('light')]));
   advance(recorded, 60);
   const replay = exportReplay(recorded, true);
   assert.ok(replay.contacts.some(contact => contact.type === 'miss'), 'the jab records its miss event');
@@ -285,9 +286,8 @@ test('a tampered checkpoint reports a concrete mismatch instead of success', () 
   assert.ok(contactCheck.mismatches.some(message => message.startsWith('contact 0:')), contactCheck.mismatches.join('\n'));
 });
 
-test('recording and replay accept only evented device input and refuse an unstarted recording', () => {
+test('an unstarted recording has no file to export', () => {
   const session = new FightSession();
   const recorder = new FightReplayRecorder({ difficulty: 'street', training: false, dummy: 'idle', build: BUILD }, session.profile());
-  assert.throws(() => recorder.record(session.state, idleInput()), /ввод устройства/);
   assert.throws(() => recorder.snapshot(session.state, session.profile()), /нет старта/);
 });

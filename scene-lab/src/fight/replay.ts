@@ -1,9 +1,11 @@
 import { createMoveCatalog, moves, workerAttacks, type Attack, type CelsSnapshot } from './moves.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FightSession } from './session.ts';
-import { createFightState, idleInput } from './state.ts';
+import { createFightState } from './state.ts';
+import { STEP_SECONDS } from './time.ts';
+import type { FightInput } from './control-input.ts';
 import type { Difficulty } from './difficulty.ts';
-import type { DirectionFrame, Fight, Fighter, Input, InputEvent, Phase, PressButton } from './types.ts';
+import type { DirectionFrame, FightView, InputEvent, Phase, PressButton } from './types.ts';
 
 /**
  * Ordinary-fight recording: the exact ordered device input handed to the model,
@@ -23,7 +25,7 @@ import type { DirectionFrame, Fight, Fighter, Input, InputEvent, Phase, PressBut
 export const REPLAY_KIND = 'mu-boxer-fight-replay';
 export const REPLAY_VERSION = 1;
 /** Fixed model step; the recorder never stores wall-clock frames. */
-export const REPLAY_STEP = 1 / 120;
+export const REPLAY_STEP = STEP_SECONDS;
 /** Text limit for the file input and the codec. */
 export const MAX_REPLAY_BYTES = 8 * 1024 * 1024;
 /** Five model minutes: the ordinary fight is 90 s plus countdown and ending. */
@@ -33,15 +35,14 @@ export const LOCAL_BUILD = 'local';
 
 export type ReplayTransitionType = 'start' | 'pause' | 'resume';
 
-export interface ReplayHeld {
-  left: boolean; right: boolean; down: boolean; up: boolean; block: boolean;
-  jump: boolean; dodge: boolean; light: boolean; heavy: boolean; leadKick: boolean; rearKick: boolean;
-}
 export interface ReplayInputStep {
   step: number;
   /** Held frame when it changed at this step; otherwise the previous frame continues. */
-  held?: ReplayHeld;
-  /** Ordered device events of this step. Every step is replayable as an evented input. */
+  held?: DirectionFrame;
+  /** One-shot movement requests of this step; recorded only when true. */
+  jump?: boolean;
+  dodge?: boolean;
+  /** Ordered device events of this step. */
   events?: InputEvent[];
 }
 export interface ReplayTransition { step: number; type: ReplayTransitionType }
@@ -57,7 +58,7 @@ export interface ReplayActionState {
 export interface ReplayFighterState {
   x: number; y: number; facing: 1 | -1; hp: number; maxHp: number; guard: number;
   crouch: boolean; blocking: boolean; stun: number; stop: number;
-  reaction: Fighter['reaction']; action: ReplayActionState | null;
+  reaction: FightView['player']['reaction']; action: ReplayActionState | null;
 }
 export interface ReplayFinalState {
   phase: Phase; time: number; remaining: number; hitstop: number;
@@ -67,7 +68,7 @@ export interface ReplayFinalState {
 export interface ReplayConfig {
   difficulty: Difficulty;
   training: boolean;
-  dummy: Fight['training']['dummy'];
+  dummy: FightView['training']['dummy'];
 }
 export interface FightReplay {
   kind: typeof REPLAY_KIND;
@@ -94,9 +95,8 @@ const PRESS_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 're
 const EVENT_TYPES: readonly ReplayContact['type'][] = ['hit', 'block', 'break', 'miss', 'jump', 'land', 'start', 'finish'];
 const PHASES: readonly Phase[] = ['menu', 'countdown', 'fighting', 'ending', 'paused', 'win', 'loss', 'draw'];
 const REACTIONS = ['light', 'heavy', 'launch', 'down', 'guard', 'getup'] as const;
-const DUMMIES: readonly Fight['training']['dummy'][] = ['idle', 'guard', 'after-hit', 'cpu'];
+const DUMMIES: readonly FightView['training']['dummy'][] = ['idle', 'guard', 'after-hit', 'cpu'];
 const DIFFICULTIES: readonly Difficulty[] = ['street', 'warmup'];
-const HELD_FIELDS = ['left', 'right', 'down', 'up', 'block', 'jump', 'dodge', 'light', 'heavy', 'leadKick', 'rearKick'] as const;
 const DIRECTIONS_FIELDS = ['left', 'right', 'down', 'up', 'block'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'hand'] as const;
 const FIGHTER_FIELDS = ['x', 'y', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'stun', 'stop', 'reaction', 'action'] as const;
@@ -138,19 +138,12 @@ function cloneEvent(event: InputEvent): InputEvent {
   return event.type === 'directions' ? { type: 'directions', frame: { ...event.frame } } : { ...event };
 }
 
-function heldOf(input: Input): ReplayHeld {
-  return {
-    left: !!input.left, right: !!input.right, down: !!input.down, up: !!input.up, block: !!input.block,
-    jump: !!input.jump, dodge: !!input.dodge, light: !!input.light, heavy: !!input.heavy,
-    leadKick: !!input.leadKick, rearKick: !!input.rearKick,
-  };
-}
-const idleHeld = (): ReplayHeld => ({ ...heldOf(idleInput()) });
-function sameHeld(a: ReplayHeld, b: ReplayHeld): boolean {
-  return HELD_FIELDS.every(field => a[field] === b[field]);
+const idleHeld = (): DirectionFrame => ({ left: false, right: false, down: false, up: false, block: false });
+function sameHeld(a: DirectionFrame, b: DirectionFrame): boolean {
+  return a.left === b.left && a.right === b.right && a.down === b.down && a.up === b.up && a.block === b.block;
 }
 
-function cloneAction(action: Fighter['action']): ReplayActionState | null {
+function cloneAction(action: FightView['player']['action']): ReplayActionState | null {
   if (!action) return null;
   return {
     kind: action.kind, time: action.time, connected: action.connected,
@@ -161,7 +154,7 @@ function cloneAction(action: Fighter['action']): ReplayActionState | null {
     ...(action.hand ? { hand: action.hand } : {}),
   };
 }
-function fighterFinal(f: Fighter): ReplayFighterState {
+function fighterFinal(f: FightView['player']): ReplayFighterState {
   return {
     x: f.x, y: f.y, facing: f.facing, hp: f.hp, maxHp: f.maxHp, guard: f.guard,
     crouch: f.crouch, blocking: f.blocking, stun: f.stun, stop: f.stop,
@@ -169,14 +162,14 @@ function fighterFinal(f: Fighter): ReplayFighterState {
   };
 }
 /** Diagnostic checkpoint: the whole comparable model state, not a rendered frame. */
-export function fightReplayFinal(fight: Fight): ReplayFinalState {
+export function fightReplayFinal(fight: FightView): ReplayFinalState {
   return {
     phase: fight.phase, time: fight.time, remaining: fight.remaining, hitstop: fight.hitstop,
     combo: fight.combo, comboTime: fight.comboTime, hits: fight.hits, blocked: fight.blocked,
     player: fighterFinal(fight.player), worker: fighterFinal(fight.worker),
   };
 }
-function eventRecords(fight: Fight, step: number): ReplayContact[] {
+function eventRecords(fight: FightView, step: number): ReplayContact[] {
   return fight.events.map(event => ({
     step, time: fight.time, type: event.type, target: event.target,
     ...(event.attack ? { attack: event.attack } : {}), power: event.power,
@@ -193,9 +186,9 @@ export class FightReplayRecorder {
   private steps = 0;
   private truncated = false;
   private frozenFinal: ReplayFinalState | null = null;
-  private held: ReplayHeld = idleHeld();
-  private lastPlayerAction: Fighter['action'] = null;
-  private lastWorkerAction: Fighter['action'] = null;
+  private held: DirectionFrame = idleHeld();
+  private lastPlayerAction: FightView['player']['action'] = null;
+  private lastWorkerAction: FightView['player']['action'] = null;
   private readonly transitions: ReplayTransition[] = [];
   private readonly inputs: ReplayInputStep[] = [];
   private readonly commands: ReplayCommand[] = [];
@@ -216,16 +209,21 @@ export class FightReplayRecorder {
     this.transitions.push({ step: this.steps, type });
   }
 
-  /** Call immediately after one `FightSession.step(input, REPLAY_STEP)`; only reads the state and events. */
-  record(fight: Fight, input: Input): void {
+  /** Call immediately after one `FightSession.stepFrame(input)`; only reads the state and events. */
+  record(fight: FightView, input: FightInput): void {
     if (this.truncated) return;
-    if (!Array.isArray(input.events)) throw new ReplayError('Запись боя принимает только ввод устройства с упорядоченными событиями.');
     if (this.steps >= MAX_REPLAY_STEPS) { this.truncated = true; return; }
 
-    const held = heldOf(input);
-    const events = input.events.map(cloneEvent);
-    if (!sameHeld(held, this.held) || events.length) {
-      this.inputs.push({ step: this.steps, ...(sameHeld(held, this.held) ? {} : { held: { ...held } }), ...(events.length ? { events } : {}) });
+    const held = { ...input.held }, events = input.events.map(cloneEvent), jump = !!input.jump, dodge = !!input.dodge;
+    const changed = !sameHeld(held, this.held);
+    if (changed || jump || dodge || events.length) {
+      this.inputs.push({
+        step: this.steps,
+        ...(changed ? { held } : {}),
+        ...(jump ? { jump: true } : {}),
+        ...(dodge ? { dodge: true } : {}),
+        ...(events.length ? { events } : {}),
+      });
       this.held = held;
     }
 
@@ -239,7 +237,7 @@ export class FightReplayRecorder {
   }
 
   /** A complete, still unvalidated file object; recording of another build or a changed profile is refused. */
-  snapshot(fight: Fight, profile: CelsSnapshot): FightReplay {
+  snapshot(fight: FightView, profile: CelsSnapshot): FightReplay {
     if (serializeMovesProfile(profile) !== this.profileText) {
       throw new ReplayError('Профиль приёмов изменился во время записи боя; такой файл не воспроизводится.');
     }
@@ -252,6 +250,8 @@ export class FightReplayRecorder {
       inputs: this.inputs.map(entry => ({
         step: entry.step,
         ...(entry.held ? { held: { ...entry.held } } : {}),
+        ...(entry.jump ? { jump: true } : {}),
+        ...(entry.dodge ? { dodge: true } : {}),
         ...(entry.events ? { events: entry.events.map(cloneEvent) } : {}),
       })),
       commands: this.commands.map(command => ({ ...command })),
@@ -261,7 +261,7 @@ export class FightReplayRecorder {
   }
 }
 
-export function fightReplayFileName(fight: Fight): string {
+export function fightReplayFileName(fight: FightView): string {
   return `mu-boxer-fight-${fight.difficulty}-${fight.time.toFixed(1)}s.json`;
 }
 
@@ -280,16 +280,6 @@ export function assertReplayBuild(replay: FightReplay, build?: string): void {
   }
 }
 
-function parseHeld(raw: unknown, where: string): ReplayHeld {
-  const s = scope(where), v = s.object(raw, 'held');
-  s.keys(v, HELD_FIELDS);
-  return {
-    left: s.bool(v.left, 'left'), right: s.bool(v.right, 'right'), down: s.bool(v.down, 'down'), up: s.bool(v.up, 'up'),
-    block: s.bool(v.block, 'block'), jump: s.bool(v.jump, 'jump'), dodge: s.bool(v.dodge, 'dodge'),
-    light: s.bool(v.light, 'light'), heavy: s.bool(v.heavy, 'heavy'),
-    leadKick: s.bool(v.leadKick, 'leadKick'), rearKick: s.bool(v.rearKick, 'rearKick'),
-  };
-}
 function parseDirectionFrame(raw: unknown, where: string): DirectionFrame {
   const s = scope(where), v = s.object(raw, 'frame');
   s.keys(v, DIRECTIONS_FIELDS);
@@ -384,15 +374,23 @@ function parseInputs(raw: unknown, steps: number): ReplayInputStep[] {
   let previous = -1;
   return list.map((entry, index) => {
     const t = scope(`Файл боя: ввод ${index + 1}`), v = t.object(entry, 'input');
-    t.keys(v, ['step', 'held', 'events']);
+    t.keys(v, ['step', 'held', 'jump', 'dodge', 'events']);
     const step = t.int(v.step, 0, steps - 1, 'step');
     if (step <= previous) throw new ReplayError('Файл боя: шаги ввода идут не по порядку.');
     previous = step;
-    const held = v.held === undefined ? undefined : parseHeld(v.held, `Файл боя: ввод ${index + 1}: удержания`);
+    const held = v.held === undefined ? undefined : parseDirectionFrame(v.held, `Файл боя: ввод ${index + 1}: удержания`);
+    const jump = v.jump === undefined ? undefined : t.bool(v.jump, 'jump');
+    const dodge = v.dodge === undefined ? undefined : t.bool(v.dodge, 'dodge');
     const events = v.events === undefined ? undefined : (t.array(v.events, 'events', 16) as unknown[]).map((event, eventIndex) =>
       parseInputEvent(event, `Файл боя: ввод ${index + 1}, событие ${eventIndex + 1}`));
-    if (!held && !events) throw new ReplayError('Файл боя: пустой шаг ввода.');
-    return { step, ...(held ? { held } : {}), ...(events ? { events } : {}) };
+    if (!held && !jump && !dodge && !events?.length) throw new ReplayError('Файл боя: пустой шаг ввода.');
+    return {
+      step,
+      ...(held ? { held } : {}),
+      ...(jump ? { jump: true } : {}),
+      ...(dodge ? { dodge: true } : {}),
+      ...(events?.length ? { events } : {}),
+    };
   });
 }
 function parseCommands(raw: unknown, steps: number): ReplayCommand[] {
@@ -482,19 +480,19 @@ export class FightReplayRunner {
   private transitionIndex = 0;
   private index = 0;
   private finished = false;
-  private held: ReplayHeld = idleHeld();
-  private lastPlayerAction: Fighter['action'] = null;
-  private lastWorkerAction: Fighter['action'] = null;
+  private held: DirectionFrame = idleHeld();
+  private lastPlayerAction: FightView['player']['action'] = null;
+  private lastWorkerAction: FightView['player']['action'] = null;
 
   constructor(replay: FightReplay) {
     this.replay = replay;
     this.inputs = new Map(replay.inputs.map(entry => [entry.step, entry]));
     this.transitions = replay.transitions;
     this.session = new FightSession(replay.config.difficulty, replay.config.training, undefined, createMoveCatalog(validateMovesProfile(replay.profile)));
-    this.session.state.training.dummy = replay.config.dummy;
+    if (replay.config.training) this.session.training.setDummy(replay.config.dummy);
   }
 
-  get fight(): Fight { return this.session.state; }
+  get fight(): FightView { return this.session.state; }
   get stepIndex(): number { return this.index; }
   get totalSteps(): number { return this.replay.steps; }
   get done(): boolean { return this.finished; }
@@ -509,15 +507,15 @@ export class FightReplayRunner {
     }
   }
 
-  private inputFor(step: number): Input {
+  private inputFor(step: number): FightInput {
     // A sparse entry means the previous held frame and no device events; the initial frame is idle.
     const entry = this.inputs.get(step);
     if (entry?.held) this.held = { ...entry.held };
     return {
-      left: this.held.left, right: this.held.right, down: this.held.down, up: this.held.up, block: this.held.block,
-      jump: this.held.jump, dodge: this.held.dodge, light: this.held.light, heavy: this.held.heavy,
-      leadKick: this.held.leadKick, rearKick: this.held.rearKick,
+      held: { ...this.held },
       events: (entry?.events ?? []).map(cloneEvent),
+      jump: entry?.jump === true,
+      dodge: entry?.dodge === true,
     };
   }
 
@@ -535,7 +533,7 @@ export class FightReplayRunner {
     if (this.finished) return false;
     this.applyTransitions(this.index);
     if (this.index >= this.replay.steps) { this.finished = true; return false; }
-    this.session.step(this.inputFor(this.index), this.replay.step);
+    this.session.stepFrame(this.inputFor(this.index));
     this.track();
     this.index++;
     if (this.index >= this.replay.steps) {
