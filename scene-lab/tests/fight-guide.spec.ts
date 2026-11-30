@@ -244,6 +244,21 @@ test('the language switch from the pause card opens the guide in the new locale'
   await expect(page.locator('#guide-groups').getByRole('button', { name: 'Ноги', exact: true })).toBeVisible();
 });
 
+test('an open guide re-renders in place when the locale changes', async ({ page }) => {
+  await startFight(page);
+  await page.keyboard.press('Escape');
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-name')).toHaveText('Джеб');
+  // The full-screen layer covers the toolbar; the locale event is exercised directly.
+  await page.evaluate(() => (document.querySelector('#fight-lang-en') as HTMLElement).click());
+  await expect(page.locator('#guide-name')).toHaveText('Jab');
+  await expect(page.locator('#guide-back')).toHaveText('Back to pause');
+  await expect(page.locator('#guide-groups').getByRole('button', { name: 'Punches', exact: true })).toBeVisible();
+  await expect(page.locator('#guide-list .guide-item[data-id="jab"]')).toBeVisible();
+  await page.evaluate(() => (document.querySelector('#fight-lang-ru') as HTMLElement).click());
+  await expect(page.locator('#guide-name')).toHaveText('Джеб');
+});
+
 test('keyboard moves focus without selecting, Space only toggles the preview, categories keep a visible row', async ({ page }, info) => {
   await startFight(page);
   await page.setViewportSize({ width: 1600, height: 900 });

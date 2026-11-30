@@ -173,7 +173,7 @@ height .003 — все внутри ±.03. После выбора послед�
 - `npm run check` из `scene-lab/` — typecheck, lint, все unit-тесты (606 pass),
   build: зелёный.
 - `npx playwright test tests/fight-guide.spec.ts tests/game-guide.spec.ts` —
-  17 passed, 3 skipped (проектные guard'ы). Новая `game-guide.spec.ts` проверяет
+  19 passed, 3 skipped (проектные guard'ы). Новая `game-guide.spec.ts` проверяет
   именно встроенный host: rects .040/.025/.920/.955, .072/.243/.406/.598,
   .515/.159/.418/.421; все 11 строк/4 категории/возврат после выбора нижней
   строки; отсутствие scroll; row 26.75, keycap 26.75, nav/legend 18; закрытие
