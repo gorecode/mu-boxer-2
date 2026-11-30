@@ -1,6 +1,9 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
+// The default 30s limit is inside the max measured on 2 CI workers.
+test.setTimeout(60_000);
+
 /** Restoration evidence is recorded locally; the CI browser has no Playwright ffmpeg, so the same test runs there without video. */
 test.use({ video: process.env.CI ? 'off' : { mode: 'on', size: { width: 720, height: 844 } } });
 

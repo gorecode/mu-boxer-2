@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The default 30s limit is inside the max measured on 2 CI workers.
+test.setTimeout(60_000);
+
 type Draw = { pose: number; x: number; scale: number; dx: number; dy: number };
 type Recorded = Window & { crouchDraws?: Draw[] };
 async function begin(page: Page) {
