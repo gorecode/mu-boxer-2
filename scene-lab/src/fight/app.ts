@@ -2,6 +2,7 @@ import { commandState } from './commands.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { mountTraining } from './training.ts';
 import { mountPractice } from './practice.ts';
+import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
@@ -10,7 +11,7 @@ import {
   createFight, endingTiming, idleInput, pauseFight, resumeFight, startFight, stepFight,
   type Difficulty, type Outcome, type Phase,
 } from './model.ts';
-import { FightAudio, FightRenderer, loadAssets } from './render.ts';
+import { FightAudio, FightRenderer, loadAssets, type Assets } from './render.ts';
 import { resultActions } from './result.ts';
 
 export interface FightAppOptions {
@@ -110,7 +111,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let raf = 0;
   let lastPadStatus = pad.snapshot.status;
   let padText = '';
+  let assets: Assets | undefined;
   const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'));
+  const guide = createGuide({
+    root, signal, reducedMotion,
+    assets: () => assets,
+    facing: () => fight.player.facing,
+    onToggle: () => update(),
+  });
 
   if (!page) {
     const container = root instanceof HTMLElement ? root : document.body;
@@ -149,6 +157,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   });
   let overlayOpen = false;
   function overlayCard(): HTMLElement | null {
+    if (guide.open) return query('guide-card');
     if (fight.phase === 'paused') return query('pause-card');
     if (fight.phase === 'menu') return query('intro-card');
     if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') return query('result-card');
@@ -322,7 +331,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const introCard = query('intro-card');
     if (introCard) introCard.hidden = phase !== 'menu';
     const pauseCard = query('pause-card');
-    if (pauseCard) pauseCard.hidden = phase !== 'paused';
+    if (pauseCard) pauseCard.hidden = phase !== 'paused' || guide.open;
+    if (guide.open && phase !== 'paused') guide.hide();
     const resultCard = query('result-card');
     if (resultCard) resultCard.hidden = !ended;
     if (pauseButton) {
@@ -389,9 +399,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     setText('load-status', i18n.t('hud:load.prepare'));
     try {
-      const assets = await loadAssets();
+      const loaded = await loadAssets();
       if (closed) return;
-      renderer = new FightRenderer(canvas, assets, reducedMotion);
+      assets = loaded;
+      renderer = new FightRenderer(canvas, loaded, reducedMotion);
       renderer.draw(fight, hitboxes?.checked ?? false);
       if (startButton) {
         startButton.disabled = false;
@@ -435,6 +446,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   hitboxes?.addEventListener('change', () => renderer?.draw(fight, hitboxes.checked), { signal });
   startButton?.addEventListener('click', () => { if (!renderer) { void load(); return; } reset(); }, { signal });
   query('resume')?.addEventListener('click', resume, { signal });
+  query('pause-guide')?.addEventListener('click', () => guide.show(), { signal });
   pauseButton?.addEventListener('click', () => { if (fight.phase === 'paused') resume(); else setPause(); }, { signal });
   query('restart')?.addEventListener('click', () => { if (page) reset(); else options.onRetry?.(); }, { signal });
   pauseRestart?.addEventListener('click', () => reset(), { signal });
@@ -469,6 +481,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (layout) layout.textContent = padLayoutText();
     syncLangButtons();
     update();
+    guide.refresh();
     if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') result();
     renderer?.draw(fight, hitboxes?.checked ?? false);
   });
@@ -476,10 +489,17 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   document.addEventListener('keydown', event => {
     if (closed || typingTarget(event.target)) return;
     if (event.code === 'Escape' || event.code === 'KeyP') {
-      if (!event.repeat) { if (fight.phase === 'paused') resume(); else setPause(); } return;
+      if (!event.repeat) {
+        // The guide eats the first Escape: it closes alone, the pause stays.
+        if (guide.open) guide.hide();
+        else if (fight.phase === 'paused') resume();
+        else setPause();
+      }
+      return;
     }
     if (event.code === 'KeyR' && !event.repeat && renderer && fight.phase !== 'menu') {
       if (!page && (fight.phase === 'paused' || fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw')) return;
+      guide.hide();
       reset();
     }
   }, { signal });
@@ -499,6 +519,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     frames++;
     const dt = lastFrame ? Math.min(.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
     pollPad(now);
+    if (guide.open) guide.tick(dt, now);
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
     if (active) {
       accumulator += dt * training.speed();
