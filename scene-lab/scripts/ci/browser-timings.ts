@@ -1,7 +1,7 @@
 // Rebuilds browser-timings.json from complete CI runs. A baseline only accepts
 // clean reports that cover every shard of a run exactly once; the weight of a
 // test is the last non-skipped attempt in a run, then the median across runs.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -275,7 +275,9 @@ function cloneManifest(manifest: TimingManifest): TimingManifest {
 
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
-  const previous = readTimingManifestText(readFileSync(args.out, 'utf8'));
+  const previous = existsSync(args.out)
+    ? readTimingManifestText(readFileSync(args.out, 'utf8'))
+    : { version: 1 as const, fallbackMs: 2450, tests: {} };
   const listed = readList(args.list);
   const reports = args.reports.map(file => readBrowserTestResultsText(readFileSync(file, 'utf8')));
   const update = buildTimingUpdate({

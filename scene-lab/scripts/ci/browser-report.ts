@@ -276,8 +276,8 @@ export function formatBrowserSummary(results: BrowserTestResults): string {
     `### ${shardLabel} — ${results.tests.length} reported tests`,
     `- run: ${runLabel}, ${summary.wallMs > 0 ? `${formatSeconds(summary.wallMs)} wall, ` : ''}${formatSeconds(summary.testMs)} test time (all attempts), ${run.workers} workers`,
     `- result: **${result}** — ${summary.passed} passed, ${summary.flaky} flaky, ${summary.failed} failed, ${summary.skipped} skipped, ${summary.retries} retries`,
-    `- completeness: ${results.tests.length}/${plan.expectedTests} planned tests reported, missing ${summary.missing}, extra ${summary.extra}; ${plan.staleTimings} stale timing ids`,
-    `- timings: ${plan.fallbackTests} planned tests use fallbackMs, ${plan.staleTimings} stale ids`,
+    `- completeness: ${results.tests.length}/${plan.expectedTests} planned tests reported, missing ${summary.missing}, extra ${summary.extra}`,
+    `- timings: ${plan.fallbackTests} planned tests use fallbackMs, ${plan.staleTimings} stale ids${plan.staleTimingIds.length > 0 ? `: ${plan.staleTimingIds.slice(0, 5).map(id => `\`${id}\``).join(', ')}` : ''}`,
   ];
   if (summary.top.length > 0) {
     lines.push(`- slowest: ${summary.top.slice(0, 10).map(test => `\`${test.id}\` ${formatSeconds(test.durationMs)}${test.retries > 0 ? ` (${test.retries} retries)` : ''}`).join('; ')}`);
