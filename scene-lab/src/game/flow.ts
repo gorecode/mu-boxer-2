@@ -12,6 +12,8 @@ export interface IntroScreen {
 
 export interface MenuScreen {
   kind: 'menu';
+  /** Set when the menu returns from DEV: the DEV item takes focus back. */
+  focus?: 'dev';
 }
 
 export interface CutsceneScreen {
@@ -267,7 +269,7 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
 
     case 'dev-back': {
       if (screen.kind !== 'dev') return state;
-      return toMenu(state);
+      return { ...state, screen: { kind: 'menu', focus: 'dev' } };
     }
   }
 }
