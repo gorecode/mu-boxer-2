@@ -1,7 +1,10 @@
 import { commandState } from './commands.ts';
 import { canWalk, walkStride } from './boxer-animation.ts';
-import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMoves, type Attack, type Cel, risingHop, workerAttacks, type MoveCatalog, type CelsSnapshot } from './moves.ts';
-import { parseMovesProfile, serializeMovesProfile } from './profile.ts';
+import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMoves, type Attack, type Cel, type MoveCatalog, type CelsSnapshot } from './moves.ts';
+import { validateCelsSnapshot } from './profile.ts';
+import { TrainingControls } from './training-controls.ts';
+import { STEP_SECONDS, validateStep } from './time.ts';
+import { copyFightInput, heldInput, type FightInput } from './control-input.ts';
 import { createFightState, idleInput } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { Fight, FightEvent, Input, FightView } from './types.ts';
@@ -15,49 +18,58 @@ import { RoundLifecycle } from './round.ts';
 export type { DeepReadonly, FightView } from './types.ts';
 
 /** Owns one simulation and its fixed phase order. State is the serializable DTO shared by its components. */
-export class FightSession implements CombatContext {
-  readonly state: Fight;
+export class FightSession {
+  private readonly mutable: Fight;
+  get state(): FightView { return this.mutable; }
+  readonly training: TrainingControls;
   private definitions: MoveCatalog;
   get moves(): MoveCatalog { return this.definitions; }
-  readonly player: FighterEntity;
-  readonly worker: FighterEntity;
-  readonly commands: PlayerCommandSource;
-  readonly brain: WorkerBrain;
-  readonly contacts: ContactResolver;
-  readonly round: RoundLifecycle;
+  private readonly player: FighterEntity;
+  private readonly worker: FighterEntity;
+  private readonly commands: PlayerCommandSource;
+  private readonly brain: WorkerBrain;
+  private readonly contacts: ContactResolver;
+  private readonly round: RoundLifecycle;
   private disposed = false;
   constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog) {
-    this.state = state ?? createFightState(difficulty, training);
-    this.definitions = catalog ? freeze(createMoveCatalog(parseMovesProfile(serializeMovesProfile(snapshotCels(catalog))))) : baselineMoves;
-    this.player = new FighterEntity('player', this.state.player, this);
-    this.worker = new FighterEntity('worker', this.state.worker, this);
-    this.commands = new PlayerCommandSource(this); this.brain = new WorkerBrain(this);
-    this.contacts = new ContactResolver(this); this.round = new RoundLifecycle(this);
-    sessions.set(this.state, this);
+    this.mutable = state ?? createFightState(difficulty, training);
+    this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts;
+    const context: CombatContext = {
+      get state() { return stateOf(); }, get moves() { return movesOf(); },
+      fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
+      emit: (type, target, power) => this.emit(type, target, power),
+    };
+    this.player = new FighterEntity('player', this.mutable.player, context);
+    this.worker = new FighterEntity('worker', this.mutable.worker, context);
+    this.commands = new PlayerCommandSource(context); this.brain = new WorkerBrain(context);
+    this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
+    this.training = new TrainingControls(context, () => this.alive());
+    sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
   }
-  fighter(id: FighterId): FighterEntity { return id === 'player' ? this.player : this.worker; }
-  emit(type: FightEvent['type'], target: FighterId, power = 0): void {
-    const f = this.state[target]; this.state.events.push({ type, target, x: f.x, y: f.y, power });
+  private fighter(id: FighterId): FighterEntity { return id === 'player' ? this.player : this.worker; }
+  private emit(type: FightEvent['type'], target: FighterId, power = 0): void {
+    const f = this.mutable[target]; this.mutable.events.push({ type, target, x: f.x, y: f.y, power });
   }
   private alive(): void { if (this.disposed) throw new Error('FightSession is disposed'); }
-  start(): void { this.alive(); if (this.state.phase === 'menu') this.state.phase = 'countdown'; }
+  start(): void { this.alive(); if (this.mutable.phase === 'menu') this.mutable.phase = 'countdown'; }
   clearInput(): void {
     this.alive();
-    const s = this.state;
+    const s = this.mutable;
     s.commands = commandState(); s.comboQueue = []; s.buffered = null; s.held = idleInput();
   }
   pause(): void {
-    this.alive(); const s = this.state;
+    this.alive(); const s = this.mutable;
     if (s.phase === 'fighting' || s.phase === 'countdown' || s.phase === 'ending') {
       s.resume = s.phase; s.phase = 'paused'; this.clearInput();
       for (const f of [s.player, s.worker]) { f.blocking = false; f.velocity = 0; }
     }
   }
-  resume(): void { this.alive(); if (this.state.phase === 'paused') this.state.phase = this.state.resume; }
+  resume(): void { this.alive(); if (this.mutable.phase === 'paused') this.mutable.phase = this.mutable.resume; }
   profile(): CelsSnapshot { return snapshotCels(this.moves); }
   applyProfile(snapshot: CelsSnapshot): void {
     this.alive();
-    const validated = parseMovesProfile(serializeMovesProfile(snapshot));
+    const validated = validateCelsSnapshot(snapshot);
     this.definitions = freeze(createMoveCatalog(validated));
   }
   editCel(kind: Attack, index: number, patch: Partial<Pick<Cel, 'duration' | 'pose' | 'hit'>>): void {
@@ -65,43 +77,20 @@ export class FightSession implements CombatContext {
     const next = createMoveCatalog(this.profile()); editCel(kind, index, patch, next); this.applyProfile(snapshotCels(next));
   }
   resetProfile(): void { this.alive(); this.applyProfile(snapshotCels(baselineMoves)); }
-  setDummy(dummy: Fight['training']['dummy']): void {
+  view(): FightView { return this.mutable; }
+  dispose(): void { if (this.disposed) return; this.clearInput(); this.mutable.events = []; this.disposed = true; }
+  stepFrame(frame: FightInput): void {
     this.alive();
-    if (!['idle', 'guard', 'after-hit', 'cpu'].includes(dummy)) throw new RangeError('Unknown training dummy');
-    const s = this.state;
-    if (!s.training.enabled) throw new Error('Requires training');
-    s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
-    Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+    const input = copyFightInput(frame);
+    this.advance(heldInput(input), STEP_SECONDS, () => this.commands.sample(input, STEP_SECONDS));
   }
-  previewAction(kind: Attack, index: number): void {
-    this.alive();
-    const s = this.state, m = this.moves[kind];
-    if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
-    if (!m || !Number.isInteger(index) || !m.cels[index]) throw new RangeError('Unknown move phase');
-    this.clearInput();
-    const time = m.cels.slice(0, index).reduce((sum, c) => sum + c.duration, 0);
-    for (const [i, f] of [s.player, s.worker].entries()) {
-      Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, blocking: false, crouch: false });
-    }
-    const actor = workerAttacks.includes(kind) ? s.worker : s.player;
-    this.fighter(workerAttacks.includes(kind) ? 'worker' : 'player').action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(1 / 120, m.cels[index].duration / 2)) });
-    if (kind === 'rising') actor.y = risingHop(actor.action!.time, this.moves);
-    if (kind === 'ram' && index >= 2) Object.assign(actor.action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });
-    s.training.dummy = 'idle'; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
-    s.combo = 0; s.comboActive = false; s.hitstop = 0; s.events = [];
-  }
-  restoreVitals(): void {
-    this.alive();
-    if (!this.state.training.enabled || this.state.phase !== 'fighting') throw new Error('Requires active training');
-    for (const f of [this.player, this.worker]) { f.vitality.restore(); f.defense.restore(); }
-    const s = this.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false;
-  }
-  view(): FightView { return this.state; }
-  dispose(): void { if (this.disposed) return; this.clearInput(); this.state.events = []; this.disposed = true; }
   step(input: Input, dt: number): void {
+    this.advance(input, dt, () => this.commands.sampleLegacy(input, dt));
+  }
+  private advance(input: Input, dt: number, sample: () => void): void {
     this.alive();
-    const s = this.state;
-    if (!Number.isFinite(dt) || dt < 0 || dt > .05) throw new RangeError('Fight step must be between 0 and 50 ms');
+    const s = this.mutable;
+    validateStep(dt);
     s.events = [];
     if (!dt || s.phase === 'menu' || s.phase === 'paused' || s.phase === 'win' || s.phase === 'loss' || s.phase === 'draw') return;
     if (s.phase === 'ending') { this.round.stepEnding(dt); return; }
@@ -110,7 +99,7 @@ export class FightSession implements CombatContext {
       if (!s.countdown) { s.phase = 'fighting'; this.emit('start', 'player'); }
       return;
     }
-    this.commands.sample(input, dt);
+    sample();
     const beforeWalk = s.player.x, frozen = s.hitstop > 0;
     s.hitstop = Math.max(0, s.hitstop - dt);
     if (!frozen) { s.time += dt; if (!s.training.enabled) s.remaining = Math.max(0, s.remaining - dt); s.comboTime = Math.max(0, s.comboTime - dt); }
@@ -132,9 +121,9 @@ export class FightSession implements CombatContext {
 }
 
 // Legacy function API and DTO-only fixtures rehydrate through this boundary, never inside components.
-const sessions = new WeakMap<Fight, FightSession>();
-export function sessionOf(state: Fight): FightSession {
-  const session = sessions.get(state);
-  if (session && session.player.state === state.player && session.worker.state === state.worker) return session;
-  return new FightSession(state.difficulty, state.training.enabled, state, session?.moves);
+const sessions = new WeakMap<FightView, { session: FightSession; player: Fight['player']; worker: Fight['worker'] }>();
+export function sessionOf(state: FightView): FightSession {
+  const binding = sessions.get(state);
+  if (binding && binding.player === state.player && binding.worker === state.worker) return binding.session;
+  return new FightSession(state.difficulty, state.training.enabled, state as Fight, binding?.session.moves);
 }

@@ -3,6 +3,7 @@ import { mountTraining } from './training.ts';
 import { mountPractice } from './practice.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
+import { FixedStepDriver } from './time.ts';
 import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
@@ -107,7 +108,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let training: Trainer = noTraining;
   let lastPhase: Phase | undefined;
   let lastDrawPhase: Phase | undefined;
-  let accumulator = 0;
+  const driver = new FixedStepDriver();
   let lastFrame = 0;
   let loadGeneration = 0;
   let loadAbort: AbortController | undefined;
@@ -199,10 +200,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     session.dispose(); session = next;
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
     fight = session.state;
-    if (!practice && trainingDummy) fight.training.dummy = trainingDummy.value as typeof fight.training.dummy;
+    if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
     renderer?.clear();
     clearInput();
-    accumulator = 0; lastPhase = undefined; lastDrawPhase = undefined;
+    driver.reset(); lastPhase = undefined; lastDrawPhase = undefined;
     if (play) {
       session.start();
       audio.setEnabled(soundEnabled);
@@ -217,7 +218,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     session.pause();
     clearInput();
     audio.stop();
-    accumulator = 0;
+    driver.reset();
     update();
   }
   function resume(): void {
@@ -226,7 +227,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     clearInput();
     audio.setEnabled(soundEnabled);
     audio.resume();
-    accumulator = 0;
+    driver.reset();
     canvas.focus({ preventScroll: true });
     update();
   }
@@ -442,21 +443,22 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       }
     }
   }
-  function tick(): void {
-    practice?.beforeStep(fight);
-    session.step(device.input(), 1 / 120);
+  function tick(dt: number): boolean {
+    practice?.beforeStep(session);
+    session.stepFrame(device.input());
     practice?.afterStep(fight, fight.events);
     renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event);
-    renderer?.update(1 / 120);
+    renderer?.update(dt);
+    return (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !practice?.frozen();
   }
   const practice = options.practice ? mountPractice({ fight: () => fight, restart: () => reset(), canvas }) : undefined;
   training = page && trainingMode
     ? mountTraining(canvas, {
-      fight: () => fight, clear: clearInput, step: tick,
+      session: () => session, fight: () => fight, clear: clearInput, step: () => { driver.step(tick); },
       draw: () => { update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
       reset: () => reset(fight.phase !== 'menu'),
-      replace: s => { session.dispose(); session = sessionOf(s); fight = session.state; clearInput(); accumulator = 0; lastPhase = undefined; renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
+      replace: s => { session.dispose(); session = sessionOf(s); fight = session.state; clearInput(); driver.reset(); lastPhase = undefined; renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
     }, signal)
     : noTraining;
   hitboxes?.addEventListener('change', () => renderer?.draw(session.view(), hitboxes.checked), { signal });
@@ -537,15 +539,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     pollPad(now);
     if (guide.open) guide.tick(dt, now);
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
-    if (active) {
-      accumulator += dt * training.speed();
-      while (accumulator >= 1 / 120) {
-        tick(); accumulator -= 1 / 120;
-        if (fight.phase !== 'fighting' && fight.phase !== 'countdown' && fight.phase !== 'ending') { accumulator = 0; break; }
-        if (practice?.frozen()) { accumulator = 0; break; }
-      }
-    }
-    if (!active) accumulator = 0;
+    driver.advance(dt, tick, { active, speed: training.speed() });
     if (active || lastDrawPhase !== fight.phase) {
       update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); lastDrawPhase = fight.phase;
     }

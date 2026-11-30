@@ -56,6 +56,14 @@ UI читает `view()` и вызывает узкие операции, а н�
 Сохранённый момент восстанавливайте кодеком или `copyTraining`, сохраняя профиль;
 один spread/structuredClone DTO не копирует конфигурацию сессии.
 
+Контракты ядра: [docs/COMBAT_CONTRACTS.md](docs/COMBAT_CONTRACTS.md). Новый хост
+передаёт `FightInput` в `session.stepFrame`, использует `FixedStepDriver` и
+читает readonly состояние. Тренировочные операции доступны через
+`session.training`; изменяемые компоненты и контекст не импортируются в UI.
+Исходные параметры боя находятся в `fight/combat-data.json`; профиль редактора
+и формат момента сохраняют отдельные версии. Порядок кадров и часы hitstop
+не менять при архитектурном рефакторинге; проверять эталонными сценариями.
+
 # Project skills
 
 For narrative planning, opponent concepts, dialogue, storyboards, illustrations,

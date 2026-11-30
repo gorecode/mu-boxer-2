@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { boxerPose, spriteSelection, workerPose, type SpriteCategory } from './boxer-animation.ts';
 import { endingTiming } from './state.ts';
@@ -42,7 +43,7 @@ function risingSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, fa
   const hit = 1 - Math.abs(2 * rise - 1), stance = Math.max(0, 2 * rise - 1);
   const sprites: SpriteDraw[] = [];
   for (const [index, alpha, angle] of [[11, 1 - 2 * rise, 0], [6, hit, tilt], [0, stance, 0]]) {
-    if (alpha > 0) sprites.push({ ...base(worker, key, index!, index!, manifest[key][index!], x, 820 - f.y, facing, hurt), rotation: angle, alpha });
+    if (alpha > 0) sprites.push({ ...base(worker, key, index!, index!, manifest[key][index!], x, combatData.arena.ground - f.y, facing, hurt), rotation: angle, alpha });
   }
   return sprites;
 }
@@ -60,7 +61,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (worker ? 1 : -1);
     const sprites: SpriteDraw[] = [];
     for (const [index, alpha, angle] of [[6, 1 - blend, tilt], [11, blend, 0]]) {
-      if (alpha > 0) sprites.push({ ...base(worker, key, index, index, manifest[key][index], x, 820 - f.y, facing, hurt), rotation: angle, alpha });
+      if (alpha > 0) sprites.push({ ...base(worker, key, index, index, manifest[key][index], x, combatData.arena.ground - f.y, facing, hurt), rotation: angle, alpha });
     }
     return sprites;
   }
@@ -86,7 +87,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     }
     offsetX *= worker ? -1 : 1; rotation *= worker ? -1 : 1;
   }
-  return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, 820 - f.y, facing, hurt), squash, offsetX, rotation, breath }];
+  return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, facing, hurt), squash, offsetX, rotation, breath }];
 }
 
 /** Column-major affine 3×3 matrix for a WebGL `mat3`: `[a, b, 0, c, d, 0, e, f, 1]`, `x' = a·x + c·y + e`, `y' = b·x + d·y + f`. */

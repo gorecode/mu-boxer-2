@@ -27,6 +27,12 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/lessons.ts': 'core',
   'fight/model.ts': 'core',
   'fight/session.ts': 'core',
+  'fight/time.ts': 'core',
+  'fight/control-input.ts': 'core',
+  'fight/combat-data.ts': 'core',
+  'fight/combat-data.json': 'core',
+  'fight/legacy-input.ts': 'core',
+  'fight/training-controls.ts': 'core',
   'fight/state.ts': 'core',
   'fight/types.ts': 'core',
   'fight/context.ts': 'core',
@@ -61,7 +67,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/pad-input.ts': 'presentation',
   'fight/practice.ts': 'presentation',
   'fight/render.ts': 'presentation',
-  'fight/sprite.ts': 'presentation',
+  'fight/sprite.ts': 'core',
   'fight/training.ts': 'presentation',
   'game/app.tsx': 'presentation',
   'game/cutscene-adapter.ts': 'presentation',
@@ -170,6 +176,10 @@ const NO_PACKAGES: ReadonlySet<Layer> = new Set(['core', 'shared']);
 const ASSET_LAYERS: ReadonlySet<Layer> = new Set(['presentation', 'dev', 'entry']);
 const NODE_LAYERS: ReadonlySet<Layer> = new Set(['node-tool', 'perf']);
 const EXEMPT_DYNAMIC_LAYERS: ReadonlySet<Layer> = new Set(['node-tool', 'perf']);
+const CORE_INTERNAL = new Set(['fight/context.ts', 'fight/fighter.ts', 'fight/contacts.ts', 'fight/player-controller.ts',
+  'fight/worker-brain.ts', 'fight/round.ts', 'fight/training-controls.ts', 'fight/legacy-input.ts',
+  'fight/components/motion.ts', 'fight/components/action.ts', 'fight/components/defense.ts',
+  'fight/components/reaction.ts', 'fight/components/vitality.ts']);
 
 const NODE_BUILTINS = new Set(builtinModules);
 
@@ -265,6 +275,7 @@ export const architecturePlugin = {
           dynamicUnresolved: "Dynamic import in '{{importerLayer}}' must be a static literal so its boundary can be checked.",
           externalSource: "Import '{{specifier}}' resolves outside src to unregistered source '{{target}}'.",
           browserGlobal: "Pure '{{importerLayer}}' module must not use browser/runtime global '{{name}}'.",
+          coreInternal: "'{{target}}' is internal to the simulation. Use FightSession, its readonly view and explicit operations.",
         },
       },
       create(context: Rule.RuleContext) {
@@ -292,6 +303,10 @@ export const architecturePlugin = {
         }
 
         function checkTarget(node: unknown, targetLayer: Layer, target: string): void {
+          if (importer !== 'core' && importer !== 'test' && CORE_INTERNAL.has(target)) {
+            report(node, 'coreInternal', { target });
+            return;
+          }
           if (targetLayer === 'entry') {
             report(node, 'entryAsLibrary', { target });
             return;
@@ -315,6 +330,13 @@ export const architecturePlugin = {
             return;
           }
 
+          const dataPath = specifier.endsWith('.json') && !isBareSpecifier(specifier)
+            ? relativeInside(sourceRoot, path.resolve(path.dirname(filename), specifier)) : null;
+          if (dataPath && classifySource(dataPath) === 'core') {
+            if (!existsSync(path.resolve(sourceRoot, dataPath))) report(node, 'unresolved', { specifier });
+            else checkTarget(node, 'core', dataPath);
+            return;
+          }
           if (isAssetSpecifier(specifier)) {
             if (!ASSET_LAYERS.has(importer!)) {
               report(node, 'asset', { importerLayer: importer!, specifier });

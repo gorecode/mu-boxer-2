@@ -1,6 +1,7 @@
 import './style.css';
 import { createDeviceInput } from '../fight/device-input.ts';
-import { idleInput, pauseFight, resumeFight, stepFight, type Fight, type GetupPolicy, type Input } from '../fight/model.ts';
+import { idleInput, pauseFight, resumeFight, sessionOf, stepFight, type Fight, type GetupPolicy } from '../fight/model.ts';
+import type { FightInput } from '../fight/control-input.ts';
 import { FightRenderer, loadAssets } from '../fight/render.ts';
 import { pad, padLayoutText, padStatusText } from '../input/gamepad.ts';
 import { GETUP_EXPERIMENT, STEP, arena, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
@@ -118,10 +119,11 @@ function count(pane: Pane, lying: boolean): void {
 }
 function stepOnce(render = true): void {
   // One device input per tick: in manual mode both fights receive the same presses.
-  const shared: Input | null = manual ? device.input() : null;
+  const shared: FightInput | null = manual ? device.input() : null;
   for (const pane of panes) {
     const lying = pane.fight.player.reaction === 'down';
-    stepFight(pane.fight, shared ?? pane.lab!.tick() ?? idleInput(), STEP);
+    if (shared) sessionOf(pane.fight).stepFrame(shared);
+    else stepFight(pane.fight, pane.lab!.tick() ?? idleInput(), STEP);
     count(pane, lying);
     if (render) { pane.renderer?.events(pane.fight.events, pane.fight); pane.renderer?.update(STEP); }
   }
