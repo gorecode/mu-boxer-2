@@ -10,9 +10,9 @@
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `profile`, `snapshot`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
 | `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
-| `presentation` | Браузерное представление: рендер, спрайты, UI, ввод, звук, сюжет, player, `fight/render`. | `core`, `shared`, `presentation` |
+| `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
 | `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
 | `node-tool` | Node-скрипты в `src`: `sound-lab/record-fight-trace.ts`, `render-ab-wav.ts`. | `core`, `shared`, `node-tool` |
@@ -42,6 +42,15 @@
   не попадает в runtime-граф игры.
 - CSS, `?raw`, `?url` и прочие ассеты разрешены только `presentation`, `dev`
   и `entry`; чистые слои их не импортируют.
+- Зарегистрированный `fight/combat-data.json` — данные `core`; импорт без query
+  разрешён. Остальные JSON остаются ассетами и не получают общего исключения.
+- Внутренние сборочные классы и контекст симуляции доступны только `core`:
+  `fighter`, `context`, `components/*`, `contacts`, `player-controller`,
+  `worker-brain`, `round`, `training-controls`, `legacy-input`. Внешний хост
+  использует `FightSession`, readonly view и явные операции; запрет касается
+  также type-only imports/re-export. DTO API fixtures остаётся совместимым.
+
+Контракты состояния, ввода, времени и данных: [COMBAT_CONTRACTS.md](COMBAT_CONTRACTS.md).
 
 ## Классификация
 

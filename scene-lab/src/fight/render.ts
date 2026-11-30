@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
 import { moves } from './moves.ts';
@@ -12,7 +13,7 @@ export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 /** Raster scales of the arena backing store; drawing always uses the 1600 × 900 logical coordinates. */
 export type RasterScale = 1 | 0.25;
 export const supportedRasterScale = (value: number | undefined): RasterScale => value === 0.25 ? 0.25 : 1;
-export const logicalArena = { width: 1600, height: 900 } as const;
+export const logicalArena = { width: combatData.arena.width, height: combatData.arena.height } as const;
 export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: SpriteManifest }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
@@ -95,10 +96,10 @@ export class FightRenderer {
   events(events: readonly DeepReadonly<FightEvent>[], s: Fight): void {
     for (const event of events) {
       const f = s[event.target];
-      let y = 820 - event.y;
+      let y = combatData.arena.ground - event.y;
       const x = event.x;
       if (event.type === 'land' || event.type === 'jump') y = 817;
-      else if (!event.attack) y = 820 - f.y - 350;
+      else if (!event.attack) y = combatData.arena.ground - f.y - 350;
       const impact = event.type === 'hit' || event.type === 'break' || event.type === 'land' && f.hp === 0;
       if (impact) { this.shake = event.power >= 17 ? 10 : 5; this.flash = .07; }
       const color = event.type === 'block' ? '#c2c4e0' : event.type === 'land' || event.type === 'jump' ? '#ab8b82' : '#ffcd95';
@@ -138,9 +139,9 @@ export class FightRenderer {
       c.drawImage(this.assets[s.category][s.index], -s.frame.anchorX, -s.frame.anchorY + s.breath, s.frame.width, s.frame.height); c.restore();
     }
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
-    const ground = 820, index = sprites[0].pose;
+    const ground = combatData.arena.ground, index = sprites[0].pose;
     if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {
-      c.save(); c.translate(f.x, 820); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;
+      c.save(); c.translate(f.x, combatData.arena.ground); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;
       for (let i = 0; i < 7; i++) {
         const drift = (f.action.time * 60 + i) % 7;
         c.beginPath(); c.ellipse(-200 - i * 16, -4 - drift * 3, 10, 3, 0, 0, Math.PI * 2); c.fill();
@@ -170,7 +171,7 @@ export class FightRenderer {
     if (!a || f.hp <= 0 || f.reaction) return;
     const { cel, index } = celAt(a.kind, a.time, this.catalog()), winding = cel.phase === 'windup';
     if (!['thrust', 'sweep', 'spin', 'overhead', 'shove', 'lowHigh'].includes(a.kind)) return;
-    c.save(); c.translate(f.x, 820 - f.y); c.scale(f.facing, 1);
+    c.save(); c.translate(f.x, combatData.arena.ground - f.y); c.scale(f.facing, 1);
     const height = a.kind === 'sweep' || a.kind === 'lowHigh' && index < 3 ? -65
       : a.kind === 'overhead' || a.kind === 'lowHigh' ? -525 : -330;
     c.strokeStyle = winding ? '#ffe0a6' : '#edb892'; c.lineWidth = winding ? 4 : 3;
@@ -187,7 +188,7 @@ export class FightRenderer {
   private guard(f: Fighter): void {
     if (!f.blocking && f.reaction !== 'guard') return;
     const c = this.ctx, height = f.crouch ? 150 : 365;
-    c.save(); c.translate(f.x, 820 - f.y); c.scale(f.facing, 1);
+    c.save(); c.translate(f.x, combatData.arena.ground - f.y); c.scale(f.facing, 1);
     c.strokeStyle = '#9df1ff'; c.fillStyle = '#52b7dc24'; c.lineWidth = 5;
     c.beginPath(); c.ellipse(70, -height, 65, f.crouch ? 75 : 110, 0, -Math.PI / 2, Math.PI / 2);
     c.closePath(); c.fill(); c.stroke(); c.restore();
@@ -201,8 +202,8 @@ export class FightRenderer {
         c.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
         c.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
         for (const b of geometry[kind]) {
-          c.fillRect(b.left, 820 - b.top, b.right - b.left, b.top - b.bottom);
-          c.strokeRect(b.left, 820 - b.top, b.right - b.left, b.top - b.bottom);
+          c.fillRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
+          c.strokeRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
         }
       }
     }
@@ -216,11 +217,11 @@ export class FightRenderer {
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
     const shakeY = this.reducedMotion ? 0 : Math.cos(this.visualTime * 73) * this.shake * .4;
     c.setTransform(this.raster, 0, 0, this.raster, 0, 0);
-    c.clearRect(0, 0, 1600, 900); c.save();
+    c.clearRect(0, 0, logicalArena.width, logicalArena.height); c.save();
     if (shakeX || shakeY) c.translate(shakeX, shakeY);
     c.save();
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
-    c.drawImage(this.assets.arena, 0, 0, 1600, 900);
+    c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
     if (this.shadows) for (const f of [s.player, s.worker]) {
       c.save(); c.translate(f.x, 823); c.scale(1, .19);
       const shadow = c.createRadialGradient(0, 0, 5, 0, 0, 145);
@@ -255,8 +256,8 @@ export class FightRenderer {
     c.globalAlpha = 1;
     c.restore();
     const vignette = c.createRadialGradient(800, 430, 340, 800, 430, 1000);
-    vignette.addColorStop(0, '#100d1900'); vignette.addColorStop(1, '#160f2266'); c.fillStyle = vignette; c.fillRect(0, 0, 1600, 900);
-    if (this.flash > 0 && !this.reducedMotion) { c.fillStyle = `rgba(255,195,145,${this.flash * .8})`; c.fillRect(0, 0, 1600, 900); }
+    vignette.addColorStop(0, '#100d1900'); vignette.addColorStop(1, '#160f2266'); c.fillStyle = vignette; c.fillRect(0, 0, logicalArena.width, logicalArena.height);
+    if (this.flash > 0 && !this.reducedMotion) { c.fillStyle = `rgba(255,195,145,${this.flash * .8})`; c.fillRect(0, 0, logicalArena.width, logicalArena.height); }
     if (showBoxes) {
       c.save(); c.translate(shakeX, shakeY); c.translate(view.x, view.y); c.scale(view.scale, view.scale);
       this.boxes(s); c.restore();

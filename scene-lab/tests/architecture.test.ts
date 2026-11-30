@@ -45,9 +45,21 @@ test('the layer map covers every current source file', () => {
 
 test('session orchestration and every simulation component stay in the pure core layer', () => {
   for (const file of ['session', 'state', 'types', 'context', 'fighter', 'contacts', 'player-controller', 'round', 'worker-brain', 'math',
+    'combat-data', 'time', 'training-controls', 'control-input', 'legacy-input', 'sprite',
     'components/motion', 'components/action', 'components/defense', 'components/reaction', 'components/vitality']) {
     assert.equal(classifySource(`fight/${file}.ts`), 'core', file);
   }
+});
+
+test('presentation cannot import or re-export mutable simulation internals, including type-only imports', () => {
+  assert.deepEqual(messageIds(lint('fight/guide.ts')), ['coreInternal', 'coreInternal']);
+});
+
+test('registered combat JSON is pure data; raw asset imports remain forbidden in core', () => {
+  assert.deepEqual(lint('fight/combat-data.ts'), []);
+  const filename = path.join(fixtureRoot, 'fight/combat-data.ts');
+  const messages = linter.verify("import data from './combat-data.json?raw';", config, { filename });
+  assert.deepEqual(messageIds(messages), ['asset']);
 });
 
 test('mixed directories require an explicit entry; uniform directories inherit a layer', () => {

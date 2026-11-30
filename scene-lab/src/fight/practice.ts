@@ -1,7 +1,7 @@
 import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
 import { LessonAttempt, lessonIds, lessons, prepareLesson, type LessonId, type LessonProgress } from './lessons.ts';
-import type { Fight, FightEvent } from './model.ts';
+import type { Fight, FightView, FightEvent, FightSession } from './model.ts';
 
 const isLesson = (value: string): value is LessonId => (lessonIds as readonly string[]).includes(value);
 
@@ -34,7 +34,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     }));
     select.value = current;
   }
-  function show(fight: Fight): void {
+  function show(fight: FightView): void {
     if (locale !== i18n.language) { locale = i18n.language; options(); }
     const id = selected();
     const progress: LessonProgress | undefined = attempt?.progress;
@@ -78,14 +78,14 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       show(fight);
       return fight;
     },
-    beforeStep(fight: Fight): void { attempt?.beforeStep(fight); },
-    afterStep(fight: Fight, events: FightEvent[]): boolean {
+    beforeStep(session: FightSession): void { if (attempt) session.training.beforeLessonStep(attempt); },
+    afterStep(fight: FightView, events: readonly FightEvent[]): boolean {
       attempt?.observe(fight, events);
       show(fight);
       return attempt?.done ?? false;
     },
     frozen(): boolean { return attempt?.done ?? false; },
-    refresh(fight: Fight): void { show(fight); },
+    refresh(fight: FightView): void { show(fight); },
     close(): void { controller.abort(); },
   };
 }

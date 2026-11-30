@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { sceneImages } from '../src/scene.ts';
 import { stageById } from '../src/game/route.ts';
+import { harness } from '../browser-harness.ts';
 
-/** The fixture lives in the dev server only; `MU_BOXER_DEV_ORIGIN` moves it when the default port is busy. */
-const fixture = `${process.env.MU_BOXER_DEV_ORIGIN ?? 'http://127.0.0.1:4198'}/mu-boxer/tests/fixtures/cutscene.html`;
+/** The fixture lives in the dev server only. */
+const fixture = harness.devUrl('/tests/fixtures/cutscene.html');
 const scene = (id: string) => scenes.find((item) => item.id === id)!;
 const cue = (id: string, cueId: string) => scene(id).cues.find((item) => item.id === cueId)!;
 const startOf = (id: string, cueId: string) => cue(id, cueId).start;
