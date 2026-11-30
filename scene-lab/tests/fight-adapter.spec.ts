@@ -40,6 +40,34 @@ async function open(page: Page, query = ''): Promise<void> {
 async function number(page: Page, key: string): Promise<number> {
   return Number(await page.locator('#arena').getAttribute(`data-${key}`));
 }
+/** Records every art request so a closed load can be proven silent. */
+function artRequestLog(page: Page): string[] {
+  const requests: string[] = [];
+  page.on('request', request => {
+    const url = request.url();
+    if (url.includes('/art/fight/')) requests.push(url.split('/').pop() ?? url);
+  });
+  return requests;
+}
+/** Holds the first matching response until released; later matches pass through. */
+async function holdFirstRoute(page: Page, pattern: string): Promise<{ started: Promise<void>; release: () => void }> {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let started!: () => void;
+  const hit = new Promise<void>(resolve => { started = resolve; });
+  let first = true;
+  await page.route(pattern, async route => {
+    if (!first) { await route.continue().catch(() => undefined); return; }
+    first = false;
+    started();
+    await gate;
+    await route.continue().catch(() => undefined);
+  });
+  return { started: hit, release };
+}
+async function closeHost(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as { fightHost: { close: () => void } }).fightHost.close());
+}
 
 test('real win keeps fall, K.O. and fade, then continues only from the result screen', async ({ page }, info) => {
   test.setTimeout(90_000);
@@ -176,6 +204,114 @@ test('missing art blocks the game fight and offers reload retry or menu', async 
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   expect((await state(page)).results).toEqual([]);
+});
+
+test('closing during a delayed manifest cancels the load without requesting art or late callbacks', async ({ page }) => {
+  test.setTimeout(60_000);
+  const requests = artRequestLog(page);
+  const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(hostUrl);
+  await held.started;
+  await closeHost(page);
+  await page.waitForTimeout(100);
+  expect(requests).toEqual(['manifest.json']);
+
+  held.release();
+  await page.waitForTimeout(500);
+  expect(requests).toEqual(['manifest.json']);
+  const closed = await state(page);
+  expect(closed.ready).toBe(0);
+  expect(closed.errors).toEqual([]);
+  expect(closed.phase).toBeNull();
+});
+
+test('closing while images are in flight releases the batch without late callbacks', async ({ page }) => {
+  test.setTimeout(60_000);
+  const requests = artRequestLog(page);
+  const held = await holdFirstRoute(page, '**/art/fight/worker-0.webp');
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(hostUrl);
+  await held.started;
+  await page.waitForTimeout(200);
+  expect(requests.length).toBeGreaterThan(1);
+
+  await closeHost(page);
+  await page.waitForTimeout(100);
+  const afterClose = requests.length;
+  held.release();
+  await page.waitForTimeout(500);
+  expect(requests.length).toBe(afterClose);
+  const closed = await state(page);
+  expect(closed.ready).toBe(0);
+  expect(closed.errors).toEqual([]);
+  expect(closed.phase).toBeNull();
+});
+
+test('a slow manifest within the wait budget still completes', async ({ page }) => {
+  test.setTimeout(60_000);
+  const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(hostUrl);
+  await held.started;
+  await page.clock.runFor(15_000);
+  expect((await state(page)).errors).toEqual([]);
+  expect((await state(page)).ready).toBe(0);
+
+  held.release();
+  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  expect((await state(page)).errors).toEqual([]);
+});
+
+test('a stalled load times out into retry, and the retried load ignores the stale attempt', async ({ page }) => {
+  test.setTimeout(60_000);
+  const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(hostUrl);
+  await held.started;
+  await page.clock.runFor(20_500);
+  await expect(page.locator('#load-status')).toContainText('20 с');
+  await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
+  const failed = await state(page);
+  expect(failed.errors).toHaveLength(1);
+  expect(failed.ready).toBe(0);
+  expect(failed.phase).toBe('menu');
+
+  await page.locator('#start').click();
+  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  held.release();
+  await page.waitForTimeout(300);
+  const recovered = await state(page);
+  expect(recovered.ready).toBe(1);
+  expect(recovered.errors).toHaveLength(1);
+});
+
+test('a failed image releases its batch and an in-place retry starts a fresh load', async ({ page }) => {
+  test.setTimeout(60_000);
+  const manifests: string[] = [];
+  page.on('request', request => { if (request.url().endsWith('/art/fight/manifest.json')) manifests.push(request.url()); });
+  let failed = false;
+  await page.route('**/art/fight/worker-0.webp', async route => {
+    if (!failed) { failed = true; await route.abort(); return; }
+    await route.continue().catch(() => undefined);
+  });
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(hostUrl);
+  await expect.poll(async () => (await state(page)).errors.length).toBe(1);
+  expect((await state(page)).ready).toBe(0);
+  expect(manifests).toHaveLength(1);
+
+  await page.locator('#start').click();
+  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  const recovered = await state(page);
+  expect(recovered.ready).toBe(1);
+  expect(recovered.errors).toHaveLength(1);
+  expect(manifests).toHaveLength(2);
 });
 
 test('shared sound setting is applied on start and survives a remount', async ({ page }) => {
