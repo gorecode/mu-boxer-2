@@ -65,6 +65,8 @@ interface Trainer {
 }
 
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
+/** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
+const artLoadTimeoutMs = 20_000;
 
 export function createFightApp(options: FightAppOptions = {}): FightApp {
   const root = options.root ?? document;
@@ -108,7 +110,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let lastDrawPhase: Phase | undefined;
   let accumulator = 0;
   let lastFrame = 0;
-  let loading = false;
+  let loadGeneration = 0;
+  let loadAbort: AbortController | undefined;
   let closed = false;
   let frames = 0;
   let raf = 0;
@@ -383,8 +386,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
   }
   async function load(): Promise<void> {
-    if (loading || closed) return;
-    loading = true;
+    if (closed) return;
+    // A retry supersedes the previous attempt; its late result must not touch the new screen.
+    const generation = ++loadGeneration;
+    loadAbort?.abort();
+    const controller = new AbortController();
+    loadAbort = controller;
+    const timedOut = (): boolean => controller.signal.reason instanceof DOMException && controller.signal.reason.name === 'TimeoutError';
+    const timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
     if (startButton) {
       startButton.disabled = true;
       startButton.textContent = i18n.t('hud:load.art');
@@ -392,8 +401,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     setText('load-status', i18n.t('hud:load.prepare'));
     try {
-      const loaded = await loadAssets();
-      if (closed) return;
+      const loaded = await loadAssets({ signal: controller.signal });
+      if (closed || generation !== loadGeneration) return;
       assets = loaded;
       renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale));
       // The applied raster is observable so a test that asked for the reduced mode never silently gets the full one.
@@ -407,8 +416,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       setText('load-status', page ? i18n.t('hud:load.readyPage') : i18n.t('hud:load.readyEmbedded'));
       options.onReady?.();
     } catch (error) {
-      if (closed) return;
-      const message = error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
+      if (closed || generation !== loadGeneration) return;
+      const message = timedOut() ? i18n.t('hud:load.timeout', { seconds: artLoadTimeoutMs / 1000 })
+        : error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
       setText('load-status', message);
       if (startButton) {
         startButton.disabled = false;
@@ -417,8 +427,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       }
       options.onError?.(message);
     } finally {
-      loading = false;
-      if (!closed) update();
+      clearTimeout(timeout);
+      if (generation === loadGeneration) {
+        loadAbort = undefined;
+        if (!closed) update();
+      }
     }
   }
   function tick(): void {
@@ -555,6 +568,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     close(): void {
       if (closed) return;
       closed = true;
+      loadGeneration++;
+      loadAbort?.abort();
+      loadAbort = undefined;
       offLocaleChange();
       controller.abort();
       if (raf) cancelAnimationFrame(raf);
