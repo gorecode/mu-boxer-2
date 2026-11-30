@@ -1,5 +1,6 @@
-import { createFight, type Attack, type Fight, type FightEvent } from './model.ts';
+import { createFight, type Attack, type Fight, type FightView, type FightEvent } from './model.ts';
 import { moves } from './moves.ts';
+import { STEP_SECONDS } from './time.ts';
 
 /**
  * Runtime-safe lesson evaluator for the practice page. It watches the real
@@ -40,9 +41,6 @@ export const lessons: Record<LessonId, LessonDefinition> = {
   punish: { id: 'punish', deadline: 12, gap: 470, worker: { at: 1.2, kind: 'thrust' } },
   heelSwap: { id: 'heelSwap', deadline: 12, gap: 350 },
 };
-/** The fight model runs on a fixed 1/120 s step; the evaluator uses it to read contact windows. */
-const STEP = 1 / 120;
-
 /** Fresh deterministic setup: safe distance and HP, ordinary model, no AI decisions. */
 export function prepareLesson(id: LessonId): Fight {
   const fight = createFight('street', true);
@@ -54,7 +52,7 @@ export function prepareLesson(id: LessonId): Fight {
   return fight;
 }
 
-type Action = NonNullable<Fight['player']['action']>;
+type Action = NonNullable<FightView['player']['action']>;
 const hitKey = (event: FightEvent): string => `${event.type}:${event.attack ?? ''}:${event.strike ?? 0}:${event.target}`;
 
 export class LessonAttempt {
@@ -101,7 +99,7 @@ export class LessonAttempt {
   }
 
   /** Reads the post-step state and event stream; a second call in the same attempt is a no-op. */
-  observe(fight: Fight, events: FightEvent[]): LessonProgress {
+  observe(fight: FightView, events: readonly FightEvent[]): LessonProgress {
     if (this.finished || fight.phase !== 'fighting') return this.progress;
     const action = fight.player.action;
     for (const event of events) { this.event(event, fight); if (this.finished) break; }
@@ -115,7 +113,7 @@ export class LessonAttempt {
     return this.progress;
   }
 
-  private start(kind: Attack, fight: Fight): void {
+  private start(kind: Attack, fight: FightView): void {
     if (this.id === 'combo') {
       const expected: Attack[] = ['jab', 'cross', 'heavy'];
       if (kind !== expected[this.step]) this.fail('command', 'wrong-command');
@@ -130,7 +128,7 @@ export class LessonAttempt {
     }
   }
 
-  private event(event: FightEvent, fight: Fight): void {
+  private event(event: FightEvent, fight: FightView): void {
     const key = hitKey(event);
     if (this.seen.has(key)) return;
     this.seen.add(key);
@@ -141,7 +139,7 @@ export class LessonAttempt {
     else this.swap(event);
   }
 
-  private combo(event: FightEvent, fight: Fight): void {
+  private combo(event: FightEvent, fight: FightView): void {
     const expected: Attack[] = ['jab', 'cross', 'heavy'];
     const wanted = expected[this.step];
     if (event.type === 'miss' && event.target === 'player' && this.lastAction?.kind === wanted) { this.fail('distance', 'whiff'); return; }
@@ -183,7 +181,7 @@ export class LessonAttempt {
     const total = moves.thrust.windup + moves.thrust.active + moves.thrust.recovery;
     const open = moves.thrust.windup + moves.thrust.active;
     if (before?.kind === 'thrust') {
-      const time = before.time + STEP;
+      const time = before.time + STEP_SECONDS;
       if (time >= open - 1e-9 && time < total - 1e-9) this.succeed();
       else if (time < open) this.fail('time', 'early-window');
       else this.fail('time', 'late-window');

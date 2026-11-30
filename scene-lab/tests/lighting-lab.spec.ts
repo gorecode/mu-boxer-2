@@ -3,6 +3,7 @@ import { stepFight } from '../src/fight/model.ts';
 import { arenaSurface } from '../src/lighting-lab/world.ts';
 import { resolveLights, shade, type LightSettings } from '../src/lighting-lab/lights.ts';
 import { appliesAt, createScenarioFight, durationTicks, scenarios, scriptedInput, STEP } from '../src/lighting-lab/scenarios.ts';
+import { harness } from '../browser-harness.ts';
 
 type Pixels = ArrayLike<number>;
 interface Diff { mean: number; max: number; over2: number; over30: number }
@@ -22,7 +23,7 @@ interface LabWindow extends Window { lightingLab: LabApi; loseContext: WEBGL_los
 interface HostWindow extends Window { lightingHost: HostApi }
 declare const window: LabWindow & HostWindow;
 
-const hostUrl = `${process.env.MU_BOXER_DEV_ORIGIN ?? 'http://127.0.0.1:4198'}/mu-boxer/tests/fixtures/lighting-host.html`;
+const hostUrl = harness.devUrl('/tests/fixtures/lighting-host.html');
 const noPoint = { x: 800, height: 400, depth: 0, intensity: 0, radius: 500, warmth: .5 };
 const uniformLight: Partial<LightSettings> = {
   preset: 'custom', enabled: true, ambient: .8, minLight: 0, maxLight: 1, normalStrength: 1, moving: false, contact: false,

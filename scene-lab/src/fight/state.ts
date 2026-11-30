@@ -1,7 +1,8 @@
+import { combatData } from './combat-data.ts';
 import { commandState } from './commands.ts';
 import { difficultyProfiles, type Difficulty } from './difficulty.ts';
 import type { Fight, Fighter, Input, DirectionFrame } from './types.ts';
-export const endingTiming = { fall: .7, ko: 1.1, fade: .55 } as const;
+export const endingTiming = combatData.round.ending;
 export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
 export function directionFrame(input: Input): DirectionFrame {
   return { left: input.left, right: input.right, down: input.down, up: !!input.up, block: input.block };
@@ -14,8 +15,8 @@ function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false): Fight {
   return {
-    phase: 'menu', resume: 'countdown', difficulty, ending: null, player: fighter(430, 100, 1), worker: fighter(1170, 120, -1),
-    time: 0, remaining: 90, countdown: 1.6, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], transfer: null, getup: { policy: null, state: null },
+    phase: 'menu', resume: 'countdown', difficulty, ending: null, player: fighter(combatData.fighters.player.x, combatData.fighters.player.hp, combatData.fighters.player.facing), worker: fighter(combatData.fighters.worker.x, combatData.fighters.worker.hp, combatData.fighters.worker.facing),
+    time: 0, remaining: combatData.round.seconds, countdown: combatData.round.countdown, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, hits: 0, blocked: 0, events: [], transfer: null, getup: { policy: null, state: null },
     training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, jabStreak: 0, recoverStreak: 0 }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false
   };
 }

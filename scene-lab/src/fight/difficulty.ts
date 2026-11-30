@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 /** The two existing levels; the Worker's personality and the approved HP phases are shared by both. */
 export type Difficulty = 'warmup' | 'street';
 
@@ -30,12 +31,4 @@ export interface DifficultyProfile {
   damageScale: number;
 }
 
-export const difficultyProfiles: Record<Difficulty, DifficultyProfile> = {
-  // Разминка: редкие решения, позднее и часто пропускаемое наказание, никаких сближений
-  // и смягчённый урон (решение автора в #45). Пауза после атаки одна на всех фазах.
-  warmup: { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65 },
-  // Улица: игровая трактовка Medium из MK3_OPPONENT_AI.md — быстрый темп, редкие ошибки,
-  // наказание промаха с первого наблюдения, ранний ответ на повторные джебы, сближения,
-  // усталость только в третьей фазе.
-  street: { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1 },
-};
+export const difficultyProfiles = combatData.difficulties;

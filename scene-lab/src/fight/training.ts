@@ -1,4 +1,4 @@
-import { copyTraining, sessionOf, type Attack, type Fight } from './model.ts';
+import { copyTraining, type FightSession, type Attack, type Fight, type FightView } from './model.ts';
 import { celAt, workerAttacks, type Box, type CelsSnapshot } from './moves.ts';
 import { CelsHistory } from './history.ts';
 import { MAX_PROFILE_BYTES, parseMovesProfile, serializeMovesProfile } from './profile.ts';
@@ -7,7 +7,7 @@ import {
   MAX_SNAPSHOT_BYTES, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, trainingSnapshotFileName, type TrainingSnapshot,
 } from './snapshot.ts';
 
-interface Host { fight(): Fight; replace(s: Fight): void; reset(): void; clear(): void; draw(): void; step(): void }
+interface Host { session(): FightSession; fight(): FightView; replace(s: Fight): void; reset(): void; clear(): void; draw(): void; step(): void }
 export function mountTraining(canvas: HTMLCanvasElement, host: Host, signal: AbortSignal) {
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const mode = get<HTMLInputElement>('training-mode'), panel = get<HTMLDetailsElement>('training-panel');
@@ -20,7 +20,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host, signal: Abo
   const duration = get<HTMLInputElement>('edit-duration'), pose = get<HTMLInputElement>('edit-pose');
   const undoButton = get<HTMLButtonElement>('edit-undo'), redoButton = get<HTMLButtonElement>('edit-redo');
   const importButton = get<HTMLButtonElement>('edit-import'), importFile = get<HTMLInputElement>('edit-import-file');
-  const session = () => sessionOf(host.fight());
+  const session = () => host.session();
   const catalog = () => session().moves;
   const history = new CelsHistory({ snapshot: () => session().profile(), apply: profile => session().applyProfile(profile) });
   const edges = ['left', 'bottom', 'right', 'top'] as const;
@@ -61,9 +61,9 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host, signal: Abo
     undoButton.disabled = !active() || !history.canUndo;
     redoButton.disabled = !active() || !history.canRedo;
     const s = host.fight();
-    const remaining = (f: Fight['player']) => Math.round(1000 * (f.stop + Math.max(f.stun, f.action ? catalog()[f.action.kind].windup + catalog()[f.action.kind].active + catalog()[f.action.kind].recovery - f.action.time : 0)));
+    const remaining = (f: FightView['player']) => Math.round(1000 * (f.stop + Math.max(f.stun, f.action ? catalog()[f.action.kind].windup + catalog()[f.action.kind].active + catalog()[f.action.kind].recovery - f.action.time : 0)));
     const names = { windup: 'замах', active: 'контакт', settle: 'выдержка', recovery: 'возврат' };
-    const name = (f: Fight['player']) => f.action ? names[celAt(f.action.kind, f.action.time, catalog()).cel.phase] : 'стойка';
+    const name = (f: FightView['player']) => f.action ? names[celAt(f.action.kind, f.action.time, catalog()).cel.phase] : 'стойка';
     stats.textContent = `Боксёр: ${name(s.player)} / Рабочий: ${name(s.worker)} · остаток приёма/оглушения ${remaining(s.player)} мс / ${remaining(s.worker)} мс · ${s.training.gap ? 'ЕСТЬ РАЗРЫВ — МАНЕКЕН ЗАБЛОКИРОВАЛ' : `серия ${s.combo}`} · AI: ${s.brain.intent}`;
   }
   function stop(): void {
@@ -72,21 +72,21 @@ export function mountTraining(canvas: HTMLCanvasElement, host: Host, signal: Abo
   function preview(): void {
     if (!active()) return;
     stop();
-    session().previewAction(kind(), index());
+    session().training.previewAction(kind(), index());
     dummy.value = 'idle';
     hitboxes.checked = true;
     host.draw(); refresh();
   }
   mode.addEventListener('change', () => { panel.hidden = !mode.checked; panel.open = mode.checked; frozen = false; drag = null; host.reset(); refresh(); }, { signal });
   dummy.addEventListener('change', () => {
-    session().setDummy(dummy.value as Fight['training']['dummy']);
+    session().training.setDummy(dummy.value as Fight['training']['dummy']);
     host.draw(); refresh();
   }, { signal });
   freeze.addEventListener('click', () => { if (!active()) return; if (frozen) frozen = false; else stop(); host.draw(); refresh(); }, { signal });
   step.addEventListener('click', () => { if (active() && frozen) { host.step(); host.draw(); refresh(); } }, { signal });
   get('training-health').addEventListener('click', () => {
     if (!active()) return;
-    session().restoreVitals();
+    session().training.restoreVitals();
     host.draw(); refresh();
   }, { signal });
   get('training-save').addEventListener('click', () => { if (active()) { saved = copyTraining(host.fight()); status.textContent = 'Момент сохранён.'; refresh(); } }, { signal });

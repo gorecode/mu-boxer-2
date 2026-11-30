@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 import type { Input } from './model.ts';
 export interface CommandState { forward: boolean; back: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
 export const commandState = (): CommandState => ({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
@@ -16,8 +17,8 @@ export function observeDirections(state: CommandState, input: Input, facing: num
   const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (forward && !state.forward) {
-    state.forwardDouble = now - state.forwardTap <= .28 ? now : -Infinity;
-    state.backForward = now - state.backTap <= .28 ? now : -Infinity;
+    state.forwardDouble = now - state.forwardTap <= combatData.commands.directionWindow ? now : -Infinity;
+    state.backForward = now - state.backTap <= combatData.commands.directionWindow ? now : -Infinity;
     state.forwardTap = now;
     state.backTap = -Infinity;
   }
@@ -30,7 +31,7 @@ export function observeDirections(state: CommandState, input: Input, facing: num
   if (input.block || input.up || input.down || input.left && input.right) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; }
   const modifier = input.down ? 'upper' : input.up ? 'overhand' : back ? 'backfist' : null;
   if (input.block || forward) { state.modifier = null; state.modifierUntil = -Infinity; }
-  else if (modifier || state.heldModifier) { state.modifier = modifier ?? state.heldModifier; state.modifierUntil = now + .14; }
+  else if (modifier || state.heldModifier) { state.modifier = modifier ?? state.heldModifier; state.modifierUntil = now + combatData.commands.modifierWindow; }
   state.heldModifier = input.block || forward ? null : modifier;
 }
 export function lightCommand(state: CommandState, input: Input, facing: number, now: number, grounded = true): 'light' | 'low' | 'ram' | 'counter' | 'rising' {
@@ -39,8 +40,8 @@ export function lightCommand(state: CommandState, input: Input, facing: number, 
   if (input.up || state.modifier === 'overhand' && now <= state.modifierUntil) return 'rising';
   if (input.left && input.right) return 'light';
   const back = facing === 1 ? input.left : input.right;
-  const kind = !back && now - state.backForward <= .25 && state.backForward >= state.forwardDouble ? 'counter'
-    : !back && now - state.forwardDouble <= .25 ? 'ram' : null;
+  const kind = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble ? 'counter'
+    : !back && now - state.forwardDouble <= combatData.commands.specialWindow ? 'ram' : null;
   if (!kind) return 'light';
   state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
   return kind;
@@ -49,7 +50,7 @@ export function heavyCommand(state: CommandState, input: Input, facing: number, 
   if (input.down) return 'upper';
   if (input.up) return 'overhand';
   if (grounded && state.modifier && now <= state.modifierUntil) return state.modifier;
-  if (now - state.forwardDouble <= .25 && !(facing === 1 ? input.left : input.right)) {
+  if (now - state.forwardDouble <= combatData.commands.specialWindow && !(facing === 1 ? input.left : input.right)) {
     state.forwardDouble = -Infinity; state.forwardTap = -Infinity;
     return 'long';
   }
@@ -60,8 +61,8 @@ export function kickCommand(state: CommandState, input: Input, facing: number, n
   if (grounded && input.down && !rear) return back ? 'crouchSweep' : 'crouchKick';
   if (rear) return 'rearKick';
   if (!grounded || input.block || input.down || input.up || input.left && input.right) return 'leadKick';
-  const kind = !back && now - state.backForward <= .25 && state.backForward >= state.forwardDouble ? 'heelSlide'
-    : !back && now - state.forwardDouble <= .25 ? 'doublePiston' : null;
+  const kind = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble ? 'heelSlide'
+    : !back && now - state.forwardDouble <= combatData.commands.specialWindow ? 'doublePiston' : null;
   if (!kind) return 'leadKick';
   state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
   return kind;

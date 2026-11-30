@@ -10,11 +10,17 @@ import { VitalityComponent } from '../src/fight/components/vitality.ts';
 import { boxerPose, jabFrame } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
+import { createFightState } from '../src/fight/state.ts';
+import type { FighterEntity } from '../src/fight/fighter.ts';
 import { CelsHistory } from '../src/fight/history.ts';
 
 const dt = 1 / 120;
+const fixtures = new WeakMap<FightSession, Fight>();
+const state = (session: FightSession): Fight => fixtures.get(session)!;
+const entity = (session: FightSession, id: 'player' | 'worker'): FighterEntity => Reflect.get(session, id);
 function ready(facing: 1 | -1 = 1): FightSession {
-  const session = new FightSession('street', true), s = session.state;
+  const s = createFightState('street', true), session = new FightSession('street', true, s);
+  fixtures.set(session, s);
   s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0;
   s.player.x = 700; s.worker.x = 700 + facing * 220;
   s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
@@ -23,19 +29,23 @@ function ready(facing: 1 | -1 = 1): FightSession {
 function steps(session: FightSession, count: number): void { for (let i = 0; i < count; i++) session.step(idleInput(), dt); }
 
 test('entities assemble concrete components over one serializable state, with a deeply readonly presenter contract', () => {
-  const session = ready(), s = session.state;
-  assert.equal(session.player.state, s.player); assert.equal(session.worker.state, s.worker);
-  assert.equal(session.fighter('player'), session.player); assert.equal(sessionOf(s), session);
-  assert.ok(session.player.action instanceof ActionComponent); assert.ok(session.player.motion instanceof MotionComponent);
-  assert.ok(session.player.defense instanceof DefenseComponent); assert.ok(session.player.reaction instanceof ReactionComponent);
-  assert.ok(session.player.vitality instanceof VitalityComponent);
-  session.player.motion.move(120, dt); assert.equal(s.player.x, 701);
-  session.player.vitality.damage(9, false); assert.equal(s.player.hp, 91);
+  const session = ready(), s = state(session);
+  assert.equal(entity(session, 'player').state, s.player); assert.equal(entity(session, 'worker').state, s.worker);
+  assert.equal(sessionOf(s), session);
+  assert.ok(entity(session, 'player').action instanceof ActionComponent); assert.ok(entity(session, 'player').motion instanceof MotionComponent);
+  assert.ok(entity(session, 'player').defense instanceof DefenseComponent); assert.ok(entity(session, 'player').reaction instanceof ReactionComponent);
+  assert.ok(entity(session, 'player').vitality instanceof VitalityComponent);
+  entity(session, 'player').motion.move(120, dt); assert.equal(s.player.x, 701);
+  entity(session, 'player').vitality.damage(9, false); assert.equal(s.player.hp, 91);
   const view = session.view(); assert.equal(view.player.hp, 91);
   // Compile-time checks: the live view is borrowed, not a frozen clone of simulation state.
   const typeContract = () => {
     // @ts-expect-error presenter cannot write HP
     view.player.hp = 0;
+    // @ts-expect-error the session also exposes only a readonly state
+    session.state.player.hp = 0;
+    // @ts-expect-error mutable components are internal to the session
+    session.player.vitality.damage(1, false);
     // @ts-expect-error presenter cannot append simulation events
     view.events.push({ type: 'hit', target: 'worker', x: 0, y: 0, power: 1 });
   };
@@ -93,7 +103,7 @@ test('session validates steps before mutation, freezes input/clock on pause, and
   }
   session.step(idleInput(), 0); assert.equal(session.state.time, 0);
   session.step({ ...idleInput(), light: true }, .05); assert.equal(session.state.player.action?.kind, 'jab');
-  session.state.comboQueue = ['cross']; session.state.buffered = { kind: 'upper', remaining: .12 };
+  state(session).comboQueue = ['cross']; state(session).buffered = { kind: 'upper', remaining: .12 };
   session.pause(); const before = structuredClone(session.state); steps(session, 10);
   assert.deepEqual(session.state, before); assert.deepEqual(session.state.held, idleInput()); assert.equal(session.state.buffered, null); assert.deepEqual(session.state.comboQueue, []);
   session.resume(); assert.equal(session.state.phase, 'fighting'); steps(session, 1); assert.ok(session.state.time > before.time);
@@ -102,7 +112,7 @@ test('session validates steps before mutation, freezes input/clock on pause, and
 
 test('both contacts are collected before either hit cancels the opposing action', () => {
   for (const facing of [1, -1] as const) {
-    const session = ready(facing), s = session.state;
+    const session = ready(facing), s = state(session);
     s.player.action = { kind: 'jab', time: .08, connected: false };
     s.worker.action = { kind: 'poke', time: .22, connected: false };
     session.step(idleInput(), dt);
@@ -117,22 +127,22 @@ test('snapshot and in-memory copy rebuild components, preserve private profiles 
   const memory = copyTraining(source.state);
   const file = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(source.state, { speed: 1, hitboxes: true })));
   const a = sessionOf(memory), b = sessionOf(file);
-  assert.ok(a.player.action instanceof ActionComponent); assert.ok(b.player.motion instanceof MotionComponent);
-  assert.equal(a.player.state, memory.player); assert.equal(b.worker.state, file.worker);
+  assert.ok(entity(a, 'player').action instanceof ActionComponent); assert.ok(entity(b, 'player').motion instanceof MotionComponent);
+  assert.equal(entity(a, 'player').state, memory.player); assert.equal(entity(b, 'worker').state, file.worker);
   source.resetProfile(); assert.equal(a.moves.jab.windup, .2); assert.equal(b.moves.jab.windup, .2);
   for (let i = 0; i < 100; i++) { a.step(idleInput(), dt); b.step(idleInput(), dt); assert.deepEqual(memory, file); }
   assert.equal(file.worker.hp, 112); a.editCel('jab', 0, { duration: .3 }); assert.equal(b.moves.jab.windup, .2);
 });
 
 test('training operations guard invalid initial states and preserve the component state bindings', () => {
-  const menu = new FightSession(); assert.throws(() => menu.restoreVitals()); assert.throws(() => menu.setDummy('idle')); assert.throws(() => menu.previewAction('jab', 0));
+  const menu = new FightSession(); assert.throws(() => menu.training.restoreVitals()); assert.throws(() => menu.training.setDummy('idle')); assert.throws(() => menu.training.previewAction('jab', 0));
   const session = ready(), before = structuredClone(session.state);
-  assert.throws(() => session.previewAction('jab', -1), RangeError); assert.throws(() => session.previewAction('jab', .5), RangeError);
-  assert.throws(() => session.setDummy('invalid' as Fight['training']['dummy']), RangeError); assert.deepEqual(session.state, before);
-  session.player.vitality.damage(99, true); session.state.player.guard = 2; session.restoreVitals();
+  assert.throws(() => session.training.previewAction('jab', -1), RangeError); assert.throws(() => session.training.previewAction('jab', .5), RangeError);
+  assert.throws(() => session.training.setDummy('invalid' as Fight['training']['dummy']), RangeError); assert.deepEqual(session.state, before);
+  entity(session, 'player').vitality.damage(99, true); state(session).player.guard = 2; session.training.restoreVitals();
   assert.equal(session.state.player.hp, 100); assert.equal(session.state.player.guard, 100);
-  session.previewAction('ram', 4); assert.equal(session.state.player.action?.opening, 'hit');
-  assert.equal(session.player.state, session.state.player); session.setDummy('guard');
+  session.training.previewAction('ram', 4); assert.equal(session.state.player.action?.opening, 'hit');
+  assert.equal(entity(session, 'player').state, session.state.player); session.training.setDummy('guard');
   assert.equal(session.state.training.dummy, 'guard'); assert.equal(session.state.worker.action, null);
 });
 
@@ -151,8 +161,8 @@ test('history follows a replaceable session target and failed application leaves
 test('dispose is idempotent, rejects new work and leaves other fights usable', () => {
   const a = ready(), b = ready(); a.step({ ...idleInput(), light: true }, dt); a.dispose(); a.dispose();
   const before = structuredClone(a.state);
-  for (const mutate of [() => a.step(idleInput(), dt), () => a.clearInput(), () => a.start(), () => a.pause(), () => a.resume(), () => a.editCel('jab', 0, { duration: .2 }), () => a.restoreVitals()]) assert.throws(mutate, /disposed/);
+  for (const mutate of [() => a.step(idleInput(), dt), () => a.clearInput(), () => a.start(), () => a.pause(), () => a.resume(), () => a.editCel('jab', 0, { duration: .2 }), () => a.training.restoreVitals()]) assert.throws(mutate, /disposed/);
   assert.deepEqual(a.state, before); b.step({ ...idleInput(), light: true }, dt); assert.equal(b.state.player.action?.kind, 'jab');
   const dto = createFight('street', true); dto.player = structuredClone(dto.player);
-  assert.equal(sessionOf(dto).player.state, dto.player, 'legacy DTO fixture replacement rebinds components at the compatibility boundary');
+  assert.equal(entity(sessionOf(dto), 'player').state, dto.player, 'legacy DTO fixture replacement rebinds components at the compatibility boundary');
 });
