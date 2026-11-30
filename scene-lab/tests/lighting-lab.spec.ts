@@ -110,19 +110,22 @@ test('the shader runs the documented lighting (GPU field equals the CPU referenc
   test.skip(isMobile, 'reference comparison runs on the desktop project');
   test.setTimeout(120_000);
   await open(page, '?light=strong&moving=0');
-  const { field, settings } = await page.evaluate(() => {
-    const l = window.lightingLab; l.seek(.4);
-    return { field: Array.from(l.capture('gl', 'light')).filter((_, i) => i % 4 !== 3), settings: l.light() };
-  });
-  const lights = resolveLights(settings, .4, null);
-  let worst = 0, checked = 0;
   const points: [number, number][] = [];
   for (let y = 40; y <= 200; y += 40) for (let x = 60; x < 1600; x += 130) points.push([x, y]);
   for (let y = 840; y <= 890; y += 25) for (let x = 60; x < 1600; x += 130) points.push([x, y]);
-  for (const [x, y] of points) {
+  const { samples, settings } = await page.evaluate((points: [number, number][]) => {
+    const l = window.lightingLab; l.seek(.4);
+    const field = l.capture('gl', 'light');
+    // Only the sampled channels cross to Node; the full 4.3-million-element field stays in the page.
+    return { samples: points.map(([x, y]) => { const i = (y * 1600 + x) * 4; return [field[i]!, field[i + 1]!, field[i + 2]!]; }), settings: l.light() };
+  }, points);
+  const lights = resolveLights(settings, .4, null);
+  let worst = 0, checked = 0;
+  for (const [i, [x, y]] of points.entries()) {
     // The light view writes the linear factor; compare it with the reference scaled to bytes.
     const expected = shade(lights, arenaSurface(x, y), 1, 0).map(v => Math.round(v * 255));
-    for (let c = 0; c < 3; c++) { worst = Math.max(worst, Math.abs(expected[c]! - field[(y * 1600 + x) * 3 + c]!)); checked++; }
+    const rgb = samples[i]!;
+    for (let c = 0; c < 3; c++) { worst = Math.max(worst, Math.abs(expected[c]! - rgb[c]!)); checked++; }
   }
   expect(checked).toBeGreaterThan(250);
   expect(worst, 'largest channel difference between GPU and reference, 0..255').toBeLessThanOrEqual(1);

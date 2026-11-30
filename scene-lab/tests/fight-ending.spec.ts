@@ -5,7 +5,8 @@ test('reduced motion keeps the ordered knockout and restart cancels the entire e
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-21T09:00:00Z') });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  // The ending contract is phase order, HUD and DOM overlays; no pixel assertion, so the raster is reduced.
+  await page.goto('./fight.html?renderScale=0.25'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-21T10:00:00Z'));
   await page.locator('#start').click(); await page.clock.runFor(1800);
   const arena = page.locator('#arena'), title = page.locator('#ko-callout'), fade = page.locator('#finish-fade');

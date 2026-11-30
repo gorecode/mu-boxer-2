@@ -10,7 +10,7 @@ import {
   FightSession, sessionOf, endingTiming,
   type Difficulty, type Outcome, type Phase,
 } from './model.ts';
-import { FightAudio, FightRenderer, loadAssets, type Assets } from './render.ts';
+import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
 import { resultActions } from './result.ts';
 
 export interface FightAppOptions {
@@ -22,6 +22,8 @@ export interface FightAppOptions {
   practice?: boolean;
   /** Standalone start button label after the art has loaded. */
   startLabel?: string;
+  /** Opt-in smaller arena backing store for browser tests that measure logic or input; undefined keeps the full 1600 × 900 raster. */
+  renderScale?: number;
   difficulty?: Difficulty;
   /** Shared game sound setting; applied to fight audio on start and change. */
   soundEnabled?: boolean;
@@ -401,7 +403,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const loaded = await loadAssets();
       if (closed) return;
       assets = loaded;
-      renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves);
+      renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale));
+      // The applied raster is observable so a test that asked for the reduced mode never silently gets the full one.
+      canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       renderer.draw(session.view(), hitboxes?.checked ?? false);
       if (startButton) {
         startButton.disabled = false;

@@ -2,7 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 test.setTimeout(60_000);
 async function begin(page: Page, training = true) {
   await page.clock.install({ time: new Date('2026-11-22T09:00:00Z') });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  // The contract is command recognition and damage on the fight clock; the reduced raster keeps the
+  // simulation and input path identical while a quarter of the pixels are rasterized per frame.
+  await page.goto('./fight.html?renderScale=0.25'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-22T10:00:00Z'));
   if (training) await page.locator('#training-mode').check();
   await page.locator('#start').click(); await page.clock.runFor(1800);
