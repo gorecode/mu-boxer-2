@@ -3,8 +3,10 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createFlowState, reduceFlow, type FlowState } from '../src/game/flow.ts';
-import { devTools } from '../src/game/dev-tools.ts';
+import { devPortraits, devTools } from '../src/game/dev-tools.ts';
+import { createGridKeyboard, gridNeighbor, type GridRect } from '../src/game/dev-grid.ts';
 import { legacySceneRedirect } from '../src/game/legacy.ts';
+import { primaryPadDirection } from '../src/input/pad-nav.ts';
 
 function inMenu(): FlowState {
   return reduceFlow(createFlowState(), { type: 'intro-skip', token: 1 });
@@ -47,11 +49,92 @@ test('every published DEV tool is a built page with a unique link and key', () =
   const root = fileURLToPath(new URL('..', import.meta.url));
   const hrefs = devTools.map((tool) => tool.href);
   const keys = devTools.map((tool) => tool.key);
-  assert.ok(devTools.length >= 8, 'the catalog keeps every existing tool');
+  assert.deepEqual(keys, [
+    'fight', 'animations', 'getup', 'scenes', 'film', 'layers', 'sound', 'camera', 'lighting',
+  ]);
   assert.equal(new Set(hrefs).size, hrefs.length, 'links are unique');
   assert.equal(new Set(keys).size, keys.length, 'i18n keys are unique');
   for (const tool of devTools) {
     assert.match(tool.href, /^\.\/[a-z-]+\.html$/, 'links stay inside the stand folder');
     assert.ok(existsSync(fileURLToPath(new URL(`../${tool.href.slice(2)}`, import.meta.url))), `${tool.href} exists in ${root}`);
+    if (!tool.art) continue;
+    assert.ok(existsSync(fileURLToPath(new URL(`../public/${tool.art}`, import.meta.url))), tool.art);
   }
+  for (const path of Object.values(devPortraits)) {
+    assert.ok(existsSync(fileURLToPath(new URL(`../public/${path}`, import.meta.url))), path);
+  }
+});
+
+/** 3×3 cells of 180×120 with a 12px gap, then a back control under the left column. */
+function wideGrid(): GridRect[] {
+  const cells: GridRect[] = [];
+  const keys = ['fight', 'animations', 'getup', 'scenes', 'film', 'layers', 'sound', 'camera', 'lighting'];
+  keys.forEach((id, index) => {
+    const column = index % 3;
+    const row = Math.floor(index / 3);
+    cells.push({ id, left: column * 192, top: row * 132, width: 180, height: 120 });
+  });
+  cells.push({ id: 'back', left: 0, top: 420, width: 180, height: 44 });
+  return cells;
+}
+
+test('workshop focus follows the painted columns and stops at the edge', () => {
+  const wide = wideGrid();
+  assert.equal(gridNeighbor(wide, null, 'right'), 'fight');
+  assert.equal(gridNeighbor(wide, 'fight', 'right'), 'animations');
+  assert.equal(gridNeighbor(wide, 'animations', 'right'), 'getup');
+  assert.equal(gridNeighbor(wide, 'getup', 'right'), null);
+  assert.equal(gridNeighbor(wide, 'fight', 'left'), null);
+  assert.equal(gridNeighbor(wide, 'fight', 'up'), null);
+  assert.equal(gridNeighbor(wide, 'fight', 'down'), 'scenes');
+  assert.equal(gridNeighbor(wide, 'camera', 'left'), 'sound');
+  assert.equal(gridNeighbor(wide, 'sound', 'down'), 'back');
+  assert.equal(gridNeighbor(wide, 'lighting', 'down'), null);
+  assert.equal(gridNeighbor(wide, 'getup', 'down'), 'layers');
+  assert.equal(gridNeighbor([], 'fight', 'right'), null);
+
+  const narrow: GridRect[] = [
+    { id: 'fight', left: 0, top: 0, width: 200, height: 80 },
+    { id: 'animations', left: 0, top: 100, width: 200, height: 80 },
+  ];
+  assert.equal(gridNeighbor(narrow, 'fight', 'right'), null);
+  assert.equal(gridNeighbor(narrow, 'fight', 'down'), 'animations');
+
+  const two: GridRect[] = [
+    { id: 'fight', left: 0, top: 0, width: 100, height: 80 },
+    { id: 'animations', left: 120, top: 0, width: 100, height: 80 },
+    { id: 'getup', left: 0, top: 100, width: 100, height: 80 },
+    { id: 'scenes', left: 120, top: 100, width: 100, height: 80 },
+  ];
+  assert.equal(gridNeighbor(two, 'animations', 'right'), null);
+  assert.equal(gridNeighbor(two, 'animations', 'down'), 'scenes');
+  assert.equal(gridNeighbor(two, 'fight', 'down'), 'getup');
+});
+
+test('a held workshop confirmation does not repeat, and a diagonal moves one axis', () => {
+  const moves: string[] = [];
+  const prevented: string[] = [];
+  const keyboard = createGridKeyboard((direction) => moves.push(direction));
+  const event = (key: string, repeat: boolean, timeStamp: number) => ({
+    key,
+    repeat,
+    timeStamp,
+    preventDefault() { prevented.push(key + (repeat ? ':repeat' : '')); },
+  });
+  keyboard.handle(event('ArrowRight', false, 0));
+  keyboard.handle(event('ArrowRight', true, 100));
+  keyboard.handle(event('ArrowRight', true, 420));
+  keyboard.handle(event('Enter', false, 500));
+  keyboard.handle(event('Enter', true, 700));
+  keyboard.handle(event(' ', true, 800));
+  assert.deepEqual(moves, ['right', 'right']);
+  assert.deepEqual(prevented, ['ArrowRight', 'ArrowRight:repeat', 'ArrowRight:repeat', 'Enter:repeat', ' :repeat']);
+  keyboard.reset();
+  keyboard.handle(event('ArrowDown', true, 900));
+  assert.deepEqual(moves, ['right', 'right', 'down']);
+
+  assert.equal(primaryPadDirection({ left: false, right: true, up: false, down: true }), 'right');
+  assert.equal(primaryPadDirection({ left: true, right: false, up: true, down: false }), 'left');
+  assert.equal(primaryPadDirection({ left: false, right: false, up: false, down: true }), 'down');
+  assert.equal(primaryPadDirection({ left: false, right: false, up: false, down: false }), 0);
 });
