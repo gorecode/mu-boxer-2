@@ -1,14 +1,17 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { createFight, copyTraining, idleInput, moves, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { createFight, copyTraining, idleInput, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { celAt, editCel, resetCels, strikeAt, strikeMove } from '../src/fight/moves.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 
+const moves = createMoveCatalog();
+
 const dt = 1 / 120;
 function ready(distance = 200, facing: 1 | -1 = 1, cpu = false) {
-  const s = createFight('street', true); s.phase = 'fighting'; s.resume = 'fighting'; s.training.dummy = cpu ? 'cpu' : 'idle';
+  const s = createFight('street', true, moves); s.phase = 'fighting'; s.resume = 'fighting'; s.training.dummy = cpu ? 'cpu' : 'idle';
   s.worker.x = 800; s.player.x = 800 - facing * distance;
   s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
   s.brain.observedDistance = distance; s.aiWait = 0;
@@ -78,16 +81,16 @@ test('low-high blocks only with the appropriate level at each separate contact',
     const contacts = advance(hit, 1.8).filter(e => e.type === 'hit');
     assert.deepEqual(contacts.map(e => e.power), [8, 16]); assert.equal(hit.player.hp, 76); assert.equal(hit.player.y, 0);
   }
-  assert.equal(strikeMove('lowHigh', 0).level, 'low'); assert.equal(strikeMove('lowHigh', 1).level, 'overhead');
+  assert.equal(strikeMove('lowHigh', 0, moves).level, 'low'); assert.equal(strikeMove('lowHigh', 1, moves).level, 'overhead');
 });
 
 test('low-high has a real interruptible gap and no hitboxes on either windup or return', () => {
   const s = ready(300); s.worker.action = { kind: 'lowHigh', time: 0, connected: false };
   for (const time of [0, .31, .49, .55, .60, .83, 1.01, 1.43]) {
-    s.worker.action.time = time; assert.equal(fighterGeometry(s.worker).hit.length, 0, `time=${time}`);
+    s.worker.action.time = time; assert.equal(fighterGeometry(s.worker, moves).hit.length, 0, `time=${time}`);
   }
   for (const [time, strike] of [[.32, 0], [.84, 1]] as const) {
-    s.worker.action.time = time; assert.equal(strikeAt('lowHigh', time), strike); assert.equal(fighterGeometry(s.worker).hit.length, 1);
+    s.worker.action.time = time; assert.equal(strikeAt('lowHigh', time, moves), strike); assert.equal(fighterGeometry(s.worker, moves).hit.length, 1);
   }
   s.worker.action.time = 0;
   until(s, () => s.worker.action!.time >= .56, { block: true, down: true });
@@ -157,10 +160,10 @@ test('Street observes an attack before guarding, and new worker cels are availab
   until(s, () => s.worker.blocking); assert.ok(s.time >= .2);
   const before = structuredClone(moves.shove.cels);
   try {
-    editCel('shove', 1, { pose: 12 }); assert.equal(celAt('shove', .24).cel.pose, 12);
-    assert.throws(() => editCel('shove', 1, { pose: 13 }), RangeError);
+    editCel('shove', 1, { pose: 12 }, moves); assert.equal(celAt('shove', .24, moves).cel.pose, 12);
+    assert.throws(() => editCel('shove', 1, { pose: 13 }, moves), RangeError);
     assert.equal(moves.shove.cels[1].pose, 12);
-  } finally { resetCels(); }
+  } finally { resetCels(moves); }
   assert.deepEqual(moves.shove.cels, before);
 });
 

@@ -1,17 +1,20 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createFight, idleInput, stepFight, pauseFight, resumeFight, copyTraining, type Fight, type Input } from '../src/fight/model.ts';
 import { commandState, kickCommand } from '../src/fight/commands.ts';
-import { moves, celAt, editCel, resetCels, boxerHurtByPose } from '../src/fight/moves.ts';
+import { celAt, editCel, resetCels, boxerHurtByPose } from '../src/fight/moves.ts';
 import { boxerPose } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
+
+const moves = createMoveCatalog();
 
 const dt = 1 / 120;
 const kicks = ['crouchKick', 'crouchSweep'] as const;
 function ready(distance = 240, facing: 1 | -1 = 1) {
-  const s = createFight('street', true); s.phase = 'fighting';
+  const s = createFight('street', true, moves); s.phase = 'fighting';
   s.worker.x = facing === 1 ? 1000 : 600; s.player.x = s.worker.x - facing * distance;
   s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
   s.worker.stop = 10;
@@ -42,11 +45,11 @@ test('chosen keys have exact timing, crouched recovery, mirrored hit zones and n
       : [[0, 23, false], [.049999, 23, false], [.05, 26, false], [.109999, 26, false], [.11, 27, false], [.149999, 27, false], [.15, 24, true], [.249999, 24, true], [.25, 23, false], [.309999, 23, false], [.31, 5, false], [.619999, 5, false]] as const;
     for (const [time, pose, active] of samples) {
       f.action = { kind, time, connected: false };
-      assert.equal(boxerPose(f), pose);
-      assert.equal(fighterGeometry(f).hit.length, active ? 1 : 0);
-      if (pose !== 5) assert.deepEqual(celAt(kind, time).cel.hurt, boxerHurtByPose[pose]);
+      assert.equal(boxerPose(f, moves), pose);
+      assert.equal(fighterGeometry(f, moves).hit.length, active ? 1 : 0);
+      if (pose !== 5) assert.deepEqual(celAt(kind, time, moves).cel.hurt, boxerHurtByPose[pose]);
       if (active) {
-        const hit = fighterGeometry(f).hit[0];
+        const hit = fighterGeometry(f, moves).hit[0];
         assert.equal(facing === 1 ? hit.right - f.x : f.x - hit.left, kind === 'crouchKick' ? 256 : 379);
       }
     }
@@ -112,11 +115,11 @@ test('block, air and stun expire buffered kicks; pause/load and hitstop preserve
 
 test('editor accepts new poses, rejects out-of-range poses, and restores selected cels', () => {
   try {
-    editCel('crouchKick', 1, { pose: 24 }); assert.deepEqual(moves.crouchKick.cels[1].hurt, boxerHurtByPose[24]);
-    editCel('crouchSweep', 1, { pose: 26 }); assert.deepEqual(moves.crouchSweep.cels[1].hurt, boxerHurtByPose[26]);
-    for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('crouchKick', 1, { pose }), RangeError);
-    assert.throws(() => editCel('sweep', 1, { pose: 24 }), RangeError);
-  } finally { resetCels(); }
+    editCel('crouchKick', 1, { pose: 24 }, moves); assert.deepEqual(moves.crouchKick.cels[1].hurt, boxerHurtByPose[24]);
+    editCel('crouchSweep', 1, { pose: 26 }, moves); assert.deepEqual(moves.crouchSweep.cels[1].hurt, boxerHurtByPose[26]);
+    for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('crouchKick', 1, { pose }, moves), RangeError);
+    assert.throws(() => editCel('sweep', 1, { pose: 24 }, moves), RangeError);
+  } finally { resetCels(moves); }
   assert.deepEqual(moves.crouchKick.cels.map(c => c.pose), [21, 22, 21, 5]);
   assert.deepEqual(moves.crouchSweep.cels.map(c => c.pose), [23, 26, 27, 24, 23, 5]);
   assert.deepEqual(moves.crouchSweep.cels.map(c => c.duration), [.05, .06, .04, .10, .06, .31]);
@@ -148,8 +151,8 @@ test('selected rear views retain exact runtime hashes, registration and non-dama
     stepFight(s, { ...idleInput(), crouchSweep: true }, dt);
     advance(s, 16 * dt);
     assert.equal(s.worker.hp, 120); assert.equal(s.player.x, x);
-    assert.equal(boxerPose(s.player), 27);
-    advance(s, 2 * dt); assert.equal(s.worker.hp, 103); assert.equal(boxerPose(s.player), 24);
+    assert.equal(boxerPose(s.player, moves), 27);
+    advance(s, 2 * dt); assert.equal(s.worker.hp, 103); assert.equal(boxerPose(s.player, moves), 24);
     advance(s, 1); assert.equal(s.worker.hp, 103); assert.equal(s.player.action, null);
   }
 });

@@ -1,10 +1,13 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { celAt, editCel, jabHurtByFrame, boxerHurtByPose, resetCels, strikeAt, type Attack } from '../src/fight/moves.ts';
-import { createFight, idleInput, moves, stepFight } from '../src/fight/model.ts';
+import { createFight, idleInput, stepFight } from '../src/fight/model.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
+
+const moves = createMoveCatalog();
 const audit = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/jab-redraw/contact-audit.json', import.meta.url), 'utf8')) as { contacts: { kind: Attack; actor: string; pose: number; asset: string; sha256: string; visibleRight: number; visibleBottom: number; visibleTop: number }[] };
 
 test('hero strikes extend beyond the measured fist while arm vulnerability stays inside it', () => {
@@ -27,15 +30,15 @@ test('all thirteen attacks have valid phase boxes, no contacts outside active fr
         assert.ok([b.left, b.right, b.bottom, b.top].every(Number.isFinite));
         assert.ok(b.left < b.right && b.bottom < b.top, kind);
       }
-      const f = createFight().player; f.x = 700; f.y = 50;
+      const f = createFight(undefined, undefined, moves).player; f.x = 700; f.y = 50;
       f.action = { kind, time: time + cel.duration / 2, connected: false };
-      const right = fighterGeometry(f); f.facing = -1; const left = fighterGeometry(f);
+      const right = fighterGeometry(f, moves); f.facing = -1; const left = fighterGeometry(f, moves);
       for (const type of ['hurt', 'hit'] as const) for (let i = 0; i < right[type].length; i++) {
         assert.equal(left[type][i].left, 1400 - right[type][i].right);
         assert.equal(left[type][i].right, 1400 - right[type][i].left);
         assert.equal(left[type][i].top, right[type][i].top);
       }
-      if (cel.phase !== 'active') { assert.equal(strikeAt(kind, f.action.time), -1); assert.equal(right.hit.length, 0); }
+      if (cel.phase !== 'active') { assert.equal(strikeAt(kind, f.action.time, moves), -1); assert.equal(right.hit.length, 0); }
       time += cel.duration;
     }
   }
@@ -48,18 +51,18 @@ test('hybrid body boxes follow all four poses and recoil never keeps an active c
     [.16, jabHurtByFrame[1], false], [.18, moves.jab.cels[2].hurt, false],
     [.24, moves.jab.cels[3].hurt, false],
   ] as const) {
-    const f = createFight().player; f.x = 700; f.facing = facing; f.action = {kind: 'jab', time, connected: false};
-    const g = fighterGeometry(f);
+    const f = createFight(undefined, undefined, moves).player; f.x = 700; f.facing = facing; f.action = {kind: 'jab', time, connected: false};
+    const g = fighterGeometry(f, moves);
     assert.deepEqual(g.hurt, hurt.map(b => ({...b, left: 700 + (facing === 1 ? b.left : -b.right), right: 700 + (facing === 1 ? b.right : -b.left)})));
     assert.equal(g.hit.length, active ? 1 : 0);
   }
-  const f = createFight().player; f.crouch = true; f.action = {kind: 'jab', time: .3, connected: false};
-  assert.equal(Math.max(...fighterGeometry(f).hurt.map(b => b.top)), 265);
+  const f = createFight(undefined, undefined, moves).player; f.crouch = true; f.action = {kind: 'jab', time: .3, connected: false};
+  assert.equal(Math.max(...fighterGeometry(f, moves).hurt.map(b => b.top)), 265);
 });
 
 test('padded reach connects at the edge and misses immediately outside without repeated damage, mirrored', () => {
   for (const kind of ['jab', 'cross', 'heavy', 'low', 'upper', 'long', 'overhand', 'backfist'] as const) for (const facing of [1, -1] as const) for (const outside of [false, true]) {
-    const s = createFight('street', true); s.phase = 'fighting'; s.player.x = 700; s.worker.x = 700 + facing * (moves[kind].range + (outside ? .1 : 0));
+    const s = createFight('street', true, moves); s.phase = 'fighting'; s.player.x = 700; s.worker.x = 700 + facing * (moves[kind].range + (outside ? .1 : 0));
     s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1; s.worker.stop = 2;
     s.player.action = { kind, time: 0, connected: false };
     for (let i = 0; i < 120; i++) stepFight(s, idleInput(), 1/120);
@@ -71,12 +74,12 @@ test('padded reach connects at the edge and misses immediately outside without r
 test('changing an editor pose updates body boxes atomically; reset restores the audited phase geometry', () => {
   const before = structuredClone(moves.heavy.cels[1]);
   try {
-    editCel('heavy', 1, { pose: 8 }); assert.ok(moves.heavy.cels[1].hurt.some(b => b.right === 305));
+    editCel('heavy', 1, { pose: 8 }, moves); assert.ok(moves.heavy.cels[1].hurt.some(b => b.right === 305));
     const edited = structuredClone(moves.heavy.cels[1]);
-    assert.throws(() => editCel('heavy', 1, { pose: 28 }), RangeError); assert.deepEqual(moves.heavy.cels[1], edited);
-  } finally { resetCels(); }
+    assert.throws(() => editCel('heavy', 1, { pose: 28 }, moves), RangeError); assert.deepEqual(moves.heavy.cels[1], edited);
+  } finally { resetCels(moves); }
   assert.deepEqual(moves.heavy.cels[1], before);
-  assert.equal(celAt('jab', .079).cel.phase, 'windup'); assert.equal(celAt('jab', .08).cel.phase, 'active');
+  assert.equal(celAt('jab', .079, moves).cel.phase, 'windup'); assert.equal(celAt('jab', .08, moves).cel.phase, 'active');
 });
 
 test('worker tool tips stay outside vulnerable limbs and crouched sweep no longer has a standing head', () => {
@@ -103,9 +106,9 @@ test('jab arm boxes follow the reference elbow and retract on the same clock as 
 
 test('original straight-punch stance exposes both legs and leaves the low gap between them empty', () => {
   for (const kind of ['jab', 'long'] as const) for (const facing of [1, -1] as const) {
-    const f = createFight().player; f.x = 700; f.facing = facing;
+    const f = createFight(undefined, undefined, moves).player; f.x = 700; f.facing = facing;
     f.action = {kind, time: moves[kind].windup, connected: false};
-    const hurt = fighterGeometry(f).hurt;
+    const hurt = fighterGeometry(f, moves).hurt;
     const contains = (offset: number) => hurt.some(b => b.left <= 700 + facing * offset && b.right >= 700 + facing * offset && b.bottom <= 70 && b.top >= 70);
     assert.equal(contains(0), false, `${kind} must not put a low hurt box in the empty centre`);
     assert.equal(contains(-140), true); assert.equal(contains(120), true);

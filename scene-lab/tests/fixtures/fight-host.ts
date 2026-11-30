@@ -56,7 +56,7 @@ function mount(): void {
   state.mounts++;
   app = createFightApp({
     root,
-    page: false,
+    page: new URLSearchParams(location.search).get('page') === '1',
     difficulty: new URLSearchParams(location.search).get('difficulty') === 'warmup' ? 'warmup' : 'street',
     soundEnabled: state.sound,
     onReady() { state.ready++; note('ready'); app?.start(); },

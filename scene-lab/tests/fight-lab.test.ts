@@ -1,42 +1,45 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { copyTraining, createFight, idleInput, moves, startFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { copyTraining, createFight, idleInput, startFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { celAt, editCel, resetCels } from '../src/fight/moves.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
+
+const moves = createMoveCatalog();
 const advance = (s: Fight, seconds: number, input: Partial<Input> = {}) => {
   for (let i = 0; i < Math.round(seconds * 120); i++) stepFight(s, { ...idleInput(), ...input }, 1/120);
 };
-function ready(): Fight { const s = createFight('street', true); startFight(s); advance(s, 1.7); s.player.x = 600; s.worker.x = 800; return s; }
+function ready(): Fight { const s = createFight('street', true, moves); startFight(s); advance(s, 1.7); s.player.x = 600; s.worker.x = 800; return s; }
 function poke(s: Fight) { s.worker.action = { kind: 'poke', time: moves.poke.windup - .005, connected: false }; }
 
 test('cel duration, pose and collision share one source, including active boundaries and reset', () => {
   const s = ready();
   try {
-    editCel('jab', 0, { duration: .2, pose: 7 });
-    assert.equal(moves.jab.windup, .2); assert.equal(celAt('jab', .199).cel.pose, 7);
-    assert.equal(celAt('jab', .2).cel.phase, 'active');
-    editCel('jab', 1, { hit: [{ left: 60, right: 300, bottom: 420, top: 510 }] });
+    editCel('jab', 0, { duration: .2, pose: 7 }, moves);
+    assert.equal(moves.jab.windup, .2); assert.equal(celAt('jab', .199, moves).cel.pose, 7);
+    assert.equal(celAt('jab', .2, moves).cel.phase, 'active');
+    editCel('jab', 1, { hit: [{ left: 60, right: 300, bottom: 420, top: 510 }] }, moves);
     assert.equal(moves.jab.range, 365);
     s.player.action = { kind: 'jab', time: .199, connected: false };
-    assert.equal(fighterGeometry(s.player).hit.length, 0);
+    assert.equal(fighterGeometry(s.player, moves).hit.length, 0);
     s.player.action.time = .2;
-    assert.deepEqual(fighterGeometry(s.player).hit[0], { left: 660, right: 900, bottom: 420, top: 510 });
+    assert.deepEqual(fighterGeometry(s.player, moves).hit[0], { left: 660, right: 900, bottom: 420, top: 510 });
     s.player.facing = -1; s.player.y = 50;
-    assert.deepEqual(fighterGeometry(s.player).hit[0], { left: 300, right: 540, bottom: 470, top: 560 });
-    s.player.action.time = .29; assert.equal(fighterGeometry(s.player).hit.length, 0);
-  } finally { resetCels(); }
+    assert.deepEqual(fighterGeometry(s.player, moves).hit[0], { left: 300, right: 540, bottom: 470, top: 560 });
+    s.player.action.time = .29; assert.equal(fighterGeometry(s.player, moves).hit.length, 0);
+  } finally { resetCels(moves); }
   assert.equal(moves.jab.windup, .08); assert.equal(moves.jab.cels[0].pose, 0);
   assert.equal(moves.jab.cels[1].hit[0].right, 273); assert.equal(moves.jab.range, 338);
 });
 
 test('editor rejects invalid duration, pose, phase and rectangles atomically', () => {
   const before = JSON.stringify(moves.jab.cels);
-  for (const duration of [NaN, Infinity, 0, 1/121, 2.01]) assert.throws(() => editCel('jab', 0, { duration, pose: 2 }), RangeError);
-  for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('jab', 1, { pose }), RangeError);
-  assert.throws(() => editCel('poke', 1, { pose: 13 }), RangeError);
-  assert.throws(() => editCel('jab', 7, { pose: 0 }), RangeError);
-  for (const b of [{ left: 20, right: 10, bottom: 0, top: 10 }, { left: -601, right: 10, bottom: 0, top: 10 }, { left: 0, right: 10, bottom: 20, top: 10 }, { left: 0, right: 10, bottom: 0, top: 801 }]) assert.throws(() => editCel('jab', 1, { hit: [b] }), RangeError);
-  assert.throws(() => editCel('jab', 0, { hit: [] }), RangeError);
+  for (const duration of [NaN, Infinity, 0, 1/121, 2.01]) assert.throws(() => editCel('jab', 0, { duration, pose: 2 }, moves), RangeError);
+  for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('jab', 1, { pose }, moves), RangeError);
+  assert.throws(() => editCel('poke', 1, { pose: 13 }, moves), RangeError);
+  assert.throws(() => editCel('jab', 7, { pose: 0 }, moves), RangeError);
+  for (const b of [{ left: 20, right: 10, bottom: 0, top: 10 }, { left: -601, right: 10, bottom: 0, top: 10 }, { left: 0, right: 10, bottom: 20, top: 10 }, { left: 0, right: 10, bottom: 0, top: 801 }]) assert.throws(() => editCel('jab', 1, { hit: [b] }, moves), RangeError);
+  assert.throws(() => editCel('jab', 0, { hit: [] }, moves), RangeError);
   assert.equal(JSON.stringify(moves.jab.cels), before);
 });
 
@@ -106,7 +109,7 @@ test('CPU acts on a previous observation rather than the current attack and stay
   mistake.player.action = { kind: 'heavy', time: .1, connected: false };
   stepFight(mistake, idleInput(), 1/120); assert.equal(mistake.brain.intent, 'retreat');
   mistake.brain.timer = 0; stepFight(mistake, idleInput(), 1/120); assert.equal(mistake.brain.intent, 'guard');
-  assert.equal(createFight('warmup').brain.timer, .24); assert.equal(createFight().brain.timer, .10);
+  assert.equal(createFight('warmup', undefined, moves).brain.timer, .24); assert.equal(createFight(undefined, undefined, moves).brain.timer, .10);
 });
 
 test('training snapshots detach state, restore deterministic combat and discard held/queued input', () => {
@@ -116,6 +119,6 @@ test('training snapshots detach state, restore deterministic combat and discard 
   s.player.x = 900; assert.equal(saved.player.x, 600);
   const a = copyTraining(saved), b = copyTraining(saved); advance(a, .5); advance(b, .5); assert.deepEqual(a, b);
   a.worker.hp = 1; assert.equal(saved.worker.hp, 112);
-  assert.throws(() => copyTraining(createFight()), /активной тренировке/);
-  assert.throws(() => copyTraining(createFight('street', true)), /активной тренировке/);
+  assert.throws(() => copyTraining(createFight(undefined, undefined, moves)), /активной тренировке/);
+  assert.throws(() => copyTraining(createFight('street', true, moves)), /активной тренировке/);
 });
