@@ -279,6 +279,11 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
     await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#game-sound').click();
     await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#pause-guide').click();
+    await expect(page.locator('#guide-card')).toBeVisible();
+    await expect(page.locator('#game-system')).toBeHidden();
+    await page.locator('#guide-back').click();
+    await expect(page.locator('#game-system')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   }

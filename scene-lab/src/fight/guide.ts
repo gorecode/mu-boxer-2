@@ -1,14 +1,17 @@
 import { i18n } from '../i18n/index.ts';
 import { pad } from '../input/gamepad.ts';
+import { visibleFocusables } from '../input/pad-nav.ts';
+import { createMenuKeyboard } from '../game/menu-nav.ts';
+import { typingTarget } from './device-input.ts';
 import { FightRenderer, type Assets } from './render.ts';
+import { guidePreviewCrop } from './guide-frame.ts';
 import { MovePreview, previewScene, type PreviewScene } from './move-preview.ts';
 import {
-  formatRecipe, guideCopy, guideEntries, keyboardLabels, padLabels,
-  type GuideDevice, type GuideEntry, type GuideGroup, type RecipeLabels,
+  guideCopy, guideEntries, keyboardLabels, padLabels,
+  type GuideDevice, type GuideEntry, type GuideGroup, type GuideStep, type RecipeLabels,
 } from './move-guide.ts';
 
 const W = 1600, H = 900;
-const CROP = { wide: 640, tall: 360, outW: 480, outH: 270 };
 const FRAME_MS = 66;
 
 export interface GuideHandle {
@@ -37,6 +40,7 @@ export interface GuideOptions {
 }
 
 const GROUPS: readonly GuideGroup[] = ['punches', 'kicks', 'series', 'defense'];
+const CLOSED: GuideHandle = { open: false, show: () => undefined, hide: () => undefined, refresh: () => undefined, tick: () => undefined };
 
 /** The same media query that shows the touch controls under the arena. */
 const touchLayout = (): boolean => matchMedia('(pointer: coarse), (max-width: 900px)').matches;
@@ -60,11 +64,53 @@ function deviceLabels(device: GuideDevice, facing: 1 | -1): RecipeLabels {
   };
 }
 
+function stepParts(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): { text: string; twice: boolean }[] {
+  return [
+    ...(step.hold ?? []).map(dir => ({ text: labels.directions[dir](facing), twice: false })),
+    ...(step.seq ?? []).map(tap => ({
+      text: labels.directions[tap.dir](facing) + (tap.taps === 2 ? ' ×2' : ''),
+      twice: tap.taps === 2,
+    })),
+    ...(step.button ? [{ text: labels.buttons[step.button], twice: false }] : []),
+  ];
+}
+
 /** Command line of one entry; alternative steps (standing/crouching) join with "or". */
 export function commandText(entry: GuideEntry, device: GuideDevice, facing: 1 | -1): string {
   const labels = deviceLabels(device, facing);
-  const lines = entry.steps.map(step => formatRecipe([step], labels, facing));
+  const lines = entry.steps.map(step => stepParts(step, labels, facing).map(part => part.text).join(' + '));
   return entry.alternatives ? lines.join(` ${i18n.t('hud:guide.or')} `) : lines.join(' → ');
+}
+
+function operator(text: string, kind: 'and' | 'then' | 'or'): HTMLSpanElement {
+  const span = document.createElement('span');
+  span.className = `guide-op guide-op-${kind}`;
+  span.dataset.kind = kind;
+  span.textContent = text;
+  span.title = i18n.t(`hud:guide.operator.${kind}`);
+  return span;
+}
+
+/** Keycaps for buttons and directions; step separators stay outside the caps so "then" is not another arrow key. */
+function commandNodes(entry: GuideEntry, device: GuideDevice, facing: 1 | -1): Node[] {
+  const labels = deviceLabels(device, facing);
+  const nodes: Node[] = [];
+  entry.steps.forEach((step, index) => {
+    if (index > 0) nodes.push(operator(entry.alternatives ? ` ${i18n.t('hud:guide.or')} ` : ' → ', entry.alternatives ? 'or' : 'then'));
+    stepParts(step, labels, facing).forEach((part, partIndex) => {
+      if (partIndex > 0) nodes.push(operator(' + ', 'and'));
+      const key = document.createElement('kbd');
+      key.className = 'guide-key';
+      key.textContent = part.text;
+      if (part.twice) key.title = i18n.t('hud:guide.operator.twice');
+      nodes.push(key);
+    });
+  });
+  return nodes;
+}
+
+function fillCommand(element: HTMLElement, entry: GuideEntry, device: GuideDevice, facing: 1 | -1): void {
+  element.replaceChildren(...commandNodes(entry, device, facing));
 }
 
 /** The approved scene a card previews: the move itself, a jab for the series, standing block for defense. */
@@ -75,19 +121,20 @@ function previewFor(entry: GuideEntry): PreviewScene {
 export function createGuide(options: GuideOptions): GuideHandle {
   const query = <T extends HTMLElement>(id: string): T | null => options.root.querySelector<T>(`#${id}`);
   const card = query('guide-card');
-  if (!card) {
-    // Pages without the guide markup (practice) simply get no guide.
-    return { open: false, show: () => undefined, hide: () => undefined, refresh: () => undefined, tick: () => undefined };
-  }
+  const list = query<HTMLDivElement>('guide-list');
+  const groups = query<HTMLDivElement>('guide-groups');
+  const preview = query<HTMLCanvasElement>('guide-preview');
+  if (!card || !list || !groups || !preview) return CLOSED;
   const panel: HTMLElement = card;
-  const list = query<HTMLDivElement>('guide-list')!;
+  const moveList: HTMLDivElement = list;
+  const groupBar: HTMLDivElement = groups;
+  const stage: HTMLCanvasElement = preview;
   const nameEl = query('guide-name');
   const commandEl = query('guide-command');
   const useEl = query('guide-use');
   const riskEl = query('guide-risk');
   const legendEl = query('guide-legend');
   const deviceEl = query('guide-device');
-  const preview = query<HTMLCanvasElement>('guide-preview')!;
   const previewNote = query('guide-preview-note');
   const playButton = query<HTMLButtonElement>('guide-play');
   const prevButton = query<HTMLButtonElement>('guide-prev');
@@ -103,12 +150,14 @@ export function createGuide(options: GuideOptions): GuideHandle {
   let broken = false;
   let due = 0;
 
+  const keyboard = createMenuKeyboard(delta => moveFocus(delta));
+
   /** A failed preview keeps the texts and the exit reachable. */
   function previewBroken(): void {
     broken = true;
     playing = false;
     player = null;
-    preview.dataset.preview = 'error';
+    stage.dataset.preview = 'error';
     if (previewNote) previewNote.hidden = false;
   }
 
@@ -129,49 +178,72 @@ export function createGuide(options: GuideOptions): GuideHandle {
     }
   }
 
+  function entriesIn(group: GuideGroup): GuideEntry[] {
+    return guideEntries.filter(entry => entry.group === group);
+  }
+
+  function renderGroups(): void {
+    groupBar.replaceChildren(...GROUPS.map(group => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'guide-tab';
+      button.dataset.group = group;
+      button.setAttribute('aria-pressed', String(selected.group === group));
+      button.textContent = i18n.t(`hud:guide.groups.${group}`);
+      button.addEventListener('click', () => showGroup(group), { signal: options.signal });
+      return button;
+    }));
+  }
+
   function renderList(): void {
-    if (!list) return;
-    const items: HTMLElement[] = [];
-    for (const group of GROUPS) {
-      const entries = guideEntries.filter(entry => entry.group === group);
-      if (!entries.length) continue;
-      const header = document.createElement('h4');
-      header.className = 'guide-group';
-      header.textContent = i18n.t(`hud:guide.groups.${group}`);
-      items.push(header);
-      for (const entry of entries) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'guide-item';
-        button.dataset.id = entry.id;
-        button.textContent = guideCopy(entry, i18n.language).label;
-        button.setAttribute('aria-current', String(entry.id === selected.id));
-        button.addEventListener('click', () => select(entry), { signal: options.signal });
-        items.push(button);
-      }
-    }
-    list.replaceChildren(...items);
+    const device = activeDevice();
+    const facing = options.facing();
+    moveList.replaceChildren(...entriesIn(selected.group).map(entry => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'guide-item';
+      button.dataset.id = entry.id;
+      if (entry.id === selected.id) button.setAttribute('data-pad-default', '');
+      button.setAttribute('aria-current', String(entry.id === selected.id));
+      const marker = document.createElement('span');
+      marker.className = 'guide-marker';
+      marker.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.className = 'guide-item-name';
+      name.textContent = guideCopy(entry, i18n.language).label;
+      const command = document.createElement('span');
+      command.className = 'guide-item-command';
+      fillCommand(command, entry, device, facing);
+      button.append(marker, name, command);
+      button.addEventListener('click', () => select(entry), { signal: options.signal });
+      return button;
+    }));
   }
 
   function renderDetail(): void {
     const copy = guideCopy(selected, i18n.language);
     const device = activeDevice();
+    const facing = options.facing();
     panel.dataset.entry = selected.id;
+    panel.dataset.group = selected.group;
     panel.dataset.device = device;
-    panel.dataset.facing = String(options.facing());
+    panel.dataset.facing = String(facing);
     if (nameEl) nameEl.textContent = copy.label;
-    if (commandEl) commandEl.textContent = commandText(selected, device, options.facing());
+    if (commandEl) fillCommand(commandEl, selected, device, facing);
     if (useEl) useEl.textContent = copy.use;
     if (riskEl) riskEl.textContent = copy.limit;
     if (deviceEl) deviceEl.textContent = i18n.t(`hud:guide.device.${device}`);
     if (legendEl) {
-      const fwd = options.facing() === 1 ? '→' : '←';
+      const fwd = facing === 1 ? '→' : '←';
       legendEl.textContent = i18n.t(`hud:guide.legend.${device}`, { fwd, back: fwd === '→' ? '←' : '→' });
     }
-    for (const button of list?.querySelectorAll<HTMLButtonElement>('.guide-item') ?? []) {
-      button.setAttribute('aria-current', String(button.dataset.id === selected.id));
+    for (const button of moveList.querySelectorAll<HTMLButtonElement>('.guide-item')) {
+      const current = button.dataset.id === selected.id;
+      button.setAttribute('aria-current', String(current));
+      if (current) button.setAttribute('data-pad-default', '');
+      else button.removeAttribute('data-pad-default');
     }
-    preview?.setAttribute('aria-label', `${i18n.t('hud:guide.preview')}: ${copy.label}`);
+    stage.setAttribute('aria-label', `${i18n.t('hud:guide.preview')}: ${copy.label}`);
   }
 
   function syncControls(): void {
@@ -181,21 +253,65 @@ export function createGuide(options: GuideOptions): GuideHandle {
     }
   }
 
+  function focusSelected(): void {
+    const button = moveList.querySelector<HTMLButtonElement>(`[data-id="${selected.id}"]`);
+    if (!button) return;
+    button.focus({ preventScroll: true });
+    scrollInto(button);
+  }
+
+  function scrollInto(element: HTMLElement): void {
+    let scroller = element.parentElement;
+    while (scroller && scroller !== panel) {
+      const overflow = getComputedStyle(scroller).overflowY;
+      if (overflow === 'auto' || overflow === 'scroll') break;
+      scroller = scroller.parentElement;
+    }
+    if (!scroller || scroller === panel) return;
+    const item = element.getBoundingClientRect();
+    const box = scroller.getBoundingClientRect();
+    if (item.top < box.top) scroller.scrollTop -= box.top - item.top;
+    else if (item.bottom > box.bottom) scroller.scrollTop += item.bottom - box.bottom;
+  }
+
+  function moveFocus(delta: 1 | -1): void {
+    const items = visibleFocusables(panel);
+    if (!items.length) return;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const index = active ? items.indexOf(active) : -1;
+    const fallback = moveList.querySelector<HTMLElement>(`[data-id="${selected.id}"]`) ?? items[0];
+    const next = index < 0 ? fallback : items[(index + delta + items.length) % items.length];
+    next?.focus({ preventScroll: true });
+    if (next) scrollInto(next);
+  }
+
   function select(entry: GuideEntry): void {
     selected = entry;
     if (ensureRenderer()) {
       try {
         player = new MovePreview(previewFor(entry));
         playing = !options.reducedMotion;
-        preview.dataset.preview = 'live';
+        if (!playing) player.pause();
+        stage.dataset.preview = 'live';
         if (previewNote) previewNote.hidden = true;
       } catch {
         previewBroken();
       }
     }
+    renderGroups();
+    renderList();
     renderDetail();
     syncControls();
     draw();
+    focusSelected();
+  }
+
+  function showGroup(group: GuideGroup): void {
+    const entries = entriesIn(group);
+    const next = entries.find(entry => entry.id === selected.id) ?? entries[0];
+    if (!next) return;
+    if (next.id !== selected.id) select(next);
+    else focusSelected();
   }
 
   function draw(): void {
@@ -203,12 +319,14 @@ export function createGuide(options: GuideOptions): GuideHandle {
     try {
       renderer.clear();
       renderer.draw(player.state, false);
-      const context = preview.getContext('2d');
+      const context = stage.getContext('2d');
       if (!context) { previewBroken(); return; }
-      const sx = Math.max(0, Math.min(W - CROP.wide, player.state.player.x - CROP.wide / 2));
-      context.drawImage(off, sx, 470, CROP.wide, CROP.tall, 0, 0, CROP.outW, CROP.outH);
-      preview.dataset.step = String(player.currentStep);
-      preview.dataset.total = String(player.totalSteps);
+      const assets = options.assets();
+      if (!assets) { previewBroken(); return; }
+      const crop = guidePreviewCrop(player.state, assets.manifest, options.reducedMotion);
+      context.drawImage(off, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, stage.width, stage.height);
+      stage.dataset.step = String(player.currentStep);
+      stage.dataset.total = String(player.totalSteps);
     } catch {
       previewBroken();
     }
@@ -232,6 +350,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
   }
 
   function render(): void {
+    renderGroups();
     renderList();
     renderDetail();
     syncControls();
@@ -241,10 +360,8 @@ export function createGuide(options: GuideOptions): GuideHandle {
     if (isOpen) return;
     isOpen = true;
     panel.hidden = false;
-    render();
+    keyboard.reset();
     select(selected);
-    const first = list?.querySelector<HTMLButtonElement>('.guide-item[aria-current="true"]') ?? list?.querySelector<HTMLButtonElement>('.guide-item');
-    first?.focus({ preventScroll: true });
     options.onToggle?.();
   }
 
@@ -254,21 +371,50 @@ export function createGuide(options: GuideOptions): GuideHandle {
     panel.hidden = true;
     playing = false;
     player?.pause();
+    keyboard.reset();
     options.root.querySelector<HTMLElement>('#pause-guide')?.focus({ preventScroll: true });
     options.onToggle?.();
+  }
+
+  function insideGuide(target: EventTarget | null): boolean {
+    return target instanceof Node && panel.contains(target);
   }
 
   backButton?.addEventListener('click', () => hide(), { signal: options.signal });
   playButton?.addEventListener('click', togglePlay, { signal: options.signal });
   prevButton?.addEventListener('click', () => stepByFrames(-1), { signal: options.signal });
   nextButton?.addEventListener('click', () => stepByFrames(1), { signal: options.signal });
+  document.addEventListener('keydown', event => {
+    if (!isOpen || typingTarget(event.target) || !insideGuide(event.target)) return;
+    // Space plays the preview once and must not also activate the focused row or attack.
+    if (event.code === 'Space') {
+      event.preventDefault();
+      if (!event.repeat) togglePlay();
+      return;
+    }
+    keyboard.handle({
+      key: event.key,
+      repeat: event.repeat,
+      timeStamp: event.timeStamp,
+      preventDefault: () => event.preventDefault(),
+    });
+  }, { signal: options.signal });
 
   return {
     get open() { return isOpen; },
     show,
     hide,
     refresh(): void {
-      if (isOpen) render();
+      if (!isOpen) return;
+      const active = document.activeElement instanceof HTMLElement && panel.contains(document.activeElement)
+        ? document.activeElement : null;
+      const token = active ? { id: active.dataset.id ?? '', group: active.dataset.group ?? '', domId: active.id } : null;
+      render();
+      if (!token) return;
+      const next = (token.id ? moveList.querySelector<HTMLElement>(`[data-id="${token.id}"]`) : null)
+        ?? (token.group ? groupBar.querySelector<HTMLElement>(`[data-group="${token.group}"]`) : null)
+        ?? (token.domId ? panel.querySelector<HTMLElement>(`#${CSS.escape(token.domId)}`) : null);
+      next?.focus({ preventScroll: true });
     },
     tick(dt: number, now: number): void {
       if (!isOpen || broken || !player) return;

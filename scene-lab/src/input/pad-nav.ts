@@ -14,10 +14,27 @@ export function visibleFocusables(root: ParentNode = document): HTMLElement[] {
 const REPEAT_DELAY = 420;
 const REPEAT_INTERVAL = 200;
 
+export type PadGridDirection = 'left' | 'right' | 'up' | 'down';
+
 export interface PadNavigationOptions {
   items: () => HTMLElement[];
   /** Element that East activates when the screen has a way out. */
   back?: () => HTMLElement | null;
+  /**
+   * Spatial step used by the workshop. Menus and fight overlays omit it and
+   * keep the flat list, so a diagonal there still moves one step.
+   */
+  gridStep?: (items: HTMLElement[], direction: PadGridDirection) => HTMLElement | null;
+}
+
+/** One axis per poll. A diagonal must not walk two cells in the workshop. */
+export function primaryPadDirection(
+  directions: { left: boolean; right: boolean; up: boolean; down: boolean },
+): PadGridDirection | 0 {
+  const horizontal = directions.left ? 'left' : directions.right ? 'right' : 0;
+  const vertical = directions.up ? 'up' : directions.down ? 'down' : 0;
+  if (horizontal && vertical) return horizontal;
+  return horizontal || vertical;
 }
 
 interface NavState {
@@ -30,6 +47,8 @@ interface NavState {
  * repeat only after an explicit delay; confirmation never repeats.
  */
 export function createPadNavigation(options: PadNavigationOptions): NavState {
+  const gridStep = options.gridStep;
+  if (gridStep) return gridPadNavigation({ ...options, gridStep });
   let direction = 0;
   let nextRepeat = 0;
 
@@ -68,4 +87,43 @@ export function createPadNavigation(options: PadNavigationOptions): NavState {
 
 function defaultItem(items: HTMLElement[]): HTMLElement | null {
   return items.find(item => item.hasAttribute('data-pad-default')) ?? items[0] ?? null;
+}
+
+function gridPadNavigation(options: PadNavigationOptions & {
+  gridStep: (items: HTMLElement[], direction: PadGridDirection) => HTMLElement | null;
+}): NavState {
+  let direction: PadGridDirection | 0 = 0;
+  let nextRepeat = 0;
+  const focus = (element: HTMLElement | null): void => {
+    if (!element) return;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const move = (items: HTMLElement[], axis: PadGridDirection): void => {
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    focus(active && items.includes(active) ? options.gridStep(items, axis) : defaultItem(items));
+  };
+  return {
+    handle(snapshot, now) {
+      const items = options.items();
+      if (!items.length || snapshot.status !== 'ready') { direction = 0; return; }
+      const axis = primaryPadDirection(snapshot.directions);
+      if (!axis) direction = 0;
+      else if (axis !== direction) {
+        direction = axis;
+        move(items, axis);
+        nextRepeat = now + REPEAT_DELAY;
+      } else if (now >= nextRepeat) {
+        move(items, axis);
+        nextRepeat = now + REPEAT_INTERVAL;
+      }
+      if (snapshot.pressed.includes('light')) {
+        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const item = active && items.includes(active) ? active : defaultItem(items);
+        item?.click();
+      }
+      if (snapshot.pressed.includes('leadKick')) options.back?.()?.click();
+    },
+    reset() { direction = 0; },
+  };
 }

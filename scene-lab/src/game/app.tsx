@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type Screen } from './flow.ts';
-import { devTools } from './dev-tools.ts';
+import { devPortraits, devTools, type DevTool } from './dev-tools.ts';
+import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
 import { createMenuKeyboard } from './menu-nav.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
@@ -17,6 +18,7 @@ type Dispatch = (action: FlowAction) => void;
 type MenuState = Extract<Screen, { kind: 'menu' }>;
 
 const menuArt = `${import.meta.env?.BASE_URL ?? './'}art/worker-wide-v2.webp`;
+const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
 
 /** The title screen selection is the focused action button, in list order. */
 const menuItems = (): HTMLElement[] =>
@@ -40,6 +42,7 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
     const navigation = createPadNavigation({
       items,
       back: () => visibleFocusables(document).find(element => element.hasAttribute('data-pad-back')) ?? null,
+      ...(layer === 'dev' ? { gridStep } : {}),
     });
     let frame = 0;
     const loop = (now: number): void => {
@@ -192,27 +195,114 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
   );
 };
 
+const workshopItems = (): HTMLElement[] =>
+  Array.from(document.querySelectorAll<HTMLElement>('.game-dev-tool, #dev-back'));
+
+/** Drawn mark for the sound panel: no approved waveform asset exists. */
+const SoundWave = () => (
+  <svg className="game-dev-wave" viewBox="0 0 160 64" aria-hidden="true">
+    <path
+      d="M6 34h10l8-18 10 36 10-28 10 22 10-14 12 10 10-8 12 8 10-6h14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="4"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+const WorkshopPicture = ({
+  tool,
+  missing,
+  onMissing,
+}: {
+  tool: DevTool;
+  missing: boolean;
+  onMissing: () => void;
+}) => (
+  <span className="game-dev-art" data-art={tool.art && !missing ? 'ready' : tool.art ? 'missing' : 'drawn'}>
+    {tool.art && !missing && (
+      <img src={publicAsset(tool.art)} alt="" style={tool.crop ? { objectPosition: tool.crop } : undefined} onError={onMissing} />
+    )}
+    {tool.key === 'sound' && <SoundWave />}
+  </span>
+);
+
 const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
   const { t } = useTranslation();
+  const [caption, setCaption] = useState(devTools[0]!.key);
+  const [missing, setMissing] = useState<ReadonlySet<string>>(() => new Set());
+  const [hiddenSides, setHiddenSides] = useState<ReadonlySet<string>>(() => new Set());
+  const keyboard = useMemo(() => createGridKeyboard((direction) => {
+    moveGridFocus(workshopItems(), direction);
+  }), []);
+  useEffect(() => {
+    document.querySelector<HTMLElement>('.game-dev-tool[data-pad-default]')?.focus({ preventScroll: true });
+    return () => keyboard.reset();
+  }, [keyboard]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (!event.repeat) dispatch({ type: 'dev-back' });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [dispatch]);
+  const markMissing = (key: string) => setMissing((current) => {
+    if (current.has(key)) return current;
+    const next = new Set(current);
+    next.add(key);
+    return next;
+  });
   return (
-    <main className="game-dev" id="dev-menu">
-      <p className="eyebrow" id="dev-title">{t('game:dev.title')}</p>
-      <div className="game-dev-list">
-        {devTools.map((tool) => (
-          <a
-            key={tool.href}
-            className="text-button game-dev-tool"
-            id={`dev-${tool.key}`}
-            href={tool.href}
-            {...(tool.href === devTools[0].href ? { 'data-pad-default': true } : {})}
-          >
-            {t(`game:dev.tools.${tool.key}`)}
-          </a>
-        ))}
+    <main className="game-dev" id="dev-menu" onKeyDown={(event) => keyboard.handle(event.nativeEvent)}>
+      <div className="game-dev-scroll">
+      <header className="game-dev-head">
+        <p className="game-dev-kicker">{t('game:dev.kicker')}</p>
+        <h1 className="game-dev-title" id="dev-title">{t('game:dev.title')}</h1>
+        <p className="game-dev-ribbon" id="dev-ribbon">{t('game:dev.ribbon')}</p>
+      </header>
+      <div className="game-dev-stage">
+        <div className="game-dev-side game-dev-side-boxer" hidden={hiddenSides.has('boxer')}>
+          <img
+            src={publicAsset(devPortraits.boxer)}
+            alt=""
+            onError={() => setHiddenSides((current) => new Set(current).add('boxer'))}
+          />
+        </div>
+        <div className="game-dev-grid">
+          {devTools.map((tool, index) => (
+            <a
+              key={tool.href}
+              className="game-dev-tool"
+              id={`dev-${tool.key}`}
+              href={tool.href}
+              data-tool={tool.key}
+              {...(index === 0 ? { 'data-pad-default': true } : {})}
+              onFocus={() => setCaption(tool.key)}
+            >
+              <WorkshopPicture tool={tool} missing={missing.has(tool.key)} onMissing={() => markMissing(tool.key)} />
+              <span className="game-dev-label">{t(`game:dev.tools.${tool.key}`)}</span>
+            </a>
+          ))}
+        </div>
+        <div className="game-dev-side game-dev-side-worker" hidden={hiddenSides.has('worker')}>
+          <img
+            src={publicAsset(devPortraits.worker)}
+            alt=""
+            onError={() => setHiddenSides((current) => new Set(current).add('worker'))}
+          />
+        </div>
       </div>
-      <button className="text-button" id="dev-back" data-pad-back onClick={() => dispatch({ type: 'dev-back' })}>
-        {t('game:dev.back')}
-      </button>
+      <p className="game-dev-caption" id="dev-caption">{t(`game:dev.captions.${caption}`)}</p>
+      <div className="game-dev-footer">
+        <button className="game-dev-back" id="dev-back" type="button" data-pad-back onClick={() => dispatch({ type: 'dev-back' })}>
+          {t('game:dev.back')}
+        </button>
+      </div>
+      </div>
     </main>
   );
 };
