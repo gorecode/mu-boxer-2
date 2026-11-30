@@ -1,4 +1,5 @@
 import { moves, workerAttacks, type Attack } from '../fight/moves.ts';
+import { formatRecipe, guideCopy, guideEntryByMove, keyboardLabels, type GuideCopy } from '../fight/move-guide.ts';
 
 export type CharacterId = 'boxer' | 'worker';
 export type OutcomeId = 'hit' | 'block' | 'whiff';
@@ -30,26 +31,15 @@ export const outcomeNote: Record<OutcomeId, string> = {
 
 interface MoveCopy { label: string; command: string; use: string; limit: string }
 
-/** Описания приёмов для «Справочника». Тайминги и зоны читаются из moves.ts, не дублируются. */
-const boxerCopy: Partial<Record<Attack, MoveCopy>> = {
-  jab: { label: 'Джеб', command: 'J', use: 'Быстрый размен на ближней дистанции, начало серии.', limit: 'После промаха и блока отмены нет.' },
-  cross: { label: 'Второй лёгкий', command: 'J → J', use: 'Второй удар серии после попавшего джеба.', limit: 'Сам по себе серии не начинает; руки чередуются.' },
-  heavy: { label: 'Тяжёлый боковой', command: 'K', use: 'Сильный удар в голову, большой отброс.', limit: 'Долгий замах; руки чередуются левая/правая.' },
-  low: { label: 'По ногам', command: '↓ + J', use: 'Низкий удар, достаёт стоящего без блока.', limit: 'Блокируется низким блоком.' },
-  upper: { label: 'Апперкот', command: '↓ + K', use: 'Подбрасывает цель, начинает воздушный размен.', limit: 'Короткая дальность; долгий возврат после промаха.' },
-  rising: { label: 'Апперкот с подскоком', command: '↑ + J', use: 'Апперкот с вертикальным подскоком.', limit: 'Блокируется стоя; выполняется только с земли.' },
-  leadKick: { label: 'Прямой передней ногой', command: 'N', use: 'Быстрый удар ногой в корпус.', limit: 'Слабее задней ноги, короче досягаемость.' },
-  rearKick: { label: 'Прямой задней ногой', command: 'M', use: 'Дальний и сильный удар ногой в корпус.', limit: 'Дольше восстановление, чем у передней ноги.' },
-  crouchKick: { label: 'Прямой из приседа', command: '↓ + N', use: 'Низкий удар с места, проходит под высоким тычком.', limit: 'Блокируется низким блоком.' },
-  crouchSweep: { label: 'Подсечка с опорой', command: '↓ + назад + N', use: 'Сбивает с ног, стороны не меняет.', limit: 'Блокируется низким блоком; долгий возврат.' },
-  doublePiston: { label: 'Двойной поршень', command: 'вперёд ×2 + N', use: 'Два контакта: передняя → задняя нога, второй сильнее.', limit: 'Промах первого удара оставляет время для ответа.' },
-  heelSlide: { label: 'Подкат пяткой', command: 'назад → вперёд + N', use: 'Низкий удар со скольжением, сбивает с ног и переносит цель.', limit: 'Блокируется низким блоком.' },
-  long: { label: 'Длинный прямой', command: 'вперёд ×2 + K', use: 'Прямой с подшагом, добирает дистанцию.', limit: 'Подшаг сокращается у самой цели.' },
-  overhand: { label: 'Размашистый сверху', command: '↑ + K', use: 'Пробивает низкий блок, достаёт присевшего.', limit: 'Стоячий блок сохраняет здоровье; долгий замах.' },
-  backfist: { label: 'Бэкфист', command: 'назад + K', use: 'Удар наотмашь со средним отбросом.', limit: 'Под высокой зоной удара можно присесть.' },
-  ram: { label: 'Таранный прямой', command: 'вперёд ×2 + J', use: 'Скольжение с ударом; при попадании следует второй удар.', limit: 'После промаха первого удара второго не будет.' },
-  counter: { label: 'Подшаг → двойка', command: 'назад → вперёд + J', use: 'Отход и прямой, затем боковой другой рукой.', limit: 'Второй удар оставляет цель стоять, без падения.' },
+const toMoveCopy = (entryGuide: GuideCopy, steps: Parameters<typeof formatRecipe>[0]): MoveCopy =>
+  ({ ...entryGuide, command: formatRecipe(steps, keyboardLabels(1), 1) });
+
+/** Боксёрские описания берутся из общего справочника приёмов игры. */
+const boxerCopy = (move: Attack): MoveCopy | undefined => {
+  const entry = guideEntryByMove(move);
+  return entry ? toMoveCopy(guideCopy(entry, 'ru'), entry.steps) : undefined;
 };
+
 const workerCopy: Partial<Record<Attack, MoveCopy>> = {
   poke: { label: 'Тычок', command: '', use: 'Быстрая угроза на ближней дистанции.', limit: 'Блокируется стоя; под тычком можно присесть.' },
   sweep: { label: 'Подсечка', command: '', use: 'Долгий замах, сбивает с ног.', limit: 'Низкий блок или отход; заметна заранее.' },
@@ -93,7 +83,7 @@ const workerMoveScenes: SceneMeta[] = workerAttacks.map(move => ({
 
 const boxerAttackMoves: Attack[] = (Object.keys(moves) as Attack[]).filter(move => !workerAttacks.includes(move));
 const boxerMoveScenes: SceneMeta[] = boxerAttackMoves.flatMap(move => {
-  const base: SceneMeta = { id: move, label: boxerCopy[move]!.label, kind: 'attack', move, group: 'Удары' };
+  const base: SceneMeta = { id: move, label: boxerCopy(move)!.label, kind: 'attack', move, group: 'Удары' };
   return move === 'heavy' ? [
     { ...base, id: 'heavy-left', label: `${base.label} · левая`, hand: 'left' as const },
     { ...base, id: 'heavy-right', label: `${base.label} · правая`, hand: 'right' as const },
@@ -121,7 +111,7 @@ export function sceneById(character: CharacterCatalog, id: string): SceneMeta {
 }
 export function copyFor(character: CharacterCatalog, meta: SceneMeta): MoveCopy | null {
   if (meta.kind !== 'attack' || !meta.move) return null;
-  return (character.id === 'worker' ? workerCopy[meta.move] : boxerCopy[meta.move]) ?? null;
+  return (character.id === 'worker' ? workerCopy[meta.move] : boxerCopy(meta.move)) ?? null;
 }
 /** Истина, когда выбор исхода имеет смысл: у приёмов есть попадание, блок и промах. */
 export function supportsOutcome(meta: SceneMeta): boolean {

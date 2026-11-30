@@ -84,6 +84,37 @@ export class CutsceneAdapter {
     this.options.events.skip();
   }
 
+  /**
+   * The same once-only ending the last frame reports. Disconnects immediately
+   * so speech does not continue over the next screen. A second call is a no-op.
+   */
+  finish(): void {
+    if (this.disposed || this.settled) return;
+    this.settled = true;
+    this.store.disconnect();
+    this.options.events.end();
+  }
+
+  /**
+   * Jump to the next cue and keep playing. `PlayerStore.move` pauses on the
+   * new cue and writes the stand link, which this shell must not touch.
+   * The last cue finishes the launch instead of seeking past the end.
+   */
+  nextCue(): 'advanced' | 'finished' | 'blocked' {
+    if (this.disposed || this.settled || this.store.loadState !== 'ready') return 'blocked';
+    const { cues } = this.store.scene;
+    const index = this.store.cueIndex;
+    if (index < 0 || index >= cues.length - 1) {
+      this.finish();
+      return 'finished';
+    }
+    this.wantsPlay = true;
+    this.store.pause();
+    this.store.timeline.seek(cues[index + 1].start);
+    this.store.start();
+    return 'advanced';
+  }
+
   setSound(enabled: boolean): void {
     if (!this.disposed) void this.store.setMuted(!enabled);
   }

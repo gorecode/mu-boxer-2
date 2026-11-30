@@ -111,7 +111,8 @@ HP и таймеры вручную. Обработчики тренировки
 
 Локальный прогон реализации: `npm run check` — 528 тестов, typecheck, lint
 и production build; 16 выбранных browser tests редактора/моментов/lifecycle —
-успешно на desktop и mobile. Seeded soak — 106 боёв, 1803.9 активных модельных
+успешно на desktop и mobile. После объединения с main (#90, #94)
+совместный `npm run check` проходит 543 теста. Seeded soak — 106 боёв, 1803.9 активных модельных
 секунды, 0 нарушений. Полный browser suite дополнительно выполняется в CI.
 
 Команды из `scene-lab/`: `npm run check`, `npm run test:combat-bots`,

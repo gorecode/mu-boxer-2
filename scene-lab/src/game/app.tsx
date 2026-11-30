@@ -9,6 +9,7 @@ import { FightScreen } from './fight-screen.tsx';
 import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
+import { cutscenePadBound, feedCutscenePad } from './cutscene-hold.ts';
 import { changeLocale, i18n } from '../i18n/index.ts';
 import './style.css';
 
@@ -52,7 +53,11 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
         else text = padStatusText(snapshot);
         if (status.textContent !== text) status.textContent = text;
       }
-      navigation.handle(snapshot, now);
+      // South pages the cutscene. The same poller still moves focus and confirms every other screen.
+      if (cutscenePadBound()) {
+        feedCutscenePad(snapshot, now);
+        navigation.handle({ ...snapshot, pressed: snapshot.pressed.filter((action) => action !== 'light') }, now);
+      } else navigation.handle(snapshot, now);
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
