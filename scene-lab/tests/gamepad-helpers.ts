@@ -58,7 +58,8 @@ export async function selectPad(page: Page): Promise<void> {
 }
 
 export async function openTraining(page: Page): Promise<void> {
-  await page.goto(fightUrl);
+  // Only pad-mechanics specs use this entry, and their contract is data attributes, so the reduced raster applies.
+  await page.goto(`${fightUrl}?renderScale=0.25`);
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-01-01T10:00:00Z'));
   await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();

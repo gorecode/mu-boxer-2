@@ -1,15 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
-async function begin(page: Page): Promise<void> {
+
+// The uppercut reach test checks positions and HP only and uses the reduced raster;
+// the guard-state test reads drawn ellipse shapes through a proxy and stays on the full raster.
+const REDUCED = '?renderScale=0.25';
+
+async function begin(page: Page, query = ''): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-21T09:00:00Z') });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-21T10:00:00Z'));
   await page.locator('#training-mode').check(); await page.locator('#start').click(); await page.clock.runFor(1800);
 }
 const num = async (page: Page, key: string) => Number(await page.locator('#arena').getAttribute(`data-${key}`));
 
 test('crouching uppercut stays planted, launches only within reach and does not chase a distant target', async ({ page }, info) => {
-  await begin(page); const arena = page.locator('#arena');
+  await begin(page, REDUCED); const arena = page.locator('#arena');
   for (const [walk, expected] of [[1200,'120 / 120'],[1290,'97 / 120'],[0,'120 / 120']] as const) {
     await arena.focus();await page.keyboard.press('r');await page.clock.runFor(1800);
     if(walk){await page.keyboard.down('d');await page.clock.runFor(walk);await page.keyboard.up('d');}

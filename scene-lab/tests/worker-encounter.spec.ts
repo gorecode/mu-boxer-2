@@ -1,7 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-async function begin(page: Page, training = false): Promise<void> {
+
+// The spin-telegraph and HP-phase tests check model state only and use the reduced raster;
+// the spin editor test reads drawn poses through a drawImage proxy and stays on the full raster.
+const REDUCED = '?renderScale=0.25';
+
+async function begin(page: Page, training = false, query = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-11-21T09:00:00Z') });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-21T10:00:00Z'));
   if (training) await page.locator('#training-mode').check();
   await page.locator('#start').click(); await page.clock.runFor(1800);
@@ -17,7 +22,7 @@ async function until(page: Page, key: string, value: string, ms = 4000): Promise
 
 test('idle far calls a visible two-turn spin; pause freezes travel, guard absorbs and recovery allows retaliation', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-  await begin(page); const arena = page.locator('#arena');
+  await begin(page, false, REDUCED); const arena = page.locator('#arena');
   await until(page, 'worker-action', 'spin'); await expect(page.locator('#fight-hint')).toContainText('ДВА УДАРА'); await expect(page.locator('#worker-tell')).toBeVisible(); await expect(page.locator('#worker-tell')).toContainText('ДВА УДАРА');
   await expect(page.locator('#worker-state')).toContainText('1/3');
   const x = await num(page, 'worker-x'); await page.clock.runFor(350); expect(await num(page, 'worker-x')).toBe(x);
@@ -36,7 +41,7 @@ test('idle far calls a visible two-turn spin; pause freezes travel, guard absorb
 });
 
 test('editor previews new worker attacks, real damage changes phases, snapshots retain transition and restart clears it', async ({ page }, info) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await begin(page, true);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await begin(page, true, REDUCED);
   const arena = page.locator('#arena');
   for (const kind of ['thrust', 'spin']) {
     await page.locator('#edit-attack').selectOption(kind); await expect(arena).toHaveAttribute('data-worker-action', kind);

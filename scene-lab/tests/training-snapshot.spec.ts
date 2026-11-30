@@ -4,20 +4,24 @@ import { expect, test, type Page } from '@playwright/test';
 // The default 30s limit is inside the max measured on 2 CI workers.
 test.setTimeout(60_000);
 
+// Both tests compare moment snapshots digit for digit through data attributes and DOM text,
+// no pixel or draw contracts, so the whole file uses the reduced raster.
+const REDUCED = '?renderScale=0.25';
+
 /** Restoration evidence is recorded locally; the CI browser has no Playwright ffmpeg, so the same test runs there without video. */
 test.use({ video: process.env.CI ? 'off' : { mode: 'on', size: { width: 720, height: 844 } } });
 
 async function begin(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${REDUCED}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
   await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
   await page.locator('#start').click(); await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-training', 'true');
 }
 async function reload(page: Page): Promise<void> {
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${REDUCED}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-20T10:30:00Z'));
   await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
   await page.locator('#start').click(); await page.clock.runFor(1800);
