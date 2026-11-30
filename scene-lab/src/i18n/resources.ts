@@ -25,7 +25,8 @@ export const common = {
     disconnected: 'ГЕЙМПАД ОТКЛЮЧЁН · ПОДКЛЮЧИ И НАЖМИ КНОПКУ',
     unavailable: 'ГЕЙМПАД: API НЕДОСТУПЕН · КЛАВИАТУРА И СЕНСОР РАБОТАЮТ',
     unseen: 'ГЕЙМПАД НЕ ВИДЕН · НАЖМИ КНОПКУ НА КОНТРОЛЛЕРЕ',
-    menuHint: ' · СТРЕЛКИ — ВЫБОР · SOUTH — ПОДТВЕРДИТЬ · EAST — НАЗАД',
+    menuHint: ' · D-PAD — ВЫБОР · SOUTH — ПОДТВЕРДИТЬ · EAST — НАЗАД',
+    keysHint: 'СТРЕЛКИ — ВЫБОР · ENTER — ПОДТВЕРДИТЬ',
   },
   padLayout:
     'A / × — лёгкий · X / □ — тяжёлый · B / ○ — передняя нога · Y / △ — задняя нога · ' +
@@ -34,6 +35,7 @@ export const common = {
 
 export const game = {
   menu: {
+    label: 'Главное меню',
     newGame: 'Начать игру',
     watchIntro: 'Посмотреть интро',
     devTools: 'DEV-инструменты',

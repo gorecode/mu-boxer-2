@@ -1,8 +1,9 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useMemo, useReducer } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stubMessage, type StageId } from './route.ts';
-import { createFlowState, reduceFlow, type FlowAction } from './flow.ts';
+import { createFlowState, reduceFlow, type FlowAction, type Screen } from './flow.ts';
 import { devTools } from './dev-tools.ts';
+import { createMenuKeyboard } from './menu-nav.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
 import { pad, padStatusText } from '../input/gamepad.ts';
@@ -11,16 +12,31 @@ import { changeLocale, i18n } from '../i18n/index.ts';
 import './style.css';
 
 type Dispatch = (action: FlowAction) => void;
+type MenuState = Extract<Screen, { kind: 'menu' }>;
 
 const menuArt = `${import.meta.env?.BASE_URL ?? './'}art/worker-wide-v2.webp`;
 
-/** The fight owns its pad polling; every other screen uses this menu navigator. */
-function usePadNavigation(active: boolean, key: string): void {
+/** The title screen selection is the focused action button, in list order. */
+const menuItems = (): HTMLElement[] =>
+  Array.from(document.querySelectorAll<HTMLElement>('.game-menu-actions button'));
+
+/**
+ * The fight owns its pad polling; every other screen uses this menu navigator.
+ * The title screen and the DEV submenu navigate their own items only, so the
+ * visible selection stays on the active layer instead of the whole document.
+ */
+function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 'page', menuHints: boolean): void {
   useEffect(() => {
     if (!active) return;
     pad.suppressHeld();
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    const items = (): HTMLElement[] => {
+      if (layer === 'menu') return menuItems();
+      if (layer === 'dev') return Array.from(document.querySelectorAll<HTMLElement>('.game-dev a[href], .game-dev button'));
+      return visibleFocusables(document);
+    };
     const navigation = createPadNavigation({
-      items: () => visibleFocusables(document),
+      items,
       back: () => visibleFocusables(document).find(element => element.hasAttribute('data-pad-back')) ?? null,
     });
     let frame = 0;
@@ -29,8 +45,10 @@ function usePadNavigation(active: boolean, key: string): void {
       const status = document.getElementById('game-pad-status');
       if (status) {
         status.dataset.state = snapshot.status;
-        const hint = snapshot.status === 'ready' ? i18n.t('common:pad.menuHint') : '';
-        const text = `${padStatusText(snapshot)}${hint}`;
+        let text: string;
+        if (snapshot.status === 'ready') text = `${padStatusText(snapshot)}${i18n.t('common:pad.menuHint')}`;
+        else if (menuHints && snapshot.status === 'waiting') text = coarse ? '' : i18n.t('common:pad.keysHint');
+        else text = padStatusText(snapshot);
         if (status.textContent !== text) status.textContent = text;
       }
       navigation.handle(snapshot, now);
@@ -38,7 +56,7 @@ function usePadNavigation(active: boolean, key: string): void {
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [active, key]);
+  }, [active, key, layer, menuHints]);
 }
 
 /** Mirrors the flow state onto the body so tests can read the current screen. */
@@ -93,28 +111,46 @@ const Header = ({ soundEnabled, dispatch }: { soundEnabled: boolean; dispatch: D
   );
 };
 
-const MenuScreen = ({ dispatch }: { dispatch: Dispatch }) => {
+/**
+ * The title screen: a scenic art background, the big wordmark and three menu
+ * items with one clearly selected at all times. Selection is focus, shared by
+ * keyboard, pad, mouse and touch; arrows move it, Enter confirms once.
+ */
+const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatch }) => {
   const { t } = useTranslation();
+  const keyboard = useMemo(() => createMenuKeyboard((delta) => {
+    const items = menuItems();
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const index = active ? items.indexOf(active) : -1;
+    const next = index < 0 ? 0 : (index + delta + items.length) % items.length;
+    items[next]?.focus({ preventScroll: true });
+  }), []);
+  useEffect(() => {
+    const items = menuItems();
+    const initial = screen.focus === 'dev' ? items.find(item => item.id === 'dev-tools') : items[0];
+    initial?.focus({ preventScroll: true });
+    return () => keyboard.reset();
+  }, [screen.focus, keyboard]);
   return (
-    <main className="game-menu" id="menu">
+    <main className="game-menu" id="menu" onKeyDown={event => keyboard.handle(event.nativeEvent)}>
       <img className="game-menu-art" src={menuArt} alt="" />
       <div className="game-menu-scrim" />
       <div className="game-menu-card">
         <p className="eyebrow" lang="ru">МОСКВА. ДО ТУРНИРА — ОДИН ДЕНЬ</p>
-        <p className="game-menu-title" lang="ru">
+        <h1 className="game-menu-title" lang="ru">
           МЕСТЬ БОКСЁРА <span>II</span>
-        </p>
-        <div className="game-menu-actions">
-          <button className="primary" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
+        </h1>
+        <nav className="game-menu-actions" aria-label={t('game:menu.label')}>
+          <button className="game-menu-item" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
             {t('game:menu.newGame')}
           </button>
-          <button className="text-button" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
+          <button className="game-menu-item" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
             {t('game:menu.watchIntro')}
           </button>
-          <button className="text-button" id="dev-tools" onClick={() => dispatch({ type: 'open-dev-tools' })}>
+          <button className="game-menu-item" id="dev-tools" onClick={() => dispatch({ type: 'open-dev-tools' })}>
             {t('game:menu.devTools')}
           </button>
-        </div>
+        </nav>
       </div>
     </main>
   );
@@ -189,7 +225,8 @@ export function GameApp() {
   useFlowDiagnostics(state);
   const padActive = screen.kind !== 'fight' || screen.load === 'error';
   const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
-  usePadNavigation(padActive, padKey);
+  const padLayer = screen.kind === 'menu' ? 'menu' : screen.kind === 'dev' ? 'dev' : 'page';
+  usePadNavigation(padActive, padKey, padLayer, screen.kind === 'menu');
   return (
     <>
       <Header soundEnabled={soundEnabled} dispatch={dispatch} />
@@ -203,7 +240,7 @@ export function GameApp() {
       ) : screen.kind === 'fight' ? (
         <FightScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />
       ) : screen.kind === 'menu' ? (
-        <MenuScreen dispatch={dispatch} />
+        <MenuScreen screen={screen} dispatch={dispatch} />
       ) : screen.kind === 'stub' ? (
         <StubScreen screen={screen} dispatch={dispatch} />
       ) : screen.kind === 'dev' ? (
