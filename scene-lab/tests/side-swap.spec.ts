@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { button, installPad, press } from './gamepad-helpers.ts';
 
+// The default 30s limit is inside the max measured on 2 CI workers.
+test.setTimeout(60_000);
+
 const num = async (page: Page, key: string) => Number(await page.locator('#arena').getAttribute(`data-${key}`));
 async function begin(page: Page, training: boolean): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });

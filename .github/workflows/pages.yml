@@ -68,12 +68,19 @@ jobs:
           else
             npx playwright install --with-deps chromium
           fi
-      - run: npm run test:browser -- --shard=${{ matrix.shard }}/4
+      - name: Browser shard
+        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 4 --workers 2
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: browser-test-results-${{ matrix.shard }}
           path: scene-lab/test-results
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-shard-report-${{ matrix.shard }}
+          path: scene-lab/test-results/browser-shard-report.json
+          if-no-files-found: warn
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.shard == 1
         uses: actions/upload-pages-artifact@v4
         with:
