@@ -2,7 +2,7 @@ import { FightSession, sessionOf } from './session.ts';
 import { createMoveCatalog } from './moves.ts';
 import { walkStride } from './boxer-animation.ts';
 import { commandState } from './commands.ts';
-import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type Fighter, type Getup, type Transfer } from './model.ts';
+import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 
@@ -234,7 +234,7 @@ const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...
 const fighterData = (f: Fighter): SnapshotFighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
 const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.policy } : null, state: getup.state ? { ...getup.state } : null });
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
-export function serializeTrainingSnapshot(s: Fight, options: SnapshotOptions): string {
+export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
   const copy = copyTraining(s);
   const state: SnapshotState = {
     difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
@@ -247,7 +247,7 @@ export function serializeTrainingSnapshot(s: Fight, options: SnapshotOptions): s
   return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, options: { ...options }, profile, state }, null, 2);
 }
 /** File name with the moment context (difficulty, dummy, fight time) and no paths. */
-export function trainingSnapshotFileName(s: Fight): string {
+export function trainingSnapshotFileName(s: FightView): string {
   return `mu-boxer-moment-${s.difficulty}-${s.training.dummy}-${s.time.toFixed(1)}s.json`;
 }
 /** Parses and validates the whole file together with its embedded profile; nothing is applied. */
@@ -274,5 +274,6 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup),
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null,
   };
-  return new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile)).state;
+  new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile));
+  return restored;
 }

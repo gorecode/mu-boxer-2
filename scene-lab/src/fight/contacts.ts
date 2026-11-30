@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { Fight, FightEvent } from './types.ts';
 import { strikeAt, strikeMove, heelSlideOffset, type Attack } from './moves.ts';
@@ -74,7 +75,7 @@ export class ContactResolver {
     const a = s[from], b = s[to];
     const total = this.context.moves.heelSlide.windup + this.context.moves.heelSlide.active + this.context.moves.heelSlide.recovery;
     const remaining = heelSlideOffset(total, this.context.moves) - heelSlideOffset(a.action?.kind === 'heelSlide' ? a.action.time : total, this.context.moves);
-    const finalX = clamp(a.x + direction * remaining, 215, 1385);
+    const finalX = clamp(a.x + direction * remaining, combatData.arena.minX, combatData.arena.maxX);
     const raw = finalX - direction * TRANSFER.clearance;
     const endX = clamp(raw, TRANSFER.low, TRANSFER.high);
     s.transfer = { victim: to, time: 0, duration: TRANSFER.duration, startX: b.x, startY: Math.max(0, b.y), endX, peak: TRANSFER.peak, shift: endX - raw };
@@ -92,7 +93,7 @@ export class ContactResolver {
     victim.x = transfer.startX + (transfer.endX - transfer.startX) * progress;
     victim.y = Math.max(0, transfer.startY * (1 - progress) + 4 * transfer.peak * progress * (1 - progress));
     victim.vy = 0;
-    if (transfer.shift && progress > before) attacker.x = clamp(attacker.x + transfer.shift * (progress - before), 215, 1385);
+    if (transfer.shift && progress > before) attacker.x = clamp(attacker.x + transfer.shift * (progress - before), combatData.arena.minX, combatData.arena.maxX);
     if (transfer.time < transfer.duration) return;
     victim.x = transfer.endX; victim.y = 0; victim.vy = 0; victim.knockback = 0; victim.walk = null;
     victim.stun = Math.max(victim.stun, .3); victim.reaction = 'down';
