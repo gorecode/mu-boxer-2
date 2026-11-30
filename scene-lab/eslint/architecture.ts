@@ -69,6 +69,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/render.ts': 'presentation',
   'fight/sprite.ts': 'core',
   'fight/training.ts': 'presentation',
+  'fight/worker-hint.ts': 'presentation',
   'game/app.tsx': 'presentation',
   'game/cutscene-adapter.ts': 'presentation',
   'game/cutscene-hold.ts': 'presentation',

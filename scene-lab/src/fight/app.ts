@@ -4,6 +4,7 @@ import { mountPractice } from './practice.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { FixedStepDriver } from './time.ts';
+import { workerAttackHint } from './worker-hint.ts';
 import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
@@ -112,6 +113,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let lastFrame = 0;
   let loadGeneration = 0;
   let loadAbort: AbortController | undefined;
+  /** Hidden tab or unfocused window; a fight started then must wait for an explicit resume. */
+  let tabHidden = document.hidden;
+  let windowBlurred = !document.hasFocus();
+  const hostInactive = (): boolean => tabHidden || windowBlurred;
   let closed = false;
   let frames = 0;
   let raf = 0;
@@ -206,9 +211,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     driver.reset(); lastPhase = undefined; lastDrawPhase = undefined;
     if (play) {
       session.start();
-      audio.setEnabled(soundEnabled);
-      audio.resume();
-      canvas.focus({ preventScroll: true });
+      // A countdown that becomes ready while the tab is hidden or the window is
+      // blurred waits behind the pause card; focus return alone never resumes it.
+      if (hostInactive()) setPause();
+      else {
+        audio.setEnabled(soundEnabled);
+        audio.resume();
+        canvas.focus({ preventScroll: true });
+      }
     }
     training.reset();
     update();
@@ -354,17 +364,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const workerStatus = query('worker-state');
     if (workerStatus && workerStatus.textContent !== workerText) workerStatus.textContent = workerText;
     canvas.dataset.workerStage = String(brain.stage); canvas.dataset.workerStageTime = String(brain.stageTime);
-    let hint = brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : i18n.t('hud:hints.idle');
-    if (attack) {
-      const m = celAt(attack.kind, attack.time).cel.phase;
-      if (m === 'settle' || m === 'recovery') hint = i18n.t('hud:hints.recover');
-      else hint = attack.kind === 'shove' ? i18n.t('hud:hints.shove')
-        : attack.kind === 'lowHigh' ? celAt(attack.kind, attack.time).index < 3 ? i18n.t('hud:hints.lowHighLow') : i18n.t('hud:hints.lowHighHigh')
-        : attack.kind === 'sweep' ? i18n.t('hud:hints.sweep')
-        : attack.kind === 'overhead' ? i18n.t('hud:hints.overhead')
-        : attack.kind === 'spin' ? i18n.t('hud:hints.spin')
-        : attack.kind === 'thrust' ? i18n.t('hud:hints.thrust') : i18n.t('hud:hints.poke');
-    }
+    const hint = attack ? workerAttackHint(attack.kind, attack.time, session.moves)
+      : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : i18n.t('hud:hints.idle');
     setText('fight-hint', phase === 'ending' ? '' : hint);
     setText('worker-tell', phase === 'fighting' ? hint : phase === 'paused' ? i18n.t('hud:pause.note') : '');
     const workerTell = query('worker-tell');
@@ -529,9 +530,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   };
   document.addEventListener('pointerdown', unlockAudio, { signal });
   document.addEventListener('keydown', unlockAudio, { signal });
-  window.addEventListener('blur', setPause, { signal });
-  window.addEventListener('pagehide', setPause, { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(); }, { signal });
+  window.addEventListener('blur', () => { windowBlurred = true; setPause(); }, { signal });
+  window.addEventListener('focus', () => { windowBlurred = false; }, { signal });
+  window.addEventListener('pagehide', () => { tabHidden = true; setPause(); }, { signal });
+  window.addEventListener('pageshow', () => { tabHidden = document.hidden; windowBlurred = !document.hasFocus(); }, { signal });
+  document.addEventListener('visibilitychange', () => { tabHidden = document.hidden; if (tabHidden) setPause(); }, { signal });
   function frame(now: number): void {
     if (closed) return;
     frames++;
