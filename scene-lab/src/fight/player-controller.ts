@@ -1,11 +1,14 @@
+import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
-import type { Fight, Input, InputEvent, PressButton, DirectionFrame } from './types.ts';
+import type { Fight, Input, InputEvent, DeepReadonly, PressButton, DirectionFrame } from './types.ts';
 import type { Attack } from './moves.ts';
 import { clamp } from './math.ts';
+import { heldInput, type FightInput } from './control-input.ts';
+import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame } from './state.ts';
 import { observeDirections, heavyCommand, lightCommand, kickCommand, rebaseDirections } from './commands.ts';
-const BUFFER_TIME = .12;
-const cancelTargets: Partial<Record<Attack, Attack[]>> = { jab: ['cross', 'heavy', 'backfist'], cross: ['heavy', 'backfist'], long: ['heavy'], heavy: ['upper'], low: ['upper'] };
+const BUFFER_TIME = combatData.commands.buffer;
+const cancelTargets = combatData.commands.chains;
 export class PlayerCommandSource {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -15,10 +18,10 @@ export class PlayerCommandSource {
     const planned = s.comboQueue.at(-1) ?? (a ? undefined : s.buffered?.kind);
     const kind = requested === 'light' ? planned === 'jab' ? 'cross' : planned === 'cross' ? 'jab' : s.lightHand : requested;
     const previous = s.comboQueue.at(-1) ?? a?.kind ?? s.buffered?.kind;
-    const slots = 2 - (a?.chain ?? 0);
+    const slots = combatData.commands.maxChain - (a?.chain ?? 0);
     if (kind !== 'jump' && kind !== 'dodge' && previous && previous !== 'jump' && previous !== 'dodge' &&
       s.comboQueue.length < slots && cancelTargets[previous]?.includes(kind) &&
-      (!a || a.result !== 'block' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + .12)) {
+      (!a || a.result !== 'block' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow)) {
       s.comboQueue.push(kind);
     } else {
       s.buffered = { kind, remaining: BUFFER_TIME };
@@ -34,7 +37,7 @@ export class PlayerCommandSource {
   private frameInput(frame: DirectionFrame): Input {
     return { ...idleInput(), ...frame };
   }
-  private readEvents(s: Fight, events: InputEvent[], input: Input): number {
+  private readEvents(s: Fight, events: readonly DeepReadonly<InputEvent>[], input: Input): number {
     let frame = directionFrame(input);
     let sampled = false;
     let accepted = 0;
@@ -55,7 +58,7 @@ export class PlayerCommandSource {
     }
     return accepted;
   }
-  sample(input: Input, dt: number): void {
+  private prepare(input: Input, dt: number): void {
     const s = this.context.state;
     rebaseDirections(s.commands, input, s.player.facing);
     if (s.buffered && s.player.stop <= 0) {
@@ -64,37 +67,30 @@ export class PlayerCommandSource {
     }
     const a = s.player.action;
     if (input.block || s.player.stun > 0 || s.player.reaction ||
-      a && (a.result === 'block' || a.time > this.context.moves[a.kind].windup + this.context.moves[a.kind].active + .12) ||
+      a && (a.result === 'block' || a.time > this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow) ||
       !a && !s.buffered) s.comboQueue = [];
-    const dodge = !!input.dodge && !s.held.dodge;
-    const jump = !!input.jump && !s.held.jump;
-    let accepted = 0;
+  }
+  sample(frame: FightInput, dt: number): void {
+    const input = heldInput(frame), s = this.context.state;
+    this.prepare(input, dt);
+    this.consume(frame, input);
+    s.held = input;
+  }
+  private consume(frame: FightInput, input: Input): void {
+    const s = this.context.state;
+    const accepted = this.readEvents(s, frame.events, input);
+    if (frame.dodge) this.acceptAttack(s, 'dodge');
+    else if (!accepted && frame.jump) this.acceptAttack(s, 'jump');
+  }
+  sampleLegacy(input: Input, dt: number): void {
+    const s = this.context.state;
+    this.prepare(input, dt);
     if (input.events) {
-      accepted = this.readEvents(s, input.events, input);
+      this.consume({ held: directionFrame(input), events: input.events,
+        jump: input.jump && !s.held.jump, dodge: !!input.dodge && !s.held.dodge }, input);
     } else {
       observeDirections(s.commands, input, s.player.facing, s.time);
-      let kind: Attack | 'jump' | 'dodge' | undefined;
-      if (jump) kind = 'jump';
-      const crouch = input.down && s.player.y === 0;
-      if (input.light && !s.held.light) {
-        const command = lightCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0);
-        kind = command === 'light' ? s.lightHand : command;
-      }
-      if (input.heavy && !s.held.heavy) kind = heavyCommand(s.commands, { ...input, down: crouch }, s.player.facing, s.time, s.player.y === 0);
-      if (input.leadKick && !s.held.leadKick) kind = kickCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0);
-      if (input.rearKick && !s.held.rearKick) kind = kickCommand(s.commands, input, s.player.facing, s.time, s.player.y === 0, true);
-      for (const move of ['long', 'overhand', 'backfist', 'ram', 'counter', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'] as const) if (input[move] && !s.held[move]) kind = move;
-      if (input.attackPressed) kind = input.attackPressed;
-      if (dodge) kind = 'dodge';
-      const presses = input.attackPresses?.slice(0, 3);
-      if (kind === 'dodge') this.acceptAttack(s, kind);
-      else if (presses?.length) { for (const press of presses) this.acceptAttack(s, press); accepted = presses.length; }
-      else if (kind === 'jump') this.acceptAttack(s, kind);
-      else if (kind && !input.block) { this.acceptAttack(s, kind); accepted = 1; }
-    }
-    if (input.events) {
-      if (dodge) this.acceptAttack(s, 'dodge');
-      else if (!accepted && jump) this.acceptAttack(s, 'jump');
+      for (const kind of legacyRequests(s, input, button => this.commandFor(s, button, input))) this.acceptAttack(s, kind);
     }
     s.held = { ...input, events: undefined };
   }
@@ -146,8 +142,8 @@ export class PlayerCommandSource {
         }
       } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'].includes(requested)) {
         const a = p.action;
-        const cancel = a?.result === 'hit' && (a.chain ?? 0) < 2 &&
-          a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + .12 && cancelTargets[a.kind]?.includes(requested);
+        const cancel = a?.result === 'hit' && (a.chain ?? 0) < combatData.commands.maxChain &&
+          a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow && cancelTargets[a.kind]?.includes(requested);
         if (!a || cancel) {
           const chain = cancel && a ? (a.chain ?? 0) + 1 : 0;
           const lunge = requested === 'upper' || requested === 'rising' ? 0 : cancel && p.y === 0 && s.worker.y === 0 && (s.worker.x - p.x) * p.facing > 0

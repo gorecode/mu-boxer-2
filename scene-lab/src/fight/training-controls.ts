@@ -1,0 +1,50 @@
+import type { CombatContext } from './context.ts';
+import type { Fight } from './types.ts';
+import { risingHop, workerAttacks, type Attack } from './moves.ts';
+import { commandState } from './commands.ts';
+import { idleInput } from './state.ts';
+import { STEP_SECONDS } from './time.ts';
+import type { LessonAttempt } from './lessons.ts';
+
+/** Authoring operations over the owning session; UI never receives mutable fighters. */
+export class TrainingControls {
+  private readonly context: CombatContext;
+  private readonly requireAlive: () => void;
+  constructor(context: CombatContext, requireAlive: () => void) { this.context = context; this.requireAlive = requireAlive; }
+  beforeLessonStep(attempt: LessonAttempt): void {
+    this.requireAlive();
+    if (!this.context.state.training.enabled) throw new Error('Requires training');
+    attempt.beforeStep(this.context.state);
+  }
+  setDummy(dummy: Fight['training']['dummy']): void {
+    this.requireAlive();
+    if (!['idle', 'guard', 'after-hit', 'cpu'].includes(dummy)) throw new RangeError('Unknown training dummy');
+    const s = this.context.state;
+    if (!s.training.enabled) throw new Error('Requires training');
+    s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
+    Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+  }
+  previewAction(kind: Attack, index: number): void {
+    this.requireAlive();
+    const s = this.context.state, m = this.context.moves[kind];
+    if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
+    if (!m || !Number.isInteger(index) || !m.cels[index]) throw new RangeError('Unknown move phase');
+    this.context.state.commands = commandState(); this.context.state.comboQueue = []; this.context.state.buffered = null; this.context.state.held = idleInput();
+    const time = m.cels.slice(0, index).reduce((sum, c) => sum + c.duration, 0);
+    for (const [i, f] of [s.player, s.worker].entries()) {
+      Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, blocking: false, crouch: false });
+    }
+    const actor = workerAttacks.includes(kind) ? s.worker : s.player;
+    this.context.fighter(workerAttacks.includes(kind) ? 'worker' : 'player').action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(STEP_SECONDS, m.cels[index].duration / 2)) });
+    if (kind === 'rising') actor.y = risingHop(actor.action!.time, this.context.moves);
+    if (kind === 'ram' && index >= 2) Object.assign(actor.action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });
+    s.training.dummy = 'idle'; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
+    s.combo = 0; s.comboActive = false; s.hitstop = 0; s.events = [];
+  }
+  restoreVitals(): void {
+    this.requireAlive();
+    if (!this.context.state.training.enabled || this.context.state.phase !== 'fighting') throw new Error('Requires active training');
+    for (const f of [this.context.fighter('player'), this.context.fighter('worker')]) { f.vitality.restore(); f.defense.restore(); }
+    const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false;
+  }
+}

@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The guard/regular-fight and asset-retry tests check HP, phases and editor fields, so they use the reduced raster;
+// the mirrored draw-frame tests and the impact-trail renders stay on the full raster.
+const REDUCED = '?renderScale=0.25';
+
 type Draw = { pose: number; action: string; time: number; x: number; y: number; scale: number; dx: number; dy: number; hp: string };
 type Recorded = Window & { kickSpecialDraws?: Draw[]; fallenBounds?: { left: number; right: number }[] };
-async function begin(page: Page, training = true, reduced = true) {
+async function begin(page: Page, training = true, reduced = true, query = '') {
   await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
   await page.clock.install({ time: new Date('2026-11-26T11:00:00Z') });
   await page.addInitScript(() => {
@@ -25,7 +29,7 @@ async function begin(page: Page, training = true, reduced = true) {
       },
     });
   });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-26T12:00:00Z'));
   if (training) await page.locator('#training-mode').check();
   await page.locator('#start').click(); await page.clock.runFor(1800); await page.locator('#arena').focus();
@@ -74,7 +78,7 @@ for (const kind of ['doublePiston', 'heelSlide'] as const) for (const mirror of 
 
 for (const kind of ['doublePiston', 'heelSlide'] as const) {
   test(`${kind} is absorbed by guard; editor exposes chosen contacts and saved hitstop resumes once`, async ({ page }, info) => {
-    await begin(page); const arena = page.locator('#arena');
+    await begin(page, true, true, REDUCED); const arena = page.locator('#arena');
     await page.keyboard.down('d'); await page.clock.runFor(1450); await page.keyboard.up('d'); await page.clock.runFor(350);
     await page.locator('#training-dummy').selectOption('guard'); await arena.focus();
     await perform(page, kind); await page.clock.runFor(1300);
@@ -106,7 +110,7 @@ for (const kind of ['doublePiston', 'heelSlide'] as const) {
   });
 
   test(`${kind} also starts by real input and shortcut button in a regular fight`, async ({ page }, info) => {
-    await begin(page, false); await perform(page, kind, info.project.name === 'mobile');
+    await begin(page, false, true, REDUCED); await perform(page, kind, info.project.name === 'mobile');
     await expect(page.locator('#arena')).toHaveAttribute('data-training', 'false');
     await page.clock.runFor(1300); await page.keyboard.press('Escape'); await page.locator('#pause-restart').click(); await page.clock.runFor(1800);
     if (info.project.name === 'desktop') await page.setViewportSize({ width: 640, height: 900 });
@@ -120,7 +124,7 @@ for (const kind of ['doublePiston', 'heelSlide'] as const) {
 test('missing new slide drawing is reported and can be retried', async ({ page }) => {
   let missing = true;
   await page.route('**/art/fight/boxer-20.webp', async route => { if (missing) await route.abort(); else await route.continue(); });
-  await page.goto('./fight.html'); await expect(page.locator('#load-status')).toContainText('boxer-20.webp');
+  await page.goto(`./fight.html${REDUCED}`); await expect(page.locator('#load-status')).toContainText('boxer-20.webp');
   await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
   missing = false; await page.locator('#start').click(); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
 });

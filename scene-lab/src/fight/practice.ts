@@ -1,10 +1,10 @@
 import { i18n } from '../i18n/index.ts';
 import { LessonAttempt, lessonIds, lessons, prepareLesson, type LessonId, type LessonProgress } from './lessons.ts';
-import type { Fight, FightEvent } from './model.ts';
+import type { Fight, FightView, FightEvent, FightSession } from './model.ts';
 
 /** The fight page host: the current fight, an internal retry and the shared canvas diagnostics. */
 export interface PracticeHost {
-  fight(): Fight;
+  fight(): FightView;
   restart(): void;
   canvas: HTMLCanvasElement;
 }
@@ -12,10 +12,10 @@ export interface PracticeHost {
 export interface Practice {
   /** Replaces the host's fresh fight with the deterministic lesson scenario. */
   prepare(): Fight;
-  beforeStep(fight: Fight): void;
-  afterStep(fight: Fight, events: FightEvent[]): boolean;
+  beforeStep(session: FightSession): void;
+  afterStep(fight: FightView, events: readonly FightEvent[]): boolean;
   frozen(): boolean;
-  refresh(fight: Fight): void;
+  refresh(fight: FightView): void;
   close(): void;
 }
 
@@ -50,7 +50,7 @@ export function mountPractice(host: PracticeHost): Practice {
     }));
     select.value = current;
   }
-  function show(fight: Fight): void {
+  function show(fight: FightView): void {
     if (locale !== i18n.language) { locale = i18n.language; options(); }
     const id = selected();
     const progress: LessonProgress | undefined = attempt?.progress;
@@ -94,14 +94,14 @@ export function mountPractice(host: PracticeHost): Practice {
       show(fight);
       return fight;
     },
-    beforeStep(fight: Fight): void { attempt?.beforeStep(fight); },
-    afterStep(fight: Fight, events: FightEvent[]): boolean {
+    beforeStep(session: FightSession): void { if (attempt) session.training.beforeLessonStep(attempt); },
+    afterStep(fight: FightView, events: readonly FightEvent[]): boolean {
       attempt?.observe(fight, events);
       show(fight);
       return attempt?.done ?? false;
     },
     frozen(): boolean { return attempt?.done ?? false; },
-    refresh(fight: Fight): void { show(fight); },
+    refresh(fight: FightView): void { show(fight); },
     close(): void { controller.abort(); },
   };
 }

@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function load(page: Page): Promise<void> {
+// Tests whose contract is input, commands, HP or phase transitions opt into the reduced 400×225 raster;
+// the layout check, the ending draw frames and the hitbox pixel checks stay on the full raster.
+const REDUCED = '?renderScale=0.25';
+
+async function load(page: Page, query = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto('./fight.html');
+  await page.goto(`./fight.html${query}`);
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
 }
@@ -45,7 +49,7 @@ test('standalone fight loads real art and supports keyboard, jump, crouch, pause
 
 test('AI can finish the match, result is stable and restart restores health', async ({ page }) => {
   test.setTimeout(60_000);
-  await load(page); await begin(page);
+  await load(page, REDUCED); await begin(page);
   for (let i = 0; i < 12 && await page.locator('#arena').getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(2000);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'ending');
   await expect(page.locator('#result-card')).toBeHidden(); await page.clock.runFor(3000);
@@ -117,7 +121,7 @@ test('a player sees the fall, animated KO and fade before victory, then continue
 });
 
 test('pointer controls release on cancellation and tab loss pauses without stuck movement', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); await load(page); await begin(page);
+  await page.setViewportSize({ width: 390, height: 844 }); await load(page, REDUCED); await begin(page);
   await expect(page.locator('.touch-controls')).toBeVisible();
   const right = page.locator('[data-input=right]'), box = (await right.boundingBox())!;
   await page.mouse.move(box.x + box.width/2, box.y + box.height/2); await page.mouse.down();
@@ -133,7 +137,7 @@ test('pointer controls release on cancellation and tab loss pauses without stuck
 test('failed art blocks the match, retry recovers and reduced motion remains playable', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/art/fight/worker-0.webp', route => route.abort());
-  await page.goto('./fight.html');
+  await page.goto(`./fight.html${REDUCED}`);
   await expect(page.locator('#load-status')).toContainText('Не загрузился рисунок');
   await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
@@ -144,7 +148,7 @@ test('failed art blocks the match, retry recovers and reduced motion remains pla
 });
 
 test('releasing one movement alias keeps the other held key active', async ({ page }) => {
-  await load(page); await begin(page);
+  await load(page, REDUCED); await begin(page);
   await page.keyboard.down('d'); await page.keyboard.down('ArrowRight'); await page.clock.runFor(150);
   await page.keyboard.up('d'); const before = await number(page, 'player-x');
   await page.clock.runFor(150); expect(await number(page, 'player-x')).toBeGreaterThan(before + 40);
@@ -154,7 +158,7 @@ test('releasing one movement alias keeps the other held key active', async ({ pa
 
 test('invalid pose metadata explains the error and allows a clean retry', async ({ page }) => {
   await page.route('**/art/fight/manifest.json', route => route.fulfill({ json: { boxer: [], worker: [] } }));
-  await page.goto('./fight.html');
+  await page.goto(`./fight.html${REDUCED}`);
   await expect(page.locator('#load-status')).toHaveText('Повреждён список поз бойцов.');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
   await page.unroute('**/art/fight/manifest.json'); await page.locator('#start').click();
@@ -162,7 +166,7 @@ test('invalid pose metadata explains the error and allows a clean retry', async 
 });
 
 test('visible control buttons work with the keyboard and Space still activates the pause button', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); await load(page); await begin(page);
+  await page.setViewportSize({ width: 390, height: 844 }); await load(page, REDUCED); await begin(page);
   await page.locator('[data-input=left]').focus(); await page.keyboard.down('Space'); await page.clock.runFor(200);
   await page.keyboard.up('Space'); expect(await number(page, 'player-x')).toBeLessThan(380);
   const x = await number(page, 'player-x'); await page.clock.runFor(100); expect(await number(page, 'player-x')).toBe(x);
@@ -171,7 +175,7 @@ test('visible control buttons work with the keyboard and Space still activates t
 });
 
 test('a held attack does not repeat; quick taps survive between render frames and pause clears pending input', async ({ page }) => {
-  await load(page); await begin(page);
+  await load(page, REDUCED); await begin(page);
   await page.keyboard.down('j'); await page.clock.runFor(700);
   await expect(page.locator('#arena')).toHaveAttribute('data-player-action', '');
   await page.clock.runFor(400);
@@ -187,7 +191,7 @@ test('a held attack does not repeat; quick taps survive between render frames an
 });
 
 test('real keyboard and touch presses chain confirmed hits into a launching uppercut', async ({ page }, info) => {
-  await load(page); await page.locator('#difficulty').selectOption('warmup'); await begin(page);
+  await load(page, REDUCED); await page.locator('#difficulty').selectOption('warmup'); await begin(page);
   await page.keyboard.down('d');
   for (let i = 0; i < 40 && Math.abs(await number(page, 'worker-x') - await number(page, 'player-x')) > 300; i++) await page.clock.runFor(40);
   await page.keyboard.up('d'); await page.keyboard.down('l'); await page.clock.runFor(1100); await page.keyboard.up('l');
@@ -213,7 +217,7 @@ test('real keyboard and touch presses chain confirmed hits into a launching uppe
 });
 
 test('short attack chords preserve the modifier at press time after every key is released', async ({ page }) => {
-  await load(page); await begin(page);
+  await load(page, REDUCED); await begin(page);
   await page.keyboard.down('s'); await page.keyboard.press('k'); await page.keyboard.up('s'); await page.clock.runFor(30);
   await expect(page.locator('#arena')).toHaveAttribute('data-player-action', 'upper');
   await page.keyboard.press('r'); await page.clock.runFor(1800);
@@ -232,7 +236,7 @@ test('short attack chords preserve the modifier at press time after every key is
 });
 
 test('autorepeat after pause cannot create an attack until the held key is released and pressed again', async ({ page }) => {
-  await load(page); await begin(page);
+  await load(page, REDUCED); await begin(page);
   await page.keyboard.down('j'); await page.clock.runFor(700);
   await page.keyboard.press('Escape'); await page.locator('#resume').click();
   await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', repeat: true, bubbles: true })));

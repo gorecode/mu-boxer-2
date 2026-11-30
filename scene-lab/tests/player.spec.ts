@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
 
 interface AudioWindow extends Window { audioContexts: (AudioContext & { meter: AnalyserNode })[] }
 
@@ -95,7 +96,7 @@ test('cue review, speed, mute, seek to ending, replay, and share link work', asy
 test('keyboard navigation and layout work without external runtime requests', async ({ page }) => {
   const external: string[] = [];
   page.on('request', (request) => {
-    if (request.url().startsWith('http') && !request.url().startsWith('http://127.0.0.1:4197/')) external.push(request.url());
+    if (request.url().startsWith('http') && !harness.isPreviewRequest(request.url())) external.push(request.url());
   });
   await page.goto('./scenes.html#scene=precinct&t=0');
   await page.locator('#stage').focus();

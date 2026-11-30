@@ -1,0 +1,152 @@
+import source from './combat-data.json' with { type: 'json' };
+import type { Box, Cel, Move } from './moves.ts';
+import type { Difficulty, DifficultyProfile } from './difficulty.ts';
+import type { DeepReadonly } from './types.ts';
+
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh'] as const;
+export type Attack = typeof ATTACK_IDS[number];
+export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh'];
+
+export const COMBAT_DATA_KIND = 'mu-boxer-combat';
+export const COMBAT_DATA_VERSION = 1;
+export type MoveData = Omit<Move, 'windup' | 'active' | 'recovery' | 'range'>;
+export interface CombatData {
+  kind: typeof COMBAT_DATA_KIND;
+  version: typeof COMBAT_DATA_VERSION;
+  units: { time: 'seconds'; distance: 'arena-pixels'; velocity: 'arena-pixels/second' };
+  simulationHz: number;
+  arena: { width: number; height: number; ground: number; minX: number; maxX: number };
+  fighters: Record<'player' | 'worker', { x: number; hp: number; facing: 1 | -1 }>;
+  round: { seconds: number; countdown: number; ending: { fall: number; ko: number; fade: number } };
+  commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; chains: Partial<Record<Attack, readonly Attack[]>> };
+  difficulties: Record<Difficulty, DifficultyProfile>;
+  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; jab: Box[][]; cross: Box[]; walk: Box[][] };
+  moves: Record<Attack, MoveData>;
+}
+
+export function freeze<T>(value: T): T {
+  if (value && typeof value === 'object') { for (const child of Object.values(value)) freeze(child); Object.freeze(value); }
+  return value;
+}
+
+type Data = Record<string, unknown>;
+export class CombatDataError extends Error {}
+const fail = (field: string): never => { throw new CombatDataError(`Invalid combat data: ${field}`); };
+function object(value: unknown, fields: readonly string[], where: string): Data {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(where);
+  const data = value as Data;
+  if (Object.keys(data).some(key => !fields.includes(key))) return fail(`${where}: unknown field`);
+  return data;
+}
+function num(value: unknown, field: string, min = 0, max = 10000): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : fail(field);
+}
+function integer(value: unknown, field: string, min: number, max: number): number {
+  const n = num(value, field, min, max); return Number.isInteger(n) ? n : fail(field);
+}
+function choice<T extends string | number>(value: unknown, choices: readonly T[], field: string): T {
+  return choices.includes(value as T) ? value as T : fail(field);
+}
+function numbers<T extends string>(value: unknown, fields: readonly T[], where: string, min = 0, max = 10000): Record<T, number> {
+  const v = object(value, fields, where);
+  return Object.fromEntries(fields.map(key => [key, num(v[key], `${where}.${key}`, min, max)])) as Record<T, number>;
+}
+function tuple(value: unknown, size: number, field: string, max: number): number[] {
+  if (!Array.isArray(value) || value.length !== size) return fail(field);
+  return value.map(n => num(n, field, 0, max));
+}
+function box(value: unknown): Box {
+  const b = object(value, ['left', 'bottom', 'right', 'top'], 'box');
+  const parsed = { left: num(b.left, 'left', -600, 600), bottom: num(b.bottom, 'bottom', 0, 800), right: num(b.right, 'right', -600, 600), top: num(b.top, 'top', 0, 800) };
+  if (parsed.left >= parsed.right || parsed.bottom >= parsed.top) return fail('box bounds');
+  return parsed;
+}
+function cel(value: unknown, worker: boolean): Cel {
+  const v = object(value, ['phase', 'duration', 'pose', 'hit', 'hurt'], 'cel');
+  const boxes = (value: unknown, field: string): Box[] => {
+    if (!Array.isArray(value) || value.length > 32) return fail(field);
+    return value.map(box);
+  };
+  const result: Cel = { phase: choice(v.phase, ['windup', 'active', 'settle', 'recovery'], 'phase'),
+    duration: num(v.duration, 'duration', 1 / 120, 2), pose: integer(v.pose, 'pose', 0, worker ? 12 : 27),
+    hit: boxes(v.hit, 'hit'), hurt: boxes(v.hurt, 'hurt') };
+  if (!result.hurt.length || result.hit.length !== (result.phase === 'active' ? 1 : 0)) return fail('cel contacts');
+  return result;
+}
+const STATS = ['damage', 'level', 'push', 'hitstun', 'stop', 'reaction', 'lift'] as const;
+function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
+  return { damage: integer(v.damage, 'damage', 0, 1000), level: choice(v.level, ['high', 'mid', 'low', 'overhead'], 'level'),
+    push: num(v.push, 'push'), hitstun: num(v.hitstun, 'hitstun', 0, 10), stop: tuple(v.stop, 2, 'stop', 5) as [number, number],
+    reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
+}
+export function validateCombatData(value: unknown): CombatData {
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'commands', 'difficulties', 'geometry', 'moves'], 'root');
+  if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
+  const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
+  if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
+  const simulationHz = integer(v.simulationHz, 'simulationHz', 120, 120);
+  const arena = numbers(v.arena, ['width', 'height', 'ground', 'minX', 'maxX'], 'arena');
+  if (!arena.width || !arena.height || arena.ground > arena.height || arena.minX >= arena.maxX || arena.maxX > arena.width) return fail('arena bounds');
+  const fightersRaw = object(v.fighters, ['player', 'worker'], 'fighters');
+  const fighters = Object.fromEntries((['player', 'worker'] as const).map(id => {
+    const f = object(fightersRaw[id], ['x', 'hp', 'facing'], id);
+    return [id, { x: num(f.x, 'x', arena.minX, arena.maxX), hp: integer(f.hp, 'hp', 1, 10000), facing: choice(f.facing, [1, -1], 'facing') }];
+  })) as CombatData['fighters'];
+  const roundRaw = object(v.round, ['seconds', 'countdown', 'ending'], 'round');
+  const round = { seconds: num(roundRaw.seconds, 'seconds', 1, 10000), countdown: num(roundRaw.countdown, 'countdown', 0, 10), ending: numbers(roundRaw.ending, ['fall', 'ko', 'fade'], 'ending', 1 / simulationHz, 10) };
+  const commandFields = ['directionWindow', 'specialWindow', 'modifierWindow', 'buffer', 'cancelWindow', 'maxChain'] as const;
+  const commandRaw = object(v.commands, [...commandFields, 'chains'], 'commands');
+  const commandNumbers = Object.fromEntries(commandFields.map(key => [key, num(commandRaw[key], key, 0, 10)])) as Omit<CombatData['commands'], 'chains'>;
+  const rawChains = object(commandRaw.chains, ATTACK_IDS, 'chains');
+  const chains = Object.fromEntries(Object.entries(rawChains).map(([id, targets]) => {
+    if (!Array.isArray(targets) || targets.length > ATTACK_IDS.length || new Set(targets).size !== targets.length) return fail('chain targets');
+    return [id, targets.map(target => choice(target, ATTACK_IDS, 'chain target'))];
+  }));
+  const commands = { ...commandNumbers, chains };
+  integer(commands.maxChain, 'maxChain', 0, 10);
+  const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
+  const difficulty = (id: Difficulty): DifficultyProfile => {
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale'], id);
+    return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
+      punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
+      actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
+      approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10) };
+  };
+  const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
+  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk'], 'geometry');
+  const boxes = (value: unknown): Box[] => {
+    if (!Array.isArray(value) || !value.length || value.length > 32) return fail('hurt boxes');
+    return value.map(box);
+  };
+  const poses = (value: unknown, max: number): Partial<Record<number, Box[]>> => {
+    const raw = object(value, Array.from({ length: max + 1 }, (_, i) => String(i)), 'poses');
+    return Object.fromEntries(Object.entries(raw).map(([id, value]) => [id, boxes(value)]));
+  };
+  const frames = (value: unknown, count: number): Box[][] => {
+    if (!Array.isArray(value) || value.length !== count) return fail('hurt frames');
+    return value.map(boxes);
+  };
+  const geometry = { standing: boxes(geometryRaw.standing), crouching: boxes(geometryRaw.crouching),
+    boxer: poses(geometryRaw.boxer, 27), worker: poses(geometryRaw.worker, 12),
+    jab: frames(geometryRaw.jab, 2), cross: boxes(geometryRaw.cross), walk: frames(geometryRaw.walk, 4) };
+  const kinds = ATTACK_IDS;
+  const rawMoves = object(v.moves, kinds, 'moves');
+  const moves = Object.fromEntries(kinds.map(id => {
+    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes'], id), data = stats(m);
+    if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
+    const cels = m.cels.map(c => cel(c, WORKER_ATTACK_IDS.includes(id)));
+    if (!cels.some(c => c.phase === 'active')) return fail('active phase');
+    let strikes: MoveData['strikes'];
+    if (m.strikes !== undefined) {
+      if (!Array.isArray(m.strikes) || m.strikes.length !== cels.filter(c => c.phase === 'active').length) return fail('strikes');
+      strikes = m.strikes.map(raw => {
+        const patch = object(raw, STATS, 'strike'), validated = stats({ ...data, ...patch });
+        return Object.fromEntries(Object.keys(patch).map(key => [key, validated[key as keyof typeof validated]]));
+      });
+    }
+    return [id, { ...data, cels, ...(strikes ? { strikes } : {}) }];
+  })) as CombatData['moves'];
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, commands, difficulties, geometry, moves };
+}
+
+export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

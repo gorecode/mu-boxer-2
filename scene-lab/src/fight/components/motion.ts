@@ -1,3 +1,4 @@
+import { combatData } from '../combat-data.ts';
 import type { Fighter } from '../types.ts';
 import { celAt, heelSlideOffset, type MoveCatalog } from '../moves.ts';
 import { clamp } from '../math.ts';
@@ -10,7 +11,7 @@ export class MotionComponent {
   move(velocity: number, dt: number): void {
     const f = this.state;
     f.velocity = velocity;
-    const before = f.x; f.x = clamp(f.x + velocity * dt, 215, 1385); f.travel += Math.abs(f.x - before);
+    const before = f.x; f.x = clamp(f.x + velocity * dt, combatData.arena.minX, combatData.arena.maxX); f.travel += Math.abs(f.x - before);
   }
   flight(dt: number): boolean {
     const f = this.state;
