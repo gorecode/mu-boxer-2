@@ -1,5 +1,6 @@
 import '../../src/fight/style.css';
 import { createFightApp, type FightApp } from '../../src/fight/app.ts';
+import { mountTraining } from '../../src/fight/training.ts';
 import fightHtml from '../../fight.html?raw';
 
 interface HostState {
@@ -57,6 +58,8 @@ function mount(): void {
   app = createFightApp({
     root,
     page: new URLSearchParams(location.search).get('page') === '1',
+    // The fixture mirrors the standalone fight page, which owns the DEV panel.
+    training: mountTraining,
     difficulty: new URLSearchParams(location.search).get('difficulty') === 'warmup' ? 'warmup' : 'street',
     soundEnabled: state.sound,
     onReady() { state.ready++; note('ready'); app?.start(); },
