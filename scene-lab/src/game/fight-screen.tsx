@@ -8,7 +8,8 @@ import '../fight/style.css';
 /**
  * The same arena markup the stand shows, stripped of page chrome and the
  * page-only difficulty select; `createFightApp` hides training and hitboxes
- * in game mode.
+ * in game mode. The game host passes no tool mounts, so the DEV editor and
+ * lesson harness DOM code never enters the game runtime graph.
  */
 function fightView(): HTMLElement {
   const parsed = new DOMParser().parseFromString(fightHtml, 'text/html');

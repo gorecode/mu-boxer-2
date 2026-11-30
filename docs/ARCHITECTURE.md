@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
 | `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
-| `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/training`, `fight/practice`. | `core`, `shared`, `presentation` |
-| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов). | `core`, `shared`, `presentation`, `dev`, `perf` |
+| `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`. | `core`, `shared`, `presentation` |
+| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
 | `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
 | `node-tool` | Node-скрипты в `src`: `sound-lab/record-fight-trace.ts`, `render-ab-wav.ts`. | `core`, `shared`, `node-tool` |
 | `perf` | `scripts/perf/stats.ts`. | `core`, `shared`, `perf` |
@@ -33,6 +33,13 @@
 - Production-код не импортирует `tests/`, `.perf`, Node-harness и `perf`.
 - Игра не запускает DEV-инструмент. DEV-инструменты используют разрешённый
   runtime API и общие helpers, а не наоборот.
+- Игровой хост (`game/main.tsx`) не подключает DOM-модули редактора и
+  тренировочной панели (`fight/training.ts`) и practice harness
+  (`fight/practice.ts`) — они в слое `dev`. `createFightApp` получает их
+  только через mount-контракты `FightAppOptions.training` / `FightAppOptions.practice`,
+  и передают эти контракты только страницы инструментов (`fight/main.ts`,
+  `practice/main.ts`). Игровой entry их не передаёт, поэтому код инструментов
+  не попадает в runtime-граф игры.
 - CSS, `?raw`, `?url` и прочие ассеты разрешены только `presentation`, `dev`
   и `entry`; чистые слои их не импортируют.
 - Зарегистрированный `fight/combat-data.json` — данные `core`; импорт без query
@@ -96,6 +103,11 @@ flat-config-правило: оно резолвит импорт в файл и 
   (сейчас `lighting-lab/lab.ts`).
 - `fight.html?raw` в `game/fight-screen.tsx` — ассет оболочки игры, которая
   встраивает самостоятельную страницу боя.
+- `fight/training.ts` и `fight/practice.ts` — `dev`, хотя живут рядом с боевым
+  приложением: это DOM-код инструментов (редактор, панель тренировки, страница
+  упражнений), а не представление игры. Их подключают только страницы
+  инструментов через mount-контракты `createFightApp`; production-граф игры
+  проверяет `tests/game-entry-graph.test.ts`.
 - Вычисляемый `import(moduleId)` с `@vite-ignore` в
   `sound-lab/render-ab-wav.ts` — существующий Node-сценарий; исключение
   ограничено слоями `node-tool`/`perf`.

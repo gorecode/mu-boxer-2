@@ -65,10 +65,8 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/device-input.ts': 'presentation',
   'fight/guide.ts': 'presentation',
   'fight/pad-input.ts': 'presentation',
-  'fight/practice.ts': 'presentation',
   'fight/render.ts': 'presentation',
   'fight/sprite.ts': 'core',
-  'fight/training.ts': 'presentation',
   'fight/worker-hint.ts': 'presentation',
   'game/app.tsx': 'presentation',
   'game/cutscene-adapter.ts': 'presentation',
@@ -103,6 +101,8 @@ const FILES: Readonly<Record<string, Layer>> = {
   'worker-scene.ts': 'presentation',
 
   // DEV pages and the browser-only parts of their tools.
+  'fight/practice.ts': 'dev',
+  'fight/training.ts': 'dev',
   'animation-viewer/catalog.ts': 'dev',
   'animation-viewer/player.ts': 'dev',
   'animation-viewer/scenarios.ts': 'dev',
