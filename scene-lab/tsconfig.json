@@ -24,5 +24,8 @@
     "src",
     "tests",
     "*.ts"
+  ],
+  "exclude": [
+    "tests/fixtures/architecture"
   ]
 }
