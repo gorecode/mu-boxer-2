@@ -291,8 +291,11 @@ test('South pages and skips a cutscene; East still skips the intro; losing the p
   await expect(page.locator('#game-scene')).toHaveAttribute('data-cue', 'tomorrow');
   await page.evaluate(() => (window as unknown as PadWindow).__pad.connect(true));
   await button(page, 0, false);
+  // The shell hides the pad line during a story scene. The first press only
+  // selects the controller, so the cue stays put until a later hold.
   await press(page, 0);
-  await expect(page.locator('#game-pad-status')).toContainText('XBOX');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-cue', 'tomorrow');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
 
   await button(page, 0, true);
   await page.clock.runFor(820);

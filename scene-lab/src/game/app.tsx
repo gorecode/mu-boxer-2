@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type Screen } from './flow.ts';
@@ -6,6 +6,7 @@ import { devTools } from './dev-tools.ts';
 import { createMenuKeyboard } from './menu-nav.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
+import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { cutscenePadBound, feedCutscenePad } from './cutscene-hold.ts';
@@ -48,7 +49,7 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
         status.dataset.state = snapshot.status;
         let text: string;
         if (snapshot.status === 'ready') text = `${padStatusText(snapshot)}${i18n.t('common:pad.menuHint')}`;
-        else if (menuHints && snapshot.status === 'waiting') text = coarse ? '' : i18n.t('common:pad.keysHint');
+        else if (snapshot.status === 'waiting') text = menuHints && !coarse ? i18n.t('common:pad.keysHint') : '';
         else text = padStatusText(snapshot);
         if (status.textContent !== text) status.textContent = text;
       }
@@ -96,13 +97,19 @@ const LangToggle = () => (
   </span>
 );
 
-const Header = ({ soundEnabled, dispatch }: { soundEnabled: boolean; dispatch: Dispatch }) => {
+/** Compact in-game settings: the only place interface-wide controls live. */
+const SystemPanel = ({
+  soundEnabled,
+  dispatch,
+  fullscreen,
+}: {
+  soundEnabled: boolean;
+  dispatch: Dispatch;
+  fullscreen: GameFullscreen;
+}) => {
   const { t } = useTranslation();
   return (
-    <header className="game-header">
-      <span className="game-wordmark" lang="ru">
-        МЕСТЬ БОКСЁРА <span>II</span>
-      </span>
+    <div className="game-system" id="game-system">
       <LangToggle />
       <button
         className="text-button game-sound"
@@ -112,7 +119,22 @@ const Header = ({ soundEnabled, dispatch }: { soundEnabled: boolean; dispatch: D
       >
         {t('common:sound.template', { state: t(soundEnabled ? 'common:sound.on' : 'common:sound.off') })}
       </button>
-    </header>
+      {fullscreen.supported && (
+        <button
+          className="text-button game-fullscreen"
+          id="game-fullscreen"
+          aria-pressed={fullscreen.expanded}
+          onClick={fullscreen.toggle}
+        >
+          {t(fullscreen.expanded ? 'game:system.exitFullscreen' : 'game:system.fullscreen')}
+        </button>
+      )}
+      {fullscreen.failed && (
+        <p className="game-system-error" role="status">
+          {t('game:system.fullscreenError')}
+        </p>
+      )}
+    </div>
   );
 };
 
@@ -227,19 +249,18 @@ export function GameApp() {
   const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
   const { screen, soundEnabled } = state;
   const { t } = useTranslation();
+  const root = useRef<HTMLDivElement>(null);
+  const fullscreen = useGameFullscreen(root);
   useFlowDiagnostics(state);
   const padActive = screen.kind !== 'fight' || screen.load === 'error';
   const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
   const padLayer = screen.kind === 'menu' ? 'menu' : screen.kind === 'dev' ? 'dev' : 'page';
   usePadNavigation(padActive, padKey, padLayer, screen.kind === 'menu');
+  const systemVisible =
+    screen.kind !== 'cutscene' &&
+    (screen.kind !== 'fight' || screen.paused || screen.load === 'error');
   return (
-    <>
-      <Header soundEnabled={soundEnabled} dispatch={dispatch} />
-      {padActive && (
-        <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting">
-          {t('common:pad.unseen')}
-        </p>
-      )}
+    <div className="game-root" id="game-root" ref={root}>
       {screen.kind === 'intro' || screen.kind === 'cutscene' ? (
         <CutsceneScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />
       ) : screen.kind === 'fight' ? (
@@ -253,6 +274,12 @@ export function GameApp() {
       ) : (
         <CompletedScreen dispatch={dispatch} />
       )}
-    </>
+      {systemVisible && padActive && (
+        <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting">
+          {t('common:pad.unseen')}
+        </p>
+      )}
+      {systemVisible && <SystemPanel soundEnabled={soundEnabled} dispatch={dispatch} fullscreen={fullscreen} />}
+    </div>
   );
 }
