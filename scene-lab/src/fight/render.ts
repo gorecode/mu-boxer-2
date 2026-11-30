@@ -16,28 +16,52 @@ export const logicalArena = { width: 1600, height: 900 } as const;
 export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: SpriteManifest }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
-function loadImage(url: string): Promise<HTMLImageElement> {
+/** A cancelled load rejects with the caller's abort reason so the UI can tell timeout from error. */
+function abortReason(signal: AbortSignal): unknown {
+  return signal.reason ?? new DOMException('Asset load aborted', 'AbortError');
+}
+function loadImage(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(abortReason(signal)); return; }
     const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(i18n.t('hud:load.image', { name: url.split('/').pop() })));
+    const cleanup = (): void => { image.onload = null; image.onerror = null; signal.removeEventListener('abort', abort); };
+    const abort = (): void => { cleanup(); image.removeAttribute('src'); reject(abortReason(signal)); };
+    image.onload = () => { cleanup(); resolve(image); };
+    image.onerror = () => { cleanup(); reject(new Error(i18n.t('hud:load.image', { name: url.split('/').pop() }))); };
+    signal.addEventListener('abort', abort, { once: true });
     image.src = url;
   });
 }
-export async function loadAssets(): Promise<Assets> {
-  const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache' });
-  if (!response.ok) throw new Error(i18n.t('hud:load.manifest'));
-  const manifest = await response.json() as Assets['manifest'];
-  for (const name of ['boxer', 'worker', 'jab', 'walk', 'cross'] as const) {
-    if (!Array.isArray(manifest[name]) || manifest[name].length !== ({ boxer: 28, worker: 13, jab: 2, walk: 4, cross: 1 }[name]) || manifest[name].some(f =>
-      ![f.width, f.height, f.anchorX, f.anchorY, f.scale].every(Number.isFinite) || f.width <= 0 || f.height <= 0 || f.scale <= 0 || f.scale > 3)) {
-      throw new Error(i18n.t('hud:load.poses'));
+export interface AssetLoadOptions {
+  /** Cancels the manifest request and every unfinished image, releasing their handlers. */
+  signal?: AbortSignal;
+}
+export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {
+  const { signal } = options;
+  if (signal?.aborted) throw abortReason(signal);
+  // The first failed resource cancels its siblings, so a retry never races a stale batch.
+  const controller = new AbortController();
+  const external = signal;
+  const forwardAbort = (): void => { if (external) controller.abort(abortReason(external)); };
+  signal?.addEventListener('abort', forwardAbort, { once: true });
+  try {
+    const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: controller.signal });
+    if (!response.ok) throw new Error(i18n.t('hud:load.manifest'));
+    const manifest = await response.json() as Assets['manifest'];
+    for (const name of ['boxer', 'worker', 'jab', 'walk', 'cross'] as const) {
+      if (!Array.isArray(manifest[name]) || manifest[name].length !== ({ boxer: 28, worker: 13, jab: 2, walk: 4, cross: 1 }[name]) || manifest[name].some(f =>
+        ![f.width, f.height, f.anchorX, f.anchorY, f.scale].every(Number.isFinite) || f.width <= 0 || f.height <= 0 || f.scale <= 0 || f.scale > 3)) {
+        throw new Error(i18n.t('hud:load.poses'));
+      }
     }
+    const images = await Promise.all(['arena.webp', ...Array.from({ length: 28 }, (_, i) => `boxer-${i}.webp`),
+      ...Array.from({ length: 13 }, (_, i) => `worker-${i}.webp`), ...Array.from({ length: 2 }, (_, i) => `jab-hybrid/jab-${i}.webp`),
+      ...Array.from({ length: 4 }, (_, i) => `walk/walk-${i}.webp`), 'cross-hybrid/cross-0.webp'].map(path => loadImage(assetBase + path, controller.signal)
+      .catch((error: unknown) => { controller.abort(error); throw error; })));
+    return { arena: images[0], boxer: images.slice(1, 29), worker: images.slice(29, 42), jab: images.slice(42, 44), walk: images.slice(44, 48), cross: images.slice(48), manifest };
+  } finally {
+    signal?.removeEventListener('abort', forwardAbort);
   }
-  const images = await Promise.all(['arena.webp', ...Array.from({ length: 28 }, (_, i) => `boxer-${i}.webp`),
-    ...Array.from({ length: 13 }, (_, i) => `worker-${i}.webp`), ...Array.from({ length: 2 }, (_, i) => `jab-hybrid/jab-${i}.webp`),
-    ...Array.from({ length: 4 }, (_, i) => `walk/walk-${i}.webp`), 'cross-hybrid/cross-0.webp'].map(path => loadImage(assetBase + path)));
-  return { arena: images[0], boxer: images.slice(1, 29), worker: images.slice(29, 42), jab: images.slice(42, 44), walk: images.slice(44, 48), cross: images.slice(48), manifest };
 }
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;

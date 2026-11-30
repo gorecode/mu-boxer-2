@@ -139,6 +139,7 @@ export const hud = {
     readyPage: 'Keyboard or the buttons under the arena.',
     readyEmbedded: 'The fight is ready.',
     prepareFail: 'Failed to prepare the fight.',
+    timeout: 'Loading did not finish within {{seconds}} s. Check the connection and try again.',
     image: 'Failed to load artwork: {{name}}',
     manifest: 'Failed to load the artwork list.',
     poses: 'The fighter pose list is corrupted.',
