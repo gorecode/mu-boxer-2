@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
 
 /**
  * File.text() stays pending until the test releases or rejects that exact read.
@@ -321,8 +322,7 @@ test('closing the host ignores a read that finishes after dispose', async ({ pag
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-30T10:00:00Z') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const host = process.env.MU_BOXER_DEV_ORIGIN ?? 'http://127.0.0.1:4198';
-  await page.goto(`${host}/mu-boxer/tests/fixtures/fight-host.html?page=1`);
+  await page.goto(harness.devUrl('/tests/fixtures/fight-host.html?page=1'));
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
   await page.clock.pauseAt(new Date('2026-11-30T11:00:00Z'));
   await page.locator('#training-mode').check();
