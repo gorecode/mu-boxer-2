@@ -40,6 +40,33 @@ async function open(page: Page, query = ''): Promise<void> {
 async function number(page: Page, key: string): Promise<number> {
   return Number(await page.locator('#arena').getAttribute(`data-${key}`));
 }
+type AudioWindow = Window & { audioContexts: AudioContext[] };
+/** Records the fight audio contexts created by the page. */
+async function trackAudio(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const browser = window as unknown as AudioWindow;
+    browser.audioContexts = [];
+    const Native = window.AudioContext;
+    window.AudioContext = class extends Native {
+      constructor() { super(); browser.audioContexts.push(this); }
+    };
+  });
+}
+const audioStates = (page: Page) =>
+  page.evaluate(() => (window as unknown as AudioWindow).audioContexts.map(context => context.state));
+/** Overrides the visibility property only; the test never claims real tab throttling. */
+async function setHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.evaluate(value => {
+    if (value) {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    } else {
+      Reflect.deleteProperty(document, 'hidden');
+      Reflect.deleteProperty(document, 'visibilityState');
+    }
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
 /** Records every art request so a closed load can be proven silent. */
 function artRequestLog(page: Page): string[] {
   const requests: string[] = [];
@@ -312,6 +339,101 @@ test('a failed image releases its batch and an in-place retry starts a fresh loa
   expect(recovered.ready).toBe(1);
   expect(recovered.errors).toHaveLength(1);
   expect(manifests).toHaveLength(2);
+});
+
+test('a delayed load that finishes blurred holds the countdown until an explicit resume', async ({ page }) => {
+  test.setTimeout(60_000);
+  await trackAudio(page);
+  const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(hostUrl);
+  await held.started;
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  held.release();
+
+  const arena = page.locator('#arena');
+  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  const waiting = await state(page);
+  expect(waiting.pauses).toBe(1);
+  expect(waiting.resumes).toBe(0);
+  expect(waiting.errors).toEqual([]);
+  await expect(page.locator('#timer')).toHaveText('90');
+  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  expect(await number(page, 'time')).toBe(0);
+  expect(await audioStates(page)).toEqual([]);
+
+  await page.clock.runFor(4000);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  expect(await number(page, 'time')).toBe(0);
+  await expect(page.locator('#timer')).toHaveText('90');
+  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+
+  // Returning focus neither resumes nor replays the launch that became ready blurred.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.clock.runFor(1000);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  expect((await state(page)).pauses).toBe(1);
+  expect((await state(page)).resumes).toBe(0);
+
+  await page.locator('#resume').click();
+  await expect(arena).toHaveAttribute('data-phase', 'countdown');
+  expect((await state(page)).resumes).toBe(1);
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  expect(await number(page, 'time')).toBeGreaterThan(0);
+  await expect.poll(() => audioStates(page)).toEqual(['running']);
+});
+
+test('a tab hidden during the load starts paused, and a held direction or a remount cannot slip through', async ({ page }) => {
+  test.setTimeout(90_000);
+  const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(hostUrl);
+  await held.started;
+  await setHidden(page, true);
+  held.release();
+
+  const arena = page.locator('#arena');
+  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  expect((await state(page)).pauses).toBe(1);
+  await expect(page.locator('#timer')).toHaveText('90');
+  expect(await number(page, 'time')).toBe(0);
+  await page.clock.runFor(3000);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  expect(await number(page, 'time')).toBe(0);
+
+  // Becoming visible again is not a resume.
+  await setHidden(page, false);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.clock.runFor(1000);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  expect((await state(page)).resumes).toBe(0);
+  await page.locator('#resume').click();
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+
+  // A direction held before hiding is dropped; the resumed fight needs a fresh press.
+  await page.keyboard.down('d');
+  await page.clock.runFor(150);
+  await setHidden(page, true);
+  await page.keyboard.up('d');
+  await setHidden(page, false);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  const x = await number(page, 'player-x');
+  await page.locator('#resume').click();
+  await page.clock.runFor(400);
+  expect(await number(page, 'player-x')).toBe(x);
+
+  // A fresh mount does not inherit the previous launch pause.
+  await closeHost(page);
+  await page.locator('#host-mount').click();
+  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  expect((await state(page)).pauses).toBe(2);
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
 });
 
 test('shared sound setting is applied on start and survives a remount', async ({ page }) => {
