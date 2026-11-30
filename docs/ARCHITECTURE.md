@@ -1,0 +1,125 @@
+# Архитектура scene-lab
+
+Короткая памятка об исполняемых границах импортов. Правила проверяет
+`npm run lint` (ESLint 10, flat config), поэтому `npm run check` и CI не
+пропускают новую запрещённую зависимость. Первая итерация закрепляет текущее
+разделение; она не переводит проект на ECS/FSD и не переписывает боёвку.
+Исторический аудит и предложение по компонентам: [research/ARCHITECTURE_AUDIT.md](research/ARCHITECTURE_AUDIT.md).
+
+## Слои
+
+| Слой | Что входит | Может импортировать |
+| --- | --- | --- |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `profile`, `snapshot`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
+| `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
+| `presentation` | Браузерное представление: рендер, спрайты, UI, ввод, звук, сюжет, player, `fight/render`, `fight/training`, `fight/practice`. | `core`, `shared`, `presentation` |
+| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов). | `core`, `shared`, `presentation`, `dev`, `perf` |
+| `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
+| `node-tool` | Node-скрипты в `src`: `sound-lab/record-fight-trace.ts`, `render-ab-wav.ts`. | `core`, `shared`, `node-tool` |
+| `perf` | `scripts/perf/stats.ts`. | `core`, `shared`, `perf` |
+| `test` | `tests/` и прочие тестовые модули. | всё; правило границ к тестам не применяется |
+
+Направление зависимостей: `entry`/`dev` → `presentation` → `shared` → `core`
+(стрелка — «может использовать»). Обратные импорты запрещены.
+
+Дополнительные инварианты:
+
+- `core` не импортирует React, DOM/UI/браузерные адаптеры, `shared`, DEV,
+  entry, тесты и Node built-ins и не использует runtime-globals (`document`,
+  `window`, `navigator`, `requestAnimationFrame`, таймеры, `AudioContext`,
+  `globalThis` и т.п.). Обратные type-only импорты из `presentation` тоже запрещены.
+- `presentation` не импортирует `dev`, `entry`, тесты, `node-tool` и `perf`.
+- Никто не импортирует `entry` как библиотеку, в том числе через re-export.
+- Production-код не импортирует `tests/`, `.perf`, Node-harness и `perf`.
+- Игра не запускает DEV-инструмент. DEV-инструменты используют разрешённый
+  runtime API и общие helpers, а не наоборот.
+- CSS, `?raw`, `?url` и прочие ассеты разрешены только `presentation`, `dev`
+  и `entry`; чистые слои их не импортируют.
+
+## Классификация
+
+Карта слоёв — `scene-lab/eslint/architecture.ts`. Смешанные каталоги
+(`fight`, `game`, `sound-lab`, корень `src`) перечислены по файлам. Однородные
+каталоги используют префикс: `player/`, `input/`, `i18n/` — presentation;
+`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lighting-lab/`,
+`experiments/layers/` — dev. Bootstrap-файлы перечислены явно и имеют приоритет
+над префиксом.
+
+- Новый файл в смешанном каталоге без классификации — ошибка `unknownFile`.
+- Импорт в неклассифицированный файл — ошибка `unknownTarget`.
+- Новый файл в однородном каталоге наследует слой каталога; если он относится
+  к другому слою, его нужно явно добавить в карту.
+
+Так новые правки не выпадают из правил: сначала классификация, затем код.
+
+## Что именно проверяется
+
+Штатные правила ESLint не покрывают эту границу: `no-restricted-imports`
+сопоставляет строку импорта и не резолвит относительный путь в файл, не знает
+карту слоёв и не умеет падать на неклассифицированном новом исходнике. Отдельный
+плагин границ не установлен. Поэтому в `eslint/architecture.ts` есть небольшое
+flat-config-правило: оно резолвит импорт в файл и сверяет слой цели с картой.
+Совместимость с установленными ESLint 10.15, TypeScript 5.9 и flat config
+проверяется обычным `npm run check`.
+
+Правило `architecture/imports` резолвит импорт в файл и проверяет слой цели.
+Покрыты:
+
+- static `import`, `export … from`, `export * from` (re-export);
+- `import()` с литералом; динамический импорт без статического литерала
+  запрещён везде, кроме `node-tool`/`perf`;
+- относительные пути с расширением и без, `index.ts`, `/src/...`;
+- ассеты и `?raw`/`?url`;
+- bare-пакеты и Node built-ins;
+- обращения к runtime-globals в `core`.
+
+Настроенных alias в `vite.config.ts`/`tsconfig.json` нет. Если alias появится,
+его нужно добавить в резолвер правила и покрыть fixture-тестом; production alias
+только ради проверки не добавляется. Неразрешённый относительный импорт — ошибка,
+а не «пропустить проверку».
+
+Осознанные случаи:
+
+- `sound-lab/synth.ts` — `shared`, а не DEV entry: его данные и функции
+  используют и `fight/render.ts`, и sound-lab. Весь остальной sound-lab не
+  становится доступным production из-за этого файла.
+- `scripts/perf/stats.ts` — `perf`; импортировать его может только `dev`
+  (сейчас `lighting-lab/lab.ts`).
+- `fight.html?raw` в `game/fight-screen.tsx` — ассет оболочки игры, которая
+  встраивает самостоятельную страницу боя.
+- Вычисляемый `import(moduleId)` с `@vite-ignore` в
+  `sound-lab/render-ab-wav.ts` — существующий Node-сценарий; исключение
+  ограничено слоями `node-tool`/`perf`.
+- Будущая общая metadata/preview-часть справочника на паузе и
+  animation-viewer: metadata классифицируется как `shared`; preview-код,
+  которому нужны DEV-модули, остаётся `dev` и не импортируется из production.
+
+Blanket `eslint-disable`/`ignore` для `core` или новых файлов не добавляются.
+В конфиге игнорируются только `dist`, артефакты тестов и fixture-каталог
+`tests/fixtures/architecture` (он исключён из `tsconfig` и не входит в Vite-граф).
+
+## Как добавить модуль
+
+1. Определите слой по обязанностям, а не по каталогу.
+2. Добавьте точный путь в `FILES` (смешанный каталог) или используйте префикс
+   (однородный каталог).
+3. Если нужна новая разрешённая зависимость между слоями, измените матрицу
+   `ALLOWED` и эту памятку; для нового поведения добавьте fixture-пример в
+   `tests/architecture.test.ts`.
+4. Запустите `npm run check` из `scene-lab/`.
+
+Контракт правила проверяется на изолированных модулях в
+`tests/architecture.test.ts`: разрешённые и запрещённые импорты, re-export,
+литеральный и нелитеральный dynamic import, расширение/`/src/`, ассеты,
+неизвестный файл и неизвестная цель. Fixture-модули не попадают в production
+bundle.
+
+## Оставшиеся ограничения
+
+- Классификация файловая, а не по отдельным экспортам: `presentation`-модуль
+  с чистой функцией всё равно нельзя импортировать из `core`.
+- Bare-пакеты разрешены в `presentation`/`dev`/`entry` без отдельного списка;
+  пустой allowlist действует только для `core`/`shared`.
+- `import.meta.glob` не анализируется (сейчас не используется). Перед введением
+  такого сценария нужно добавить конкретное правило и тест.
+- Тесты не подчиняются границам: они могут импортировать любые слои.

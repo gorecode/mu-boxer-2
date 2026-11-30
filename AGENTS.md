@@ -39,6 +39,16 @@ merge» не является допустимым результатом. Не�
 задачу, не удерживая аренду ради деплоя. Контролёр отдельно подтверждает публикацию
 или ведёт её сбой; «смёржено» не означает «опубликовано».
 
+## Архитектурные границы
+
+Перед новой группой исходников прочитайте [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Исполняемая классификация — `scene-lab/eslint/architecture.ts`; новый файл в
+смешанном каталоге (`fight`, `game`, `sound-lab`, корень `src`) без записи там
+делает `npm run lint` красным. Соблюдайте матрицу слоёв: чистый `core` не
+импортирует представление/React/DOM/DEV/тесты, представление — DEV/entry, игру
+не запускают из DEV-инструментов. Не добавляйте blanket `eslint-disable`/`ignore`,
+не создавайте дубликаты скилов и не меняйте `CLAUDE.md`.
+
 # Project skills
 
 For narrative planning, opponent concepts, dialogue, storyboards, illustrations,
