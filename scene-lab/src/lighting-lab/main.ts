@@ -1,3 +1,4 @@
+import '../lab-shell/lab-shell.css';
 import './style.css';
 import { ARENA } from './world.ts';
 import { lightPresets, type LightPreset, type LightSettings, type PointLight, type DirectionalLight } from './lights.ts';

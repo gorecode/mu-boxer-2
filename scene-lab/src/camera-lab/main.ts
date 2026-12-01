@@ -1,3 +1,4 @@
+import '../lab-shell/lab-shell.css';
 import './style.css';
 import { stepFight } from '../fight/model.ts';
 import { FightRenderer, identityView, loadAssets } from '../fight/render.ts';

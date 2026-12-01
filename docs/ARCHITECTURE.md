@@ -57,9 +57,9 @@
 Карта слоёв — `scene-lab/eslint/architecture.ts`. Смешанные каталоги
 (`fight`, `game`, `sound-lab`, корень `src`) перечислены по файлам. Однородные
 каталоги используют префикс: `player/`, `input/`, `i18n/` — presentation;
-`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lighting-lab/`, `replay/`,
-`experiments/layers/` — dev. Bootstrap-файлы перечислены явно и имеют приоритет
-над префиксом.
+`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lighting-lab/`, `lab-shell/`
+(общий CSS A/B-лабораторий), `replay/`, `experiments/layers/` — dev.
+Bootstrap-файлы перечислены явно и имеют приоритет над префиксом.
 
 - Новый файл в смешанном каталоге без классификации — ошибка `unknownFile`.
 - Импорт в неклассифицированный файл — ошибка `unknownTarget`.
