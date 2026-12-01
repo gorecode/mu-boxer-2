@@ -40,8 +40,8 @@ export interface StepNotice {
 }
 
 export interface PlaybackPolicy {
-  /** Leftover time after crossing the end with `loop`: `carry` keeps the phase, `reset` starts clean. */
-  readonly loopRemainder: 'carry' | 'reset';
+  /** Leftover frame time across a loop or seek rebuild: `carry` keeps the phase, `reset` starts clean. */
+  readonly remainder: 'carry' | 'reset';
   /** Clean state was rebuilt at step 0, before seek/load replays its steps. */
   onRebuild?(fight: Fight): void;
   /** One model step; silent steps must not repeat sound or visual events. */
@@ -96,7 +96,7 @@ export class ScenePlayback {
     const step = Number.isNaN(target) ? 0 : Math.max(0, Math.min(this.scene.steps, Math.round(target)));
     if (step === this.step) { this.acc = 0; return; }
     this._playing = this._playing && step < this.scene.steps;
-    this.acc = 0;
+    if (this.policy.remainder === 'reset') this.acc = 0;
     this.rebuild(step);
   }
 
@@ -110,7 +110,7 @@ export class ScenePlayback {
 
   private rewind(): void {
     this.rebuild(0);
-    if (this.policy.loopRemainder === 'reset') this.acc = 0;
+    if (this.policy.remainder === 'reset') this.acc = 0;
   }
 
   private rebuild(target: number): void {

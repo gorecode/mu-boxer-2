@@ -125,7 +125,7 @@ test('looping wraps at the end and a stopped one-shot stays at the end', () => {
   assert.equal(restart.playing, true);
 });
 
-test('the loop boundary keeps each consumer loop-remainder policy', () => {
+test('the loop boundary and seek rebuilds keep each consumer remainder policy', () => {
   // The guide drops leftover frame time by rebuilding the loop from seek(0) with an empty accumulator.
   const guide = new MovePreview(previewScene('jab'));
   guide.pause();
@@ -141,6 +141,21 @@ test('the loop boundary keeps each consumer loop-remainder policy', () => {
   player.play();
   player.advance(STEP * 2.5);
   assert.equal(player.currentStep, 1);
+
+  // The same policy applies to seek rebuilds: the guide starts clean, the viewer keeps the fraction.
+  const guideSeek = new MovePreview(previewScene('jab'));
+  guideSeek.play();
+  guideSeek.advance(STEP * .5);
+  guideSeek.seek(10);
+  guideSeek.advance(STEP * 1.5);
+  assert.equal(guideSeek.currentStep, 11);
+
+  const viewerSeek = viewer(baseline.viewer[0]);
+  viewerSeek.play();
+  viewerSeek.advance(STEP * .5);
+  viewerSeek.seek(10);
+  viewerSeek.advance(STEP * 1.5);
+  assert.equal(viewerSeek.currentStep, 12);
 });
 
 test('DEV speed scales scene time; the guide runs at the fixed rate', () => {

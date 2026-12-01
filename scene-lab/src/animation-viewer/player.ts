@@ -22,8 +22,8 @@ export class PreviewPlayer {
   constructor(scene: Scene) {
     this.scene = scene;
     this.playback = new ScenePlayback(scene, {
-      // DEV playback keeps the accumulator across the loop boundary.
-      loopRemainder: 'carry',
+      // DEV playback keeps the accumulator across the loop boundary and seek rebuilds.
+      remainder: 'carry',
       onRebuild: fight => { this.keys = [this.spriteKey(fight)]; },
       onStep: (fight, notice) => {
         this.keys[notice.step] = this.spriteKey(fight);

@@ -54,7 +54,7 @@ export class MovePreview {
   private readonly playback: ScenePlayback;
 
   constructor(scene: PreviewScene) {
-    this.playback = new ScenePlayback(scene, { loopRemainder: 'reset' });
+    this.playback = new ScenePlayback(scene, { remainder: 'reset' });
   }
 
   get state(): Fight { return this.playback.state; }
