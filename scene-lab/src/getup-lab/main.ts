@@ -1,3 +1,4 @@
+import '../lab-shell/lab-shell.css';
 import './style.css';
 import { createDeviceInput } from '../fight/device-input.ts';
 import { idleInput, pauseFight, resumeFight, sessionOf, stepFight, type Fight, type GetupPolicy } from '../fight/model.ts';
