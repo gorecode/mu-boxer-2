@@ -193,3 +193,30 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   return { frozen: () => mode.checked && frozen, speed: () => mode.checked ? Number(speed.value) : 1, refresh,
     reset: () => { invalidateImports(); frozen = false; drag = null; refresh(); } };
 }
+
+/** DEV editor markup; the fight page and its test fixture mount it, the game host never does. */
+export function trainingPanelMarkup(): string {
+  return `  <details id="training-panel" class="training-panel" hidden lang="ru">
+    <summary>ТРЕНИРОВКА И РЕДАКТОР ПРИЁМОВ</summary>
+    <p class="training-note">Тренировка без лимита времени и нокаута. Опция начинает отдельный бой. Изменения фаз действуют до перезагрузки страницы. «Скачать момент» сохраняет текущий момент вместе с профилем приёмов в JSON-файл; «Импорт момента» проверяет файл и профиль целиком до применения и возвращает момент замороженным, без автозапуска. Нажатия, буфер и история команд не переносятся.</p>
+    <div class="training-controls">
+      <label>Манекен <select id="training-dummy"><option value="idle">Стоит</option><option value="guard">Всегда блокирует</option><option value="after-hit">Блок после первого попадания</option><option value="cpu">AI</option></select></label>
+      <label>Скорость <select id="training-speed"><option value="1">1×</option><option value="0.25">¼×</option></select></label>
+      <button id="training-freeze">ЗАМОРОЗИТЬ</button><button id="training-step" disabled>ШАГ · 1/120 с</button>
+      <button id="training-health">ЗДОРОВЬЕ И ЗАЩИТА</button><button id="training-save">СОХРАНИТЬ МОМЕНТ</button><button id="training-load" disabled>ВОССТАНОВИТЬ</button><button id="training-export" disabled>СКАЧАТЬ МОМЕНТ</button><button id="training-import" disabled>ИМПОРТ МОМЕНТА</button><input id="training-import-file" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p id="training-stats" aria-live="off"></p><output id="training-status" role="status"></output>
+    <div class="move-editor">
+      <label>Приём <select id="edit-attack"><option value="jab">Джеб</option><option value="cross">Второй лёгкий</option><option value="heavy">Сильный</option><option value="low">По ногам</option><option value="upper">Апперкот</option><option value="rising">Апперкот стоя · ↑ + J</option><option value="leadKick">Прямой передней ногой · N</option><option value="rearKick">Прямой задней ногой · M</option><option value="crouchKick">Прямой из приседа · ↓ + N</option><option value="crouchSweep">Подсечка с опорой · ↓ + назад + N</option><option value="doublePiston">Двойной поршень · вперёд ×2 + N</option><option value="heelSlide">Подкат пяткой · назад → вперёд + N</option><option value="long">Длинный прямой</option><option value="overhand">Размашистый сверху</option><option value="backfist">Бэкфист</option><option value="ram">Таранный прямой</option><option value="counter">Подшаг → двойка</option><option value="poke">Рабочий: тычок</option><option value="sweep">Рабочий: подсечка</option><option value="overhead">Рабочий: сверху</option><option value="thrust">Рабочий: дальний выпад</option><option value="spin">Рабочий: вертушка</option><option value="shove">Рабочий: отбой древком</option><option value="lowHigh">Рабочий: подсечка → сверху</option></select></label>
+      <label>Фаза <select id="edit-phase"><option value="0">Замах</option><option value="1">Контакт</option><option value="2">Выдержка</option><option value="3">Возврат</option></select></label>
+      <label>Длительность, мс <input id="edit-duration" type="number" min="9" max="2000" step="1"></label>
+      <label>Поза <input id="edit-pose" type="number" min="0" max="25" step="1"></label>
+      <label>Зона: слева <input id="edit-left" type="number" min="-600" max="599"></label>
+      <label>Зона: снизу <input id="edit-bottom" type="number" min="0" max="799"></label>
+      <label>Зона: справа <input id="edit-right" type="number" min="-599" max="600"></label>
+      <label>Зона: сверху <input id="edit-top" type="number" min="1" max="800"></label>
+    </div>
+    <div class="training-controls"><button id="edit-preview">ПРЕДПРОСМОТР</button><button id="edit-undo" disabled>ОТМЕНИТЬ</button><button id="edit-redo" disabled>ПОВТОРИТЬ</button><button id="edit-defaults">ИСХОДНЫЕ ФАЗЫ</button><button id="edit-import" disabled>ИМПОРТ JSON</button><input id="edit-import-file" type="file" accept="application/json,.json" hidden><button id="edit-export">СКАЧАТЬ JSON</button></div>
+    <p class="training-note">Выбор фазы замораживает бой и ставит бойцов на отметки. Для управления с клавиатуры нажмите арену. В фазе контакта красный прямоугольник можно перетаскивать на арене; числа меняют его размер. Остаток приёма/оглушения включает остановку от попадания, не учитывает полёт. Импорт принимает текущий профиль и совместимый старый экспорт; отмена и повтор возвращают целые правки, импорт — одной операцией.</p>
+  </details>`;
+}

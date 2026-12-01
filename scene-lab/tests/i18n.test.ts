@@ -164,14 +164,35 @@ describe('locale storage and switching', () => {
 });
 
 describe('annotated fight markup', () => {
-  it('every data-i18n key in fight.html exists in both catalogs', () => {
-    const markup = readFileSync(new URL('../fight.html', import.meta.url), 'utf8');
+  const source = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const annotated = (files: string[]): Set<string> => {
     const referenced = new Set<string>();
-    for (const [, key] of markup.matchAll(/data-i18n(?:-html|-aria)?="([^"]+)"/g)) referenced.add(key);
-    assert.ok(referenced.size > 20, 'annotations went missing from fight.html');
+    for (const file of files) {
+      for (const [, key] of source(file).matchAll(/data-i18n(?:-html|-aria)?="([^"]+)"/g)) {
+        // The shell takes the arena aria key from its host; hosts pass literal catalog keys.
+        if (!key.includes('${')) referenced.add(key);
+      }
+    }
+    return referenced;
+  };
+  const assertCatalogued = (referenced: Set<string>): void => {
     for (const key of referenced) {
       assert.ok(i18n.exists(key, { lng: 'ru' }), `missing ru key from markup: ${key}`);
       assert.ok(i18n.exists(key, { lng: 'en' }), `missing en key from markup: ${key}`);
     }
+  };
+
+  it('every data-i18n key in the fight host markup exists in both catalogs', () => {
+    const referenced = annotated(['fight.html', 'src/fight/shell.ts', 'src/fight/main.ts', 'src/fight/training.ts']);
+    assert.ok(referenced.size > 20, 'annotations went missing from the fight host markup');
+    assertCatalogued(referenced);
+    // Host-passed arena aria keys are the only annotations the shell cannot spell out itself.
+    assertCatalogued(new Set(['hud:aria.shell', 'practice:aria.shell']));
+  });
+
+  it('every data-i18n key in the practice host markup exists in both catalogs', () => {
+    const referenced = annotated(['practice.html', 'src/fight/practice.ts', 'src/practice/main.ts']);
+    assert.ok(referenced.size > 5, 'annotations went missing from the practice host markup');
+    assertCatalogued(referenced);
   });
 });

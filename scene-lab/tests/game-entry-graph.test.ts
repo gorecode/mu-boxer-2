@@ -9,8 +9,8 @@ import { build } from 'vite';
 const here = import.meta.dirname;
 const root = path.join(here, '..');
 
-// Literals that exist only in the DEV tool modules: neither in the page markup
-// the game page embeds as text, nor in the i18n dictionaries.
+// Literals that exist only in the DEV tool modules: neither in the shared
+// fight shell the game page imports, nor in the i18n dictionaries.
 const trainingMarker = 'Момент сохранён.';
 const practiceMarker = 'practice-lesson';
 const viewerMarker = 'Нет сценария состояния';

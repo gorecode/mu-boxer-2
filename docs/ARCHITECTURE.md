@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
 | `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
-| `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`. | `core`, `shared`, `presentation` |
+| `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
 | `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts`, `replay/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
 | `node-tool` | Node-скрипты в `src`: `sound-lab/record-fight-trace.ts`, `render-ab-wav.ts`. | `core`, `shared`, `node-tool` |
@@ -102,8 +102,11 @@ flat-config-правило: оно резолвит импорт в файл и 
   становится доступным production из-за этого файла.
 - `scripts/perf/stats.ts` — `perf`; импортировать его может только `dev`
   (сейчас `lighting-lab/lab.ts`).
-- `fight.html?raw` в `game/fight-screen.tsx` — ассет оболочки игры, которая
-  встраивает самостоятельную страницу боя.
+- `fight/shell.ts` — единственный источник общей разметки арены, HUD и
+  паузы для `fight.html`, `practice.html` и встроенного боя игры. Хосты
+  передают свои секции (редактор, карточка упражнения, инструкции, шапка и
+  футер); игровой `game/fight-screen.tsx` собирает оболочку из того же модуля
+  без страничных секций, поэтому `fight.html?raw` больше не нужен.
 - `fight/training.ts` и `fight/practice.ts` — `dev`, хотя живут рядом с боевым
   приложением: это DOM-код инструментов (редактор, панель тренировки, страница
   упражнений), а не представление игры. Их подключают только страницы
