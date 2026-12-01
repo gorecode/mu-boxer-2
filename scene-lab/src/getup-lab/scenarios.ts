@@ -1,7 +1,9 @@
 import { createFight, directionFrame, idleInput, stepFight, type Attack, type DirectionFrame, type Fight, type GetupPolicy, type Input, type PressButton } from '../fight/model.ts';
 import { celAt } from '../fight/moves.ts';
+import { STEP_SECONDS } from '../fight/time.ts';
 
-export const STEP = 1 / 120;
+/** Public step name of the lab scripts; the value is the catalog's simulation step. */
+export const STEP = STEP_SECONDS;
 /** `approved`: the rule is off (the fight as it is); `normal`: the rule is on, the hero never holds down; `delayed`: the hero holds down. */
 export type Variant = 'approved' | 'normal' | 'delayed';
 const holds = (variant: Variant): boolean => variant === 'delayed';
