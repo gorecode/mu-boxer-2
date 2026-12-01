@@ -1,6 +1,8 @@
 import { createFight, idleInput, type Fighter, type Fight, type Input } from '../fight/model.ts';
+import { STEP_SECONDS } from '../fight/time.ts';
 
-export const STEP = 1 / 120;
+/** Public step name of the lab scripts; the value is the catalog's simulation step. */
+export const STEP = STEP_SECONDS;
 
 export interface ScriptBeat {
   at: number;

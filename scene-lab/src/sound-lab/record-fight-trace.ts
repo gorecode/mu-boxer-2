@@ -3,8 +3,9 @@
 // Пишет src/sound-lab/fight-trace.ts; файл перегенерируется целиком, вручную не правится.
 import { writeFileSync } from 'node:fs';
 import { createFight, idleInput, startFight, stepFight, type FightEvent, type Input } from '../fight/model.ts';
+import { STEP_SECONDS } from '../fight/time.ts';
 
-const dt = 1 / 120;
+const dt = STEP_SECONDS;
 const seconds = 9;
 interface Cue { t: number; apply: (input: Input) => void }
 

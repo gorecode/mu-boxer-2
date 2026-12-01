@@ -1,12 +1,12 @@
 import { createFight, idleInput, stepFight, type Fight, type Input } from './model.ts';
 import { moves, type Attack } from './moves.ts';
+import { STEP_SECONDS } from './time.ts';
 
 /**
  * Isolated move previews for the pause guide: a fresh training fight per
  * scene, stepped at the simulation rate. The game guide renders these with
  * the regular renderer; the DEV viewer keeps its richer scenario harness.
  */
-const STEP = 1 / 120;
 const ACTOR_X = 600;
 /** Tail after the move: the return to stance and the target flying away stay visible. */
 const TAIL = .55;
@@ -23,7 +23,7 @@ function attackScene(move: Attack): PreviewScene {
   const kind = moves[move];
   const reach = Math.min(...kind.cels.filter(cel => cel.hit.length).map(cel => cel.hit[0].right + 65));
   const distance = Math.max(160, reach - 15);
-  const steps = Math.ceil((kind.windup + kind.active + kind.recovery + TAIL) / STEP);
+  const steps = Math.ceil((kind.windup + kind.active + kind.recovery + TAIL) / STEP_SECONDS);
   return {
     steps,
     input: () => idleInput(),
@@ -40,7 +40,7 @@ function attackScene(move: Attack): PreviewScene {
 
 function blockScene(): PreviewScene {
   return {
-    steps: Math.ceil(1.2 / STEP),
+    steps: Math.ceil(1.2 / STEP_SECONDS),
     input: () => ({ ...idleInput(), block: true }),
     setup(): Fight {
       const fight = createFight('street', true);
@@ -87,9 +87,9 @@ export class MovePreview {
     if (!this._playing) return;
     this.acc += Math.min(.25, Math.max(0, dtReal));
     let guard = 0;
-    while (this.acc >= STEP && guard++ < 900) {
-      this.acc -= STEP;
-      stepFight(this.fight, this.scene.input(this.step), STEP);
+    while (this.acc >= STEP_SECONDS && guard++ < 900) {
+      this.acc -= STEP_SECONDS;
+      stepFight(this.fight, this.scene.input(this.step), STEP_SECONDS);
       this.step++;
       if (this.step >= this.scene.steps) {
         if (!this.loop) { this._playing = false; break; }
@@ -106,7 +106,7 @@ export class MovePreview {
     this.acc = 0;
     this.step = 0;
     for (let index = 0; index < step; index++) {
-      stepFight(this.fight, this.scene.input(index), STEP);
+      stepFight(this.fight, this.scene.input(index), STEP_SECONDS);
       this.step++;
     }
   }

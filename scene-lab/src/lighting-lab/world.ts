@@ -1,5 +1,13 @@
-/** Arena pixels: x to the right, y down; the fighters' feet stand on `ground`. */
-export const ARENA = { width: 1600, height: 900, ground: 820, wallBase: 500, shadowY: 823, shadowRadius: 145, shadowSquash: .19 } as const;
+import { combatData } from '../fight/combat-data.ts';
+
+/**
+ * Arena pixels: x to the right, y down; the fighters' feet stand on `ground`.
+ * The frame comes from the catalog; the wall seam, shadow line and its shape are lighting-scene settings.
+ */
+export const ARENA = {
+  width: combatData.arena.width, height: combatData.arena.height, ground: combatData.arena.ground,
+  wallBase: 500, shadowY: 823, shadowRadius: 145, shadowSquash: .19,
+} as const;
 /** World depth px per screen px below the wall base: the floor recedes from the wall towards the camera. */
 export const DEPTH_PER_PX = 1.6;
 /** Half-height of the band where the back wall turns into the floor; wide enough to hide the seam under a grazing key. */

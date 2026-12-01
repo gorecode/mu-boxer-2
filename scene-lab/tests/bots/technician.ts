@@ -11,10 +11,12 @@ import {
   createFight, idleInput, pauseFight, resumeFight, startFight, stepFight,
   type DirectionFrame, type Fight, type Input, type InputEvent, type PressButton,
 } from '../../src/fight/model.ts';
+import { STEP_SECONDS } from '../../src/fight/time.ts';
 import { Judge, type JudgeViolation } from './judge.ts';
 import type { SparringStats } from './sparring.ts';
 
-export const STEP = 1 / 120;
+/** The bot executes the model at the catalog rate; expected trace numbers stay literal in tests. */
+export const STEP = STEP_SECONDS;
 
 /** Стартовая дистанция обычного боя из `createFight`: позиции не переписываются. */
 export const NATURAL_DISTANCE = 740;
