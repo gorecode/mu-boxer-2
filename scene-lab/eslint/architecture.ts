@@ -49,6 +49,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/components/vitality.ts': 'core',
   'fight/move-guide.ts': 'core',
   'fight/move-preview.ts': 'core',
+  'fight/scene-preview.ts': 'core',
   'fight/moves.ts': 'core',
   'fight/profile.ts': 'core',
   'fight/replay.ts': 'core',

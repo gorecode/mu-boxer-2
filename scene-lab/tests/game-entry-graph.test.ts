@@ -9,15 +9,16 @@ import { build } from 'vite';
 const here = import.meta.dirname;
 const root = path.join(here, '..');
 
-// Literals that exist only in the DEV fight tool modules: neither in the
-// fight.html markup the game page embeds as text, nor in the i18n dictionaries.
+// Literals that exist only in the DEV tool modules: neither in the page markup
+// the game page embeds as text, nor in the i18n dictionaries.
 const trainingMarker = 'Момент сохранён.';
 const practiceMarker = 'practice-lesson';
+const viewerMarker = 'Нет сценария состояния';
 
 const outDir = mkdtempSync(path.join(tmpdir(), 'mu-boxer-entry-graph-'));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
-/** Builds the game host and the two tool pages exactly as production does. */
+/** Builds the game host and the tool pages exactly as production does. */
 async function bundleToolPages(): Promise<void> {
   await build({
     root,
@@ -27,7 +28,7 @@ async function bundleToolPages(): Promise<void> {
     build: {
       outDir,
       emptyOutDir: true,
-      rolldownOptions: { input: { game: 'game.html', fight: 'fight.html', practice: 'practice.html' } },
+      rolldownOptions: { input: { game: 'game.html', fight: 'fight.html', practice: 'practice.html', animations: 'animations.html' } },
     },
   });
 }
@@ -49,10 +50,12 @@ test('the game runtime graph ships no DEV fight tool DOM code', async () => {
   const game = pageChunks('game.html');
   const fight = pageChunks('fight.html');
   const practice = pageChunks('practice.html');
+  const animations = pageChunks('animations.html');
 
   const inGame = (marker: string): string[] => chunksWith(marker).filter(chunk => game.has(chunk));
   assert.deepEqual(inGame(trainingMarker), [], 'the game page must not load the training editor code');
   assert.deepEqual(inGame(practiceMarker), [], 'the game page must not load the practice harness code');
+  assert.deepEqual(inGame(viewerMarker), [], 'the game page must not load the DEV animation viewer');
 
   // Everything carrying tool code stays reachable only from the owning tool page.
   for (const chunk of chunksWith(trainingMarker)) {
@@ -61,8 +64,12 @@ test('the game runtime graph ships no DEV fight tool DOM code', async () => {
   for (const chunk of chunksWith(practiceMarker)) {
     assert.ok(practice.has(chunk), `practice harness code leaked outside the practice page: ${chunk}`);
   }
+  for (const chunk of chunksWith(viewerMarker)) {
+    assert.ok(animations.has(chunk), `animation viewer code leaked outside its page: ${chunk}`);
+  }
 
   // Positive controls: the check itself would notice a reintroduced mount.
   assert.ok(chunksWith(trainingMarker).some(chunk => fight.has(chunk)), 'the fight page must still load the training editor');
   assert.ok(chunksWith(practiceMarker).some(chunk => practice.has(chunk)), 'the practice page must still load the lesson harness');
+  assert.ok(chunksWith(viewerMarker).some(chunk => animations.has(chunk)), 'the animations page must still load the DEV viewer');
 });
