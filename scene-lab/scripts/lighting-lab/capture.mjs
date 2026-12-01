@@ -9,7 +9,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { durationTicks, scenarios, STEP } from '../../src/lighting-lab/scenarios.ts';
+import { durationTicks, STEP } from '../src/lab-common/scenario-script.ts';
+import { scenarios } from '../src/lighting-lab/scenarios.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(HERE, '../../dist');

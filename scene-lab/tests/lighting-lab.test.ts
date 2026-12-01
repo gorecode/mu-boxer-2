@@ -6,7 +6,8 @@ import { workerPose } from '../src/fight/boxer-animation.ts';
 import { ContactLight, directionalVector, lightPresets, movingPoint, resolveLights, shade, validateLightSettings, withLightChange, type LightSettings, type PointLight } from '../src/lighting-lab/lights.ts';
 import { normalMap } from '../src/lighting-lab/normal-map.ts';
 import { shaderSources } from '../src/lighting-lab/gl.ts';
-import { appliesAt, createScenarioFight, durationTicks, STEP, scenarios, scriptedInput } from '../src/lighting-lab/scenarios.ts';
+import { appliesAt, createScenarioFight, durationTicks, STEP, scriptedInput } from '../src/lab-common/scenario-script.ts';
+import { scenarios } from '../src/lighting-lab/scenarios.ts';
 import { ARENA, FIGHTER_DEPTH, MAX_DEPTH, arenaSurface, fighterSurface, floorDepth } from '../src/lighting-lab/world.ts';
 
 const manifest: SpriteManifest = {

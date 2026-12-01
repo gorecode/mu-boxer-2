@@ -5,7 +5,8 @@ import {
   ARENA, cameraExtent, cameraView, constrainCamera, defaultCameraSettings, fitCamera, identityCamera,
   screenToWorld, updateCamera, visibleWorld, worldToScreen, type CameraSettings, type CameraState,
 } from '../src/camera-lab/camera.ts';
-import { STEP, appliesAt, createScenarioFight, scenarios, scriptedInput, type CameraScenario } from '../src/camera-lab/scenarios.ts';
+import { STEP, appliesAt, createScenarioFight, scriptedInput } from '../src/lab-common/scenario-script.ts';
+import { scenarios, type CameraScenario } from '../src/camera-lab/scenarios.ts';
 
 const close = (a: number, b: number, epsilon = 1e-6): void => assert.ok(Math.abs(a - b) <= epsilon, `${a} != ${b}`);
 
