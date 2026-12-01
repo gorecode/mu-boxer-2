@@ -89,3 +89,18 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     close(): void { controller.abort(); },
   };
 }
+
+/** Practice page sections; the shared shell renders them around the lesson card. */
+export const practiceIntro = `<span class="eyebrow" data-i18n="practice:intro.eyebrow">КОРОТКИЕ УПРАЖНЕНИЯ</span><h1 data-i18n-html="practice:intro.titleHtml">ПЯТЬ ЗАДАНИЙ.<br><em>ЧЕСТНАЯ ПРОВЕРКА.</em></h1><p id="intro-copy" data-i18n="practice:intro.copy">Выберите упражнение под ареной, выполните приём и получите быстрый повтор с причиной ошибки.</p>`;
+export const practiceCard = `  <section id="practice-card" class="practice-card" data-state="ready" aria-labelledby="practice-title">
+    <div class="practice-head">
+      <label class="practice-pick"><span data-i18n="practice:label">УПРАЖНЕНИЕ</span><select id="practice-lesson"></select></label>
+      <div class="practice-status"><span id="practice-state" role="status" aria-live="polite">НАЖМИТЕ НАЧАТЬ</span><span id="practice-timer"></span></div>
+    </div>
+    <h2 id="practice-title"></h2>
+    <p id="practice-goal" class="practice-goal"></p>
+    <p id="practice-hint" class="practice-hint"></p>
+    <p id="practice-reason" class="practice-reason" role="status" aria-live="polite"></p>
+    <div class="practice-actions"><button id="practice-retry" class="primary" data-i18n="practice:retry">ПОВТОРИТЬ</button><button id="practice-next" class="text-button" data-i18n="practice:next">СЛЕДУЮЩЕЕ УПРАЖНЕНИЕ →</button><a class="text-button" href="./fight.html" data-i18n="practice:back">К БОЮ ↗</a></div>
+  </section>`;
+export const practiceNote = `  <p class="practice-note" data-i18n="practice:note">Короткое упражнение без прогресса и наград: цель, ввод, честная проверка и быстрый повтор. Пауза и скрытая вкладка не съедают время попытки.</p>`;

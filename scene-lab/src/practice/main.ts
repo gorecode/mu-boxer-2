@@ -1,7 +1,29 @@
 import '../fight/style.css';
 import { i18n } from '../i18n/index.ts';
 import { createFightApp } from '../fight/app.ts';
-import { mountPractice } from '../fight/practice.ts';
+import { mountPractice, practiceCard, practiceIntro, practiceNote } from '../fight/practice.ts';
+import { fightShell } from '../fight/shell.ts';
+
+const masthead = `  <header class="masthead" lang="ru"><a href="./index.html" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ТРЕНИРОВКА <i></i> КОРОТКИЕ УПРАЖНЕНИЯ</span><a href="./fight.html" class="prototype" data-i18n="practice:back">К БОЮ ↗</a></header>`;
+const footer = `  <footer lang="ru"><span>ТРЕНИРОВКА ДЕЛАЕТ БОКСЁРА.</span><span>ЧЕСТНАЯ ПРОВЕРКА / 01</span></footer>`;
+
+const page = document.getElementById('fight-page');
+if (!page) throw new Error('Missing practice page');
+page.innerHTML = fightShell({
+  masthead,
+  intro: practiceIntro,
+  arena: {
+    label: 'Арена тренировочного упражнения',
+    ariaKey: 'practice:aria.shell',
+    canvasLabel: 'Тренировочное упражнение. Управление описано под ареной.',
+  },
+  caption: `<span lang="ru">ТРЕНИРОВКА · ЧЕСТНАЯ ПРОВЕРКА</span>`,
+  roundClock: `<div class="round-clock"><span id="timer">10</span><small id="round-note" data-i18n="practice:roundNote">ПОПЫТКА</small></div>`,
+  liveState: 'Тренировка',
+  afterArena: practiceCard,
+  afterTouch: practiceNote,
+  footer,
+});
 
 createFightApp({
   page: true,

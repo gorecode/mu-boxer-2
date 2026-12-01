@@ -135,6 +135,17 @@ test('a full run: intro, menu, story scenes, the real fight, six stubs and the f
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('fight.png') });
 
+  // The game host builds the same shell without page chrome or the DEV editor.
+  const mounted = page.locator('.game-fight .fight-page');
+  await expect(mounted.locator('#guide-card')).toHaveCount(1);
+  await expect(mounted.locator('#result-card')).toHaveCount(1);
+  await expect(mounted.locator('#training-panel')).toHaveCount(0);
+  await expect(mounted.locator('.instructions')).toHaveCount(0);
+  expect(await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('.game-fight [id]')].map(node => node.id);
+    return ids.filter((id, index) => ids.indexOf(id) !== index);
+  })).toEqual([]);
+
   await winFight(page);
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');

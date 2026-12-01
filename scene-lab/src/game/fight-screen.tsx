@@ -1,20 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createFightApp, type FightApp } from '../fight/app.ts';
-import fightHtml from '../../fight.html?raw';
+import { fightHost, fightIntro, fightShell } from '../fight/shell.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
 import '../fight/style.css';
 
 /**
- * The same arena markup the stand shows, stripped of page chrome and the
- * page-only difficulty select; `createFightApp` hides training and hitboxes
+ * The same arena shell the standalone stand renders, without page chrome or
+ * the training editor; `createFightApp` hides the training and hitbox toggles
  * in game mode. The game host passes no tool mounts, so the DEV editor and
  * lesson harness DOM code never enters the game runtime graph.
  */
 function fightView(): HTMLElement {
-  const parsed = new DOMParser().parseFromString(fightHtml, 'text/html');
-  const view = parsed.querySelector<HTMLElement>('.fight-page')!;
-  for (const selector of ['.masthead', '.instructions', 'footer', '.selection']) view.querySelector(selector)?.remove();
+  const view = document.createElement('main');
+  view.className = 'fight-page';
+  view.innerHTML = fightShell({ ...fightHost(), intro: fightIntro });
   return view;
 }
 

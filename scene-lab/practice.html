@@ -2,48 +2,7 @@
 <html lang="ru">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141115"><meta name="description" content="Месть Боксёра 2 — короткие тренировочные упражнения с проверкой исполнения."><title>Тренировка · Месть Боксёра II</title></head>
 <body>
-<main class="fight-page">
-  <header class="masthead" lang="ru"><a href="./index.html" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ТРЕНИРОВКА <i></i> КОРОТКИЕ УПРАЖНЕНИЯ</span><a href="./fight.html" class="prototype" data-i18n="practice:back">К БОЮ ↗</a></header>
-  <section class="arena-shell" aria-label="Арена тренировочного упражнения" data-i18n-aria="practice:aria.shell">
-    <canvas id="arena" width="1600" height="900" tabindex="0" aria-label="Тренировочное упражнение. Управление описано под ареной." data-i18n-aria="hud:aria.arena"></canvas>
-    <div class="hud" aria-label="Состояние боя" data-i18n-aria="hud:aria.hud">
-      <div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">100 / 100</span></div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.playerHealth"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.playerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>
-      <div class="round-clock"><span id="timer">10</span><small id="round-note" data-i18n="practice:roundNote">ПОПЫТКА</small></div>
-      <div class="fighter-hud worker-hud"><div class="name-row"><strong data-i18n="hud:names.worker">РАБОЧИЙ</strong><span id="worker-hp">120 / 120</span></div><div class="health-track"><div id="worker-health" role="progressbar" aria-label="Здоровье Рабочего" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120" data-i18n-aria="hud:aria.workerHealth"></div></div><div class="guard-track"><div id="worker-guard" role="progressbar" aria-label="Защита Рабочего" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.workerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="worker-guard-value">100%</span></div></div>
-    </div>
-    <div id="callout" aria-hidden="true"></div>
-    <div id="ko-callout" aria-hidden="true" hidden></div>
-    <div id="finish-fade" aria-hidden="true"></div>
-    <div id="overlay" class="overlay">
-      <div class="intro-card" id="intro-card"><span class="eyebrow" data-i18n="practice:intro.eyebrow">КОРОТКИЕ УПРАЖНЕНИЯ</span><h1 data-i18n-html="practice:intro.titleHtml">ПЯТЬ ЗАДАНИЙ.<br><em>ЧЕСТНАЯ ПРОВЕРКА.</em></h1><p id="intro-copy" data-i18n="practice:intro.copy">Выберите упражнение под ареной, выполните приём и получите быстрый повтор с причиной ошибки.</p><button id="start" class="primary" data-pad-default disabled>ЗАГРУЗКА РИСУНКОВ…</button><p class="load-note" id="load-status" role="status">Готовим двор и бойцов.</p></div>
-      <div id="pause-card" class="pause-card" hidden><span class="eyebrow" data-i18n="hud:pause.eyebrow">ПЕРЕДЫШКА</span><h2 data-i18n="hud:pause.title">НЕ РАСХОДИТЬСЯ.</h2><p data-i18n="hud:pause.note">Бой на паузе.</p><button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button><button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button></div>
-    </div>
-    <div class="arena-caption"><span lang="ru">ТРЕНИРОВКА · ЧЕСТНАЯ ПРОВЕРКА</span><span id="fight-hint">СОБЛЮДАЙТЕ ДИСТАНЦИЮ</span></div>
-  </section>
-  <section id="practice-card" class="practice-card" data-state="ready" aria-labelledby="practice-title">
-    <div class="practice-head">
-      <label class="practice-pick"><span data-i18n="practice:label">УПРАЖНЕНИЕ</span><select id="practice-lesson"></select></label>
-      <div class="practice-status"><span id="practice-state" role="status" aria-live="polite">НАЖМИТЕ НАЧАТЬ</span><span id="practice-timer"></span></div>
-    </div>
-    <h2 id="practice-title"></h2>
-    <p id="practice-goal" class="practice-goal"></p>
-    <p id="practice-hint" class="practice-hint"></p>
-    <p id="practice-reason" class="practice-reason" role="status" aria-live="polite"></p>
-    <div class="practice-actions"><button id="practice-retry" class="primary" data-i18n="practice:retry">ПОВТОРИТЬ</button><button id="practice-next" class="text-button" data-i18n="practice:next">СЛЕДУЮЩЕЕ УПРАЖНЕНИЕ →</button><a class="text-button" href="./fight.html" data-i18n="practice:back">К БОЮ ↗</a></div>
-  </section>
-  <p id="guard-state" role="status" aria-live="polite" data-state="idle">L — УДЕРЖИВАЙ БЛОК</p>
-  <div class="gamepad-panel" id="gamepad-panel" data-state="waiting">
-    <span class="gamepad-state" id="gamepad-state" role="status" aria-live="polite">ГЕЙМПАД НЕ ВИДЕН · НАЖМИ КНОПКУ НА КОНТРОЛЛЕРЕ</span>
-    <span class="gamepad-layout" id="gamepad-layout">A / × — лёгкий · X / □ — тяжёлый · B / ○ — передняя нога · Y / △ — задняя нога · LB/RB — блок · LT/L2 — прыжок · RT/R2 — отскок · Menu/Options — пауза</span>
-  </div>
-  <p id="player-technique" class="player-technique" aria-live="off">ПРИЁМ: СТОЙКА</p>
-  <div class="toolbar"><div class="live-state"><span class="live-dot"></span><span id="state-label" role="status" aria-live="polite">Тренировка</span></div><div class="toolbar-actions"><button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span></div></div>
-  <p id="worker-state" role="status">РАБОЧИЙ · ДЕРЖИТ ДИСТАНЦИЮ</p>
-  <p id="worker-tell">ВЫМАНИ ВЫПАД. ВОЙДИ ПОСЛЕ ПРОМАХА.</p>
-  <section class="touch-controls" aria-label="Сенсорное управление" data-i18n-aria="hud:aria.touch"><div class="direction-controls"><button data-input="left" aria-label="Идти влево" data-i18n-aria="hud:touch.left">←</button><button data-input="down" aria-label="Присесть" data-i18n-aria="hud:touch.down">↓</button><button data-input="right" aria-label="Идти вправо" data-i18n-aria="hud:touch.right">→</button><button data-input="up" aria-label="Вверх" data-i18n-aria="hud:touch.up">↑</button></div><div class="attack-controls"><button data-input="dodge" data-i18n="hud:touch.dodge">ОТСКОК</button><button data-input="block" data-i18n="hud:touch.block">БЛОК</button><button data-input="light" data-i18n="hud:touch.light">УДАР</button><button data-input="heavy" data-i18n="hud:touch.heavy">СИЛЬНЫЙ</button></div><div class="technique-controls"><button data-input="leadKick" data-i18n="hud:touch.leadKick">ПЕРЕДНЯЯ НОГА · N</button><button data-input="rearKick" data-i18n="hud:touch.rearKick">ЗАДНЯЯ НОГА · M</button><button data-input="crouchKick" data-i18n="hud:touch.crouchKick">ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + N</button><button data-input="crouchSweep" data-i18n="hud:touch.crouchSweep">ПОДСЕЧКА С ОПОРОЙ · ↓ + назад + N</button><button data-input="doublePiston" data-i18n="hud:touch.doublePiston">ПОРШЕНЬ · ВПЕРЁД ×2 + N</button><button data-input="heelSlide" data-i18n="hud:touch.heelSlide">ПОДКАТ · НАЗАД → ВПЕРЁД + N</button><button data-input="ram" data-i18n="hud:touch.ram">ТАРАН · ВПЕРЁД ×2 + J</button><button data-input="counter" data-i18n="hud:touch.counter">ДВОЙКА · НАЗАД → ВПЕРЁД + J</button><button data-input="long" data-i18n="hud:touch.long">ДЛИННЫЙ ПРЯМОЙ</button><button data-input="overhand" data-i18n="hud:touch.overhand">СВЕРХУ</button><button data-input="backfist" data-i18n="hud:touch.backfist">БЭКФИСТ</button></div></section>
-  <p class="practice-note" data-i18n="practice:note">Короткое упражнение без прогресса и наград: цель, ввод, честная проверка и быстрый повтор. Пауза и скрытая вкладка не съедают время попытки.</p>
-  <footer lang="ru"><span>ТРЕНИРОВКА ДЕЛАЕТ БОКСЁРА.</span><span>ЧЕСТНАЯ ПРОВЕРКА / 01</span></footer>
-</main>
+<main class="fight-page" id="fight-page"></main>
 <script type="module" src="/src/practice/main.ts"></script>
 </body>
 </html>

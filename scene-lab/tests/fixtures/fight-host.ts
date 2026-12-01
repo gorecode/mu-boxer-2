@@ -1,7 +1,7 @@
 import '../../src/fight/style.css';
 import { createFightApp, type FightApp } from '../../src/fight/app.ts';
-import { mountTraining } from '../../src/fight/training.ts';
-import fightHtml from '../../fight.html?raw';
+import { fightHost, fightIntro, fightShell } from '../../src/fight/shell.ts';
+import { mountTraining, trainingPanelMarkup } from '../../src/fight/training.ts';
 
 interface HostState {
   mounts: number;
@@ -40,9 +40,9 @@ function note(message: string): void {
   log.textContent = `${log.textContent ? `${log.textContent}\n` : ''}${message}`;
 }
 function view(): HTMLElement {
-  const parsed = new DOMParser().parseFromString(fightHtml, 'text/html');
-  const main = parsed.querySelector<HTMLElement>('.fight-page')!;
-  for (const selector of ['.masthead', '.instructions', 'footer']) main.querySelector(selector)?.remove();
+  const main = document.createElement('main');
+  main.className = 'fight-page';
+  main.innerHTML = fightShell({ ...fightHost(), intro: fightIntro, beforeTouch: trainingPanelMarkup() });
   return main;
 }
 function close(): void {

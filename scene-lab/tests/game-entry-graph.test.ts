@@ -10,7 +10,7 @@ const here = import.meta.dirname;
 const root = path.join(here, '..');
 
 // Literals that exist only in the DEV fight tool modules: neither in the
-// fight.html markup the game page embeds as text, nor in the i18n dictionaries.
+// shared fight shell the game page imports, nor in the i18n dictionaries.
 const trainingMarker = 'Момент сохранён.';
 const practiceMarker = 'practice-lesson';
 
