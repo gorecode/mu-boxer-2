@@ -149,6 +149,7 @@ const PREFIXES: ReadonlyArray<readonly [string, Layer]> = [
   ['animation-viewer/', 'dev'],
   ['camera-lab/', 'dev'],
   ['getup-lab/', 'dev'],
+  ['lab-common/', 'dev'],
   ['lighting-lab/', 'dev'],
   ['replay/', 'dev'],
   ['experiments/layers/', 'dev'],

@@ -1,55 +1,8 @@
-import { createFight, idleInput, type Fighter, type Fight, type Input } from '../fight/model.ts';
-import { STEP_SECONDS } from '../fight/time.ts';
+import { place, resetPair, type ScenarioScript } from '../lab-common/scenario-script.ts';
 
-/** Public step name of the lab scripts; the value is the catalog's simulation step. */
-export const STEP = STEP_SECONDS;
+export type CameraScenario = ScenarioScript;
 
-export interface ScriptBeat {
-  at: number;
-  to?: number;
-  input?: Partial<Input>;
-  apply?: (fight: Fight) => void;
-}
-
-export interface CameraScenario {
-  id: string;
-  label: string;
-  note: string;
-  duration: number;
-  setup: (fight: Fight) => void;
-  beats: ScriptBeat[];
-}
-
-function fighting(training = true): Fight {
-  const fight = createFight('street', training);
-  fight.phase = 'fighting'; fight.countdown = 0; fight.remaining = 90;
-  fight.training.dummy = 'idle';
-  fight.aiWait = 999; fight.brain.timer = 999;
-  return fight;
-}
-
-function place(fight: Fight, playerX: number, workerX: number): void {
-  fight.player.x = playerX; fight.worker.x = workerX;
-  fight.player.facing = workerX >= playerX ? 1 : -1;
-  fight.worker.facing = workerX >= playerX ? -1 : 1;
-}
-
-function calm(f: Fighter): void {
-  f.action = null; f.reaction = null; f.stun = 0; f.hurt = 0; f.stop = 0; f.knockback = 0;
-  f.y = 0; f.vy = 0; f.velocity = 0; f.blocking = false; f.crouch = false; f.dodge = 0;
-  f.invulnerable = 0; f.travel = 0; f.walk = null;
-}
-
-function reset(playerX: number, workerX: number): (fight: Fight) => void {
-  return fight => {
-    calm(fight.player); calm(fight.worker);
-    fight.player.hp = fight.player.maxHp; fight.player.guard = 100;
-    fight.worker.hp = fight.worker.maxHp; fight.worker.guard = 100;
-    fight.hitstop = 0; fight.comboQueue = []; fight.buffered = null; fight.held = idleInput();
-    place(fight, playerX, workerX);
-  };
-}
-
+// The camera lab keeps combo counters across resets (lighting-lab clears them); see lab-common/scenario-script.ts.
 export const scenarios: CameraScenario[] = [
   {
     id: 'approach',
@@ -83,9 +36,9 @@ export const scenarios: CameraScenario[] = [
     setup: fight => place(fight, 600, 830),
     beats: [
       { at: .2, input: { attackPressed: 'ram' } },
-      { at: 1.7, apply: reset(600, 830) },
+      { at: 1.7, apply: resetPair(600, 830) },
       { at: 1.9, input: { attackPressed: 'counter' } },
-      { at: 3.4, apply: reset(600, 830) },
+      { at: 3.4, apply: resetPair(600, 830) },
       { at: 3.6, input: { attackPressed: 'rising' } },
     ],
   },
@@ -104,7 +57,8 @@ export const scenarios: CameraScenario[] = [
     label: 'Апперкот, падение, K.O.',
     note: 'Подскок, запуск и падение Рабочего: голова, ноги и лежащая поза не обрезаются.',
     duration: 4.6,
-    setup: fight => { place(fight, 660, 820); fight.training.enabled = false; fight.worker.hp = 1; },
+    training: false,
+    setup: fight => { place(fight, 660, 820); fight.worker.hp = 1; },
     beats: [
       { at: .25, input: { attackPressed: 'rising' } },
     ],
@@ -132,24 +86,3 @@ export const scenarios: CameraScenario[] = [
     ],
   },
 ];
-
-export function createScenarioFight(scenario: CameraScenario): Fight {
-  const fight = fighting(scenario.id !== 'ko');
-  scenario.setup(fight);
-  return fight;
-}
-
-export function appliesAt(scenario: CameraScenario, tick: number): ScriptBeat[] {
-  return scenario.beats.filter(beat => beat.apply && Math.round(beat.at / STEP) === tick);
-}
-
-export function scriptedInput(scenario: CameraScenario, tick: number): Input {
-  const input = idleInput();
-  for (const beat of scenario.beats) {
-    if (!beat.input) continue;
-    const first = Math.round(beat.at / STEP);
-    const active = beat.to === undefined ? tick === first : tick >= first && tick < Math.round(beat.to / STEP);
-    if (active) Object.assign(input, beat.input);
-  }
-  return input;
-}

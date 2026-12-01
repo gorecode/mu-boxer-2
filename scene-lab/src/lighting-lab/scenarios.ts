@@ -1,53 +1,14 @@
-import { createFight, idleInput, type Fighter, type Fight, type Input } from '../fight/model.ts';
-import { STEP_SECONDS } from '../fight/time.ts';
+import type { Fight } from '../fight/model.ts';
+import { place, resetPair, type ScenarioScript } from '../lab-common/scenario-script.ts';
 
-/** Public step name of the lab scripts; the value is the catalog's simulation step. */
-export const STEP = STEP_SECONDS;
-
-export interface ScriptBeat {
-  at: number;
-  to?: number;
-  input?: Partial<Input>;
-  apply?: (fight: Fight) => void;
-}
-export interface LightingScenario {
-  id: string;
-  label: string;
-  note: string;
-  duration: number;
+export interface LightingScenario extends ScenarioScript {
   /** Ticks that show the pose for the contact sheet. */
   keys: number[];
-  setup: (fight: Fight) => void;
-  beats: ScriptBeat[];
 }
 
-function fighting(training = true): Fight {
-  const fight = createFight('street', training);
-  fight.phase = 'fighting'; fight.countdown = 0; fight.remaining = 90;
-  fight.training.dummy = 'idle';
-  fight.aiWait = 999; fight.brain.timer = 999;
-  return fight;
-}
-function place(fight: Fight, playerX: number, workerX: number): void {
-  fight.player.x = playerX; fight.worker.x = workerX;
-  fight.player.facing = workerX >= playerX ? 1 : -1;
-  fight.worker.facing = workerX >= playerX ? -1 : 1;
-}
-function calm(f: Fighter): void {
-  f.action = null; f.reaction = null; f.stun = 0; f.hurt = 0; f.stop = 0; f.knockback = 0;
-  f.y = 0; f.vy = 0; f.velocity = 0; f.blocking = false; f.crouch = false; f.dodge = 0;
-  f.invulnerable = 0; f.travel = 0; f.walk = null;
-}
-function reset(playerX: number, workerX: number): (fight: Fight) => void {
-  return fight => {
-    calm(fight.player); calm(fight.worker);
-    fight.player.hp = fight.player.maxHp; fight.player.guard = 100;
-    fight.worker.hp = fight.worker.maxHp; fight.worker.guard = 100;
-    fight.hitstop = 0; fight.comboQueue = []; fight.buffered = null; fight.held = idleInput();
-    fight.combo = 0; fight.comboTime = 0; fight.comboActive = false;
-    place(fight, playerX, workerX);
-  };
-}
+// The lighting lab clears combo counters on reset (camera-lab keeps them); see lab-common/scenario-script.ts.
+const reset = (playerX: number, workerX: number): (fight: Fight) => void => resetPair(playerX, workerX, { clearCombo: true });
+
 function workerAttack(kind: NonNullable<Fight['worker']['action']>['kind']): (fight: Fight) => void {
   return fight => { fight.worker.action = { kind, time: 0, connected: false }; };
 }
@@ -83,7 +44,7 @@ export const scenarios: LightingScenario[] = [
   {
     id: 'ko', label: 'Нокаут и падение',
     note: 'Падение с поворотом, два наложенных рисунка и затемнение: свет не меняет исход и не красит HUD.',
-    duration: 4.6, keys: [36, 90, 180, 330], setup: fight => { place(fight, 660, 820); fight.training.enabled = false; fight.worker.hp = 1; },
+    duration: 4.6, keys: [36, 90, 180, 330], training: false, setup: fight => { place(fight, 660, 820); fight.worker.hp = 1; },
     beats: [{ at: .25, input: { attackPressed: 'rising' } }],
   },
   {
@@ -123,23 +84,3 @@ export const scenarios: LightingScenario[] = [
     beats: [{ at: .3, input: { attackPressed: 'jab' } }, { at: 1.05, input: { attackPressed: 'heavy' } }],
   },
 ];
-
-export function createScenarioFight(scenario: LightingScenario): Fight {
-  const fight = fighting(scenario.id !== 'ko');
-  scenario.setup(fight);
-  return fight;
-}
-export function appliesAt(scenario: LightingScenario, tick: number): ScriptBeat[] {
-  return scenario.beats.filter(beat => beat.apply && Math.round(beat.at / STEP) === tick);
-}
-export function scriptedInput(scenario: LightingScenario, tick: number): Input {
-  const input = idleInput();
-  for (const beat of scenario.beats) {
-    if (!beat.input) continue;
-    const first = Math.round(beat.at / STEP);
-    const active = beat.to === undefined ? tick === first : tick >= first && tick < Math.round(beat.to / STEP);
-    if (active) Object.assign(input, beat.input);
-  }
-  return input;
-}
-export const durationTicks = (scenario: LightingScenario): number => Math.max(1, Math.round(scenario.duration / STEP));

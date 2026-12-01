@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { stepFight } from '../src/fight/model.ts';
 import { arenaSurface } from '../src/lighting-lab/world.ts';
 import { resolveLights, shade, type LightSettings } from '../src/lighting-lab/lights.ts';
-import { appliesAt, createScenarioFight, durationTicks, scenarios, scriptedInput, STEP } from '../src/lighting-lab/scenarios.ts';
+import { appliesAt, createScenarioFight, durationTicks, scriptedInput, STEP } from '../src/lab-common/scenario-script.ts';
+import { scenarios } from '../src/lighting-lab/scenarios.ts';
 import { harness } from '../browser-harness.ts';
 
 type Pixels = ArrayLike<number>;

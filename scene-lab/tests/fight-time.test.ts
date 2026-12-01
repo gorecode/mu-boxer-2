@@ -4,9 +4,8 @@ import { FixedStepDriver, STEP_SECONDS, frameSeconds } from '../src/fight/time.t
 import { createFight, sessionOf, idleInput } from '../src/fight/model.ts';
 import { MovePreview, previewScene } from '../src/fight/move-preview.ts';
 import { STEP as viewerStep } from '../src/animation-viewer/scenarios.ts';
-import { STEP as cameraStep } from '../src/camera-lab/scenarios.ts';
+import { STEP as cameraStep, STEP as lightingStep } from '../src/lab-common/scenario-script.ts';
 import { STEP as getupStep } from '../src/getup-lab/scenarios.ts';
-import { STEP as lightingStep } from '../src/lighting-lab/scenarios.ts';
 import { STEP as botStep } from './bots/technician.ts';
 
 test('the host rebases a reset timestamp without sending negative or unbounded time to the driver', () => {
