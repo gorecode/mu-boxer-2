@@ -1,7 +1,12 @@
+import { combatData } from '../fight/combat-data.ts';
 import type { Fighter, Fight } from '../fight/model.ts';
 import type { ViewTransform } from '../fight/render.ts';
 
-export const ARENA = { width: 1600, height: 900, left: 215, right: 1385, ground: 820 } as const;
+/** The camera frames the catalog arena: the same view size and fighter bounds. */
+export const ARENA = {
+  width: combatData.arena.width, height: combatData.arena.height,
+  left: combatData.arena.minX, right: combatData.arena.maxX, ground: combatData.arena.ground,
+} as const;
 const MARGIN = 16;
 const STANDING_HALF = 340;
 const STANDING_HEIGHT = 640;

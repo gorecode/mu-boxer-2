@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, stepFight } from '../src/fight/model.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import {
   ARENA, cameraExtent, cameraView, constrainCamera, defaultCameraSettings, fitCamera, identityCamera,
   screenToWorld, updateCamera, visibleWorld, worldToScreen, type CameraSettings, type CameraState,
@@ -108,6 +109,12 @@ test('reduced motion disables following and keeps the baseline view', () => {
   const start = identityCamera(), settings = defaultCameraSettings();
   assert.deepEqual(updateCamera(start, fight, settings, STEP, true), identityCamera());
   assert.deepEqual(updateCamera({ scale: 1.16, left: 80, top: 130 }, fight, settings, STEP, true), identityCamera());
+});
+
+test('the camera frames the catalog arena and its fighter bounds', () => {
+  const arena = combatData.arena;
+  assert.deepEqual(visibleWorld(identityCamera()), { left: 0, top: 0, right: arena.width, bottom: arena.height });
+  assert.deepEqual([ARENA.left, ARENA.right, ARENA.ground], [arena.minX, arena.maxX, arena.ground]);
 });
 
 test('scenarios are deterministic, contact-driven and cover both walls and orientations', () => {
