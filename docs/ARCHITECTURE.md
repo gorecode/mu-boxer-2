@@ -111,9 +111,10 @@ flat-config-правило: оно резолвит импорт в файл и 
 - Вычисляемый `import(moduleId)` с `@vite-ignore` в
   `sound-lab/render-ab-wav.ts` — существующий Node-сценарий; исключение
   ограничено слоями `node-tool`/`perf`.
-- Будущая общая metadata/preview-часть справочника на паузе и
-  animation-viewer: metadata классифицируется как `shared`; preview-код,
-  которому нужны DEV-модули, остаётся `dev` и не импортируется из production.
+- Общая часть предпросмотра изолированной сцены на паузе и в animation-viewer:
+  `fight/scene-preview.ts` — `core` (плеер без DOM и уведомлений, общая постановка
+  контакта); `fight/move-preview.ts` — `core`-фасад справочника; DEV-политики
+  (марки, скорость, звук, каталог) остаются в `animation-viewer` (`dev`).
 
 Blanket `eslint-disable`/`ignore` для `core` или новых файлов не добавляются.
 В конфиге игнорируются только `dist`, артефакты тестов и fixture-каталог
