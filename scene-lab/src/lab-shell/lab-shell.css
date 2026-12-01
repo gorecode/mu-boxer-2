@@ -1,0 +1,99 @@
+/*
+ * Shared shell of the A/B DEV labs (camera, lighting, getup).
+ *
+ * Component rules are limited to a page whose <main> has .lab-page; the scope is
+ * written as :where(.lab-page) so it does not raise their specificity and each
+ * lab can override a value in its own style.css. Document-level rules match only
+ * when the lab root exists, so importing this file cannot restyle another page.
+ * Experiments, canvases, touch controls and accents stay in the lab file.
+ */
+:root:has(.lab-page) {
+  color-scheme: dark;
+  font-family: Arial, sans-serif;
+  background: #141115;
+  color: #e7d6c9;
+}
+body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%, #302329 0, #141115 68%); min-height: 100vh; }
+.lab-page, .lab-page * { box-sizing: border-box; }
+.lab-page button, .lab-page select, .lab-page input, .lab-page a { -webkit-tap-highlight-color: transparent; }
+.lab-page button, .lab-page select, .lab-page input { font: inherit; }
+.lab-page button { cursor: pointer; }
+.lab-page :is(button, a, select, input):focus-visible { outline: 2px solid #f9bf86; outline-offset: 3px; }
+.lab-page [hidden] { display: none !important; }
+.lab-page { max-width: 1680px; margin: auto; padding: 0 34px 26px; }
+:where(.lab-page) .masthead { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+:where(.lab-page) a.wordmark { color: #ead1bc; font-size: 20px; font-weight: 900; font-style: italic; letter-spacing: -.9px; text-decoration: none; }
+:where(.lab-page) .wordmark span { color: #e97e62; margin-left: 6px; }
+:where(.lab-page) .chapter { font-size: 10px; letter-spacing: 2px; color: #a9918b; }
+:where(.lab-page) .chapter i { display: inline-block; height: 3px; width: 3px; background: #d39072; margin: 0 10px 2px; }
+:where(.lab-page) a.back { color: #ba9f94; font-size: 10px; letter-spacing: 1.4px; text-decoration: none; border-bottom: 1px solid #61464a; padding-bottom: 3px; }
+:where(.lab-page) a.back:hover { color: #f5d4b7; }
+:where(.lab-page) .lead { display: grid; grid-template-columns: minmax(280px, .85fr) 1.15fr; gap: 10px 48px; align-items: end; padding: 18px 0 26px; border-bottom: 1px solid #453037; }
+:where(.lab-page) .lead .eyebrow { grid-column: 2; font-size: 10px; letter-spacing: 3px; color: #d9a18b; margin: 0; }
+:where(.lab-page) .lead h1 { grid-row: 1 / span 2; margin: 0; font: italic 900 clamp(34px, 5vw, 76px)/.92 Arial, sans-serif; letter-spacing: -2.6px; color: #f1d6bc; }
+:where(.lab-page) .lead h1 em { font-style: inherit; color: #ee9576; }
+:where(.lab-page) .lead > p:last-child { grid-column: 2; margin: 0; max-width: 850px; color: #c7ada3; font-size: 13px; line-height: 1.65; }
+:where(.lab-page) .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; padding: 14px 0; border-bottom: 1px solid #453037; }
+:where(.lab-page) .control { display: flex; align-items: center; gap: 8px; font-size: 9px; letter-spacing: 1.1px; text-transform: uppercase; color: #b99e93; }
+:where(.lab-page) .control select, :where(.lab-page) .control input[type="range"] { accent-color: #ed9976; }
+:where(.lab-page) .control select { background: #2b2029; border: 1px solid #73524c; color: #edc5ab; padding: 6px 24px 6px 8px; font-size: 11px; letter-spacing: 0; text-transform: none; }
+:where(.lab-page) .control input[type="range"] { width: 120px; }
+:where(.lab-page) .seek-control input[type="range"] { width: 170px; }
+:where(.lab-page) .control output { min-width: 44px; color: #e9c1a7; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
+:where(.lab-page) .controls button { border: 1px solid #67484a; background: #241a22; color: #e8cbb7; font-size: 9px; letter-spacing: 1.4px; padding: 8px 11px; }
+:where(.lab-page) .controls button:hover { border-color: #b77963; color: #ffe0c2; }
+:where(.lab-page) .controls button:disabled { opacity: .45; cursor: wait; }
+:where(.lab-page) .check { display: inline-flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: 1.2px; color: #b99e93; }
+:where(.lab-page) .check input { accent-color: #ed9976; }
+:where(.lab-page) #status { min-height: 20px; margin: 10px 0 14px; font-size: 10px; letter-spacing: .8px; color: #a88e87; font-variant-numeric: tabular-nums; }
+:where(.lab-page) .views { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+:where(.lab-page) .view { margin: 0; min-width: 0; }
+:where(.lab-page) .view figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px 8px; }
+:where(.lab-page) .view figcaption b { font-size: 11px; letter-spacing: 1.8px; color: #f0d3bb; font-style: italic; }
+:where(.lab-page) .view figcaption span { font-size: 9px; color: #9c8580; letter-spacing: .6px; }
+:where(.lab-page) .view-alt figcaption b { color: #f0a47f; }
+:where(.lab-page) .frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #68474a; background: #2e2029; box-shadow: 0 18px 55px #0008; }
+:where(.lab-page) .view-alt .frame { border-color: #a76b5a; box-shadow: 0 18px 55px #0009, 0 0 0 1px #a76b5a33 inset; }
+:where(.lab-page) .frame canvas { display: block; width: 100%; height: 100%; }
+:where(.lab-page) .lab-hud { position: absolute; top: 3.4%; left: 3%; right: 3%; display: grid; grid-template-columns: 1fr 54px 1fr; gap: 10px; align-items: start; pointer-events: none; filter: drop-shadow(0 2px 2px #000b); }
+:where(.lab-page) .lab-side b { display: block; font-size: clamp(6px, .8vw, 12px); font-style: italic; letter-spacing: .8px; color: #f4dec7; }
+:where(.lab-page) .lab-side i { display: block; height: clamp(5px, .7vw, 9px); margin-top: 4px; border: 1px solid #f0bf9b; background: #1a1219e6; padding: 1px; transform: skewX(-9deg); }
+:where(.lab-page) .lab-side i span { display: block; height: 100%; width: 100%; background: linear-gradient(0deg, #c95048, #ef9c79); transition: width 80ms linear; }
+:where(.lab-page) .lab-worker { text-align: right; }
+:where(.lab-page) .lab-worker i span { margin-left: auto; }
+:where(.lab-page) .lab-clock { text-align: center; font: italic 900 clamp(13px, 2vw, 30px)/1 Arial, sans-serif; color: #f6dac0; font-variant-numeric: tabular-nums; }
+:where(.lab-page) .meta { display: flex; justify-content: space-between; gap: 12px; margin: 7px 2px 0; font-size: 9px; color: #9e8680; letter-spacing: .7px; font-variant-numeric: tabular-nums; }
+:where(.lab-page) .view-alt .meta span:first-child { color: #e8ab89; }
+:where(.lab-page) .notes { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 28px; padding: 26px 0 12px; margin-top: 24px; border-top: 1px solid #453037; }
+:where(.lab-page) .control-title { font-size: 9px; letter-spacing: 1.8px; color: #a88880; }
+:where(.lab-page) .notes p { margin: 9px 0 0; font-size: 11px; line-height: 1.7; color: #b69d92; }
+:where(.lab-page) footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 20px; font-size: 8px; letter-spacing: 1.7px; color: #785f60; }
+@media (max-width: 1100px) {
+  .lab-page { padding: 0 22px 22px; }
+  :where(.lab-page) .lead { grid-template-columns: 1fr; }
+  :where(.lab-page) .lead .eyebrow, :where(.lab-page) .lead > p:last-child { grid-column: 1; }
+  :where(.lab-page) .lead h1 { grid-row: auto; }
+  :where(.lab-page) .views { grid-template-columns: 1fr; }
+  :where(.lab-page) .notes { grid-template-columns: 1fr 1fr; }
+  :where(.lab-page) .notes > div:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 620px) {
+  .lab-page { padding: 0 10px 18px; }
+  :where(.lab-page) .masthead { min-height: 58px; gap: 10px; }
+  :where(.lab-page) a.wordmark { font-size: 14px; }
+  :where(.lab-page) .chapter { display: none; }
+  :where(.lab-page) .lead { padding: 10px 0 16px; gap: 8px; }
+  :where(.lab-page) .lead h1 { font-size: 38px; letter-spacing: -1.4px; }
+  :where(.lab-page) .lead > p:last-child { font-size: 11px; line-height: 1.55; }
+  :where(.lab-page) .controls { gap: 8px 12px; }
+  :where(.lab-page) .control { font-size: 8px; width: 100%; justify-content: space-between; }
+  :where(.lab-page) .control select { width: 100%; }
+  :where(.lab-page) .control input[type="range"], :where(.lab-page) .seek-control input[type="range"] { width: 100%; min-width: 80px; }
+  :where(.lab-page) .seek-control { width: 100%; }
+  :where(.lab-page) .controls button { padding: 8px 9px; font-size: 8px; }
+  :where(.lab-page) .view figcaption span { display: none; }
+  :where(.lab-page) .lab-hud { grid-template-columns: 1fr 34px 1fr; }
+  :where(.lab-page) .notes { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; margin-top: 16px; }
+  :where(.lab-page) .notes > div:last-child { grid-column: auto; }
+  :where(.lab-page) footer { font-size: 6px; letter-spacing: .9px; }
+}
