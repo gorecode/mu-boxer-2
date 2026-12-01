@@ -13,7 +13,7 @@
 | `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
 | `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`. | `core`, `shared`, `presentation` |
-| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
+| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
 | `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts`, `replay/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
 | `node-tool` | Node-скрипты в `src`: `sound-lab/record-fight-trace.ts`, `render-ab-wav.ts`. | `core`, `shared`, `node-tool` |
 | `perf` | `scripts/perf/stats.ts`. | `core`, `shared`, `perf` |
@@ -57,9 +57,10 @@
 Карта слоёв — `scene-lab/eslint/architecture.ts`. Смешанные каталоги
 (`fight`, `game`, `sound-lab`, корень `src`) перечислены по файлам. Однородные
 каталоги используют префикс: `player/`, `input/`, `i18n/` — presentation;
-`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lighting-lab/`, `lab-shell/`
-(общий CSS A/B-лабораторий), `replay/`, `experiments/layers/` — dev.
-Bootstrap-файлы перечислены явно и имеют приоритет над префиксом.
+`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lab-common/`, `lab-shell/`
+(общий CSS A/B-лабораторий), `lighting-lab/`, `replay/`,
+`experiments/layers/` — dev. Bootstrap-файлы перечислены явно и имеют приоритет
+над префиксом.
 
 - Новый файл в смешанном каталоге без классификации — ошибка `unknownFile`.
 - Импорт в неклассифицированный файл — ошибка `unknownTarget`.
@@ -108,12 +109,22 @@ flat-config-правило: оно резолвит импорт в файл и 
   упражнений), а не представление игры. Их подключают только страницы
   инструментов через mount-контракты `createFightApp`; production-граф игры
   проверяет `tests/game-entry-graph.test.ts`.
+- `lab-common/scenario-script.ts` — общие сценарные helpers лабораторий
+  камеры и света (`ScriptBeat`, применение fixture-операций по tick, ввод на
+  tick, постановка и сброс пары). Граница модуля — только механика битов: без
+  DOM, WebGL, камеры, света и строк интерфейса; данные сценариев, keyframes и
+  настройки остаются у лабораторий. Это `dev`-модуль: production его не
+  импортирует, `getup-lab` со своим реактивным Director не переносится на
+  beat-формат. Сброс пары всегда восстанавливает здоровье, защиту, transient-
+  состояние бойцов, hitstop и ввод; счётчики комбо — политика владельца:
+  lighting-lab очищает их (`clearCombo`), camera-lab сохраняет.
 - Вычисляемый `import(moduleId)` с `@vite-ignore` в
   `sound-lab/render-ab-wav.ts` — существующий Node-сценарий; исключение
   ограничено слоями `node-tool`/`perf`.
-- Будущая общая metadata/preview-часть справочника на паузе и
-  animation-viewer: metadata классифицируется как `shared`; preview-код,
-  которому нужны DEV-модули, остаётся `dev` и не импортируется из production.
+- Общая часть предпросмотра изолированной сцены на паузе и в animation-viewer:
+  `fight/scene-preview.ts` — `core` (плеер без DOM и уведомлений, общая постановка
+  контакта); `fight/move-preview.ts` — `core`-фасад справочника; DEV-политики
+  (марки, скорость, звук, каталог) остаются в `animation-viewer` (`dev`).
 
 Blanket `eslint-disable`/`ignore` для `core` или новых файлов не добавляются.
 В конфиге игнорируются только `dist`, артефакты тестов и fixture-каталог

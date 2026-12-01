@@ -3,7 +3,8 @@ import './style.css';
 import { ARENA } from './world.ts';
 import { lightPresets, type LightPreset, type LightSettings, type PointLight, type DirectionalLight } from './lights.ts';
 import { createLightingLab, type LightingLab } from './lab.ts';
-import { durationTicks, scenarios, STEP } from './scenarios.ts';
+import { durationTicks, STEP } from '../lab-common/scenario-script.ts';
+import { scenarios } from './scenarios.ts';
 
 const must = <T extends Element>(selector: string): T => {
   const node = document.querySelector<T>(selector);

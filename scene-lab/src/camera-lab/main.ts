@@ -6,7 +6,8 @@ import {
   cameraView, fitCamera, identityCamera, updateCamera, visibleWorld,
   type CameraSettings, type CameraState,
 } from './camera.ts';
-import { STEP, appliesAt, createScenarioFight, scenarios, scriptedInput, type CameraScenario } from './scenarios.ts';
+import { durationTicks, STEP, appliesAt, createScenarioFight, scriptedInput } from '../lab-common/scenario-script.ts';
+import { scenarios, type CameraScenario } from './scenarios.ts';
 
 const must = <T extends Element>(selector: string): T => {
   const node = document.querySelector<T>(selector);
@@ -58,7 +59,6 @@ let assets: Awaited<ReturnType<typeof loadAssets>> | undefined;
 let baselineRenderer: FightRenderer | undefined;
 let cameraRenderer: FightRenderer | undefined;
 
-const durationTicks = (s: CameraScenario): number => Math.max(1, Math.round(s.duration / STEP));
 const clampTick = (target: number): number => Math.max(0, Math.min(durationTicks(scenario), Math.round(target)));
 
 for (const s of scenarios) {

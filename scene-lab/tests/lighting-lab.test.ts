@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, stepFight, type Fight, type FightEvent } from '../src/fight/model.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { apply, fighterSprites, multiply, rotation, scaling, spriteMatrix, translation, type SpriteDraw, type SpriteManifest } from '../src/fight/sprite.ts';
 import { workerPose } from '../src/fight/boxer-animation.ts';
 import { ContactLight, directionalVector, lightPresets, movingPoint, resolveLights, shade, validateLightSettings, withLightChange, type LightSettings, type PointLight } from '../src/lighting-lab/lights.ts';
 import { normalMap } from '../src/lighting-lab/normal-map.ts';
 import { shaderSources } from '../src/lighting-lab/gl.ts';
-import { appliesAt, createScenarioFight, durationTicks, STEP, scenarios, scriptedInput } from '../src/lighting-lab/scenarios.ts';
+import { appliesAt, createScenarioFight, durationTicks, STEP, scriptedInput } from '../src/lab-common/scenario-script.ts';
+import { scenarios } from '../src/lighting-lab/scenarios.ts';
 import { ARENA, FIGHTER_DEPTH, MAX_DEPTH, arenaSurface, fighterSurface, floorDepth } from '../src/lighting-lab/world.ts';
 
 const manifest: SpriteManifest = {
@@ -262,6 +264,7 @@ test('procedural normals come from the silhouette only, mirror with it and never
 });
 
 test('the 2.5D arena separates wall from floor and keeps fighter depth constant', () => {
+  assert.deepEqual([ARENA.width, ARENA.height, ARENA.ground], [combatData.arena.width, combatData.arena.height, combatData.arena.ground]);
   assert.equal(FIGHTER_DEPTH, floorDepth(ARENA.ground)); assert.equal(MAX_DEPTH, floorDepth(ARENA.height));
   const wall = arenaSurface(300, 200), floor = arenaSurface(300, 880), seam = arenaSurface(300, ARENA.wallBase);
   assert.deepEqual(wall.normal, [0, 0, 1]); assert.deepEqual(wall.position, [300, ARENA.wallBase - 200, 0]);

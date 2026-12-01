@@ -1,14 +1,14 @@
 import { createFight, idleInput, stepFight, type Fight, type Fighter, type Input } from '../fight/model.ts';
 import { celAt, moves, strikeAt, type Attack } from '../fight/moves.ts';
 import { spriteSelection } from '../fight/boxer-animation.ts';
+import { contactDistance, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps } from '../fight/scene-preview.ts';
+import { STEP_SECONDS } from '../fight/time.ts';
 import { characterById, type CharacterId, type OutcomeId, type SceneMeta } from './catalog.ts';
 
-export const STEP = 1 / 120;
-const ACTOR_X = 600;
+/** Public step name of the viewer scripts; the value is the catalog's simulation step. */
+export const STEP = STEP_SECONDS;
 /** На этой дистанции не достаёт ни один приём, включая скользящие ветки тарана и вертушки. */
 const WHIFF_DISTANCE = 1100;
-/** Хвост после приёма: виден возврат в стойку и отлёт цели. */
-const TAIL = .55;
 
 export interface Scene {
   readonly character: CharacterId;
@@ -33,14 +33,8 @@ function baseFight(training = true): Fight {
 
 function placePair(fight: Fight, character: CharacterId, distance: number): void {
   const actor = actorOf(fight, character), target = targetOf(fight, character);
-  actor.x = ACTOR_X; actor.facing = 1;
-  target.x = Math.min(1385, ACTOR_X + distance); target.facing = -1;
-}
-
-/** Минимальная досягаемость среди активных фаз: оба контакта двухударных приёмов достают. */
-function contactDistance(move: Attack): number {
-  const reach = Math.min(...moves[move].cels.filter(cel => cel.hit.length).map(cel => cel.hit[0].right + 65));
-  return Math.max(160, reach - 15);
+  actor.x = PREVIEW_ACTOR_X; actor.facing = 1;
+  target.x = Math.min(1385, PREVIEW_ACTOR_X + distance); target.facing = -1;
 }
 
 const phaseNames = { windup: 'Замах', active: 'Контакт', settle: 'Выдержка', recovery: 'Возврат' } as const;
@@ -54,7 +48,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const standUpStep = kind.strikes && lastActive > 0
     ? Math.ceil(kind.cels.slice(0, lastActive).reduce((sum, cel) => sum + cel.duration, 0) / STEP) : Number.POSITIVE_INFINITY;
   const simpleLow = !kind.strikes && kind.level === 'low';
-  const steps = Math.ceil((kind.windup + kind.active + kind.recovery + TAIL + (outcome === 'block' ? .35 : 0)) / STEP);
+  const steps = previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS + (outcome === 'block' ? .35 : 0));
   return {
     character, meta, outcome, steps,
     note: `${meta.hand === 'left' ? 'Левая рука. ' : meta.hand === 'right' ? 'Правая рука. ' : ''}Корень, ветки исхода и зоны воспроизводятся боевой моделью с фиксированного начального состояния.`,
@@ -189,7 +183,7 @@ export function buildScene(characterId: string, meta: SceneMeta, outcome: Outcom
   const spec = specs[meta.id];
   if (!spec) throw new Error(`Нет сценария состояния: ${character}/${meta.id}`);
   return {
-    character, meta, outcome: null, steps: Math.ceil(spec.steps / STEP),
+    character, meta, outcome: null, steps: previewSteps(spec.steps),
     note: spec.note ?? 'Состояние воспроизводится боевой моделью с фиксированного начального состояния.',
     setup(): Fight {
       const fight = baseFight();
@@ -248,7 +242,7 @@ export function describeInfo(scene: Scene, fight: Fight): PlaybackInfo {
   return {
     phase: describePhase(fight, actor),
     sprite: selectionKey(actor, scene.character === 'worker'),
-    rootDx: Math.round(actor.x - ACTOR_X),
+    rootDx: Math.round(actor.x - PREVIEW_ACTOR_X),
     rootY: Math.round(actor.y),
   };
 }

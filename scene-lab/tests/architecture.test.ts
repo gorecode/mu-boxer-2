@@ -64,6 +64,7 @@ test('registered combat JSON is pure data; raw asset imports remain forbidden in
 
 test('mixed directories require an explicit entry; uniform directories inherit a layer', () => {
   assert.equal(classifySource('camera-lab/new-lab.ts'), 'dev');
+  assert.equal(classifySource('lab-common/new-helper.ts'), 'dev');
   assert.equal(classifySource('player/new-view.tsx'), 'presentation');
   assert.equal(classifySource('fight/new-module.ts'), undefined);
   assert.equal(classifySource('game/new-module.ts'), undefined);

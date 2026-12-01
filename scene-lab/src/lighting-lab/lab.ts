@@ -4,7 +4,8 @@ import { fighterSprites, type SpriteCategory } from '../fight/sprite.ts';
 import { LitRenderer, spriteKey, type DebugView, type GlStats, type LitFrame, type NormalMaps, type ShaderSources } from './gl.ts';
 import { ContactLight, lightPresets, movingPoint, resolveLights, withLightChange, type LightPreset, type LightSettings } from './lights.ts';
 import { normalMap } from './normal-map.ts';
-import { appliesAt, createScenarioFight, durationTicks, STEP, scenarios, scriptedInput, type LightingScenario } from './scenarios.ts';
+import { appliesAt, createScenarioFight, durationTicks, STEP, scriptedInput } from '../lab-common/scenario-script.ts';
+import { scenarios, type LightingScenario } from './scenarios.ts';
 import { ARENA, lightFloorY } from './world.ts';
 import { summarize, type Summary } from '../../scripts/perf/stats.ts';
 
