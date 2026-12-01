@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FixedStepDriver, STEP_SECONDS, frameSeconds } from '../src/fight/time.ts';
 import { createFight, sessionOf, idleInput } from '../src/fight/model.ts';
+import { MovePreview, previewScene } from '../src/fight/move-preview.ts';
+import { STEP as viewerStep } from '../src/animation-viewer/scenarios.ts';
+import { STEP as cameraStep } from '../src/camera-lab/scenarios.ts';
+import { STEP as getupStep } from '../src/getup-lab/scenarios.ts';
+import { STEP as lightingStep } from '../src/lighting-lab/scenarios.ts';
+import { STEP as botStep } from './bots/technician.ts';
 
 test('the host rebases a reset timestamp without sending negative or unbounded time to the driver', () => {
   const driver = new FixedStepDriver();
@@ -52,6 +58,20 @@ test('a completed lesson or round stops catch-up immediately; manual stepping us
     assert.throws(() => driver.advance(.1, () => assert.fail('invalid speed'), { speed }), RangeError);
   }
   assert.equal(driver.ticks, 2); assert.equal(driver.remainder, 0);
+});
+
+test('DEV scripts, guide previews and the bot step at the catalog rate', () => {
+  assert.equal(STEP_SECONDS, 1 / 120);
+  for (const step of [viewerStep, cameraStep, getupStep, lightingStep, botStep]) assert.equal(step, STEP_SECONDS);
+  const preview = new MovePreview(previewScene('block'));
+  preview.advance(STEP_SECONDS * 3);
+  assert.equal(preview.currentStep, 3);
+  preview.advance(STEP_SECONDS / 2);
+  assert.equal(preview.currentStep, 3);
+  preview.seek(2);
+  assert.equal(preview.currentStep, 2);
+  preview.seek(0);
+  assert.equal(preview.currentStep, 0);
 });
 
 test('simulation ticks continue during hitstop while fight time and command windows remain frozen', () => {

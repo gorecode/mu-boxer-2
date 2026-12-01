@@ -5,6 +5,7 @@ import { contactDistance, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps } 
 import { STEP_SECONDS } from '../fight/time.ts';
 import { characterById, type CharacterId, type OutcomeId, type SceneMeta } from './catalog.ts';
 
+/** Public step name of the viewer scripts; the value is the catalog's simulation step. */
 export const STEP = STEP_SECONDS;
 /** На этой дистанции не достаёт ни один приём, включая скользящие ветки тарана и вертушки. */
 const WHIFF_DISTANCE = 1100;
