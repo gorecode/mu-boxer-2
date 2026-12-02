@@ -141,6 +141,18 @@ test('the stored DEV camera choice drives the standalone fight', async ({ page, 
   expect(follow.enabled).toBe('on');
   expect(follow.scale).toBeGreaterThan(1);
   await enabled.locator('.arena-shell').screenshot({ path: info.outputPath(`${info.project.name}-fight-camera-settings-on.png`) });
+
+  // Blocked storage falls back to the defaults, camera included, without breaking the page.
+  const blocked = await context.newPage();
+  await blocked.addInitScript(() => {
+    const fail = (): never => { throw new Error('storage blocked'); };
+    Storage.prototype.getItem = fail;
+    Storage.prototype.setItem = fail;
+  });
+  await loadStand(blocked);
+  await begin(blocked);
+  expect((await camera(blocked)).enabled).toBe('on');
+  await blocked.close();
 });
 
 test('the DEV editor and its step previews stay on the baseline view', async ({ page }) => {
