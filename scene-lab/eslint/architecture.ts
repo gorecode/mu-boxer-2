@@ -50,6 +50,8 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/move-guide.ts': 'core',
   'fight/move-preview.ts': 'core',
   'fight/scene-preview.ts': 'core',
+  'fight/lesson-guide.ts': 'core',
+  'fight/lesson-demo.ts': 'core',
   'fight/moves.ts': 'core',
   'fight/profile.ts': 'core',
   'fight/replay.ts': 'core',
@@ -69,6 +71,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/device-input.ts': 'presentation',
   'fight/guide.ts': 'presentation',
   'fight/guide-frame.ts': 'presentation',
+  'fight/guide-device.ts': 'presentation',
   'fight/pad-input.ts': 'presentation',
   'fight/render.ts': 'presentation',
   'fight/shell.ts': 'presentation',
@@ -112,6 +115,7 @@ const FILES: Readonly<Record<string, Layer>> = {
 
   // DEV pages and the browser-only parts of their tools.
   'fight/practice.ts': 'dev',
+  'fight/practice-markup.ts': 'dev',
   'fight/training.ts': 'dev',
   'animation-viewer/catalog.ts': 'dev',
   'animation-viewer/player.ts': 'dev',
