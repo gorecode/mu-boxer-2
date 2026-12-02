@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { idleInput, moves, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { idleInput, moves, pauseFight, resumeFight, sessionOf, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { LessonAttempt, lessonIds, lessons, prepareLesson, type LessonId } from '../src/fight/lessons.ts';
 
 const dt = 1 / 120;
@@ -198,6 +198,31 @@ test('pause and resume keep the attempt alive without spending the deadline', ()
   resumeFight(s.fight);
   advance(s, .3);
   assert.equal(s.lesson.progress.reason, 'time'); assert.equal(s.lesson.progress.code, 'deadline');
+});
+
+test('a short readiness countdown spends no attempt time and keeps the Worker idle', () => {
+  const s = session('punish');
+  s.fight.phase = 'countdown'; s.fight.countdown = 1;
+  for (let i = 0; i < 200 && s.fight.phase === 'countdown'; i++) step(s);
+  assert.equal(s.fight.phase, 'fighting');
+  assert.equal(s.fight.time, 0);
+  assert.equal(s.fight.worker.action, null);
+  assert.equal(s.lesson.progress.state, 'running');
+  advance(s, .2);
+  assert.ok(s.fight.time > 0);
+});
+
+test('halting a practice attempt leaves the fight outside play with clean input and no outcome', () => {
+  const f = prepareLesson('combo');
+  const session = sessionOf(f);
+  f.phase = 'countdown'; f.countdown = 1;
+  f.held.light = true; f.comboQueue.push('jab');
+  session.halt();
+  assert.equal(f.phase, 'menu');
+  assert.equal(f.held.light, false);
+  assert.deepEqual(f.comboQueue, []);
+  session.halt();
+  assert.equal(f.phase, 'menu');
 });
 
 test('a retry starts a clean attempt: old callbacks cannot leak into the new run', () => {

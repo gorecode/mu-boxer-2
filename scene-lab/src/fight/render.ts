@@ -4,7 +4,7 @@ import { fighterGeometry } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
 import { fighterSprites, type SpriteManifest } from './sprite.ts';
-import { baselinePreset, renderVoice, resolveEventSound } from '../sound-lab/synth.ts';
+import { baselinePreset, renderVoice, resolveEventSound } from '../audio/synth.ts';
 import { i18n } from '../i18n/index.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';

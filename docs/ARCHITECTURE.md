@@ -11,11 +11,11 @@
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
 | `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`, `settings`. | только `core` |
-| `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
+| `shared` | Общая runtime-библиотека без DEV-страниц: `audio/synth.ts` — маршрутизация событий боя в звук и параметры голоса. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
-| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
+| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
 | `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts`, `replay/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
-| `node-tool` | Node-скрипты в `src`: `sound-lab/record-fight-trace.ts`, `render-ab-wav.ts`. | `core`, `shared`, `node-tool` |
+| `node-tool` | Node-скрипты вне браузера: `scripts/` и префикс `node-tool/` для скриптов в `src`. | `core`, `shared`, `node-tool` |
 | `perf` | `scripts/perf/stats.ts`. | `core`, `shared`, `perf` |
 | `test` | `tests/` и прочие тестовые модули. | всё; правило границ к тестам не применяется |
 
@@ -55,11 +55,12 @@
 ## Классификация
 
 Карта слоёв — `scene-lab/eslint/architecture.ts`. Смешанные каталоги
-(`fight`, `game`, `sound-lab`, корень `src`) перечислены по файлам. Однородные
-каталоги используют префикс: `player/`, `input/`, `i18n/` — presentation;
-`animation-viewer/`, `camera-lab/`, `getup-lab/`, `lab-common/`, `lab-shell/`
-(общий CSS A/B-лабораторий), `lighting-lab/`, `replay/` — dev.
-Bootstrap-файлы перечислены явно и имеют приоритет над префиксом.
+(`fight`, `game`, корень `src`) перечислены по файлам. Однородные
+каталоги используют префикс: `audio/` — shared; `player/`, `input/`, `i18n/` —
+presentation; `animation-viewer/`, `camera-lab/`, `getup-lab/`, `lab-common/`,
+`lab-shell/` (общий CSS A/B-лабораторий), `lighting-lab/`, `replay/` — dev;
+`node-tool/` — node-tool. Bootstrap-файлы перечислены явно и имеют приоритет
+над префиксом.
 
 - Новый файл в смешанном каталоге без классификации — ошибка `unknownFile`.
 - Импорт в неклассифицированный файл — ошибка `unknownTarget`.
@@ -96,9 +97,13 @@ flat-config-правило: оно резолвит импорт в файл и 
 
 Осознанные случаи:
 
-- `sound-lab/synth.ts` — `shared`, а не DEV entry: его данные и функции
-  используют и `fight/render.ts`, и sound-lab. Весь остальной sound-lab не
-  становится доступным production из-за этого файла.
+- `audio/synth.ts` — `shared`-модуль звука боя: маршрутизация `FightEvent` в
+  категорию и материал, детерминированный шум и параметры baseline-голоса.
+  Его используют `fight/render.ts` (`FightAudio`), `fight.html`, игровой хост и
+  animation-viewer; DEV-страниц и A/B-кандидатов здесь нет. Параметры звука
+  закреплены `tests/fight-audio.test.ts`. Настройки включения, пауза, продолжение
+  и dispose остаются у боевого приложения (`fight/app.ts`), а не у аудиомодуля.
+  Озвучка кат-сцен (`audio.ts` и `speech.ts`) остаётся отдельной.
 - `scripts/perf/stats.ts` — `perf`; импортировать его может только `dev`
   (сейчас `lighting-lab/lab.ts`).
 - `fight/camera.ts` — `presentation`, общий алгоритм боевой камеры
@@ -124,9 +129,8 @@ flat-config-правило: оно резолвит импорт в файл и 
   beat-формат. Сброс пары всегда восстанавливает здоровье, защиту, transient-
   состояние бойцов, hitstop и ввод; счётчики комбо — политика владельца:
   lighting-lab очищает их (`clearCombo`), camera-lab сохраняет.
-- Вычисляемый `import(moduleId)` с `@vite-ignore` в
-  `sound-lab/render-ab-wav.ts` — существующий Node-сценарий; исключение
-  ограничено слоями `node-tool`/`perf`.
+- Вычисляемый `import(moduleId)` с `@vite-ignore` разрешён только слоям
+  `node-tool`/`perf`; fixture-проверка остаётся в `tests/architecture.test.ts`.
 - Общая часть предпросмотра изолированной сцены на паузе и в animation-viewer:
   `fight/scene-preview.ts` — `core` (плеер без DOM и уведомлений, общая постановка
   контакта); `fight/move-preview.ts` — `core`-фасад справочника; DEV-политики

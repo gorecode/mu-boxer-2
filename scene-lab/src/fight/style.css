@@ -237,10 +237,13 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .practice-page .practice-links { display: flex; align-items: stretch; gap: 8px; }
 .practice-page .practice-links > :is(.text-button, a) { flex: 1; text-align: center; }
 .practice-page .practice-actions .text-button { margin: 0; min-height: 44px; padding: 8px; }
-.practice-page .practice-card[data-state="ready"] #practice-retry { display: none; }
-.practice-page .practice-card[data-state="running"] :is(#practice-retry, #practice-next) { display: none; }
-.practice-page .practice-card:not([data-state="ready"]) .practice-begin { display: none; }
-.practice-page .practice-card[data-state="ready"] .practice-reason { min-height: 0; }
+/* The briefing offers only the explicit start; retry and next belong to the result. */
+.practice-page .practice-card[data-stage="briefing"] :is(#practice-retry, #practice-next),
+.practice-page .practice-card[data-stage="ready"] :is(#practice-retry, #practice-next),
+.practice-page .practice-card[data-stage="running"] :is(#practice-retry, #practice-next),
+.practice-page .practice-card[data-stage="result"][data-state="failure"] #practice-next { display: none; }
+.practice-page .practice-card:not([data-stage="briefing"]) .practice-begin { display: none; }
+.practice-page .practice-card[data-stage="briefing"] .practice-reason { min-height: 0; }
 .practice-page .practice-card[data-state="success"] { border-color: #6f8a4a; }
 .practice-page .practice-card[data-state="success"] #practice-state { color: #c7e29a; }
 .practice-page .practice-card[data-state="failure"] { border-color: #a04a45; }
@@ -321,6 +324,8 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .practice-page > .practice-note, .practice-page > footer { display: none; }
   .practice-page .practice-card { padding: 10px; gap: 7px; }
   .practice-page .practice-reason { min-height: 0; }
+  /* The result is the priority state on phones: the outcome, its cause and the action stay on screen. */
+  .practice-page .practice-card[data-stage="result"] :is(.practice-hint, .practice-goal) { display: none; }
   .practice-page .practice-actions {
     display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px;
   }
@@ -361,6 +366,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .practice-page .practice-reason { min-height: 0; font-size: 14px; line-height: 1.25; }
   .practice-page .practice-card:is([data-state="success"], [data-state="failure"]) :is(.practice-hint, .practice-goal-toggle) { display: none; }
   .practice-page .practice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: auto; position: sticky; bottom: 0; background: #221921; }
+  .practice-page .practice-links { display: contents; }
   .practice-page .practice-begin, .practice-page .practice-actions > .primary { grid-column: 1 / -1; }
   .practice-page .practice-actions .text-button { min-height: 44px; padding: 3px; font-size: 11px; }
   .practice-page .practice-begin .load-note { display: none; }
