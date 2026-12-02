@@ -191,7 +191,7 @@ describe('annotated fight markup', () => {
   });
 
   it('every data-i18n key in the practice host markup exists in both catalogs', () => {
-    const referenced = annotated(['practice.html', 'src/fight/practice.ts', 'src/practice/main.ts']);
+    const referenced = annotated(['practice.html', 'src/fight/practice-markup.ts', 'src/practice/main.ts']);
     assert.ok(referenced.size > 5, 'annotations went missing from the practice host markup');
     assertCatalogued(referenced);
   });

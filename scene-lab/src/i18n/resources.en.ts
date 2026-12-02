@@ -461,6 +461,7 @@ export const practice = {
   roundReady: 'READY',
   roundResult: 'RESULT',
   progress: '{{step}}/{{total}}',
+  stepsLabel: 'Task steps',
   lessons: {
     combo: 'Combo J → J → K',
     ram: 'Ram straight',
@@ -476,11 +477,11 @@ export const practice = {
     heelSwap: 'Slide with the throw, turn around and ram from the new side.',
   },
   hints: {
-    combo: 'J → J → K · A NEW PRESS FOR EVERY STRIKE',
-    ram: '{{forward}} {{forward}} + J · LAND BOTH CONTACTS',
-    lowHigh: '↓ + BLOCK (LOW) → BLOCK (STANDING)',
-    punish: 'HOLD THE DISTANCE → WAIT FOR RECOVERY → J',
-    heelSwap: '{{back}} {{forward}} + N · WAIT · {{forward}} {{forward}} + J',
+    combo: 'A NEW PRESS FOR EVERY STRIKE',
+    ram: 'LAND BOTH CONTACTS',
+    lowHigh: 'LOW CROUCHING · HIGH STANDING',
+    punish: 'HOLD THE DISTANCE · STRIKE AFTER THE WHIFF',
+    heelSwap: 'AFTER THE THROW THE COMMAND FOLLOWS THE NEW SIDE',
   },
   state: { ready: 'PRESS START', readyGo: 'GET READY', running: 'PERFORM THE EXERCISE', success: 'DONE', failure: 'NOT COUNTED' },
   timer: '{{seconds}} S LEFT',
@@ -492,6 +493,27 @@ export const practice = {
   exit: {
     menu: 'TO MENU ↗',
     fight: 'TO THE FIGHT ↗',
+  },
+  demo: {
+    show: 'SHOW AN EXAMPLE',
+    title: 'THE EXERCISE EXAMPLE',
+    play: 'PLAY',
+    pause: 'PAUSE',
+    replay: 'FROM THE START',
+    close: 'CLOSE',
+    error: 'The example did not start. The text and the exit stay available.',
+    note: 'The example runs in its own session: it never counts as the attempt and no sound is played.',
+    verdict: {
+      running: 'The example is running through the same checker.',
+      success: 'The example passes the check.',
+      failure: 'The example falls short — see the task steps.',
+    },
+  },
+  diagnosis: {
+    recognized: 'Recognized: {{move}}.',
+    expected: 'Required: {{move}}.',
+    guard: 'Guard needed: {{level}}.',
+    levels: { crouch: 'crouching low', stand: 'standing' },
   },
   reason: { command: 'WRONG COMMAND', distance: 'DISTANCE', block: 'BLOCK', time: 'TIME' },
   codes: {
