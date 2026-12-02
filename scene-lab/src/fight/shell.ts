@@ -69,11 +69,11 @@ const GUIDE_CARD = `      <div id="guide-card" class="guide-card" hidden>
               <span class="guide-stage-label" data-i18n="hud:guide.previewLabel">Превью</span>
               <canvas id="guide-preview" width="1280" height="720" data-i18n-aria="hud:guide.preview" aria-label="Циклическое превью приёма"></canvas>
               <p id="guide-preview-note" class="guide-preview-note" role="status" hidden data-i18n="hud:guide.previewError">Превью не запустилось. Текст и выход доступны.</p>
-              <div class="guide-controls">
-                <button id="guide-play" class="text-button" type="button" aria-pressed="false"></button>
-                <button id="guide-prev" class="text-button" type="button" data-i18n="hud:guide.stepBack">Кадр назад</button>
-                <button id="guide-next" class="text-button" type="button" data-i18n="hud:guide.stepForward">Кадр вперёд</button>
-              </div>
+            </div>
+            <div class="guide-controls" id="guide-controls">
+              <button id="guide-play" class="text-button" type="button" aria-pressed="false"></button>
+              <button id="guide-prev" class="text-button" type="button" data-i18n="hud:guide.stepBack">Кадр назад</button>
+              <button id="guide-next" class="text-button" type="button" data-i18n="hud:guide.stepForward">Кадр вперёд</button>
             </div>
             <div class="guide-move-nav">
               <button id="guide-move-prev" class="guide-move-step" type="button" aria-label="Предыдущий приём">‹</button>

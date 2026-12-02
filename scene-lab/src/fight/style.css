@@ -477,8 +477,18 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   letter-spacing: .03em; text-transform: uppercase;
 }
 .guide-card .guide-banner-note { margin: 0; color: #1a120f; font-size: 15px; font-weight: 800; font-style: italic; letter-spacing: .04em; text-transform: uppercase; }
-.guide-detail { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; padding: 0 2.2vw 0 2.4vw; }
-.guide-stage { position: relative; flex: none; margin-top: 16px; background: #1a120f; border: 3px solid #1a120f; }
+.guide-detail {
+  display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; padding: 0 2.2vw 0 2.4vw;
+  /* Explicit preview budget: the spread height minus the pause row, the stage
+     margin, the controls, the copy below and the footer. The stage keeps 16:9. */
+  --guide-preview-height: calc(95vh - 455px);
+  --guide-preview-height: calc(95.5dvh - 455px);
+}
+.guide-stage {
+  position: relative; flex: none; align-self: center;
+  width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
+  margin-top: 16px; background: #1a120f; border: 3px solid #1a120f;
+}
 .guide-stage-label {
   position: absolute; z-index: 1; top: 12px; left: 12px; padding: 3px 14px 4px;
   background: #f8e8ce; color: #1a120f; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
@@ -491,13 +501,16 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   border: 2px solid #1a120f; font-size: 16px; line-height: 1.4;
 }
 .guide-controls {
-  position: absolute; z-index: 1; left: 50%; bottom: 10px; transform: translateX(-50%);
-  display: flex; align-items: stretch; gap: 0; padding: 0; background: #1a120fe6; border: 2px solid #f8e8ce;
+  flex: none; align-self: center;
+  width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
+  min-width: max-content; max-width: 100%;
+  display: flex; align-items: stretch; gap: 0; margin-top: 6px; padding: 0;
+  background: #1a120f; border: 2px solid #1a120f;
 }
 .guide-card .guide-controls button {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 2px 14px;
+  display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 2px 14px;
   border: 0; border-left: 2px solid #f8e8ce80; background: none; color: #f8e8ce;
-  font-size: 18px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
+  font-size: clamp(14px, 1.1vw, 18px); font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
 }
 .guide-card .guide-controls button:first-child { border-left: 0; }
 .guide-card .guide-controls button:hover { background: #d95a41; color: #1a120f; }
@@ -551,7 +564,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
    around the preview; the canvas keeps its 16/9 by capping width against it. */
 @media (max-width: 1120px), (max-height: 740px) {
   .guide-card {
-    --guide-chrome: 470px;
+    --guide-chrome: 524px;
     inset: 6px; display: flex; flex-direction: column;
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
     box-shadow: inset 0 0 0 2px #f7edd6, 0 0 0 100vmax #100a0de6;
@@ -578,6 +591,10 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .guide-card[data-view="detail"] .guide-page-right { flex: 1 1 auto; }
 
   .guide-detail {
+    /* The canvas keeps 16:9 by capping its width against the vertical budget;
+       the stage and the transport share that width. */
+    --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 220px));
+    --guide-preview-width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 220px));
     padding: 0; overflow-y: auto; overscroll-behavior: contain;
     scrollbar-width: thin; scrollbar-color: #1a120f #f4e6c8;
   }
@@ -585,23 +602,17 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .guide-detail > .guide-move-nav button { min-height: 44px; }
   .guide-detail > h3 { order: 1; margin-top: 8px; padding: 3px 12px 5px; font-size: clamp(22px, 5.5vw, 30px); clip-path: none; }
   .guide-detail > .guide-command { order: 2; margin: 6px 0 2px; }
-  .guide-detail > .guide-stage { order: 3; margin-top: 8px; align-self: flex-start; }
-  .guide-detail > #guide-use, .guide-detail > #guide-risk { order: 4; margin-top: 6px; font-size: 16px; }
+  .guide-detail > .guide-stage { order: 3; width: calc(var(--guide-preview-width) + 6px); margin-top: 8px; align-self: flex-start; }
+  .guide-detail > .guide-controls { order: 4; width: min(100%, calc(var(--guide-preview-width) + 6px)); min-width: 0; max-width: none; align-self: flex-start; margin: 6px 0 0; }
+  .guide-detail > #guide-use, .guide-detail > #guide-risk { order: 5; margin-top: 6px; font-size: 16px; }
   .guide-detail > #guide-risk { margin-top: 6px; }
   .guide-card .guide-move-nav button.guide-catalog-toggle {
     display: inline-flex; margin: 0 0 0 auto; padding: 4px 14px;
     font-size: 16px; text-transform: uppercase; letter-spacing: .02em;
   }
   .guide-stage-label { top: 8px; left: 8px; font-size: 16px; padding: 2px 9px 3px; }
-  #guide-preview {
-    width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 220px));
-    width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 220px));
-    margin: 0 auto;
-  }
-  .guide-controls {
-    position: static; left: auto; bottom: auto; transform: none; margin-top: 6px;
-    flex-wrap: wrap; justify-content: center; border-color: #1a120f;
-  }
+  #guide-preview { width: 100%; margin: 0; }
+  .guide-controls { flex-wrap: wrap; justify-content: center; border-color: #1a120f; }
   .guide-card .guide-controls button { flex: 1 1 auto; min-height: 44px; font-size: 13px; padding: 2px 5px; }
   .guide-command kbd.guide-key { font-size: 20px; }
   .guide-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; }
@@ -614,15 +625,15 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 /* Touch has no use for keyboard hints; the preview gets more of the sheet.
    Very low sheets drop the hint lines too — the legend and the exit stay. */
 @media ((max-width: 1120px) or (max-height: 740px)) and (pointer: coarse) {
-  .guide-card { --guide-chrome: 410px; }
+  .guide-card { --guide-chrome: 464px; }
   .guide-card .guide-nav, .guide-card .guide-operators { display: none; }
 }
 @media ((max-width: 1120px) or (max-height: 740px)) and (max-height: 600px) {
-  .guide-card { --guide-chrome: 460px; }
+  .guide-card { --guide-chrome: 514px; }
   .guide-card .guide-nav, .guide-card .guide-operators { display: none; }
-  #guide-preview {
-    width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 180px));
-    width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 180px));
+  .guide-detail {
+    --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 180px));
+    --guide-preview-width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 180px));
   }
   .guide-detail > h3 { margin-top: 6px; }
   .guide-detail > .guide-command { margin: 4px 0 0; }
@@ -641,19 +652,22 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .guide-card .guide-device { margin: 2px 0; font-size: 13px; }
   .guide-card .guide-nav, .guide-card .guide-operators { display: none; }
   .guide-foot { min-height: 0; padding: 4px 12px; }
-  #guide-preview {
-    width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 160px));
-    width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 160px));
+  .guide-detail {
+    --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 160px));
+    --guide-preview-width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 160px));
   }
+  .guide-stage-label { display: none; }
   .guide-card[data-reduced="false"] .guide-controls { display: none; }
   .guide-detail {
     display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 0 14px;
     align-content: start; overflow-y: auto;
   }
   .guide-detail > .guide-move-nav { grid-column: 1 / -1; grid-row: 1; margin: 4px 0 0; }
-  .guide-detail > .guide-stage { grid-column: 1; grid-row: 2 / span 2; margin-top: 4px; }
+  .guide-detail > .guide-stage { grid-column: 1; grid-row: 2; margin-top: 4px; }
+  .guide-detail > .guide-controls { grid-column: 1; grid-row: 3; width: 100%; max-width: none; margin: 4px 0 0; }
   .guide-detail > h3 { grid-column: 2; grid-row: 2; margin-top: 4px; }
   .guide-detail > .guide-command { grid-column: 2; grid-row: 3; margin: 4px 0 0; }
+  .guide-command kbd.guide-key { font-size: 18px; }
   .guide-detail > #guide-use { grid-column: 1; grid-row: 4; margin: 4px 0 0; }
   .guide-detail > #guide-risk { grid-column: 2; grid-row: 4; margin: 4px 0 0; }
 }

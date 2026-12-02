@@ -116,15 +116,19 @@ function spriteCorners(state: Fight): [number, number][] {
   });
 }
 
-/** The preview window keeps whole sprites, including a hop and a long reach, without stretching them. */
-test('the guide preview frames heads, feet, hops and long reaches', () => {
-  for (const id of ['jab', 'rising', 'long', 'rearKick'] as const) {
+/** The preview window keeps whole sprites, including hops, long reaches, knockdowns and throws. */
+test('the guide preview frames every move at every phase', () => {
+  const ids = [...new Set(guideEntries.flatMap(entry => entry.move ? [entry.move] : [])), 'block'];
+  const seen = new Map<string, { hop: boolean; reach: boolean; down: boolean; flight: boolean }>();
+  for (const id of ids) {
     const preview = new MovePreview(previewScene(id));
     preview.pause();
-    const stride = Math.max(1, Math.floor(preview.totalSteps / 24));
-    let hopped = false;
-    let reached = false;
-    for (let index = 0; index <= preview.totalSteps; index += stride) {
+    const flags = { hop: false, reach: false, down: false, flight: false };
+    const stride = Math.max(1, Math.floor(preview.totalSteps / 40));
+    const indices = new Set<number>();
+    for (let index = 0; index <= preview.totalSteps; index += stride) indices.add(index);
+    indices.add(preview.totalSteps);
+    for (const index of indices) {
       preview.seek(index);
       const state = preview.state;
       const crop = guidePreviewCrop(state, manifest, false);
@@ -141,12 +145,20 @@ test('the guide preview frames heads, feet, hops and long reaches', () => {
         assert.ok(head < 420, `jab head ${head} is still in the old cropped band`);
         assert.ok(crop.sy <= head + 1, 'the preview includes the jab head');
       }
-      if (state.player.y > 20) hopped = true;
-      if (Math.max(...points.map(([x]) => x)) > state.player.x + 180) reached = true;
+      if (state.player.y > 20) flags.hop = true;
+      if (Math.max(...points.map(([x]) => x)) > state.player.x + 180) flags.reach = true;
+      if (state.worker.reaction === 'down' || state.worker.hp === 0) flags.down = true;
+      if (state.transfer) flags.flight = true;
     }
-    if (id === 'rising') assert.ok(hopped, 'rising uppercut leaves the ground');
-    if (id === 'long' || id === 'rearKick') assert.ok(reached, `${id} extends past the body`);
+    seen.set(id, flags);
   }
+  assert.ok(seen.get('rising')!.hop, 'rising uppercut leaves the ground');
+  assert.ok(seen.get('long')!.reach, 'long straight extends past the body');
+  assert.ok(seen.get('rearKick')!.reach, 'rear kick extends past the body');
+  for (const id of ['overhand', 'ram', 'heelSlide', 'crouchSweep']) {
+    assert.ok(seen.get(id)!.down, `${id} knockdown stays in the preview`);
+  }
+  assert.ok(seen.get('heelSlide')!.flight, 'heel slide keeps the flying victim in the preview');
 });
 
 test('every recipe executes through the real recognizer on both sides', () => {
