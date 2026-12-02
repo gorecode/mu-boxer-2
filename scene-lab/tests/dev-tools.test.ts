@@ -50,9 +50,9 @@ test('every published DEV tool is a built page with a unique link and key', () =
   const hrefs = devTools.map((tool) => tool.href);
   const keys = devTools.map((tool) => tool.key);
   assert.deepEqual(keys, [
-    'fight', 'animations', 'scenes', 'film', 'lighting',
+    'fight', 'animations', 'scenes', 'lighting',
   ]);
-  assert.equal(devTools.length, 5, 'the workshop keeps the five remaining menu tools');
+  assert.equal(devTools.length, 4, 'the workshop keeps the four remaining menu tools');
   assert.ok(!hrefs.includes('./getup-lab.html'), 'the getup stand is not a menu entry');
   assert.ok(existsSync(fileURLToPath(new URL('../getup-lab.html', import.meta.url))), 'the getup technical stand stays on disk');
   assert.ok(!hrefs.includes('./camera-lab.html'), 'the camera stand is not a menu entry');
@@ -71,6 +71,21 @@ test('every published DEV tool is a built page with a unique link and key', () =
   }
 });
 
+test('the removed film page keeps no page, build entry, body flag or catalog link', () => {
+  assert.ok(!existsSync(fileURLToPath(new URL('../film.html', import.meta.url))), 'the film page is gone');
+  assert.ok(!devTools.some((tool) => tool.href.includes('film')), 'the workshop has no film card');
+  const vite = readFileSync(fileURLToPath(new URL('../vite.config.ts', import.meta.url)), 'utf8');
+  assert.ok(!vite.includes('film.html'), 'the build no longer inputs the film page');
+  const scenesPage = readFileSync(fileURLToPath(new URL('../scenes.html', import.meta.url)), 'utf8');
+  assert.ok(!scenesPage.includes('data-view'), 'the single page has no film body flag');
+  for (const page of ['src/main.tsx', 'src/player/app.tsx', 'src/player/store.ts', 'src/style.css']) {
+    const source = readFileSync(fileURLToPath(new URL(`../${page}`, import.meta.url)), 'utf8');
+    assert.ok(!source.includes('film.html'), `${page} keeps no film page link`);
+    assert.ok(!source.includes('filmPage'), `${page} keeps no film page flag`);
+    assert.ok(!source.includes('film-view'), `${page} keeps no film-only layout`);
+  }
+});
+
 test('the removed sound lab keeps no page, entry, source or catalog link', () => {
   assert.ok(!existsSync(fileURLToPath(new URL('../sound-lab.html', import.meta.url))), 'the sound lab page is gone');
   assert.ok(!existsSync(fileURLToPath(new URL('../src/sound-lab', import.meta.url))), 'the lab-only sources are gone');
@@ -86,7 +101,7 @@ test('the removed sound lab keeps no page, entry, source or catalog link', () =>
 /** The desktop cells measured at 1600×900: 388×289 with one empty slot, back under the left column. */
 function wideGrid(): GridRect[] {
   const cells: GridRect[] = [];
-  const keys = ['fight', 'animations', 'scenes', 'film', 'lighting'];
+  const keys = ['fight', 'animations', 'scenes', 'lighting'];
   keys.forEach((id, index) => {
     const column = index % 3;
     const row = Math.floor(index / 3);
@@ -104,16 +119,14 @@ test('workshop focus follows the painted columns, the incomplete last row and th
   assert.equal(gridNeighbor(wide, 'scenes', 'right'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'left'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'up'), null);
-  assert.equal(gridNeighbor(wide, 'fight', 'down'), 'film');
+  assert.equal(gridNeighbor(wide, 'fight', 'down'), 'lighting');
   assert.equal(gridNeighbor(wide, 'animations', 'down'), 'lighting');
-  assert.equal(gridNeighbor(wide, 'scenes', 'down'), 'lighting');
-  assert.equal(gridNeighbor(wide, 'lighting', 'up'), 'animations');
-  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'film');
-  assert.equal(gridNeighbor(wide, 'lighting', 'right'), 'scenes', 'the missing third slot joins the row above');
-  assert.equal(gridNeighbor(wide, 'film', 'left'), 'back', 'the return control sits left of the first column');
-  assert.equal(gridNeighbor(wide, 'film', 'down'), 'back', 'the return control is reachable from the left column');
-  assert.equal(gridNeighbor(wide, 'lighting', 'down'), null, 'nothing sits below the middle column');
-  assert.equal(gridNeighbor(wide, 'back', 'up'), 'film');
+  assert.equal(gridNeighbor(wide, 'scenes', 'down'), null, 'nothing sits below the third column');
+  assert.equal(gridNeighbor(wide, 'lighting', 'up'), 'fight');
+  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'back', 'the return control sits left of the first column');
+  assert.equal(gridNeighbor(wide, 'lighting', 'right'), 'animations', 'the nearest column to the right wins');
+  assert.equal(gridNeighbor(wide, 'lighting', 'down'), 'back', 'the return control is reachable from the last row');
+  assert.equal(gridNeighbor(wide, 'back', 'up'), 'lighting');
   assert.equal(gridNeighbor([], 'fight', 'right'), null);
 
   const narrow: GridRect[] = [
@@ -127,10 +140,10 @@ test('workshop focus follows the painted columns, the incomplete last row and th
     { id: 'fight', left: 0, top: 0, width: 100, height: 80 },
     { id: 'animations', left: 120, top: 0, width: 100, height: 80 },
     { id: 'scenes', left: 0, top: 100, width: 100, height: 80 },
-    { id: 'film', left: 120, top: 100, width: 100, height: 80 },
+    { id: 'lighting', left: 120, top: 100, width: 100, height: 80 },
   ];
   assert.equal(gridNeighbor(two, 'animations', 'right'), null);
-  assert.equal(gridNeighbor(two, 'animations', 'down'), 'film');
+  assert.equal(gridNeighbor(two, 'animations', 'down'), 'lighting');
   assert.equal(gridNeighbor(two, 'fight', 'down'), 'scenes');
 });
 

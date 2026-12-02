@@ -125,6 +125,7 @@ test('the submenu lists every built tool and «Назад» returns to the menu'
   await expect(page.getByText('DEV-B')).toHaveCount(0);
   const hrefs = await links.evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href')));
   expect(hrefs).toEqual(devTools.map((tool) => tool.href));
+  expect(hrefs.some((href) => href!.includes('film'))).toBe(false);
   for (const href of hrefs) expect((await page.request.get(href!)).status()).toBe(200);
   const columns = await page.locator('.game-dev-grid').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
   expect(columns).toBe(3);
@@ -187,10 +188,7 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-lighting').focus();
-  await press(page, 13); // down: nothing below the middle column stays put
-  await expect(page.locator('#dev-lighting')).toBeFocused();
-  await page.locator('#dev-film').focus();
-  await press(page, 13); // down: the return control is reachable from the left column
+  await press(page, 13); // down: the return control is reachable from the last row
   await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -239,17 +237,17 @@ test('submenu labels follow the interface language in both directions', async ({
   await openSubmenu(page);
   await expect(page.locator('#dev-title')).toHaveText('МАСТЕРСКАЯ');
   await expect(page.locator('#dev-ribbon')).toHaveText('DEV-ИНСТРУМЕНТЫ');
-  await expect(page.locator('#dev-scenes')).toHaveText('Сцены и монтаж');
+  await expect(page.locator('#dev-scenes')).toHaveText('Сцены и игрофильм');
   await expect(page.locator('#dev-back')).toHaveText('Назад в меню');
   await expect(page.locator('#game-sound')).toBeVisible();
   await page.locator('#lang-en').click();
   await expect(page.locator('#dev-title')).toHaveText('WORKSHOP');
   await expect(page.locator('#dev-ribbon')).toHaveText('DEV TOOLS');
-  await expect(page.locator('#dev-scenes')).toHaveText('Scenes and editing');
+  await expect(page.locator('#dev-scenes')).toHaveText('Scenes and the film');
   await expect(page.locator('#dev-back')).toHaveText('Back to menu');
   await expect(page.locator('#dev-caption')).toHaveText('Training and move setup');
   await page.locator('#lang-ru').click();
-  await expect(page.locator('#dev-scenes')).toHaveText('Сцены и монтаж');
+  await expect(page.locator('#dev-scenes')).toHaveText('Сцены и игрофильм');
 });
 
 async function fits(page: Page): Promise<void> {
@@ -270,7 +268,7 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-scenes').dispatchEvent('keydown', { key: 'Enter', repeat: true });
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
-  await page.locator('#dev-film').focus();
+  await page.locator('#dev-lighting').focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-back')).toBeFocused();
   await page.keyboard.press('Escape');
@@ -309,7 +307,7 @@ test('reduced motion keeps the workshop selectable and the return control', asyn
   const duration = await page.locator('#dev-fight').evaluate((element) => getComputedStyle(element).transitionDuration);
   expect(duration === '0s' || duration === '').toBe(true);
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-film')).toBeFocused();
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-back').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 });
@@ -341,7 +339,7 @@ test('phone and desktop layouts keep every tool and the return control without h
     }
     await page.screenshot({ path: info.outputPath(`dev-workshop-${width}x${height}.png`) });
     await page.locator('#lang-en').click();
-    await expect(page.locator('#dev-scenes')).toHaveText('Scenes and editing');
+    await expect(page.locator('#dev-scenes')).toHaveText('Scenes and the film');
     await fits(page);
     await page.locator('#lang-ru').click();
   }
