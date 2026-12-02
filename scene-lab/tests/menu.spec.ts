@@ -9,11 +9,9 @@ const keysHint = (page: Page) => page.locator('#game-pad-status');
 const markerOpacity = (page: Page, id: string) =>
   page.locator(`#${id}`).evaluate(element => getComputedStyle(element, '::before').opacity);
 
-/** Opens the game, skips the intro and lands on the title screen. */
+/** Opens the game; the title screen is the initial screen. */
 async function toMenu(page: Page): Promise<void> {
   await page.goto(gameUrl());
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
 
@@ -44,14 +42,14 @@ test('the title screen opens with «Начать игру» selected and arrows 
   await expect(page.locator('#new-game')).toBeFocused();
   await expect.poll(() => markerOpacity(page, 'new-game')).toBe('1');
   await expect.poll(() => markerOpacity(page, 'practice')).toBe('0');
-  await expect.poll(() => markerOpacity(page, 'watch-intro')).toBe('0');
+  await expect.poll(() => markerOpacity(page, 'backstory')).toBe('0');
 
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#practice')).toBeFocused();
   await expect.poll(() => markerOpacity(page, 'practice')).toBe('1');
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#watch-intro')).toBeFocused();
-  await expect.poll(() => markerOpacity(page, 'watch-intro')).toBe('1');
+  await expect(page.locator('#backstory')).toBeFocused();
+  await expect.poll(() => markerOpacity(page, 'backstory')).toBe('1');
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-tools')).toBeFocused();
   await page.keyboard.press('ArrowDown');
@@ -93,18 +91,22 @@ test('Enter confirms exactly once and a DEV round-trip refocuses the DEV item', 
   await expect(page.locator('#new-game')).toBeFocused();
   await page.keyboard.down('Enter');
   await page.keyboard.up('Enter');
-  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
-  await expect(body(page)).toHaveAttribute('data-stage', 'prologue');
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   const token = Number(await body(page).getAttribute('data-token'));
   await page.waitForTimeout(300);
   expect(Number(await body(page).getAttribute('data-token'))).toBe(token);
+  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body(page)).toHaveAttribute('data-stage', 'prologue');
 });
 
 test('the mouse and the DEV submenu agree with the visible selection', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop mouse route');
   await toMenu(page);
-  await page.locator('#watch-intro').click();
+  await page.locator('#backstory').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'backstory');
 
   await toMenu(page);
   await page.locator('#dev-tools').click();
@@ -168,7 +170,7 @@ test('the menu crop keeps the hero in frame and the layers stay apart', async ({
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const panel = await page.locator('#game-system').boundingBox();
     expect(panel).not.toBeNull();
-    const layers = [page.locator('.game-menu-title'), ...['new-game', 'watch-intro', 'dev-tools'].map(id => page.locator(`#${id}`))];
+    const layers = [page.locator('.game-menu-title'), ...['new-game', 'backstory', 'dev-tools'].map(id => page.locator(`#${id}`))];
     for (const layer of layers) {
       const box = await layer.boundingBox();
       expect(box, `${where}: ${layer}`).not.toBeNull();

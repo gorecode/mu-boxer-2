@@ -12,8 +12,16 @@ async function openFixture(page: Page) {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(fixture);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+}
+
+/** Opens the fixture and starts the intro replay from the menu. */
+async function openBackstory(page: Page) {
+  await openFixture(page);
+  await page.locator('#backstory').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'intro');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
 }
 
 async function tapSpace(page: Page) {
@@ -29,7 +37,7 @@ async function holdProgress(page: Page): Promise<number> {
 }
 
 test('a short Space advances one cue and keeps playing; key repeat does not add another', async ({ page }) => {
-  await openFixture(page);
+  await openBackstory(page);
   const sceneBox = page.locator('#game-scene');
   await page.keyboard.down('Space');
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', repeat: true, bubbles: true, cancelable: true })));
@@ -45,7 +53,7 @@ test('a short Space advances one cue and keeps playing; key repeat does not add 
 });
 
 test('a partial hold shows progress and advances once; 799ms does not skip; 800ms skips without a follow-up', async ({ page }, info) => {
-  await openFixture(page);
+  await openBackstory(page);
   const sceneBox = page.locator('#game-scene');
   await page.keyboard.down('Space');
   await page.clock.runFor(400);
@@ -84,8 +92,8 @@ test('a partial hold shows progress and advances once; 799ms does not skip; 800m
 
 test('story cues page, the last cue ends the scene, and a hold opens the fight without awarding it', async ({ page }) => {
   await openFixture(page);
-  await page.locator('#skip-intro').click();
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   const prologue = scene('prologue');
   const worker = scene('worker');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
@@ -127,8 +135,8 @@ test('story cues page, the last cue ends the scene, and a hold opens the fight w
 
 test('holding Space through a story scene opens the fight and does not continue the story', async ({ page }) => {
   await openFixture(page);
-  await page.locator('#skip-intro').click();
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.fastForward(scene('prologue').duration + 400);
   await page.clock.runFor(50);
@@ -144,9 +152,7 @@ test('holding Space through a story scene opens the fight and does not continue 
 });
 
 test('blur, pagehide and a hidden document drop the hold before it can skip', async ({ page }) => {
-  await openFixture(page);
-  await page.locator('#start-intro').click();
-  await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
+  await openBackstory(page);
   await page.keyboard.down('Space');
   await page.clock.runFor(300);
   expect(await holdProgress(page)).toBeGreaterThan(0.2);
@@ -192,6 +198,8 @@ test('a tap during loading does not seek, and holding Space still skips the intr
   await page.route('**/art/*.webp', (route) => { held.push(route); });
   await page.goto(fixture);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#backstory').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'loading');
   await tapSpace(page);
   await expect(page.locator('#game-scene')).toHaveAttribute('data-time', '0');
@@ -207,8 +215,8 @@ test('a tap during loading does not seek, and holding Space still skips the intr
 
 test('an art error keeps the story scene, and Space on Retry starts another launch', async ({ page }) => {
   await openFixture(page);
-  await page.locator('#skip-intro').click();
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.route('**/art/*.webp', (route) => route.abort());
   await page.locator('#fixture-end-scene').click();
@@ -228,9 +236,7 @@ test('an art error keeps the story scene, and Space on Retry starts another laun
 });
 
 test('touch tap advances, a hold skips, and pointer cancel drops the gesture', async ({ page }) => {
-  await openFixture(page);
-  await page.locator('#start-intro').click();
-  await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
+  await openBackstory(page);
   const next = page.locator('#cutscene-next');
   await next.hover();
   await page.mouse.down();
@@ -263,17 +269,22 @@ test('touch tap advances, a hold skips, and pointer cancel drops the gesture', a
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
 });
 
-test('South pages and skips a cutscene; East still skips the intro; losing the pad drops the hold', async ({ page }, info) => {
+test('South pages and skips a cutscene; a hold on the intro opens the prologue; losing the pad drops the hold', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop pad route');
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await installPad(page);
   await page.goto(game);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await expect(page.locator('body')).toHaveAttribute('data-screen', 'intro');
-  await press(page, 0);
-  await press(page, 1);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
-  await press(page, 0);
+  await press(page, 0); // selects the controller; the press is consumed
+  await press(page, 0); // the default menu item: a new game
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'intro');
+  await expect(page.locator('body')).toHaveAttribute('data-context', 'new-game');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'intro');
+
+  await button(page, 0, true);
+  await page.clock.runFor(820);
+  await button(page, 0, false);
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-cue', 'training');
@@ -316,8 +327,8 @@ test('a Space hold that skips into the fight does not jump, and a later press do
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(game);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await page.locator('#skip-intro').click();
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.fastForward(scene('prologue').duration + 400);
   await page.clock.runFor(50);
@@ -363,7 +374,7 @@ test('English hold copy and reduced motion keep a readable bar', async ({ page }
   await page.goto(game);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await page.locator('#lang-en').click();
-  await page.locator('#start-intro').click();
+  await page.locator('#backstory').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
   await page.keyboard.down('Space');
   await page.clock.runFor(300);
@@ -386,6 +397,8 @@ test('an intro art error keeps the instant skip available and drops the gesture 
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(game);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#backstory').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'error');
   await expect(page.locator('#skip-intro')).toBeVisible();
   await expect(page.locator('#cutscene-next')).toHaveCount(0);
@@ -395,7 +408,7 @@ test('an intro art error keeps the instant skip available and drops the gesture 
 });
 
 test('the intro keeps its hint, hold progress and instant skip in one control block', async ({ page }, info) => {
-  await openFixture(page);
+  await openBackstory(page);
   const controls = page.locator('#cutscene-controls');
   await expect(controls).toBeVisible();
   await expect(controls.locator('#cutscene-next')).toHaveCount(1);
@@ -407,8 +420,6 @@ test('the intro keeps its hint, hold progress and instant skip in one control bl
   await expect(controls).toHaveAttribute('data-input', mobile ? 'pointer' : 'keyboard');
   await expect(page.locator('#cutscene-input')).toHaveText(mobile ? 'Касание' : 'Пробел');
 
-  await page.locator('#start-intro').click();
-  await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
   const next = page.locator('#cutscene-next');
   await next.hover();
   await page.mouse.down();
@@ -453,6 +464,9 @@ test('the control block stays inside the frame and clear of the subtitle at wide
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(game);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await page.locator('#backstory').click();
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
 
   for (const size of sizes) {
     await page.setViewportSize(size);
@@ -464,12 +478,10 @@ test('the control block stays inside the frame and clear of the subtitle at wide
     expect(controls.x).toBeGreaterThanOrEqual(stage.x);
     expect(controls.x + controls.width).toBeLessThanOrEqual(stage.x + stage.width + 1);
     expect(controls.width).toBeLessThanOrEqual(stage.width);
-    expect(overlap(controls, await box('#start-intro'))).toBe(false);
     await page.screenshot({ path: info.outputPath(`intro-idle-${size.width}x${size.height}.png`) });
   }
 
   await page.setViewportSize(sizes[0]);
-  await page.locator('#start-intro').click();
   await page.clock.runFor(700);
   for (const size of sizes) {
     await page.setViewportSize(size);
@@ -492,6 +504,8 @@ test('the control block stays inside the frame and clear of the subtitle at wide
   await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(page.locator('body')).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');

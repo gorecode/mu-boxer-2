@@ -14,12 +14,12 @@ async function openGame(page: Page): Promise<void> {
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
 }
 
-/** Skips the intro, starts a run and plays the opening scenes up to the real fight. */
+/** Starts a run from the initial menu and plays the opening scenes up to the real fight. */
 async function reachFight(page: Page): Promise<void> {
   await openGame(page);
-  await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -44,28 +44,25 @@ test('game shell starts in russian, switches to english, survives reload and swi
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await openGame(page);
-  await expect(page.locator('#start-intro')).toHaveText('Смотреть интро');
+  await expect(page.locator('#new-game')).toHaveText('Начать игру');
   await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
 
   await page.locator('#lang-en').click();
-  await expect(page.locator('#start-intro')).toHaveText('Watch the intro');
+  await expect(page.locator('#new-game')).toHaveText('New game');
   await expect(page.locator('#game-sound')).toHaveText('SOUND ON');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.locator('#skip-intro').click();
-  await expect(page.locator('#new-game')).toHaveText('New game');
-  await expect(page.locator('#watch-intro')).toHaveText('Watch the intro');
+  await expect(page.locator('#backstory')).toHaveText('Backstory');
 
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(gameUrl);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await expect(page.locator('#start-intro')).toHaveText('Watch the intro');
+  await expect(page.locator('#new-game')).toHaveText('New game');
 
   await page.locator('#lang-ru').click();
-  await expect(page.locator('#start-intro')).toHaveText('Смотреть интро');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-  await page.locator('#skip-intro').click();
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
+  await expect(page.locator('#backstory')).toHaveText('Предыстория');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   expect(errors).toEqual([]);
 });
 
@@ -174,7 +171,7 @@ test('unavailable storage keeps the game running with the russian default', asyn
     Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
   });
   await openGame(page);
-  await expect(page.locator('#start-intro')).toHaveText('Смотреть интро');
+  await expect(page.locator('#new-game')).toHaveText('Начать игру');
   await page.locator('#lang-en').click();
-  await expect(page.locator('#start-intro')).toHaveText('Watch the intro');
+  await expect(page.locator('#new-game')).toHaveText('New game');
 });

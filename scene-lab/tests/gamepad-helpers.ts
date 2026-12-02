@@ -80,7 +80,7 @@ export async function closeDistance(page: Page, target = 200): Promise<void> {
 
 export async function openGame(page: Page): Promise<void> {
   await page.goto(gameUrl);
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.clock.pauseAt(new Date('2026-01-01T10:00:00Z'));
 }
 

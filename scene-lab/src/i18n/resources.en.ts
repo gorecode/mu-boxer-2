@@ -43,7 +43,7 @@ export const game = {
     newGame: 'New game',
     practice: 'Practice',
     practiceNote: 'Exercises for moves, blocking and counters',
-    watchIntro: 'Watch the intro',
+    backstory: 'Backstory',
     devTools: 'DEV tools',
     settings: 'Settings',
   },
@@ -130,7 +130,6 @@ export const game = {
     back: 'Main menu',
   },
   intro: {
-    watch: 'Watch the intro',
     skip: 'Skip intro →',
   },
   cutscene: {

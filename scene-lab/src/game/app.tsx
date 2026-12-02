@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stubMessage, type StageId } from './route.ts';
-import { createFlowState, createMenuFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
+import { createFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
 import { practiceEntryHref } from './navigation.ts';
 import { devPortraits, devTools, type DevTool } from './dev-tools.ts';
 import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
@@ -81,6 +81,7 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
     body.token = 'token' in screen ? String(screen.token) : '';
     body.stage = 'stage' in screen ? screen.stage : '';
     body.load = 'load' in screen ? screen.load : '';
+    body.context = screen.kind === 'intro' ? screen.context : '';
     body.paused = 'paused' in screen ? String(screen.paused) : '';
     body.result = screen.kind === 'fight' ? (screen.result ?? '') : '';
   }, [state]);
@@ -174,7 +175,9 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
         ? items.find(item => item.id === 'settings')
         : screen.focus === 'practice'
           ? items.find(item => item.id === 'practice')
-          : items[0];
+          : screen.focus === 'backstory'
+            ? items.find(item => item.id === 'backstory')
+            : items[0];
     initial?.focus({ preventScroll: true });
     return () => keyboard.reset();
   }, [screen.focus, keyboard]);
@@ -195,8 +198,8 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
             <span className="game-menu-item-label">{t('game:menu.practice')}</span>
             <span className="game-menu-item-note">{t('game:menu.practiceNote')}</span>
           </a>
-          <button className="game-menu-item" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
-            {t('game:menu.watchIntro')}
+          <button className="game-menu-item" id="backstory" onClick={() => dispatch({ type: 'backstory' })}>
+            {t('game:menu.backstory')}
           </button>
           <button className="game-menu-item" id="dev-tools" onClick={() => dispatch({ type: 'open-dev-tools' })}>
             {t('game:menu.devTools')}
@@ -343,17 +346,18 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
 };
 
 /**
- * The game page shell: intro → menu → story stages → completed, plus the DEV
- * tools submenu reachable from the menu. Screens mount per flow state; the
- * menu, dev, stub and completed screens need no adapter. The page starts a
- * fresh intro on every ordinary load and ignores the stand's `#scene=` links:
- * only this shell moves the story. A named return entry opens the menu directly.
+ * The game page shell: menu → story stages → completed, plus the intro replay
+ * (`backstory`), the new-game prologue and the DEV tools submenu. Screens mount
+ * per flow state; the menu, dev, stub and completed screens need no adapter.
+ * The page starts at the menu on every ordinary load and ignores the stand's
+ * `#scene=` links: only this shell moves the story. A named return entry opens
+ * the menu with that item focused.
  */
 export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } = {}) {
   const [state, dispatch] = useReducer(
     reduceFlow,
     initialMenuFocus,
-    (focus) => focus ? createMenuFlowState(focus) : createFlowState(),
+    (focus) => createFlowState(focus ?? undefined),
   );
   const { screen } = state;
   const settings = useGameSettings();

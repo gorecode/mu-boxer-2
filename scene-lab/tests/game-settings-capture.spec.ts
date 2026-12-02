@@ -20,7 +20,6 @@ test.skip(!enabled, 'set CAPTURE_GAME_SETTINGS=1 to write settings captures');
 async function openSettings(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
   await page.goto(`${harness.previewBase}/game.html`);
-  await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#settings').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'settings');

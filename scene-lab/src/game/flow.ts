@@ -3,14 +3,18 @@ import { firstStageId, stageById, type StageId } from './route.ts';
 export type Outcome = 'win' | 'loss' | 'draw';
 export type LoadState = 'loading' | 'ready' | 'error';
 
+/** Why the intro plays: a replay returns to the menu, a new game continues into the prologue. */
+export type IntroContext = 'backstory' | 'new-game';
+
 export interface IntroScreen {
   kind: 'intro';
   /** Identifies this launch; callbacks with another token are stale. */
   token: number;
+  context: IntroContext;
   load: LoadState;
 }
 
-export type MenuFocus = 'dev' | 'settings' | 'practice';
+export type MenuFocus = 'dev' | 'settings' | 'practice' | 'backstory';
 
 export interface MenuScreen {
   kind: 'menu';
@@ -71,7 +75,7 @@ export interface FlowState {
 
 export type FlowAction =
   | { type: 'new-game' }
-  | { type: 'watch-intro' }
+  | { type: 'backstory' }
   | { type: 'intro-ready'; token: number }
   | { type: 'intro-error'; token: number }
   | { type: 'intro-retry' }
@@ -95,15 +99,7 @@ export type FlowAction =
   | { type: 'open-settings' }
   | { type: 'settings-back' };
 
-export function createFlowState(): FlowState {
-  return {
-    screen: { kind: 'intro', token: 1, load: 'loading' },
-    nextToken: 2,
-  };
-}
-
-/** Explicit internal entry that opens the menu directly, without replaying the intro. */
-export function createMenuFlowState(focus?: MenuFocus): FlowState {
+export function createFlowState(focus?: MenuFocus): FlowState {
   return {
     screen: focus ? { kind: 'menu', focus } : { kind: 'menu' },
     nextToken: 1,
@@ -134,6 +130,15 @@ function launched<T extends IntroScreen | CutsceneScreen | FightScreen>(
 
 function cutscene(stage: StageId, token: number): CutsceneScreen {
   return { kind: 'cutscene', stage, token, load: 'loading', paused: false };
+}
+
+function intro(context: IntroContext, token: number): IntroScreen {
+  return { kind: 'intro', token, context, load: 'loading' };
+}
+
+function finishIntro(state: FlowState, screen: IntroScreen): FlowState {
+  if (screen.context === 'new-game') return launched(state, (token) => cutscene(firstStageId, token));
+  return { ...state, screen: { kind: 'menu', focus: 'backstory' } };
 }
 
 function fight(stage: StageId, token: number): FightScreen {
@@ -174,12 +179,12 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
     case 'new-game': {
       if (screen.kind !== 'menu') return state;
-      return launched(state, (token) => cutscene(firstStageId, token));
+      return launched(state, (token) => intro('new-game', token));
     }
 
-    case 'watch-intro': {
+    case 'backstory': {
       if (screen.kind !== 'menu') return state;
-      return launched(state, (token) => ({ kind: 'intro', token, load: 'loading' }));
+      return launched(state, (token) => intro('backstory', token));
     }
 
     case 'intro-ready': {
@@ -194,17 +199,17 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
 
     case 'intro-retry': {
       if (screen.kind !== 'intro' || screen.load !== 'error') return state;
-      return launched(state, (token) => ({ kind: 'intro', token, load: 'loading' }));
+      return launched(state, (token) => intro(screen.context, token));
     }
 
     case 'intro-skip': {
       if (screen.kind !== 'intro' || !matches(screen, action.token)) return state;
-      return toMenu(state);
+      return finishIntro(state, screen);
     }
 
     case 'intro-end': {
       if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.load !== 'ready') return state;
-      return toMenu(state);
+      return finishIntro(state, screen);
     }
 
     case 'stage-ready': {

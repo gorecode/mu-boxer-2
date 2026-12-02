@@ -43,7 +43,7 @@ export const game = {
     newGame: 'Начать игру',
     practice: 'Практика',
     practiceNote: 'Упражнения по приёмам, защите и ответам',
-    watchIntro: 'Посмотреть интро',
+    backstory: 'Предыстория',
     devTools: 'DEV-инструменты',
     settings: 'Настройки',
   },
@@ -130,7 +130,6 @@ export const game = {
     back: 'В главное меню',
   },
   intro: {
-    watch: 'Смотреть интро',
     skip: 'Пропустить интро →',
   },
   cutscene: {

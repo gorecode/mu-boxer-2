@@ -239,9 +239,9 @@ test('the game host runs the same camera through real fights and keeps K.O. in s
   await page.clock.install({ time: new Date('2026-12-02T08:00:00Z') });
   await page.goto(`${origin}/game.html`);
   await page.clock.pauseAt(new Date('2026-12-02T09:00:00Z'));
-  await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await page.locator('#game-scene').waitFor();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
