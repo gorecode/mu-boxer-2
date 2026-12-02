@@ -24,9 +24,10 @@ import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from '
  * sound or repeated contact. `contacts` keeps the strikes a multi-hit move already
  * landed, so the remaining ones happen once when the fight continues.
  *
- * The experimental getup (#52) is stored with the moment: its policy and the phase,
+ * The getup (#52, adopted in #143) is stored with the moment: its policy and the phase,
  * armed flag, landing time, forced deadline and rise progress. A restored hero stays
  * lying or rising exactly where the file was taken; the held down input is not restored.
+ * Files written before #52 carry no field and keep the pre-#143 wake-up.
  */
 export const SNAPSHOT_KIND = 'mu-boxer-training-snapshot';
 export const SNAPSHOT_VERSION = 1;
@@ -68,7 +69,7 @@ const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'a
   'heavyHand', 'comboActive', 'training', 'brain', 'player', 'worker', 'transfer', 'getup'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
-/** Ranges of the experimental getup parameters; the rise lasts at least one model step. */
+/** Ranges of the getup parameters; the rise lasts at least one model step. */
 const GETUP_POLICY_RANGE = { window: [0, 2], max: [0, 3], getup: [1 / 120, 2] } as const;
 const boxerAttacks: readonly Attack[] = (Object.keys(moves) as Attack[]).filter(kind => !workerAttacks.includes(kind));
 
@@ -156,7 +157,7 @@ function parseTransfer(v: Data): Transfer {
     peak: s.num(v.peak, 0, 1000, 'peak'), shift: s.num(v.shift, -1000, 1000, 'shift'),
   };
 }
-/** The experimental getup: a policy without a state is a setting; a state must agree with the hero's reaction, height and the fight clock. */
+/** The getup: a policy without a state is a setting; a state must agree with the hero's reaction, height and the fight clock. */
 function parseGetup(raw: unknown, player: SnapshotFighter, time: number): Getup {
   const s = scope('Снимок: подъём'), g = s.object(raw, 'подъём');
   s.keys(g, ['policy', 'state']);
@@ -220,7 +221,7 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'), hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
     lightHand: s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'), heavyHand: s.oneOf(v.heavyHand, HANDS.heavyHand, 'heavyHand'), comboActive: s.bool(v.comboActive, 'comboActive'),
-    // Files written before #52 carry no getup field: they load as the approved behaviour.
+    // Files written before #52 carry no getup field: they load as the pre-#143 wake-up.
     training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, s.num(v.time, 0, 1e7, 'time')),
   };
 }

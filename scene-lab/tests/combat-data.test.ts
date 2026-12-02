@@ -24,6 +24,8 @@ test('the versioned JSON catalog is the runtime source of moves, clocks, startin
   assert.equal(s.remaining, parsed.round.seconds); assert.equal(s.countdown, parsed.round.countdown);
   assert.equal(s.player.x, parsed.fighters.player.x); assert.equal(s.worker.x, parsed.fighters.worker.x);
   assert.deepEqual(parsed.commands.chains.jab, ['cross', 'heavy', 'backfist']);
+  assert.deepEqual(parsed.getup, { enabled: true, window: .5, max: .8, getup: .25 });
+  assert.deepEqual(s.getup.policy, { window: .5, max: .8, getup: .25 }, 'the runtime default comes from the catalog');
 });
 
 test('validated definitions own their nested arrays; defaults are deeply frozen and editor timing stays derived', () => {
@@ -49,6 +51,8 @@ test('definition validation rejects incompatible versions, missing IDs, malforme
     ['moves.poke.cels.0.pose', 27], ['moves.ram.strikes', [{}]], ['moves.ram.strikes.1.unknown', 1],
     ['moves.jab.cels', []], ['arena.minX', combatData.arena.maxX], ['fighters.player.facing', 0],
     ['difficulties.street.actDelay', [0]], ['commands.chains.jab', ['not-a-move']], ['commands.maxChain', 1.5],
+    ['getup', undefined], ['getup.enabled', 'yes'], ['getup.window', -1], ['getup.max', Infinity],
+    ['getup.getup', 0], ['getup.extra', 1],
   ];
   for (const [path, value] of cases) {
     const raw = structuredClone(combatData), parts = path.split('.'), key = parts.pop()!;

@@ -40,6 +40,39 @@ export const game = {
     newGame: 'Начать игру',
     watchIntro: 'Посмотреть интро',
     devTools: 'DEV-инструменты',
+    settings: 'Настройки',
+  },
+  settings: {
+    label: 'Настройки игры',
+    kicker: 'МЕСТЬ БОКСЁРА II',
+    title: 'НАСТРОЙКИ',
+    tabsLabel: 'Разделы настроек',
+    tabs: {
+      game: 'ИГРА',
+      dev: 'DEV',
+    },
+    back: 'Назад в меню',
+    hints: {
+      select: 'ВЫБОР',
+      change: 'ИЗМЕНИТЬ',
+      back: 'НАЗАД',
+    },
+    game: {
+      heading: 'ОСНОВНЫЕ',
+      sound: 'ЗВУК',
+      language: 'ЯЗЫК',
+      fullscreen: 'ПОЛНЫЙ ЭКРАН',
+      fullscreenOn: 'ВЫЙТИ',
+      fullscreenOff: 'ВКЛЮЧИТЬ',
+      fullscreenUnsupported: 'Недоступен в этом браузере',
+      reset: 'ВЕРНУТЬ ПО УМОЛЧАНИЮ',
+      resetDone: 'Настройки сброшены.',
+    },
+    dev: {
+      heading: 'DEV',
+      hitboxes: 'ХИТБОКСЫ',
+      hitboxesNote: 'Показывать зоны удара и уязвимости в бою.',
+    },
   },
   system: {
     label: 'Системные действия',
@@ -62,7 +95,6 @@ export const game = {
     tools: {
       fight: 'Бой и редактор',
       animations: 'Анимации',
-      getup: 'Подъём',
       scenes: 'Сцены и монтаж',
       film: 'Игрофильм',
       sound: 'Звук',
@@ -72,7 +104,6 @@ export const game = {
     captions: {
       fight: 'Тренировка и настройка приёмов',
       animations: 'Кадры и клипы персонажей',
-      getup: 'Подъём после падения',
       scenes: 'Просмотр и монтаж сцен',
       film: 'Сборка игрового фильма',
       sound: 'Удары, голоса и музыка сцен',

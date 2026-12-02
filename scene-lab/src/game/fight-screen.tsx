@@ -21,6 +21,8 @@ function fightView(): HTMLElement {
 export interface FightScreenProps {
   screen: FightState;
   soundEnabled: boolean;
+  /** DEV hitbox overlay chosen in the settings DEV tab. */
+  showHitboxes: boolean;
   dispatch: (action: FlowAction) => void;
 }
 
@@ -31,13 +33,14 @@ export interface FightScreenProps {
  * becomes a result: the flow keeps the screen at `error` and offers retry or
  * the menu, so the adapter's page-only reload button stays unreachable.
  */
-export function FightScreen({ screen, soundEnabled, dispatch }: FightScreenProps) {
+export function FightScreen({ screen, soundEnabled, showHitboxes, dispatch }: FightScreenProps) {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const fight = useRef<FightApp | undefined>(undefined);
   const token = screen.token;
   const dispatchRef = useRef(dispatch);
   const soundAtLaunch = useRef(soundEnabled);
+  const hitboxesAtLaunch = useRef(showHitboxes);
   useEffect(() => {
     dispatchRef.current = dispatch;
   });
@@ -51,6 +54,7 @@ export function FightScreen({ screen, soundEnabled, dispatch }: FightScreenProps
       root,
       difficulty: 'street',
       soundEnabled: soundAtLaunch.current,
+      showHitboxes: hitboxesAtLaunch.current,
       onReady: () => {
         dispatchRef.current({ type: 'stage-ready', token });
         app.start();

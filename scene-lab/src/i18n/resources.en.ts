@@ -40,6 +40,39 @@ export const game = {
     newGame: 'New game',
     watchIntro: 'Watch the intro',
     devTools: 'DEV tools',
+    settings: 'Settings',
+  },
+  settings: {
+    label: 'Game settings',
+    kicker: "BOXER'S REVENGE II",
+    title: 'SETTINGS',
+    tabsLabel: 'Settings sections',
+    tabs: {
+      game: 'GAME',
+      dev: 'DEV',
+    },
+    back: 'Back to menu',
+    hints: {
+      select: 'SELECT',
+      change: 'CHANGE',
+      back: 'BACK',
+    },
+    game: {
+      heading: 'BASICS',
+      sound: 'SOUND',
+      language: 'LANGUAGE',
+      fullscreen: 'FULLSCREEN',
+      fullscreenOn: 'EXIT',
+      fullscreenOff: 'ENTER',
+      fullscreenUnsupported: 'Unavailable in this browser',
+      reset: 'RESTORE DEFAULTS',
+      resetDone: 'Settings restored to defaults.',
+    },
+    dev: {
+      heading: 'DEV',
+      hitboxes: 'HITBOXES',
+      hitboxesNote: 'Show strike and hurt zones in the fight.',
+    },
   },
   system: {
     label: 'System actions',
@@ -62,7 +95,6 @@ export const game = {
     tools: {
       fight: 'Fight and editor',
       animations: 'Animations',
-      getup: 'Getup',
       scenes: 'Scenes and editing',
       film: 'The film',
       sound: 'Sound',
@@ -72,7 +104,6 @@ export const game = {
     captions: {
       fight: 'Training and move setup',
       animations: 'Character frames and clips',
-      getup: 'Rising after a knockdown',
       scenes: 'View and edit the scenes',
       film: 'Assemble the game film',
       sound: 'Hits, voices and scene music',

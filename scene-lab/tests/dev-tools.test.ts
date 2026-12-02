@@ -50,8 +50,13 @@ test('every published DEV tool is a built page with a unique link and key', () =
   const hrefs = devTools.map((tool) => tool.href);
   const keys = devTools.map((tool) => tool.key);
   assert.deepEqual(keys, [
-    'fight', 'animations', 'getup', 'scenes', 'film', 'sound', 'camera', 'lighting',
+    'fight', 'animations', 'scenes', 'film', 'sound', 'camera', 'lighting',
   ]);
+  assert.equal(devTools.length, 7, 'the workshop keeps exactly seven tools');
+  assert.ok(!hrefs.includes('./getup-lab.html'), 'the getup stand is not a menu entry');
+  assert.ok(existsSync(fileURLToPath(new URL('../getup-lab.html', import.meta.url))), 'the getup technical stand stays on disk');
+  assert.ok(!hrefs.includes('./layered.html'), 'the integrated layer etude is not a menu entry');
+  assert.ok(!existsSync(fileURLToPath(new URL('../layered.html', import.meta.url))), 'the layered page is removed');
   assert.equal(new Set(hrefs).size, hrefs.length, 'links are unique');
   assert.equal(new Set(keys).size, keys.length, 'i18n keys are unique');
   for (const tool of devTools) {
@@ -65,33 +70,35 @@ test('every published DEV tool is a built page with a unique link and key', () =
   }
 });
 
-/** 3×3 cells of 180×120 with a 12px gap, then a back control under the left column. */
+/** The real seven cells of 180×120 with a 12px gap, then a back control left of the last row. */
 function wideGrid(): GridRect[] {
   const cells: GridRect[] = [];
-  const keys = ['fight', 'animations', 'getup', 'scenes', 'film', 'sound', 'camera', 'lighting'];
+  const keys = ['fight', 'animations', 'scenes', 'film', 'sound', 'camera', 'lighting'];
   keys.forEach((id, index) => {
     const column = index % 3;
     const row = Math.floor(index / 3);
     cells.push({ id, left: column * 192, top: row * 132, width: 180, height: 120 });
   });
-  cells.push({ id: 'back', left: 0, top: 420, width: 180, height: 44 });
+  // The return control sits outside the grid, left of the left column and lower than the last row.
+  cells.push({ id: 'back', left: -172, top: 498, width: 180, height: 44 });
   return cells;
 }
 
-test('workshop focus follows the painted columns and stops at the edge', () => {
+test('workshop focus follows the painted columns, the incomplete last row and the way out', () => {
   const wide = wideGrid();
   assert.equal(gridNeighbor(wide, null, 'right'), 'fight');
   assert.equal(gridNeighbor(wide, 'fight', 'right'), 'animations');
-  assert.equal(gridNeighbor(wide, 'animations', 'right'), 'getup');
-  assert.equal(gridNeighbor(wide, 'getup', 'right'), null);
+  assert.equal(gridNeighbor(wide, 'animations', 'right'), 'scenes');
+  assert.equal(gridNeighbor(wide, 'scenes', 'right'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'left'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'up'), null);
-  assert.equal(gridNeighbor(wide, 'fight', 'down'), 'scenes');
-  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'camera');
-  assert.equal(gridNeighbor(wide, 'camera', 'down'), 'back');
+  assert.equal(gridNeighbor(wide, 'fight', 'down'), 'film');
+  assert.equal(gridNeighbor(wide, 'scenes', 'down'), 'camera');
+  assert.equal(gridNeighbor(wide, 'sound', 'left'), 'film');
   assert.equal(gridNeighbor(wide, 'sound', 'down'), 'lighting');
+  assert.equal(gridNeighbor(wide, 'camera', 'down'), null, 'no ninth cell below the incomplete middle row');
+  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'back', 'the return control sits left of the last row');
   assert.equal(gridNeighbor(wide, 'lighting', 'down'), 'back');
-  assert.equal(gridNeighbor(wide, 'getup', 'down'), 'sound');
   assert.equal(gridNeighbor([], 'fight', 'right'), null);
 
   const narrow: GridRect[] = [
@@ -104,12 +111,12 @@ test('workshop focus follows the painted columns and stops at the edge', () => {
   const two: GridRect[] = [
     { id: 'fight', left: 0, top: 0, width: 100, height: 80 },
     { id: 'animations', left: 120, top: 0, width: 100, height: 80 },
-    { id: 'getup', left: 0, top: 100, width: 100, height: 80 },
-    { id: 'scenes', left: 120, top: 100, width: 100, height: 80 },
+    { id: 'scenes', left: 0, top: 100, width: 100, height: 80 },
+    { id: 'film', left: 120, top: 100, width: 100, height: 80 },
   ];
   assert.equal(gridNeighbor(two, 'animations', 'right'), null);
-  assert.equal(gridNeighbor(two, 'animations', 'down'), 'scenes');
-  assert.equal(gridNeighbor(two, 'fight', 'down'), 'getup');
+  assert.equal(gridNeighbor(two, 'animations', 'down'), 'film');
+  assert.equal(gridNeighbor(two, 'fight', 'down'), 'scenes');
 });
 
 test('a held workshop confirmation does not repeat, and a diagonal moves one axis', () => {

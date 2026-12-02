@@ -5,7 +5,7 @@ import { idleInput, pauseFight, resumeFight, sessionOf, stepFight, type Fight, t
 import type { FightInput } from '../fight/control-input.ts';
 import { FightRenderer, loadAssets } from '../fight/render.ts';
 import { pad, padLayoutText, padStatusText } from '../input/gamepad.ts';
-import { GETUP_EXPERIMENT, STEP, arena, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
+import { GETUP_DEFAULTS, STEP, arena, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
 
 export interface GetupLab {
   pause(): void;
@@ -49,7 +49,9 @@ const signal = controller.signal;
 
 let scenarioIndex = Math.max(0, scenarios.findIndex(s => s.id === new URLSearchParams(location.search).get('scenario')));
 let scenario: Scenario = scenarios[scenarioIndex]!;
-let policy: GetupPolicy = readPolicy();
+let policy: GetupPolicy = { ...GETUP_DEFAULTS };
+applyPolicyValues(policy);
+showPolicy();
 let manual = false;
 let swapped = false;
 let tick = 0;
@@ -71,13 +73,19 @@ const panes: Pane[] = (['baseline', 'experiment'] as const).map(id => {
   return {
     id, variant: 'delayed' as Variant, canvas, frame: canvas.parentElement!, state: must<HTMLOutputElement>(`[data-state][for=${id}]`),
     summary: must<HTMLElement>(`.view:nth-child(${id === 'baseline' ? 1 : 2}) [data-summary]`),
-    fight: arena('delayed', GETUP_EXPERIMENT), lab: null, counters: freshCounters(),
+    fight: arena('delayed', GETUP_DEFAULTS), lab: null, counters: freshCounters(),
   };
 });
 
 function freshCounters(): Counters { return { knockdown: false, ready: false, hits: 0, blocks: 0, whiffs: 0, answer: 'none' }; }
 function readPolicy(): GetupPolicy {
   return { window: Number(params.window.input.value) / 1000, max: Number(params.max.input.value) / 1000, getup: Number(params.rise.input.value) / 1000 };
+}
+/** Mirrors a policy into the range controls; the catalog defaults and test hooks both go through it. */
+function applyPolicyValues(next: GetupPolicy): void {
+  params.window.input.value = String(Math.round(next.window * 1000));
+  params.max.input.value = String(Math.round(next.max * 1000));
+  params.rise.input.value = String(Math.round(next.getup * 1000));
 }
 function showPolicy(): void {
   params.window.label.textContent = `${params.window.input.value} мс`;
@@ -86,7 +94,7 @@ function showPolicy(): void {
   for (const span of document.querySelectorAll<HTMLElement>('[data-param]')) span.textContent = params[span.dataset.param as keyof typeof params].input.value;
 }
 function durationTicks(): number { return manual ? Number.POSITIVE_INFINITY : Math.round(scenario.duration / STEP); }
-/** Left: the approved fight (manual mode or the checkbox) or the normal getup under the rule; right: the delayed getup. */
+/** Left: the pre-#143 wake-up (manual mode or the checkbox) or the adopted normal getup; right: the delayed getup. */
 function variantOf(pane: Pane): Variant {
   if (pane.id === 'experiment') return 'delayed';
   return manual || approvedBox.checked ? 'approved' : 'normal';
@@ -252,7 +260,7 @@ async function load(): Promise<void> {
   }
 }
 function syncNotes(): void {
-  baselineNote.textContent = manual || approvedBox.checked ? 'утверждённый бой: правило выключено, подъём в обычный момент' : 'обычный подъём: правило включено, ↓ не держится';
+  baselineNote.textContent = manual || approvedBox.checked ? 'прежний бой: правило выключено, подъём в обычный момент' : 'принятый бой: правило включено, ↓ не держится';
 }
 function setManual(enabled: boolean): void {
   manual = enabled;
@@ -300,7 +308,7 @@ const lab: GetupLab = {
     scenarioIndex = index; scenario = scenarios[index]!; scenarioSelect.value = id; scenarioNote.textContent = scenario.note; reset(true);
   },
   policy(next) {
-    params.window.input.value = String(Math.round(next.window * 1000)); params.max.input.value = String(Math.round(next.max * 1000)); params.rise.input.value = String(Math.round(next.getup * 1000));
+    applyPolicyValues(next);
     policy = next; showPolicy(); reset(true);
   },
   manual: setManual,

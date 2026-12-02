@@ -1,17 +1,19 @@
 import { createFight, directionFrame, idleInput, stepFight, type Attack, type DirectionFrame, type Fight, type GetupPolicy, type Input, type PressButton } from '../fight/model.ts';
+import { combatData } from '../fight/combat-data.ts';
 import { celAt } from '../fight/moves.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
 
 /** Public step name of the lab scripts; the value is the catalog's simulation step. */
 export const STEP = STEP_SECONDS;
-/** `approved`: the rule is off (the fight as it is); `normal`: the rule is on, the hero never holds down; `delayed`: the hero holds down. */
+/** `approved`: the rule is off (the pre-#143 wake-up); `normal`: the adopted rule is on, the hero never holds down; `delayed`: the hero holds down. */
 export type Variant = 'approved' | 'normal' | 'delayed';
 const holds = (variant: Variant): boolean => variant === 'delayed';
 /**
- * Starting values of the experiment. They are our guesses to compare, not MK3 numbers: the window covers most of
- * the sweep's 650 ms knockdown stun, the limit leaves room for one Worker poke (640 ms) to pass over the body.
+ * Starting values of the technical stand, read from the fight catalog. The stand only varies them in memory:
+ * the window covers most of the sweep's 650 ms knockdown stun, the limit leaves room for one Worker poke (640 ms)
+ * to pass over the body.
  */
-export const GETUP_EXPERIMENT: GetupPolicy = { window: .5, max: .8, getup: .25 };
+export const GETUP_DEFAULTS: GetupPolicy = { window: combatData.getup.window, max: combatData.getup.max, getup: combatData.getup.getup };
 
 /** One simulated fight of a scenario: the fixture actions and the hero input are applied per tick by `tick()`. */
 export interface LabFight {

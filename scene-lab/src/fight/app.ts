@@ -38,6 +38,12 @@ export interface FightAppOptions {
   difficulty?: Difficulty;
   /** Shared game sound setting; applied to fight audio on start and change. */
   soundEnabled?: boolean;
+  /** DEV hitbox overlay chosen in settings; applied to every draw. */
+  showHitboxes?: boolean;
+  /** Persists a sound change made by the page's own toolbar. */
+  onSoundChange?: (enabled: boolean) => void;
+  /** Persists a hitbox change made by the page's own toolbar. */
+  onHitboxesChange?: (enabled: boolean) => void;
   onReady?: () => void;
   onError?: (message: string) => void;
   onPause?: () => void;
@@ -135,6 +141,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const difficulty = query<HTMLSelectElement>('difficulty');
   const overlay = query('overlay');
   const hitboxes = query<HTMLInputElement>('hitboxes');
+  if (hitboxes && options.showHitboxes !== undefined) hitboxes.checked = options.showHitboxes;
   const soundButton = query<HTMLButtonElement>('sound');
   const fullscreenButton = query<HTMLButtonElement>('fullscreen');
   const trainingMode = query<HTMLInputElement>('training-mode');
@@ -385,6 +392,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.dataset.combo = String(fight.combo);
     canvas.dataset.buffered = fight.buffered?.kind ?? ''; canvas.dataset.comboQueue = fight.comboQueue.join(',');
     canvas.dataset.transfer = fight.transfer?.victim ?? ''; canvas.dataset.transferTime = String(fight.transfer?.time ?? 0);
+    const getup = fight.getup;
+    canvas.dataset.getupPolicy = getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off';
+    canvas.dataset.playerGetup = getup.state?.phase ?? '';
+    canvas.dataset.getupProgress = getup.state?.phase === 'getup' ? getup.state.progress.toFixed(3) : '';
+    canvas.dataset.getupDeadline = getup.state?.deadline != null ? Math.max(0, getup.state.deadline - fight.time).toFixed(3) : '';
     canvas.dataset.phase = phase;
     canvas.dataset.loaded = renderer ? 'true' : 'false';
     const ended = phase === 'win' || phase === 'loss' || phase === 'draw';
@@ -529,7 +541,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       },
     }, signal)
     : noTraining;
-  hitboxes?.addEventListener('change', () => renderer?.draw(session.view(), hitboxes.checked), { signal });
+  hitboxes?.addEventListener('change', () => {
+    renderer?.draw(session.view(), hitboxes.checked);
+    options.onHitboxesChange?.(hitboxes.checked);
+  }, { signal });
   function exportFight(): void {
     if (!replayRecorder || fight.phase !== 'paused') return;
     try {
@@ -558,6 +573,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     try {
       soundEnabled = await audio.toggle();
       showSound();
+      options.onSoundChange?.(soundEnabled);
       if (fight.phase === 'paused' || fight.phase === 'menu') audio.stop();
     } catch { setText('sound', i18n.t('common:sound.unavailable')); }
   }, { signal });

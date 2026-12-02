@@ -7,6 +7,9 @@ import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
 import { createMenuKeyboard } from './menu-nav.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
+import { SettingsScreen } from './settings-screen.tsx';
+import { useGameSettings } from './settings-react.ts';
+import { updateSettings } from './settings-store.ts';
 import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
@@ -107,11 +110,9 @@ const LangToggle = () => {
 /** Compact in-game settings: the only place interface-wide controls live. */
 const SystemPanel = ({
   soundEnabled,
-  dispatch,
   fullscreen,
 }: {
   soundEnabled: boolean;
-  dispatch: Dispatch;
   fullscreen: GameFullscreen;
 }) => {
   const { t } = useTranslation();
@@ -124,7 +125,7 @@ const SystemPanel = ({
         className="game-sound"
         id="game-sound"
         aria-pressed={soundEnabled}
-        onClick={() => dispatch({ type: 'set-sound', enabled: !soundEnabled })}
+        onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
       >
         {t('common:sound.template', { state: t(soundEnabled ? 'common:sound.on' : 'common:sound.off') })}
       </button>
@@ -166,7 +167,11 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
   }), []);
   useEffect(() => {
     const items = menuItems();
-    const initial = screen.focus === 'dev' ? items.find(item => item.id === 'dev-tools') : items[0];
+    const initial = screen.focus === 'dev'
+      ? items.find(item => item.id === 'dev-tools')
+      : screen.focus === 'settings'
+        ? items.find(item => item.id === 'settings')
+        : items[0];
     initial?.focus({ preventScroll: true });
     return () => keyboard.reset();
   }, [screen.focus, keyboard]);
@@ -188,6 +193,9 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           </button>
           <button className="game-menu-item" id="dev-tools" onClick={() => dispatch({ type: 'open-dev-tools' })}>
             {t('game:menu.devTools')}
+          </button>
+          <button className="game-menu-item" id="settings" onClick={() => dispatch({ type: 'open-settings' })}>
+            {t('game:menu.settings')}
           </button>
         </nav>
       </div>
@@ -351,7 +359,9 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
  */
 export function GameApp() {
   const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
-  const { screen, soundEnabled } = state;
+  const { screen } = state;
+  const settings = useGameSettings();
+  const soundEnabled = settings.soundEnabled;
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useGameFullscreen(root);
@@ -362,19 +372,27 @@ export function GameApp() {
   usePadNavigation(padActive, padKey, padLayer, screen.kind === 'menu');
   const systemVisible =
     screen.kind !== 'cutscene' &&
+    screen.kind !== 'settings' &&
     (screen.kind !== 'fight' || screen.paused || screen.load === 'error');
   return (
     <div className="game-root" id="game-root" ref={root}>
       {screen.kind === 'intro' || screen.kind === 'cutscene' ? (
         <CutsceneScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />
       ) : screen.kind === 'fight' ? (
-        <FightScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />
+        <FightScreen
+          screen={screen}
+          soundEnabled={soundEnabled}
+          showHitboxes={settings.dev.showHitboxes}
+          dispatch={dispatch}
+        />
       ) : screen.kind === 'menu' ? (
         <MenuScreen screen={screen} dispatch={dispatch} />
       ) : screen.kind === 'stub' ? (
         <StubScreen screen={screen} dispatch={dispatch} />
       ) : screen.kind === 'dev' ? (
         <DevScreen dispatch={dispatch} />
+      ) : screen.kind === 'settings' ? (
+        <SettingsScreen dispatch={dispatch} fullscreen={fullscreen} />
       ) : (
         <CompletedScreen dispatch={dispatch} />
       )}
@@ -383,7 +401,7 @@ export function GameApp() {
           {t('common:pad.unseen')}
         </p>
       )}
-      {systemVisible && <SystemPanel soundEnabled={soundEnabled} dispatch={dispatch} fullscreen={fullscreen} />}
+      {systemVisible && <SystemPanel soundEnabled={soundEnabled} fullscreen={fullscreen} />}
     </div>
   );
 }

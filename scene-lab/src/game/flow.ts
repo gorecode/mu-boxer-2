@@ -12,8 +12,8 @@ export interface IntroScreen {
 
 export interface MenuScreen {
   kind: 'menu';
-  /** Set when the menu returns from DEV: the DEV item takes focus back. */
-  focus?: 'dev';
+  /** Set when the menu returns from a submenu: that item takes focus back. */
+  focus?: 'dev' | 'settings';
 }
 
 export interface CutsceneScreen {
@@ -47,6 +47,10 @@ export interface DevScreen {
   kind: 'dev';
 }
 
+export interface SettingsScreen {
+  kind: 'settings';
+}
+
 export type Screen =
   | IntroScreen
   | MenuScreen
@@ -54,20 +58,18 @@ export type Screen =
   | FightScreen
   | StubScreen
   | DevScreen
+  | SettingsScreen
   | CompletedScreen;
 
 export interface FlowState {
   screen: Screen;
   /** Monotonic launch counter. Every new intro, cutscene or fight consumes one. */
   nextToken: number;
-  /** Single game-wide sound setting; survives menu, retries and new runs. */
-  soundEnabled: boolean;
 }
 
 export type FlowAction =
   | { type: 'new-game' }
   | { type: 'watch-intro' }
-  | { type: 'set-sound'; enabled: boolean }
   | { type: 'intro-ready'; token: number }
   | { type: 'intro-error'; token: number }
   | { type: 'intro-retry' }
@@ -87,13 +89,14 @@ export type FlowAction =
   | { type: 'stub-continue' }
   | { type: 'back-to-menu' }
   | { type: 'open-dev-tools' }
-  | { type: 'dev-back' };
+  | { type: 'dev-back' }
+  | { type: 'open-settings' }
+  | { type: 'settings-back' };
 
 export function createFlowState(): FlowState {
   return {
     screen: { kind: 'intro', token: 1, load: 'loading' },
     nextToken: 2,
-    soundEnabled: true,
   };
 }
 
@@ -159,9 +162,6 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
   const { screen } = state;
 
   switch (action.type) {
-    case 'set-sound':
-      return state.soundEnabled === action.enabled ? state : { ...state, soundEnabled: action.enabled };
-
     case 'new-game': {
       if (screen.kind !== 'menu') return state;
       return launched(state, (token) => cutscene(firstStageId, token));
@@ -279,6 +279,16 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
     case 'dev-back': {
       if (screen.kind !== 'dev') return state;
       return { ...state, screen: { kind: 'menu', focus: 'dev' } };
+    }
+
+    case 'open-settings': {
+      if (screen.kind !== 'menu') return state;
+      return { ...state, screen: { kind: 'settings' } };
+    }
+
+    case 'settings-back': {
+      if (screen.kind !== 'settings') return state;
+      return { ...state, screen: { kind: 'menu', focus: 'settings' } };
     }
   }
 }
