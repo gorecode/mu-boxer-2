@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealMacro } from './fight-macros.ts';
 
 // The default 30s limit is inside the max measured on 2 CI workers.
 test.setTimeout(60_000);
@@ -57,6 +58,7 @@ test('touch shortcuts deal low damage once, low guard blocks, and editor preview
   for (const [kind, hp, pose] of [['crouchKick', '108 / 120', '22'], ['crouchSweep', '103 / 120', '24']] as const) {
     await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
     const button = page.locator(`[data-input=${kind}]`);
+    await revealMacro(page, `[data-input=${kind}]`);
     if (info.project.name === 'mobile') await button.tap(); else await button.click();
     await page.clock.runFor(kind === 'crouchSweep' ? 200 : 100); await expect(page.locator('#worker-hp')).toHaveText(hp);
     await page.clock.runFor(1200); await expect(page.locator('#worker-hp')).toHaveText(hp);
@@ -66,6 +68,7 @@ test('touch shortcuts deal low damage once, low guard blocks, and editor preview
     await page.locator('#arena').focus(); await page.keyboard.press('r'); await page.clock.runFor(1800);
     await page.locator('#training-dummy').selectOption('guard'); await page.locator('#arena').focus();
     await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
+    await revealMacro(page, `[data-input=${kind}]`);
     await button.click(); await page.clock.runFor(250); await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
     await page.locator('#arena').focus(); await page.keyboard.press('r'); await page.clock.runFor(1800);
     await page.locator('#training-dummy').selectOption('idle'); await page.locator('#arena').focus();
