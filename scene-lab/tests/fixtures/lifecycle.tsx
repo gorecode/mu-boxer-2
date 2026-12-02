@@ -11,8 +11,7 @@ let root: Root | undefined;
 function mount() {
   if (root) return;
   root = createRoot(document.getElementById('app')!);
-  const mode = new URLSearchParams(location.search).get('view');
-  root.render(<StrictMode><PlayerApp filmPage={mode === 'film'} /></StrictMode>);
+  root.render(<StrictMode><PlayerApp /></StrictMode>);
 }
 document.getElementById('fixture-unmount')!.onclick = () => { root?.unmount(); root = undefined; };
 document.getElementById('fixture-mount')!.onclick = mount;

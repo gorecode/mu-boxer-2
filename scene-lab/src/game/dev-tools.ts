@@ -24,7 +24,6 @@ export const devTools: readonly DevTool[] = [
   { href: './fight.html', key: 'fight', art: 'art/worker-boxer-point-v2.webp', crop: 'center 34%' },
   { href: './animations.html', key: 'animations', art: 'art/animator-final-v2.webp', crop: 'center 32%' },
   { href: './scenes.html', key: 'scenes', art: 'art/precinct.webp', crop: 'center 36%' },
-  { href: './film.html', key: 'film', art: 'art/service-wide-v1.webp', crop: 'center 40%' },
   { href: './lighting-lab.html', key: 'lighting', art: 'art/epilogue-city-v1.webp', crop: 'center 45%' },
 ];
 

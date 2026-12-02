@@ -6,7 +6,7 @@ const film = compileFilm(scenes);
 
 test('film mode plays through every chapter boundary and fight card after one initial start', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./#scene=film&t=0');
+  await page.goto('./scenes.html#scene=film&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await expect(page.locator('#mode-select')).toHaveValue('film');
   await expect(page.locator('#scene-select')).toHaveValue('intro');
@@ -42,7 +42,7 @@ test('film mode plays through every chapter boundary and fight card after one in
 });
 
 test('mode and chapter selectors preserve speed, pause audio and share global positions without autoplay', async ({ page }) => {
-  await page.goto('./#scene=bandit&t=17');
+  await page.goto('./scenes.html#scene=bandit&t=17');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#speed').selectOption('2');
   await page.locator('#start').click();
@@ -86,7 +86,7 @@ test('film keeps audio active and schedules the next chapter voice rather than s
     };
   });
   const next = film.chapters.find(chapter => chapter.scene.id === 'epilogue')!;
-  await page.goto(`./#scene=film&t=${(next.start - 100) / 1000}`);
+  await page.goto(`./scenes.html#scene=film&t=${(next.start - 100) / 1000}`);
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#start').click();
   await expect(page.locator('#scene-select')).toHaveValue('epilogue');
@@ -102,7 +102,7 @@ test('film keeps audio active and schedules the next chapter voice rather than s
 
 test('a late film asset failure blocks playback and switching back to a valid single scene recovers', async ({ page }) => {
   await page.route('**/art/epilogue-exit-v2.webp', route => route.abort());
-  await page.goto('./#scene=film&t=0');
+  await page.goto('./scenes.html#scene=film&t=0');
   await expect(page.locator('#status')).toContainText('Не удалось загрузить иллюстрацию');
   await expect(page.locator('#start')).toBeDisabled();
   await expect(page.locator('#play')).toBeDisabled();
@@ -119,7 +119,7 @@ test('a late film asset failure blocks playback and switching back to a valid si
 test('a single uninterrupted film play reaches all ten chapters and stops at the epilogue end', async ({ page }) => {
   test.setTimeout(60000);
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./#scene=film&t=0');
+  await page.goto('./scenes.html#scene=film&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await page.evaluate(() => {

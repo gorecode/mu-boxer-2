@@ -32,6 +32,7 @@ function services() {
   const value: PlayerServices = {
     now: () => now,
     writeLink: () => { throw new Error('Game mode must not touch the address bar'); },
+    writeView: () => { throw new Error('Game mode must not touch the address bar'); },
     loadImages: (_sources, signal) => new Promise<void>((resolve, reject) => { loads.push({ resolve, reject, signal }); }),
     createAudio: (onError) => {
       audioErrors.push(onError);
