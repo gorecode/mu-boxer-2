@@ -14,7 +14,6 @@ export default defineConfig({
         game: 'game.html',
         scenes: 'scenes.html',
         film: 'film.html',
-        layered: 'layered.html',
         fight: 'fight.html',
         practice: 'practice.html',
         replay: 'replay.html',

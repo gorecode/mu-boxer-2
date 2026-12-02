@@ -50,7 +50,7 @@ test('every published DEV tool is a built page with a unique link and key', () =
   const hrefs = devTools.map((tool) => tool.href);
   const keys = devTools.map((tool) => tool.key);
   assert.deepEqual(keys, [
-    'fight', 'animations', 'getup', 'scenes', 'film', 'layers', 'sound', 'camera', 'lighting',
+    'fight', 'animations', 'getup', 'scenes', 'film', 'sound', 'camera', 'lighting',
   ]);
   assert.equal(new Set(hrefs).size, hrefs.length, 'links are unique');
   assert.equal(new Set(keys).size, keys.length, 'i18n keys are unique');
@@ -68,7 +68,7 @@ test('every published DEV tool is a built page with a unique link and key', () =
 /** 3×3 cells of 180×120 with a 12px gap, then a back control under the left column. */
 function wideGrid(): GridRect[] {
   const cells: GridRect[] = [];
-  const keys = ['fight', 'animations', 'getup', 'scenes', 'film', 'layers', 'sound', 'camera', 'lighting'];
+  const keys = ['fight', 'animations', 'getup', 'scenes', 'film', 'sound', 'camera', 'lighting'];
   keys.forEach((id, index) => {
     const column = index % 3;
     const row = Math.floor(index / 3);
@@ -87,10 +87,11 @@ test('workshop focus follows the painted columns and stops at the edge', () => {
   assert.equal(gridNeighbor(wide, 'fight', 'left'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'up'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'down'), 'scenes');
-  assert.equal(gridNeighbor(wide, 'camera', 'left'), 'sound');
-  assert.equal(gridNeighbor(wide, 'sound', 'down'), 'back');
-  assert.equal(gridNeighbor(wide, 'lighting', 'down'), null);
-  assert.equal(gridNeighbor(wide, 'getup', 'down'), 'layers');
+  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'camera');
+  assert.equal(gridNeighbor(wide, 'camera', 'down'), 'back');
+  assert.equal(gridNeighbor(wide, 'sound', 'down'), 'lighting');
+  assert.equal(gridNeighbor(wide, 'lighting', 'down'), 'back');
+  assert.equal(gridNeighbor(wide, 'getup', 'down'), 'sound');
   assert.equal(gridNeighbor([], 'fight', 'right'), null);
 
   const narrow: GridRect[] = [

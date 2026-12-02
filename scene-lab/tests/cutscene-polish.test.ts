@@ -112,13 +112,16 @@ test('per-cue tempo scales voice and subtitles together, validates errors and su
 test('new reveal and fade remain seekable in both GSAP and assembled film', () => {
   const film = compileFilm(scenes), chapter = film.chapters.find(chapter => chapter.scene.id === 'bandit')!;
   const animation = createSceneAnimation(scene('bandit'));
+  const source = scene('bandit');
+  const blackout = source.layers.find(layer => layer.kind === 'blackout')!.id;
+  const flash = source.layers.find(layer => layer.kind === 'flash')!.id;
   try {
     const fade = cue('bandit', 'fight-fade'), title = cue('bandit', 'fight-flash');
-    assert.ok(animation.at(fade.start + fade.duration / 2).blackout > 0);
-    assert.equal(animation.at(title.start).blackout, 0);
-    assert.ok(animation.at(title.start).flash > 0);
-    assert.equal(animation.at(title.start, true).flash, 0);
-    assert.equal(animation.at(fade.start - 1).blackout, 0);
+    assert.ok(animation.at(fade.start + fade.duration / 2).layers[blackout].opacity > 0);
+    assert.equal(animation.at(title.start).layers[blackout].opacity, 0);
+    assert.ok(animation.at(title.start).layers[flash].opacity > 0);
+    assert.equal(animation.at(title.start, true).layers[flash].opacity, 0);
+    assert.equal(animation.at(fade.start - 1).layers[blackout].opacity, 0);
     for (const id of ['chief-anger', 'anger', 'face-off', 'fight-fade', 'fight-flash']) {
       const current = cue('bandit', id);
       assert.deepEqual(visualAt(film.scene, chapter.start + current.start), visualAt(scene('bandit'), current.start));

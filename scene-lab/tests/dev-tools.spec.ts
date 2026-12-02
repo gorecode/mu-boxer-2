@@ -52,7 +52,8 @@ test('the workshop keeps the approved composition, type scale and selection', as
     await page.setViewportSize({ width, height });
     await openSubmenu(page);
     await page.evaluate(() => document.fonts.ready);
-    const metrics = await page.evaluate(() => {
+    const panelCount = devTools.length;
+    const metrics = await page.evaluate((expectedPanels: number) => {
       const element = (selector: string) => document.querySelector(selector)!;
       const rect = (selector: string) => {
         const box = element(selector).getBoundingClientRect();
@@ -80,12 +81,12 @@ test('the workshop keeps the approved composition, type scale and selection', as
         displayFontLoaded: document.fonts.check('italic 900 100px "Workshop Display"', 'МАСТЕРСКАЯ'),
         displayWidth,
         fallbackWidth,
-        allPanelsVisible: panels.length === 9 && panels.every(Boolean),
+        allPanelsVisible: panels.length === expectedPanels && panels.every(Boolean),
         backVisible: (() => { const box = element('#dev-back').getBoundingClientRect(); return box.bottom <= innerHeight && box.top >= 0; })(),
         scrollWidth: document.documentElement.scrollWidth,
         scrollHeight: document.documentElement.scrollHeight,
       };
-    });
+    }, panelCount);
     const tolerance = { x: .03, y: .03, width: .03, height: .03 };
     expect(metrics.grid.x).toBeGreaterThanOrEqual(.135 - tolerance.x);
     expect(metrics.grid.x).toBeLessThanOrEqual(.135 + tolerance.x);
@@ -229,14 +230,12 @@ test('submenu labels follow the interface language in both directions', async ({
   await expect(page.locator('#dev-title')).toHaveText('МАСТЕРСКАЯ');
   await expect(page.locator('#dev-ribbon')).toHaveText('DEV-ИНСТРУМЕНТЫ');
   await expect(page.locator('#dev-scenes')).toHaveText('Сцены и монтаж');
-  await expect(page.locator('#dev-layers')).toHaveText('Многослойный этюд');
   await expect(page.locator('#dev-back')).toHaveText('Назад в меню');
   await expect(page.locator('#game-sound')).toBeVisible();
   await page.locator('#lang-en').click();
   await expect(page.locator('#dev-title')).toHaveText('WORKSHOP');
   await expect(page.locator('#dev-ribbon')).toHaveText('DEV TOOLS');
   await expect(page.locator('#dev-scenes')).toHaveText('Scenes and editing');
-  await expect(page.locator('#dev-layers')).toHaveText('Layer study');
   await expect(page.locator('#dev-back')).toHaveText('Back to menu');
   await expect(page.locator('#dev-caption')).toHaveText('Training and move setup');
   await page.locator('#lang-ru').click();
@@ -309,11 +308,11 @@ test('phone layouts keep every tool and the return control without horizontal ov
     await fits(page);
     const painted = await page.locator('.game-dev-grid').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
     expect(painted).toBe(columns);
-    const box = await page.locator('#dev-layers').boundingBox();
+    const box = await page.locator('#dev-scenes').boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeGreaterThanOrEqual(44);
-    const labelFont = await page.locator('#dev-layers .game-dev-label').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    const labelFont = await page.locator('#dev-scenes .game-dev-label').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     expect(labelFont).toBeGreaterThanOrEqual(16);
     const backFont = await page.locator('#dev-back').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     expect(backFont).toBeGreaterThanOrEqual(16);
@@ -328,7 +327,7 @@ test('phone layouts keep every tool and the return control without horizontal ov
     }
     await page.screenshot({ path: info.outputPath(`dev-workshop-${width}x${height}.png`) });
     await page.locator('#lang-en').click();
-    await expect(page.locator('#dev-layers')).toHaveText('Layer study');
+    await expect(page.locator('#dev-scenes')).toHaveText('Scenes and editing');
     await fits(page);
     await page.locator('#lang-ru').click();
   }

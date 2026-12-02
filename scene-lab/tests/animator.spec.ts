@@ -65,7 +65,7 @@ test('wide expression cut, direct links and narrow captions work with reduced mo
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#scene=animator&t=32');
   await expect(page.locator('#start')).toBeEnabled();
-  const wide = await page.locator('#art').getAttribute('style');
+  const wide = await page.locator('#stage-camera').getAttribute('style');
   await page.getByRole('button', { name: 'Ссылка на этот момент' }).click();
   await page.reload();
   await expect(page.locator('#start')).toBeEnabled();
@@ -74,7 +74,7 @@ test('wide expression cut, direct links and narrow captions work with reduced mo
   await expect(page.locator('#art')).toHaveAttribute('src', /animator-gesture-v2.webp$/);
   await page.locator('#scrub').fill(String(cue('reaction').start));
   await expect(page.locator('#art')).toHaveAttribute('src', /animator-ready-v2.webp$/);
-  await expect(page.locator('#art')).toHaveAttribute('style', wide!);
+  await expect(page.locator('#stage-camera')).toHaveAttribute('style', wide!);
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 800 });
     await page.locator('#scrub').fill(String(cue('forced').end - 1));

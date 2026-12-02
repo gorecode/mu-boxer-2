@@ -15,6 +15,15 @@ export const serviceScene: Scene = {
   intro: { location: 'После боя с Неформалом. Здание МФЦ.', title: 'Сразу к сотрудникам.' },
   image: idle, imageAlt: 'Боксёр слева в гримёрной клуба. Справа Анжелика в закрытом леопардовом халате и тапочках со связкой ключей.',
   opponent: 'Стриптизёрши', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     { id: 'aftermath', label: 'Ты снял, кто начал?', duration: 4000, speechDelay: 150,
       speaker: 'Боксёр', voice: 'boxer', text: 'Ты снял, что он первый начал?', camera: wide,

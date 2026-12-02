@@ -13,6 +13,15 @@ export const sliderScene: Scene = {
   intro: { location: 'После боя с Аниматором. Переход по дороге к МФЦ.', title: 'Я продолжил свой путь.' },
   image: dialogue, imageAlt: 'В подземном переходе Боксёр слева смотрит на Неформала в гриме и наколенниках. Друг Неформала снимает их на телефон.',
   opponent: 'Неформала', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     { id: 'aftermath', label: 'Я продолжил свой путь', duration: 4000, speechDelay: 150,
       speaker: 'Боксёр · рассказ', voice: 'boxer', text: 'Я продолжил свой путь.', camera: boxer,

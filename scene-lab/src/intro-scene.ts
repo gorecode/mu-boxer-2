@@ -23,6 +23,15 @@ export const intro: Scene = {
   intro: { location: 'Московский криминалитет', title: 'Моё прошлое' },
   image: art('intro-gym-v3'), imageAlt: 'Боксёр в старом зале у груши. За его плечом — канаты ринга.',
   opponent: '', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     beat('murder', 'Лучший друг · выдержка', 'Когда-то убили моего лучшего друга.', 4574, [
       [0, 'intro-gym-v3', 'Угрюмое лицо Боксёра, за плечом канаты ринга.', gymFace],

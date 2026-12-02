@@ -14,7 +14,7 @@ test('worker thoughts stay ordinary until the flash reveals the stance before th
     await expect(page.locator('#fight')).toBeHidden();
   }
   await expect(page.locator('#art')).toHaveAttribute('src', /worker-ready-v2.webp$/);
-  expect(await page.locator('#art').evaluate(el => el.style.transform)).toBe('scale(1)');
+  expect(await page.locator('#stage-camera').evaluate(el => el.style.transform)).toBe('scale(1)');
   await page.locator('#scrub').fill(String(cue('fight').start));
   await expect(page.locator('#fight')).toBeVisible();
   await expect(page.locator('#opponent')).toHaveText('РАБОЧЕГО');

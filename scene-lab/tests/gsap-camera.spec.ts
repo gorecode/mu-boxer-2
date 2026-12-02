@@ -15,7 +15,7 @@ test('GSAP preserves authored camera positions in every scene after forward and 
       : []));
     for (const time of [0, ...moving, source.duration, ...moving.toReversed(), 0]) {
       await page.locator('#scrub').fill(String(time));
-      const camera = await page.locator('#art').evaluate(image => {
+      const camera = await page.locator('#stage-camera').evaluate(image => {
         const style = (image as HTMLElement).style;
         const [x, y] = style.transformOrigin.split(' ').map(parseFloat);
         return { scale: Number(style.transform.match(/scale\(([^)]+)\)/)![1]), x, y };
@@ -42,25 +42,25 @@ test('GSAP follows the player clock at 2x, freezes on pause and uses local film 
   expect(time).toBeGreaterThan(9100);
   expect(time).toBeLessThan(9200);
   const expected = visualAt(scene, time).camera;
-  const scale = await page.locator('#art').evaluate(image => Number((image as HTMLElement).style.transform.match(/scale\(([^)]+)\)/)![1]));
+  const scale = await page.locator('#stage-camera').evaluate(image => Number((image as HTMLElement).style.transform.match(/scale\(([^)]+)\)/)![1]));
   expect(scale).toBeCloseTo(expected.scale, 5);
   await page.locator('#play').click();
-  const frozen = await page.locator('#art').getAttribute('style');
+  const frozen = await page.locator('#stage-camera').getAttribute('style');
   await page.clock.runFor(1000);
-  await expect(page.locator('#art')).toHaveAttribute('style', frozen!);
+  await expect(page.locator('#stage-camera')).toHaveAttribute('style', frozen!);
   await page.locator('#mode-select').selectOption('film');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#scrub').fill(String(chapter.start + 9225));
   await expect(page.locator('#scene-select')).toHaveValue('slider');
-  await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(1.7, 0, 0, 1.7, 0, 0)');
+  await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(1.7, 0, 0, 1.7, 0, 0)');
   await page.locator('#scrub').fill(String(chapter.start + 1275));
-  await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(1.8, 0, 0, 1.8, 0, 0)');
+  await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(1.8, 0, 0, 1.8, 0, 0)');
   await page.locator('#mode-select').selectOption('scene');
-  await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(1.8, 0, 0, 1.8, 0, 0)');
+  await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(1.8, 0, 0, 1.8, 0, 0)');
   await page.locator('#scene-select').selectOption('precinct');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#scene-select').selectOption('slider');
-  await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(2.6, 0, 0, 2.6, 0, 0)');
+  await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(2.6, 0, 0, 2.6, 0, 0)');
 });
 
 test('reduced motion keeps shot-start framing and preserves cuts with GSAP enabled', async ({ page }) => {
@@ -68,10 +68,10 @@ test('reduced motion keeps shot-start framing and preserves cuts with GSAP enabl
   await page.goto('./#scene=slider&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#scrub').fill('9225');
-  await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(2.4, 0, 0, 2.4, 0, 0)');
+  await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(2.4, 0, 0, 2.4, 0, 0)');
   await page.locator('#scrub').fill('10100');
-  await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('#scrub').fill('9225');
-  await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(1.7, 0, 0, 1.7, 0, 0)');
+  await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(1.7, 0, 0, 1.7, 0, 0)');
 });
