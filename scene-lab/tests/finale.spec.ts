@@ -22,10 +22,10 @@ test('lunch, causal pause, recognition, phone and two angry faces retain separat
     await expect(page.locator('#caption-typed')).toHaveText(text);
     await expect(page.locator('#fight')).toBeHidden();
   }
-  expect(await page.locator('#art').evaluate(el => el.style.transform)).toBe('scale(1)');
+  expect(await page.locator('#stage-camera').evaluate(el => el.style.transform)).toBe('scale(1)');
   await page.locator('#scrub').fill(String(cue('fight-flash').start));
   await expect(page.locator('#fight')).toBeVisible();
-  expect(await page.locator('#art').evaluate(el => el.style.transform)).toBe('scale(1)');
+  expect(await page.locator('#stage-camera').evaluate(el => el.style.transform)).toBe('scale(1)');
   await expect(page.locator('#opponent')).toHaveText('БАНДИТА');
 });
 
@@ -38,7 +38,7 @@ test('the wide confrontation fades before cutting to the title through a playing
   await page.locator('#start').click();
   await page.clock.runFor(50);
   await expect(page.locator('#fight')).toBeHidden();
-  expect(await page.locator('#art').evaluate(el => el.style.transform)).toBe('scale(1)');
+  expect(await page.locator('#stage-camera').evaluate(el => el.style.transform)).toBe('scale(1)');
   await page.clock.runFor(100);
   await expect(page.locator('#fight')).toBeVisible();
   await expect(page.locator('#scene-flash')).toBeVisible();
@@ -53,7 +53,7 @@ test('the wide confrontation fades before cutting to the title through a playing
 test('epilogue panels preserve accusations, paper states and gratitude before the angry last line', async ({ page }) => {
   await page.goto('./#scene=epilogue&t=0');
   await expect(page.locator('#start')).toBeEnabled();
-  expect(await page.locator('#art').evaluate(el => el.style.transformOrigin)).toBe('100% 65%');
+  expect(await page.locator('#stage-camera').evaluate(el => el.style.transformOrigin)).toBe('100% 65%');
   for (const [id, image, text] of [
     ['won', 'epilogue-aftermath-v1', 'Сегодня свой турнир по боксу я выиграл.'],
     ['tomorrow', 'epilogue-doorway-v3', 'И завтра меня ждёт районный.'],

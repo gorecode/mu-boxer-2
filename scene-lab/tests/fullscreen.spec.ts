@@ -37,7 +37,7 @@ for (const path of ['./film.html', './#scene=precinct&t=0']) {
     await expect(page.locator('#start')).toBeEnabled();
     await page.locator('#scrub').fill(path.includes('film') ? '125000' : '9000');
     await expectReadableCaption(page);
-    const framing = await page.locator('#art').getAttribute('style');
+    const framing = await page.locator('#stage-camera').getAttribute('style');
     await page.locator('#fullscreen').click();
     await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('player');
     await expect(page.locator('#fullscreen')).toHaveAttribute('aria-pressed', 'true');
@@ -45,12 +45,12 @@ for (const path of ['./film.html', './#scene=precinct&t=0']) {
       await page.setViewportSize(viewport);
       await expectUsablePlayer(page);
       await expectReadableCaption(page);
-      await expect(page.locator('#art')).toHaveAttribute('style', framing!);
+      await expect(page.locator('#stage-camera')).toHaveAttribute('style', framing!);
     }
     await page.locator('#scrub').fill(path.includes('film') ? '131474' : '15500');
     await expectReadableCaption(page, 'Рабочего избили? Приметы?');
-    await expect(page.locator('#art')).toHaveCSS('transform', 'matrix(1.6, 0, 0, 1.6, 0, 0)');
-    expect(await page.locator('#art').evaluate(art => (art as HTMLElement).style.transformOrigin)).toBe('85% 35%');
+    await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(1.6, 0, 0, 1.6, 0, 0)');
+    expect(await page.locator('#stage-camera').evaluate(art => (art as HTMLElement).style.transformOrigin)).toBe('85% 35%');
     await page.locator('#play').click();
     await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Пауза');
     await page.locator('#play').click();

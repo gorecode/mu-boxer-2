@@ -13,6 +13,15 @@ export const workerScene: Scene = {
   image: courtyard,
   imageAlt: 'Боксёр слева перед лентой, Рабочий справа у свежей дорожки. Позади него дверь участкового; обувь Боксёра чистая.',
   opponent: 'Рабочего', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     { id: 'obstacle', label: 'Путь перегорожен', duration: 3600, speechDelay: 150,
       speaker: 'Боксёр · рассказ', voice: 'boxer', text: 'Но путь мне перегородил рабочий.', camera: wide },

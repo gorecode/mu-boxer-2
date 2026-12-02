@@ -8,6 +8,15 @@ export const queue: Scene = {
   image: art('queue-wide'),
   imageAlt: 'Боксёр идёт к окну приёма. Бабка в берете перекрывает проход клетчатой сумкой на колёсиках.',
   opponent: 'Бабки',
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     { id: 'angelika-aftermath', label: 'Способности убедили', duration: 4200, speechDelay: 150,
       speaker: 'Боксёр · рассказ', voice: 'boxer', text: 'Мои способности её убедили.', camera: wide,

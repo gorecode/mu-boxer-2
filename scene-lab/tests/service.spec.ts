@@ -16,10 +16,10 @@ test('service scene starts paused, freezes the disclosure and subtitles, finishe
   expect(partial!.length).toBeGreaterThan(0);
   expect(partial!.length).toBeLessThan('Ты снял, что он первый начал?'.length);
   await page.getByRole('button', { name: 'Пауза', exact: true }).click();
-  const paused = await page.locator('#scrub').inputValue(), camera = await page.locator('#art').getAttribute('style');
+  const paused = await page.locator('#scrub').inputValue(), camera = await page.locator('#stage-camera').getAttribute('style');
   await page.clock.runFor(500);
   await expect(page.locator('#scrub')).toHaveValue(paused);
-  await expect(page.locator('#art')).toHaveAttribute('style', camera!);
+  await expect(page.locator('#stage-camera')).toHaveAttribute('style', camera!);
   await expect(page.locator('#caption-typed')).toHaveText(partial!);
   await page.locator('#speed').selectOption('2');
   await page.getByRole('button', { name: 'Воспроизвести', exact: true }).click();
@@ -81,11 +81,11 @@ test('reduced-motion disclosure, scene links and long mobile subtitles/title rem
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#scene=service&t=1.2');
   await expect(page.locator('#start')).toBeEnabled();
-  const close = await page.locator('#art').getAttribute('style');
+  const close = await page.locator('#stage-camera').getAttribute('style');
   await page.locator('#scrub').fill('1999');
-  await expect(page.locator('#art')).toHaveAttribute('style', close!);
+  await expect(page.locator('#stage-camera')).toHaveAttribute('style', close!);
   await page.locator('#scrub').fill('2000');
-  expect(await page.locator('#art').getAttribute('style')).not.toBe(close);
+  expect(await page.locator('#stage-camera').getAttribute('style')).not.toBe(close);
   await page.getByRole('button', { name: 'Ссылка на этот момент' }).click();
   await page.reload();
   await expect(page.locator('#start')).toBeEnabled();

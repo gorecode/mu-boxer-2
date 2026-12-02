@@ -16,6 +16,15 @@ export const prologue: Scene = {
   intro: { location: 'Спортзал. Накануне турнира.', title: 'Мне нужна справка' },
   image: gym, imageAlt: 'Боксёр сосредоточенно тренируется у груши в старом зале.',
   opponent: '', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     { id: 'training', label: 'Районный турнир', duration: 3800, speechDelay: 200,
       speaker: 'Боксёр · рассказ', voice: 'boxer', camera: wide,
