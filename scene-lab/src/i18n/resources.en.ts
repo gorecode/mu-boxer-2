@@ -97,15 +97,13 @@ export const game = {
     tools: {
       fight: 'Fight and editor',
       animations: 'Animations',
-      scenes: 'Scenes and editing',
-      film: 'The film',
+      scenes: 'Scenes and the film',
       lighting: 'Light',
     },
     captions: {
       fight: 'Training and move setup',
       animations: 'Character frames and clips',
-      scenes: 'View and edit the scenes',
-      film: 'Assemble the game film',
+      scenes: 'Scenes, the full film and editing',
       lighting: 'Light and the mood of the picture',
     },
   },

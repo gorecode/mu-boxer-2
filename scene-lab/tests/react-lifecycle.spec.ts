@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 
-for (const view of ['scene', 'film']) {
+for (const view of ['montage', 'compact']) {
   test(`StrictMode cleanup releases browser listeners and active audio before remount: ${view}`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -30,7 +30,7 @@ for (const view of ['scene', 'film']) {
         lifecycleProbe: () => ({ listeners: [...tracked].map(([key, listeners]) => [key, listeners.size]), audio: contexts.map(context => context.state) }),
       });
     });
-    await page.goto(harness.devUrl(`/tests/fixtures/lifecycle.html?view=${view}#scene=precinct&t=0`));
+    await page.goto(harness.devUrl(`/tests/fixtures/lifecycle.html?view=${view === 'compact' ? 'compact' : ''}#scene=precinct&t=0`));
     const play = page.locator('#play');
     await expect(play).toBeEnabled();
     await page.locator('#start').click();

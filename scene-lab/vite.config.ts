@@ -13,7 +13,6 @@ export default defineConfig({
         main: 'index.html',
         game: 'game.html',
         scenes: 'scenes.html',
-        film: 'film.html',
         fight: 'fight.html',
         practice: 'practice.html',
         replay: 'replay.html',

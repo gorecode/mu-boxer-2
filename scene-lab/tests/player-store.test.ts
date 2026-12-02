@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autorun, configure } from 'mobx';
 import { compileScene } from '../src/scene.ts';
-import { PlayerStore, type PlayerServices } from '../src/player/store.ts';
+import { PlayerStore, readCompactView, type PlayerServices } from '../src/player/store.ts';
 
 configure({ enforceActions: 'always' });
 const scenes = ['one', 'two'].map((id) =>
@@ -44,17 +44,19 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
-function setup(hash = '') {
+function setup(hash = '', search = '') {
   let now = 0;
   let pendingAudio: ReturnType<typeof deferred> | undefined;
   const loads: (ReturnType<typeof deferred> & { signal: AbortSignal })[] = [];
   const calls: string[] = [];
   const links: string[] = [];
+  const views: boolean[] = [];
   let audioError = () => {};
   const audioErrors: (() => void)[] = [];
   const services: PlayerServices = {
     now: () => now,
     writeLink: (hash) => links.push(hash),
+    writeView: (compact) => views.push(compact),
     loadImages: (_sources, signal) => {
       const request = { ...deferred(), signal };
       loads.push(request);
@@ -87,12 +89,13 @@ function setup(hash = '') {
       };
     },
   };
-  const store = new PlayerStore(scenes, false, hash, services);
+  const store = new PlayerStore(scenes, readCompactView(search), hash, services);
   return {
     store,
     loads,
     calls,
     links,
+    views,
     audioErrors,
     audioError: () => audioError(),
     setNow: (value: number) => {
@@ -239,6 +242,39 @@ test('film chapters reuse scenes; mode changes and hash navigation preserve rate
   assert.equal(h.store.timeline.time, 1300);
   assert.equal(h.store.started, true);
   assert.equal(h.store.timeline.rate, 1.5);
+  h.store.disconnect();
+});
+
+test('compact view is a URL option that switches layout without touching playback, chapter, rate, volume or audio', async () => {
+  assert.equal(readCompactView(''), false);
+  assert.equal(readCompactView('?view=compact'), true);
+  assert.equal(readCompactView('?view=COMPACT'), false);
+  assert.equal(readCompactView('?view=other'), false);
+  assert.equal(readCompactView('?view='), false);
+
+  const h = setup('#scene=film&t=3.5', '?view=compact');
+  assert.equal(h.store.compact, true);
+  h.store.connect();
+  h.loads[0].resolve();
+  await flush();
+  h.store.setRate(1.5);
+  h.store.setVolume(0.2);
+  h.store.selectScene('two');
+  h.store.seek(3500);
+  const before = h.calls.length;
+  h.store.setCompact(false);
+  assert.equal(h.store.compact, false);
+  assert.deepEqual(h.views, [false]);
+  assert.equal(h.store.scene.id, 'film');
+  assert.equal(h.store.source, scenes[1]);
+  assert.equal(h.store.timeline.time, 3500);
+  assert.equal(h.store.timeline.rate, 1.5);
+  assert.equal(h.store.volume, 0.2);
+  assert.equal(h.store.timeline.playing, false);
+  assert.deepEqual(h.calls.slice(before), []);
+  h.store.setCompact(true);
+  assert.deepEqual(h.views, [false, true]);
+  assert.equal(h.store.timeline.time, 3500);
   h.store.disconnect();
 });
 

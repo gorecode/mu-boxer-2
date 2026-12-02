@@ -4,7 +4,7 @@ import { scenes } from '../scenes.ts';
 import { sceneLink } from '../scene.ts';
 import { subtitleAt } from '../speech.ts';
 import { initialLayerState } from './layers.ts';
-import { PlayerStore } from './store.ts';
+import { PlayerStore, readCompactView } from './store.ts';
 import { browserServices } from './browser.ts';
 import { useFullscreen, usePlayerLifecycle } from './hooks.ts';
 
@@ -377,31 +377,35 @@ const ReviewPanel = observer(function ReviewPanel({ store }: { store: PlayerStor
         <h2>Монтажный лист</h2>
         <span id="cue-count">{store.scene.cues.length} КАДРОВ</span>
       </div>
-      <label className="field-label" htmlFor="mode-select">
-        РЕЖИМ
-      </label>
-      <select
-        id="mode-select"
-        value={store.scene.id === 'film' ? 'film' : 'scene'}
-        onChange={(event) => store.selectMode(event.currentTarget.value)}
-      >
-        <option value="scene">Отдельная сцена</option>
-        <option value="film">Игрофильм · всё подряд</option>
-      </select>
-      <label className="field-label" id="scene-label" htmlFor="scene-select">
-        {store.scene.id === 'film' ? 'ГЛАВА' : 'СЦЕНА'}
-      </label>
-      <select
-        id="scene-select"
-        value={store.source.id}
-        onChange={(event) => store.selectScene(event.currentTarget.value)}
-      >
-        {store.scenes.map((scene) => (
-          <option key={scene.id} value={scene.id}>
-            {scene.title}
-          </option>
-        ))}
-      </select>
+      <div className="panel-field">
+        <label className="field-label" htmlFor="mode-select">
+          РЕЖИМ
+        </label>
+        <select
+          id="mode-select"
+          value={store.scene.id === 'film' ? 'film' : 'scene'}
+          onChange={(event) => store.selectMode(event.currentTarget.value)}
+        >
+          <option value="scene">Отдельная сцена</option>
+          <option value="film">Игрофильм · всё подряд</option>
+        </select>
+      </div>
+      <div className="panel-field">
+        <label className="field-label" id="scene-label" htmlFor="scene-select">
+          {store.scene.id === 'film' ? 'ГЛАВА' : 'СЦЕНА'}
+        </label>
+        <select
+          id="scene-select"
+          value={store.source.id}
+          onChange={(event) => store.selectScene(event.currentTarget.value)}
+        >
+          {store.scenes.map((scene) => (
+            <option key={scene.id} value={scene.id}>
+              {scene.title}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="review-settings">
         <label htmlFor="speed">Скорость</label>
         <select
@@ -472,15 +476,15 @@ async function share(store: PlayerStore): Promise<void> {
   }
 }
 
-export function PlayerApp({ filmPage }: { filmPage: boolean }) {
-  const [store] = useState(() => new PlayerStore(scenes, filmPage, location.hash, browserServices));
+export const PlayerApp = observer(function PlayerApp() {
+  const [store] = useState(() => new PlayerStore(scenes, readCompactView(location.search), location.hash, browserServices));
   const player = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const fullscreen = useFullscreen(store, player, button);
   usePlayerLifecycle(store, fullscreen);
   return (
-    <>
+    <div className={`app-shell${store.compact ? ' compact-view' : ''}`} data-layout={store.compact ? 'compact' : 'montage'}>
       <header className="masthead" lang="ru">
         <a className="wordmark" href="#" aria-label="Месть боксёра 2, начало">
           МЕСТЬ БОКСЁРА <span>II</span>
@@ -492,9 +496,15 @@ export function PlayerApp({ filmPage }: { filmPage: boolean }) {
           <a className="view-link" href="./game.html">
             Играть
           </a>
-          <a className="view-link" href={filmPage ? './scenes.html' : './film.html'}>
-            {filmPage ? 'К сценам' : 'Смотреть игрофильм'} ↗
-          </a>
+          <button
+            className="view-link view-toggle"
+            id="view-toggle"
+            type="button"
+            aria-pressed={store.compact}
+            onClick={() => store.setCompact(!store.compact)}
+          >
+            {store.compact ? 'Монтажный лист' : 'Компактный вид'}
+          </button>
         </nav>
       </header>
       <main>
@@ -525,6 +535,6 @@ export function PlayerApp({ filmPage }: { filmPage: boolean }) {
           </span>
         </footer>
       </main>
-    </>
+    </div>
   );
-}
+});
