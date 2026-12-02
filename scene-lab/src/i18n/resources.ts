@@ -241,6 +241,9 @@ export const hud = {
     pause: 'Пауза превью',
     stepBack: 'Кадр назад',
     stepForward: 'Кадр вперёд',
+    catalog: 'Каталог',
+    prevMove: 'Предыдущий приём',
+    nextMove: 'Следующий приём',
     groups: {
       punches: 'Руки',
       kicks: 'Ноги',

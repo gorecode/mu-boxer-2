@@ -75,6 +75,12 @@ const GUIDE_CARD = `      <div id="guide-card" class="guide-card" hidden>
                 <button id="guide-next" class="text-button" type="button" data-i18n="hud:guide.stepForward">Кадр вперёд</button>
               </div>
             </div>
+            <div class="guide-move-nav">
+              <button id="guide-move-prev" class="guide-move-step" type="button" aria-label="Предыдущий приём">‹</button>
+              <span id="guide-move-pos" aria-live="polite"></span>
+              <button id="guide-move-next" class="guide-move-step" type="button" aria-label="Следующий приём">›</button>
+              <button id="guide-catalog" class="guide-catalog-toggle" type="button" data-i18n="hud:guide.catalog">Каталог</button>
+            </div>
             <h3 id="guide-name"></h3>
             <div class="guide-command" id="guide-command"></div>
             <p id="guide-use"></p>

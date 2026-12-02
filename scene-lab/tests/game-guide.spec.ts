@@ -120,15 +120,15 @@ test('the embedded guide is a viewport spread with every row, category and exit 
   expect(c.width).toBeCloseTo(0.920, 1);
   expect(c.height).toBeCloseTo(0.955, 1);
   const table = normalized(geometry.table!, geometry.viewport);
-  expect(Math.abs(table.x - 0.070)).toBeLessThanOrEqual(0.03);
-  expect(Math.abs(table.y - 0.260)).toBeLessThanOrEqual(0.03);
-  expect(Math.abs(table.width - 0.415)).toBeLessThanOrEqual(0.03);
-  expect(Math.abs(table.height - 0.595)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(table.x - 0.072)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(table.y - 0.209)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(table.width - 0.407)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(table.height - 0.681)).toBeLessThanOrEqual(0.03);
   const preview = normalized(geometry.preview!, geometry.viewport);
-  expect(Math.abs(preview.x - 0.515)).toBeLessThanOrEqual(0.03);
-  expect(Math.abs(preview.y - 0.160)).toBeLessThanOrEqual(0.03);
-  expect(Math.abs(preview.width - 0.420)).toBeLessThanOrEqual(0.03);
-  expect(Math.abs(preview.height - 0.425)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(preview.x - 0.511)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(preview.y - 0.106)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(preview.width - 0.425)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(preview.height - 0.427)).toBeLessThanOrEqual(0.03);
 
   // The layer is larger than the arena on both axes: it is not the arena card.
   expect(geometry.card!.width).toBeGreaterThan(geometry.arena.width * 1.05);
@@ -159,7 +159,8 @@ test('the embedded guide is a viewport spread with every row, category and exit 
   expect(geometry.fonts.nav).toBeGreaterThanOrEqual(18);
   expect(geometry.fonts.operators).toBeGreaterThanOrEqual(18);
   expect(geometry.fonts.legend).toBeGreaterThanOrEqual(18);
-  expect(geometry.fonts.title).toBeGreaterThanOrEqual(60);
+  expect(geometry.fonts.title).toBeGreaterThanOrEqual(44);
+  expect(geometry.fonts.title).toBeLessThanOrEqual(58);
 
   // The bottom row does not scroll the categories or the top rows away.
   await page.locator('#guide-list .guide-item[data-id="counter"]').click();
@@ -206,54 +207,69 @@ test('the embedded guide stays inside the phone viewport and keeps the exit reac
   await page.setViewportSize({ width: 390, height: 844 });
   await openFight(page);
   await openGuide(page);
+  const card = page.locator('#guide-card');
+  // The sheet opens on the catalog pane; the detail appears after a real pick.
+  await expect(card).toHaveAttribute('data-view', 'catalog');
   await page.locator('#guide-groups .guide-tab[data-group="kicks"]').click();
   await page.locator('#guide-list .guide-item[data-id="crouchSweep"]').click();
-  await expect(card(page)).toHaveAttribute('data-entry', 'crouchSweep');
-  await expect(card(page)).toHaveAttribute('data-device', 'touch');
+  await expect(card).toHaveAttribute('data-entry', 'crouchSweep');
+  await expect(card).toHaveAttribute('data-device', 'touch');
+  await expect(card).toHaveAttribute('data-view', 'detail');
 
   for (const [width, height] of [[390, 844], [844, 390]] as const) {
     await page.setViewportSize({ width, height });
     const metrics = await page.evaluate(() => {
       const card = document.querySelector('#guide-card') as HTMLElement;
-      const rect = card.getBoundingClientRect();
       const font = (selector: string) => Number.parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
       const target = (selector: string) => {
         const box = document.querySelector(selector)!.getBoundingClientRect();
-        return { width: box.width, height: box.height };
+        return { x: box.x, y: box.y, width: box.width, height: box.height };
       };
       return {
         viewport: { width: innerWidth, height: innerHeight },
-        card: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
         scrollWidth: document.documentElement.scrollWidth,
         cardOverflow: card.scrollWidth - card.clientWidth,
-        row: font('#guide-list .guide-item-name'),
         note: font('#guide-use'),
         tab: target('#guide-groups .guide-tab'),
-        rowTarget: target('#guide-list .guide-item'),
         back: target('#guide-back'),
-        backTop: document.querySelector('#guide-back')!.getBoundingClientRect().top,
+        catalog: target('#guide-catalog'),
+        pos: target('#guide-move-pos'),
+        stage: target('.guide-stage'),
+        name: target('#guide-name'),
       };
     });
-    expect(metrics.card.x).toBeGreaterThanOrEqual(0);
-    expect(metrics.card.y).toBeGreaterThanOrEqual(0);
-    expect(metrics.card.x + metrics.card.width).toBeLessThanOrEqual(width + 1);
-    expect(metrics.card.y + metrics.card.height).toBeLessThanOrEqual(height + 1);
     expect(metrics.scrollWidth).toBeLessThanOrEqual(width);
     expect(metrics.cardOverflow).toBeLessThanOrEqual(1);
-    expect(metrics.row).toBeGreaterThanOrEqual(16);
     expect(metrics.note).toBeGreaterThanOrEqual(16);
     expect(metrics.tab.height).toBeGreaterThanOrEqual(44);
-    expect(metrics.rowTarget.height).toBeGreaterThanOrEqual(44);
     expect(metrics.back.height).toBeGreaterThanOrEqual(44);
-
-    await page.locator('#guide-back').scrollIntoViewIfNeeded();
-    const box = await page.locator('#guide-back').boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(height);
+    expect(metrics.catalog.height).toBeGreaterThanOrEqual(44);
+    for (const box of [metrics.stage, metrics.name, metrics.back, metrics.catalog, metrics.pos]) {
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    }
   }
+
+  // The catalog button returns the list on the same selection, rows stay touch-sized.
+  await page.locator('#guide-catalog').click();
+  await expect(card).toHaveAttribute('data-view', 'catalog');
+  const catalogState = await page.evaluate(() => {
+    const list = document.querySelector('#guide-list') as HTMLElement;
+    const row = document.querySelector('#guide-list .guide-item') as HTMLElement;
+    const name = document.querySelector('#guide-list .guide-item-name') as HTMLElement;
+    return {
+      rowHeight: row.getBoundingClientRect().height,
+      rowFont: Number.parseFloat(getComputedStyle(name).fontSize),
+      listScrolls: list.scrollHeight > list.clientHeight,
+    };
+  });
+  expect(catalogState.rowHeight).toBeGreaterThanOrEqual(44);
+  expect(catalogState.rowFont).toBeGreaterThanOrEqual(16);
+  expect(catalogState.listScrolls).toBe(true);
   await page.locator('#guide-back').click();
-  await expect(card(page)).toBeHidden();
+  await expect(card).toBeHidden();
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
 });
