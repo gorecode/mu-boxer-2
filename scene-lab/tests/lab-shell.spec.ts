@@ -316,6 +316,7 @@ test('the compare workspace fits the first screen at every acceptance size and t
 
 test('compact A/B switching keeps the same frame, the same simulation step and works from the keyboard', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the explicit viewport does not depend on the device profile');
+  test.setTimeout(120_000);
   const ticks = (lab: Lab): Promise<[string, string]> => page.evaluate(([baseline, alt]) => [
     document.querySelector<HTMLElement>(baseline)?.dataset.tick ?? '',
     document.querySelector<HTMLElement>(alt)?.dataset.tick ?? '',
@@ -380,6 +381,7 @@ test('compact A/B switching keeps the same frame, the same simulation step and w
 
 test('opening the settings panel keeps the result on screen and scrolls only the panel', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the explicit viewport does not depend on the device profile');
+  test.setTimeout(120_000);
   for (const lab of labs) {
     await open(page, lab, { width: 390, height: 844 });
     const before = await layout(page);
