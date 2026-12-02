@@ -5,13 +5,14 @@ import { FightAudio, FightRenderer, loadAssets, type Assets } from '../fight/ren
 import { buildScene, resolveScene, STEP } from './scenarios.ts';
 import { PreviewPlayer } from './player.ts';
 import { createPreviewJob, PreviewScheduler, type PreviewJob } from './preview-scheduler.ts';
+import { scenePreviewBounds } from './preview-frame.ts';
+import { fitPreviewCrop, type GuideCrop } from '../fight/guide-frame.ts';
 import { characters, characterById, copyFor, outcomeLabels, outcomeNote, supportsOutcome, type CharacterId, type OutcomeId } from './catalog.ts';
 import { parseView, serializeView, speeds, zooms, type ViewState } from './url.ts';
 
 const W = 1600, H = 900, FLOOR = 820;
 /* Превью рисует только свою область кадра, а не всю арену 1600×900. */
-const MINI_W = 480, MINI_H = 270, MINI_CROP_W = 640, MINI_TOP = 470;
-const MINI_SCALE = MINI_W / MINI_CROP_W;
+const MINI_W = 480, MINI_H = 270;
 const required = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const canvas = required<HTMLCanvasElement>('viewer-canvas');
 const screen = canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -323,10 +324,16 @@ function updateReadouts(): void {
 /* Справочник: статичный ударный кадр у каждой карточки, анимация — только у наведённой или focused. */
 let referenceBuilt = false;
 
-function miniFrame(player: PreviewPlayer, preview: FightRenderer): void {
-  const actor = player.state.player;
-  const left = Math.max(0, Math.min(W - MINI_CROP_W, actor.x - MINI_CROP_W / 2));
-  preview.draw(player.state, false, { scale: MINI_SCALE, x: -left * MINI_SCALE, y: -MINI_TOP * MINI_SCALE });
+/** Карточка показывает один стабильный 16:9-кадр пары; масштаб одинаков по осям, поэтому рисунки не растягиваются. */
+function miniFrame(player: PreviewPlayer, preview: FightRenderer, crop: GuideCrop, canvasMini: HTMLCanvasElement): void {
+  const scale = MINI_W / crop.sw;
+  preview.draw(player.state, false, { scale, x: -crop.sx * scale, y: -crop.sy * scale });
+  canvasMini.dataset.step = String(player.currentStep);
+  canvasMini.dataset.total = String(player.totalSteps);
+  canvasMini.dataset.phase = player.info().phase;
+  const { player: boxer, worker } = player.state;
+  canvasMini.dataset.air = String(Math.round(Math.max(boxer.y, worker.y)));
+  canvasMini.dataset.actorX = String(Math.round(boxer.x));
 }
 
 function publishPreviewState(): void {
@@ -362,18 +369,28 @@ function buildReference(assets: Assets): void {
     limit.textContent = copy?.limit ?? '';
     card.append(canvasMini, title, command, use, limit);
     movesGrid.append(card);
-    const player = new PreviewPlayer(buildScene(boxer.id, meta, 'hit'));
+    const scene = buildScene(boxer.id, meta, 'hit');
+    const player = new PreviewPlayer(scene);
     const preview = new FightRenderer(canvasMini, assets, reducedMotion);
+    /* Один кадр на весь приём: стабильная композиция без «дыхания» масштаба между рисунками. */
+    const bounds = scenePreviewBounds(scene, assets.manifest, reducedMotion);
+    const crop = fitPreviewCrop(bounds);
     const strike = player.marks().find(mark => mark.kind === 'strike');
     const strikeStep = strike ? strike.step + 2 : Math.floor(player.totalSteps * .4);
+    canvasMini.dataset.scene = meta.id;
+    canvasMini.dataset.crop = [crop.sx, crop.sy, crop.sw, crop.sh].map(value => value.toFixed(3)).join(',');
+    canvasMini.dataset.bounds = bounds
+      ? [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].map(value => value.toFixed(3)).join(',')
+      : '';
+    canvasMini.dataset.contact = String(strikeStep);
     player.seek(strikeStep);
-    const job = createPreviewJob(seconds => player.advance(seconds), () => miniFrame(player, preview));
+    const job = createPreviewJob(seconds => player.advance(seconds), () => miniFrame(player, preview, crop, canvasMini));
     const reset = (): void => {
       player.seek(strikeStep);
-      miniFrame(player, preview);
+      miniFrame(player, preview, crop, canvasMini);
       previewPaints++;
     };
-    miniFrame(player, preview);
+    miniFrame(player, preview, crop, canvasMini);
     scheduler.add(job);
     jobs.set(card, { job, reset });
     const activate = (): void => { scheduler.activate(job, performance.now()); publishPreviewState(); };
