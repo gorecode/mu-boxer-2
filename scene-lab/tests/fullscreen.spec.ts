@@ -30,12 +30,17 @@ async function expectReadableCaption(page: Page, text = 'Мне справку, 
   expect(caption!.x + caption!.width).toBeLessThanOrEqual(stage!.x + stage!.width);
 }
 
-for (const path of ['./film.html', './#scene=precinct&t=0']) {
-  test(`native fullscreen keeps the shared controls reachable through rotation and exit: ${path}`, async ({ page }) => {
+const fullscreenCases = [
+  { name: 'compact film', path: './scenes.html?view=compact#scene=film&t=0', first: '125000', report: '131474' },
+  { name: 'single scene', path: './scenes.html#scene=precinct&t=0', first: '9000', report: '15500' },
+];
+
+for (const target of fullscreenCases) {
+  test(`native fullscreen keeps the shared controls reachable through rotation and exit: ${target.name}`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto(path);
+    await page.goto(target.path);
     await expect(page.locator('#start')).toBeEnabled();
-    await page.locator('#scrub').fill(path.includes('film') ? '125000' : '9000');
+    await page.locator('#scrub').fill(target.first);
     await expectReadableCaption(page);
     const framing = await page.locator('#stage-camera').getAttribute('style');
     await page.locator('#fullscreen').click();
@@ -47,7 +52,7 @@ for (const path of ['./film.html', './#scene=precinct&t=0']) {
       await expectReadableCaption(page);
       await expect(page.locator('#stage-camera')).toHaveAttribute('style', framing!);
     }
-    await page.locator('#scrub').fill(path.includes('film') ? '131474' : '15500');
+    await page.locator('#scrub').fill(target.report);
     await expectReadableCaption(page, 'Рабочего избили? Приметы?');
     await expect(page.locator('#stage-camera')).toHaveCSS('transform', 'matrix(1.6, 0, 0, 1.6, 0, 0)');
     expect(await page.locator('#stage-camera').evaluate(art => (art as HTMLElement).style.transformOrigin)).toBe('85% 35%');
@@ -90,7 +95,7 @@ test('repeated taps during a pending fullscreen request do not duplicate request
       return new Promise<void>(resolve => { browser.finishFullscreen = resolve; });
     };
   });
-  await page.goto('./film.html');
+  await page.goto('./scenes.html?view=compact#scene=film&t=0');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#fullscreen').click();
   await page.locator('#fullscreen').click();
@@ -110,7 +115,7 @@ for (const api of ['missing', 'rejected'] as const) {
       });
     }, api);
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('./film.html');
+    await page.goto('./scenes.html?view=compact#scene=film&t=0');
     await expect(page.locator('#start')).toBeEnabled();
     await page.locator('#fullscreen').click();
     await expect(page.locator('#player')).toHaveClass(/is-expanded/);
@@ -143,7 +148,7 @@ for (const api of ['native', 'missing', 'rejected'] as const) {
     });
     let pending: Route | undefined;
     await page.route('**/art/epilogue-exit-v2.webp', route => { pending = route; });
-    await page.goto('./#scene=film&t=0', { waitUntil: 'domcontentloaded' });
+    await page.goto('./scenes.html#scene=film&t=0', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => !!pending).toBe(true);
     if (api === 'rejected') {
       await pending!.abort();
@@ -172,7 +177,7 @@ test('audio failure is explained inside fullscreen while subtitle playback conti
   await page.addInitScript(() => {
     Object.defineProperty(window, 'AudioContext', { value: class { constructor() { throw new Error('Unavailable'); } } });
   });
-  await page.goto('./film.html#scene=film&t=125');
+  await page.goto('./scenes.html?view=compact#scene=film&t=125');
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#fullscreen').click();
   await page.locator('#start').click();

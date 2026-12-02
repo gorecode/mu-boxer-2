@@ -27,15 +27,13 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('the masthead links the game page from both player pages', async ({ page }) => {
+test('the masthead links the game page from the single player page', async ({ page }) => {
   await page.goto('./scenes.html');
   const gameLink = page.getByRole('link', { name: 'Играть' });
   await expect(gameLink).toHaveCount(1);
   await expect(gameLink).toHaveAttribute('href', './game.html');
-  await expect(page.getByRole('link', { name: 'Смотреть игрофильм' })).toHaveCount(1);
-  await page.goto('./film.html');
-  await expect(page.getByRole('link', { name: 'Играть' })).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'К сценам' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Компактный вид' })).toHaveCount(1);
+  await expect(page.locator('a[href*="film"]')).toHaveCount(0);
 });
 
 test('starts by gesture; renders actual Web Audio signal; pauses and resumes without time drift', async ({ page }) => {

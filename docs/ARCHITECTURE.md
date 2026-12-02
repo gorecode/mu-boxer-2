@@ -106,6 +106,11 @@ flat-config-правило: оно резолвит импорт в файл и 
   Озвучка кат-сцен (`audio.ts` и `speech.ts`) остаётся отдельной.
 - `scripts/perf/stats.ts` — `perf`; импортировать его может только `dev`
   (сейчас `lighting-lab/lab.ts`).
+- `player/app.tsx` и `player/store.ts` — единственная страница стенда сцен
+  (`scenes.html`). Компактный вид — состояние того же `PlayerStore`
+  (`?view=compact`), а не второй entry: `film.html` удалён, `film.ts`
+  остаётся общей композицией глав. Переключение компактного вида не
+  пересоздаёт плеер и не меняет сцену, время, скорость или звук.
 - `fight/camera.ts` — `presentation`, общий алгоритм боевой камеры
   (fit/constrain/update, world↔screen, `FightCamera` для хоста). Его используют
   и боевой runtime, и `camera-lab`; обратной зависимости нет, production-граф

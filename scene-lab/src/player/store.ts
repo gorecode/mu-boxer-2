@@ -27,12 +27,18 @@ export interface PlayerServices {
   loadImages(sources: string[], signal: AbortSignal): Promise<void>;
   now(): number;
   writeLink(hash: string): void;
+  writeView(compact: boolean): void;
+}
+
+/** The compact player is a URL option of the single scenes page, not a second page. */
+export function readCompactView(search: string): boolean {
+  return new URLSearchParams(search).get('view') === 'compact';
 }
 
 export class PlayerStore {
   readonly scenes: CompiledScene[];
   readonly film: ReturnType<typeof compileFilm>;
-  readonly filmPage: boolean;
+  compact: boolean;
   timeline: Timeline;
   started = false;
   loadState: 'loading' | 'ready' | 'error' = 'loading';
@@ -53,18 +59,15 @@ export class PlayerStore {
   private speechKey = '';
   private previous = 0;
 
-  constructor(scenes: CompiledScene[], filmPage: boolean, hash: string, services: PlayerServices) {
+  constructor(scenes: CompiledScene[], compact: boolean, hash: string, services: PlayerServices) {
     this.scenes = scenes;
     this.film = compileFilm(scenes);
-    this.filmPage = filmPage;
+    this.compact = compact;
     this.services = services;
-    const initial = readSceneLink(
-      hash,
-      filmPage ? [this.film.scene] : [...scenes, this.film.scene],
-    );
+    const initial = readSceneLink(hash, [...scenes, this.film.scene]);
     this.timeline = observableTimeline(initial.scene);
     this.timeline.seek(initial.time);
-    this.notice = filmPage ? '' : 'Серьёзный разговор. Нелепые обстоятельства.';
+    this.notice = 'Серьёзный разговор. Нелепые обстоятельства.';
     makeObservable<this, 'notice' | 'audioUnavailable'>(this, {
       timeline: observableRef,
       started: observable,
@@ -73,6 +76,7 @@ export class PlayerStore {
       volume: observable,
       reducedMotion: observable,
       fightResolved: observable,
+      compact: observable,
       notice: observable,
       audioUnavailable: observable,
       status: computed,
@@ -101,6 +105,7 @@ export class PlayerStore {
       switchScene: actionBound,
       selectScene: actionBound,
       selectMode: actionBound,
+      setCompact: actionBound,
       followLink: actionBound,
       imageFailed: actionBound,
       setReducedMotion: actionBound,
@@ -182,8 +187,7 @@ export class PlayerStore {
     this.loadController?.abort();
     const controller = new AbortController();
     this.loadController = controller;
-    if (this.loadState === 'error')
-      this.notice = this.filmPage ? '' : 'Серьёзный разговор. Нелепые обстоятельства.';
+    if (this.loadState === 'error') this.notice = 'Серьёзный разговор. Нелепые обстоятельства.';
     this.loadState = 'loading';
     void this.services
       .loadImages(sceneImages(this.scene), controller.signal)
@@ -335,11 +339,13 @@ export class PlayerStore {
       this.switchScene(chapter.scene, this.timeline.time - chapter.start);
     }
   }
+  setCompact(compact: boolean): void {
+    if (this.compact === compact) return;
+    this.compact = compact;
+    this.services.writeView(compact);
+  }
   followLink(hash: string): void {
-    const target = readSceneLink(
-      hash,
-      this.filmPage ? [this.film.scene] : [...this.scenes, this.film.scene],
-    );
+    const target = readSceneLink(hash, [...this.scenes, this.film.scene]);
     if (target.scene.id !== this.scene.id) this.switchScene(target.scene);
     this.seek(target.time);
   }

@@ -10,8 +10,7 @@ const narrowViewports = [
 ];
 
 const pages = [
-  { path: './scenes.html', secondary: 'Смотреть игрофильм' },
-  { path: './film.html', secondary: 'К сценам' },
+  { path: './scenes.html' },
 ];
 
 async function readMasthead(page: Page): Promise<MastheadMetrics> {
@@ -42,7 +41,7 @@ async function readMasthead(page: Page): Promise<MastheadMetrics> {
 
 function expectReadableHeader(metrics: MastheadMetrics, viewport: { width: number; height: number }): void {
   expect(metrics.pageOverflow, 'page must not scroll horizontally').toBe(false);
-  expect(metrics.links.length, 'wordmark and both page links are present').toBe(3);
+  expect(metrics.links.length, 'wordmark and the game link are present').toBe(2);
   for (const link of metrics.links) {
     expect(link.width, `${link.text} is a 44px touch target`).toBeGreaterThanOrEqual(44);
     expect(link.height, `${link.text} is a 44px touch target`).toBeGreaterThanOrEqual(44);
@@ -81,23 +80,30 @@ for (const target of pages) {
       await page.setViewportSize(viewport);
       await page.goto(target.path);
       await expect(page.locator('header.masthead')).toBeVisible();
-      await expect(page.getByRole('link', { name: target.secondary })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Играть' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Компактный вид' })).toBeVisible();
       expectReadableHeader(await readMasthead(page), viewport);
+      const toggle = await page.locator('#view-toggle').boundingBox();
+      expect(toggle!.width).toBeGreaterThanOrEqual(44);
+      expect(toggle!.height).toBeGreaterThanOrEqual(44);
+      expect(toggle!.x).toBeGreaterThanOrEqual(0);
+      expect(toggle!.x + toggle!.width).toBeLessThanOrEqual(viewport.width);
     });
   }
 }
 
-test('narrow masthead keeps both page transitions and the game route working', async ({ page }) => {
+test('narrow masthead keeps the game route and the view switch working', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./scenes.html');
-  await page.getByRole('link', { name: 'Смотреть игрофильм' }).click();
-  await expect(page).toHaveURL(/\/film\.html$/);
-  await expect(page).toHaveTitle('Месть боксёра 2 — игрофильм');
-  await expect(page.locator('#start')).toBeEnabled();
-  await page.getByRole('link', { name: 'К сценам' }).click();
-  await expect(page).toHaveURL(/\/scenes\.html$/);
-  await expect(page.locator('#mode-select')).toHaveValue('scene');
   await expect(page.getByRole('link', { name: 'Играть' })).toHaveAttribute('href', './game.html');
+  await expect(page.locator('a[href*="film"]')).toHaveCount(0);
+  await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'montage');
+  await page.locator('#view-toggle').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'compact');
+  await expect(page.locator('#view-toggle')).toHaveText('Монтажный лист');
+  await page.locator('#view-toggle').click();
+  await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'montage');
 });
 
 test.describe('touch input', () => {
@@ -106,14 +112,14 @@ test.describe('touch input', () => {
   test('narrow masthead actions respond to touch and remain reachable', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./scenes.html');
-    await page.getByRole('link', { name: 'Смотреть игрофильм' }).tap();
-    await expect(page).toHaveURL(/\/film\.html$/);
-    await page.getByRole('link', { name: 'К сценам' }).tap();
-    await expect(page).toHaveURL(/\/scenes\.html$/);
+    await page.locator('#view-toggle').tap();
+    await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'compact');
+    await page.locator('#view-toggle').tap();
+    await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'montage');
   });
 });
 
-test('keyboard focus reaches every narrow masthead link with a visible outline', async ({ page }) => {
+test('keyboard focus reaches every narrow masthead action with a visible outline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./scenes.html');
   const focused: string[] = [];
@@ -134,7 +140,7 @@ test('keyboard focus reaches every narrow masthead link with a visible outline',
       };
     });
     expect(state).not.toBeNull();
-    expect(state!.tag).toBe('A');
+    expect(state!.tag).toBe(index < 2 ? 'A' : 'BUTTON');
     expect(state!.outlineStyle).not.toBe('none');
     expect(state!.outlineWidth).toBeGreaterThanOrEqual(2);
     expect(state!.left).toBeGreaterThanOrEqual(0);
@@ -143,7 +149,7 @@ test('keyboard focus reaches every narrow masthead link with a visible outline',
     expect(state!.bottom).toBeLessThanOrEqual(state!.viewportHeight);
     focused.push(state!.text);
   }
-  expect(focused).toEqual(['МЕСТЬ БОКСЁРА II', 'Играть', 'Смотреть игрофильм ↗']);
+  expect(focused).toEqual(['МЕСТЬ БОКСЁРА II', 'Играть', 'Компактный вид']);
 });
 
 test('rotating an open scene keeps the masthead separated and the transport in view', async ({ page }) => {
@@ -163,6 +169,7 @@ test('200% page zoom equivalent keeps the masthead readable', async ({ page }) =
   expectReadableHeader(await readMasthead(page), { width: 683, height: 384 });
   const header = await page.locator('header.masthead').boundingBox();
   expect(header!.height).toBeLessThan(160);
-  await page.goto('./film.html');
+  await page.locator('#view-toggle').click();
+  await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'compact');
   expectReadableHeader(await readMasthead(page), { width: 683, height: 384 });
 });
