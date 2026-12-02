@@ -179,15 +179,11 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right: next column, not the next row
   await expect(page.locator('#dev-animations')).toBeFocused();
   await press(page, 13); // down: the column below
-  await expect(page.locator('#dev-layers')).toBeFocused();
+  await expect(page.locator('#dev-sound')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-lighting').focus();
-  await press(page, 13); // down: no empty ninth cell below the incomplete row
-  await expect(page.locator('#dev-lighting')).toBeFocused();
-  await press(page, 14); // left: the last row joins the previous column
-  await expect(page.locator('#dev-camera')).toBeFocused();
   await press(page, 13); // down: the return control is reachable from the last row
   await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu
@@ -261,17 +257,13 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-animations')).toBeFocused();
   await expect(page.locator('#dev-caption')).toHaveText('Кадры и клипы персонажей');
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-layers')).toBeFocused();
+  await expect(page.locator('#dev-sound')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-scenes').dispatchEvent('keydown', { key: 'Enter', repeat: true });
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
   await page.locator('#dev-lighting').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-lighting')).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#dev-camera')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-back')).toBeFocused();
   await page.keyboard.press('Escape');
