@@ -103,6 +103,8 @@ export class Judge {
   readonly latencies: Latency[] = [];
   readonly inputs: JudgeInputRecord[] = [];
   readonly contacts: JudgeContactRecord[] = [];
+  private readonly playerMaxHp: number;
+  private readonly workerMaxHp: number;
   private commandQueue: (Waiting & { kind: string; within: number; activeBudgetMs?: number; recognitionBudgetMs?: number; from: number; pressAt?: number })[] = [];
   private refusalQueue: (Waiting & { from: number; until: number })[] = [];
   private contactQueue: (Waiting & { type: ContactType; count: number; attacks?: string[]; target: 'player' | 'worker'; within: number; from: number; observed: number })[] = [];
@@ -115,6 +117,16 @@ export class Judge {
   private phaseGuard: string | null = null;
   private allowed = new Set<string>();
   private clock = 0;
+
+  /** Границы HP берутся у сессии боя: превышение собственного maxHp — нарушение, чужой потолок не подставляется. */
+  constructor(hpBounds: { playerMaxHp: number; workerMaxHp: number }) {
+    if (!Number.isFinite(hpBounds.playerMaxHp) || hpBounds.playerMaxHp < 1
+      || !Number.isFinite(hpBounds.workerMaxHp) || hpBounds.workerMaxHp < 1) {
+      throw new RangeError('judge hp bounds must be finite positive numbers');
+    }
+    this.playerMaxHp = hpBounds.playerMaxHp;
+    this.workerMaxHp = hpBounds.workerMaxHp;
+  }
 
   get sampleCount(): number { return this.samples; }
   get checkedCount(): number { return this.checked; }
@@ -299,8 +311,8 @@ export class Judge {
     if (record.workerX < 215 || record.workerX > 1385) invalid.push('workerX-walls');
     if (record.playerY < 0 || record.playerY > 700) invalid.push('playerY-range');
     if (record.workerY < 0 || record.workerY > 700) invalid.push('workerY-range');
-    if (record.playerHp < 0 || record.playerHp > 100) invalid.push('playerHp-range');
-    if (record.workerHp < 0 || record.workerHp > 120) invalid.push('workerHp-range');
+    if (record.playerHp < 0 || record.playerHp > this.playerMaxHp) invalid.push('playerHp-range');
+    if (record.workerHp < 0 || record.workerHp > this.workerMaxHp) invalid.push('workerHp-range');
     if (record.playerGuard < 0 || record.playerGuard > 100) invalid.push('playerGuard-range');
     if (record.workerGuard < 0 || record.workerGuard > 100) invalid.push('workerGuard-range');
     // The knockdown/getup bookkeeping of the hero must agree with its reaction at every sampled step.

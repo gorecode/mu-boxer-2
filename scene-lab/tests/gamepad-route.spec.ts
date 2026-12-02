@@ -52,7 +52,7 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, w
     await closeDistance(page, 200);
     await press(page, 2);
     await page.clock.runFor(650);
-    damaged = Number(await page.locator('#worker-health').getAttribute('aria-valuenow')) < 120;
+    damaged = Number(await page.locator('#worker-health').getAttribute('aria-valuenow')) < 240;
   }
   expect(damaged).toBe(true);
 

@@ -52,7 +52,7 @@ test('second J plays exactly the approved one-drawing hybrid and stays recoverin
     expect(f.x).toBe(430);expect(f.y).toBe(820);
   }
   await expect(page.locator('#arena')).toHaveAttribute('data-player-action','');
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
 });
 
 test('pause freezes the intermediate frame and the same asset mirrors on the other side', async ({ page }, info) => {

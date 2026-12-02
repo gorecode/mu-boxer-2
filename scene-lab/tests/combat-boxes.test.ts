@@ -67,7 +67,7 @@ test('padded reach connects at the edge and misses immediately outside without r
     s.player.action = { kind, time: 0, connected: false };
     for (let i = 0; i < 120; i++) stepFight(s, idleInput(), 1/120);
     assert.equal(s.hits, outside ? 0 : 1, `${kind}, facing=${facing}, outside=${outside}`);
-    assert.equal(s.worker.hp, outside ? 120 : 120 - moves[kind].damage);
+    assert.equal(s.worker.hp, outside ? s.worker.maxHp : s.worker.maxHp - moves[kind].damage);
   }
 });
 

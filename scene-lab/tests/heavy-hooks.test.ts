@@ -72,12 +72,14 @@ test('per-hand hurt zones and generous fist hitboxes mirror and follow airborne 
 
 test('hooks hit at their distance boundary, miss outside it, and standing block still works for either hand', () => {
   for (const hand of ['left','right'] as const) for (const facing of [1,-1] as const) {
-    for (const [distance, guarded, expectedHp, result] of [[243,false,100,'hit'],[244,false,120,undefined],[200,true,120,'block']] as const) {
+    for (const [distance, guarded, expectedHp, result] of [
+      [243, false, 'hit', 'hit'], [244, false, 'full', undefined], [200, true, 'full', 'block'],
+    ] as const) {
       const s = ready(); s.player.x = 800; s.worker.x = 800 + facing * distance;
       s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1; s.worker.blocking = guarded;
       s.player.action = { kind: 'heavy', hand, time: .25 - dt, connected: false };
       stepFight(s, idleInput(), dt);
-      assert.equal(s.worker.hp, expectedHp); assert.equal(s.player.action?.result, result);
+      assert.equal(s.worker.hp, expectedHp === 'hit' ? s.worker.maxHp - moves.heavy.damage : s.worker.maxHp); assert.equal(s.player.action?.result, result);
     }
   }
 });

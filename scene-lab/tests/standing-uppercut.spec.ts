@@ -51,7 +51,7 @@ test('W/ArrowUp plus J play the selected drawings with a vertical hop and no for
       if (f.pose === 15) { expect(f.time).toBeGreaterThanOrEqual(.08 - 1e-8); expect(f.time).toBeLessThan(.22); }
     }
     await expect(page.locator('#arena')).toHaveAttribute('data-player-action', '');
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   }
   await page.keyboard.down('s'); await page.keyboard.press('k'); await page.keyboard.up('s'); await page.clock.runFor(20);
   await expect(page.locator('#arena')).toHaveAttribute('data-player-action', 'upper'); await page.clock.runFor(800);
@@ -79,7 +79,7 @@ test('a real hit launches once; hitstop, pause and training save/load keep the c
   await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
   const x = await arena.getAttribute('data-player-x'); await page.locator('#hitboxes').check(); await arena.focus();
   await punch(page); await page.clock.runFor(110);
-  await expect(page.locator('#worker-hp')).toHaveText('97 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('215 / 240');
   expect(Number(await arena.getAttribute('data-player-stop'))).toBeGreaterThan(0);
   expect(await arena.getAttribute('data-player-x')).toBe(x);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('standing-uppercut-hitboxes.png') });

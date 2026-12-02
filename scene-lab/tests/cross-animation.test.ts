@@ -21,7 +21,7 @@ test('the approved one-drawing cross retains contact and returns to idle at 250 
     assert.equal(crossFrame(fighter(time), moves), expected, String(time));
   }
   assert.equal(moves.cross.windup, .11); assert.equal(moves.cross.active, .12);
-  assert.equal(moves.cross.recovery, .2); assert.equal(moves.cross.damage, 9);
+  assert.equal(moves.cross.recovery, .2); assert.equal(moves.cross.damage, 10);
 });
 
 test('cross intermediates follow edited phase durations and yield to edited drawings and other states', () => {

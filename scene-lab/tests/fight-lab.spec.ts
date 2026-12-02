@@ -72,7 +72,7 @@ test('cel editor changes real poses and contact, validates inputs, drags zones a
   const x = r.x + (r.width - width)/2 + 703 * width/1600, y = r.y + (r.height - height)/2 + 355 * height/900;
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 68 * width/1600, y, { steps: 3 }); await page.mouse.up();
   await expect(page.locator('#edit-right')).toHaveValue('205');
-  await page.locator('#training-step').click(); await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await page.locator('#training-step').click(); await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   const downloadPromise = page.waitForEvent('download'); await page.locator('#edit-export').click(); const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('mu-boxer-moves.json');
   const data = JSON.parse(await readFile((await download.path())!, 'utf8'));
@@ -81,7 +81,7 @@ test('cel editor changes real poses and contact, validates inputs, drags zones a
   expect(data.moves.jab.cels[0].duration).toBe(.2); expect(data.moves.jab.cels[1].hit[0].right).toBe(205);
   expect(data.moves.jab.cels[0].hurt).toBeUndefined();
   await page.locator('#edit-defaults').click(); await expect(page.locator('#edit-right')).toHaveValue('273');
-  await page.locator('#training-step').click(); await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
+  await page.locator('#training-step').click(); await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
   await page.screenshot({ path: info.outputPath('fight-training.png'), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#edit-attack').selectOption('poke'); await expect(arena).toHaveAttribute('data-worker-cel', 'active');
@@ -90,8 +90,8 @@ test('cel editor changes real poses and contact, validates inputs, drags zones a
   const wx = workerRect.x + (workerRect.width - ww)/2 + 745 * ww/1600, wy = workerRect.y + (workerRect.height - wh)/2 + 450 * wh/900;
   await page.mouse.move(wx, wy); await page.mouse.down(); await page.mouse.move(wx + 60 * ww/1600, wy, { steps: 3 }); await page.mouse.up();
   await expect(page.locator('#edit-right')).toHaveValue('195'); await page.locator('#training-step').click();
-  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
-  await page.locator('#edit-defaults').click(); await page.locator('#training-step').click(); await expect(page.locator('#player-hp')).toHaveText('88 / 100');
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
+  await page.locator('#edit-defaults').click(); await page.locator('#training-step').click(); await expect(page.locator('#player-hp')).toHaveText('187 / 200');
 });
 
 test('after-hit dummy accepts a close true combo, blocks a gap, and backdash works through real controls', async ({ page }) => {
@@ -99,22 +99,21 @@ test('after-hit dummy accepts a close true combo, blocks a gap, and backdash wor
   await page.locator('#training-dummy').selectOption('after-hit'); await arena.focus();
   await page.keyboard.down('d'); await page.clock.runFor(1500); await page.keyboard.up('d');
   expect(await num(page, 'worker-x') - await num(page, 'player-x')).toBeLessThan(220);
-  await page.keyboard.press('j'); await page.clock.runFor(130); await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
+  await page.keyboard.press('j'); await page.clock.runFor(130); await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
   await page.locator('#training-save').click();
   await page.keyboard.press('k'); await page.clock.runFor(310); await expect(arena).toHaveAttribute('data-combo', '2');
   const upperX = await num(page, 'player-x');
   await page.keyboard.down('s'); await page.keyboard.press('k'); await page.keyboard.up('s'); await page.clock.runFor(340);
   expect(await num(page, 'player-x')).toBe(upperX);
-  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('92 / 120'); await expect(arena).toHaveAttribute('data-gap', 'false');
-  await page.locator('#training-load').click(); await page.locator('#training-freeze').click(); await page.clock.runFor(900);
+  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('191 / 240'); await expect(arena).toHaveAttribute('data-gap', 'false');  await page.locator('#training-load').click(); await page.locator('#training-freeze').click(); await page.clock.runFor(900);
   await page.keyboard.down('d');
   for (let i = 0; i < 30 && await num(page, 'worker-x') - await num(page, 'player-x') > 205; i++) await page.clock.runFor(20);
   await page.keyboard.up('d'); expect(await num(page, 'worker-x') - await num(page, 'player-x')).toBeLessThanOrEqual(210);
   await page.keyboard.down('s'); await page.keyboard.press('j'); await page.keyboard.up('s'); await page.clock.runFor(220); await expect(arena).toHaveAttribute('data-gap', 'true');
-  await expect(page.locator('#training-stats')).toContainText('ЕСТЬ РАЗРЫВ'); await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
+  await expect(page.locator('#training-stats')).toContainText('ЕСТЬ РАЗРЫВ'); await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
   await page.clock.runFor(500); const x = await num(page, 'player-x');
   await page.keyboard.press('u'); await page.clock.runFor(100); expect(await num(page, 'player-x')).toBeLessThan(x - 20); expect(await num(page, 'player-dodge')).toBeGreaterThan(0);
-  await page.locator('#training-health').click(); await expect(page.locator('#worker-hp')).toHaveText('120 / 120'); await expect(arena).toHaveAttribute('data-gap', 'false');
+  await page.locator('#training-health').click(); await expect(page.locator('#worker-hp')).toHaveText('240 / 240'); await expect(arena).toHaveAttribute('data-gap', 'false');
 });
 
 test('repeated corner jabs can be blocked instead of trapping the dummy in an endless combo', async ({ page }) => {
@@ -123,9 +122,9 @@ test('repeated corner jabs can be blocked instead of trapping the dummy in an en
   await page.keyboard.down('d'); await page.clock.runFor(4000); await page.keyboard.up('d');
   expect(await num(page, 'worker-x')).toBeCloseTo(1385, 1);
   expect(await num(page, 'worker-x') - await num(page, 'player-x')).toBeCloseTo(140, 1);
-  await page.keyboard.press('j'); await page.clock.runFor(130); await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
+  await page.keyboard.press('j'); await page.clock.runFor(130); await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
   await page.clock.runFor(300); await page.keyboard.press('j'); await page.clock.runFor(180);
-  await expect(page.locator('#worker-hp')).toHaveText('112 / 120'); await expect(arena).toHaveAttribute('data-gap', 'true');
+  await expect(page.locator('#worker-hp')).toHaveText('231 / 240'); await expect(arena).toHaveAttribute('data-gap', 'true');
   await expect(page.locator('#training-stats')).toContainText('ЕСТЬ РАЗРЫВ');
-  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-valuenow', '78');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-valuenow', '77');
 });

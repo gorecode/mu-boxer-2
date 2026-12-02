@@ -22,7 +22,7 @@ test('reactions, defeat, airborne punches, crouch recovery and edited poses over
   const f = player(.12);
   for (const reaction of ['light', 'heavy', 'guard', 'launch', 'down'] as const) { f.reaction = reaction; assert.equal(jabFrame(f, moves), null); }
   f.reaction = null; f.hp = 0; assert.equal(jabFrame(f, moves), null);
-  f.hp = 100; f.hurt = .1; assert.equal(jabFrame(f, moves), null);
+  f.hp = 200; f.hurt = .1; assert.equal(jabFrame(f, moves), null);
   f.hurt = 0; f.y = 1; assert.equal(jabFrame(f, moves), null);
   f.y = 0; f.crouch = true; f.action!.time = .3; assert.equal(jabFrame(f, moves), null);
   f.crouch = false; f.action!.kind = 'cross'; assert.equal(jabFrame(f, moves), null);
@@ -42,7 +42,7 @@ test('hitstop freezes extension, damage happens once and the move returns to idl
       stepFight(s, { ...idleInput(), light: i === 0 }, 1/120);
       if (stopped) { assert.equal(s.player.action?.time, before); assert.equal(jabFrame(s.player, moves), null); assert.equal(boxerPose(s.player, moves), 2); found = true; }
     }
-    assert.ok(found); assert.equal(s.hits, 1); assert.equal(s.worker.hp, 112); assert.equal(s.player.action, null);
+    assert.ok(found); assert.equal(s.hits, 1); assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage); assert.equal(s.player.action, null);
   }
 });
 test('runtime loads exactly the two approved in-betweens without altering their pixels', () => {

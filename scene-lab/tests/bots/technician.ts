@@ -283,7 +283,7 @@ export interface ScenarioResult {
 const FILMSTRIP_LIMIT = 240;
 
 export class Technician {
-  readonly judge = new Judge();
+  readonly judge: Judge;
   readonly fight: Fight;
   readonly actions: TraceCommand[] = [];
   private held: DirectionFrame = { left: false, right: false, down: false, up: false, block: false };
@@ -306,6 +306,7 @@ export class Technician {
   constructor(scenario: Scenario) {
     this.scenario = scenario;
     this.fight = buildFixture(scenario.fixture);
+    this.judge = new Judge({ playerMaxHp: this.fight.player.maxHp, workerMaxHp: this.fight.worker.maxHp });
     this.budget = scenario.timeout / STEP;
     this.source = `${scenario.id} [model]`;
     this.judge.phase(this.fight.phase);

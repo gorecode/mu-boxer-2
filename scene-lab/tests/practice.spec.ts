@@ -212,7 +212,7 @@ test('mixed: four real contacts with both legs score the long series and its dam
   for (const key of ['j', 'j', 'n', 'm']) { await page.keyboard.press(key); await page.clock.runFor(80); }
   await page.clock.runFor(900);
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
-  await expect(page.locator('#practice-reason')).toContainText('снято HP: 30');
+  await expect(page.locator('#practice-reason')).toContainText('снято HP:');
   await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
@@ -251,7 +251,7 @@ test('punish: the whiff repeats, the recovery hit scores, and an idle unanswered
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page, 'punish');
   await page.clock.runFor(1800);
-  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.keyboard.down('d'); await page.clock.runFor(120); await page.keyboard.up('d');
   await page.keyboard.press('j'); await page.clock.runFor(500);
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');

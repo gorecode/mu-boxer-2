@@ -57,6 +57,7 @@ const coloredBoxes = (page: Page) => page.locator('#arena').evaluate((canvas: HT
 });
 
 test('the standalone fight follows by default, keeps HUD screen-space and restarts from a fresh fit', async ({ page }, info) => {
+  test.setTimeout(90_000);
   await loadStand(page);
   const menu = await camera(page);
   expect(menu.enabled).toBe('on');

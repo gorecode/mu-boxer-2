@@ -120,6 +120,7 @@ test('the jab answer is mirrored and follows the profile delay on both facings',
 });
 
 test('HP phases keep their own pauses on both levels', () => {
+  const sMax = createFight().worker.maxHp;
   const cadence = (difficulty: Difficulty, hp: number) => {
     const s = ready(difficulty, 250);
     s.worker.hp = hp;
@@ -128,11 +129,11 @@ test('HP phases keep their own pauses on both levels', () => {
     stepFight(s, idleInput(), dt);
     return { stage: s.brain.stage, wait: Math.round(s.aiWait * 100) / 100, kind: s.worker.action?.kind };
   };
-  assert.deepEqual(cadence('street', 100), { stage: 1, wait: .32, kind: 'poke' });
-  assert.deepEqual(cadence('street', 80), { stage: 2, wait: .18, kind: 'poke' });
-  assert.deepEqual(cadence('street', 35), { stage: 3, wait: .65, kind: 'poke' });
-  assert.deepEqual(cadence('warmup', 100), { stage: 1, wait: 1.2, kind: 'poke' });
-  assert.deepEqual(cadence('warmup', 35), { stage: 3, wait: 1.2, kind: 'poke' });
+  assert.deepEqual(cadence('street', sMax), { stage: 1, wait: .32, kind: 'poke' });
+  assert.deepEqual(cadence('street', Math.round(sMax * 2 / 3)), { stage: 2, wait: .18, kind: 'poke' });
+  assert.deepEqual(cadence('street', Math.round(sMax / 3)), { stage: 3, wait: .65, kind: 'poke' });
+  assert.deepEqual(cadence('warmup', sMax), { stage: 1, wait: 1.2, kind: 'poke' });
+  assert.deepEqual(cadence('warmup', Math.round(sMax / 3)), { stage: 3, wait: 1.2, kind: 'poke' });
 });
 
 test('profile matrix on shared inputs: street answers jabs and punishes baits, warmup misses most of them', () => {
@@ -154,8 +155,9 @@ test('profile matrix on shared inputs: street answers jabs and punishes baits, w
     advance(s, 10);
     return s.player.hp;
   };
-  assert.equal(passive('street'), 20);
-  assert.equal(passive('warmup'), 71);
+  // Measured AI damage over ten seconds against a passive dummy at spawn distance.
+  assert.equal(passive('street'), 118);
+  assert.equal(passive('warmup'), 172);
 });
 
 test('training snapshots carry the adaptation memory and files written before #53 load with empty streaks', () => {

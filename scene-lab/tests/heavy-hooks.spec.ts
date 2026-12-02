@@ -50,7 +50,7 @@ test('K and touch heavy alternate the selected two-drawing hooks with fixed regi
       expect(f.dx).toBe(-228); expect(f.dy).toBe(-495); expect(f.scale).toBeCloseTo(1.19,6);
       expect(f.x).toBeCloseTo(430,1); expect(f.y).toBe(820);
     }
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   }
   await page.locator('#arena').focus(); await page.keyboard.press('r'); await page.clock.runFor(1800);
   await page.keyboard.press('k'); await page.clock.runFor(280);
@@ -62,7 +62,7 @@ test('an actual hook hit freezes the contact; training save/load and pause prese
   await begin(page); const arena = page.locator('#arena');
   await page.keyboard.down('d'); await page.clock.runFor(1450); await page.keyboard.up('d');
   await page.locator('#hitboxes').check(); await arena.focus(); await page.keyboard.press('k'); await page.clock.runFor(280);
-  await expect(page.locator('#worker-hp')).toHaveText('100 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('220 / 240');
   expect(Number(await arena.getAttribute('data-player-stop'))).toBeGreaterThan(0);
   await page.locator('#training-freeze').click(); await page.locator('#training-save').click();
   const time = await arena.getAttribute('data-player-action-time');

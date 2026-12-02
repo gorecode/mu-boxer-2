@@ -83,10 +83,10 @@ test('low contacts hit once at reach, miss outside/behind/in air, and need a low
     s.player.action = { kind, time: moves[kind].windup - dt, connected: false };
     stepFight(s, idleInput(), dt);
     const hit = mode === 'edge' || mode === 'high-block';
-    assert.equal(s.worker.hp, hit ? 120 - moves[kind].damage : 120, `${kind}/${mode}/${facing}`);
+    assert.equal(s.worker.hp, hit ? s.worker.maxHp - moves[kind].damage : s.worker.maxHp, `${kind}/${mode}/${facing}`);
     if (hit) assert.equal(s.worker.reaction, kind === 'crouchKick' ? 'light' : 'down');
     if (mode === 'low-block') assert.equal(s.player.action?.result, 'block');
-    advance(s, 1); assert.equal(s.worker.hp, hit ? 120 - moves[kind].damage : 120);
+    advance(s, 1); assert.equal(s.worker.hp, hit ? s.worker.maxHp - moves[kind].damage : s.worker.maxHp);
   }
 });
 
@@ -150,9 +150,9 @@ test('selected rear views retain exact runtime hashes, registration and non-dama
     const s = ready(240, facing), x = s.player.x;
     stepFight(s, { ...idleInput(), crouchSweep: true }, dt);
     advance(s, 16 * dt);
-    assert.equal(s.worker.hp, 120); assert.equal(s.player.x, x);
+    assert.equal(s.worker.hp, s.worker.maxHp); assert.equal(s.player.x, x);
     assert.equal(boxerPose(s.player, moves), 27);
-    advance(s, 2 * dt); assert.equal(s.worker.hp, 103); assert.equal(boxerPose(s.player, moves), 24);
-    advance(s, 1); assert.equal(s.worker.hp, 103); assert.equal(s.player.action, null);
+    advance(s, 2 * dt); assert.equal(s.worker.hp, s.worker.maxHp - moves.crouchSweep.damage); assert.equal(boxerPose(s.player, moves), 24);
+    advance(s, 1); assert.equal(s.worker.hp, s.worker.maxHp - moves.crouchSweep.damage); assert.equal(s.player.action, null);
   }
 });
