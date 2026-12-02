@@ -263,6 +263,7 @@ test('continuous trainer scores the same series again after a natural re-arm and
   assert.equal(trainingBoundary(s.fight), true);
   comboSeries(s);
   assert.equal(successes(s), 1); assert.equal(failures(s), 0); assert.equal(s.trainer.tally.success, 1);
+  assert.equal(s.results[0].hits, 3);
   assert.ok(s.fight.worker.hp < s.fight.worker.maxHp);
   untilReady(s);
   assert.equal(s.trainer.tally.success, 1);
@@ -270,6 +271,8 @@ test('continuous trainer scores the same series again after a natural re-arm and
   assert.equal(s.fight.player.hp, s.fight.player.maxHp);
   comboSeries(s);
   assert.equal(successes(s), 2); assert.equal(s.trainer.tally.success, 2);
+  // The hint's hits are per exchange, not the session total.
+  assert.equal(s.results[1].hits, 3);
 });
 
 test('a miss reports once, keeps control and the next exchange can succeed without a host restart', () => {

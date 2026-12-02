@@ -329,6 +329,8 @@ export class LessonTrainer {
   private failures = 0;
   private last: LessonResult | null = null;
   private lastFailure: { code: LessonCode; time: number } | null = null;
+  /** Session hits at the start of this exchange; the hint reports only its own contacts. */
+  private hitBase = 0;
 
   constructor(id: LessonId) {
     this.id = id;
@@ -353,6 +355,7 @@ export class LessonTrainer {
       // at this boundary and keep the same session, clock and player input.
       runtime.training.stageExchange(lessons[this.id].gap);
       runtime.training.restoreVitals();
+      this.hitBase = fight.hits;
       this.attempt = new LessonAttempt(this.id, fight.time + threatDelay);
       this.pending = false;
       return null;
@@ -366,7 +369,7 @@ export class LessonTrainer {
     const result: LessonResult = {
       ...progress,
       diagnosis: this.attempt.diagnosis,
-      hits: fight.hits,
+      hits: Math.max(0, fight.hits - this.hitBase),
       damage: fight.worker.maxHp - fight.worker.hp,
       maxHp: fight.worker.maxHp,
     };
