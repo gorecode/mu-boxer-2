@@ -109,6 +109,8 @@ export interface PracticeHost {
   /** Leaves a finished attempt without a fight outcome; the practice card owns the result. */
   finish(): void;
   canvas: HTMLCanvasElement;
+  /** Arena assets of the host; the lesson example renders with them, it loads nothing. */
+  assets(): Assets | undefined;
 }
 
 /** Lesson-harness contract the practice page tool (fight/practice.ts) implements. */
@@ -125,6 +127,8 @@ export interface PracticeTools {
   escape(): boolean;
   /** True when R should repeat the finished attempt instead of being ignored outside play. */
   retryKey(): boolean;
+  /** Advances the lesson example on the host frame clock; a no-op while it is closed. */
+  tick(dt: number): void;
   close(): void;
 }
 
@@ -572,6 +576,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
     },
     canvas,
+    assets: () => assets,
   });
   training = page && trainingMode && options.training
     ? options.training(canvas, {
@@ -687,6 +692,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const dt = frameSeconds(now, lastFrame); lastFrame = now;
     pollPad(now);
     if (guide.open) guide.tick(dt, now);
+    practice?.tick(dt);
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
     driver.advance(dt, tick, { active, speed: training.speed() });
     if (active || lastDrawPhase !== fight.phase) {

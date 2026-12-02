@@ -44,6 +44,8 @@ export interface PlaybackPolicy {
   readonly remainder: 'carry' | 'reset';
   /** Clean state was rebuilt at step 0, before seek/load replays its steps. */
   onRebuild?(fight: Fight): void;
+  /** Runs before the model step applies `scene.input(step)`; the lesson harness stages its Worker here. */
+  onBeforeStep?(fight: Fight, step: number): void;
   /** One model step; silent steps must not repeat sound or visual events. */
   onStep?(fight: Fight, notice: StepNotice): void;
 }
@@ -121,6 +123,7 @@ export class ScenePlayback {
   }
 
   private takeStep(silent: boolean): void {
+    this.policy.onBeforeStep?.(this.fight, this.step);
     stepFight(this.fight, this.scene.input(this.step), STEP_SECONDS);
     this.step++;
     this.policy.onStep?.(this.fight, { step: this.step, silent });

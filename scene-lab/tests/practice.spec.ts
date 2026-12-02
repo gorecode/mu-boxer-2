@@ -87,7 +87,9 @@ test('combo: real keys score a confirmed series, the wrong move explains itself,
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page);
   await expect(page.locator('#practice-title')).toHaveText('Серия J → J → K');
-  await expect(page.locator('#practice-hint')).toContainText('J → J → K');
+  // Device-aware hint: the touch layout prints the real button names, the desktop prints letters.
+  await expect(page.locator('#practice-hint'))
+    .toContainText(info.project.name === 'desktop' ? 'J → J → K' : 'УДАР → УДАР → СИЛЬНЫЙ');
   await expect(page.locator('#practice-timer')).toHaveText('ОСТАЛОСЬ 10.0 С');
   await page.keyboard.press('j'); await page.clock.runFor(80);
   await page.keyboard.press('j'); await page.clock.runFor(80);
@@ -207,13 +209,15 @@ test('punish: holding the distance creates a real whiff and only the recovery hi
 test('heel slide and ram: the throw turns the Boxer around, the new side needs new forward taps and the hint mirrors', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page, 'heelSwap');
-  await expect(page.locator('#practice-hint')).toContainText('← → + N');
+  // Device-aware hints: the desktop prints keyboard letters, the phone prints touch buttons.
+  const keyboardHints = info.project.name === 'desktop';
+  await expect(page.locator('#practice-hint')).toContainText(keyboardHints ? '← › → + N' : '← › → + ПЕРЕДНЯЯ НОГА');
   await directions(page, ['a', 'd', 'n']);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'heelSlide');
   await page.clock.runFor(1300);
   await expect(arena(page)).toHaveAttribute('data-player-facing', '-1');
   expect(Number(await attr(page, 'worker-x'))).toBeLessThan(Number(await attr(page, 'player-x')));
-  await expect(page.locator('#practice-hint')).toContainText('← ← + J');
+  await expect(page.locator('#practice-hint')).toContainText(keyboardHints ? '← ×2 + J' : '← ×2 + УДАР');
   await expect(arena(page)).toHaveAttribute('data-lesson-step', '1');
   await directions(page, ['a', 'a', 'j']);
   await page.clock.runFor(700);
@@ -674,4 +678,108 @@ test('a failed art load keeps the briefing and retries the load explicitly', asy
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
   await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
+});
+
+/** Opens the lesson example, retrying while the arena art is still loading. */
+async function openExample(page: Page): Promise<void> {
+  const fab = page.locator('#practice-demo-toggle');
+  const dialog = page.locator('#practice-demo');
+  await expect(async () => {
+    const state = await dialog.getAttribute('data-demo-state');
+    if (await dialog.isHidden() || state === 'error') await fab.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).not.toHaveAttribute('data-demo-state', 'error');
+  }).toPass({ timeout: 20_000 });
+}
+
+test('the lesson example plays each exercise through the same checker and never touches the live attempt', async ({ page }, info) => {
+  test.setTimeout(180_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  test.skip(info.project.name !== 'desktop');
+  // Real time: the example plays on the live frame clock, like a user watches it.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./practice.html');
+  const fab = page.locator('#practice-demo-toggle');
+  const dialog = page.locator('#practice-demo');
+  await expect(dialog).toBeHidden();
+  await expect(fab).toBeVisible();
+  // The example renders the loaded arena art; the example control waits for it.
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →', { timeout: 30_000 });
+
+  for (const lesson of ['combo', 'ram', 'lowHigh', 'punish', 'heelSwap']) {
+    await page.locator('#practice-lesson').selectOption(lesson);
+    // Changing the lesson while the dialog is open closes it with the old scene.
+    if (lesson === 'ram') {
+      await openExample(page);
+      await page.locator('#practice-lesson').selectOption('ram');
+      await expect(dialog).toBeHidden();
+    }
+    await openExample(page);
+    // Reduced motion starts the example paused; the explicit play button starts it.
+    await page.locator('#practice-demo-play').click();
+    await expect(dialog).toHaveAttribute('data-demo-state', 'success', { timeout: 30_000 });
+    await expect(page.locator('#practice-demo-verdict')).toContainText('Пример дошёл до зачёта');
+    await page.locator('#practice-demo-close').click();
+    await expect(dialog).toBeHidden();
+  }
+  // A closed example never credits the attempt: the briefing state is untouched.
+  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'ready');
+  await expect(page.locator('#practice-state')).toHaveText('НАЖМИТЕ НАЧАТЬ');
+
+  // Focus returns to the control that opened the dialog.
+  await fab.click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#practice-demo-close')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(fab).toBeFocused();
+
+  // Steps follow real contacts, the failure names both moves, EN mirrors it.
+  await page.locator('#practice-lesson').selectOption('combo');
+  await page.locator('#start').click();
+  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
+  await expect(fab).toBeHidden();
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('j');
+  // The runner speed varies: wait for the contact, not for a wall-clock guess.
+  await expect(page.locator('#practice-steps li').first()).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
+  await page.keyboard.press('k');
+  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure', { timeout: 10_000 });
+  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
+  await expect(page.locator('#practice-reason')).toContainText('Распознано: Тяжёлый боковой.');
+  await expect(page.locator('#practice-reason')).toContainText('Требовалось: Второй лёгкий.');
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#practice-reason')).toContainText('Recognized: Heavy hook.');
+  await expect(page.locator('#practice-reason')).toContainText('Required: Second light.');
+  await expect(page.locator('#practice-steps li strong').first()).toHaveText('First light lands');
+  await page.locator('#fight-lang-ru').click();
+  await page.screenshot({ path: info.outputPath('practice-steps-diagnosis-1366x768-ru.png') });
+  expect(errors).toEqual([]);
+});
+
+test('the lesson example dialog fits desktop, phone portrait and landscape viewports', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./practice.html');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →', { timeout: 30_000 });
+  const dialog = page.locator('#practice-demo');
+  const close = page.locator('#practice-demo-close');
+  for (const [width, height, name] of [[1366, 768, 'desktop-ru'], [1920, 1080, 'wide-ru'], [390, 844, 'phone-ru'], [844, 390, 'landscape-ru']] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(60);
+    await openExample(page);
+    await expectOnScreen(page, '#practice-demo-close');
+    await expectReachable(page, '#practice-demo-close');
+    await page.screenshot({ path: info.outputPath(`practice-example-${name}-${width}x${height}.png`) });
+    await close.click();
+    await expect(dialog).toBeHidden();
+  }
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.locator('#fight-lang-en').click();
+  await openExample(page);
+  await expect(page.locator('#practice-demo-title')).toHaveText('THE EXERCISE EXAMPLE');
+  await page.screenshot({ path: info.outputPath('practice-example-desktop-en-1366x768.png') });
+  expect(errors).toEqual([]);
 });

@@ -21,6 +21,15 @@ export interface LessonProgress {
   step: number;
   total: number;
 }
+/** What the evaluator knew at the failing point; it never changes the verdict. */
+export interface LessonDiagnosis {
+  /** The move the attempt required, or a guard/wait/recovery-window requirement. */
+  expected?: Attack | 'guard' | 'wait' | 'window';
+  /** The move the attempt actually recognized. */
+  recognized?: Attack;
+  /** Guard level a blocked strike demanded. */
+  guard?: 'crouch' | 'stand';
+}
 export interface LessonWorkerScript {
   /** Simulation seconds before the scripted attack starts. */
   at: number;
@@ -70,10 +79,14 @@ export class LessonAttempt {
   private slideHit = false;
   private thrustSeen = false;
   private seen = new Set<string>();
+  private cause: LessonDiagnosis | undefined;
 
   constructor(id: LessonId) { this.id = id; }
 
   get definition(): LessonDefinition { return lessons[this.id]; }
+
+  /** Failed attempt only; the pass algorithm stays untouched by this view. */
+  get diagnosis(): LessonDiagnosis | undefined { return this.finished && !this.succeeded ? this.cause : undefined; }
 
   get progress(): LessonProgress {
     return { state: this.succeeded ? 'success' : this.finished ? 'failure' : 'running', reason: this.reason, code: this.code, step: this.step, total: this.total() };
@@ -116,15 +129,15 @@ export class LessonAttempt {
   private start(kind: Attack, fight: FightView): void {
     if (this.id === 'combo') {
       const expected: Attack[] = ['jab', 'cross', 'heavy'];
-      if (kind !== expected[this.step]) this.fail('command', 'wrong-command');
+      if (kind !== expected[this.step]) this.fail('command', 'wrong-command', { expected: expected[this.step], recognized: kind });
     } else if (this.id === 'ram') {
-      if (kind !== 'ram') this.fail('command', 'wrong-command');
+      if (kind !== 'ram') this.fail('command', 'wrong-command', { expected: 'ram', recognized: kind });
     } else if (this.id === 'lowHigh') {
-      this.fail('command', 'wrong-command');
+      this.fail('command', 'wrong-command', { expected: 'guard', recognized: kind });
     } else if (this.id === 'heelSwap') {
-      if (!this.slideHit) { if (kind !== 'heelSlide') this.fail('command', 'wrong-command'); }
-      else if (kind !== 'ram') this.fail('command', 'wrong-command');
-      else if (fight.worker.reaction === 'down' || fight.worker.stun > 0 || fight.transfer) this.fail('time', 'wakeup');
+      if (!this.slideHit) { if (kind !== 'heelSlide') this.fail('command', 'wrong-command', { expected: 'heelSlide', recognized: kind }); }
+      else if (kind !== 'ram') this.fail('command', 'wrong-command', { expected: 'ram', recognized: kind });
+      else if (fight.worker.reaction === 'down' || fight.worker.stun > 0 || fight.transfer) this.fail('time', 'wakeup', { expected: 'wait', recognized: 'ram' });
     }
   }
 
@@ -142,20 +155,20 @@ export class LessonAttempt {
   private combo(event: FightEvent, fight: FightView): void {
     const expected: Attack[] = ['jab', 'cross', 'heavy'];
     const wanted = expected[this.step];
-    if (event.type === 'miss' && event.target === 'player' && this.lastAction?.kind === wanted) { this.fail('distance', 'whiff'); return; }
+    if (event.type === 'miss' && event.target === 'player' && this.lastAction?.kind === wanted) { this.fail('distance', 'whiff', { recognized: wanted }); return; }
     if (event.target !== 'worker' || !event.attack) return;
-    if (event.type === 'block' && event.attack === wanted) { this.fail('block', 'opponent-blocked'); return; }
+    if (event.type === 'block' && event.attack === wanted) { this.fail('block', 'opponent-blocked', { recognized: event.attack }); return; }
     if (event.type !== 'hit') return;
-    if (event.attack !== wanted) { this.fail('command', 'wrong-technique'); return; }
-    if (this.step > 0 && fight.combo < this.step + 1) { this.fail('time', 'series-broken'); return; }
+    if (event.attack !== wanted) { this.fail('command', 'wrong-technique', { expected: wanted, recognized: event.attack }); return; }
+    if (this.step > 0 && fight.combo < this.step + 1) { this.fail('time', 'series-broken', { expected: wanted, recognized: event.attack }); return; }
     this.step++;
     if (this.step === 3) this.succeed();
   }
 
   private ram(event: FightEvent): void {
-    if (event.target === 'player' && event.type === 'miss' && this.lastAction?.kind === 'ram') { this.fail('distance', 'whiff'); return; }
+    if (event.target === 'player' && event.type === 'miss' && this.lastAction?.kind === 'ram') { this.fail('distance', 'whiff', { recognized: 'ram' }); return; }
     if (event.target !== 'worker' || event.attack !== 'ram') return;
-    if (event.type === 'block') { this.fail('block', 'opponent-blocked'); return; }
+    if (event.type === 'block') { this.fail('block', 'opponent-blocked', { recognized: 'ram' }); return; }
     if (event.type !== 'hit') return;
     this.inRange = Math.max(this.inRange, (event.strike ?? 0) + 1);
     this.step = this.inRange;
@@ -164,7 +177,10 @@ export class LessonAttempt {
 
   private guard(event: FightEvent): void {
     if (event.target !== 'player' || event.attack !== 'lowHigh') return;
-    if (event.type === 'hit') { this.fail('block', 'guard-missed'); return; }
+    if (event.type === 'hit') {
+      this.fail('block', 'guard-missed', { guard: (event.strike ?? 0) === 0 ? 'crouch' : 'stand' });
+      return;
+    }
     if (event.type !== 'block') return;
     this.inRange = Math.max(this.inRange, (event.strike ?? 0) + 1);
     this.step = this.inRange;
@@ -173,7 +189,7 @@ export class LessonAttempt {
 
   private punish(event: FightEvent): void {
     if (event.target === 'player' && event.attack === 'thrust' && (event.type === 'hit' || event.type === 'block')) {
-      this.fail(event.type === 'block' ? 'block' : 'distance', event.type === 'block' ? 'blocked-thrust' : 'taken');
+      this.fail(event.type === 'block' ? 'block' : 'distance', event.type === 'block' ? 'blocked-thrust' : 'taken', { recognized: 'thrust' });
       return;
     }
     if (event.target !== 'worker' || event.type !== 'hit') return;
@@ -183,35 +199,35 @@ export class LessonAttempt {
     if (before?.kind === 'thrust') {
       const time = before.time + STEP_SECONDS;
       if (time >= open - 1e-9 && time < total - 1e-9) this.succeed();
-      else if (time < open) this.fail('time', 'early-window');
-      else this.fail('time', 'late-window');
+      else if (time < open) this.fail('time', 'early-window', { expected: 'window', recognized: event.attack });
+      else this.fail('time', 'late-window', { expected: 'window', recognized: event.attack });
       return;
     }
-    if (this.thrustSeen) this.fail('time', 'late-window');
-    else this.fail('time', 'early-window');
+    if (this.thrustSeen) this.fail('time', 'late-window', { expected: 'window', recognized: event.attack });
+    else this.fail('time', 'early-window', { expected: 'window', recognized: event.attack });
   }
 
   private swap(event: FightEvent): void {
     if (!this.slideHit) {
-      if (event.target === 'player' && event.type === 'miss' && this.lastAction?.kind === 'heelSlide') { this.fail('distance', 'whiff'); return; }
+      if (event.target === 'player' && event.type === 'miss' && this.lastAction?.kind === 'heelSlide') { this.fail('distance', 'whiff', { recognized: 'heelSlide' }); return; }
       if (event.target !== 'worker' || event.attack !== 'heelSlide') return;
-      if (event.type === 'block') { this.fail('block', 'opponent-blocked'); return; }
+      if (event.type === 'block') { this.fail('block', 'opponent-blocked', { recognized: 'heelSlide' }); return; }
       if (event.type === 'hit') { this.slideHit = true; this.step = 1; }
       return;
     }
-    if (event.target === 'player' && event.type === 'miss' && this.lastAction?.kind === 'ram') { this.fail('distance', 'whiff'); return; }
+    if (event.target === 'player' && event.type === 'miss' && this.lastAction?.kind === 'ram') { this.fail('distance', 'whiff', { recognized: 'ram' }); return; }
     if (event.target !== 'worker' || event.attack !== 'ram') return;
-    if (event.type === 'block') { this.fail('block', 'opponent-blocked'); return; }
+    if (event.type === 'block') { this.fail('block', 'opponent-blocked', { recognized: 'ram' }); return; }
     if (event.type !== 'hit') return;
     this.inRange = Math.max(this.inRange, (event.strike ?? 0) + 1);
     if (this.inRange === 2) { this.step = 2; this.succeed(); }
   }
 
   private end(action: Action): void {
-    if (this.id === 'ram' && action.kind === 'ram' && this.inRange < 2 && !this.done) this.fail('distance', 'whiff');
-    if (this.id === 'heelSwap' && action.kind === 'ram' && this.inRange < 2 && !this.done) this.fail('distance', 'whiff');
+    if (this.id === 'ram' && action.kind === 'ram' && this.inRange < 2 && !this.done) this.fail('distance', 'whiff', { recognized: 'ram' });
+    if (this.id === 'heelSwap' && action.kind === 'ram' && this.inRange < 2 && !this.done) this.fail('distance', 'whiff', { recognized: 'ram' });
     if (this.id === 'heelSwap' && action.kind === 'heelSlide' && !this.slideHit && !this.done) {
-      this.fail('distance', 'whiff');
+      this.fail('distance', 'whiff', { recognized: 'heelSlide' });
     }
   }
 
@@ -220,9 +236,9 @@ export class LessonAttempt {
     if (this.id === 'punish' && kind === 'thrust') this.fail('time', 'late-window');
   }
 
-  private fail(reason: LessonFailure, code: LessonCode): void {
+  private fail(reason: LessonFailure, code: LessonCode, diagnosis?: LessonDiagnosis): void {
     if (this.finished) return;
-    this.finished = true; this.succeeded = false; this.reason = reason; this.code = code;
+    this.finished = true; this.succeeded = false; this.reason = reason; this.code = code; this.cause = diagnosis;
   }
 
   private succeed(): void {
