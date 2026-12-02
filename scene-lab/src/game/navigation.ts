@@ -1,10 +1,18 @@
 /**
- * Page-level navigation shared by the game menu and the practice page. The
- * practice page accepts only the two named internal entries; a query string
- * never supplies a return URL, and an unknown value falls back to the menu.
+ * Page-level navigation shared by the game menu, the practice page and the
+ * pages that show the masthead. The practice page accepts only the two named
+ * internal entries; a query string never supplies a return URL, and an unknown
+ * value falls back to the menu.
  */
 
 export type PracticeEntry = 'menu' | 'fight';
+
+/**
+ * Canonical Home: the game menu page. It stays relative so the GitHub Pages
+ * project path and an arbitrary local preview base keep working, and it never
+ * carries `#scene=…` that would bounce back through the legacy viewer redirect.
+ */
+export const homeHref = './index.html';
 
 const practiceEntries: readonly PracticeEntry[] = ['menu', 'fight'];
 
@@ -19,7 +27,7 @@ export function practiceEntryHref(entry: PracticeEntry): string {
 
 /** The exit goes back to the menu, or to the standalone fight page that sent the player. */
 export function practiceExitHref(entry: PracticeEntry | null): string {
-  return entry === 'fight' ? './fight.html' : './index.html?focus=practice';
+  return entry === 'fight' ? './fight.html' : `${homeHref}?focus=practice`;
 }
 
 /**

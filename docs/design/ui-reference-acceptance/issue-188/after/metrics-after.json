@@ -1,0 +1,315 @@
+{
+  "label": "after",
+  "sha": "ca7107bb70312aeaec18420e07719ea53e5d7780",
+  "base": "http://127.0.0.1:4598/mu-boxer",
+  "runs": [
+    {
+      "name": "scenes-320x568",
+      "width": 320,
+      "height": 568,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 192.703125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-320x568-after.jpg"
+    },
+    {
+      "name": "scenes-390x844",
+      "width": 390,
+      "height": 844,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 192.703125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-390x844-after.jpg"
+    },
+    {
+      "name": "scenes-844x390",
+      "width": 844,
+      "height": 390,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 210.578125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-844x390-after.jpg"
+    },
+    {
+      "name": "scenes-768x1024",
+      "width": 768,
+      "height": 1024,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 210.578125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-768x1024-after.jpg"
+    },
+    {
+      "name": "scenes-1366x768",
+      "width": 1366,
+      "height": 768,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 210.578125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-1366x768-after.jpg"
+    },
+    {
+      "name": "scenes-1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 210.578125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-1920x1080-after.jpg"
+    },
+    {
+      "name": "scenes-390x844-en",
+      "width": 390,
+      "height": 844,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "en",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 192.703125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "New game",
+        "scenesPlayer": false
+      },
+      "file": "scenes-390x844-en-after.jpg"
+    },
+    {
+      "name": "scenes-683x384-zoom200",
+      "width": 683,
+      "height": 384,
+      "rotated": false,
+      "zoom": true,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 192.703125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-683x384-zoom200-after.jpg"
+    },
+    {
+      "name": "scenes-390x844-to-844x390",
+      "width": 844,
+      "height": 390,
+      "rotated": true,
+      "zoom": false,
+      "key": false,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 210.578125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-390x844-to-844x390-after.jpg"
+    },
+    {
+      "name": "scenes-390x844-touch",
+      "width": 390,
+      "height": 844,
+      "rotated": false,
+      "zoom": false,
+      "key": false,
+      "touch": true,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 192.703125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-390x844-touch-after.jpg"
+    },
+    {
+      "name": "scenes-1366x768-keyboard",
+      "width": 1366,
+      "height": 768,
+      "rotated": false,
+      "zoom": false,
+      "key": true,
+      "touch": false,
+      "locale": "ru",
+      "wordmark": {
+        "href": "./index.html",
+        "width": 210.578125,
+        "height": 44,
+        "hit": true,
+        "pageOverflow": false
+      },
+      "after": {
+        "href": "http://127.0.0.1:4598/mu-boxer/index.html",
+        "pathname": "/mu-boxer/index.html",
+        "search": "",
+        "hash": "",
+        "screen": "menu",
+        "menuVisible": true,
+        "newGameText": "Начать игру",
+        "scenesPlayer": false
+      },
+      "file": "scenes-1366x768-keyboard-after.jpg"
+    }
+  ]
+}
