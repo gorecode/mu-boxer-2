@@ -142,6 +142,7 @@ for (const item of catalog) {
       if (!audio.playEvent(item.event, preset, label)) { setStatus('Звук недоступен — попробуйте ещё раз.', true); return; }
       source = { kind: 'event', title: label };
       sourceStopped = false;
+      setStatus(`Аудио активно. Событие «${label}».`);
       syncTransport();
     })();
   });
