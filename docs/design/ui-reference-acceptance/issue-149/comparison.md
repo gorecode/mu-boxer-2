@@ -1,7 +1,7 @@
 # Issue #149 — practice on one screen
 
 Before: `origin/main` at `208051e` (a temporary worktree built from the same commit).
-After: source commit `f707a1f`; this document is the following evidence commit.
+After: `87919df` (merge of `origin/main` `d1c939f` into implementation `f707a1f`); this document is the following evidence commit.
 
 All frames are real Chromium captures of the production build (`vite build` + `vite preview`), RU unless the filename says EN, reduced motion, real clock. Viewport, DPR 1 and locale are identical in the before and after column. States:
 
