@@ -135,13 +135,18 @@ export const game = {
     skip: 'Skip intro →',
   },
   cutscene: {
-    next: 'Next',
-    hold: 'hold to skip',
-    holdActive: 'Skip',
+    next: 'Next ▸',
+    hold: 'Hold to skip the scene',
+    holdActive: 'Skipping scene',
+    holdActiveShort: 'Skip',
+    holdRelease: 'Release for next',
+    holdStatus: 'Skipping the scene',
+    nextAria: 'Next. Hold to skip the scene.',
+    holdAria: 'Skipping the scene. Release to go to the next slide.',
     input: {
       space: 'Space',
-      pad: 'South',
-      touch: 'Tap',
+      pad: 'A / ×',
+      touch: 'Touch',
     },
   },
   load: {

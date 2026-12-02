@@ -1,0 +1,1971 @@
+{
+  "baseUrl": "http://127.0.0.1:5198/mu-boxer",
+  "errors": [],
+  "states": [
+    {
+      "label": "intro-320x568-idle",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "murder",
+      "time": "1200",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 91.90625,
+          "width": 300,
+          "height": 225
+        },
+        "controls": {
+          "x": 10,
+          "y": 408.8125,
+          "width": 300,
+          "height": 72.1875
+        },
+        "card": {
+          "x": 20,
+          "y": 415.8125,
+          "width": 151.046875,
+          "height": 46.1875
+        },
+        "skip": {
+          "x": 181.046875,
+          "y": 424.71875,
+          "width": 118.953125,
+          "height": 40.375
+        },
+        "dock": {
+          "x": 0,
+          "y": 491,
+          "width": 320,
+          "height": 77
+        },
+        "panel": {
+          "x": 14,
+          "y": 491,
+          "width": 292,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 22.90625,
+          "y": 228.859375,
+          "width": 274.1875,
+          "height": 75.90625
+        }
+      },
+      "scroll": {
+        "width": 320,
+        "height": 568
+      },
+      "computed": {
+        "width": "151.047px",
+        "height": "46.1875px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-320x568-hold",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "murder",
+      "time": "1600",
+      "hold": "0.50",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "50",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 91.90625,
+          "width": 300,
+          "height": 225
+        },
+        "controls": {
+          "x": 10,
+          "y": 408.8125,
+          "width": 300,
+          "height": 72.1875
+        },
+        "card": {
+          "x": 20,
+          "y": 415.8125,
+          "width": 151.046875,
+          "height": 46.1875
+        },
+        "skip": {
+          "x": 181.046875,
+          "y": 424.71875,
+          "width": 118.953125,
+          "height": 40.375
+        },
+        "dock": {
+          "x": 0,
+          "y": 491,
+          "width": 320,
+          "height": 77
+        },
+        "panel": {
+          "x": 14,
+          "y": 491,
+          "width": 292,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 22.90625,
+          "y": 228.859375,
+          "width": 274.1875,
+          "height": 75.90625
+        }
+      },
+      "scroll": {
+        "width": 320,
+        "height": 568
+      },
+      "computed": {
+        "width": "151.047px",
+        "height": "46.1875px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-390x844-idle",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "pistol",
+      "time": "4942",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 209.75,
+          "width": 370,
+          "height": 277.5
+        },
+        "controls": {
+          "x": 22.25,
+          "y": 697,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 32.25,
+          "y": 704,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 216.9375,
+          "y": 710,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 767,
+          "width": 390,
+          "height": 77
+        },
+        "panel": {
+          "x": 49,
+          "y": 767,
+          "width": 292,
+          "height": 65
+        },
+        "subtitle": null
+      },
+      "scroll": {
+        "width": 390,
+        "height": 844
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-390x844-hold",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "pistol",
+      "time": "5342",
+      "hold": "0.48",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "49",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 209.75,
+          "width": 370,
+          "height": 277.5
+        },
+        "controls": {
+          "x": 22.25,
+          "y": 697,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 32.25,
+          "y": 704,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 216.9375,
+          "y": 710,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 767,
+          "width": 390,
+          "height": 77
+        },
+        "panel": {
+          "x": 49,
+          "y": 767,
+          "width": 292,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 25.71875,
+          "y": 420.03125,
+          "width": 338.5625,
+          "height": 52.453125
+        }
+      },
+      "scroll": {
+        "width": 390,
+        "height": 844
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-844x390-idle",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "pocket",
+      "time": "8413",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 291.328125,
+          "y": 17.40625,
+          "width": 261.328125,
+          "height": 195.984375
+        },
+        "controls": {
+          "x": 291.328125,
+          "y": 232.8125,
+          "width": 261.328125,
+          "height": 68.1875
+        },
+        "card": {
+          "x": 299.328125,
+          "y": 237.8125,
+          "width": 134.703125,
+          "height": 46.1875
+        },
+        "skip": {
+          "x": 442.03125,
+          "y": 246.71875,
+          "width": 102.625,
+          "height": 40.375
+        },
+        "dock": {
+          "x": 0,
+          "y": 309,
+          "width": 844,
+          "height": 81
+        },
+        "panel": {
+          "x": 175,
+          "y": 309,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 302.6875,
+          "y": 150.25,
+          "width": 238.609375,
+          "height": 52.453125
+        }
+      },
+      "scroll": {
+        "width": 844,
+        "height": 390
+      },
+      "computed": {
+        "width": "134.703px",
+        "height": "46.1875px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-844x390-hold",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "pocket",
+      "time": "8813",
+      "hold": "0.49",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "49",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 291.328125,
+          "y": 17.40625,
+          "width": 261.328125,
+          "height": 195.984375
+        },
+        "controls": {
+          "x": 291.328125,
+          "y": 232.8125,
+          "width": 261.328125,
+          "height": 68.1875
+        },
+        "card": {
+          "x": 299.328125,
+          "y": 237.8125,
+          "width": 134.703125,
+          "height": 46.1875
+        },
+        "skip": {
+          "x": 442.03125,
+          "y": 246.71875,
+          "width": 102.625,
+          "height": 40.375
+        },
+        "dock": {
+          "x": 0,
+          "y": 309,
+          "width": 844,
+          "height": 81
+        },
+        "panel": {
+          "x": 175,
+          "y": 309,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 302.6875,
+          "y": 150.25,
+          "width": 238.609375,
+          "height": 52.453125
+        }
+      },
+      "scroll": {
+        "width": 844,
+        "height": 390
+      },
+      "computed": {
+        "width": "134.703px",
+        "height": "46.1875px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-768x1024-idle",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "recognition",
+      "time": "11810",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 15.359375,
+          "y": 160.015625,
+          "width": 737.28125,
+          "height": 552.953125
+        },
+        "controls": {
+          "x": 211.25,
+          "y": 867.640625,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 221.25,
+          "y": 874.640625,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 405.9375,
+          "y": 880.640625,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 943,
+          "width": 768,
+          "height": 81
+        },
+        "panel": {
+          "x": 137,
+          "y": 943,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": null
+      },
+      "scroll": {
+        "width": 768,
+        "height": 1024
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-768x1024-hold",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "recognition",
+      "time": "12210",
+      "hold": "0.49",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "50",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 15.359375,
+          "y": 160.015625,
+          "width": 737.28125,
+          "height": 552.953125
+        },
+        "controls": {
+          "x": 211.25,
+          "y": 867.640625,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 221.25,
+          "y": 874.640625,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 405.9375,
+          "y": 880.640625,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 943,
+          "width": 768,
+          "height": 81
+        },
+        "panel": {
+          "x": 137,
+          "y": 943,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": null
+      },
+      "scroll": {
+        "width": 768,
+        "height": 1024
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-1366x768-idle",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "court",
+      "time": "16902",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 300.328125,
+          "y": 21.5,
+          "width": 765.328125,
+          "height": 573.984375
+        },
+        "controls": {
+          "x": 510.25,
+          "y": 611.640625,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 520.25,
+          "y": 618.640625,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 704.9375,
+          "y": 624.640625,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 687,
+          "width": 1366,
+          "height": 81
+        },
+        "panel": {
+          "x": 436,
+          "y": 687,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 331.859375,
+          "y": 505.8125,
+          "width": 702.265625,
+          "height": 60.078125
+        }
+      },
+      "scroll": {
+        "width": 1366,
+        "height": 768
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-1366x768-hold",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "court",
+      "time": "17302",
+      "hold": "0.50",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "50",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 300.328125,
+          "y": 21.5,
+          "width": 765.328125,
+          "height": 573.984375
+        },
+        "controls": {
+          "x": 510.25,
+          "y": 611.640625,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 520.25,
+          "y": 618.640625,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 704.9375,
+          "y": 624.640625,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 687,
+          "width": 1366,
+          "height": 81
+        },
+        "panel": {
+          "x": 436,
+          "y": 687,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 331.859375,
+          "y": 505.8125,
+          "width": 702.265625,
+          "height": 60.078125
+        }
+      },
+      "scroll": {
+        "width": 1366,
+        "height": 768
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-1920x1080-idle",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "court-silence",
+      "time": "19482",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 369.328125,
+          "y": 21.515625,
+          "width": 1181.328125,
+          "height": 885.984375
+        },
+        "controls": {
+          "x": 787.25,
+          "y": 917.40625,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 797.25,
+          "y": 924.40625,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 981.9375,
+          "y": 930.40625,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 999,
+          "width": 1920,
+          "height": 81
+        },
+        "panel": {
+          "x": 713,
+          "y": 999,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": null
+      },
+      "scroll": {
+        "width": 1920,
+        "height": 1080
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-1920x1080-hold",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "prison",
+      "time": "19882",
+      "hold": "0.48",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "49",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 369.328125,
+          "y": 21.515625,
+          "width": 1181.328125,
+          "height": 885.984375
+        },
+        "controls": {
+          "x": 787.25,
+          "y": 917.40625,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 797.25,
+          "y": 924.40625,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 981.9375,
+          "y": 930.40625,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 999,
+          "width": 1920,
+          "height": 81
+        },
+        "panel": {
+          "x": 713,
+          "y": 999,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 417.5,
+          "y": 798.8125,
+          "width": 1084.984375,
+          "height": 63.5
+        }
+      },
+      "scroll": {
+        "width": 1920,
+        "height": 1080
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-320x568-en-idle",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "prison",
+      "time": "20266",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Space",
+      "title": "Next",
+      "hint": "hold to skip",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 98,
+          "width": 300,
+          "height": 225
+        },
+        "controls": {
+          "x": 44.671875,
+          "y": 421,
+          "width": 230.640625,
+          "height": 60
+        },
+        "card": {
+          "x": 54.671875,
+          "y": 428,
+          "width": 111.046875,
+          "height": 34
+        },
+        "skip": {
+          "x": 175.71875,
+          "y": 434,
+          "width": 89.59375,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 491,
+          "width": 320,
+          "height": 77
+        },
+        "panel": {
+          "x": 14,
+          "y": 491,
+          "width": 292,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 22.90625,
+          "y": 258.40625,
+          "width": 274.1875,
+          "height": 52.453125
+        }
+      },
+      "scroll": {
+        "width": 320,
+        "height": 568
+      },
+      "computed": {
+        "width": "111.047px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-320x568-en-hold",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "prison",
+      "time": "20666",
+      "hold": "0.49",
+      "input": "keyboard",
+      "keycap": "Space",
+      "title": "Next",
+      "hint": "hold to skip",
+      "holdLabel": "Skip",
+      "ariaLabel": null,
+      "progressNow": "49",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 98,
+          "width": 300,
+          "height": 225
+        },
+        "controls": {
+          "x": 44.671875,
+          "y": 421,
+          "width": 230.640625,
+          "height": 60
+        },
+        "card": {
+          "x": 54.671875,
+          "y": 428,
+          "width": 111.046875,
+          "height": 34
+        },
+        "skip": {
+          "x": 175.71875,
+          "y": 434,
+          "width": 89.59375,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 491,
+          "width": 320,
+          "height": 77
+        },
+        "panel": {
+          "x": 14,
+          "y": 491,
+          "width": 292,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 22.90625,
+          "y": 258.40625,
+          "width": 274.1875,
+          "height": 52.453125
+        }
+      },
+      "scroll": {
+        "width": 320,
+        "height": 568
+      },
+      "computed": {
+        "width": "111.047px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-1366x768-en-idle",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "escape",
+      "time": "23218",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Space",
+      "title": "Next",
+      "hint": "hold to skip",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 300.328125,
+          "y": 21.5,
+          "width": 765.328125,
+          "height": 573.984375
+        },
+        "controls": {
+          "x": 567.671875,
+          "y": 611.640625,
+          "width": 230.640625,
+          "height": 60
+        },
+        "card": {
+          "x": 577.671875,
+          "y": 618.640625,
+          "width": 111.046875,
+          "height": 34
+        },
+        "skip": {
+          "x": 698.71875,
+          "y": 624.640625,
+          "width": 89.59375,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 687,
+          "width": 1366,
+          "height": 81
+        },
+        "panel": {
+          "x": 436,
+          "y": 687,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 331.859375,
+          "y": 505.8125,
+          "width": 702.265625,
+          "height": 60.078125
+        }
+      },
+      "scroll": {
+        "width": 1366,
+        "height": 768
+      },
+      "computed": {
+        "width": "111.047px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-1366x768-en-hold",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "escape",
+      "time": "23618",
+      "hold": "0.49",
+      "input": "keyboard",
+      "keycap": "Space",
+      "title": "Next",
+      "hint": "hold to skip",
+      "holdLabel": "Skip",
+      "ariaLabel": null,
+      "progressNow": "50",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 300.328125,
+          "y": 21.5,
+          "width": 765.328125,
+          "height": 573.984375
+        },
+        "controls": {
+          "x": 567.671875,
+          "y": 611.640625,
+          "width": 230.640625,
+          "height": 60
+        },
+        "card": {
+          "x": 577.671875,
+          "y": 618.640625,
+          "width": 111.046875,
+          "height": 34
+        },
+        "skip": {
+          "x": 698.71875,
+          "y": 624.640625,
+          "width": 89.59375,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 687,
+          "width": 1366,
+          "height": 81
+        },
+        "panel": {
+          "x": 436,
+          "y": 687,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 331.859375,
+          "y": 505.8125,
+          "width": 702.265625,
+          "height": 60.078125
+        }
+      },
+      "scroll": {
+        "width": 1366,
+        "height": 768
+      },
+      "computed": {
+        "width": "111.047px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-rotate-390x844",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "moscow",
+      "time": "26672",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 209.75,
+          "width": 370,
+          "height": 277.5
+        },
+        "controls": {
+          "x": 22.25,
+          "y": 697,
+          "width": 345.484375,
+          "height": 60
+        },
+        "card": {
+          "x": 32.25,
+          "y": 704,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": {
+          "x": 216.9375,
+          "y": 710,
+          "width": 140.796875,
+          "height": 34
+        },
+        "dock": {
+          "x": 0,
+          "y": 767,
+          "width": 390,
+          "height": 77
+        },
+        "panel": {
+          "x": 49,
+          "y": 767,
+          "width": 292,
+          "height": 65
+        },
+        "subtitle": null
+      },
+      "scroll": {
+        "width": 390,
+        "height": 844
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "lang-ru"
+      }
+    },
+    {
+      "label": "intro-rotate-844x390",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "moscow",
+      "time": "26960",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 291.328125,
+          "y": 17.40625,
+          "width": 261.328125,
+          "height": 195.984375
+        },
+        "controls": {
+          "x": 291.328125,
+          "y": 232.8125,
+          "width": 261.328125,
+          "height": 68.1875
+        },
+        "card": {
+          "x": 299.328125,
+          "y": 237.8125,
+          "width": 134.703125,
+          "height": 46.1875
+        },
+        "skip": {
+          "x": 442.03125,
+          "y": 246.71875,
+          "width": 102.625,
+          "height": 40.375
+        },
+        "dock": {
+          "x": 0,
+          "y": 309,
+          "width": 844,
+          "height": 81
+        },
+        "panel": {
+          "x": 175,
+          "y": 309,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 302.6875,
+          "y": 126.796875,
+          "width": 238.609375,
+          "height": 75.90625
+        }
+      },
+      "scroll": {
+        "width": 844,
+        "height": 390
+      },
+      "computed": {
+        "width": "134.703px",
+        "height": "46.1875px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "lang-ru"
+      }
+    },
+    {
+      "label": "intro-683x384-zoom200-idle",
+      "viewport": {
+        "width": 683,
+        "height": 384
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "moscow",
+      "time": "27264",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 214.828125,
+          "y": 17.40625,
+          "width": 253.328125,
+          "height": 189.984375
+        },
+        "controls": {
+          "x": 214.828125,
+          "y": 224.8125,
+          "width": 253.328125,
+          "height": 68.1875
+        },
+        "card": {
+          "x": 222.828125,
+          "y": 229.8125,
+          "width": 130.703125,
+          "height": 46.1875
+        },
+        "skip": {
+          "x": 361.53125,
+          "y": 238.71875,
+          "width": 98.625,
+          "height": 40.375
+        },
+        "dock": {
+          "x": 0,
+          "y": 303,
+          "width": 683,
+          "height": 81
+        },
+        "panel": {
+          "x": 94.5,
+          "y": 303,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 225.875,
+          "y": 121.09375,
+          "width": 231.234375,
+          "height": 75.90625
+        }
+      },
+      "scroll": {
+        "width": 683,
+        "height": 384
+      },
+      "computed": {
+        "width": "130.703px",
+        "height": "46.1875px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "intro-683x384-zoom200-hold",
+      "viewport": {
+        "width": 683,
+        "height": 384
+      },
+      "screen": "intro",
+      "context": "backstory",
+      "scene": "intro",
+      "load": "ready",
+      "playing": "true",
+      "cue": "moscow",
+      "time": "27664",
+      "hold": "0.49",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "49",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 214.828125,
+          "y": 17.40625,
+          "width": 253.328125,
+          "height": 189.984375
+        },
+        "controls": {
+          "x": 214.828125,
+          "y": 224.8125,
+          "width": 253.328125,
+          "height": 68.1875
+        },
+        "card": {
+          "x": 222.828125,
+          "y": 229.8125,
+          "width": 130.703125,
+          "height": 46.1875
+        },
+        "skip": {
+          "x": 361.53125,
+          "y": 238.71875,
+          "width": 98.625,
+          "height": 40.375
+        },
+        "dock": {
+          "x": 0,
+          "y": 303,
+          "width": 683,
+          "height": 81
+        },
+        "panel": {
+          "x": 94.5,
+          "y": 303,
+          "width": 494,
+          "height": 65
+        },
+        "subtitle": {
+          "x": 225.875,
+          "y": 121.09375,
+          "width": 231.234375,
+          "height": 75.90625
+        }
+      },
+      "scroll": {
+        "width": 683,
+        "height": 384
+      },
+      "computed": {
+        "width": "130.703px",
+        "height": "46.1875px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "story-320x568-idle",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "screen": "cutscene",
+      "context": "",
+      "scene": "prologue",
+      "load": "ready",
+      "playing": "true",
+      "cue": "training",
+      "time": "288",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 137.5,
+          "width": 300,
+          "height": 225
+        },
+        "controls": {
+          "x": 57.65625,
+          "y": 370.5,
+          "width": 204.6875,
+          "height": 60
+        },
+        "card": {
+          "x": 67.65625,
+          "y": 377.5,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": null,
+        "dock": null,
+        "panel": null,
+        "subtitle": {
+          "x": 22.90625,
+          "y": 274.453125,
+          "width": 274.1875,
+          "height": 75.90625
+        }
+      },
+      "scroll": {
+        "width": 320,
+        "height": 568
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "story-320x568-hold",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "screen": "cutscene",
+      "context": "",
+      "scene": "prologue",
+      "load": "ready",
+      "playing": "true",
+      "cue": "training",
+      "time": "688",
+      "hold": "0.48",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "49",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 10,
+          "y": 137.5,
+          "width": 300,
+          "height": 225
+        },
+        "controls": {
+          "x": 57.65625,
+          "y": 370.5,
+          "width": 204.6875,
+          "height": 60
+        },
+        "card": {
+          "x": 67.65625,
+          "y": 377.5,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": null,
+        "dock": null,
+        "panel": null,
+        "subtitle": {
+          "x": 22.90625,
+          "y": 274.453125,
+          "width": 274.1875,
+          "height": 75.90625
+        }
+      },
+      "scroll": {
+        "width": 320,
+        "height": 568
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "story-844x390-idle",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "screen": "cutscene",
+      "context": "",
+      "scene": "prologue",
+      "load": "ready",
+      "playing": "true",
+      "cue": "tomorrow",
+      "time": "4172",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 247.328125,
+          "y": 31.46875,
+          "width": 349.328125,
+          "height": 261.984375
+        },
+        "controls": {
+          "x": 322.65625,
+          "y": 303.453125,
+          "width": 198.6875,
+          "height": 55.0625
+        },
+        "card": {
+          "x": 330.65625,
+          "y": 308.453125,
+          "width": 174.6875,
+          "height": 33.0625
+        },
+        "skip": null,
+        "dock": null,
+        "panel": null,
+        "subtitle": {
+          "x": 262.21875,
+          "y": 227.015625,
+          "width": 319.546875,
+          "height": 52.453125
+        }
+      },
+      "scroll": {
+        "width": 844,
+        "height": 390
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "33.0625px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "story-844x390-hold",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "screen": "cutscene",
+      "context": "",
+      "scene": "prologue",
+      "load": "ready",
+      "playing": "true",
+      "cue": "tomorrow",
+      "time": "4572",
+      "hold": "0.49",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "49",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 247.328125,
+          "y": 31.46875,
+          "width": 349.328125,
+          "height": 261.984375
+        },
+        "controls": {
+          "x": 322.65625,
+          "y": 303.453125,
+          "width": 198.6875,
+          "height": 55.0625
+        },
+        "card": {
+          "x": 330.65625,
+          "y": 308.453125,
+          "width": 174.6875,
+          "height": 33.0625
+        },
+        "skip": null,
+        "dock": null,
+        "panel": null,
+        "subtitle": {
+          "x": 262.21875,
+          "y": 227.015625,
+          "width": 319.546875,
+          "height": 52.453125
+        }
+      },
+      "scroll": {
+        "width": 844,
+        "height": 390
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "33.0625px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "story-1366x768-idle",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "screen": "cutscene",
+      "context": "",
+      "scene": "prologue",
+      "load": "ready",
+      "playing": "true",
+      "cue": "certificate",
+      "time": "7676",
+      "hold": "",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "",
+      "ariaLabel": null,
+      "progressNow": "0",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 256.328125,
+          "y": 29,
+          "width": 853.328125,
+          "height": 639.984375
+        },
+        "controls": {
+          "x": 580.65625,
+          "y": 678.984375,
+          "width": 204.6875,
+          "height": 60
+        },
+        "card": {
+          "x": 590.65625,
+          "y": 685.984375,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": null,
+        "dock": null,
+        "panel": null,
+        "subtitle": {
+          "x": 291.375,
+          "y": 544.9375,
+          "width": 783.234375,
+          "height": 91.15625
+        }
+      },
+      "scroll": {
+        "width": 1366,
+        "height": 768
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    },
+    {
+      "label": "story-1366x768-hold",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "screen": "cutscene",
+      "context": "",
+      "scene": "prologue",
+      "load": "ready",
+      "playing": "true",
+      "cue": "certificate",
+      "time": "8076",
+      "hold": "0.49",
+      "input": "keyboard",
+      "keycap": "Пробел",
+      "title": "Далее",
+      "hint": "удержание — пропуск",
+      "holdLabel": "Пропуск",
+      "ariaLabel": null,
+      "progressNow": "50",
+      "progressHidden": null,
+      "boxes": {
+        "stage": {
+          "x": 256.328125,
+          "y": 29,
+          "width": 853.328125,
+          "height": 639.984375
+        },
+        "controls": {
+          "x": 580.65625,
+          "y": 678.984375,
+          "width": 204.6875,
+          "height": 60
+        },
+        "card": {
+          "x": 590.65625,
+          "y": 685.984375,
+          "width": 174.6875,
+          "height": 34
+        },
+        "skip": null,
+        "dock": null,
+        "panel": null,
+        "subtitle": {
+          "x": 291.375,
+          "y": 544.9375,
+          "width": 783.234375,
+          "height": 91.15625
+        }
+      },
+      "scroll": {
+        "width": 1366,
+        "height": 768
+      },
+      "computed": {
+        "width": "174.688px",
+        "height": "34px",
+        "borderColor": "rgb(246, 230, 212)",
+        "titleFontSize": "13px",
+        "hintFontSize": "10.5px",
+        "fillWidth": null,
+        "focus": "stage"
+      }
+    }
+  ]
+}
