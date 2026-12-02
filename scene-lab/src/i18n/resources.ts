@@ -446,13 +446,15 @@ export const hud = {
 /** Practice page: short game exercises, their goals, causes and quick outcomes. */
 export const practice = {
   start: 'НАЧАТЬ УПРАЖНЕНИЕ →',
-  aria: { shell: 'Арена тренировочного упражнения' },
+  aria: { shell: 'Арена тренировочного упражнения', canvas: 'Тренировочное упражнение. Задание и управление в карточке рядом с ареной.' },
   intro: {
     eyebrow: 'КОРОТКИЕ УПРАЖНЕНИЯ',
     titleHtml: 'ПЯТЬ ЗАДАНИЙ.<br><em>ЧЕСТНАЯ ПРОВЕРКА.</em>',
-    copy: 'Выберите упражнение под ареной, выполните приём и получите быстрый повтор с причиной ошибки.',
+    copy: 'Выберите упражнение, выполните приём и получите быстрый повтор с причиной ошибки.',
   },
   label: 'УПРАЖНЕНИЕ',
+  goalLabel: 'ЦЕЛЬ',
+  live: 'ТРЕНИРОВКА',
   roundNote: 'ПОПЫТКА',
   progress: '{{step}}/{{total}}',
   lessons: {

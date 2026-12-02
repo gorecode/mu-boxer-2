@@ -9,13 +9,15 @@ const footer = `  <footer lang="ru"><span>ТРЕНИРОВКА ДЕЛАЕТ БО
 
 const page = document.getElementById('fight-page');
 if (!page) throw new Error('Missing practice page');
+page.classList.add('practice-page');
 page.innerHTML = fightShell({
   masthead,
   intro: practiceIntro,
   arena: {
     label: 'Арена тренировочного упражнения',
     ariaKey: 'practice:aria.shell',
-    canvasLabel: 'Тренировочное упражнение. Управление описано под ареной.',
+    canvasLabel: 'Тренировочное упражнение. Задание и управление в карточке рядом с ареной.',
+    canvasAriaKey: 'practice:aria.canvas',
   },
   caption: `<span lang="ru">ТРЕНИРОВКА · ЧЕСТНАЯ ПРОВЕРКА</span>`,
   roundClock: `<div class="round-clock"><span id="timer">10</span><small id="round-note" data-i18n="practice:roundNote">ПОПЫТКА</small></div>`,
@@ -25,6 +27,15 @@ page.innerHTML = fightShell({
   footer,
 });
 
+// The shared start control and load note belong to the lesson card: the entry
+// state then shows the arena, the chosen exercise and the explicit start on one
+// screen instead of an intro card over the fighters.
+const begin = page.querySelector<HTMLElement>('#practice-begin');
+for (const id of ['start', 'load-status']) {
+  const node = page.querySelector<HTMLElement>(`#${id}`);
+  if (begin && node) begin.append(node);
+}
+
 createFightApp({
   page: true,
   // This page owns the lesson harness; the game host never mounts it.
@@ -32,4 +43,5 @@ createFightApp({
   // Lessons keep the baseline view their poses and attempt frames were checked against.
   cameraEnabled: false,
   startLabel: i18n.t('practice:start'),
+  onReady: () => { page.dataset.ready = 'true'; },
 });
