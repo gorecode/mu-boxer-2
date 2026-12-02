@@ -64,6 +64,7 @@ const FILES: Readonly<Record<string, Layer>> = {
 
   // Browser presentation: rendering, UI, input, audio adapters and story.
   'fight/app.ts': 'presentation',
+  'fight/camera.ts': 'presentation',
   'fight/device-input.ts': 'presentation',
   'fight/guide.ts': 'presentation',
   'fight/guide-frame.ts': 'presentation',
@@ -112,7 +113,6 @@ const FILES: Readonly<Record<string, Layer>> = {
   'animation-viewer/player.ts': 'dev',
   'animation-viewer/scenarios.ts': 'dev',
   'animation-viewer/url.ts': 'dev',
-  'camera-lab/camera.ts': 'dev',
   'camera-lab/scenarios.ts': 'dev',
   'getup-lab/scenarios.ts': 'dev',
   'lighting-lab/gl.ts': 'dev',

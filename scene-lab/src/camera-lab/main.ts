@@ -5,7 +5,7 @@ import { FightRenderer, identityView, loadAssets } from '../fight/render.ts';
 import {
   cameraView, fitCamera, identityCamera, updateCamera, visibleWorld,
   type CameraSettings, type CameraState,
-} from './camera.ts';
+} from '../fight/camera.ts';
 import { durationTicks, STEP, appliesAt, createScenarioFight, scriptedInput } from '../lab-common/scenario-script.ts';
 import { scenarios, type CameraScenario } from './scenarios.ts';
 

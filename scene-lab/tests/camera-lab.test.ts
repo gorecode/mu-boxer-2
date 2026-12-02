@@ -5,7 +5,7 @@ import { combatData } from '../src/fight/combat-data.ts';
 import {
   ARENA, cameraExtent, cameraView, constrainCamera, defaultCameraSettings, fitCamera, identityCamera,
   screenToWorld, updateCamera, visibleWorld, worldToScreen, type CameraSettings, type CameraState,
-} from '../src/camera-lab/camera.ts';
+} from '../src/fight/camera.ts';
 import { STEP, appliesAt, createScenarioFight, scriptedInput } from '../src/lab-common/scenario-script.ts';
 import { scenarios, type CameraScenario } from '../src/camera-lab/scenarios.ts';
 

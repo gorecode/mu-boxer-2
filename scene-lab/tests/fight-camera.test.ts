@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  ARENA, FightCamera, cameraExtent, defaultCameraSettings, fitCamera, identityCamera, updateCamera, visibleWorld,
+} from '../src/fight/camera.ts';
+import { createFight } from '../src/fight/model.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { STEP } from '../src/lab-common/scenario-script.ts';
+
+const close = (a: number, b: number, epsilon = 1e-6): void => assert.ok(Math.abs(a - b) <= epsilon, `${a} != ${b}`);
+
+function closePair(): ReturnType<typeof createFight> {
+  const fight = createFight();
+  fight.player.x = 700; fight.worker.x = 840;
+  return fight;
+}
+
+function assertWindowInsideArena(state: ReturnType<typeof identityCamera>): void {
+  const visible = visibleWorld(state);
+  assert.ok(Number.isFinite(state.scale) && state.scale >= 1 - 1e-9);
+  assert.ok(visible.left >= -1e-6 && visible.top >= -1e-6);
+  assert.ok(visible.right <= ARENA.width + 1e-6 && visible.bottom <= ARENA.height + 1e-6);
+}
+
+test('the host camera follows by default, resets to a fresh fit and keeps the baseline when disabled', () => {
+  const fight = closePair();
+  const follow = new FightCamera();
+  assert.equal(follow.active, true);
+  follow.reset(fight);
+  assert.ok(follow.snapshot.scale > 1.1);
+  assert.deepEqual(follow.snapshot, fitCamera(fight, defaultCameraSettings().maxZoom));
+
+  const disabled = new FightCamera({ enabled: false });
+  assert.equal(disabled.active, false);
+  disabled.reset(fight);
+  disabled.update(fight, STEP);
+  assert.deepEqual(disabled.snapshot, identityCamera());
+  assert.deepEqual(disabled.view(), { scale: 1, x: 0, y: 0 });
+
+  const baseline = new FightCamera();
+  baseline.setBaseline(true);
+  assert.equal(baseline.active, false);
+  baseline.reset(fight);
+  assert.deepEqual(baseline.view(), { scale: 1, x: 0, y: 0 });
+  baseline.setBaseline(false);
+  baseline.reset(fight);
+  assert.ok(baseline.snapshot.scale > 1.1);
+});
+
+test('reduced motion keeps the prototype baseline view even when the host enables the camera', () => {
+  const fight = closePair();
+  const camera = new FightCamera({ reducedMotion: true });
+  assert.equal(camera.active, false);
+  camera.reset(fight);
+  camera.update(fight, STEP);
+  assert.deepEqual(camera.snapshot, identityCamera());
+  assert.deepEqual(camera.view(), { scale: 1, x: 0, y: 0 });
+});
+
+test('a restart starts from the new fight fit instead of inheriting the previous frame', () => {
+  const far = createFight();
+  far.player.x = ARENA.left; far.worker.x = ARENA.right;
+  const near = closePair();
+  const camera = new FightCamera();
+  camera.reset(far);
+  assert.deepEqual(camera.snapshot, fitCamera(far, defaultCameraSettings().maxZoom));
+  camera.reset(near);
+  assert.deepEqual(camera.snapshot, fitCamera(near, defaultCameraSettings().maxZoom));
+  assert.ok(camera.snapshot.scale > 1.1);
+});
+
+test('camera reads accept the host live view and never mutate the fight', () => {
+  const session = new FightSession('street');
+  const view = session.view();
+  const before = structuredClone(view);
+  const camera = new FightCamera();
+  camera.reset(view);
+  for (let i = 0; i < 120; i++) camera.update(view, STEP);
+  assert.deepEqual(view, before);
+  assertWindowInsideArena(camera.snapshot);
+  session.dispose();
+});
+
+test('rising, flight, down and K.O. extents keep both fighters inside the arena window', () => {
+  const fight = closePair();
+  const settings = defaultCameraSettings();
+  const standing = fitCamera(fight, settings.maxZoom);
+  assert.ok(standing.scale > 1.1);
+
+  fight.worker.y = 120;
+  const rising = fitCamera(fight, settings.maxZoom);
+  assert.ok(rising.top <= standing.top);
+  assert.ok(visibleWorld(rising).top <= cameraExtent(fight).top + 1e-6);
+
+  fight.worker.y = 0;
+  const standingExtent = cameraExtent(fight);
+  fight.player.reaction = 'down'; fight.worker.reaction = 'down';
+  const downExtent = cameraExtent(fight);
+  assert.ok(downExtent.left < standingExtent.left && downExtent.right > standingExtent.right);
+  assert.ok(downExtent.top > standingExtent.top);
+  assertWindowInsideArena(fitCamera(fight, settings.maxZoom));
+
+  fight.worker.hp = 0; fight.worker.x = ARENA.right; fight.player.x = ARENA.left;
+  const ko = fitCamera(fight, settings.maxZoom);
+  assert.equal(ko.scale, 1);
+  assert.deepEqual(visibleWorld(ko), { left: 0, top: 0, right: ARENA.width, bottom: ARENA.height });
+
+  const midFlight = closePair();
+  midFlight.worker.x = 640; midFlight.worker.y = 190;
+  const flight = fitCamera(midFlight, settings.maxZoom);
+  assert.ok(flight.top < standing.top);
+  assertWindowInsideArena(flight);
+  for (const f of [midFlight.player, midFlight.worker]) {
+    const screenToCentre = (f.x - flight.left) * flight.scale;
+    assert.ok(screenToCentre >= 0 && screenToCentre <= ARENA.width);
+  }
+});
+
+test('both walls clamp the same way and mirrored positions produce mirrored windows', () => {
+  const left = closePair();
+  left.player.x = ARENA.left; left.worker.x = ARENA.left + 220;
+  const leftFit = fitCamera(left);
+  assert.equal(leftFit.left, 0);
+
+  const right = closePair();
+  right.player.x = ARENA.right - 220; right.worker.x = ARENA.right;
+  const rightFit = fitCamera(right);
+  close(rightFit.left, ARENA.width - ARENA.width / rightFit.scale, .01);
+  assertWindowInsideArena(leftFit);
+  assertWindowInsideArena(rightFit);
+});
+
+test('non-finite settings and clocks keep the existing safe contract', () => {
+  const fight = closePair();
+  assert.equal(fitCamera(fight, Number.NaN).scale, 1);
+  assert.equal(fitCamera(fight, Infinity).scale, 1);
+  assert.equal(fitCamera(fight, -4).scale, 1);
+
+  const start = identityCamera();
+  for (const dt of [Number.NaN, Infinity, -1, 0]) {
+    const next = updateCamera(start, fight, { maxZoom: Number.NaN, inertia: Number.NaN }, dt);
+    assertWindowInsideArena(next);
+  }
+  const zero = updateCamera({ scale: 1.16, left: 80, top: 130 }, fight, defaultCameraSettings(), 0);
+  assertWindowInsideArena(zero);
+  const instant = updateCamera(start, fight, { maxZoom: 1.16, inertia: 0 }, STEP);
+  assert.deepEqual(instant, fitCamera(fight, 1.16));
+});

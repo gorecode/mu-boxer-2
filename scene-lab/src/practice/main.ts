@@ -29,5 +29,7 @@ createFightApp({
   page: true,
   // This page owns the lesson harness; the game host never mounts it.
   practice: mountPractice,
+  // Lessons keep the baseline view their poses and attempt frames were checked against.
+  cameraEnabled: false,
   startLabel: i18n.t('practice:start'),
 });
