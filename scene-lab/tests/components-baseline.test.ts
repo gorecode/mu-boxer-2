@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { scenarios } from './bots/scenarios.ts';
 import { runScenario } from './bots/technician.ts';
 
-// Captured from main@4e7fc69 before moving simulation responsibilities.
+// Captured from main@4e7fc69 before moving simulation responsibilities; the four traces that contain a
+// chained link were re-captured for #183 (finite recipes, linked startup, combo damage), which changes contacts by design.
 const expected = JSON.parse(readFileSync(new URL('./fixtures/combat-before-components.json', import.meta.url), 'utf8')) as Record<string, string>;
 test('component migration preserves pre-migration command, contact, phase and motion traces', () => {
   for (const scenario of scenarios()) {

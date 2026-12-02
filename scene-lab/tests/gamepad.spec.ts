@@ -175,3 +175,19 @@ test('an unknown mapping is reported, keeps keyboard working, and never fakes a 
   await page.clock.runFor(30);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
 });
+
+test('pad presses chain a late-starting light-light-heavy series through the same command path', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop pad mechanics');
+  test.setTimeout(60_000);
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await installPad(page);
+  await openTraining(page);
+  await selectPad(page);
+  await closeDistance(page, 200);
+  await press(page, 0); await page.clock.runFor(100);
+  await press(page, 0); await page.clock.runFor(100);
+  await press(page, 2); await page.clock.runFor(900);
+  await expect(arena(page)).toHaveAttribute('data-combo', '3');
+  await expect(page.locator('#worker-hp')).toHaveText('95 / 120');
+  await expect(arena(page)).toHaveAttribute('data-gap', 'false');
+});

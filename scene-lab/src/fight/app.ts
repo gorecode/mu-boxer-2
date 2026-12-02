@@ -462,7 +462,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     let callout = '';
     if (phase === 'countdown') callout = fight.countdown > .55 ? i18n.t('hud:callout.versus') : i18n.t('hud:callout.fight');
-    else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) callout = i18n.t('hud:callout.combo', { count: fight.combo });
+    else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
+      const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
+      callout = `${i18n.t('hud:callout.combo', { count: fight.combo })} · ${i18n.t('hud:callout.comboDamage', { damage: fight.comboDamage, percent })}`;
+    }
     setText('callout', callout);
     const attack = fight.worker.action, brain = fight.brain;
     const stageNames = { 1: i18n.t('hud:worker.hold'), 2: i18n.t('hud:worker.press'), 3: i18n.t('hud:worker.tired') };

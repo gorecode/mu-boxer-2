@@ -1,3 +1,4 @@
+import { combatData, type ComboRecipe } from './combat-data.ts';
 import type { Attack } from './moves.ts';
 
 /**
@@ -23,6 +24,8 @@ export interface GuideEntry {
   group: GuideGroup;
   /** Runtime move the recipe resolves to; composition cards (series, block) have none. */
   move?: Attack;
+  /** Scene a composition card previews; series cards show the lead jab. */
+  preview?: Attack;
   steps: GuideStep[];
   /** Steps are interchangeable alternatives (standing/crouching block), not a sequence. */
   alternatives?: boolean;
@@ -193,13 +196,6 @@ const entries: GuideEntry[] = [
     },
   },
   {
-    id: 'series', group: 'series', steps: [{ button: 'light' }, { button: 'light' }, { button: 'heavy' }],
-    copy: {
-      ru: { label: 'Серия', use: 'Удары набираются заранее и выходят один за другим: например J → J → K или J → K → апперкот.', limit: 'Каждый удар нажимается заново; блок, промах и смена стороны обрывают серию.' },
-      en: { label: 'Series', use: 'Hits queue up in advance and come out one after another: for example J → J → K or J → K → uppercut.', limit: 'Press every hit anew; a block, a miss or a side swap breaks the series.' },
-    },
-  },
-  {
     id: 'block', group: 'defense', alternatives: true,
     steps: [{ button: 'block' }, { hold: ['down'], button: 'block' }],
     copy: {
@@ -209,10 +205,57 @@ const entries: GuideEntry[] = [
   },
 ];
 
-/** Display order: punches, kicks, series, defense. */
-export const guideEntries: readonly GuideEntry[] = entries;
+/**
+ * Series cards are built from the same finite recipes the fight executes, so
+ * the guide, the practice goals and the controller never drift apart.
+ */
+const seriesCopy: Record<string, { id: string; recipe: string; ru: GuideCopy; en: GuideCopy }> = {
+  series: {
+    id: 'series', recipe: 'jab-cross-heavy',
+    ru: { label: 'Тройка: две руки и боковой', use: 'Два лёгких чередуют руки, сильный боковой замыкает серию.', limit: 'Продолжение — только после попадания; блок, промах, пауза и смена стороны обрывают серию.' },
+    en: { label: 'Triple: two hands and a hook', use: 'Two lights alternate the hands, the heavy hook closes the series.', limit: 'A follow-up needs the previous hit; a block, a whiff, a pause or a side swap breaks the series.' },
+  },
+  'series-mixed': {
+    id: 'series-mixed', recipe: 'jab-lead-rear',
+    ru: { label: 'Смешанная тройка: рука и две ноги', use: 'Лёгкий, передняя и задняя нога — короткая быстрая серия.', limit: 'Нога добивает только после попадания предыдущего звена.' },
+    en: { label: 'Mixed triple: hand and both legs', use: 'A light, the lead leg and the rear leg: a short fast series.', limit: 'The leg only follows a landed previous link.' },
+  },
+  'series-long': {
+    id: 'series-long', recipe: 'jab-cross-lead-rear',
+    ru: { label: 'Длинная смешанная серия', use: 'Две руки, затем обе ноги: больше урона за одно открытие.', limit: 'Четвёртое нажатие — последнее; лишняя кнопка новую ветку не начнёт.' },
+    en: { label: 'Long mixed series', use: 'Two hands, then both legs: more damage for one opening.', limit: 'The fourth press is the last; an extra button does not start another branch.' },
+  },
+  'series-upper': {
+    id: 'series-upper', recipe: 'jab-heavy-upper',
+    ru: { label: 'Тройка с апперкотом', use: 'Лёгкий, тяжёлый и апперкот: подброс замыкает серию.', limit: 'Апперкот не двигает Боксёра; после подброса серия закончена.' },
+    en: { label: 'Uppercut triple', use: 'A light, the heavy and the uppercut: the launcher closes the series.', limit: 'The uppercut does not move the boxer; the launch ends the series.' },
+  },
+};
+const stepsFor = (kind: Attack): GuideStep[] => {
+  const entry = entries.find(candidate => candidate.move === kind);
+  // The last step of a move card is the command of the move itself; earlier steps are its setup
+  // (the second light is catalogued together with the lead jab that precedes it).
+  const step = entry?.steps.at(-1);
+  if (!step) throw new RangeError(`Нет команды для приёма ${kind} в справочнике.`);
+  return [step];
+};
+const recipeById = new Map<string, ComboRecipe>(combatData.commands.combo.recipes.map(recipe => [recipe.id, recipe]));
+const seriesEntries: GuideEntry[] = Object.values(seriesCopy).map(item => {
+  const recipe = recipeById.get(item.recipe);
+  if (!recipe) throw new RangeError(`Нет рецепта ${item.recipe} в данных боя.`);
+  return {
+    id: item.id, group: 'series', preview: 'jab' as const,
+    steps: recipe.moves.flatMap(kind => stepsFor(kind)),
+    copy: { ru: { label: item.ru.label, use: item.ru.use, limit: item.ru.limit }, en: { label: item.en.label, use: item.en.use, limit: item.en.limit } },
+  };
+});
 
-const byId = new Map(entries.map(entry => [entry.id, entry]));
+/** Display order: punches, kicks, series, defense. */
+export const guideEntries: readonly GuideEntry[] = [
+  ...entries.filter(entry => entry.group !== 'defense'), ...seriesEntries, ...entries.filter(entry => entry.group === 'defense'),
+];
+
+const byId = new Map(guideEntries.map(entry => [entry.id, entry]));
 const byMove = new Map(entries.filter(entry => entry.move).map(entry => [entry.move!, entry]));
 export function guideEntryById(id: string): GuideEntry | undefined { return byId.get(id); }
 export function guideEntryByMove(move: Attack): GuideEntry | undefined { return byMove.get(move); }

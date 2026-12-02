@@ -19,7 +19,7 @@ import { NATURAL_DISTANCE, STEP, type FixtureSpec, type Scenario, type Technicia
 export const OBSERVATION_DELAY_MS = 150;
 export const DECISION_INTERVAL_MS = 100;
 
-export type SparringPolicyId = 'idle' | 'jab-pressure' | 'guard' | 'mixed';
+export type SparringPolicyId = 'idle' | 'jab-pressure' | 'guard' | 'mixed' | 'combo';
 
 export interface FighterObservation {
   x: number;
@@ -292,6 +292,43 @@ const MACROS: Record<string, MacroStep[]> = {
 const CLOSE_KINDS = ['heavy', 'upper', 'backfist', 'crouchSweep', 'crouchKick', 'rising', 'counter', 'jab', 'low'];
 const MID_KINDS = ['jab', 'cross', 'leadKick', 'low', 'long', 'ram', 'doublePiston', 'heelSlide', 'rearKick'];
 
+/**
+ * Ограниченная combo-политика: подходит, затем набирает одну конечную наземную
+ * серию теми же кнопками, что и живой игрок (J J K или J J N M). Решение
+ * принимается по задержанному наблюдению; политика не читает intent AI и не
+ * удерживает противника — она только отправляет нажатия с ритмом ~100 мс.
+ */
+class ComboPolicy implements SparringPolicy {
+  readonly id = 'combo' as const;
+  private forward = false;
+  private back = false;
+  private plan: PressButton[] = [];
+  private wait = 0;
+  private cooldown = 0;
+
+  decide(observation: SparringObservation, rng: () => number): void {
+    if (this.plan.length) return;
+    const range = distance(observation);
+    this.cooldown = Math.max(0, this.cooldown - DECISION_INTERVAL_MS / 1000);
+    this.forward = range > 330;
+    this.back = range < 190;
+    if (this.cooldown === 0 && free(observation) && range <= 340) {
+      this.plan = rng() < .4 ? ['light', 'light', 'leadKick', 'rearKick'] : ['light', 'light', 'heavy'];
+      this.wait = 0;
+      this.cooldown = 1.2 + rng() * .5;
+    }
+  }
+
+  input(): SparringInput {
+    if (!this.plan.length) return { directions: { forward: this.forward, back: this.back, down: false, up: false, block: false } };
+    this.wait--;
+    if (this.wait > 0) return { directions: {} };
+    const press = this.plan.shift()!;
+    this.wait = Math.max(1, Math.round(DECISION_INTERVAL_MS / 1000 / STEP));
+    return { directions: {}, press };
+  }
+}
+
 /** Смешанная дистанционная игра: подход/отход, разные удары, спецприёмы, блок. */
 class MixedPolicy implements SparringPolicy {
   readonly id = 'mixed' as const;
@@ -372,6 +409,7 @@ export function createPolicy(id: SparringPolicyId): SparringPolicy {
   if (id === 'idle') return new IdlePolicy();
   if (id === 'jab-pressure') return new JabPressurePolicy();
   if (id === 'guard') return new GuardPolicy();
+  if (id === 'combo') return new ComboPolicy();
   return new MixedPolicy();
 }
 

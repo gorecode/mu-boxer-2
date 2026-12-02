@@ -10,6 +10,17 @@ export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead'
 export const COMBAT_DATA_KIND = 'mu-boxer-combat';
 export const COMBAT_DATA_VERSION = 1;
 export type MoveData = Omit<Move, 'windup' | 'active' | 'recovery' | 'range'>;
+/** One finite ground series of the hero: every continuation must extend a recipe prefix. */
+export interface ComboRecipe { id: string; moves: readonly Attack[] }
+export interface ComboData {
+  /** Pause after a landed link before the next one may start, in seconds. */
+  delay: number;
+  /** Damage of a move when it continues an already landed hit; the first hit of a series keeps the move damage. */
+  damage: Partial<Record<Attack, number>>;
+  /** Startup of a move when it continues a series, in seconds before its first active cel; `undefined` keeps the full windup. */
+  windup: Partial<Record<Attack, number>>;
+  recipes: readonly ComboRecipe[];
+}
 export interface CombatData {
   kind: typeof COMBAT_DATA_KIND;
   version: typeof COMBAT_DATA_VERSION;
@@ -20,7 +31,7 @@ export interface CombatData {
   round: { seconds: number; countdown: number; ending: { fall: number; ko: number; fade: number } };
   /** Default delay policy of the hero after a non-lethal knockdown; `enabled: false` keeps the pre-#143 wake-up. */
   getup: { enabled: boolean; window: number; max: number; getup: number };
-  commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; chains: Partial<Record<Attack, readonly Attack[]>> };
+  commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; combo: ComboData };
   difficulties: Record<Difficulty, DifficultyProfile>;
   geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; jab: Box[][]; cross: Box[]; walk: Box[][] };
   moves: Record<Attack, MoveData>;
@@ -103,14 +114,26 @@ export function validateCombatData(value: unknown): CombatData {
   // The rise must last at least one model step, so `getup` never divides by zero.
   const getup = { enabled: bool(getupRaw.enabled, 'enabled'), window: num(getupRaw.window, 'window', 0, 2), max: num(getupRaw.max, 'max', 0, 3), getup: num(getupRaw.getup, 'getup', 1 / simulationHz, 2) };
   const commandFields = ['directionWindow', 'specialWindow', 'modifierWindow', 'buffer', 'cancelWindow', 'maxChain'] as const;
-  const commandRaw = object(v.commands, [...commandFields, 'chains'], 'commands');
-  const commandNumbers = Object.fromEntries(commandFields.map(key => [key, num(commandRaw[key], key, 0, 10)])) as Omit<CombatData['commands'], 'chains'>;
-  const rawChains = object(commandRaw.chains, ATTACK_IDS, 'chains');
-  const chains = Object.fromEntries(Object.entries(rawChains).map(([id, targets]) => {
-    if (!Array.isArray(targets) || targets.length > ATTACK_IDS.length || new Set(targets).size !== targets.length) return fail('chain targets');
-    return [id, targets.map(target => choice(target, ATTACK_IDS, 'chain target'))];
-  }));
-  const commands = { ...commandNumbers, chains };
+  const commandRaw = object(v.commands, [...commandFields, 'combo'], 'commands');
+  const commandNumbers = Object.fromEntries(commandFields.map(key => [key, num(commandRaw[key], key, 0, 10)])) as Omit<CombatData['commands'], 'combo'>;
+  const comboRaw = object(commandRaw.combo, ['delay', 'damage', 'windup', 'recipes'], 'combo');
+  const comboNumbers = (value: unknown, max: number, where: string): Partial<Record<Attack, number>> => {
+    const raw = object(value, ATTACK_IDS, where);
+    return Object.fromEntries(Object.entries(raw).map(([id, entry]) => [id, num(entry, `${where}.${id}`, 0, max)]));
+  };
+  const recipeRaw = comboRaw.recipes;
+  if (!Array.isArray(recipeRaw) || !recipeRaw.length || recipeRaw.length > 32) return fail('combo.recipes');
+  const seenIds = new Set<string>();
+  const recipes = recipeRaw.map((entry, index) => {
+    const where = `combo.recipes[${index}]`, r = object(entry, ['id', 'moves'], where);
+    if (typeof r.id !== 'string' || !r.id.length || r.id.length > 64 || seenIds.has(r.id)) return fail(`${where}.id`);
+    seenIds.add(r.id);
+    if (!Array.isArray(r.moves) || r.moves.length < 2 || r.moves.length > commandNumbers.maxChain + 1 ||
+      new Set(r.moves).size !== r.moves.length) return fail(`${where}.moves`);
+    return { id: r.id, moves: r.moves.map(move => choice(move, ATTACK_IDS, `${where}.moves`)) };
+  }) as ComboRecipe[];
+  const combo = { delay: num(comboRaw.delay, 'combo.delay', 0, .2), damage: comboNumbers(comboRaw.damage, 1000, 'combo.damage'), windup: comboNumbers(comboRaw.windup, 2, 'combo.windup'), recipes };
+  const commands = { ...commandNumbers, combo };
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {

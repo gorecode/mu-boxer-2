@@ -78,7 +78,7 @@ test('the pause guide opens from a running fight and leaves the live state untou
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? '↓ + ← + ПЕРЕДНЯЯ НОГА' : '↓ + ← + N');
   await expect(page.locator('#guide-command .guide-op-and')).toHaveCount(2);
   await expect(page.locator('#guide-command .guide-key')).toHaveCount(3);
-  await chooseMove(page, 'Серии', 'Серия');
+  await chooseMove(page, 'Серии', 'Тройка: две руки и боковой');
   await expect(entry).toHaveAttribute('data-entry', 'series');
   await chooseMove(page, 'Защита', 'Блок');
   await expect(entry).toHaveAttribute('data-entry', 'block');

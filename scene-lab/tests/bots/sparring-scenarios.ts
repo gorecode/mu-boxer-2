@@ -18,6 +18,7 @@ const SEEDS: Record<SparringPolicyId, number> = {
   'jab-pressure': 2203,
   guard: 3307,
   mixed: 4409,
+  combo: 8801,
 };
 
 function seedFor(policy: SparringPolicyId, difficulty: 'street' | 'warmup', facing: 1 | -1): number {
@@ -93,6 +94,26 @@ function jabAnswerExercise(): Scenario {
   });
 }
 
+/**
+ * Ограниченный drill combo-политики: против production AI она должна провести
+ * хотя бы одну тройку тем же вводом, что и живой игрок. Это fixture-упражнение,
+ * а не natural-эпизод; полный бой и финальный результат остаются отдельными.
+ */
+function comboDrill(): Scenario {
+  return sparringScenario({
+    id: 'sparring-exercise-combo-series',
+    title: 'combo policy lands a triple against the live Worker',
+    policy: 'combo', difficulty: 'street', facing: 1, seed: 8801,
+    fixture: { id: 'duel', distance: 300, facing: 1, difficulty: 'street' },
+    category: 'fixture', timeoutSeconds: 30, expectResult: false,
+    check: (t, stats) => {
+      t.expectState(`combo policy reaches a three-hit series: max combo ${stats.metrics.maxCombo}`, () =>
+        stats.metrics.maxCombo >= 3);
+      t.expectState(`combo policy lands real hits: ${stats.metrics.playerHits}`, () => stats.metrics.playerHits >= 3);
+    },
+  });
+}
+
 /** Отдельно обозначенная редкая HP-фаза: production stage/time from the initial HP. */
 function rarePhase(workerHp: number, stage: number, facing: 1 | -1): Scenario {
   return sparringScenario({
@@ -137,6 +158,7 @@ export function sparringScenarios(): Scenario[] {
 export function sparringExercises(): Scenario[] {
   return [
     jabAnswerExercise(),
+    comboDrill(),
     rarePhase(120, 1, 1),
     rarePhase(80, 2, 1),
     rarePhase(40, 3, -1),

@@ -39,12 +39,12 @@ export class TrainingControls {
     if (kind === 'rising') actor.y = risingHop(actor.action!.time, this.context.moves);
     if (kind === 'ram' && index >= 2) Object.assign(actor.action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });
     s.training.dummy = 'idle'; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
-    s.combo = 0; s.comboActive = false; s.hitstop = 0; s.events = [];
+    s.combo = 0; s.comboActive = false; s.comboDamage = 0; s.series = []; s.linkDelay = 0; s.hitstop = 0; s.events = [];
   }
   restoreVitals(): void {
     this.requireAlive();
     if (!this.context.state.training.enabled || this.context.state.phase !== 'fighting') throw new Error('Requires active training');
     for (const f of [this.context.fighter('player'), this.context.fighter('worker')]) { f.vitality.restore(); f.defense.restore(); }
-    const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false;
+    const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
   }
 }

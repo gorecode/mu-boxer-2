@@ -131,12 +131,33 @@ test('combo: real keys score a confirmed series, the wrong move explains itself,
   await expect(page.locator('#practice-hint')).toContainText('A NEW PRESS FOR EVERY STRIKE');
   await expect(page.locator('#practice-retry')).toHaveText('RETRY');
   await expect(page.locator('#practice-state')).toHaveText('PERFORM THE EXERCISE');
-  await expect(page.locator('#practice-lesson option').nth(1)).toHaveText('Ram straight');
+  await expect(page.locator('#practice-lesson option[value=mixed]')).toHaveText('Combo J → J → N → M');
+  await expect(page.locator('#practice-lesson option[value=ram]')).toHaveText('Ram straight');
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
   await page.close();
   if (info.project.name === 'desktop') await page.video()?.saveAs(info.outputPath('practice-combo-retry.webm'));
+});
+
+test('mixed series lesson counts four real contacts and reports the removed health', async ({ page }, info) => {
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await open(page, 'mixed');
+  await expect(page.locator('#practice-title')).toHaveText('Серия J → J → N → M');
+  if (info.project.name === 'mobile') {
+    for (const control of ['light', 'light', 'leadKick', 'rearKick']) {
+      await page.locator(`[data-input=${control}]`).tap(); await page.clock.runFor(80);
+    }
+  } else {
+    for (const key of ['j', 'j', 'n', 'm']) { await page.keyboard.press(key); await page.clock.runFor(80); }
+  }
+  await page.clock.runFor(900);
+  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
+  await expect(arena(page)).toHaveAttribute('data-lesson-step', '4');
+  await expect(page.locator('#practice-state')).toHaveText('ВЫПОЛНЕНО · 4/4');
+  await expect(page.locator('#practice-reason')).toContainText('снято HP: 30');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
 });
 
 test('ram: both pad buttons and touch taps run the same relative command and land both contacts', async ({ page }, info) => {
@@ -251,7 +272,7 @@ test('the practice page selects exercises before the start and a running attempt
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
   await page.clock.pauseAt(new Date('2026-11-29T10:00:00Z'));
   const select = page.locator('#practice-lesson');
-  await expect(select.locator('option')).toHaveCount(5);
+  await expect(select.locator('option')).toHaveCount(6);
   await expect(page.locator('#practice-state')).toHaveText('НАЖМИТЕ НАЧАТЬ');
   await expect(page.locator('#practice-title')).toHaveText('Серия J → J → K');
   await select.selectOption('lowHigh');
@@ -598,6 +619,7 @@ test('practice route on the Standard pad: choose, start, miss, retry, succeed, n
   // Choose with the real form control, then every action below is a pad press.
   await page.locator('#practice-lesson').focus();
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#practice-title')).toHaveText('Таранный прямой');
   await selectPad(page);
   await press(page, 13);
@@ -706,7 +728,7 @@ test('the lesson example plays each exercise through the same checker and never 
   // The example renders the loaded arena art; the example control waits for it.
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →', { timeout: 30_000 });
 
-  for (const lesson of ['combo', 'ram', 'lowHigh', 'punish', 'heelSwap']) {
+  for (const lesson of ['combo', 'mixed', 'ram', 'lowHigh', 'punish', 'heelSwap']) {
     await page.locator('#practice-lesson').selectOption(lesson);
     // Changing the lesson while the dialog is open closes it with the old scene.
     if (lesson === 'ram') {
