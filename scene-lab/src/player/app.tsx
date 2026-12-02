@@ -481,19 +481,21 @@ export function PlayerApp({ filmPage }: { filmPage: boolean }) {
   usePlayerLifecycle(store, fullscreen);
   return (
     <>
-      <header className="masthead">
+      <header className="masthead" lang="ru">
         <a className="wordmark" href="#" aria-label="Месть боксёра 2, начало">
           МЕСТЬ БОКСЁРА <span>II</span>
         </a>
         <span className="lab-mark">
           <i /> СТЕНД СЮЖЕТНЫХ СЦЕН
         </span>
-        <a className="view-link" href="./game.html">
-          Играть
-        </a>
-        <a className="view-link" href={filmPage ? './scenes.html' : './film.html'}>
-          {filmPage ? 'К сценам' : 'Смотреть игрофильм'} ↗
-        </a>
+        <nav className="masthead-nav" aria-label="Переходы">
+          <a className="view-link" href="./game.html">
+            Играть
+          </a>
+          <a className="view-link" href={filmPage ? './scenes.html' : './film.html'}>
+            {filmPage ? 'К сценам' : 'Смотреть игрофильм'} ↗
+          </a>
+        </nav>
       </header>
       <main>
         <Heading store={store} />
