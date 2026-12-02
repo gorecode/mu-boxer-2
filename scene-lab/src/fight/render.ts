@@ -93,6 +93,8 @@ export class FightRenderer {
     this.ctx = context;
   }
   clear(): void { this.particles = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
+  /** Есть ли временные эффекты, из-за которых кадр меняется без шага модели. */
+  get animating(): boolean { return this.particles.length > 0 || this.tags.length > 0 || this.shake > 0 || this.flash > 0; }
   events(events: readonly DeepReadonly<FightEvent>[], s: Fight): void {
     for (const event of events) {
       const f = s[event.target];

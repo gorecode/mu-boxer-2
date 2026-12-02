@@ -61,7 +61,11 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
         if (status.textContent !== text) status.textContent = text;
       }
       // South pages the cutscene. The same poller still moves focus and confirms every other screen.
-      if (cutscenePadBound()) {
+      const focused = document.activeElement;
+      const onControl =
+        focused instanceof HTMLElement &&
+        !!focused.closest('#game-dock, button, a[href], input, textarea, select, [contenteditable="true"]');
+      if (cutscenePadBound() && !onControl) {
         feedCutscenePad(snapshot, now);
         navigation.handle({ ...snapshot, pressed: snapshot.pressed.filter((action) => action !== 'light') }, now);
       } else navigation.handle(snapshot, now);

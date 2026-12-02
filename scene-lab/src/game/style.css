@@ -22,7 +22,7 @@
    underneath it. The menu keeps its full-bleed art and offsets its content. */
 .game-root:has(> .game-dock) {
   --game-dock-budget: 84px;
-  --game-scene-chrome: 110px;
+  --game-scene-chrome: 116px;
   grid-template-rows: minmax(0, 1fr) auto;
 }
 .game-root:has(> .game-dock > .game-pad-status) { --game-dock-budget: 116px; }
@@ -652,72 +652,128 @@
   overscroll-behavior: contain;
 }
 .cutscene-frame { position: relative; width: min(100%, var(--game-frame-max)); }
-/* One compact strip under the frame holds the gesture hint, its hold progress
-   and the intro's instant skip. It never covers the 4:3 art or its subtitles. */
+/* One gesture card under the frame. The keycap, action and hint explain the
+   short press and the hold; the fill bar stays inside the same box, so neither
+   the art nor its subtitles move or get covered. */
 .cutscene-controls {
-  display: grid;
-  grid-template-columns: auto auto;
+  position: relative;
+  display: flex;
   justify-content: center;
   align-items: center;
-  gap: 4px 10px;
-  width: max-content;
-  max-width: min(100%, var(--game-frame-max));
-  padding: 5px 8px;
-  background: #22161ce6;
-  border: 2px solid #140d0f;
-  box-shadow: 3px 3px 0 #0b0708a6;
-  color: #f6e6d4;
+  gap: 10px;
+  width: min(100%, 665px);
+  max-width: 100%;
+  color: #f4e2cb;
 }
 .cutscene-next {
-  grid-column: 1;
-  grid-row: 1;
+  position: relative;
   display: flex;
+  flex: 0 1 458px;
   align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 2px 0;
-  background: none;
-  border: 0;
-  color: inherit;
+  gap: 16px;
+  width: 458px;
+  min-width: 0;
+  min-height: 70px;
+  padding: 8px 16px 12px;
+  overflow: hidden;
+  background: #211915;
+  color: #f4e2cb;
+  border: 1px solid #896447;
+  box-shadow: 0 4px 0 #090707;
   text-align: left;
   cursor: pointer;
   touch-action: none;
 }
+.cutscene-next[data-holding="true"] { border-color: #e7b777; }
 .cutscene-input {
   flex: 0 0 auto;
-  padding: 3px 6px;
-  background: #f3e3c9;
-  color: #1b1114;
-  border: 2px solid #140d0f;
-  box-shadow: 2px 2px 0 #140d0f;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  min-height: 44px;
+  padding: 6px;
+  background: #f1ddbe;
+  color: #241914;
+  border: 1px solid #b78a5d;
+  border-bottom: 3px solid #956845;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .4px;
   line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
   white-space: nowrap;
 }
-.cutscene-next-text { display: grid; gap: 1px; min-width: 0; }
-.cutscene-next-action { font-size: 13px; font-weight: 700; line-height: 1.15; letter-spacing: .3px; }
-.cutscene-next-hold { font-size: 10.5px; line-height: 1.25; color: #d8c2b4; }
-.cutscene-hold { grid-column: 1; grid-row: 2; }
-.cutscene-hold-track { height: 8px; background: #140d0f; border: 1px solid #f3e3c933; }
-.cutscene-hold-track > span { display: block; height: 100%; width: 0; background: #e07a45; }
+.cutscene-next[data-holding="true"] .cutscene-input { background: #efbd7c; border-color: #ffe0ac; }
+.cutscene-next-text { display: grid; gap: 3px; min-width: 0; }
+.cutscene-next-action {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cutscene-next[data-holding="true"] .cutscene-next-action { color: #efbd7c; }
+.cutscene-next-hold {
+  font-size: 16px;
+  line-height: 1.25;
+  color: #d4b89c;
+  white-space: nowrap;
+}
+.cutscene-hold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: #473124;
+}
+.cutscene-hold-track { display: block; width: 100%; height: 100%; }
+.cutscene-hold-track > span { display: block; height: 100%; width: 0; background: #efbd7c; }
+.cutscene-hold-short { display: none; }
 .cutscene-skip {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  min-height: 34px;
-  padding: 5px 8px;
-  background: #f3e3c9;
-  color: #1b1114;
-  border: 2px solid #140d0f;
-  box-shadow: 2px 2px 0 #140d0f;
-  font-size: 11px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  background: #211915;
+  color: #f4e2cb;
+  border: 1px solid #896447;
+  box-shadow: 0 4px 0 #090707;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: .4px;
+  letter-spacing: .3px;
   text-align: center;
+  white-space: nowrap;
 }
-.cutscene-skip:hover { background: #ffe9d0; }
+.cutscene-skip:hover { background: #2c211c; border-color: #b78a5d; }
+/* Wide screens keep the hint itself centred and place the intro's instant skip
+   beside it. Narrower screens centre the pair, then stack the skip below. */
+@media (min-width: 900px) {
+  .cutscene-controls { width: min(100%, 458px); }
+  .cutscene-next { flex: 0 0 auto; width: 458px; }
+  .cutscene-skip { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); }
+}
+@media (max-width: 560px), (min-width: 561px) and (max-width: 899px) and (orientation: portrait) {
+  .cutscene-controls { flex-direction: column; align-items: stretch; gap: 8px; width: min(100%, 458px); }
+  .cutscene-next { flex: 1 1 auto; width: 100%; }
+  .cutscene-skip { align-self: center; }
+}
+/* A stacked instant skip makes the lower group taller; the picture gives way
+   instead of sliding under the top edge. */
+@media (max-width: 560px), (min-width: 561px) and (max-width: 899px) and (orientation: portrait) {
+  .game-root:has(> .game-scene > .cutscene-controls > .cutscene-skip) { --game-scene-chrome: 152px; }
+}
+@media (max-width: 540px) {
+  .cutscene-next { gap: 10px; padding: 10px 10px 12px; min-height: 74px; }
+  .cutscene-input { width: 78px; font-size: 15px; }
+  .cutscene-next-action { font-size: 18px; }
+  .cutscene-next-hold { font-size: 16px; }
+  .cutscene-hold-full { display: none; }
+  .cutscene-hold-short { display: inline; }
+}
 /* Game subtitles: a paper nameplate and a heavier shadow keep the line
    readable on the drawn art without turning it into a speech bubble. */
 .game-scene .subtitle {
@@ -754,8 +810,7 @@
   .cutscene-hold, .cutscene-hold-track > span { animation: none; transition: none; }
 }
 @media (max-height: 480px) {
-  .cutscene-controls { padding: 3px 6px; gap: 4px 8px; }
-  .cutscene-next, .cutscene-skip { min-height: 30px; }
+  .cutscene-next { min-height: 68px; padding-top: 7px; padding-bottom: 11px; }
 }
 .game-fight .fight-page {
   max-width: 1480px;
