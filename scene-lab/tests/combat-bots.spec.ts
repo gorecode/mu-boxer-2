@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { revealMacro } from './fight-macros.ts';
 
 // Диагностика на сбое — trace (retain-on-failure из конфига) и скриншоты filmstrip;
 // видеозапись не включается: установка Chromium на CI не ставит ffmpeg-кодек.
@@ -253,6 +254,7 @@ test('combat bots: the existing touch buttons produce their techniques', async (
     let recognized = false;
     let attempts = 0;
     for (; attempts < 3 && !recognized; attempts++) {
+      await revealMacro(page, `[data-input="${command.button}"]`);
       await page.locator(`[data-input="${command.button}"]`).click();
       await page.clock.runFor(80);
       recognized = await runUntil(page, 700, async () => await data(page, 'player-action') === command.kind);

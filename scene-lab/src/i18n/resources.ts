@@ -407,6 +407,10 @@ export const hud = {
     long: 'ДЛИННЫЙ ПРЯМОЙ',
     overhand: 'СВЕРХУ',
     backfist: 'БЭКФИСТ',
+    moreMoves: 'ЕЩЁ ПРИЁМЫ',
+  },
+  controls: {
+    quick: 'A / D — шаг · J / K — удары · L — блок · N / M — ноги · ESC — пауза',
   },
   instructions: {
     titleMove: 'ДВИЖЕНИЕ',

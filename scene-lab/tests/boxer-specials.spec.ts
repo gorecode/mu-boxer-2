@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealMacro } from './fight-macros.ts';
 
 test.setTimeout(60_000);
 type Draw = { kind: string; file: string; hp: string; reaction: string; time: number; x: number; y: number };
@@ -103,6 +104,7 @@ test('both commands start in an actual fight and their touch shortcut buttons st
     await reset(page);
     if (info.project.name === 'desktop') await page.setViewportSize({ width: 640, height: 900 });
     const button = page.locator(`[data-input=${kind}]`);
+    await revealMacro(page, `[data-input=${kind}]`);
     await expect(button).toBeVisible();
     if (info.project.name === 'mobile') await button.tap(); else await button.click();
     await page.clock.runFor(20); await expect(page.locator('#arena')).toHaveAttribute('data-player-action', kind);

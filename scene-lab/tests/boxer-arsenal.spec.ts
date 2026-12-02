@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealMacro } from './fight-macros.ts';
 test.setTimeout(60_000);
 
 // The keyboard/touch/chord command tests check actions, HP and reach only and use the reduced raster;
@@ -60,7 +61,10 @@ test('new touch commands and editor poses/hitboxes work, without mirrored flatte
   await begin(page); const arena = page.locator('#arena'); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   for (const [kind, hp] of [['long', '106 / 120'], ['overhand', '98 / 120'], ['backfist', '102 / 120']] as const) {
     await position(page, 1500);
-    if (info.project.name === 'mobile') await page.locator(`[data-input=${kind}]`).tap(); else { await command(page, kind); await release(page); }
+    if (info.project.name === 'mobile') {
+      await revealMacro(page, `[data-input=${kind}]`);
+      await page.locator(`[data-input=${kind}]`).tap();
+    } else { await command(page, kind); await release(page); }
     await page.clock.runFor(40); await expect(arena).toHaveAttribute('data-player-action', kind);
     if (kind === 'backfist') await page.locator('.arena-shell').screenshot({ path: info.outputPath('backfist-turn.png') });
     await page.clock.runFor(500); await expect(page.locator('#worker-hp')).toHaveText(hp);

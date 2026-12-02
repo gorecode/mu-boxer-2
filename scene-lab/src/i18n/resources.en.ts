@@ -404,6 +404,10 @@ export const hud = {
     long: 'LONG STRAIGHT',
     overhand: 'OVERHAND',
     backfist: 'BACKFIST',
+    moreMoves: 'MORE MOVES',
+  },
+  controls: {
+    quick: 'A / D — step · J / K — strikes · L — block · N / M — kicks · ESC — pause',
   },
   instructions: {
     titleMove: 'MOVEMENT',
