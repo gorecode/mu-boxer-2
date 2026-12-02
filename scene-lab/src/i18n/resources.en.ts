@@ -83,9 +83,11 @@ export const game = {
   },
   system: {
     label: 'System actions',
-    fullscreen: 'FULLSCREEN',
+    sound: 'Sound',
+    display: 'Display',
+    window: 'WINDOW',
+    full: 'FULL',
     fullscreenAria: 'Fullscreen',
-    exitFullscreen: 'EXIT',
     exitFullscreenAria: 'Exit fullscreen',
     fullscreenError: 'Fullscreen is unavailable in this browser.',
   },
