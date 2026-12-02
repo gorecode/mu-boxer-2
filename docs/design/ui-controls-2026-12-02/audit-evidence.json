@@ -1,0 +1,29 @@
+{
+  "metrics": [
+    {
+      "label": "reference-closed",
+      "elapsed": 3.0352399982511997,
+      "taskSeconds": 2.4535069999999997,
+      "scriptSeconds": 1.60935,
+      "layoutSeconds": 0.039861,
+      "frames": 177,
+      "heap": 10320564,
+      "nodes": 1555
+    },
+    {
+      "label": "reference-open-visible",
+      "elapsed": 3.1155209988355637,
+      "taskSeconds": 3.1145110000000003,
+      "scriptSeconds": 2.8094419999999998,
+      "layoutSeconds": 0.005363,
+      "frames": 24,
+      "heap": 11084840,
+      "nodes": 1664
+    }
+  ],
+  "errors": [],
+  "cardClick": {
+    "before": "jab",
+    "after": "jab"
+  }
+}

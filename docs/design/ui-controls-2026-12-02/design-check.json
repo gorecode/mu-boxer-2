@@ -1,0 +1,450 @@
+[
+  {
+    "name": "board",
+    "width": 1420,
+    "height": 1300,
+    "controls": [
+      {
+        "text": "✓\nRU",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ ✓",
+        "width": 160,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 178,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "RU",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "✓\nEN",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "Sound\nOFF",
+        "width": 160,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "Display\nFULL ✓",
+        "width": 178,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ ✓",
+        "width": 160,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 178,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ",
+        "width": 82,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 92,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "ПРОБЕЛ\nДАЛЕЕ ▸\nУдерживать — пропуск",
+        "width": 458,
+        "height": 74.234375,
+        "clipped": false
+      },
+      {
+        "text": "ПРОБЕЛ\nПропуск сцены · 62%\nОтпустить — далее",
+        "width": 458,
+        "height": 74.234375,
+        "clipped": false
+      },
+      {
+        "text": "A / ×\nДАЛЕЕ ▸\nУдерживать — пропуск",
+        "width": 458,
+        "height": 74.234375,
+        "clipped": false
+      },
+      {
+        "text": "КАСАНИЕ\nДАЛЕЕ ▸\nУдерживать — пропуск",
+        "width": 458,
+        "height": 74.234375,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "menu-desktop",
+    "width": 1366,
+    "height": 768,
+    "controls": [
+      {
+        "text": "✓\nRU",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ ✓",
+        "width": 160,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 178,
+        "height": 50.484375,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "menu-mobile",
+    "width": 390,
+    "height": 844,
+    "controls": [
+      {
+        "text": "✓\nRU",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ",
+        "width": 82,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 92,
+        "height": 52,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "scene-desktop",
+    "width": 1366,
+    "height": 768,
+    "controls": [
+      {
+        "text": "ПРОБЕЛ\nДАЛЕЕ ▸\nУдерживать — пропуск",
+        "width": 458,
+        "height": 74.234375,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ ✓",
+        "width": 160,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 178,
+        "height": 50.484375,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "scene-hold",
+    "width": 1366,
+    "height": 768,
+    "controls": [
+      {
+        "text": "ПРОБЕЛ\nПропуск сцены · 62%\nОтпустить — далее",
+        "width": 458,
+        "height": 74.234375,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВЫКЛ",
+        "width": 160,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nПОЛНЫЙ ✓",
+        "width": 178,
+        "height": 50.484375,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "scene-mobile",
+    "width": 390,
+    "height": 844,
+    "controls": [
+      {
+        "text": "КАСАНИЕ\nДАЛЕЕ ▸\nУдерживать — пропуск",
+        "width": 366,
+        "height": 74,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ",
+        "width": 82,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 92,
+        "height": 52,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "scene-narrow",
+    "width": 320,
+    "height": 568,
+    "controls": [
+      {
+        "text": "КАСАНИЕ\nДАЛЕЕ ▸\nУдерживать — пропуск",
+        "width": 296,
+        "height": 74,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ",
+        "width": 82,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 92,
+        "height": 52,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "scene-narrow-hold",
+    "width": 320,
+    "height": 568,
+    "controls": [
+      {
+        "text": "КАСАНИЕ\nПропуск · 62%\nОтпустить — далее",
+        "width": 296,
+        "height": 74,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВЫКЛ",
+        "width": 82,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nПОЛНЫЙ",
+        "width": 92,
+        "height": 52,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "scene-narrow-en",
+    "width": 320,
+    "height": 568,
+    "controls": [
+      {
+        "text": "TOUCH\nSkip · 62%\nRelease for next",
+        "width": 296,
+        "height": 74,
+        "clipped": false
+      },
+      {
+        "text": "RU",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "✓\nEN",
+        "width": 44,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Sound\nOFF",
+        "width": 82,
+        "height": 52,
+        "clipped": false
+      },
+      {
+        "text": "Display\nFULL",
+        "width": 92,
+        "height": 52,
+        "clipped": false
+      }
+    ]
+  },
+  {
+    "name": "scene-landscape",
+    "width": 844,
+    "height": 390,
+    "controls": [
+      {
+        "text": "A / ×\nДАЛЕЕ ▸\nУдерживать — пропуск",
+        "width": 458,
+        "height": 74.234375,
+        "clipped": false
+      },
+      {
+        "text": "✓\nRU",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "EN",
+        "width": 52,
+        "height": 48,
+        "clipped": false
+      },
+      {
+        "text": "Звук\nВКЛ ✓",
+        "width": 160,
+        "height": 50.484375,
+        "clipped": false
+      },
+      {
+        "text": "Экран\nОКНО",
+        "width": 178,
+        "height": 50.484375,
+        "clipped": false
+      }
+    ]
+  }
+]
