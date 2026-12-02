@@ -23,15 +23,17 @@
 .getup-page .touch-controls button.active { background: #d78d6b; color: #20121a; }
 .getup-page .technique-controls { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; gap: 6px; }
 .getup-page .technique-controls button { width: auto; padding: 0 12px; font-size: 9px; }
-@media (pointer: coarse), (max-width: 900px) { .getup-page .touch-controls { display: flex; } }
+@media (pointer: coarse), (max-width: 900px) {
+  .getup-page:has(#manual:checked) .touch-controls { display: flex; }
+}
 .getup-page .gamepad-panel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 7px 12px; border-left: 3px solid #493037; background: #1b131c99; font-size: 9px; letter-spacing: .5px; line-height: 1.6; color: #8f7875; margin: 10px 0 0; }
 .getup-page .gamepad-state { color: #bda7a0; }
 .getup-page .gamepad-panel[data-state="ready"] .gamepad-state { color: #d8b48d; }
 .getup-page .notes [data-param] { color: #e9c1a7; font-variant-numeric: tabular-nums; }
 @media (max-width: 620px) {
   .getup-page .touch-controls { gap: 6px; }
-  .getup-page .touch-controls button { width: 37px; min-width: 37px; min-height: 46px; }
-  /* The 37px touch target above is for the arrows; the technique labels keep their content width. */
+  .getup-page .touch-controls button { width: auto; min-width: 44px; min-height: 44px; }
+  /* The 44px touch target above is shared by the arrows and the action labels. */
   .getup-page .technique-controls button { width: auto; }
   .getup-page .attack-controls button { padding: 0 7px; font-size: 8px; width: auto; }
   .getup-page .direction-controls, .getup-page .attack-controls { gap: 4px; }

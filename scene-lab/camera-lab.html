@@ -18,64 +18,85 @@
   <section class="lead">
     <p class="eyebrow">ПРИНЯТО · ТЕХНИЧЕСКИЙ СТЕНД</p>
     <h1>ОДИН БОЙ.<br><em>ДВА КАДРА.</em></h1>
-    <p>Второй вариант принят в игру: в Настройках → DEV он включается и выключается, по умолчанию включён. Здесь оба кадра по-прежнему можно сравнивать вручную на одном состоянии. Камера мягко центрирует бойцов и укрупняет ближний бой, не меняя модель, ввод, контакты, AI и время.</p>
   </section>
 
-  <section class="controls" aria-label="Управление экспериментом">
-    <label class="control">Сценарий
-      <select id="scenario"></select>
-    </label>
-    <button id="play" type="button">ПАУЗА</button>
-    <button id="restart" type="button">ЗАНОВО</button>
-    <label class="control seek-control">Время
-      <input id="seek" type="range" min="0" max="1000" value="0" step="1">
-      <output id="seek-label" for="seek">0.00 / 0.00 с</output>
-    </label>
-    <label class="control">Укрупнение
-      <input id="zoom" type="range" min="100" max="125" value="116" step="1">
-      <output id="zoom-label" for="zoom">×1.16</output>
-    </label>
-    <label class="control">Инерция панорамы
-      <input id="inertia" type="range" min="0" max="350" value="180" step="10">
-      <output id="inertia-label" for="inertia">180 мс</output>
-    </label>
-    <button id="to-baseline" type="button">К BASELINE</button>
-    <label class="check"><input id="boxes" type="checkbox"> ХИТБОКСЫ</label>
-    <button id="retry" type="button" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button>
-  </section>
+  <div class="lab-workspace">
+    <div class="lab-main">
+      <section class="controls lab-transport" aria-label="Управление экспериментом">
+        <label class="control">Сценарий
+          <select id="scenario"></select>
+        </label>
+        <button id="play" type="button">ПАУЗА</button>
+        <button id="restart" type="button">ЗАНОВО</button>
+        <label class="control seek-control">Время
+          <input id="seek" type="range" min="0" max="1000" value="0" step="1">
+          <output id="seek-label" for="seek">0.00 / 0.00 с</output>
+        </label>
+        <button id="to-baseline" type="button">К BASELINE</button>
+        <button id="retry" type="button" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button>
+      </section>
 
-  <p id="status" role="status">Готовим двор и бойцов.</p>
+      <section class="controls lab-tweak" aria-label="Активная настройка камеры">
+        <label class="control">Укрупнение
+          <input id="zoom" type="range" min="100" max="125" value="116" step="1">
+          <output id="zoom-label" for="zoom">×1.16</output>
+        </label>
+      </section>
 
-  <div class="views">
-    <figure class="view">
-      <figcaption><b>BASELINE</b><span>фиксированные 1600 × 900</span></figcaption>
-      <div class="frame">
-        <canvas id="baseline" width="1600" height="900" aria-label="Бой с фиксированной камерой"></canvas>
-        <div class="lab-hud" aria-hidden="true">
-          <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
-          <div class="lab-clock" data-clock>90</div>
-          <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+      <div class="lab-compare">
+        <fieldset class="ab-switch" aria-label="Показ результата">
+          <label class="ab-option"><input class="ab-baseline" type="radio" name="camera-ab" value="baseline" checked><span>BASELINE</span></label>
+          <label class="ab-option"><input class="ab-alt" type="radio" name="camera-ab" value="camera"><span>КАМЕРА</span></label>
+        </fieldset>
+        <div class="views">
+          <figure class="view">
+            <figcaption><b>BASELINE</b><span>фиксированные 1600 × 900</span></figcaption>
+            <div class="frame">
+              <canvas id="baseline" width="1600" height="900" aria-label="Бой с фиксированной камерой"></canvas>
+              <div class="lab-hud" aria-hidden="true">
+                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-clock" data-clock>90</div>
+                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+              </div>
+              <div class="lab-ko" data-ko hidden>K.O.</div>
+              <div class="frame-note">HUD и K.O. — в экранных координатах</div>
+            </div>
+            <p class="meta"><span id="baseline-scale">×1.000</span><span id="baseline-window">окно 0,0 · 1600 × 900</span></p>
+          </figure>
+
+          <figure class="view view-alt view-camera">
+            <figcaption><b>КАМЕРА</b><span>центр пары · умеренное укрупнение</span></figcaption>
+            <div class="frame">
+              <canvas id="camera" width="1600" height="900" aria-label="Бой с экспериментальной камерой"></canvas>
+              <div class="lab-hud" aria-hidden="true">
+                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-clock" data-clock>90</div>
+                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+              </div>
+              <div class="lab-ko" data-ko hidden>K.O.</div>
+              <div class="frame-note">HUD и K.O. — в экранных координатах</div>
+            </div>
+            <p class="meta"><span id="camera-scale">×1.000</span><span id="camera-window">окно 0,0 · 1600 × 900</span></p>
+          </figure>
         </div>
-        <div class="lab-ko" data-ko hidden>K.O.</div>
-        <div class="frame-note">HUD и K.O. — в экранных координатах</div>
       </div>
-      <p class="meta"><span id="baseline-scale">×1.000</span><span id="baseline-window">окно 0,0 · 1600 × 900</span></p>
-    </figure>
 
-    <figure class="view view-alt view-camera">
-      <figcaption><b>КАМЕРА</b><span>центр пары · умеренное укрупнение</span></figcaption>
-      <div class="frame">
-        <canvas id="camera" width="1600" height="900" aria-label="Бой с экспериментальной камерой"></canvas>
-        <div class="lab-hud" aria-hidden="true">
-          <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
-          <div class="lab-clock" data-clock>90</div>
-          <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
-        </div>
-        <div class="lab-ko" data-ko hidden>K.O.</div>
-        <div class="frame-note">HUD и K.O. — в экранных координатах</div>
+      <p id="status" role="status">Готовим двор и бойцов.</p>
+    </div>
+
+    <details class="lab-panel">
+      <summary>Дополнительные настройки</summary>
+      <div class="lab-panel-body">
+        <section class="controls" aria-label="Настройки камеры">
+          <label class="control">Инерция панорамы
+            <input id="inertia" type="range" min="0" max="350" value="180" step="10">
+            <output id="inertia-label" for="inertia">180 мс</output>
+          </label>
+          <label class="check"><input id="boxes" type="checkbox"> ХИТБОКСЫ</label>
+        </section>
+        <p class="lab-about">Второй вариант принят в игру: в Настройках → DEV он включается и выключается, по умолчанию включён. Здесь оба кадра по-прежнему можно сравнивать вручную на одном состоянии. Камера мягко центрирует бойцов и укрупняет ближний бой, не меняя модель, ввод, контакты, AI и время.</p>
       </div>
-      <p class="meta"><span id="camera-scale">×1.000</span><span id="camera-window">окно 0,0 · 1600 × 900</span></p>
-    </figure>
+    </details>
   </div>
 
   <section class="notes">

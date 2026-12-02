@@ -1,6 +1,14 @@
 /*
  * Shared shell of the A/B DEV labs (camera, lighting, getup).
  *
+ * The first screen is the compare workspace: a compact lead, the scenario
+ * transport, the active experiment setting and the result panes. On wide and
+ * landscape layouts the panes sit side by side next to a scrollable settings
+ * panel; on portrait phones one pane is shown at a time behind an honest A/B
+ * switch (both canvases keep running on the same simulation step). Advanced
+ * settings and measurements live in the panel disclosure so the result stays
+ * on screen while they are used.
+ *
  * Component rules are limited to a page whose <main> has .lab-page; the scope is
  * written as :where(.lab-page) so it does not raise their specificity and each
  * lab can override a value in its own style.css. Document-level rules match only
@@ -13,12 +21,12 @@
   background: #141115;
   color: #e7d6c9;
 }
-body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%, #302329 0, #141115 68%); min-height: 100vh; }
+body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%, #302329 0, #141115 68%); min-height: 100vh; min-height: 100dvh; }
 .lab-page, .lab-page * { box-sizing: border-box; }
 .lab-page button, .lab-page select, .lab-page input, .lab-page a { -webkit-tap-highlight-color: transparent; }
 .lab-page button, .lab-page select, .lab-page input { font: inherit; }
 .lab-page button { cursor: pointer; }
-.lab-page :is(button, a, select, input):focus-visible { outline: 2px solid #f9bf86; outline-offset: 3px; }
+.lab-page :is(button, a, select, input, summary):focus-visible { outline: 2px solid #f9bf86; outline-offset: 3px; }
 .lab-page [hidden] { display: none !important; }
 .lab-page { max-width: 1680px; margin: auto; padding: 0 34px 26px; }
 :where(.lab-page) .masthead { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
@@ -28,12 +36,11 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
 :where(.lab-page) .chapter i { display: inline-block; height: 3px; width: 3px; background: #d39072; margin: 0 10px 2px; }
 :where(.lab-page) a.back { color: #ba9f94; font-size: 10px; letter-spacing: 1.4px; text-decoration: none; border-bottom: 1px solid #61464a; padding-bottom: 3px; }
 :where(.lab-page) a.back:hover { color: #f5d4b7; }
-:where(.lab-page) .lead { display: grid; grid-template-columns: minmax(280px, .85fr) 1.15fr; gap: 10px 48px; align-items: end; padding: 18px 0 26px; border-bottom: 1px solid #453037; }
-:where(.lab-page) .lead .eyebrow { grid-column: 2; font-size: 10px; letter-spacing: 3px; color: #d9a18b; margin: 0; }
-:where(.lab-page) .lead h1 { grid-row: 1 / span 2; margin: 0; font: italic 900 clamp(34px, 5vw, 76px)/.92 Arial, sans-serif; letter-spacing: -2.6px; color: #f1d6bc; }
+:where(.lab-page) .lead { padding: 10px 0 14px; border-bottom: 1px solid #453037; }
+:where(.lab-page) .lead .eyebrow { margin: 0 0 5px; font-size: 10px; letter-spacing: 3px; color: #d9a18b; }
+:where(.lab-page) .lead h1 { margin: 0; font: italic 900 clamp(26px, 3.2vw, 64px)/.96 Arial, sans-serif; letter-spacing: -2.1px; color: #f1d6bc; }
 :where(.lab-page) .lead h1 em { font-style: inherit; color: #ee9576; }
-:where(.lab-page) .lead > p:last-child { grid-column: 2; margin: 0; max-width: 850px; color: #c7ada3; font-size: 13px; line-height: 1.65; }
-:where(.lab-page) .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; padding: 14px 0; border-bottom: 1px solid #453037; }
+:where(.lab-page) .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; padding: 12px 0; border-bottom: 1px solid #453037; }
 :where(.lab-page) .control { display: flex; align-items: center; gap: 8px; font-size: 9px; letter-spacing: 1.1px; text-transform: uppercase; color: #b99e93; }
 :where(.lab-page) .control select, :where(.lab-page) .control input[type="range"] { accent-color: #ed9976; }
 :where(.lab-page) .control select { background: #2b2029; border: 1px solid #73524c; color: #edc5ab; padding: 6px 24px 6px 8px; font-size: 11px; letter-spacing: 0; text-transform: none; }
@@ -46,11 +53,41 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
 :where(.lab-page) .check { display: inline-flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: 1.2px; color: #b99e93; }
 :where(.lab-page) .check input { accent-color: #ed9976; }
 :where(.lab-page) #status { min-height: 20px; margin: 10px 0 14px; font-size: 10px; letter-spacing: .8px; color: #a88e87; font-variant-numeric: tabular-nums; }
-:where(.lab-page) .views { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+/* Compare workspace: transport and the active setting stay above the panes. */
+:where(.lab-page) .lab-workspace { display: flex; flex-direction: column; gap: 10px; }
+:where(.lab-page) .lab-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+:where(.lab-page) .lab-transport { padding: 12px 0 8px; border-bottom: 0; }
+:where(.lab-page) .lab-tweak { padding: 0 0 12px; border-bottom: 1px solid #453037; }
+:where(.lab-page) .lab-compare { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+:where(.lab-page) .lab-panel { border: 1px solid #453037; background: #1b131c66; }
+:where(.lab-page) .lab-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; color: #d9a18b; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; cursor: pointer; list-style: none; }
+:where(.lab-page) .lab-panel > summary::-webkit-details-marker { display: none; }
+:where(.lab-page) .lab-panel > summary::after { content: '+'; font-size: 16px; line-height: 1; color: #b99e93; }
+:where(.lab-page) .lab-panel[open] > summary::after { content: '−'; }
+:where(.lab-page) .lab-panel-body { padding: 0 14px 12px; }
+:where(.lab-page) .lab-panel[open] .lab-panel-body { max-height: 18dvh; overflow: auto; overscroll-behavior: contain; }
+:where(.lab-page) .lab-panel .controls { padding: 8px 0; border-bottom: 0; }
+:where(.lab-page) .lab-panel .control { flex-wrap: wrap; row-gap: 2px; }
+:where(.lab-page) .lab-panel .control input[type="range"] { flex: 1 1 110px; width: auto; min-width: 60px; }
+:where(.lab-page) .lab-about { margin: 10px 0 0; color: #bda59a; font-size: 13px; line-height: 1.62; }
+:where(.lab-page) .ab-switch { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+:where(.lab-page) .ab-option { position: relative; flex: 1 1 0; display: flex; min-width: 0; margin: 0; }
+:where(.lab-page) .ab-option input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+:where(.lab-page) .ab-option span { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border: 1px solid #67484a; background: #241a22; color: #d7bcae; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; text-align: center; }
+:where(.lab-page) .ab-option input:checked + span { background: #ed9976; border-color: #ffd4a8; color: #24151b; }
+:where(.lab-page) .ab-option input:focus-visible + span { outline: 2px solid #f9bf86; outline-offset: 3px; }
+
+/* Panes: one stable frame box; the alt pane overlays it on compact screens and both stay live. */
+:where(.lab-page) .views { display: grid; grid-template-columns: 1fr; gap: 12px; position: relative; }
 :where(.lab-page) .view { margin: 0; min-width: 0; }
+:where(.lab-page) .view-alt { position: absolute; inset: 0; }
+:where(.lab-page) .lab-compare .view-alt { visibility: hidden; }
+:where(.lab-page) .lab-compare:has(.ab-alt:checked) .view-alt { visibility: visible; }
+:where(.lab-page) .lab-compare:has(.ab-alt:checked) .view:not(.view-alt) { visibility: hidden; }
 :where(.lab-page) .view figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px 8px; }
-:where(.lab-page) .view figcaption b { font-size: 11px; letter-spacing: 1.8px; color: #f0d3bb; font-style: italic; }
-:where(.lab-page) .view figcaption span { font-size: 9px; color: #9c8580; letter-spacing: .6px; }
+:where(.lab-page) .view figcaption b { flex: 0 0 auto; font-size: 11px; letter-spacing: 1.8px; color: #f0d3bb; font-style: italic; }
+:where(.lab-page) .view figcaption span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; color: #9c8580; letter-spacing: .6px; }
 :where(.lab-page) .view-alt figcaption b { color: #f0a47f; }
 :where(.lab-page) .frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #68474a; background: #2e2029; box-shadow: 0 18px 55px #0008; }
 :where(.lab-page) .view-alt .frame { border-color: #a76b5a; box-shadow: 0 18px 55px #0009, 0 0 0 1px #a76b5a33 inset; }
@@ -68,32 +105,89 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
 :where(.lab-page) .control-title { font-size: 9px; letter-spacing: 1.8px; color: #a88880; }
 :where(.lab-page) .notes p { margin: 9px 0 0; font-size: 11px; line-height: 1.7; color: #b69d92; }
 :where(.lab-page) footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 20px; font-size: 8px; letter-spacing: 1.7px; color: #785f60; }
-@media (max-width: 1100px) {
-  .lab-page { padding: 0 22px 22px; }
-  :where(.lab-page) .lead { grid-template-columns: 1fr; }
-  :where(.lab-page) .lead .eyebrow, :where(.lab-page) .lead > p:last-child { grid-column: 1; }
-  :where(.lab-page) .lead h1 { grid-row: auto; }
-  :where(.lab-page) .views { grid-template-columns: 1fr; }
-  :where(.lab-page) .notes { grid-template-columns: 1fr 1fr; }
-  :where(.lab-page) .notes > div:last-child { grid-column: 1 / -1; }
+
+/* Wide and landscape layouts: a scrollable side panel, both panes visible together. */
+@media (min-width: 1180px), (min-width: 760px) and (orientation: landscape) {
+  :where(.lab-page) .lab-workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 26vw, 360px); gap: 0 22px; align-items: start; }
+  :where(.lab-page) .lab-main { gap: 8px; }
+  :where(.lab-page) .lab-panel { position: sticky; top: 8px; max-height: calc(100dvh - 220px); overflow: auto; }
+  :where(.lab-page) .lab-panel > summary { display: none; }
+  :where(.lab-page) .lab-panel[open] .lab-panel-body { max-height: none; overflow: visible; padding: 8px 14px 12px; }
+  :where(.lab-page) .lab-panel:not([open]) .lab-panel-body { display: block; }
+  :where(.lab-page) .views { grid-template-columns: 1fr 1fr; gap: 18px; position: static; }
+  :where(.lab-page) .view-alt { position: static; }
+  :where(.lab-page) .lab-compare:has(.ab-alt:checked) .views .view:not(.view-alt),
+  :where(.lab-page) .lab-compare .views .view-alt,
+  :where(.lab-page) .lab-compare .views .view { visibility: visible; }
+  :where(.lab-page) .ab-switch { display: none; }
+  :where(.lab-page) .frame { max-width: calc((100dvh - 210px) * 16 / 9); margin-inline: auto; }
 }
+
+/* Phones: a short title, wrapped transport, one stable pane and the A/B switch. */
 @media (max-width: 620px) {
   .lab-page { padding: 0 10px 18px; }
-  :where(.lab-page) .masthead { min-height: 58px; gap: 10px; }
+  :where(.lab-page) .masthead { min-height: 48px; gap: 10px; }
   :where(.lab-page) a.wordmark { font-size: 14px; }
   :where(.lab-page) .chapter { display: none; }
-  :where(.lab-page) .lead { padding: 10px 0 16px; gap: 8px; }
-  :where(.lab-page) .lead h1 { font-size: 38px; letter-spacing: -1.4px; }
-  :where(.lab-page) .lead > p:last-child { font-size: 11px; line-height: 1.55; }
-  :where(.lab-page) .controls { gap: 8px 12px; }
-  :where(.lab-page) .control { font-size: 8px; width: 100%; justify-content: space-between; }
-  :where(.lab-page) .control select { width: 100%; }
-  :where(.lab-page) .control input[type="range"], :where(.lab-page) .seek-control input[type="range"] { width: 100%; min-width: 80px; }
-  :where(.lab-page) .seek-control { width: 100%; }
-  :where(.lab-page) .controls button { padding: 8px 9px; font-size: 8px; }
+  :where(.lab-page) .lead { padding: 6px 0 10px; }
+  :where(.lab-page) .lead .eyebrow { display: none; }
+  :where(.lab-page) .lead h1 { font-size: clamp(20px, 5.6vw, 26px); letter-spacing: -.7px; line-height: 1.02; }
+  :where(.lab-page) .lead h1 br { display: none; }
+  :where(.lab-page) .lead h1 em::before { content: ' '; }
+  :where(.lab-page) .lab-workspace, :where(.lab-page) .lab-main { gap: 6px; }
+  :where(.lab-page) .controls { gap: 6px 8px; padding: 8px 0; }
+  :where(.lab-page) .lab-transport { padding: 8px 0 6px; }
+  :where(.lab-page) .lab-tweak { padding: 0 0 8px; }
+  :where(.lab-page) .control { font-size: 10px; letter-spacing: .7px; }
+  :where(.lab-page) .control select { min-height: 44px; }
+  :where(.lab-page) .control input[type="range"] { min-height: 44px; }
+  :where(.lab-page) .seek-control { flex: 1 1 170px; }
+  :where(.lab-page) .seek-control input[type="range"] { width: 100%; min-width: 60px; }
+  :where(.lab-page) .controls button { min-height: 44px; padding: 8px 10px; }
+  :where(.lab-page) .check { min-height: 44px; }
+  :where(.lab-page) .presets button { min-height: 44px; }
+  :where(.lab-page) .ab-option span { font-size: 11px; letter-spacing: 1px; }
   :where(.lab-page) .view figcaption span { display: none; }
-  :where(.lab-page) .lab-hud { grid-template-columns: 1fr 34px 1fr; }
+  :where(.lab-page) .view .meta { display: none; }
+  :where(.lab-page) #status { margin: 4px 0 8px; min-height: 16px; }
+  :where(.lab-page) .lab-about { font-size: 16px; line-height: 1.6; }
   :where(.lab-page) .notes { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; margin-top: 16px; }
   :where(.lab-page) .notes > div:last-child { grid-column: auto; }
-  :where(.lab-page) footer { font-size: 6px; letter-spacing: .9px; }
+  :where(.lab-page) .notes p { font-size: 16px; line-height: 1.6; }
+  :where(.lab-page) footer { font-size: 8px; letter-spacing: .9px; }
+}
+
+/* Short landscape: the masthead carries the lab name; the first screen is the compare itself. */
+@media (min-width: 620px) and (max-height: 520px) {
+  .lab-page { padding: 0 18px 18px; }
+  :where(.lab-page) .masthead { min-height: 44px; }
+  :where(.lab-page) .lead { display: none; }
+  :where(.lab-page) .lab-transport { padding: 6px 0 4px; }
+  :where(.lab-page) .lab-tweak { padding: 0 0 6px; }
+  :where(.lab-page) .controls { gap: 6px 12px; }
+  :where(.lab-page) #status { margin: 4px 0 6px; min-height: 16px; }
+  :where(.lab-page) .view .meta { display: none; }
+  :where(.lab-page) .lab-panel { max-height: calc(100dvh - 56px); }
+}
+
+/* Narrow short landscape (a 200% zoomed laptop): one capped pane and the switch, not two tiny panes. */
+@media (max-height: 520px) and (orientation: landscape) and (min-width: 620px) and (max-width: 759.98px) {
+  :where(.lab-page) .frame { max-width: calc((100dvh - 270px) * 16 / 9); margin-inline: auto; }
+}
+
+@media (max-width: 360px) {
+  :where(.lab-page) .lead { padding: 4px 0 6px; }
+  :where(.lab-page) .lead h1 { font-size: 18px; line-height: 1; }
+}
+
+/* Coarse pointers get real 44px targets even when the layout is not the phone one. */
+@media (pointer: coarse) {
+  :where(.lab-page) .controls button,
+  :where(.lab-page) .presets button,
+  :where(.lab-page) .ab-option span { min-height: 44px; }
+  :where(.lab-page) .control select,
+  :where(.lab-page) .control input[type="range"] { min-height: 44px; }
+  :where(.lab-page) .check { min-height: 44px; }
+  :where(.lab-page) a.wordmark,
+  :where(.lab-page) a.back { display: inline-flex; align-items: center; min-height: 44px; }
 }

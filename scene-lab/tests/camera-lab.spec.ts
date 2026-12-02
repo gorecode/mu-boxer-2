@@ -144,8 +144,13 @@ test('hidden page pauses, the K.O. overlay is screen-space and narrow layout doe
   const errors = await open(page);
   await page.locator('#scenario').selectOption('ko');
   await setRange(page, '#seek', 700);
+  // On a phone the camera pane is behind the honest A/B switch, so show it like a user would.
+  const altLabel = page.locator('.ab-switch .ab-option span').nth(1);
+  if (await altLabel.isVisible()) await altLabel.click();
   await expect(page.locator('.view-camera [data-ko]')).toBeVisible();
-  await expect(page.locator('.view:first-child [data-ko]')).toBeVisible();
+  const baselineKo = page.locator('.view:first-child [data-ko]');
+  if (await page.locator('.ab-switch').isVisible()) await expect(baselineKo).not.toHaveAttribute('hidden', '');
+  else await expect(baselineKo).toBeVisible();
   expectSafeWindow(await state(page, '#camera'));
 
   await setRange(page, '#seek', 100);
@@ -163,10 +168,14 @@ test('hidden page pauses, the K.O. overlay is screen-space and narrow layout doe
   await page.setViewportSize({ width: 360, height: 800 });
   await page.clock.runFor(40);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const baseBox = await page.locator('#baseline').boundingBox();
-  const cameraBox = await page.locator('#camera').boundingBox();
-  expect(baseBox).not.toBeNull(); expect(cameraBox).not.toBeNull();
-  expect(baseBox!.width).toBeGreaterThan(300);
-  expect(cameraBox!.y).toBeGreaterThan(baseBox!.y + baseBox!.height - 2);
+  const panes = await page.evaluate(() => Array.from(document.querySelectorAll('.views .view .frame')).map((frame) => {
+    const rect = frame.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  }));
+  expect(panes).toHaveLength(2);
+  expect(panes[0]!.width).toBeGreaterThan(300);
+  expect(panes[1]!.x).toBeCloseTo(panes[0]!.x, 0);
+  expect(panes[1]!.y).toBeCloseTo(panes[0]!.y, 0);
+  expect(panes[1]!.width).toBeCloseTo(panes[0]!.width, 0);
   expect(errors).toEqual([]);
 });
