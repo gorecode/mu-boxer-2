@@ -183,7 +183,10 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-lighting').focus();
-  await press(page, 13); // down: the return control is reachable from the incomplete last row
+  await press(page, 13); // down: nothing below the middle column stays put
+  await expect(page.locator('#dev-lighting')).toBeFocused();
+  await page.locator('#dev-film').focus();
+  await press(page, 13); // down: the return control is reachable from the left column
   await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -256,7 +259,7 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-animations')).toBeFocused();
   await expect(page.locator('#dev-caption')).toHaveText('Кадры и клипы персонажей');
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-sound')).toBeFocused();
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#dev-scenes')).toBeFocused();

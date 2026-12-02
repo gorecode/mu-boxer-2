@@ -83,17 +83,16 @@ test('the removed sound lab keeps no page, entry, source or catalog link', () =>
   }
 });
 
-/** A 3×2 grid of 180×120 cells with one empty slot, then a back control under the left column. */
+/** The desktop cells measured at 1600×900: 388×289 with one empty slot, back under the left column. */
 function wideGrid(): GridRect[] {
   const cells: GridRect[] = [];
   const keys = ['fight', 'animations', 'scenes', 'film', 'lighting'];
   keys.forEach((id, index) => {
     const column = index % 3;
     const row = Math.floor(index / 3);
-    cells.push({ id, left: column * 192, top: row * 132, width: 180, height: 120 });
+    cells.push({ id, left: column * 398, top: row * 301, width: 388, height: 289 });
   });
-  // The return control sits outside the grid, under the left column.
-  cells.push({ id: 'back', left: 0, top: 312, width: 180, height: 44 });
+  cells.push({ id: 'back', left: -173, top: 635, width: 224, height: 45 });
   return cells;
 }
 
@@ -111,8 +110,9 @@ test('workshop focus follows the painted columns, the incomplete last row and th
   assert.equal(gridNeighbor(wide, 'lighting', 'up'), 'animations');
   assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'film');
   assert.equal(gridNeighbor(wide, 'lighting', 'right'), 'scenes', 'the missing third slot joins the row above');
+  assert.equal(gridNeighbor(wide, 'film', 'left'), 'back', 'the return control sits left of the first column');
   assert.equal(gridNeighbor(wide, 'film', 'down'), 'back', 'the return control is reachable from the left column');
-  assert.equal(gridNeighbor(wide, 'lighting', 'down'), 'back', 'the return control is reachable from the middle column');
+  assert.equal(gridNeighbor(wide, 'lighting', 'down'), null, 'nothing sits below the middle column');
   assert.equal(gridNeighbor(wide, 'back', 'up'), 'film');
   assert.equal(gridNeighbor([], 'fight', 'right'), null);
 
