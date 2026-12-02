@@ -41,10 +41,13 @@ test('practice mounts the same shell without the fight-only sections and keeps i
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
   await page.goto('./practice.html');
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 30_000 });
   await expect(page.locator('#practice-card')).toBeVisible();
   await expect(page.locator('#practice-lesson')).toHaveCount(1);
-  await expect(page.locator('#practice-retry')).toHaveCount(1);
+  await expect(page.locator('#practice-retry')).toHaveCount(0);
+  await expect(page.locator('#practice-next')).toHaveCount(0);
+  await expect(page.locator('#practice-timer')).toHaveCount(0);
+  await expect(page.locator('#start')).toBeHidden();
   await expect(page.locator('#training-panel')).toHaveCount(0);
   await expect(page.locator('.instructions')).toHaveCount(0);
   await expect(page.locator('#guide-card')).toHaveCount(0);
@@ -55,14 +58,11 @@ test('practice mounts the same shell without the fight-only sections and keeps i
   expect(await duplicateIds(page)).toEqual([]);
 
   await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
-  await page.locator('#start').click();
-  await expect(page.locator('#arena')).toHaveAttribute('data-lesson-stage', 'ready');
-  await page.clock.runFor(1300);
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(page.locator('#pause-guide')).toHaveCount(0);
   await expect(page.locator('#pause-restart')).toBeVisible();
+  await expect(page.locator('#practice-pause-picker button')).toHaveCount(6);
   await page.locator('#resume').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   expect(errors).toEqual([]);

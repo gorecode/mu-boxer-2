@@ -21,7 +21,7 @@ const practice = fightShell({
   intro: practiceIntro,
   arena: { label: 'Арена практического упражнения', ariaKey: 'practice:aria.shell', canvasLabel: 'Практическое упражнение.' },
   caption: '<span lang="ru">ТРЕНИРОВКА · ЧЕСТНАЯ ПРОВЕРКА</span>',
-  roundClock: '<div class="round-clock"><span id="timer">10</span><small id="round-note" data-i18n="practice:roundNote">ПОПЫТКА</small></div>',
+  roundClock: '<div class="round-clock"><small id="round-note" data-i18n="practice:roundNote">ТРЕНИРОВКА</small></div>',
   liveState: 'Тренировка',
   afterArena: practiceCard({ href: './index.html?focus=practice', labelKey: 'practice:exit.menu' }),
   afterTouch: practiceNote,
@@ -41,7 +41,9 @@ test('the shared arena, HUD and pause skeleton is identical in the three hosts',
   for (const [name, markup] of [['fight', fight], ['practice', practice], ['game', game]] as const) {
     assert.deepEqual(duplicates(markup), [], `${name} shell repeats an id`);
     const present = new Set(ids(markup));
-    for (const id of sharedIds) assert.ok(present.has(id), `${name} shell is missing #${id}`);
+    // Continuous practice has no round clock or timeout counter.
+    const expected = name === 'practice' ? sharedIds.filter(id => id !== 'timer') : sharedIds;
+    for (const id of expected) assert.ok(present.has(id), `${name} shell is missing #${id}`);
   }
   assert.deepEqual(
     ids(fight).filter(id => !sharedIds.includes(id) && !ids(game).includes(id)).sort(),
@@ -68,9 +70,10 @@ test('the fight host keeps its guide, result and pause actions; the game drops t
 
 test('practice keeps its lesson card and never gets fight-only or DEV sections', () => {
   const practiceIds = new Set(ids(practice));
-  for (const id of ['practice-card', 'practice-lesson', 'practice-retry', 'practice-next', 'round-note', 'practice-steps']) {
+  for (const id of ['practice-card', 'practice-lesson', 'practice-reason', 'practice-tally', 'practice-goal-toggle', 'round-note', 'practice-steps']) {
     assert.ok(practiceIds.has(id), `practice element #${id}`);
   }
+  for (const id of ['practice-retry', 'practice-next', 'practice-timer']) assert.ok(!practiceIds.has(id), `practice must not render #${id}`);
   for (const id of ['guide-card', 'result-card', 'pause-guide', 'fight-export', 'training-panel', 'training-mode', 'hitboxes', 'load-quit']) {
     assert.ok(!practiceIds.has(id), `practice must not render #${id}`);
   }

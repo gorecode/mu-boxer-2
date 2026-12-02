@@ -47,4 +47,14 @@ export class TrainingControls {
     for (const f of [this.context.fighter('player'), this.context.fighter('worker')]) { f.vitality.restore(); f.defense.restore(); }
     const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
   }
+  /** Puts both fighters back on the exercise marks without rebuilding the session. */
+  stageExchange(gap: number): void {
+    this.requireAlive();
+    const s = this.context.state;
+    if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
+    if (!Number.isFinite(gap) || gap <= 0) throw new RangeError('Unknown exercise gap');
+    Object.assign(s.player, { x: 600, y: 0, vy: 0, facing: 1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0 });
+    Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+    s.transfer = null; s.getup.state = null; s.hitstop = 0;
+  }
 }

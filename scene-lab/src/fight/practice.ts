@@ -2,26 +2,22 @@ import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
 import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
-import { LessonAttempt, lessonIds, lessons, prepareLesson, type LessonDiagnosis, type LessonId, type LessonProgress } from './lessons.ts';
+import {
+  LessonTrainer, lessonIds, prepareLesson, trainingBoundary,
+  type LessonDiagnosis, type LessonId, type LessonProgress, type LessonResult,
+} from './lessons.ts';
 import { lessonGuide, type LessonCopy } from './lesson-guide.ts';
 import { LessonDemo } from './lesson-demo.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote } from './practice-markup.ts';
-import type { Fight, FightView, FightEvent, FightSession } from './model.ts';
+import type { Fight, FightView, FightSession } from './model.ts';
 
 export { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote };
 
 const isLesson = (value: string): value is LessonId => (lessonIds as readonly string[]).includes(value);
-
-/** Short, predictable readiness between an explicit start/retry and the attempt itself. */
-const readySeconds = 1;
-
-/**
- * Practice stages are a page concern: the fight stays in its ordinary menu
- * phase outside an attempt, so no fake K.O. or win enters the combat model.
- */
-type Stage = 'briefing' | 'ready' | 'running' | 'result';
+/** How long a completed exchange's hint stays above the running steps. */
+const hintSeconds = 6;
 
 /**
  * Touch buttons that can complete each exercise. Base directions and punches
@@ -37,27 +33,32 @@ export const lessonControls: Record<LessonId, readonly string[]> = {
   heelSwap: ['left', 'right', 'leadKick', 'light'],
 };
 
-/** Lesson page UI: exercise picker, live goal and hint, attempt result and quick retry. */
+interface Hint { result: LessonResult; left: number }
+
+/**
+ * Continuous training page: the lesson is always live after the art loads.
+ * The evaluator judges each exchange, a short hint reports it and the next
+ * exchange re-arms at a natural boundary without start, retry or a deadline.
+ */
 export function mountPractice(host: PracticeHost): PracticeTools {
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
   const select = get<HTMLSelectElement>('practice-lesson');
   const title = get('practice-title'), goal = get('practice-goal'), hint = get('practice-hint');
-  const state = get('practice-state'), timer = get('practice-timer'), note = get('practice-reason');
-  const card = get('practice-card'), retry = get<HTMLButtonElement>('practice-retry'), next = get<HTMLButtonElement>('practice-next');
-  const begin = get<HTMLButtonElement>('start');
-  const clock = get('timer'), roundNote = get('round-note'), live = get('state-label'), callout = get('callout');
+  const state = get('practice-state'), tally = get('practice-tally'), note = get('practice-reason');
+  const card = get('practice-card'), begin = get<HTMLButtonElement>('start');
+  const live = get('state-label'), roundNote = get('round-note'), callout = get('callout');
   const stepsList = get<HTMLOListElement>('practice-steps');
   const canvas = host.canvas;
   const controls = [...document.querySelectorAll<HTMLElement>('[data-input]')];
   const controller = new AbortController();
   const signal = controller.signal;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let attempt: LessonAttempt | undefined;
-  let ready = false;
-  let stage: Stage = 'briefing';
+  let trainer: LessonTrainer | undefined;
+  let pendingLesson: LessonId | undefined;
   let locale = i18n.language;
   let marked: LessonId | undefined;
   let guidanceToken = '';
+  let hintMessage: Hint | undefined;
 
   // Lesson example: its own isolated session, rendered on a private canvas.
   const demoToggle = get<HTMLButtonElement>('practice-demo-toggle');
@@ -75,6 +76,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   let demoOff: HTMLCanvasElement | undefined;
   let demoPlaying = false;
   let demoBroken = false;
+  let demoPausedFight = false;
   let demoAcc = 0;
 
   const text = (node: HTMLElement | null, value: string): void => { if (node && node.textContent !== value) node.textContent = value; };
@@ -91,6 +93,45 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       return option;
     }));
     select.value = current;
+    syncPicker();
+  }
+  // The Standard pad cannot open the native select: the pause card offers the
+  // same exercise choice as ordinary buttons, so the pad route stays complete.
+  const pausePicker = document.createElement('div');
+  pausePicker.id = 'practice-pause-picker';
+  pausePicker.className = 'practice-pause-picker';
+  const pauseLabel = document.createElement('p');
+  pauseLabel.className = 'practice-pause-label';
+  pauseLabel.setAttribute('data-i18n', 'practice:pickInPause');
+  pauseLabel.textContent = i18n.t('practice:pickInPause');
+  const pauseGrid = document.createElement('div');
+  pauseGrid.className = 'practice-pause-grid';
+  const pickerButtons = new Map<LessonId, HTMLButtonElement>();
+  for (const id of lessonIds) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.practiceLesson = id;
+    button.addEventListener('click', () => {
+      if (select) select.value = id;
+      closeDemo();
+      requestLesson();
+    }, { signal });
+    pickerButtons.set(id, button);
+    pauseGrid.append(button);
+  }
+  pausePicker.append(pauseLabel, pauseGrid);
+  const pauseCard = get('pause-card');
+  pauseCard?.insertBefore(pausePicker, get('resume'));
+  // The shared pause note names the live fight; this host names its training.
+  const pauseNote = pauseCard?.querySelector<HTMLElement>('p[data-i18n="hud:pause.note"]');
+  pauseNote?.setAttribute('data-i18n', 'practice:pauseNote');
+  function syncPicker(): void {
+    const current = selected();
+    for (const [id, button] of pickerButtons) {
+      const label = i18n.t(`practice:lessons.${id}`);
+      if (button.textContent !== label) button.textContent = label;
+      if (button.getAttribute('aria-pressed') !== String(id === current)) button.setAttribute('aria-pressed', String(id === current));
+    }
   }
   function markControls(id: LessonId): void {
     if (marked === id) return;
@@ -160,115 +201,80 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     if (diagnosis.guard) parts.push(i18n.t('practice:diagnosis.guard', { level: i18n.t(`practice:diagnosis.levels.${diagnosis.guard}`) }));
     return parts.join(' ');
   }
+  /** Short, non-blocking report of one judged exchange; it clears itself. */
+  function hintText(result: LessonResult): string {
+    if (result.state === 'failure' && result.reason && result.code) {
+      const diagnosis = result.diagnosis ? ` ${diagnosisText(result.diagnosis)}` : '';
+      return `${i18n.t(`practice:reason.${result.reason}`)} — ${i18n.t(`practice:codes.${result.code}`)}${diagnosis}`;
+    }
+    const percent = result.maxHp > 0 ? Math.round(result.damage / result.maxHp * 100) : 0;
+    const stats = result.hits > 0 || result.damage > 0
+      ? ` ${i18n.t('practice:attemptStats', { hits: result.hits, damage: result.damage, percent })}`
+      : '';
+    return `${i18n.t('practice:successNote')}${stats}`;
+  }
   function show(fight: FightView): void {
     if (locale !== i18n.language) { locale = i18n.language; options(); }
-    // The readiness countdown ends before the evaluator sees the first fighting frame.
-    if (ready && fight.phase === 'fighting') ready = false;
     const id = selected();
-    const progress: LessonProgress | undefined = attempt?.progress;
-    const current: Stage = attempt?.done ? 'result' : !attempt ? 'briefing' : ready ? 'ready' : 'running';
-    const previous = stage;
-    const changed = current !== stage;
-    stage = current;
-    const result = current === 'result';
-    const success = progress?.state === 'success';
-    const running = current === 'running';
-    const left = Math.max(0, lessons[id].deadline - fight.time);
+    const progress = trainer?.progress;
     text(title, i18n.t(`practice:lessons.${id}`));
     text(goal, i18n.t(`practice:goals.${id}`));
     renderGuidance(fight);
     markSteps(progress);
-    let shown = current === 'briefing' ? i18n.t('practice:state.ready')
-      : current === 'ready' ? i18n.t('practice:state.readyGo')
-        : i18n.t(`practice:state.${progress!.state}`);
-    if (progress && progress.total > 1 && (result || progress.step > 0)) {
-      shown = `${shown} · ${i18n.t('practice:progress', { step: progress.step, total: progress.total })}`;
+    if (!trainer) {
+      text(state, i18n.t('practice:state.loading'));
+      text(tally, '');
+    } else {
+      const counts = trainer.tally;
+      const steps = progress && progress.total > 1 && progress.step > 0
+        ? ` · ${i18n.t('practice:progress', { step: progress.step, total: progress.total })}` : '';
+      text(state, pendingLesson ? i18n.t('practice:state.switching') : `${i18n.t('practice:state.training')}${steps}`);
+      text(tally, counts.success + counts.failure > 0
+        ? i18n.t('practice:summary', { success: counts.success, failure: counts.failure })
+        : '');
     }
-    text(state, shown);
-    text(timer, running ? i18n.t('practice:timer', { seconds: left.toFixed(1) }) : '');
-    text(clock, String(Math.ceil(left)));
-    text(live, fight.phase === 'paused' ? i18n.t('hud:phases.paused')
-      : result ? i18n.t('practice:liveResult')
-        : current === 'ready' ? i18n.t('practice:liveReady')
-          : i18n.t('practice:live'));
-    text(roundNote, i18n.t(result ? 'practice:roundResult' : current === 'ready' ? 'practice:roundReady' : 'practice:roundNote'));
-    // The shared update owns the combo callout; the readiness label replaces it only in its own stage.
-    if (current === 'ready') text(callout, i18n.t('practice:state.readyGo'));
-    else if (previous === 'ready') text(callout, '');
-    const failed = progress?.state === 'failure' && progress.reason && progress.code;
-    // The finished attempt reports its real contacts and the health they removed, not a nominal series budget.
-    const stats = result ? ` ${i18n.t('practice:attemptStats', { hits: fight.hits, damage: fight.worker.maxHp - fight.worker.hp, percent: Math.round((fight.worker.maxHp - fight.worker.hp) / fight.worker.maxHp * 100) })}` : '';
-    text(note, failed
-      ? `${i18n.t(`practice:reason.${progress.reason}`)} — ${i18n.t(`practice:codes.${progress.code}`)}${attempt?.diagnosis ? ` ${diagnosisText(attempt.diagnosis)}` : ''}${stats}`
-      : progress?.state === 'success' ? `${i18n.t('practice:successNote')}${stats}` : '');
-    if (card) {
-      card.dataset.state = progress?.state ?? 'ready';
-      card.dataset.stage = current;
-    }
-    if (retry) {
-      retry.hidden = !result;
-      retry.disabled = !result;
-      retry.toggleAttribute('data-pad-default', result && !success);
-      if (result) {
-        retry.classList.toggle('primary', !success);
-        retry.classList.toggle('text-button', success);
-      }
-    }
-    if (next) {
-      next.hidden = !(result && success);
-      next.toggleAttribute('data-pad-default', result && success);
-      if (result) {
-        next.classList.toggle('primary', success);
-        next.classList.toggle('text-button', !success);
-      }
-      text(next, i18n.t(lessonIds.indexOf(id) === lessonIds.length - 1 ? 'practice:choose' : 'practice:next'));
-    }
-    if (begin) {
-      begin.hidden = current !== 'briefing';
-      if (current === 'briefing' && canvas.dataset.loaded === 'true') text(begin, i18n.t('practice:start'));
-    }
+    // The latest result is rendered on every frame so a locale change re-localizes a live hint.
+    text(note, hintMessage ? hintText(hintMessage.result) : '');
+    if (note) note.dataset.tone = hintMessage ? hintMessage.result.state === 'success' ? 'success' : 'failure' : '';
+    if (card) card.dataset.state = note?.dataset.tone || 'running';
+    text(live, fight.phase === 'paused' ? i18n.t('hud:phases.paused') : i18n.t('practice:live'));
+    text(roundNote, i18n.t('practice:roundNote'));
+    // The combo callout belongs to the shared fight update; practice adds no modal stage.
+    if (callout && callout.textContent === i18n.t('hud:callout.versus')) text(callout, '');
+    if (begin) begin.hidden = canvas.dataset.loaded === 'true';
+    if (demoToggle) demoToggle.hidden = canvas.dataset.loaded !== 'true' || (demoPanel !== null && !demoPanel.hidden);
     markControls(id);
-    // The example control rests while an attempt is staged or being judged.
-    if (demoToggle) demoToggle.hidden = current === 'ready' || current === 'running';
     canvas.dataset.lesson = id;
-    canvas.dataset.lessonStage = current;
+    canvas.dataset.lessonScenario = trainer?.id ?? '';
+    canvas.dataset.lessonStage = trainer ? 'training' : 'loading';
     canvas.dataset.lessonState = progress?.state ?? 'ready';
     canvas.dataset.lessonReason = progress?.reason ?? '';
     canvas.dataset.lessonCode = progress?.code ?? '';
     canvas.dataset.lessonStep = String(progress?.step ?? 0);
-    canvas.dataset.lessonTime = progress ? Math.max(0, lessons[id].deadline - fight.time).toFixed(1) : '';
-    if (changed && result) {
-      (success ? next : retry)?.focus({ preventScroll: true });
-      if (card) card.scrollTop = 0;
-    } else if (changed && current === 'briefing') {
-      select?.focus({ preventScroll: true });
-    }
+    canvas.dataset.lessonSwitch = pendingLesson ?? '';
+    const last = trainer?.lastResult;
+    canvas.dataset.lessonLast = last ? `${last.state}:${last.code ?? 'ok'}` : '';
+    canvas.dataset.lessonTally = trainer ? `${trainer.tally.success}/${trainer.tally.failure}` : '';
+    canvas.dataset.lessonReady = String(trainer?.ready ?? false);
   }
   const resetScroll = (): void => {
     if (card) card.scrollTop = 0;
     window.scrollTo({ top: 0, left: 0 });
   };
-  const start = (): void => {
-    collapseGoal();
-    closeDemo();
-    attempt = undefined;
-    ready = false;
-    resetScroll();
-    host.restart();
-  };
-  const brief = (): void => {
-    attempt = undefined;
-    ready = false;
-    collapseGoal();
-    resetScroll();
-    host.brief();
-  };
-  const retryAttempt = (): void => { if (stage === 'result') start(); };
-  const nextLesson = (): void => {
-    if (stage !== 'result' || attempt?.progress.state !== 'success') return;
-    const at = lessonIds.indexOf(selected());
-    if (at < lessonIds.length - 1 && select) select.value = lessonIds[at + 1];
-    brief();
+  const requestLesson = (): void => {
+    const id = selected();
+    if (trainer?.id === id) { show(host.fight()); return; }
+    // A loaded fight switches at once on a safe boundary; otherwise the current
+    // exchange finishes first and the new scenario starts from tick().
+    pendingLesson = id;
+    const fight = host.fight();
+    if (canvas.dataset.loaded !== 'true' || fight.phase === 'menu') { pendingLesson = undefined; show(fight); return; }
+    if (fight.phase === 'paused' || trainingBoundary(fight)) {
+      pendingLesson = undefined;
+      host.startLesson();
+      return;
+    }
+    show(fight);
   };
   options();
   const goalToggle = get<HTMLButtonElement>('practice-goal-toggle');
@@ -340,6 +346,8 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       breakDemo(error);
       return;
     }
+    // Watching the example is not play: the live exchange pauses and resumes after close.
+    if (host.fight().phase === 'fighting') { demoPausedFight = true; host.pause(); }
     demoBroken = false;
     demoPlaying = !reducedMotion;
     if (!demoPlaying) demo.pause();
@@ -353,6 +361,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     syncDemoControls();
     drawDemo();
     demoClose?.focus({ preventScroll: true });
+    show(host.fight());
   }
   function closeDemo(): void {
     if (!demoPanel || demoPanel.hidden) return;
@@ -363,7 +372,11 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     demoBroken = false;
     demoPanel.hidden = true;
     demoToggle?.setAttribute('aria-expanded', 'false');
+    const resume = demoPausedFight && host.fight().phase === 'paused';
+    demoPausedFight = false;
+    if (resume) host.resume();
     demoToggle?.focus({ preventScroll: true });
+    show(host.fight());
   }
   /** Example plays on the host frame clock; a throttled redraw keeps the scene readable. */
   function tickDemo(dt: number): void {
@@ -405,57 +418,55 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     else { demo.play(); demoPlaying = demo.playing; }
     syncDemoControls();
   }, { signal });
-  retry?.addEventListener('click', retryAttempt, { signal });
-  next?.addEventListener('click', nextLesson, { signal });
   select?.addEventListener('change', () => {
-    // Choosing an exercise is reading: it prepares a briefing, never a running attempt.
+    // Choosing an exercise is one action: a loaded fight prepares it automatically.
     closeDemo();
-    if (stage === 'briefing') show(host.fight());
-    else brief();
+    requestLesson();
   }, { signal });
   show(host.fight());
   return {
     prepare(): Fight {
       collapseGoal();
       closeDemo();
+      pendingLesson = undefined;
+      hintMessage = undefined;
       const id = selected();
-      attempt = new LessonAttempt(id);
-      ready = true;
+      trainer = new LessonTrainer(id);
+      marked = undefined;
       const fight = prepareLesson(id);
-      fight.phase = 'countdown';
-      fight.countdown = readySeconds;
+      fight.phase = 'fighting'; fight.resume = 'fighting'; fight.countdown = 0;
       resetScroll();
       show(fight);
       return fight;
     },
-    beforeStep(session: FightSession): void { if (attempt) session.training.beforeLessonStep(attempt); },
-    afterStep(fight: FightView, events: readonly FightEvent[]): boolean {
-      attempt?.observe(fight, events);
-      if (attempt?.done) {
-        ready = false;
-        // The evaluator owns the verdict; the host only leaves the simulation without a fight outcome.
-        host.finish();
-        return true;
-      }
-      show(fight);
-      return false;
+    beforeStep(session: FightSession): void { if (!pendingLesson) trainer?.beforeStep(session); },
+    afterStep(session: FightSession): void {
+      const result = trainer?.afterStep(session);
+      // A repeated identical miss keeps the existing hint instead of re-announcing it.
+      if (result && !result.repeat) hintMessage = { result, left: hintSeconds };
+      show(session.state);
     },
-    frozen(): boolean { return attempt?.done ?? false; },
     refresh(fight: FightView): void { show(fight); },
-    /** Advances the lesson example on the host frame clock; a no-op while it is closed. */
-    tick(dt: number): void { tickDemo(dt); },
+    /** Advances the example and clears the self-dismissing hint on the host frame clock. */
+    tick(dt: number): void {
+      tickDemo(dt);
+      if (!pendingLesson) {
+        if (hintMessage) {
+          hintMessage.left -= dt;
+          if (hintMessage.left <= 0) { hintMessage = undefined; show(host.fight()); }
+        }
+        return;
+      }
+      if (canvas.dataset.loaded !== 'true') return;
+      const fight = host.fight();
+      if (fight.phase === 'paused' || trainingBoundary(fight)) {
+        pendingLesson = undefined;
+        host.startLesson();
+      }
+    },
     overlayCard(): HTMLElement | null {
-      if (stage === 'result') return card;
-      if (stage === 'briefing' && canvas.dataset.loaded === 'true') return card;
-      return null;
+      return demoPanel && !demoPanel.hidden ? demoPanel : null;
     },
-    escape(): boolean {
-      if (stage !== 'result' && stage !== 'ready') return false;
-      brief();
-      return true;
-    },
-    retryKey(): boolean { return stage === 'result'; },
     close(): void { controller.abort(); },
   };
 }
-

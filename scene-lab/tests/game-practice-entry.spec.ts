@@ -47,21 +47,21 @@ test('keyboard goes menu → practice → a failed exercise → menu without a s
   await expect(page.locator('#practice')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/practice\.html\?from=menu$/);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#start')).toBeHidden();
   await expect(page.locator('.masthead [data-practice-exit]')).toHaveText('В МЕНЮ ↗');
   await expect(page.locator('.masthead [data-practice-exit]')).toHaveAttribute('href', './index.html?focus=practice');
   await expect(practiceExit(page)).toHaveText('В МЕНЮ ↗');
   await expect(practiceExit(page)).toHaveAttribute('href', './index.html?focus=practice');
 
-  // A real attempt ends in a visible result before the exit is used.
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  // A real exchange reports a non-blocking hint before the exit is used.
   await page.keyboard.press('k');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'result');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command');
+  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(practiceExit(page)).toBeVisible();
-  await page.screenshot({ path: info.outputPath('practice-result-exit-1366x768-ru.png') });
+  await page.screenshot({ path: info.outputPath('practice-hint-exit-1366x768-ru.png') });
 
   await practiceExit(page).focus();
   await page.keyboard.press('Enter');
@@ -72,12 +72,14 @@ test('keyboard goes menu → practice → a failed exercise → menu without a s
   await expect(page.locator('#arena')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('menu-return-practice-focus-1366x768-ru.png') });
 
-  // The focused item opens practice again; a reload starts a clean briefing.
+  // The focused item opens practice again; a reload starts a clean continuous session.
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/practice\.html\?from=menu$/);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 30_000 });
   await page.reload();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#practice-tally')).toHaveText('');
   await expect(practiceExit(page)).toHaveText('В МЕНЮ ↗');
   await expect(practiceExit(page)).toHaveAttribute('href', './index.html?focus=practice');
 
@@ -115,7 +117,7 @@ test('the standalone fight sends practice back to the fight while unknown return
   await expect(page.locator('#practice')).toBeFocused();
 });
 
-test('the Standard pad enters practice and returns to the focused item; browser Back never resumes the attempt', async ({ page }, info) => {
+test('the Standard pad enters practice and returns to the focused item; browser Back stays in continuous practice', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop pad route');
   test.setTimeout(120_000);
   const errors: string[] = [];
@@ -128,27 +130,25 @@ test('the Standard pad enters practice and returns to the focused item; browser 
   await press(page, 13);
   await expect(page.locator('#practice')).toBeFocused();
   await padClick(page, 0, /practice\.html\?from=menu$/);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await press(page, 0); // selects the controller on the practice page
   await expect(arena(page)).toHaveAttribute('data-pad', 'ready');
 
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-
-  // Pause keeps the attempt stopped and the back control still leaves to the menu.
+  // Pause keeps the exchange stopped and the back control still leaves to the menu.
   await press(page, 9);
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
   await padClick(page, 1, /index\.html\?focus=practice$/);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#practice')).toBeFocused();
 
-  // Browser Back may restore the practice page from the cache; it must stay out of play.
+  // Browser Back may restore the practice page from the cache; the continuous session is ready at once.
   await page.goBack();
   await expect(page).toHaveURL(/practice\.html/);
   await expect(page.locator('#practice-card')).toBeVisible();
-  expect(await arena(page).getAttribute('data-phase')).not.toBe('fighting');
+  await expect(page.locator('#start')).toBeHidden();
   expect(await arena(page).getAttribute('data-phase')).not.toBe('countdown');
+  expect(['fighting', 'paused']).toContain(await arena(page).getAttribute('data-phase'));
   expect(errors).toEqual([]);
 });
 

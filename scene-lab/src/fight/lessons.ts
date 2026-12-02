@@ -14,7 +14,7 @@ export type LessonState = 'running' | 'success' | 'failure';
 export type LessonFailure = 'command' | 'distance' | 'block' | 'time';
 export type LessonCode =
   | 'wrong-command' | 'wrong-technique' | 'whiff' | 'opponent-blocked' | 'blocked-thrust' | 'taken'
-  | 'guard-missed' | 'out-of-range' | 'series-broken' | 'early-window' | 'late-window' | 'wakeup' | 'deadline';
+  | 'guard-missed' | 'out-of-range' | 'series-broken' | 'early-window' | 'late-window' | 'wakeup';
 export interface LessonProgress {
   state: LessonState;
   reason?: LessonFailure;
@@ -38,9 +38,9 @@ export interface LessonWorkerScript {
 }
 export interface LessonDefinition {
   id: LessonId;
-  /** Simulation seconds before the attempt is reported as time-out. */
-  deadline: number;
+  /** Distance staged between the fighters for the exercise. */
   gap: number;
+  /** Per-exchange threat of the scripted defenses; it repeats after recovery. */
   worker?: LessonWorkerScript;
 }
 export const lessonIds: readonly LessonId[] = ['combo', 'mixed', 'ram', 'lowHigh', 'punish', 'heelSwap'];
@@ -55,12 +55,12 @@ export const lessonSeries: Partial<Record<LessonId, readonly Attack[]>> = {
   mixed: recipeMoves('jab-cross-lead-rear'),
 };
 export const lessons: Record<LessonId, LessonDefinition> = {
-  combo: { id: 'combo', deadline: 10, gap: 230 },
-  mixed: { id: 'mixed', deadline: 10, gap: 230 },
-  ram: { id: 'ram', deadline: 10, gap: 450 },
-  lowHigh: { id: 'lowHigh', deadline: 12, gap: 300, worker: { at: 1.2, kind: 'lowHigh' } },
-  punish: { id: 'punish', deadline: 12, gap: 470, worker: { at: 1.2, kind: 'thrust' } },
-  heelSwap: { id: 'heelSwap', deadline: 12, gap: 350 },
+  combo: { id: 'combo', gap: 230 },
+  mixed: { id: 'mixed', gap: 230 },
+  ram: { id: 'ram', gap: 450 },
+  lowHigh: { id: 'lowHigh', gap: 300, worker: { at: 1.2, kind: 'lowHigh' } },
+  punish: { id: 'punish', gap: 470, worker: { at: 1.2, kind: 'thrust' } },
+  heelSwap: { id: 'heelSwap', gap: 350 },
 };
 /** Fresh deterministic setup: safe distance and HP, ordinary model, no AI decisions. */
 export function prepareLesson(id: LessonId): Fight {
@@ -88,12 +88,16 @@ export class LessonAttempt {
   private lastWorker: Action | null = null;
   private startedWorker: { kind: Attack; time: number } | null = null;
   private scripted = false;
+  /** Absolute simulation second of this exchange's threat; the fresh scenario uses the lesson default. */
+  private readonly threatAt: number | undefined;
   private slideHit = false;
   private thrustSeen = false;
+  private playerActed = false;
+  private expired = false;
   private seen = new Set<string>();
   private cause: LessonDiagnosis | undefined;
 
-  constructor(id: LessonId) { this.id = id; }
+  constructor(id: LessonId, threatAt?: number) { this.id = id; this.threatAt = threatAt; }
 
   get definition(): LessonDefinition { return lessons[this.id]; }
 
@@ -105,6 +109,8 @@ export class LessonAttempt {
   }
 
   get done(): boolean { return this.finished; }
+  /** The scripted window passed with no player action; re-arm without a failure hint. */
+  get exhausted(): boolean { return this.expired; }
 
   private total(): number {
     const series = lessonSeries[this.id];
@@ -116,7 +122,8 @@ export class LessonAttempt {
   beforeStep(fight: Fight): void {
     if (this.finished || fight.phase !== 'fighting') return;
     const script = this.definition.worker;
-    if (script && !this.scripted && fight.time >= script.at && !fight.worker.action && fight.worker.stun <= 0 && !fight.worker.reaction) {
+    const due = this.threatAt ?? script?.at ?? 0;
+    if (script && !this.scripted && fight.time >= due && !fight.worker.action && fight.worker.stun <= 0 && !fight.worker.reaction) {
       fight.worker.blocking = false; fight.worker.crouch = false; fight.worker.velocity = 0;
       fight.worker.action = { kind: script.kind, time: 0, connected: false };
       this.scripted = true;
@@ -134,13 +141,13 @@ export class LessonAttempt {
     if (!this.finished && action && action !== this.lastAction) this.start(action.kind, fight);
     if (!this.finished && this.lastWorker?.kind === 'lowHigh' && fight.worker.action?.kind !== 'lowHigh') this.workerEnd('lowHigh');
     if (!this.finished && this.lastWorker?.kind === 'thrust' && fight.worker.action?.kind !== 'thrust') this.workerEnd('thrust');
-    if (!this.finished && fight.time >= this.definition.deadline) this.fail('time', 'deadline');
     this.lastAction = fight.player.action;
     this.lastWorker = fight.worker.action;
     return this.progress;
   }
 
   private start(kind: Attack, fight: FightView): void {
+    this.playerActed = true;
     const series = lessonSeries[this.id];
     if (series) {
       if (kind !== series[this.step]) this.fail('command', 'wrong-command', { expected: series[this.step], recognized: kind });
@@ -247,7 +254,11 @@ export class LessonAttempt {
 
   private workerEnd(kind: Attack): void {
     if (this.id === 'lowHigh' && kind === 'lowHigh') this.fail('distance', 'out-of-range');
-    if (this.id === 'punish' && kind === 'thrust') this.fail('time', 'late-window');
+    // A whiffed threat nobody answered is not a miss: the next threat re-arms silently.
+    if (this.id === 'punish' && kind === 'thrust') {
+      if (this.playerActed) this.fail('time', 'late-window');
+      else this.expired = true;
+    }
   }
 
   private fail(reason: LessonFailure, code: LessonCode, diagnosis?: LessonDiagnosis): void {
@@ -259,5 +270,118 @@ export class LessonAttempt {
     if (this.finished) return;
     this.finished = true; this.succeeded = true; this.reason = undefined; this.code = undefined;
     this.step = this.total();
+  }
+}
+
+/** One judged exchange of the continuous session; the fight itself keeps running. */
+export interface LessonResult extends LessonProgress {
+  diagnosis?: LessonDiagnosis;
+  hits: number;
+  damage: number;
+  maxHp: number;
+  /** The same failure just repeated while idle; the page keeps its hint instead of re-announcing. */
+  repeat?: boolean;
+}
+
+/** The part of the live session the continuous evaluator needs. */
+export interface LessonRuntime {
+  readonly state: FightView;
+  readonly training: {
+    beforeLessonStep(attempt: LessonAttempt): void;
+    restoreVitals(): void;
+    stageExchange(gap: number): void;
+  };
+}
+
+/** Natural exchange boundary: no action, contact, reaction, hitstop or transfer in flight. */
+export function trainingBoundary(fight: FightView): boolean {
+  return fight.phase === 'fighting' && !fight.ending
+    && !fight.player.action && !fight.worker.action
+    && !fight.player.reaction && !fight.worker.reaction
+    && fight.player.stun <= 0 && fight.worker.stun <= 0
+    && fight.player.stop <= 0 && fight.worker.stop <= 0
+    && fight.hitstop <= 0 && !fight.transfer && !fight.getup.state
+    && fight.player.y <= 0 && fight.worker.y <= 0;
+}
+
+/** A full guard bar or the training health floor is restored only between exchanges. */
+function vitalsSpent(fight: FightView): boolean {
+  return fight.player.guard <= 0 || fight.worker.guard <= 0
+    || fight.player.hp <= 1 || fight.worker.hp <= 1;
+}
+
+/** Seconds of quiet after an exchange before a scripted threat repeats. */
+const threatDelay = 0.9;
+/** A repeated identical failure stays one readable hint for this long. */
+const repeatHintSeconds = 8;
+
+/**
+ * Continuous practice: the same LessonAttempt criteria judge each new exchange
+ * and re-arm at the next natural boundary. There is no attempt deadline, no
+ * failure lock and no host finish; success and failure only produce a result
+ * for the non-blocking hint.
+ */
+export class LessonTrainer {
+  readonly id: LessonId;
+  private attempt: LessonAttempt;
+  private pending = false;
+  private successes = 0;
+  private failures = 0;
+  private last: LessonResult | null = null;
+  private lastFailure: { code: LessonCode; time: number } | null = null;
+  /** Session hits at the start of this exchange; the hint reports only its own contacts. */
+  private hitBase = 0;
+
+  constructor(id: LessonId) {
+    this.id = id;
+    this.attempt = new LessonAttempt(id);
+  }
+
+  get progress(): LessonProgress { return this.attempt.progress; }
+  get lastResult(): LessonResult | null { return this.last; }
+  get tally(): { success: number; failure: number } { return { success: this.successes, failure: this.failures }; }
+  /** The completed exchange waits for its natural boundary before the next one is judged. */
+  get ready(): boolean { return !this.pending; }
+
+  beforeStep(runtime: LessonRuntime): void {
+    if (!this.pending) runtime.training.beforeLessonStep(this.attempt);
+  }
+
+  afterStep(runtime: LessonRuntime): LessonResult | null {
+    const fight = runtime.state;
+    if (this.pending) {
+      if (!trainingBoundary(fight)) return null;
+      // Scripted threats may have lunged the dummy forward; re-stage the marks
+      // at this boundary and keep the same session, clock and player input.
+      runtime.training.stageExchange(lessons[this.id].gap);
+      runtime.training.restoreVitals();
+      this.hitBase = fight.hits;
+      this.attempt = new LessonAttempt(this.id, fight.time + threatDelay);
+      this.pending = false;
+      return null;
+    }
+    if (this.attempt.exhausted) { this.pending = true; return null; }
+    if (trainingBoundary(fight) && vitalsSpent(fight)) runtime.training.restoreVitals();
+    this.attempt.observe(fight, fight.events);
+    if (this.attempt.exhausted) { this.pending = true; return null; }
+    if (!this.attempt.done) return null;
+    const progress = this.attempt.progress;
+    const result: LessonResult = {
+      ...progress,
+      diagnosis: this.attempt.diagnosis,
+      hits: Math.max(0, fight.hits - this.hitBase),
+      damage: fight.worker.maxHp - fight.worker.hp,
+      maxHp: fight.worker.maxHp,
+    };
+    if (progress.state === 'failure' && progress.code) {
+      result.repeat = this.lastFailure?.code === progress.code && fight.time - this.lastFailure.time < repeatHintSeconds;
+      this.lastFailure = { code: progress.code, time: fight.time };
+    } else if (progress.state === 'success') {
+      this.lastFailure = null;
+    }
+    this.pending = true;
+    this.last = result;
+    if (progress.state === 'success') this.successes++; else this.failures++;
+    return result;
   }
 }

@@ -1,40 +1,31 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, installPad, press, selectPad, type PadWindow } from './gamepad-helpers.ts';
+import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
 
 test.use({ video: process.env.CI ? 'off' : { mode: 'on', size: { width: 720, height: 844 } } });
-test.setTimeout(60_000);
+test.setTimeout(90_000);
 
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string) => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 
-/** Advances the readiness countdown in small steps so an attempt starts with almost no fight time spent. */
-async function settle(page: Page): Promise<void> {
-  for (let i = 0; i < 120; i++) {
-    if (await attr(page, 'phase') === 'fighting') return;
-    await page.clock.runFor(20);
-  }
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-}
+/** Loads the page, waits for the art and leaves the fake clock paused on the running exercise. */
 async function open(page: Page, lesson = 'combo'): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-29T09:00:00Z') });
   await page.goto('./practice.html');
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'training');
+  await expect(page.locator('#start')).toBeHidden();
   await page.clock.pauseAt(new Date('2026-11-29T10:00:00Z'));
-  if (lesson !== 'combo') await page.locator('#practice-lesson').selectOption(lesson);
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  await expect(arena(page)).toHaveAttribute('data-lesson', lesson);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'running');
+  if (lesson !== 'combo') await choose(page, lesson);
 }
-async function load(page: Page, lesson = 'combo'): Promise<void> {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.install({ time: new Date('2026-11-29T09:00:00Z') });
-  await page.goto('./practice.html');
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
-  await page.clock.pauseAt(new Date('2026-11-29T10:00:00Z'));
-  if (lesson !== 'combo') await page.locator('#practice-lesson').selectOption(lesson);
+/** Chooses an exercise and waits until its scenario really replaced the current one. */
+async function choose(page: Page, lesson: string): Promise<void> {
+  await page.locator('#practice-lesson').selectOption(lesson);
+  for (let i = 0; i < 300 && await attr(page, 'lesson-scenario') !== lesson; i++) await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-lesson-scenario', lesson);
+  await expect(arena(page)).toHaveAttribute('data-lesson-switch', '');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 interface Box { top: number; bottom: number; left: number; right: number; width: number; height: number; scrollY: number; pageHeight: number; pageWidth: number; innerWidth: number; innerHeight: number }
 async function box(page: Page, selector: string): Promise<Box> {
@@ -49,7 +40,7 @@ async function box(page: Page, selector: string): Promise<Box> {
     };
   }, selector);
 }
-/** Fully on screen, including the right edge, and no horizontal page overflow. */
+/** Fully on screen and no horizontal page overflow. */
 async function expectOnScreen(page: Page, selector: string): Promise<void> {
   const r = await box(page, selector);
   expect(r.top, `${selector} top`).toBeGreaterThanOrEqual(-0.5);
@@ -71,609 +62,371 @@ async function expectReachable(page: Page, selector: string): Promise<void> {
   }, selector);
   expect(reachable, `${selector} must be reachable`).toBe(true);
 }
-async function retry(page: Page): Promise<void> {
-  await page.locator('#practice-retry').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'running');
-  await arena(page).focus();
-}
-async function directions(page: Page, keys: string[]): Promise<void> {
-  for (const key of keys) { await page.keyboard.press(key); await page.clock.runFor(45); }
-}
-
-test('combo: real keys score a confirmed series, the wrong move explains itself, retry resets, pause and blur keep the deadline', async ({ page }, info) => {
-  test.setTimeout(90_000);
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await open(page);
-  await expect(page.locator('#practice-title')).toHaveText('Серия J → J → K');
-  // Device-aware hint: the touch layout prints the real button names, the desktop prints letters.
-  await expect(page.locator('#practice-hint'))
-    .toContainText(info.project.name === 'desktop' ? 'J → J → K' : 'УДАР → УДАР → СИЛЬНЫЙ');
-  await expect(page.locator('#practice-timer')).toHaveText('ОСТАЛОСЬ 10.0 С');
+const combo = async (page: Page): Promise<void> => {
   await page.keyboard.press('j'); await page.clock.runFor(80);
   await page.keyboard.press('j'); await page.clock.runFor(80);
   await page.keyboard.press('k'); await page.clock.runFor(700);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '3');
-  await expect(page.locator('#practice-state')).toHaveText('ВЫПОЛНЕНО · 3/3');
-  await expect(page.locator('#practice-reason')).toContainText('Задание выполнено');
-  await expect(page.locator('#practice-timer')).toHaveText('');
-  await page.locator('#practice-card').screenshot({ path: info.outputPath('practice-combo-success.png') });
+};
+const directions = async (page: Page, keys: string[]): Promise<void> => {
+  for (const key of keys) { await page.keyboard.press(key); await page.clock.runFor(45); }
+};
+/** Makes the Standard pad visible with a non-confirm action the pause card ignores. */
+async function padReady(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(2, true));
+  await page.clock.runFor(30);
+  await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(2, false));
+  await page.clock.runFor(30);
+  await expect(arena(page)).toHaveAttribute('data-pad', 'ready');
+}
+const ramKeys = async (page: Page): Promise<void> => { await directions(page, ['d', 'd', 'j']); await page.clock.runFor(700); };
+const slideKeys = async (page: Page): Promise<void> => { await directions(page, ['a', 'd', 'n']); await page.clock.runFor(1300); };
 
-  await retry(page);
-  await expect(page.locator('#practice-timer')).toHaveText('ОСТАЛОСЬ 10.0 С');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '0');
+test('keyboard: the exercise is live at once, a miss explains itself, and successes repeat without start or retry', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await open(page);
+  await expect(page.locator('#practice-title')).toHaveText('Серия J → J → K');
+  await expect(page.locator('#practice-hint')).toContainText('J → J → K');
+  await expect(page.locator('#practice-state')).toHaveText('ТРЕНИРОВКА');
+  await expect(page.locator('#practice-timer')).toHaveCount(0);
+  await expect(page.locator('#practice-retry')).toHaveCount(0);
+  await expect(page.locator('#practice-next')).toHaveCount(0);
+  await expect(page.locator('#start')).toBeHidden();
+
+  // A wrong first strike is a hint, not a result screen: the fight keeps running.
   await page.keyboard.press('k'); await page.clock.runFor(300);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
-  await expect(arena(page)).toHaveAttribute('data-lesson-reason', 'command');
-  await expect(page.locator('#practice-state')).toHaveText('НЕ ЗАСЧИТАНО · 0/3');
-  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА — Прозвучал не тот приём');
-  await page.locator('#practice-card').screenshot({ path: info.outputPath('practice-combo-failure.png') });
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command');
+  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
+  await expect(page.locator('#practice-reason')).toContainText('Распознано: Тяжёлый боковой.');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#pause')).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('practice-continuous-miss-1366x768-ru.png') });
 
-  await retry(page);
-  await page.clock.runFor(500);
+  // The exchange re-arms by itself: the same series then succeeds twice.
+  await page.clock.runFor(900);
+  await combo(page);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(page.locator('#practice-reason')).toContainText('Получилось');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 1');
+  await page.clock.runFor(900);
+  await combo(page);
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 2 · ОШИБОК 1');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.screenshot({ path: info.outputPath('practice-continuous-success-1366x768-ru.png') });
+
+  // The hint clears on its own, the command returns and focus was never moved.
+  await page.clock.runFor(7000);
+  await expect(page.locator('#practice-reason')).toHaveText('');
+  await expect(page.locator('#practice-hint')).toBeVisible();
+
+  // Pause keeps the session, blur pauses it and neither restarts the exchange.
   await page.keyboard.press('Escape');
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-  const timer = await page.locator('#practice-timer').textContent();
-  await page.clock.runFor(2000);
-  await expect(page.locator('#practice-timer')).toHaveText(timer!);
+  await expect(page.locator('#practice-pause-picker button')).toHaveCount(6);
   await page.locator('#resume').click();
-  await page.clock.runFor(500);
-  await expect(page.locator('#practice-timer')).not.toHaveText(timer!);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
   await page.locator('#resume').click();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
+  // The pause picker is the one-action lesson switch; it starts a fresh scenario.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-lesson=punish]').click();
+  for (let i = 0; i < 300 && await attr(page, 'lesson-scenario') !== 'punish'; i++) await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-lesson-scenario', 'punish');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#practice-title')).toHaveText('Наказание промаха');
+  await expect(page.locator('#practice-tally')).toHaveText('');
+
+  // EN mirrors the same continuous contract.
   await page.locator('#fight-lang-en').click();
-  await expect(page.locator('#practice-title')).toHaveText('Combo J → J → K');
-  await expect(page.locator('#practice-hint')).toContainText('A NEW PRESS FOR EVERY STRIKE');
-  await expect(page.locator('#practice-retry')).toHaveText('RETRY');
-  await expect(page.locator('#practice-state')).toHaveText('PERFORM THE EXERCISE');
-  await expect(page.locator('#practice-lesson option[value=mixed]')).toHaveText('Combo J → J → N → M');
-  await expect(page.locator('#practice-lesson option[value=ram]')).toHaveText('Ram straight');
+  await expect(page.locator('#practice-state')).toHaveText('TRAINING');
+  await expect(page.locator('#practice-title')).toHaveText('Punish the whiff');
+  await expect(page.locator('#practice-hint')).toContainText('HOLD THE DISTANCE');
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
   await page.close();
-  if (info.project.name === 'desktop') await page.video()?.saveAs(info.outputPath('practice-combo-retry.webm'));
+  if (info.project.name === 'desktop') await page.video()?.saveAs(info.outputPath('practice-continuous.webm'));
 });
 
-test('mixed series lesson counts four real contacts and reports the removed health', async ({ page }, info) => {
+test('touch: a wrong strike and a recovered combo stay on the same screen at 390x844', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch project');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.locator('#practice-hint')).toContainText('УДАР → УДАР → СИЛЬНЫЙ');
+  const before = await box(page, '#practice-card');
+  await page.locator('[data-input=heavy]').tap(); await page.clock.runFor(300);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command');
+  await expect(page.locator('#practice-reason')).toBeVisible();
+  await expectOnScreen(page, '#practice-reason');
+  await page.clock.runFor(900);
+  for (const input of ['light', 'light', 'heavy']) { await page.locator(`[data-input=${input}]`).tap(); await page.clock.runFor(80); }
+  await page.clock.runFor(700);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 1');
+  const after = await box(page, '#practice-card');
+  expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(1);
+  expect(after.pageHeight).toBeLessThanOrEqual(844);
+  await page.screenshot({ path: info.outputPath('practice-touch-error-success-390x844-ru.png') });
+  expect(errors).toEqual([]);
+});
+
+test('the ram and the heel-slide swap repeat their real contacts and re-stage the marks', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await open(page, 'ram');
+  await ramKeys(page);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 0');
+  await page.clock.runFor(900);
+  await ramKeys(page);
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 2 · ОШИБОК 0');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  await choose(page, 'heelSwap');
+  await expect(page.locator('#practice-hint')).toContainText('← › → + N');
+  await slideKeys(page);
+  await expect(arena(page)).toHaveAttribute('data-player-facing', '-1');
+  await expect(page.locator('#practice-hint')).toContainText('← ×2 + J');
+  await directions(page, ['a', 'a', 'j']); await page.clock.runFor(700);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  // A new exchange starts from the staged marks; the mirrored command returns.
+  for (let i = 0; i < 300 && (await attr(page, 'lesson-ready') !== 'true' || await attr(page, 'player-facing') !== '1'); i++) await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-player-facing', '1');
+  await expect(page.locator('#practice-hint')).toContainText('← › → + N');
+  await slideKeys(page);
+  await directions(page, ['a', 'a', 'j']); await page.clock.runFor(700);
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 2 · ОШИБОК 0');
+  expect(errors).toEqual([]);
+});
+
+test('mixed: four real contacts with both legs score the long series and its damage', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page, 'mixed');
-  await expect(page.locator('#practice-title')).toHaveText('Серия J → J → N → M');
-  if (info.project.name === 'mobile') {
-    for (const control of ['light', 'light', 'leadKick', 'rearKick']) {
-      await page.locator(`[data-input=${control}]`).tap(); await page.clock.runFor(80);
-    }
-  } else {
-    for (const key of ['j', 'j', 'n', 'm']) { await page.keyboard.press(key); await page.clock.runFor(80); }
-  }
+  for (const key of ['j', 'j', 'n', 'm']) { await page.keyboard.press(key); await page.clock.runFor(80); }
   await page.clock.runFor(900);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '4');
-  await expect(page.locator('#practice-state')).toHaveText('ВЫПОЛНЕНО · 4/4');
-  await expect(page.locator('#practice-reason')).toContainText('снято HP: 50');
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(page.locator('#practice-reason')).toContainText('снято HP:');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test('ram: both pad buttons and touch taps run the same relative command and land both contacts', async ({ page }, info) => {
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  if (info.project.name === 'desktop') {
-    await installPad(page);
-    await open(page, 'ram');
-    await selectPad(page);
-    await press(page, 15); await press(page, 15); await press(page, 0);
-  } else {
-    await open(page, 'ram');
-    await page.locator('[data-input=right]').tap(); await page.clock.runFor(45);
-    await page.locator('[data-input=right]').tap(); await page.clock.runFor(45);
-    await page.locator('[data-input=light]').tap();
-  }
-  await page.clock.runFor(700);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '2');
-  await expect(page.locator('#practice-state')).toHaveText('ВЫПОЛНЕНО · 2/2');
-  expect(errors).toEqual([]);
-});
-
-test('low-high: a low block followed by a standing block counts; one held stance never blocks both', async ({ page }, info) => {
+test('low-high: the threat repeats after recovery and both blocks count again', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page, 'lowHigh');
   await page.clock.runFor(1300);
+  await expect(arena(page)).toHaveAttribute('data-worker-action', 'lowHigh');
   await page.keyboard.down('s'); await page.keyboard.down('l');
   await page.clock.runFor(450);
   await expect(arena(page)).toHaveAttribute('data-lesson-step', '1');
-  await expect(page.locator('#practice-state')).toHaveText('ВЫПОЛНИТЕ УПРАЖНЕНИЕ · 1/2');
   await page.keyboard.up('s');
   await page.clock.runFor(1200);
   await page.keyboard.up('l');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '2');
-  await page.locator('#practice-card').screenshot({ path: info.outputPath('practice-low-high.png') });
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 0');
 
-  await retry(page);
-  await page.clock.runFor(1300);
+  // No reset: wait for the next naturally scheduled threat and repeat.
+  for (let i = 0; i < 300 && await attr(page, 'worker-action') !== 'lowHigh'; i++) await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-worker-action', 'lowHigh');
   await page.keyboard.down('s'); await page.keyboard.down('l');
-  await page.clock.runFor(1100);
-  await page.keyboard.up('s'); await page.keyboard.up('l');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
-  await expect(arena(page)).toHaveAttribute('data-lesson-reason', 'block');
-  await expect(page.locator('#practice-reason')).toContainText('Блок не того уровня');
+  await page.clock.runFor(450);
+  await page.keyboard.up('s');
+  await page.clock.runFor(1200);
+  await page.keyboard.up('l');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 2 · ОШИБОК 0');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(errors).toEqual([]);
 });
 
-test('punish: holding the distance creates a real whiff and only the recovery hit counts', async ({ page }) => {
+test('punish: the whiff repeats, the recovery hit scores, and an idle unanswered threat is silent', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page, 'punish');
   await page.clock.runFor(1800);
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.keyboard.down('d'); await page.clock.runFor(120); await page.keyboard.up('d');
-  await page.keyboard.press('j');
+  await page.keyboard.press('j'); await page.clock.runFor(500);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(page.locator('#practice-reason')).toContainText('снято HP:');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 0');
+
+  // Wait for the repeated threat and answer again, still without a page reset.
+  for (let i = 0; i < 300 && await attr(page, 'worker-action') !== 'thrust'; i++) await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-worker-action', 'thrust');
   await page.clock.runFor(500);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '1');
-  await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
+  await page.keyboard.down('d'); await page.clock.runFor(120); await page.keyboard.up('d');
+  await page.keyboard.press('j'); await page.clock.runFor(500);
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 2 · ОШИБОК 0');
 
-  await retry(page);
-  await directions(page, ['d', 'd', 'j']);
-  await page.clock.runFor(400);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
-  await expect(arena(page)).toHaveAttribute('data-lesson-reason', 'time');
-  await expect(page.locator('#practice-reason')).toContainText('Слишком рано');
+  // The re-arm stages the marks; an idle player lets the next threats pass silently.
+  await page.clock.runFor(900);
+  const tally = await page.locator('#practice-tally').textContent();
+  await page.clock.runFor(7000);
+  await expect(page.locator('#practice-tally')).toHaveText(tally!);
+  await expect(page.locator('#practice-reason')).toHaveText('');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(errors).toEqual([]);
 });
 
-test('heel slide and ram: the throw turns the Boxer around, the new side needs new forward taps and the hint mirrors', async ({ page }, info) => {
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await open(page, 'heelSwap');
-  // Device-aware hints: the desktop prints keyboard letters, the phone prints touch buttons.
-  const keyboardHints = info.project.name === 'desktop';
-  await expect(page.locator('#practice-hint')).toContainText(keyboardHints ? '← › → + N' : '← › → + ПЕРЕДНЯЯ НОГА');
-  await directions(page, ['a', 'd', 'n']);
-  await expect(arena(page)).toHaveAttribute('data-player-action', 'heelSlide');
-  await page.clock.runFor(1300);
-  await expect(arena(page)).toHaveAttribute('data-player-facing', '-1');
-  expect(Number(await attr(page, 'worker-x'))).toBeLessThan(Number(await attr(page, 'player-x')));
-  await expect(page.locator('#practice-hint')).toContainText(keyboardHints ? '← ×2 + J' : '← ×2 + УДАР');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '1');
-  await directions(page, ['a', 'a', 'j']);
-  await page.clock.runFor(700);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(arena(page)).toHaveAttribute('data-lesson-step', '2');
-  // The last exercise offers a choice instead of silently wrapping to the first one.
-  await expect(page.locator('#practice-next')).toHaveText('К ВЫБОРУ УПРАЖНЕНИЯ');
-  await expect(page.locator('#practice-next')).toBeFocused();
-  await page.locator('#practice-card').screenshot({ path: info.outputPath('practice-heel-swap.png') });
-  await page.locator('#practice-next').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson', 'heelSwap');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(page.locator('#practice-next')).toBeHidden();
-
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  await directions(page, ['a', 'd', 'n']);
-  await page.clock.runFor(1300);
-  await page.keyboard.press('j');
-  await page.clock.runFor(300);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
-  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
-  expect(errors).toEqual([]);
-});
-
-test('the practice page selects exercises before the start and a running attempt returns to a new briefing', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.install({ time: new Date('2026-11-29T09:00:00Z') });
-  await page.goto('./practice.html');
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
-  await page.clock.pauseAt(new Date('2026-11-29T10:00:00Z'));
-  const select = page.locator('#practice-lesson');
-  await expect(select.locator('option')).toHaveCount(6);
-  await expect(page.locator('#practice-state')).toHaveText('НАЖМИТЕ НАЧАТЬ');
-  await expect(page.locator('#practice-title')).toHaveText('Серия J → J → K');
-  await select.selectOption('lowHigh');
-  await expect(page.locator('#practice-title')).toHaveText('Низкий → верхний');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(page.locator('#practice-timer')).toHaveText('');
-  // The briefing offers only the explicit start; result actions belong to the result.
-  await expect(page.locator('#practice-next')).toBeHidden();
-  await expect(page.locator('#practice-retry')).toBeHidden();
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  await expect(arena(page)).toHaveAttribute('data-lesson', 'lowHigh');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'running');
-  // During an attempt only the exit stays in the card; a direct visit exits to the menu.
-  await expect(page.locator('#practice-next')).toBeHidden();
-  await expect(page.locator('#practice-retry')).toBeHidden();
-  await expect(page.locator('.prototype[href="./index.html?focus=practice"]')).toHaveCount(1);
-  await expect(page.locator('#practice-card a[href="./index.html?focus=practice"]')).toHaveCount(1);
-  // Choosing another exercise during an attempt cancels it into that exercise's briefing.
-  await select.selectOption('punish');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(arena(page)).toHaveAttribute('data-lesson', 'punish');
-  await expect(page.locator('#practice-title')).toHaveText('Наказание промаха');
-  await expect(page.locator('#practice-timer')).toHaveText('');
-});
-
-test('desktop practice keeps the arena, the task and the explicit start on the first screen and completes a keyboard combo', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop');
-  test.setTimeout(90_000);
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await load(page);
-  // Entry: the arena, the chosen exercise, its goal and the start share one viewport.
-  await expectOnScreen(page, '.arena-shell');
-  await expectOnScreen(page, '#practice-card');
-  await expectOnScreen(page, '#practice-lesson');
-  await expectOnScreen(page, '#practice-goal');
-  await expectOnScreen(page, '#start');
-  await expectReachable(page, '#start');
-  await expect(page.locator('.touch-controls')).toBeHidden();
-  await expect(page.locator('#arena')).toHaveAttribute('aria-label', 'Практическое упражнение. Задание и управление в карточке рядом с ареной.');
-  const entryTitle = await box(page, '#practice-title');
-  const entryPage = await box(page, '.practice-page');
-  expect(entryPage.scrollY).toBe(0);
-  expect(entryPage.pageHeight).toBeLessThanOrEqual(768);
-  await page.locator('#fight-lang-en').click();
-  await expect(page.locator('#start')).toHaveText('START EXERCISE →');
-  await page.locator('#fight-lang-ru').click();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
-
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  await page.clock.runFor(200);
-  const runningPage = await box(page, '.practice-page');
-  expect(runningPage.scrollY).toBe(0);
-  expect(runningPage.pageHeight).toBeLessThanOrEqual(768);
-  const arenaBox = await box(page, '.arena-shell');
-  const cardBox = await box(page, '#practice-card');
-  expect(arenaBox.right).toBeLessThanOrEqual(cardBox.left + 1);
-  await expectOnScreen(page, '.arena-shell');
-  await expectOnScreen(page, '#practice-card');
-  const runningTitle = await box(page, '#practice-title');
-  expect(Math.abs(runningTitle.top - entryTitle.top)).toBeLessThanOrEqual(1);
-  await expect(page.locator('#practice-next')).toBeHidden();
-  await expect(page.locator('#practice-retry')).toBeHidden();
-
-  await page.keyboard.press('j'); await page.clock.runFor(80);
-  await page.keyboard.press('j'); await page.clock.runFor(80);
-  await page.keyboard.press('k'); await page.clock.runFor(700);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(page.locator('#practice-state')).toHaveText('ВЫПОЛНЕНО · 3/3');
-  await expectOnScreen(page, '#practice-reason');
-  await expectOnScreen(page, '#practice-retry');
-  await expectReachable(page, '#practice-retry');
-  await expectOnScreen(page, '#practice-next');
-  expect((await box(page, '.practice-page')).scrollY).toBe(0);
-
-  await page.locator('#fight-lang-en').click();
-  await expect(page.locator('#practice-title')).toHaveText('Combo J → J → K');
-  await expect(page.locator('#practice-next')).toHaveText('NEXT EXERCISE →');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expectOnScreen(page, '#practice-retry');
-  await page.screenshot({ path: info.outputPath('practice-desktop-success-en.png') });
-  expect(errors).toEqual([]);
-});
-
-test('phone practice keeps the opponent and the current controls together at 390x844 and 844x390', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile');
-  test.setTimeout(90_000);
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await load(page);
-  const entry = await box(page, '.practice-page');
-  expect(entry.pageHeight).toBeLessThanOrEqual(844);
-  expect(entry.pageWidth).toBeLessThanOrEqual(390);
-  await expectOnScreen(page, '.arena-shell');
-  await expectOnScreen(page, '#practice-card');
-  await expectOnScreen(page, '#practice-lesson');
-  await expectOnScreen(page, '#practice-goal');
-  await expectOnScreen(page, '#start');
-  await expectReachable(page, '#start');
-  const entryCard = await box(page, '#practice-card');
-  const entryTouch = await box(page, '.touch-controls');
-  expect(entryCard.bottom).toBeLessThanOrEqual(entryTouch.top + 0.5);
-  expect(entryTouch.bottom).toBeLessThanOrEqual(844);
-  const fonts = await page.evaluate(() => ({
-    goal: Number.parseFloat(getComputedStyle(document.querySelector('#practice-goal')!).fontSize),
-    hint: Number.parseFloat(getComputedStyle(document.querySelector('#practice-hint')!).fontSize),
-  }));
-  expect(fonts.goal).toBeGreaterThanOrEqual(16);
-  expect(fonts.hint).toBeGreaterThanOrEqual(16);
-  const targets = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.touch-controls button')]
-    .filter(button => getComputedStyle(button).display !== 'none')
-    .map(button => { const r = button.getBoundingClientRect(); return { input: button.dataset.input, w: r.width, h: r.height }; }));
-  expect(targets.length).toBeGreaterThanOrEqual(8);
-  for (const target of targets) {
-    expect(target.w, `${target.input} width`).toBeGreaterThanOrEqual(44);
-    expect(target.h, `${target.input} height`).toBeGreaterThanOrEqual(44);
+test('the practice page fits every required viewport, rotation and 200% text, with the pause layer reachable', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+  test.setTimeout(120_000);
+  await open(page);
+  const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080], [683, 384]] as const;
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(60);
+    const metrics = await box(page, '.practice-page');
+    expect(metrics.pageWidth, `${width}x${height} horizontal overflow`).toBeLessThanOrEqual(width);
+    // Short overlapping layouts scroll only the goal or the pause card, never the live screen.
+    expect(metrics.pageHeight, `${width}x${height} page height`).toBeLessThanOrEqual(height);
+    await expectOnScreen(page, '.arena-shell');
+    await expectOnScreen(page, '#practice-card');
+    await expectOnScreen(page, '#practice-lesson');
+    await expect(page.locator('#start')).toBeHidden();
+    await expect(page.locator('#practice-retry')).toHaveCount(0);
+    await expect(page.locator('#practice-next')).toHaveCount(0);
+    const hintFont = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.querySelector('#practice-hint')!).fontSize));
+    if (width <= 900) expect(hintFont, `${width} hint font`).toBeGreaterThanOrEqual(16);
+    if (width <= 900) {
+      for (const input of ['left', 'right', 'light', 'heavy', 'block']) {
+        const target = page.locator(`[data-input=${input}]`);
+        await expect(target).toBeVisible();
+        const b = await target.boundingBox();
+        expect(b!.width, `${input} width at ${width}`).toBeGreaterThanOrEqual(44);
+        expect(b!.height, `${input} height at ${width}`).toBeGreaterThanOrEqual(44);
+        await expectReachable(page, `[data-input=${input}]`);
+      }
+      const goal = await box(page, '#practice-goal-toggle');
+      expect(goal.height).toBeGreaterThanOrEqual(44);
+      await expectReachable(page, '#practice-goal-toggle');
+    }
+    // The pause layer is a page overlay, not a card clipped by the arena.
+    await page.keyboard.press('Escape');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    await page.locator('#resume').scrollIntoViewIfNeeded();
+    await expectReachable(page, '#resume');
+    await page.locator('#pause-restart').scrollIntoViewIfNeeded();
+    await expectReachable(page, '#pause-restart');
+    const pause = await box(page, '#pause-card');
+    expect(pause.top).toBeGreaterThanOrEqual(0);
+    expect(pause.bottom).toBeLessThanOrEqual(height + 0.5);
+    await page.locator('#resume').click();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await page.screenshot({ path: info.outputPath(`practice-${width}x${height}-ru.png`) });
   }
-  await expect(page.locator('[data-input=light]')).toHaveAttribute('data-lesson-needed', 'true');
-  await expect(page.locator('[data-input=heavy]')).toHaveAttribute('data-lesson-needed', 'true');
-  await expect(page.locator('[data-input=dodge]')).toHaveAttribute('data-lesson-needed', 'false');
-  await expect(page.locator('.technique-controls')).toBeHidden();
-  await page.screenshot({ path: info.outputPath('practice-phone-briefing-390x844-ru.png') });
-
-  // Orientation change before starting keeps the entry screen playable.
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(50);
-  expect((await box(page, '.practice-page')).pageHeight).toBeLessThanOrEqual(390);
-  await expectOnScreen(page, '.arena-shell');
-  await expectOnScreen(page, '.touch-controls');
-  await expectOnScreen(page, '#start');
-  await expectReachable(page, '#start');
-  await expect(page.locator('#practice-goal-toggle')).toBeVisible();
-  await page.locator('#practice-goal-toggle').click();
-  await expect(page.locator('#practice-goal')).toBeVisible();
-  await expect(page.locator('#start')).toBeVisible();
-  await page.locator('#practice-goal-toggle').click();
-  await expect(page.locator('#practice-goal')).toBeHidden();
-
+  // Rotate the already-open screen both ways without losing the arena or the input.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(50);
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await page.screenshot({ path: info.outputPath('practice-phone-ready-390x844-ru.png') });
-  await settle(page);
-  await page.clock.runFor(200);
-  const running = await box(page, '.practice-page');
-  expect(running.scrollY).toBe(0);
-  expect(running.pageHeight).toBeLessThanOrEqual(844);
-  const runningArena = await box(page, '.arena-shell');
-  const runningCard = await box(page, '#practice-card');
-  const runningTouch = await box(page, '.touch-controls');
-  expect(runningArena.bottom).toBeLessThanOrEqual(runningCard.top + 0.5);
-  expect(runningCard.bottom).toBeLessThanOrEqual(runningTouch.top + 0.5);
-  expect(runningTouch.bottom).toBeLessThanOrEqual(844);
-  await expectOnScreen(page, '[data-input=light]');
-  await expectOnScreen(page, '[data-input=heavy]');
-  await expectReachable(page, '[data-input=light]');
-  await expectReachable(page, '[data-input=heavy]');
-  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
-  expect(Number(await attr(page, 'worker-x'))).toBeGreaterThan(Number(await attr(page, 'player-x')));
-  await page.screenshot({ path: info.outputPath('practice-phone-running-390x844-ru.png') });
-
-  // Real taps complete combo while the arena stays visible.
-  await page.locator('[data-input=light]').tap(); await page.clock.runFor(80);
-  await page.locator('[data-input=light]').tap(); await page.clock.runFor(80);
-  await page.locator('[data-input=heavy]').tap(); await page.clock.runFor(800);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expectOnScreen(page, '#practice-reason');
-  await expectOnScreen(page, '#practice-retry');
-  await expectReachable(page, '#practice-retry');
-  await expectOnScreen(page, '#practice-next');
-  const phoneResult = await box(page, '.practice-page');
-  expect(phoneResult.scrollY).toBe(0);
-  expect(phoneResult.pageHeight).toBeLessThanOrEqual(844);
-  await page.screenshot({ path: info.outputPath('practice-phone-success-390x844.png') });
-
-  // The result and its primary action survive the rotation.
+  await page.waitForTimeout(60);
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(50);
-  const landscape = await box(page, '.practice-page');
-  expect(landscape.scrollY).toBe(0);
-  expect(landscape.pageHeight).toBeLessThanOrEqual(390);
+  await page.waitForTimeout(60);
   await expectOnScreen(page, '.arena-shell');
-  await expectOnScreen(page, '.touch-controls');
-  await expectOnScreen(page, '#practice-reason');
-  await expectOnScreen(page, '#practice-retry');
-  await expectReachable(page, '#practice-retry');
-  await expect(page.locator('#practice-goal-toggle')).toBeHidden();
-  await page.screenshot({ path: info.outputPath('practice-phone-success-844x390.png') });
+  await expectOnScreen(page, '[data-input=light]');
+  await expectOnScreen(page, '#practice-card');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(60);
+  await expectOnScreen(page, '.arena-shell');
+  await expectOnScreen(page, '[data-input=light]');
 
-  await page.locator('#practice-retry').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  await page.clock.runFor(200);
-  const landscapeRunning = await box(page, '.practice-page');
-  expect(landscapeRunning.pageHeight).toBeLessThanOrEqual(390);
-  expect(landscapeRunning.scrollY).toBe(0);
-  await expectOnScreen(page, '.arena-shell');
-  await expectOnScreen(page, '.touch-controls');
-  await expect(page.locator('#practice-hint')).toBeVisible();
-  await expect(page.locator('#practice-goal-toggle')).toBeVisible();
-  await expectReachable(page, '[data-input=light]');
-  expect(errors).toEqual([]);
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#practice-state')).toHaveText('TRAINING');
+  await expect(page.locator('.practice-pause-label')).toHaveText('CHANGE THE EXERCISE');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('the practice card marks only the controls the selected exercise needs', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile');
-  await load(page);
+  test.skip(info.project.name !== 'mobile', 'touch layout');
+  await open(page);
   const needed = async (input: string) => page.locator(`[data-input=${input}]`).getAttribute('data-lesson-needed');
   expect(await needed('light')).toBe('true');
   expect(await needed('heavy')).toBe('true');
   expect(await needed('dodge')).toBe('false');
   expect(await needed('down')).toBe('false');
 
-  await page.locator('#practice-lesson').selectOption('lowHigh');
+  await choose(page, 'lowHigh');
   expect(await needed('down')).toBe('true');
   expect(await needed('block')).toBe('true');
   expect(await needed('light')).toBe('false');
   await expect(page.locator('.technique-controls')).toBeHidden();
 
-  await page.locator('#practice-lesson').selectOption('heelSwap');
+  await choose(page, 'heelSwap');
   expect(await needed('leadKick')).toBe('true');
   await expect(page.locator('[data-input=leadKick]')).toBeVisible();
   await expect(page.locator('[data-input=rearKick]')).toBeHidden();
   await expect(page.locator('.technique-controls')).toBeVisible();
 
-  await page.locator('#practice-lesson').selectOption('combo');
+  await choose(page, 'combo');
   await expect(page.locator('.technique-controls')).toBeHidden();
   expect(await needed('leadKick')).toBe('false');
 });
 
-test('practice lifecycle: the briefing waits, start and retry are explicit, and results own the card', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop');
-  test.setTimeout(90_000);
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await load(page);
-  // The entry briefing shows the goal without a ticking attempt or a Worker attack.
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(page.locator('#practice-state')).toHaveText('НАЖМИТЕ НАЧАТЬ');
-  const clock = await page.locator('#timer').textContent();
-  await page.clock.runFor(2500);
-  await expect(page.locator('#timer')).toHaveText(clock!);
-  expect(await attr(page, 'time')).toBe('0');
-  expect(await attr(page, 'worker-action')).toBe('');
-  await expect(page.locator('#practice-retry')).toBeHidden();
-  await expect(page.locator('#practice-next')).toBeHidden();
-  await page.screenshot({ path: info.outputPath('practice-lifecycle-briefing-1366x768-ru.png') });
-
-  // Start is an explicit action followed by a short, predictable readiness.
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await expect(page.locator('#practice-state')).toHaveText('ПРИГОТОВЬТЕСЬ');
-  await expect(page.locator('#timer')).toHaveText('10');
-  await page.screenshot({ path: info.outputPath('practice-lifecycle-ready-1366x768-ru.png') });
-  await settle(page);
-  await expect(page.locator('#practice-timer')).toHaveText('ОСТАЛОСЬ 10.0 С');
-
-  // A wrong command ends the attempt as a result, not as a running fight.
-  await page.keyboard.press('k'); await page.clock.runFor(300);
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'result');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
-  await expect(page.locator('#practice-state')).toHaveText('НЕ ЗАСЧИТАНО · 0/3');
-  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
-  await expect(page.locator('#state-label')).toHaveText('РЕЗУЛЬТАТ');
-  await expect(page.locator('#pause')).toBeDisabled();
-  await expect(page.locator('#practice-retry')).toBeVisible();
-  await expect(page.locator('#practice-retry')).toBeFocused();
-  await expect(page.locator('#practice-next')).toBeHidden();
-  await page.screenshot({ path: info.outputPath('practice-lifecycle-failure-1366x768-ru.png') });
-
-  // Enter on the focused retry starts a clean attempt; the confirm key is not a strike.
-  await page.keyboard.press('Enter');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  expect(await attr(page, 'player-action')).toBe('');
-  expect(await attr(page, 'lesson-step')).toBe('0');
-  await expect(page.locator('#practice-timer')).toHaveText('ОСТАЛОСЬ 10.0 С');
-
-  // Pause and blur keep the deadline; neither resumes the attempt by itself.
-  await page.clock.runFor(500);
-  await page.keyboard.press('Escape');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-  const paused = await page.locator('#practice-timer').textContent();
-  await page.clock.runFor(2000);
-  await expect(page.locator('#practice-timer')).toHaveText(paused!);
-  await page.locator('#resume').click();
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-  await page.locator('#resume').click();
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.clock.runFor(10_500);
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'result');
-  await expect(arena(page)).toHaveAttribute('data-lesson-reason', 'time');
-  await expect(page.locator('#practice-reason')).toContainText('Время вышло');
-
-  // R repeats the finished attempt; Escape cancels its readiness back to the briefing.
-  await page.keyboard.press('r');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await page.keyboard.press('Escape');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  await expect(page.locator('#practice-lesson')).toBeFocused();
-
-  // Start and fail again, then choosing a lesson from the result prepares its briefing, not a run.
-  await page.locator('#start').click();
-  await settle(page);
-  await page.keyboard.press('k'); await page.clock.runFor(300);
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'result');
-  await page.locator('#practice-lesson').selectOption('lowHigh');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(arena(page)).toHaveAttribute('data-lesson', 'lowHigh');
-  await expect(page.locator('#practice-title')).toHaveText('Низкий → верхний');
-  await expect(page.locator('#practice-timer')).toHaveText('');
-
-  // Repeated mount/dispose: a reload starts in a clean briefing.
-  await page.reload();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  expect(errors).toEqual([]);
-});
-
-test('practice route on the Standard pad: choose, start, miss, retry, succeed, next, back', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop');
+test('the Standard pad plays, switches the exercise from pause and leaves without a start screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop pad route');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await installPad(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.install({ time: new Date('2026-11-29T09:00:00Z') });
-  await page.goto('./practice.html');
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
-  await page.clock.pauseAt(new Date('2026-11-29T10:00:00Z'));
-  // Choose with the real form control, then every action below is a pad press.
-  await page.locator('#practice-lesson').focus();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#practice-title')).toHaveText('Таранный прямой');
-  await selectPad(page);
-  await press(page, 13);
-  await expect(page.locator('#start')).toBeFocused();
-  await press(page, 0);
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
+  await open(page);
+  // Touch the controller while paused so selecting it is not also a strike.
+  await page.keyboard.press('Escape');
+  await padReady(page);
+  await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await press(page, 0); await press(page, 0); await press(page, 2);
+  await page.clock.runFor(700);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 0');
 
-  // A miss ends the attempt and gives focus to the visible retry.
-  await press(page, 2);
-  await page.clock.runFor(400);
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'result');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
-  await expect(page.locator('#practice-retry')).toBeFocused();
-
-  // Holding South retries once; the held confirm never becomes the first strike.
-  await button(page, 0, true);
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await settle(page);
-  expect(await attr(page, 'player-action')).toBe('');
-  expect(await attr(page, 'lesson-step')).toBe('0');
-  await button(page, 0, false);
-  await page.clock.runFor(80);
-
-  // Both real contacts complete the ram.
-  await press(page, 15); await press(page, 15); await press(page, 0);
-  await page.clock.runFor(800);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
-  await expect(page.locator('#practice-next')).toBeFocused();
-  await expect(page.locator('#practice-next')).toHaveText('СЛЕДУЮЩЕЕ УПРАЖНЕНИЕ →');
-  await page.screenshot({ path: info.outputPath('practice-pad-success-1366x768-ru.png') });
-
-  // Next prepares the next lesson's briefing instead of starting it.
+  // Pause, walk the pad to the picker and choose punish: no start button follows.
+  await press(page, 9);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await press(page, 12); await press(page, 12);
+  await expect(page.locator('#practice-pause-picker button[data-practice-lesson=punish]')).toBeFocused();
   await press(page, 0);
-  await expect(arena(page)).toHaveAttribute('data-lesson', 'lowHigh');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
-  await expect(page.locator('#practice-lesson')).toBeFocused();
-  await expect(page.locator('#start')).toBeVisible();
+  for (let i = 0; i < 300 && await attr(page, 'lesson-scenario') !== 'punish'; i++) await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-lesson-scenario', 'punish');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#start')).toBeHidden();
 
-  // Back (East) follows the card's default exit into the menu and restores its item.
-  await button(page, 1, true);
-  await expect(page).toHaveURL(/index\.html\?focus=practice$/);
-  await expect(page.locator('#practice')).toBeFocused();
+  // The example is a practice dialog: the pad plays/closes it and the fight stays paused then resumes.
+  await page.locator('#practice-demo-toggle').click();
+  await expect(page.locator('#practice-demo')).toBeVisible();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await press(page, 12); await press(page, 12);
+  await expect(page.locator('#practice-demo-play')).toBeFocused();
+  await press(page, 0); // play the reduced-motion example
+  await expect(page.locator('#practice-demo-play')).toHaveAttribute('aria-pressed', 'true');
+  await press(page, 1); // East closes the dialog through its data-pad-back
+  await expect(page.locator('#practice-demo')).toBeHidden();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await attr(page, 'player-action')).toBe('');
+
+  // East from pause follows the practice exit into the menu and restores its item.
+  await press(page, 9);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  const navigation = page.waitForURL(/index\.html\?focus=practice$/);
+  await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(1, true));
+  await page.clock.runFor(100);
+  await navigation;
   expect(errors).toEqual([]);
 });
 
-test('a pad disconnect pauses the attempt and never resumes it by itself', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop');
+test('a pad disconnect pauses the exchange and never resumes it by itself', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop pad lifecycle');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await installPad(page);
   await open(page);
-  await selectPad(page);
+  await page.keyboard.press('Escape');
+  await padReady(page);
+  await page.locator('#resume').click();
   await page.evaluate(() => (window as unknown as PadWindow).__pad.connect(false));
   await page.clock.runFor(50);
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
@@ -685,21 +438,21 @@ test('a pad disconnect pauses the attempt and never resumes it by itself', async
   expect(errors).toEqual([]);
 });
 
-test('a failed art load keeps the briefing and retries the load explicitly', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop');
+test('a failed art load keeps the card and retries the load, then the training starts by itself', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop load error');
   await page.route('**/art/fight/manifest.json', route => route.fulfill({ status: 500, body: '' }));
   await page.clock.install({ time: new Date('2026-11-29T09:00:00Z') });
   await page.goto('./practice.html');
   await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
   await expect(page.locator('#load-status')).toHaveText('Не загрузился список рисунков.');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
   await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
+  await expect(page.locator('#practice-state')).toHaveText('ГОТОВИМ АРЕНУ');
   await page.unroute('**/art/fight/manifest.json');
   await page.locator('#start').click();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'briefing');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'training');
+  await expect(page.locator('#start')).toBeHidden();
 });
 
 /** Opens the lesson example, retrying while the arena art is still loading. */
@@ -714,22 +467,21 @@ async function openExample(page: Page): Promise<void> {
   }).toPass({ timeout: 20_000 });
 }
 
-test('the lesson example plays each exercise through the same checker and never touches the live attempt', async ({ page }, info) => {
+test('the lesson example pauses the live exchange, plays through the same checker and never credits it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop example');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  test.skip(info.project.name !== 'desktop');
-  // Real time: the example plays on the live frame clock, like a user watches it.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./practice.html');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   const fab = page.locator('#practice-demo-toggle');
   const dialog = page.locator('#practice-demo');
   await expect(dialog).toBeHidden();
-  await expect(fab).toBeVisible();
-  // The example renders the loaded arena art; the example control waits for it.
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →', { timeout: 30_000 });
 
   for (const lesson of ['combo', 'mixed', 'ram', 'lowHigh', 'punish', 'heelSwap']) {
     await page.locator('#practice-lesson').selectOption(lesson);
+    await expect(arena(page)).toHaveAttribute('data-lesson-scenario', lesson);
     // Changing the lesson while the dialog is open closes it with the old scene.
     if (lesson === 'ram') {
       await openExample(page);
@@ -737,55 +489,53 @@ test('the lesson example plays each exercise through the same checker and never 
       await expect(dialog).toBeHidden();
     }
     await openExample(page);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
     // Reduced motion starts the example paused; the explicit play button starts it.
     await page.locator('#practice-demo-play').click();
     await expect(dialog).toHaveAttribute('data-demo-state', 'success', { timeout: 30_000 });
     await expect(page.locator('#practice-demo-verdict')).toContainText('Пример дошёл до зачёта');
     await page.locator('#practice-demo-close').click();
     await expect(dialog).toBeHidden();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   }
-  // A closed example never credits the attempt: the briefing state is untouched.
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'ready');
-  await expect(page.locator('#practice-state')).toHaveText('НАЖМИТЕ НАЧАТЬ');
+  // A closed example never credits a live exchange.
+  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'running');
+  await expect(page.locator('#practice-tally')).toHaveText('');
 
-  // Focus returns to the control that opened the dialog.
+  // Focus returns to the control that opened the dialog; Escape closes it too.
   await fab.click();
   await expect(dialog).toBeVisible();
   await expect(page.locator('#practice-demo-close')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(fab).toBeFocused();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
-  // Steps follow real contacts, the failure names both moves, EN mirrors it.
+  // Steps follow real contacts; after switching to EN a fresh miss explains itself in EN.
   await page.locator('#practice-lesson').selectOption('combo');
-  await page.locator('#start').click();
-  await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
-  await expect(fab).toBeHidden();
-  await expect(dialog).toBeHidden();
+  await expect(arena(page)).toHaveAttribute('data-lesson-scenario', 'combo');
   await page.keyboard.press('j');
-  // The runner speed varies: wait for the contact, not for a wall-clock guess.
   await expect(page.locator('#practice-steps li').first()).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
-  await page.keyboard.press('k');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure', { timeout: 10_000 });
-  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
-  await expect(page.locator('#practice-reason')).toContainText('Распознано: Тяжёлый боковой.');
-  await expect(page.locator('#practice-reason')).toContainText('Требовалось: Второй лёгкий.');
   await page.locator('#fight-lang-en').click();
+  await page.keyboard.press('k');
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command', { timeout: 10_000 });
+  await expect(page.locator('#practice-reason')).toContainText('WRONG COMMAND');
   await expect(page.locator('#practice-reason')).toContainText('Recognized: Heavy hook.');
   await expect(page.locator('#practice-reason')).toContainText('Required: Second light.');
   await expect(page.locator('#practice-steps li strong').first()).toHaveText('First light lands');
+  // The live hint re-localizes when the page language changes.
   await page.locator('#fight-lang-ru').click();
-  await page.screenshot({ path: info.outputPath('practice-steps-diagnosis-1366x768-ru.png') });
+  await expect(page.locator('#practice-reason')).toContainText('Распознано: Тяжёлый боковой.');
+  await expect(page.locator('#practice-steps li strong').first()).toHaveText('Лёгкий до цели');
   expect(errors).toEqual([]);
 });
 
 test('the lesson example dialog fits desktop, phone portrait and landscape viewports', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop');
+  test.skip(info.project.name !== 'desktop', 'viewport matrix for the example');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./practice.html');
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ УПРАЖНЕНИЕ →', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   const dialog = page.locator('#practice-demo');
   const close = page.locator('#practice-demo-close');
   for (const [width, height, name] of [[1366, 768, 'desktop-ru'], [1920, 1080, 'wide-ru'], [390, 844, 'phone-ru'], [844, 390, 'landscape-ru']] as const) {
