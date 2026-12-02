@@ -4,9 +4,8 @@
  * synchronisation live in `settings-store.ts`; this module only validates,
  * merges and clones plain data, so it stays usable outside the browser.
  *
- * `dev.combatCameraEnabled` is already part of the saved contract for the
- * future camera integration: the value survives unrelated edits and resets to
- * `true`, but no UI or runtime consumer exists until that task lands.
+ * `dev.combatCameraEnabled` drives the DEV camera switch and the fight host's
+ * `cameraEnabled`; the value survives unrelated edits and resets to `true`.
  */
 export const SETTINGS_VERSION = 1;
 
@@ -15,7 +14,7 @@ export type SettingsLocale = 'ru' | 'en';
 export interface SettingsDev {
   /** DEV hitbox overlay in the fight renderer. */
   showHitboxes: boolean;
-  /** Stored for the camera integration; no consumer in the base settings task. */
+  /** DEV combat camera; applied by the next fight launch. */
   combatCameraEnabled: boolean;
 }
 

@@ -50,11 +50,13 @@ test('every published DEV tool is a built page with a unique link and key', () =
   const hrefs = devTools.map((tool) => tool.href);
   const keys = devTools.map((tool) => tool.key);
   assert.deepEqual(keys, [
-    'fight', 'animations', 'scenes', 'film', 'layers', 'sound', 'camera', 'lighting',
+    'fight', 'animations', 'scenes', 'film', 'layers', 'sound', 'lighting',
   ]);
-  assert.equal(devTools.length, 8, 'the workshop keeps exactly eight tools');
+  assert.equal(devTools.length, 7, 'the workshop keeps the seven remaining tools');
   assert.ok(!hrefs.includes('./getup-lab.html'), 'the getup stand is not a menu entry');
   assert.ok(existsSync(fileURLToPath(new URL('../getup-lab.html', import.meta.url))), 'the getup technical stand stays on disk');
+  assert.ok(!hrefs.includes('./camera-lab.html'), 'the camera stand is not a menu entry');
+  assert.ok(existsSync(fileURLToPath(new URL('../camera-lab.html', import.meta.url))), 'the camera technical stand stays on disk');
   assert.equal(new Set(hrefs).size, hrefs.length, 'links are unique');
   assert.equal(new Set(keys).size, keys.length, 'i18n keys are unique');
   for (const tool of devTools) {
@@ -68,10 +70,10 @@ test('every published DEV tool is a built page with a unique link and key', () =
   }
 });
 
-/** The real eight cells of 180×120 with a 12px gap, then a back control under the left column. */
+/** The real seven cells of 180×120 with a 12px gap, then a back control under the left column. */
 function wideGrid(): GridRect[] {
   const cells: GridRect[] = [];
-  const keys = ['fight', 'animations', 'scenes', 'film', 'layers', 'sound', 'camera', 'lighting'];
+  const keys = ['fight', 'animations', 'scenes', 'film', 'layers', 'sound', 'lighting'];
   keys.forEach((id, index) => {
     const column = index % 3;
     const row = Math.floor(index / 3);
@@ -92,12 +94,12 @@ test('workshop focus follows the painted columns, the incomplete last row and th
   assert.equal(gridNeighbor(wide, 'fight', 'up'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'down'), 'film');
   assert.equal(gridNeighbor(wide, 'scenes', 'down'), 'sound');
-  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'camera');
-  assert.equal(gridNeighbor(wide, 'camera', 'left'), 'back', 'the return control sits left of the last row');
-  assert.equal(gridNeighbor(wide, 'sound', 'down'), 'lighting');
-  assert.equal(gridNeighbor(wide, 'camera', 'down'), 'back');
-  assert.equal(gridNeighbor(wide, 'lighting', 'down'), null, 'no empty ninth cell below the incomplete row');
-  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'camera');
+  assert.equal(gridNeighbor(wide, 'lighting', 'up'), 'film', 'the lone last-row cell sits under the first column');
+  assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'back', 'the return control sits left of the last row');
+  assert.equal(gridNeighbor(wide, 'layers', 'down'), 'lighting');
+  assert.equal(gridNeighbor(wide, 'sound', 'down'), null, 'no empty third column below the sound cell');
+  assert.equal(gridNeighbor(wide, 'lighting', 'down'), 'back', 'the return control is reachable from the last row');
+  assert.equal(gridNeighbor(wide, 'lighting', 'right'), 'layers', 'the missing neighbour row joins the previous column');
   assert.equal(gridNeighbor([], 'fight', 'right'), null);
 
   const narrow: GridRect[] = [

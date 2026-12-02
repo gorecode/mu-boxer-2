@@ -118,6 +118,31 @@ test('reduced motion stays on the baseline view', async ({ page }) => {
   expect((await coloredBoxes(page)).hurt).toBeGreaterThan(500);
 });
 
+test('the stored DEV camera choice drives the standalone fight', async ({ page, context }, info) => {
+  const seed = (target: Page, enabled: boolean) => target.addInitScript((combatCameraEnabled) => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1,
+      locale: 'ru',
+      soundEnabled: true,
+      dev: { showHitboxes: false, combatCameraEnabled },
+    }));
+  }, enabled);
+
+  await seed(page, false);
+  await loadStand(page);
+  await begin(page);
+  expect(await camera(page)).toEqual({ enabled: 'off', scale: 1, left: 0, top: 0 });
+
+  const enabled = await context.newPage();
+  await seed(enabled, true);
+  await loadStand(enabled);
+  await begin(enabled);
+  const follow = await camera(enabled);
+  expect(follow.enabled).toBe('on');
+  expect(follow.scale).toBeGreaterThan(1);
+  await enabled.locator('.arena-shell').screenshot({ path: info.outputPath(`${info.project.name}-fight-camera-settings-on.png`) });
+});
+
 test('the DEV editor and its step previews stay on the baseline view', async ({ page }) => {
   await loadStand(page, REDUCED);
   await page.locator('#training-mode').check();

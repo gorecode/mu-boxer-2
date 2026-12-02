@@ -18,8 +18,7 @@
 
 Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 `combatCameraEnabled: true`. Прежний выбор языка из `mu-boxer.locale`
-подхватывается при первом чтении; поле камеры сохраняется, даже пока у него нет
-UI и потребителя.
+подхватывается при первом чтении.
 
 Хранение — `localStorage['mu-boxer.settings']` с версией. Битый JSON, неизвестная
 версия и неверные типы полей дают fallback на defaults (язык при этом сохраняется),
@@ -49,18 +48,21 @@ UI и потребителя.
 - `useGameSettings()` — React-хук в `settings-react.ts`.
 
 Потребители: игровая оболочка (`app.tsx`, `fight-screen.tsx`), экран настроек и
-`fight.html` (`fight/main.ts`). Бой получает `soundEnabled` и `showHitboxes` через
-`FightAppOptions`; быстрые переключатели `fight.html` пишут обратно через
-`onSoundChange` / `onHitboxesChange`. Звук не запускается при чтении настроек:
-значение применяется адаптерами при старте и на изменение.
+`fight.html` (`fight/main.ts`). Бой получает `soundEnabled`, `showHitboxes` и
+`cameraEnabled` через `FightAppOptions`; быстрые переключатели `fight.html` пишут
+обратно через `onSoundChange` / `onHitboxesChange`. Звук не запускается при
+чтении настроек: значение применяется адаптерами при старте и на изменение.
 
-## Интеграция камеры (следующая задача)
+## Боевая камера
 
-`dev.combatCameraEnabled` уже входит в модель, хранение и reset. Отдельная задача
-добавляет переключатель в DEV-вкладку экрана настроек и подключает значение к
-runtime-опции камеры (`cameraEnabled` в `FightAppOptions`), читая его из
-`settings()`/`useGameSettings()`. Новый ключ хранения или вторая модель для этого
-не нужны; менять defaults и версию формата не требуется.
+Переключатель «Боевая камера» во вкладке DEV читает и меняет
+`dev.combatCameraEnabled`. Игровая оболочка и `fight.html` передают значение в
+`FightAppOptions.cameraEnabled` при каждом запуске боя; выбор действует на
+следующий бой без перезагрузки страницы. `true` включает follow/zoom обычного
+боя, `false` оставляет identity baseline. Редактор с покадровыми превью,
+упражнения и reduced motion остаются на baseline независимо от сохранённого
+значения. Новый ключ хранения или вторая модель для этого не нужны; defaults и
+версия формата не менялись.
 
 ## Проверки
 
@@ -69,4 +71,4 @@ runtime-опции камеры (`cameraEnabled` в `FightAppOptions`), чита
 - `tests/game-flow.test.ts` — экран `settings` в reducer и возврат фокуса.
 - `tests/game-settings.spec.ts` — обе вкладки, сохранение после reload, старый
   ключ языка, reset, битый/запрещённый storage, fullscreen fallback, реальные
-  хитбоксы в бою, `fight.html`, desktop/390×844/844×390.
+  хитбоксы и камера в бою, `fight.html`, desktop/390×844/844×390.
