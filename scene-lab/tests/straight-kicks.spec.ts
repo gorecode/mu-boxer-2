@@ -49,14 +49,14 @@ test('N/M play the exact chosen keys with planted support, quick return and no r
   expect(errors).toEqual([]);
 });
 
-for (const [key, kind, hp] of [['n','leadKick',106],['m','rearKick',100]] as const) {
+for (const [key, kind, hp] of [['n','leadKick',225],['m','rearKick',219]] as const) {
   test(`${kind} damages once, freezes and restores at contact; guard absorbs it`, async ({ page }, info) => {
     await begin(page); const arena = page.locator('#arena');
     await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
     await page.locator('#hitboxes').check(); await arena.focus();
     const x = await arena.getAttribute('data-player-x');
     await page.keyboard.press(key); await page.clock.runFor(100);
-    await expect(page.locator('#worker-hp')).toHaveText(`${hp} / 120`);
+    await expect(page.locator('#worker-hp')).toHaveText(`${hp} / 240`);
     await expect(arena).toHaveAttribute('data-player-action', kind);
     expect(await arena.getAttribute('data-player-x')).toBe(x);
     expect(Number(await arena.getAttribute('data-player-stop'))).toBeGreaterThan(0);
@@ -66,7 +66,7 @@ for (const [key, kind, hp] of [['n','leadKick',106],['m','rearKick',100]] as con
     const pixels = await arena.evaluate((c: HTMLCanvasElement) => c.toDataURL());
     await page.clock.runFor(200); expect(await arena.evaluate((c: HTMLCanvasElement) => c.toDataURL())).toBe(pixels);
     await page.locator('#training-freeze').click(); await page.clock.runFor(800);
-    await expect(page.locator('#worker-hp')).toHaveText(`${hp} / 120`);
+    await expect(page.locator('#worker-hp')).toHaveText(`${hp} / 240`);
     await page.locator('#training-load').click(); await expect(arena).toHaveAttribute('data-player-action', kind);
     expect(await arena.getAttribute('data-player-action-time')).toBe(time);
     await page.locator('#training-freeze').click(); await page.clock.runFor(800);
@@ -74,7 +74,7 @@ for (const [key, kind, hp] of [['n','leadKick',106],['m','rearKick',100]] as con
     await page.locator('#training-dummy').selectOption('guard'); await arena.focus();
     await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
     await page.keyboard.press(key); await page.clock.runFor(110);
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     await expect(arena).toHaveAttribute('data-worker-reaction', 'guard');
     expect(Number(await arena.getAttribute('data-worker-guard'))).toBeLessThan(100);
   });

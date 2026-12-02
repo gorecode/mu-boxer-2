@@ -39,7 +39,7 @@ test('low contact preserves A through guard reaction, hitstop, pause and trainin
     const s = ready(facing);
     s.worker.action = { kind: 'sweep', time: moves.sweep.windup - dt, connected: false };
     stepFight(s, { ...idleInput(), down: true, block: true }, dt);
-    assert.equal(s.player.hp, 100); assert.ok(s.player.guard < 100);
+    assert.equal(s.player.hp, s.player.maxHp); assert.ok(s.player.guard < 100);
     assert.equal(s.player.reaction, 'guard'); assert.equal(boxerPose(s.player, moves), 25);
     assert.ok(s.events.some(e => e.type === 'block' && e.target === 'player'));
     const saved = copyTraining(s); pauseFight(s);

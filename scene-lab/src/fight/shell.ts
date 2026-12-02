@@ -3,6 +3,8 @@
  * fight page, the practice page and the embedded game fight. Each host passes
  * its own sections; the guide and result cards belong to the fight host.
  */
+import { combatData } from './combat-data.ts';
+
 export interface FightShellOptions {
   /** Page masthead; the embedded game host has none. */
   masthead?: string;
@@ -36,8 +38,10 @@ export interface FightShellOptions {
   blockHelp?: boolean;
 }
 
-const PLAYER_HUD = `<div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">100 / 100</span></div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.playerHealth"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.playerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>`;
-const WORKER_HUD = `<div class="fighter-hud worker-hud"><div class="name-row"><strong data-i18n="hud:names.worker">РАБОЧИЙ</strong><span id="worker-hp">120 / 120</span></div><div class="health-track"><div id="worker-health" role="progressbar" aria-label="Здоровье Рабочего" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120" data-i18n-aria="hud:aria.workerHealth"></div></div><div class="guard-track"><div id="worker-guard" role="progressbar" aria-label="Защита Рабочего" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.workerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="worker-guard-value">100%</span></div></div>`;
+const playerStartHp = combatData.fighters.player.hp;
+const workerStartHp = combatData.fighters.worker.hp;
+const PLAYER_HUD = `<div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">${playerStartHp} / ${playerStartHp}</span></div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="${playerStartHp}" aria-valuenow="${playerStartHp}" data-i18n-aria="hud:aria.playerHealth"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.playerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>`;
+const WORKER_HUD = `<div class="fighter-hud worker-hud"><div class="name-row"><strong data-i18n="hud:names.worker">РАБОЧИЙ</strong><span id="worker-hp">${workerStartHp} / ${workerStartHp}</span></div><div class="health-track"><div id="worker-health" role="progressbar" aria-label="Здоровье Рабочего" aria-valuemin="0" aria-valuemax="${workerStartHp}" aria-valuenow="${workerStartHp}" data-i18n-aria="hud:aria.workerHealth"></div></div><div class="guard-track"><div id="worker-guard" role="progressbar" aria-label="Защита Рабочего" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.workerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="worker-guard-value">100%</span></div></div>`;
 const GUARD_STATE = `  <p id="guard-state" role="status" aria-live="polite" data-state="idle">L — УДЕРЖИВАЙ БЛОК</p>`;
 const GAMEPAD_PANEL = `  <div class="gamepad-panel" id="gamepad-panel" data-state="waiting">
     <span class="gamepad-state" id="gamepad-state" role="status" aria-live="polite">ГЕЙМПАД НЕ ВИДЕН · НАЖМИ КНОПКУ НА КОНТРОЛЛЕРЕ</span>

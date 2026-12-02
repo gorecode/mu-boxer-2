@@ -36,7 +36,7 @@ test('lethal contact preserves hitstop and attack, then falls, holds KO, fades a
   }
   assert.ok(apex > 35); assert.equal(landed, 1); assert.equal(finished, 1);
   assert.equal(s.worker.y, 0); assert.equal(s.ending?.stage, 'ko'); assert.equal(s.phase, 'ending');
-  assert.equal(s.player.hp, 100); assert.equal(s.player.x, x); assert.equal(s.hits, hits); assert.equal(s.remaining, remaining); assert.equal(s.time, time);
+  assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.x, x); assert.equal(s.hits, hits); assert.equal(s.remaining, remaining); assert.equal(s.time, time);
   advance(s, 1.09); assert.equal(s.ending?.stage, 'ko');
   advance(s, dt); assert.equal(s.ending?.stage, 'fade'); assert.equal(s.phase, 'ending');
   advance(s, .54); assert.equal(s.phase, 'ending'); advance(s, dt); assert.equal(s.phase, 'win');
@@ -54,14 +54,14 @@ test('ground, airborne and uppercut knockouts land naturally in either facing an
     assert.equal(s.player.y, 0); assert.equal(s.worker.y, 0); assert.equal(s.worker.vy, 0);
     assert.ok(s.worker.x >= 215 && s.worker.x <= 1385); until(s, () => s.phase === 'win');
   }
-  const upper = ready(); upper.worker.hp = 23;
+  const upper = ready(); upper.worker.hp = moves.upper.damage;
   stepFight(upper, { ...idleInput(), attackPressed: 'upper' }, dt); until(upper, () => upper.phase === 'ending');
   assert.ok(upper.worker.vy >= 620); assert.ok(upper.worker.y > 0); until(upper, () => upper.ending?.stage === 'ko');
   assert.equal(upper.worker.y, 0);
 });
 
 test('loss and double knockout follow the same sequence without additional damage or AI attacks', () => {
-  const loss = ready(); loss.player.hp = 12; loss.worker.action = { kind: 'poke', time: moves.poke.windup - .005, connected: false };
+  const loss = ready(); loss.player.hp = moves.poke.damage - 1; loss.worker.action = { kind: 'poke', time: moves.poke.windup - .005, connected: false };
   stepFight(loss, idleInput(), dt); assert.equal(loss.phase, 'ending'); assert.equal(loss.ending?.result, 'loss');
   assert.equal(loss.player.hp, 0); assert.ok(loss.player.y > 0); const enemyHp = loss.worker.hp;
   until(loss, () => loss.phase === 'loss', { light: true, right: true, jump: true }); assert.equal(loss.worker.hp, enemyHp);
@@ -74,7 +74,7 @@ test('loss and double knockout follow the same sequence without additional damag
 });
 
 test('timeout keeps health-fraction outcomes without manufacturing a knockout, and training never ends', () => {
-  for (const [hp, enemyHp, result] of [[80, 60, 'win'], [40, 96, 'loss'], [50, 60, 'draw']] as const) {
+  for (const [hp, enemyHp, result] of [[160, 120, 'win'], [80, 192, 'loss'], [100, 120, 'draw']] as const) {
     const s = ready(); s.player.hp = hp; s.worker.hp = enemyHp; s.remaining = .001;
     stepFight(s, idleInput(), dt); assert.equal(s.phase, 'ending'); assert.equal(s.ending?.reason, 'time'); assert.equal(s.ending?.result, result);
     assert.equal(s.player.y, 0); assert.equal(s.worker.y, 0); assert.equal(s.player.vy, 0); assert.equal(s.worker.vy, 0);
@@ -93,6 +93,6 @@ test('every ending stage pauses exactly, rejects snapshots and invalid steps, an
     const frozen = JSON.stringify(s); advance(s, 2, { light: true }); assert.equal(JSON.stringify(s), frozen);
     resumeFight(s); assert.equal(s.phase, 'ending'); const before = s.ending!.elapsed;
     advance(s, .2); assert.ok(s.ending!.elapsed > before);
-    const fresh = createFight(); assert.equal(fresh.ending, null); assert.equal(fresh.phase, 'menu'); assert.equal(fresh.worker.hp, 120);
+    const fresh = createFight(); assert.equal(fresh.ending, null); assert.equal(fresh.phase, 'menu'); assert.equal(fresh.worker.hp, fresh.worker.maxHp);
   }
 });

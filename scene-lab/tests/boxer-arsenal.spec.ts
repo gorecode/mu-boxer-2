@@ -28,10 +28,10 @@ async function release(page: Page): Promise<void> { for (const key of ['k', 'd',
 
 test('MK commands perform distinct grounded attacks, long reaches with its real step and holding never repeats', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await begin(page, REDUCED); const arena = page.locator('#arena');
-  for (const [kind, walk, hp] of [['long', 880, '106 / 120'], ['overhand', 1500, '98 / 120'], ['backfist', 1500, '102 / 120']] as const) {
+  for (const [kind, walk, hp] of [['long', 880, '225 / 240'], ['overhand', 1500, '217 / 240'], ['backfist', 1500, '221 / 240']] as const) {
     await position(page, walk); const x = await num(page, 'player-x');
     await command(page, kind); await page.clock.runFor(180); await expect(arena).toHaveAttribute('data-player-action', kind);
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     if (kind === 'long') expect(await num(page, 'player-x') - x).toBeCloseTo(110, 1);
     await page.clock.runFor(350); await expect(page.locator('#worker-hp')).toHaveText(hp);
     await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${kind}.png`) });
@@ -59,7 +59,7 @@ test('new touch commands and editor poses/hitboxes work, without mirrored flatte
     });
   });
   await begin(page); const arena = page.locator('#arena'); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-  for (const [kind, hp] of [['long', '106 / 120'], ['overhand', '98 / 120'], ['backfist', '102 / 120']] as const) {
+  for (const [kind, hp] of [['long', '225 / 240'], ['overhand', '217 / 240'], ['backfist', '221 / 240']] as const) {
     await position(page, 1500);
     if (info.project.name === 'mobile') {
       await revealMacro(page, `[data-input=${kind}]`);
@@ -106,5 +106,4 @@ test('direction buttons compose MK chords and consecutive light presses use diff
   await expect(arena).toHaveAttribute('data-player-action', 'jab');
   await page.locator('[data-input=light]').click(); await page.clock.runFor(260);
   await expect(arena).toHaveAttribute('data-player-action', 'cross'); await expect(arena).toHaveAttribute('data-combo', '2');
-  await expect(page.locator('#worker-hp')).toHaveText('105 / 120');
-});
+  await expect(page.locator('#worker-hp')).toHaveText('222 / 240');});

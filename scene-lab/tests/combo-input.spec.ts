@@ -39,27 +39,28 @@ test('rapid J J K works before contact, including all taps between render frames
       await page.keyboard.press('k');
     }
     await page.clock.runFor(850);
-    await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('95 / 120');
+    await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('204 / 240');
     await expect(arena).toHaveAttribute('data-gap', 'false');
   }
   await page.keyboard.press('r'); await page.clock.runFor(1800); await close(page);
   await page.locator('#training-dummy').selectOption('guard'); await arena.focus();
   await page.keyboard.press('j'); await page.keyboard.press('j'); await page.keyboard.press('k'); await page.clock.runFor(900);
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120'); await expect(arena).toHaveAttribute('data-combo-queue', '');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240'); await expect(arena).toHaveAttribute('data-combo-queue', '');
 });
 test('a whiffed light does not break the next series: JJK connects from both starting hands', async ({ page }) => {
   await begin(page); const arena = page.locator('#arena');
   await arena.focus();
   // A jab into the air toggles the next light hand; the following JJK must still alternate and close.
   await page.keyboard.press('j'); await page.clock.runFor(900);
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await close(page);
   await page.locator('#training-dummy').selectOption('after-hit'); await arena.focus();
   await page.keyboard.press('j'); await page.clock.runFor(100);
   await page.keyboard.press('j'); await page.clock.runFor(100);
   await page.keyboard.press('k'); await page.clock.runFor(900);
   await expect(arena).toHaveAttribute('data-combo', '3');
-  await expect(page.locator('#worker-hp')).toHaveText('95 / 120');
+  // In the real fight the follow-up cross lands at its full damage, so the series takes 36.
+  await expect(page.locator('#worker-hp')).toHaveText('204 / 240');
   await expect(arena).toHaveAttribute('data-gap', 'false');
 });
 
@@ -81,9 +82,9 @@ test('mixed series land in training: JNM, JJNM and the down+K uppercut ending', 
   };
   await reset();
   for (const [keys, combo, hp] of [
-    [['j', 'n', 'm'], '3', '97 / 120'],
-    [['j', 'j', 'n', 'm'], '4', '90 / 120'],
-    [['j', 'k', 'down+k'], '3', '92 / 120'],
+    [['j', 'n', 'm'], '3', '199 / 240'],
+    [['j', 'j', 'n', 'm'], '4', '190 / 240'],
+    [['j', 'k', 'down+k'], '3', '191 / 240'],
   ] as const) {
     for (const key of keys) { await pressKey(key); await page.clock.runFor(100); }
     await page.clock.runFor(900);
@@ -105,16 +106,15 @@ test('queued double-light-heavy also connects in a real fight after blocking the
   await blockSpin();
   await page.keyboard.press('j'); await page.clock.runFor(80); await page.keyboard.press('j'); await page.clock.runFor(80);
   await page.keyboard.press('k'); await page.clock.runFor(900);
-  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('95 / 120');
+  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('204 / 240');
 
   // A real opening also carries the four-hit mixed series: two hands, then both legs.
   await arena.focus(); await page.keyboard.press('r'); await page.clock.runFor(1800);
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await blockSpin();
   for (const key of ['j', 'j', 'n', 'm']) { await page.keyboard.press(key); await page.clock.runFor(100); }
   await page.clock.runFor(1000);
-  await expect(arena).toHaveAttribute('data-combo', '4'); await expect(page.locator('#worker-hp')).toHaveText('90 / 120');
-});
+  await expect(arena).toHaveAttribute('data-combo', '4'); await expect(page.locator('#worker-hp')).toHaveText('190 / 240');});
 test('a real keyboard press starts its action on the next 60 Hz frame', async ({ page }) => {
   await begin(page); const arena = page.locator('#arena'); await arena.focus();
   for (const [key, kind] of [['j', 'jab'], ['k', 'heavy'], ['n', 'leadKick'], ['m', 'rearKick']] as const) {

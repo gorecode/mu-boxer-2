@@ -87,7 +87,7 @@ test('combat bots: cold start through the UI lands a real jab and a real slide s
     await page.clock.runFor(60);
     const recognized = await runUntil(page, 300, async () => await data(page, 'player-action') === 'jab');
     await page.clock.runFor(450);
-    contacted = await runUntil(page, 200, async () => await page.locator('#worker-health').getAttribute('aria-valuenow').then(Number) < 120);
+    contacted = await runUntil(page, 200, async () => await page.locator('#worker-health').getAttribute('aria-valuenow').then(Number) < 240);
     samples.push({ id: `jab-attempt-${jabAttempts + 1}`, attempts: 1, recognized });
     if (contacted) break;
     await page.clock.runFor(400);
@@ -321,7 +321,7 @@ test('combat bots: an idle Street sparring episode plays to a natural K.O. and r
     await page.clock.runFor(100);
     const stage = await data(page, 'ending');
     if (stage) stages.add(stage);
-    if (!firstContact && await health(page, 'player') < 100) {
+    if (!firstContact && await health(page, 'player') < 200) {
       firstContact = true;
       await page.locator('.arena-shell').screenshot({ path: info.outputPath('sparring-idle-first-contact.png') });
     }
@@ -348,8 +348,8 @@ test('combat bots: an idle Street sparring episode plays to a natural K.O. and r
   await page.locator('#restart').click();
   await page.clock.runFor(60);
   expect(await data(page, 'phase'), 'restart begins a fresh countdown').toBe('countdown');
-  expect(await health(page, 'player'), 'restart restores full player HP').toBe(100);
-  expect(await health(page, 'worker'), 'restart restores full worker HP').toBe(120);
+  expect(await health(page, 'player'), 'restart restores full player HP').toBe(200);
+  expect(await health(page, 'worker'), 'restart restores full worker HP').toBe(240);
   expect(await data(page, 'ending')).toBe('');
   expect(await data(page, 'player-action')).toBe('');
   expect(await data(page, 'worker-action')).toBe('');
@@ -396,7 +396,7 @@ test('combat bots: real keyboard jab pressure meets a block and a lawful worker 
         await page.clock.runFor(50);
         const action = await data(page, 'worker-action');
         if (action === 'poke' || action === 'shove') answerAction = action;
-        answered = await health(page, 'player') < 100;
+        answered = await health(page, 'player') < 200;
       }
       if (answered) {
         await page.locator('.arena-shell').screenshot({ path: info.outputPath('sparring-jab-answer.png') });
@@ -430,7 +430,7 @@ test('combat bots: the emulated gamepad plays a real exchange and pause/resume f
   for (let attempt = 0; attempt < 8 && !hit; attempt++) {
     await padTap(page, 0);
     await page.clock.runFor(80);
-    hit = await runUntil(page, 800, async () => await health(page, 'worker') < 120);
+    hit = await runUntil(page, 800, async () => await health(page, 'worker') < 240);
     if (!hit) await page.clock.runFor(500);
   }
   expect(hit, 'a substituted standard gamepad lands a real light contact').toBe(true);

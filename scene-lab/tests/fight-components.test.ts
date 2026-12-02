@@ -36,8 +36,8 @@ test('entities assemble concrete components over one serializable state, with a 
   assert.ok(entity(session, 'player').defense instanceof DefenseComponent); assert.ok(entity(session, 'player').reaction instanceof ReactionComponent);
   assert.ok(entity(session, 'player').vitality instanceof VitalityComponent);
   entity(session, 'player').motion.move(120, dt); assert.equal(s.player.x, 701);
-  entity(session, 'player').vitality.damage(9, false); assert.equal(s.player.hp, 91);
-  const view = session.view(); assert.equal(view.player.hp, 91);
+  entity(session, 'player').vitality.damage(9, false); assert.equal(s.player.hp, s.player.maxHp - 9);
+  const view = session.view(); assert.equal(view.player.hp, s.player.maxHp - 9);
   // Compile-time checks: the live view is borrowed, not a frozen clone of simulation state.
   const typeContract = () => {
     // @ts-expect-error presenter cannot write HP
@@ -78,7 +78,7 @@ test('a profile edit changes actual timing, pose and contacts only in its sessio
     assert.equal(edited.state.hits, 0); assert.equal(baseline.state.hits, 1);
     assert.equal(jabFrame(edited.view().player, edited.moves), null);
     steps(edited, 14); assert.equal(edited.state.hits, 1);
-    assert.equal(edited.state.worker.hp, 112);
+    assert.equal(edited.state.worker.hp, edited.state.worker.maxHp - moves.jab.damage);
     const geometry = fighterGeometry(edited.view().player, edited.moves);
     assert.equal(geometry.hit.length, 1);
   }
@@ -117,8 +117,8 @@ test('both contacts are collected before either hit cancels the opposing action'
     s.worker.action = { kind: 'poke', time: .22, connected: false };
     session.step(idleInput(), dt);
     assert.deepEqual(s.events.filter(e => e.type === 'hit').map(e => e.target), ['worker', 'player']);
-    assert.equal(s.player.hp, 88); assert.equal(s.worker.hp, 112);
-    steps(session, 15); assert.equal(s.player.hp, 88); assert.equal(s.worker.hp, 112);
+    assert.equal(s.player.hp, s.player.maxHp - moves.poke.damage); assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage);
+    steps(session, 15); assert.equal(s.player.hp, s.player.maxHp - moves.poke.damage); assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage);
   }
 });
 
@@ -131,7 +131,7 @@ test('snapshot and in-memory copy rebuild components, preserve private profiles 
   assert.equal(entity(a, 'player').state, memory.player); assert.equal(entity(b, 'worker').state, file.worker);
   source.resetProfile(); assert.equal(a.moves.jab.windup, .2); assert.equal(b.moves.jab.windup, .2);
   for (let i = 0; i < 100; i++) { a.step(idleInput(), dt); b.step(idleInput(), dt); assert.deepEqual(memory, file); }
-  assert.equal(file.worker.hp, 112); a.editCel('jab', 0, { duration: .3 }); assert.equal(b.moves.jab.windup, .2);
+  assert.equal(file.worker.hp, file.worker.maxHp - moves.jab.damage); a.editCel('jab', 0, { duration: .3 }); assert.equal(b.moves.jab.windup, .2);
 });
 
 test('training operations guard invalid initial states and preserve the component state bindings', () => {
@@ -140,7 +140,7 @@ test('training operations guard invalid initial states and preserve the componen
   assert.throws(() => session.training.previewAction('jab', -1), RangeError); assert.throws(() => session.training.previewAction('jab', .5), RangeError);
   assert.throws(() => session.training.setDummy('invalid' as Fight['training']['dummy']), RangeError); assert.deepEqual(session.state, before);
   entity(session, 'player').vitality.damage(99, true); state(session).player.guard = 2; session.training.restoreVitals();
-  assert.equal(session.state.player.hp, 100); assert.equal(session.state.player.guard, 100);
+  assert.equal(session.state.player.hp, session.state.player.maxHp); assert.equal(session.state.player.guard, 100);
   session.training.previewAction('ram', 4); assert.equal(session.state.player.action?.opening, 'hit');
   assert.equal(entity(session, 'player').state, session.state.player); session.training.setDummy('guard');
   assert.equal(session.state.training.dummy, 'guard'); assert.equal(session.state.worker.action, null);

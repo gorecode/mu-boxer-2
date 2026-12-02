@@ -22,8 +22,8 @@ test('standalone fight loads real art and supports keyboard, jump, crouch, pause
   const arenaBox = (await page.locator('.arena-shell').boundingBox())!, introBox = (await page.locator('#intro-card').boundingBox())!;
   expect(introBox.y).toBeGreaterThanOrEqual(arenaBox.y);
   expect(introBox.y + introBox.height).toBeLessThanOrEqual(arenaBox.y + arenaBox.height);
-  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '100');
-  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '120');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '200');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '240');
   await begin(page);
   await page.keyboard.down('d'); await page.clock.runFor(500); await page.keyboard.up('d');
   expect(await number(page, 'player-x')).toBeGreaterThan(570);
@@ -39,8 +39,8 @@ test('standalone fight loads real art and supports keyboard, jump, crouch, pause
   await page.locator('#resume').click(); await page.clock.runFor(100);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   await page.keyboard.press('r'); await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown');
-  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '100');
-  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '120');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '200');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '240');
   await page.clock.runFor(1750);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('fight-ready.png') });
   expect(errors).toEqual([]);
@@ -58,12 +58,12 @@ test('AI can finish the match, result is stable and restart restores health', as
   const hp = await page.locator('#player-hp').textContent(); await page.clock.runFor(3000);
   await expect(page.locator('#player-hp')).toHaveText(hp!);
   await page.locator('#restart').click();
-  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '100');
-  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '120');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '200');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '240');
 });
 
 test('a player sees the fall, animated KO and fade before victory, then continues to the next story scene', async ({ page }, info) => {
-  test.setTimeout(60_000);
+  test.setTimeout(150_000);
   await page.addInitScript(() => {
     const seen: string[] = []; (window as Window & { endingImages?: string[] }).endingImages = seen;
     CanvasRenderingContext2D.prototype.drawImage = new Proxy(CanvasRenderingContext2D.prototype.drawImage, {
@@ -89,7 +89,7 @@ test('a player sees the fall, animated KO and fade before victory, then continue
   await page.keyboard.up('a'); await page.keyboard.up('d'); await page.keyboard.up('k');
   const arena = page.locator('#arena'), title = page.locator('#ko-callout'), fade = page.locator('#finish-fade');
   await expect(arena).toHaveAttribute('data-phase', 'ending'); await expect(arena).toHaveAttribute('data-ending', 'fall');
-  await expect(page.locator('#worker-hp')).toHaveText('0 / 120'); await expect(page.locator('#result-card')).toBeHidden();
+  await expect(page.locator('#worker-hp')).toHaveText('0 / 240'); await expect(page.locator('#result-card')).toBeHidden();
   await expect(title).toBeHidden(); await expect(fade).toHaveCSS('opacity', '0');
   expect(await page.evaluate(() => (window as Window & { endingImages?: string[] }).endingImages)).toContain('fall:worker-6.webp');
   const firstImage = await arena.evaluate((c: HTMLCanvasElement) => c.toDataURL());
@@ -276,7 +276,7 @@ test('jab connects at visible reach and runtime hitbox checkbox redraws live and
   await expect(page.locator('#arena')).toHaveAttribute('data-player-action', 'jab');
   expect((await colors()).hit).toBe(0);
   await page.clock.runFor(100);
-  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', String(hp - 8));
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', String(hp - 9));
   expect((await colors()).hit).toBeGreaterThan(200);
   await page.keyboard.press('Escape');
   const x = await number(page, 'player-x'), timer = await page.locator('#timer').textContent();

@@ -88,7 +88,7 @@ test('a moment file survives a reload: corrupt files change nothing, the valid o
   const landing = await moment(page);
   expect(landing.transfer).toBe(''); expect(landing['worker-y']).toBe('0.0');
   expect(Number(landing['worker-x'])).toBeLessThan(Number(landing['player-x']));
-  expect(landing.workerHp).toBe('101 / 120'); expect(landing['player-facing']).toBe('1'); expect(landing['player-action']).toBe('heelSlide');
+  expect(landing.workerHp).toBe('220 / 240'); expect(landing['player-facing']).toBe('1'); expect(landing['player-action']).toBe('heelSlide');
 
   await reload(page);
   await page.locator('#edit-attack').selectOption('overhand'); await expect(page.locator('#edit-duration')).toHaveValue('380');
@@ -125,7 +125,7 @@ test('a moment file survives a reload: corrupt files change nothing, the valid o
   await page.locator('#training-panel').screenshot({ path: info.outputPath('training-snapshot-restore.png') });
   await page.clock.resume(); await page.locator('#training-freeze').click(); await page.waitForTimeout(1500);
   await expect(arena).toHaveAttribute('data-frozen', 'false'); expect(Number(await attr(page, 'time'))).toBeGreaterThan(Number(landing.time));
-  await expect(page.locator('#worker-hp')).toHaveText('101 / 120'); await expect(arena).toHaveAttribute('data-transfer', '');
+  await expect(page.locator('#worker-hp')).toHaveText('220 / 240'); await expect(arena).toHaveAttribute('data-transfer', '');
   await expect(arena).toHaveAttribute('data-player-action', ''); await expect(arena).toHaveAttribute('data-player-facing', '-1'); await expect(arena).toHaveAttribute('data-worker-facing', '1');
   await expect(arena).toHaveAttribute('data-worker-reaction', '');
   expect(errors).toEqual([]);

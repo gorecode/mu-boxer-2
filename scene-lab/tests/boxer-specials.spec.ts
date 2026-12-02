@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { revealMacro } from './fight-macros.ts';
 
-test.setTimeout(60_000);
+test.setTimeout(120_000);
 type Draw = { kind: string; file: string; hp: string; reaction: string; time: number; x: number; y: number };
 type Recorded = Window & { specialDraws?: Draw[]; fallenDraws?: { left: number; right: number }[] };
 async function begin(page: Page, training = true) {
@@ -65,19 +65,19 @@ test('real MK direction sequences hit twice with the approved drawings, on keybo
     await page.clock.runFor(kind === 'ram' ? 350 : 520);
     await page.locator('#hitboxes').check(); await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${kind}-gameplay.png`) });
     await page.clock.runFor(1400);
-    await expect(page.locator('#worker-hp')).toHaveText(kind === 'ram' ? '92 / 120' : '95 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText(kind === 'ram' ? '210 / 240' : '213 / 240');
     await expect(page.locator('#arena')).toHaveAttribute('data-player-action', '');
     const frames = await page.evaluate(() => (window as Recorded).specialDraws!);
     const files = new Set(frames.map(f => f.file));
     for (const file of kind === 'ram' ? ['jab-hybrid/jab-0.webp', 'boxer-2.webp', 'cross-hybrid/cross-0.webp', 'boxer-3.webp'] : ['walk/walk-3.webp', 'boxer-3.webp', 'cross-hybrid/cross-0.webp', 'boxer-12.webp']) expect(files.has(file), file).toBe(true);
-    expect(frames.some(f => f.hp === (kind === 'ram' ? '110 / 120' : '111 / 120'))).toBe(true);
+    expect(frames.some(f => f.hp === (kind === 'ram' ? '229 / 240' : '230 / 240'))).toBe(true);
     expect(frames.some(f => f.reaction === 'down')).toBe(kind === 'ram');
     if (kind === 'ram') {
       const fallen = await page.evaluate(() => (window as Recorded).fallenDraws!);
       expect(fallen.length).toBeGreaterThan(0); expect(fallen.every(f => f.left >= 0 && f.right <= 1600)).toBe(true);
     }
     for (const f of frames) expect(f.y).toBe(820);
-    await page.clock.runFor(600); await expect(page.locator('#worker-hp')).toHaveText(kind === 'ram' ? '92 / 120' : '95 / 120');
+    await page.clock.runFor(600); await expect(page.locator('#worker-hp')).toHaveText(kind === 'ram' ? '210 / 240' : '213 / 240');
   }
   expect(errors).toEqual([]);
 });
@@ -86,7 +86,7 @@ test('facing-left commands are mirrored through real movement and jumping past t
   await begin(page);
   for (const kind of ['ram', 'counter'] as const) {
     await reset(page, 1700, true); await perform(page, kind, false, true); await page.clock.runFor(1500);
-    await expect(page.locator('#worker-hp')).toHaveText(kind === 'ram' ? '92 / 120' : '95 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText(kind === 'ram' ? '210 / 240' : '213 / 240');
     const frames = await page.evaluate(() => (window as Recorded).specialDraws!);
     expect(frames.length).toBeGreaterThan(10); expect(frames.every(f => f.y === 820)).toBe(true);
     if (kind === 'ram') {
@@ -127,7 +127,7 @@ test('holding, expired taps, pause and FF+K do not accidentally fire the new lig
   await page.clock.runFor(20); await expect(arena).toHaveAttribute('data-player-action', 'long');
   await reset(page, 850); await page.keyboard.press('d'); await page.keyboard.press('d'); await page.keyboard.down('j');
   await page.clock.runFor(1600); await expect(arena).toHaveAttribute('data-player-action', '');
-  await expect(page.locator('#worker-hp')).toHaveText('92 / 120'); await page.keyboard.up('j');
+  await expect(page.locator('#worker-hp')).toHaveText('210 / 240'); await page.keyboard.up('j');
   await reset(page); await page.keyboard.press('a'); await page.clock.runFor(45); await page.keyboard.down('d');
   await page.keyboard.press('j'); await page.keyboard.up('d'); await page.clock.runFor(20);
   await expect(arena).toHaveAttribute('data-player-action', 'counter');
@@ -138,7 +138,7 @@ test('guard holds both contacts; editor exposes both hitboxes, validates, resets
   for (const kind of ['ram', 'counter'] as const) {
     await reset(page, 1200); await page.locator('#training-dummy').selectOption('guard'); await arena.focus();
     await perform(page, kind); await page.clock.runFor(1400);
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     expect(Number(await arena.getAttribute('data-worker-guard'))).toBeLessThan(60);
   }
   await page.locator('#edit-attack').selectOption('counter');
@@ -153,7 +153,7 @@ test('guard holds both contacts; editor exposes both hitboxes, validates, resets
   await page.locator('#edit-attack').selectOption('ram'); await expect(page.locator('#edit-phase option')).toHaveCount(7);
   await page.locator('#edit-phase').selectOption('4'); await expect(page.locator('#edit-pose')).toHaveValue('3');
   await expect(page.locator('#edit-right')).toHaveValue('251');
-  await page.locator('#training-step').click(); await expect(page.locator('#worker-hp')).toHaveText('102 / 120');
+  await page.locator('#training-step').click(); await expect(page.locator('#worker-hp')).toHaveText('221 / 240');
   await expect(arena).toHaveAttribute('data-player-contacts', '0,1');
   await page.locator('#edit-attack').selectOption('jab'); await expect(page.locator('#edit-phase option')).toHaveCount(4);
   await expect(page.locator('#edit-phase')).toHaveValue('3');

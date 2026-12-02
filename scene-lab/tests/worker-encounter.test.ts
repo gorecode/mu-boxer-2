@@ -21,9 +21,9 @@ test('sustained approach and crouch provoke delayed responses; brief input does 
     const s = ready(600, facing), toward = facing === 1 ? { right: true } : { left: true };
     advance(s, .05, toward); assert.equal(s.worker.action, null);
     until(s, () => s.worker.action?.kind === 'thrust', toward, 1.3);
-    assert.equal(s.player.hp, 100); assert.equal(s.worker.action!.time, 0); assert.ok(s.time >= .5);
+    assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.worker.action!.time, 0); assert.ok(s.time >= .5);
     const low = ready(330, facing); advance(low, .05, { down: true }); assert.equal(low.worker.action, null);
-    until(low, () => low.worker.action?.kind === 'sweep', { down: true }, 1.6); assert.equal(low.player.hp, 100); assert.ok(low.time >= .6);
+    until(low, () => low.worker.action?.kind === 'sweep', { down: true }, 1.6); assert.equal(low.player.hp, low.player.maxHp); assert.ok(low.time >= .6);
     const tap = ready(600, facing); advance(tap, .05, { down: true }); advance(tap, .6);
     assert.notEqual(tap.worker.action?.kind, 'sweep'); assert.notEqual(tap.worker.action?.kind, 'spin');
   }
@@ -33,7 +33,7 @@ test('waiting far provokes a stationary telegraph then a spin with locked direct
     const s = ready(700, facing); advance(s, .7); assert.equal(s.worker.action, null);
     until(s, () => s.worker.action?.kind === 'spin'); assert.ok(s.time >= 1.2);
     const x = s.worker.x, direction = s.worker.facing;
-    advance(s, moves.spin.windup - .05); assert.equal(s.worker.x, x); assert.equal(s.player.hp, 100);
+    advance(s, moves.spin.windup - .05); assert.equal(s.worker.x, x); assert.equal(s.player.hp, s.player.maxHp);
     s.player.x = s.worker.x - direction * 180;
     advance(s, .5); assert.equal(s.worker.facing, direction); assert.ok((s.worker.x - x) * direction > 0);
   }
@@ -45,7 +45,7 @@ test('spin has two separated contact windows and blocks twice, never once per fr
     for (let i = 0; i < 300; i++) {
       stepFight(s, { ...idleInput(), block: true }, dt); blocks += s.events.filter(e => e.type === 'block').length;
     }
-    assert.equal(blocks, 2); assert.equal(s.player.hp, 100); assert.equal(s.player.guard, 42); assert.equal(s.worker.action, null);
+    assert.equal(blocks, 2); assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.guard, 100 - 2 * (moves.spin.damage + 13)); assert.equal(s.worker.action, null);
     const f = ready(200, facing, false).worker; f.action = { kind: 'spin', time: moves.spin.windup - .01, connected: false };
     assert.equal(fighterGeometry(f).hit.length, 0);
     for (const [fraction, count] of [[.15, 1], [.5, 0], [.75, 1], [1.01, 0]] as const) {
@@ -73,47 +73,49 @@ test('spin travel is bounded, mirrored, wall-clamped, hitstop-frozen and interru
 test('thrust has real long reach and whiff punish; sweep respects low guard', () => {
   for (const facing of [1, -1] as const) {
     const s = ready(420, facing, false); s.worker.action = { kind: 'thrust', time: 0, connected: false };
-    advance(s, moves.thrust.windup - .02); assert.equal(s.player.hp, 100); advance(s, .1); assert.equal(s.player.hp, 86);
+    advance(s, moves.thrust.windup - .02); assert.equal(s.player.hp, s.player.maxHp); advance(s, .1); assert.equal(s.player.hp, s.player.maxHp - moves.thrust.damage);
     const miss = ready(moves.thrust.range + 130, facing, false); miss.worker.action = { kind: 'thrust', time: 0, connected: false };
-    advance(miss, moves.thrust.windup + moves.thrust.active + .02); assert.equal(miss.player.hp, 100);
+    advance(miss, moves.thrust.windup + moves.thrust.active + .02); assert.equal(miss.player.hp, miss.player.maxHp);
     until(miss, () => Math.abs(miss.player.x - miss.worker.x) <= 300, facing === 1 ? { right: true } : { left: true });
     stepFight(miss, { ...idleInput(), attackPressed: 'jab' }, dt); advance(miss, .15);
-    assert.equal(miss.worker.hp, 112); assert.equal(miss.worker.action, null);
-    for (const [block, down, hp, guard] of [[false, true, 83, 100], [true, true, 100, 70], [true, false, 83, 100]] as const) {
-      const low = ready(300, facing, false); low.worker.action = { kind: 'sweep', time: 0, connected: false };
-      advance(low, .6, { block, down }); assert.equal(low.player.hp, hp); assert.equal(low.player.guard, guard);
+    assert.equal(miss.worker.hp, miss.worker.maxHp - moves.jab.damage); assert.equal(miss.worker.action, null);
+    for (const [block, down, hit, guard] of [
+      [false, true, 0, 100], [true, true, 1, 100 - (moves.sweep.damage + 13)], [true, false, 0, 100],
+    ] as const) {
+      const low = ready(300, facing, false); const lowMax = low.player.maxHp; low.worker.action = { kind: 'sweep', time: 0, connected: false };
+      advance(low, .6, { block, down }); assert.equal(low.player.hp, hit ? lowMax : lowMax - moves.sweep.damage); assert.equal(low.player.guard, guard);
     }
   }
 });
 test('phases defer until idle, never rewind, and pause/snapshot preserve clocks', () => {
-  const s = ready(600); s.worker.action = { kind: 'thrust', time: 0, connected: false }; s.worker.hp = 80;
+  const s = ready(600); s.worker.action = { kind: 'thrust', time: 0, connected: false }; s.worker.hp = s.worker.maxHp * 2 / 3;
   advance(s, .2); assert.equal(s.brain.stage, 1); assert.equal(s.worker.action?.kind, 'thrust');
   until(s, () => s.brain.stage === 2); assert.ok(s.brain.stageTime > 0); assert.equal(s.worker.action, null);
   const frozen = structuredClone(s.brain); pauseFight(s); advance(s, 1); assert.deepEqual(s.brain, frozen);
   resumeFight(s); const copy = copyTraining(s); advance(s, 1.1); advance(copy, 1.1); assert.deepEqual(s, copy);
-  s.worker.hp = 40; s.worker.action = null; s.worker.reaction = null; s.worker.stun = 0;
+  s.worker.hp = s.worker.maxHp / 3; s.worker.action = null; s.worker.reaction = null; s.worker.stun = 0;
   stepFight(s, idleInput(), dt); assert.equal(s.brain.stage, 3); assert.ok(s.brain.stageTime > 0);
-  s.worker.hp = 120; advance(s, 1.1); assert.equal(s.brain.stage, 3);
+  s.worker.hp = s.worker.maxHp; advance(s, 1.1); assert.equal(s.brain.stage, 3);
   assert.equal(createFight().brain.stage, 1); assert.equal(createFight().brain.stageTime, 0);
 });
 test('phase change is vulnerable; passive dummy stays passive; spin recovery allows heavy punish', () => {
-  const s = ready(200); s.worker.hp = 80; stepFight(s, idleInput(), dt); assert.equal(s.brain.stage, 2);
-  stepFight(s, { ...idleInput(), attackPressed: 'heavy' }, dt); advance(s, .3); assert.equal(s.worker.hp, 60); assert.equal(s.worker.action, null);
+  const s = ready(200); s.worker.hp = s.worker.maxHp * 2 / 3; stepFight(s, idleInput(), dt); assert.equal(s.brain.stage, 2);
+  stepFight(s, { ...idleInput(), attackPressed: 'heavy' }, dt); advance(s, .3); assert.equal(s.worker.hp, s.worker.maxHp * 2 / 3 - moves.heavy.damage); assert.equal(s.worker.action, null);
   const dummy = ready(600, 1, false); advance(dummy, 4, { down: true }); assert.equal(dummy.worker.action, null); assert.equal(dummy.worker.x, 1100);
   const recovery = ready(200, 1, false); recovery.worker.action = { kind: 'spin', time: moves.spin.windup + moves.spin.active + .01, connected: true };
-  stepFight(recovery, { ...idleInput(), attackPressed: 'heavy' }, dt); advance(recovery, .2); assert.equal(recovery.worker.action?.kind, 'spin'); advance(recovery, .1); assert.equal(recovery.worker.hp, 100); assert.equal(recovery.worker.action, null);
+  stepFight(recovery, { ...idleInput(), attackPressed: 'heavy' }, dt); advance(recovery, .2); assert.equal(recovery.worker.action?.kind, 'spin'); advance(recovery, .1); assert.equal(recovery.worker.hp, recovery.worker.maxHp - moves.heavy.damage); assert.equal(recovery.worker.action, null);
 });
 
 test('phase-two pressure shortens pauses, fatigue lengthens them, without changing startup mid-attack', () => {
   const waits: number[] = [];
   for (const stage of [1, 2, 3] as const) {
-    const s = ready(300); s.brain.stage = stage; s.worker.hp = stage === 1 ? 120 : stage === 2 ? 80 : 40;
+    const s = ready(300); s.brain.stage = stage; s.worker.hp = stage === 1 ? s.worker.maxHp : stage === 2 ? s.worker.maxHp * 2 / 3 : s.worker.maxHp / 3;
     s.brain.decisions = 4; s.brain.timer = 99; s.brain.intent = 'attack';
     stepFight(s, idleInput(), dt); assert.equal(s.worker.action?.kind, 'poke'); waits.push(s.aiWait);
     assert.equal(s.worker.action!.time, 0);
   }
   assert.deepEqual(waits, [.32, .18, .65]);
-  const hit = ready(200); hit.worker.hp = 80; stepFight(hit, idleInput(), dt);
+  const hit = ready(200); hit.worker.hp = hit.worker.maxHp * 2 / 3; stepFight(hit, idleInput(), dt);
   stepFight(hit, { ...idleInput(), attackPressed: 'jab' }, dt); advance(hit, .15);
   assert.ok(hit.worker.stun > 0); const before = hit.brain.stageTime; advance(hit, .1);
   assert.ok(hit.brain.stageTime < before, 'getting hit must not indefinitely extend the phase opening');
@@ -121,16 +123,16 @@ test('phase-two pressure shortens pauses, fatigue lengthens them, without changi
 
 test('spin snapshot after first contact preserves per-turn contacts and the second hit really lands', () => {
   const s = ready(200, 1, false); s.worker.action = { kind: 'spin', time: 0, connected: false };
-  until(s, () => s.player.hp === 84); assert.deepEqual(s.worker.action!.contacts, [0]);
+  until(s, () => s.player.hp === s.player.maxHp - moves.spin.damage); assert.deepEqual(s.worker.action!.contacts, [0]);
   const copy = copyTraining(s); advance(s, 2); advance(copy, 2);
-  assert.equal(s.player.hp, 68); assert.deepEqual(s, copy);
+  assert.equal(s.player.hp, s.player.maxHp - 2 * moves.spin.damage); assert.deepEqual(s, copy);
 });
 
 test('worker closes every idle boundary near shovel range and finishes an undefended match', () => {
   for (const facing of [1, -1] as const) for (const distance of [321, 332, 340, 345, 355, 370, 371, 440]) {
     const s = ready(distance, facing), x = s.worker.x; advance(s, 4);
-    assert.ok(s.worker.x !== x || s.player.hp < 100, `idle stall facing=${facing} distance=${distance}`);
+    assert.ok(s.worker.x !== x || s.player.hp < s.player.maxHp, `idle stall facing=${facing} distance=${distance}`);
   }
-  const natural = createFight(); natural.phase = 'fighting'; advance(natural, 24);
+  const natural = createFight(); natural.phase = 'fighting'; advance(natural, 60);
   assert.ok(['ending', 'loss'].includes(natural.phase)); assert.equal(natural.player.hp, 0);
 });

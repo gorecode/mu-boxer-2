@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createFight, copyTraining, idleInput, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { celAt, editCel, resetCels, strikeAt, strikeMove } from '../src/fight/moves.ts';
+import { difficultyProfiles } from '../src/fight/difficulty.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 
 const moves = createMoveCatalog();
@@ -33,19 +34,19 @@ test('shove hits once, pushes without launch and stays short, mirrored and punis
   for (const facing of [1, -1] as const) {
     const s = ready(210, facing), x = s.player.x, wx = s.worker.x;
     s.worker.action = { kind: 'shove', time: 0, connected: false };
-    advance(s, .23); assert.equal(s.player.hp, 100); assert.equal(s.player.x, x);
+    advance(s, .23); assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.x, x);
     const contacts = advance(s, 1).filter(e => e.type === 'hit');
-    assert.equal(contacts.length, 1); assert.equal(s.player.hp, 92);
+    assert.equal(contacts.length, 1); assert.equal(s.player.hp, s.player.maxHp - moves.shove.damage);
     assert.ok((x - s.player.x) * facing > 195); assert.equal(s.player.y, 0); assert.equal(s.worker.x, wx);
     assert.notEqual(s.player.reaction, 'down'); assert.equal(s.worker.action, null);
-    for (const [distance, hp] of [[215, 92], [215.01, 100]] as const) {
+    for (const [distance, hit] of [[215, true], [215.01, false]] as const) {
       const edge = ready(distance, facing); edge.worker.action = { kind: 'shove', time: 0, connected: false };
-      advance(edge, .5); assert.equal(edge.player.hp, hp, `distance=${distance}, facing=${facing}`);
+      advance(edge, .5); assert.equal(edge.player.hp, hit ? edge.player.maxHp - moves.shove.damage : edge.player.maxHp, `distance=${distance}, facing=${facing}`);
     }
     const whiff = ready(270, facing); whiff.worker.action = { kind: 'shove', time: 0, connected: false };
-    advance(whiff, .41); assert.equal(whiff.player.hp, 100);
+    advance(whiff, .41); assert.equal(whiff.player.hp, whiff.player.maxHp);
     stepFight(whiff, { ...idleInput(), light: true }, dt); advance(whiff, .12);
-    assert.equal(whiff.worker.hp, 112); assert.equal(whiff.worker.action, null);
+    assert.equal(whiff.worker.hp, whiff.worker.maxHp - moves.jab.damage); assert.equal(whiff.worker.action, null);
   }
 });
 
@@ -54,32 +55,35 @@ test('shove respects both guards, walls and interruption during its preparation'
     const s = ready(180, facing), x = s.player.x;
     s.worker.action = { kind: 'shove', time: 0, connected: false };
     advance(s, 1, { block: true, down });
-    assert.equal(s.player.hp, 100); assert.equal(s.player.guard, 79);
+    assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.guard, 100 - (moves.shove.damage + 13));
     assert.ok((x - s.player.x) * facing > 39 && (x - s.player.x) * facing < 43);
   }
   const wall = ready(); wall.player.x = 215; wall.worker.x = 415;
   wall.worker.action = { kind: 'shove', time: 0, connected: false };
-  advance(wall, 1); assert.equal(wall.player.x, 215); assert.equal(wall.player.hp, 92);
+  advance(wall, 1); assert.equal(wall.player.x, 215); assert.equal(wall.player.hp, wall.player.maxHp - moves.shove.damage);
   const interrupted = ready(180); interrupted.worker.action = { kind: 'shove', time: 0, connected: false };
   stepFight(interrupted, { ...idleInput(), light: true }, dt); advance(interrupted, .15);
-  assert.equal(interrupted.worker.hp, 112); assert.equal(interrupted.worker.action, null); assert.equal(interrupted.player.hp, 100);
+  assert.equal(interrupted.worker.hp, interrupted.worker.maxHp - moves.jab.damage); assert.equal(interrupted.worker.action, null); assert.equal(interrupted.player.hp, interrupted.player.maxHp);
 });
 
 test('low-high blocks only with the appropriate level at each separate contact', () => {
   for (const facing of [1, -1] as const) {
-    for (const [down, hp, guard] of [[false, 92, 71], [true, 84, 79]] as const) {
+    for (const [down, hp, guard] of [
+      [false, ready(300, facing).player.maxHp - moves.lowHigh.damage, 100 - (strikeMove('lowHigh', 1, moves).damage + 13)],
+      [true, ready(300, facing).player.maxHp - strikeMove('lowHigh', 1, moves).damage, 100 - (moves.lowHigh.damage + 13)],
+    ] as const) {
       const s = ready(300, facing); s.worker.action = { kind: 'lowHigh', time: 0, connected: false };
       until(s, () => s.worker.action?.contacts?.length === 2, { block: true, down });
       assert.equal(s.player.hp, hp); assert.equal(s.player.guard, guard);
     }
     const switched = ready(300, facing); switched.worker.action = { kind: 'lowHigh', time: 0, connected: false };
     until(switched, () => switched.worker.action!.time >= .56, { block: true, down: true });
-    assert.equal(switched.player.hp, 100); assert.equal(switched.blocked, 1);
+    assert.equal(switched.player.hp, switched.player.maxHp); assert.equal(switched.blocked, 1);
     advance(switched, 1.3, { block: true });
-    assert.equal(switched.player.hp, 100); assert.equal(switched.blocked, 2); assert.equal(switched.player.guard, 50);
+    assert.equal(switched.player.hp, switched.player.maxHp); assert.equal(switched.blocked, 2); assert.equal(switched.player.guard, 100 - ((moves.lowHigh.damage + 13) + (strikeMove('lowHigh', 1, moves).damage + 13)));
     const hit = ready(300, facing); hit.worker.action = { kind: 'lowHigh', time: 0, connected: false };
     const contacts = advance(hit, 1.8).filter(e => e.type === 'hit');
-    assert.deepEqual(contacts.map(e => e.power), [8, 16]); assert.equal(hit.player.hp, 76); assert.equal(hit.player.y, 0);
+    assert.deepEqual(contacts.map(e => e.power), [moves.lowHigh.damage, strikeMove('lowHigh', 1, moves).damage]); assert.equal(hit.player.hp, hit.player.maxHp - (moves.lowHigh.damage + strikeMove('lowHigh', 1, moves).damage)); assert.equal(hit.player.y, 0);
   }
   assert.equal(strikeMove('lowHigh', 0, moves).level, 'low'); assert.equal(strikeMove('lowHigh', 1, moves).level, 'overhead');
 });
@@ -95,24 +99,24 @@ test('low-high has a real interruptible gap and no hitboxes on either windup or 
   s.worker.action.time = 0;
   until(s, () => s.worker.action!.time >= .56, { block: true, down: true });
   stepFight(s, { ...idleInput(), light: true }, dt); advance(s, .15);
-  assert.equal(s.worker.hp, 112); assert.equal(s.worker.action, null); assert.equal(s.player.hp, 100);
+  assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage); assert.equal(s.worker.action, null); assert.equal(s.player.hp, s.player.maxHp);
 });
 
 test('low-high respects each strike range, can miss first and hit second, and broken guard cannot block the follow-up', () => {
   const far = ready(480); far.worker.action = { kind: 'lowHigh', time: 0, connected: false };
-  advance(far, 1.6); assert.equal(far.player.hp, 92); assert.equal(far.worker.action, null);
+  advance(far, 1.6); assert.equal(far.player.hp, far.player.maxHp - moves.lowHigh.damage); assert.equal(far.worker.action, null);
   const late = ready(530); late.worker.action = { kind: 'lowHigh', time: 0, connected: false };
-  advance(late, .5); assert.equal(late.player.hp, 100); assert.deepEqual(late.worker.action!.contacts, undefined);
+  advance(late, .5); assert.equal(late.player.hp, late.player.maxHp); assert.deepEqual(late.worker.action!.contacts, undefined);
   const hits = advance(late, .6, { right: true }).filter(e => e.type === 'hit');
-  assert.deepEqual(hits.map(e => e.power), [16]); assert.deepEqual(late.worker.action!.contacts, [1]);
+  assert.deepEqual(hits.map(e => e.power), [strikeMove('lowHigh', 1, moves).damage]); assert.deepEqual(late.worker.action!.contacts, [1]);
   const broken = ready(300); broken.player.guard = 10; broken.worker.action = { kind: 'lowHigh', time: 0, connected: false };
   until(broken, () => broken.player.guard === 0, { block: true, down: true });
-  assert.equal(broken.player.hp, 100); assert.equal(broken.player.blocking, false);
-  advance(broken, .7, { block: true }); assert.equal(broken.player.hp, 84);
+  assert.equal(broken.player.hp, broken.player.maxHp); assert.equal(broken.player.blocking, false);
+  advance(broken, .7, { block: true }); assert.equal(broken.player.hp, broken.player.maxHp - strikeMove('lowHigh', 1, moves).damage);
 });
 
 test('Warmup scales both new strike damages independently', () => {
-  for (const [kind, hp] of [['shove', 94], ['lowHigh', 83]] as const) {
+  for (const [kind, hp] of [['shove', 200 - Math.ceil(moves.shove.damage * difficultyProfiles.warmup.damageScale)], ['lowHigh', 200 - Math.ceil(moves.lowHigh.damage * difficultyProfiles.warmup.damageScale) - Math.ceil(strikeMove('lowHigh', 1, moves).damage * difficultyProfiles.warmup.damageScale)]] as const) {
     const s = ready(kind === 'shove' ? 200 : 300); s.difficulty = 'warmup';
     s.worker.action = { kind, time: 0, connected: false }; advance(s, 1.8); assert.equal(s.player.hp, hp);
   }
@@ -126,7 +130,7 @@ test('new move hitstop, pause and training snapshot preserve the remaining seque
     advance(s, .025); assert.equal(s.worker.action!.time, time); assert.equal(s.player.x, x);
     const copy = copyTraining(s); pauseFight(s); advance(s, 1); resumeFight(s);
     advance(s, 2); advance(copy, 2); assert.deepEqual(s, copy);
-    assert.equal(s.player.hp, kind === 'shove' ? 92 : 76);
+    assert.equal(s.player.hp, kind === 'shove' ? s.player.maxHp - moves.shove.damage : s.player.maxHp - (moves.lowHigh.damage + strikeMove('lowHigh', 1, moves).damage));
   }
 });
 
@@ -151,7 +155,7 @@ test('a close successful shovel block feeds a faster shove and repeated jabs can
     shove ||= s.events.some(e => e.attack === 'shove' && e.target === 'player' && e.type === 'hit');
     if (shove) break;
   }
-  assert.ok(block); assert.ok(shove); assert.equal(s.player.hp, 92);
+  assert.ok(block); assert.ok(shove); assert.equal(s.player.hp, s.player.maxHp - moves.shove.damage);
 });
 
 test('Street observes an attack before guarding, and new worker cels are available to the editor', () => {

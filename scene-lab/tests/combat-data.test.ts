@@ -20,11 +20,12 @@ test('the versioned JSON catalog is the runtime source of moves, clocks, startin
   }
   assert.deepEqual(difficultyProfiles, parsed.difficulties);
   const s = createFight();
-  assert.equal(s.player.hp, 100); assert.equal(s.worker.hp, 120);
+  assert.equal(s.player.hp, parsed.fighters.player.hp); assert.equal(s.worker.hp, parsed.fighters.worker.hp);
+  assert.equal(s.player.maxHp, parsed.fighters.player.hp); assert.equal(s.worker.maxHp, parsed.fighters.worker.hp);
   assert.equal(s.remaining, parsed.round.seconds); assert.equal(s.countdown, parsed.round.countdown);
   assert.equal(s.player.x, parsed.fighters.player.x); assert.equal(s.worker.x, parsed.fighters.worker.x);
   assert.deepEqual(parsed.commands.combo.recipes.find(recipe => recipe.id === 'jab-cross-heavy')?.moves, ['jab', 'cross', 'heavy']);
-  assert.equal(parsed.commands.combo.damage.cross, 7);
+  assert.equal(parsed.commands.combo.damage.cross, 9);
   assert.deepEqual(parsed.getup, { enabled: true, window: .5, max: .8, getup: .25 });
   assert.deepEqual(s.getup.policy, { window: .5, max: .8, getup: .25 }, 'the runtime default comes from the catalog');
 });

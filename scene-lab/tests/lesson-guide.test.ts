@@ -72,7 +72,7 @@ test('the example shares nothing with a live attempt running beside it', () => {
   assert.equal(demo.verdict.state, 'success');
   assert.equal(liveAttempt.progress.state, 'running');
   assert.equal(liveAttempt.progress.step, 0);
-  assert.equal(live.player.hp, 100);
+  assert.equal(live.player.hp, live.player.maxHp);
   assert.equal(live.time, 0);
   assert.notEqual(demo.state, live);
 });

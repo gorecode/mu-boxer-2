@@ -25,7 +25,7 @@ test('every lesson stages a deterministic fight with full resources and no trans
     const s = session(id), f = s.fight;
     assert.equal(f.phase, 'fighting'); assert.equal(f.time, 0); assert.equal(f.countdown, 0);
     assert.equal(f.training.enabled, true); assert.equal(f.training.dummy, 'idle');
-    assert.equal(f.player.hp, 100); assert.equal(f.worker.hp, 120); assert.equal(f.player.guard, 100);
+    assert.equal(f.player.hp, f.player.maxHp); assert.equal(f.worker.hp, f.worker.maxHp); assert.equal(f.player.guard, 100);
     assert.equal(f.worker.x - f.player.x, lessons[id].gap);
     assert.equal(f.held.light, false); assert.deepEqual(f.comboQueue, []); assert.equal(f.buffered, null);
     assert.equal(s.lesson.progress.state, 'running'); assert.equal(s.lesson.progress.step, 0);
@@ -49,7 +49,7 @@ test('mixed series accepts a real confirmed J → J → N → M chain with both 
   step(s, { leadKick: true }); advance(s, 9 * dt);
   step(s, { rearKick: true }); advance(s, .8);
   assert.deepEqual(s.lesson.progress, { state: 'success', reason: undefined, code: undefined, step: 4, total: 4 });
-  assert.equal(s.fight.combo, 4); assert.equal(s.fight.hits, 4); assert.equal(s.fight.worker.hp, 90);
+  assert.equal(s.fight.combo, 4); assert.equal(s.fight.hits, 4); assert.equal(s.fight.worker.hp, 190);
 });
 
 test('three separate hits are not a combo: the second hit reports a broken series', () => {
@@ -150,7 +150,7 @@ test('punish only accepts a hit inside the real recovery window of the whiffed t
   assert.ok(s.fight.worker.action!.time > moves.thrust.windup + moves.thrust.active);
   advance(s, .1, { right: true });
   step(s, { light: true }); advance(s, .4);
-  assert.equal(s.lesson.progress.state, 'success'); assert.equal(s.fight.worker.hp, 112);
+  assert.equal(s.lesson.progress.state, 'success'); assert.equal(s.fight.worker.hp, s.fight.worker.maxHp - moves.jab.damage);
   assert.equal(s.lesson.progress.step, 1);
 });
 

@@ -13,6 +13,8 @@ interface GuideRecord { scene: string; total: number; samples: Sample[] }
 interface ViewerRecord { char: CharacterId; scene: string; outcome: OutcomeId | null; total: number; samples: Sample[]; events: EventBatch[] }
 
 /** Captured from the two consumer implementations before the shared playback engine was extracted. */
+// Re-captured for the #182 balance catalog from the same pre-extraction implementations
+// (b90abad^) with the new combat-data numbers; only hp/guard values changed.
 const baseline = fixtureJson as unknown as { guide: GuideRecord[]; viewer: ViewerRecord[] };
 
 const viewerScene = (record: ViewerRecord) => buildScene(record.char, sceneById(characterById(record.char), record.scene), record.outcome);
