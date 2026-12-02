@@ -64,6 +64,7 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
 
   const soundText = settings.soundEnabled ? t('common:sound.on') : t('common:sound.off');
   const hitboxesText = settings.dev.showHitboxes ? t('common:sound.on') : t('common:sound.off');
+  const cameraText = settings.dev.combatCameraEnabled ? t('common:sound.on') : t('common:sound.off');
   const fullscreenLabel = fullscreen.expanded
     ? t('game:settings.game.fullscreenOn')
     : t('game:settings.game.fullscreenOff');
@@ -198,6 +199,23 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
                 onClick={() => change(() => updateSettings({ dev: { showHitboxes: !settings.dev.showHitboxes } }))}
               >
                 {hitboxesText}
+              </button>
+            </div>
+            <div className="game-settings-row">
+              <span className="game-settings-copy">
+                <span className="game-settings-label" id="settings-camera-label">{t('game:settings.dev.camera')}</span>
+                <span className="game-settings-note">{t('game:settings.dev.cameraNote')}</span>
+              </span>
+              <button
+                id="settings-camera"
+                type="button"
+                role="switch"
+                className="game-settings-switch"
+                aria-checked={settings.dev.combatCameraEnabled}
+                aria-label={`${t('game:settings.dev.camera')}: ${cameraText}`}
+                onClick={() => change(() => updateSettings({ dev: { combatCameraEnabled: !settings.dev.combatCameraEnabled } }))}
+              >
+                {cameraText}
               </button>
             </div>
           </section>

@@ -52,7 +52,7 @@ test('the workshop keeps the approved composition, type scale and selection', as
     await page.setViewportSize({ width, height });
     await openSubmenu(page);
     await page.evaluate(() => document.fonts.ready);
-    const metrics = await page.evaluate(() => {
+    const metrics = await page.evaluate((expectedPanels) => {
       const element = (selector: string) => document.querySelector(selector)!;
       const rect = (selector: string) => {
         const box = element(selector).getBoundingClientRect();
@@ -80,12 +80,12 @@ test('the workshop keeps the approved composition, type scale and selection', as
         displayFontLoaded: document.fonts.check('italic 900 100px "Workshop Display"', 'МАСТЕРСКАЯ'),
         displayWidth,
         fallbackWidth,
-        allPanelsVisible: panels.length === 8 && panels.every(Boolean),
+        allPanelsVisible: panels.length === expectedPanels && panels.every(Boolean),
         backVisible: (() => { const box = element('#dev-back').getBoundingClientRect(); return box.bottom <= innerHeight && box.top >= 0; })(),
         scrollWidth: document.documentElement.scrollWidth,
         scrollHeight: document.documentElement.scrollHeight,
       };
-    });
+    }, devTools.length);
     const tolerance = { x: .03, y: .03, width: .03, height: .03 };
     expect(metrics.grid.x).toBeGreaterThanOrEqual(.135 - tolerance.x);
     expect(metrics.grid.x).toBeLessThanOrEqual(.135 + tolerance.x);
@@ -183,11 +183,7 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-lighting').focus();
-  await press(page, 13); // down: no empty ninth cell below the incomplete row
-  await expect(page.locator('#dev-lighting')).toBeFocused();
-  await press(page, 14); // left: the last row joins the previous column
-  await expect(page.locator('#dev-camera')).toBeFocused();
-  await press(page, 13); // down: the return control is reachable from the last row
+  await press(page, 13); // down: the return control is reachable from the lone last-row cell
   await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -269,10 +265,6 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await page.locator('#dev-scenes').dispatchEvent('keydown', { key: 'Enter', repeat: true });
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
   await page.locator('#dev-lighting').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-lighting')).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#dev-camera')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-back')).toBeFocused();
   await page.keyboard.press('Escape');
