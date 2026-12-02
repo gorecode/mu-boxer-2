@@ -1,17 +1,40 @@
 /* The picture box is shared with a cutscene mounted outside the root, so the
    stage keeps its size before the art arrives and the hold control stays on it. */
-.game-root, .game-scene {
-  --game-pad: clamp(8px, 2vmin, 24px);
-  --game-frame-max: calc((100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3);
+.game-root, .game-scene { --game-pad: clamp(8px, 2vmin, 24px); }
+.game-scene {
+  --game-frame-max: calc((100dvh - var(--game-scene-chrome, 128px) - var(--game-dock-budget, 0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3);
 }
 .game-root {
+  --game-dock-budget: 0px;
+  --game-scene-chrome: 128px;
+  --game-frame-max: calc((100dvh - var(--game-scene-chrome) - var(--game-dock-budget) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3);
   position: relative;
   width: 100%;
   height: 100vh;
   height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   background: radial-gradient(ellipse at 24% 20%, #34211f66, transparent 65%), #191615;
+}
+/* The dock is a reserved layout row, so no screen, hint or touch control sits
+   underneath it. The menu keeps its full-bleed art and offsets its content. */
+.game-root:has(> .game-dock) {
+  --game-dock-budget: 84px;
+  --game-scene-chrome: 110px;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.game-root:has(> .game-dock > .game-pad-status) { --game-dock-budget: 116px; }
+/* A fullscreen error replaces the keyboard hint line and grows the panel; the
+   reachable menu content and the scene budget follow that taller dock. */
+.game-root:has(> .game-dock .game-system-error) { --game-dock-budget: 116px; }
+.game-root:has(.game-system-error) .game-pad-status { display: none; }
+.game-root:has(> .game-dock .game-system-error) > .game-menu { padding-bottom: 136px; }
+.game-root:has(> .game-dock) > .game-menu {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  padding-bottom: 58px;
 }
 .game-root:fullscreen { width: 100vw; height: 100vh; height: 100dvh; background: #100d0c; }
 .game-root > * { min-width: 0; min-height: 0; }
@@ -33,94 +56,153 @@
 }
 .game-scene .stage { width: min(100%, var(--game-frame-max)); flex: 0 1 auto; }
 .game-scene .game-bar { width: min(100%, var(--game-frame-max)); }
+/* The intro shows the dock too: the picture takes the free top area and the
+   gesture hint owns the bottom row, directly above the dock with one gap. */
+.game-root:has(> .game-dock) > .game-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  row-gap: 10px;
+}
+.game-root:has(> .game-dock) > .game-scene > .cutscene-frame { grid-row: 1; align-self: center; justify-self: center; }
+.game-root:has(> .game-dock) > .game-scene > .cutscene-controls { grid-row: 2; }
+.game-root:has(> .game-dock) > .game-scene > .game-bar { grid-row: 3; }
 
-/* System actions: one ink-framed comic sticker groups the language pair, sound
-   and fullscreen. Chips keep 44px targets, wrap inside the sticker on narrow
-   screens and mark every active state with both fill and text/underline. */
-.game-system {
-  position: absolute;
+/* Bottom dock: one dark, ochre-framed row reserved under the game screen. The
+   language pair, sound state and the real fullscreen state stay distinguishable
+   without colour alone; a checked selection and explicit text carry the state. */
+.game-dock {
+  --game-system-max: 494px;
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: center;
+  align-self: end;
   z-index: 20;
-  top: max(8px, env(safe-area-inset-top));
-  right: max(8px, env(safe-area-inset-right));
-  max-width: min(208px, calc(100% - 16px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding:
+    0
+    max(8px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+}
+.game-system {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  justify-content: flex-end;
-  gap: 3px;
-  padding: 3px;
-  border: 2px solid #17100e;
-  background: #f3e3cd;
-  color: #24151a;
-  box-shadow: 3px 3px 0 #0b0706d9, 0 8px 20px #0006;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(100%, var(--game-system-max));
+  padding: 7px;
+  border: 1px solid #896447;
+  border-top: 2px solid #d5a270;
+  background: #201916;
+  color: #f4e2cb;
+  box-shadow: 0 4px 0 #090707, 0 12px 30px #0007;
 }
+.game-divider { flex: none; align-self: center; width: 1px; height: 30px; background: #79543e; }
 .game-system button {
   min-width: 44px;
-  min-height: 44px;
-  padding: 4px 9px;
-  border: 1px solid #24151a;
-  background: #fbf2e4;
-  color: #24151a;
-  font-size: 11px;
-  font-weight: 800;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #c7ac97;
+  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: .4px;
-  text-align: center;
-  text-transform: uppercase;
+  letter-spacing: .3px;
 }
-.game-system button:hover { background: #fffaf1; }
+.game-system button:hover { background: #2c211c; color: #f4e2cb; }
 .game-system button:active { transform: translateY(1px); }
 .game-system button[aria-pressed="true"] {
-  background: #b8443a;
-  color: #fff6ea;
-  box-shadow: inset 0 -3px 0 #792620;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+  background: #efbd7c;
+  border-color: #ffe0ac;
+  color: #241914;
+  box-shadow: inset 0 -3px #bf8950;
 }
-.game-system button[aria-pressed="true"]:hover { background: #c65348; }
-.game-system button:focus-visible {
-  outline: 2px solid #17100e;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px #f2a273;
-}
-.game-system button[aria-pressed="true"]:focus-visible {
-  box-shadow: inset 0 -3px 0 #8c322b, 0 0 0 4px #f2a273;
-}
+.game-system button[aria-pressed="true"]:hover { background: #f3c98e; }
+.game-system button:focus-visible { outline: 2px solid #fff4dc; outline-offset: 3px; }
 .game-system button[aria-busy="true"] { opacity: .65; cursor: progress; }
 .game-system button:disabled, .game-system button[aria-disabled="true"] { opacity: .48; cursor: default; }
-.game-langs { display: inline-flex; gap: 0; min-width: 0; }
-.game-langs .game-lang + .game-lang { margin-left: -1px; }
+.game-langs { display: flex; gap: 2px; min-width: 0; }
+.game-system .game-lang {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 52px;
+  min-height: 48px;
+  padding: 4px 2px;
+  font-size: 15px;
+}
+.game-lang[aria-pressed="true"]::before { content: '✓'; font-size: 17px; font-weight: 900; line-height: 1; }
+.game-system .game-setting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 13px;
+  border-color: #594032;
+  background: #2c211c;
+  color: #f5e1c8;
+  text-align: left;
+}
+.game-system .game-setting:hover { background: #37281f; color: #f5e1c8; }
+.game-system .game-setting[aria-pressed="true"] { background: #2c211c; border-color: #8a6646; color: #f5e1c8; box-shadow: none; }
+.game-system .game-setting[aria-pressed="true"]:hover { background: #37281f; }
+.game-sound { width: 160px; }
+.game-display { width: 178px; }
+.game-setting-icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.game-setting-copy { display: grid; gap: 0; min-width: 0; text-align: left; }
+.game-setting-name { font-size: 16px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.game-setting-state { font-size: 14px; font-weight: 400; line-height: 1.2; letter-spacing: .5px; color: #c1a68d; white-space: nowrap; }
+.game-setting[aria-pressed="true"] .game-setting-state { color: #efbd7c; }
+.game-setting[aria-pressed="true"] .game-setting-state::after { content: '✓'; margin-left: 4px; }
 .game-system-error {
   flex-basis: 100%;
   margin: 0;
-  padding: 3px 2px 0;
-  border-top: 1px solid #24151a33;
-  font-size: 10px;
+  padding: 4px 2px 0;
+  border-top: 1px solid #89644766;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 1.25;
-  color: #7d2620;
-  text-align: right;
-}
-/* The fight pauses over the arena, so the sticker drops to the free bottom-left
-   corner of the dimmed stage instead of the guard and technique hints. */
-.game-root:has(.game-fight) .game-system {
-  top: auto;
-  right: auto;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  left: max(8px, env(safe-area-inset-left));
-  max-width: calc(100% - 16px);
-  justify-content: flex-start;
-}
-/* A failed fight shows the recovery card in the middle; the top-left corner
-   stays free there, while the bottom line belongs to the pad status. */
-.game-root:has(.game-fight-recovery) .game-system {
-  top: max(8px, env(safe-area-inset-top));
-  bottom: auto;
+  line-height: 1.3;
+  color: #f0bb9e;
+  text-align: center;
 }
 /* The move guide is a full-screen pause overlay with its own back control; the
-   sticker steps aside instead of covering the guide's list, legend and footer. */
-.game-root:has(.guide-card:not([hidden])) .game-system { display: none; }
+   dock steps aside instead of covering the guide's list, legend and footer. */
+.game-root:has(.guide-card:not([hidden])) .game-dock { display: none; }
+/* The reference's compact row: readable names and states, pictograms and the
+   secondary on/full ticks dropped, while the language check stays. */
+@media (max-width: 540px) {
+  .game-dock { --game-system-max: 292px; gap: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .game-system { gap: 4px; padding: 5px; }
+  .game-divider { height: 38px; }
+  .game-langs { gap: 0; }
+  .game-system .game-lang { width: 44px; min-height: 52px; gap: 2px; }
+  .game-system .game-setting { gap: 5px; min-height: 52px; padding: 3px 6px; }
+  .game-sound { width: 82px; }
+  .game-display { width: 92px; }
+  .game-setting-icon,
+  .game-setting[aria-pressed="true"] .game-setting-state::after { display: none; }
+  .game-setting-name, .game-setting-state { font-size: 16px; letter-spacing: 0; }
+}
+/* Below the compact row's 292px the groups wrap instead of clipping, keeping
+   every target at least 44px when the page is zoomed or the viewport is tiny. */
+@media (max-width: 319px) {
+  .game-system { flex-wrap: wrap; width: min(100%, 292px); }
+  .game-langs { flex: 1 0 100%; justify-content: center; }
+  .game-divider { display: none; }
+  .game-sound, .game-display { flex: 1 1 0; width: auto; min-width: 0; }
+}
 
 /* The title screen fills the shell: art as the scenic background, gradient
    bands keep the wordmark and items readable without a solid near-black panel.
@@ -161,11 +243,31 @@
 }
 /* Landscape phones: a compact title block so nothing clips or scrolls, and the
    crop stays high enough to keep both heads under the top edge. */
+/* Short heights reserve the whole dock group; taller screens keep the centred
+   composition of the reference. */
+@media (max-height: 730px) {
+  .game-root:has(> .game-dock) > .game-menu { padding-bottom: 96px; }
+}
 @media (max-height: 480px) {
   .game-menu-card { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
   .game-menu-title { margin-bottom: 8px; font-size: clamp(26px, 4.2vw, 40px); }
   .game-menu-actions { gap: 6px; }
   .game-menu-item { min-height: 44px; }
+}
+/* Short landscape with the dock: the eyebrow and padding give way so every menu
+   action stays in view above the reserved row instead of scrolling under it. */
+@media (max-height: 480px) {
+  .game-root:has(> .game-dock),
+  .game-root:has(> .game-dock > .game-pad-status) { --game-dock-budget: 84px; }
+  .game-root:has(> .game-dock .game-system-error) { --game-dock-budget: 120px; }
+  .game-root:has(> .game-dock .game-system-error) > .game-menu { padding-bottom: 128px; }
+  .game-dock .game-pad-status { display: none; }
+  .game-root:has(> .game-dock) > .game-menu { padding-top: 6px; padding-bottom: 88px; }
+  .game-root:has(> .game-dock) .game-menu-card { gap: 2px; padding-top: 0; padding-bottom: 0; }
+  .game-root:has(> .game-dock) .game-menu .eyebrow { display: none; }
+  .game-root:has(> .game-dock) .game-menu-title { margin-bottom: 4px; }
+  .game-root:has(> .game-dock) .game-menu-actions { gap: 2px; }
+  .game-root:has(> .game-dock) .game-menu-item { padding-top: 4px; padding-bottom: 4px; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .game-menu-art { object-position: 50% 12%; }
@@ -688,6 +790,14 @@
     width: min(100%, calc((100dvh - 12px) * 16 / 9));
     margin: 0;
   }
+  /* A paused or failed fight shows the dock below the arena; the arena shrinks
+     into the space that is left instead of clipping under the reserved row. */
+  .game-root:has(> .game-dock) .game-fight .arena-shell {
+    width: min(100%, calc((100dvh - 12px - var(--game-dock-budget)) * 16 / 9));
+  }
+  /* Keep the pause card inside the shorter arena; it scrolls when it outgrows it. */
+  .game-root:has(> .game-dock) .game-fight .overlay { overflow-y: auto; overscroll-behavior: contain; }
+  .game-root:has(> .game-dock) .game-fight .pause-card { max-height: 100%; }
   .game-fight .toolbar,
   .game-fight #guard-state,
   .game-fight #player-technique,
@@ -745,12 +855,7 @@
 .game-fight-recovery { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: #141115ee; }
 
 .game-pad-status {
-  position: absolute;
-  z-index: 15;
-  left: 50%;
-  bottom: max(6px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  max-width: calc(100% - 24px);
+  max-width: 100%;
   margin: 0;
   padding: 4px 8px;
   font-size: 9px;
@@ -779,18 +884,6 @@
       max(10px, env(safe-area-inset-bottom))
       max(10px, env(safe-area-inset-left));
     gap: 8px;
-  }
-  .game-system { top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); max-width: calc(100% - 12px); }
-  .game-root:has(.game-fight) .game-system {
-    top: auto;
-    right: auto;
-    bottom: max(6px, env(safe-area-inset-bottom));
-    left: max(6px, env(safe-area-inset-left));
-    max-width: calc(100% - 12px);
-  }
-  .game-root:has(.game-fight-recovery) .game-system {
-    top: max(6px, env(safe-area-inset-top));
-    bottom: auto;
   }
   .game-menu { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
   .game-menu-card { padding: 4px 14px; }

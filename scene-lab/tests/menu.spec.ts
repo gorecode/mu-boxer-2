@@ -129,7 +129,8 @@ test('before a pad connects the hint line offers keyboard keys, not the gamepad 
 
 test('the title screen keeps the wordmark and every item visible in both languages', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop compositions');
-  for (const [width, height] of [[1600, 900], [1920, 1080], [1366, 768], [768, 1024], [390, 844], [844, 390], [320, 568]] as const) {
+  // 683×384 is a 1366×768 browser at 200% zoom.
+  for (const [width, height] of [[1600, 900], [1920, 1080], [1366, 768], [768, 1024], [390, 844], [844, 390], [320, 568], [683, 384]] as const) {
     await page.setViewportSize({ width, height });
     await toMenu(page);
     await expect(page.locator('#practice')).toBeVisible();
@@ -199,6 +200,19 @@ test('touch activates items directly and the coarse hint stays empty', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
   await page.locator('.game-menu').screenshot({ path: info.outputPath('menu-ru-390x844.png') });
+  for (const id of ['lang-ru', 'lang-en', 'game-sound', 'game-fullscreen']) {
+    const target = await page.locator(`#${id}`).boundingBox();
+    expect(target!.width).toBeGreaterThanOrEqual(44);
+    expect(target!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.tap('#game-sound');
+  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
+  await page.tap('#game-sound');
+  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
+  await page.tap('#lang-en');
+  await expect(page.locator('#new-game')).toHaveText('New game');
+  await page.tap('#lang-ru');
+  await expect(page.locator('#new-game')).toHaveText('Начать игру');
   await page.tap('#dev-tools');
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
   await page.tap('#dev-back');

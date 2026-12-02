@@ -50,6 +50,10 @@ async function expectSystemGroup(page: Page, protectedSelectors: string[]): Prom
   expect(panel!.y).toBeGreaterThanOrEqual(0);
   expect(panel!.x + panel!.width).toBeLessThanOrEqual(viewport.width);
   expect(panel!.y + panel!.height).toBeLessThanOrEqual(viewport.height);
+  expect(panel!.x + panel!.width / 2).toBeCloseTo(viewport.width / 2, 0);
+  const dock = await page.locator('#game-dock').boundingBox();
+  expect(dock!.x).toBeCloseTo(0, 0);
+  expect(dock!.y + dock!.height).toBeCloseTo(viewport.height, 0);
 
   const buttons = page.locator('#game-system button');
   const count = await buttons.count();
@@ -85,9 +89,12 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
 
   for (const viewport of [
     { width: 1440, height: 900 },
+    { width: 1366, height: 768 },
     { width: 844, height: 390 },
     { width: 390, height: 844 },
+    { width: 768, height: 1024 },
     { width: 320, height: 568 },
+    { width: 683, height: 384 },
   ]) {
     await page.setViewportSize(viewport);
     await expectViewportBox(page, '#game-root');
@@ -111,9 +118,12 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
   await page.clock.runFor(3000);
   for (const viewport of [
     { width: 1440, height: 900 },
+    { width: 1366, height: 768 },
     { width: 844, height: 390 },
     { width: 390, height: 844 },
+    { width: 768, height: 1024 },
     { width: 320, height: 568 },
+    { width: 683, height: 384 },
   ]) {
     await page.setViewportSize(viewport);
     await expectViewportBox(page, '#game-root');
@@ -145,9 +155,12 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
   await page.evaluate(() => { document.querySelector<HTMLElement>('#arena')!.dataset.marker = 'kept'; });
   for (const viewport of [
     { width: 1440, height: 900 },
+    { width: 1366, height: 768 },
     { width: 844, height: 390 },
     { width: 390, height: 844 },
+    { width: 768, height: 1024 },
     { width: 320, height: 568 },
+    { width: 683, height: 384 },
   ]) {
     await page.setViewportSize(viewport);
     await expectViewportBox(page, '#game-root');
@@ -216,9 +229,11 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
   page.on('pageerror', (error) => errors.push(error.message));
   const viewports = [
     { width: 1600, height: 900 },
+    { width: 768, height: 1024 },
     { width: 390, height: 844 },
     { width: 844, height: 390 },
     { width: 320, height: 568 },
+    { width: 683, height: 384 },
   ];
 
   await openGame(page);
@@ -229,15 +244,17 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
     await page.locator('#lang-en').click();
     await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#game-sound')).toHaveText('SOUND ON');
+    await expect(page.locator('#game-sound-state')).toHaveText('ON');
+    await expect(page.locator('#game-sound')).toHaveAttribute('aria-label', 'Sound: ON');
     await expect(body(page)).toHaveAttribute('data-screen', 'menu');
     await page.locator('#lang-ru').click();
-    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
+    await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
+    await expect(page.locator('#game-sound')).toHaveAttribute('aria-label', 'Звук: ВКЛ');
     await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВЫКЛ');
+    await expect(page.locator('#game-sound-state')).toHaveText('ВЫКЛ');
     await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
+    await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
   }
 
   await page.locator('#backstory').click();
@@ -250,10 +267,10 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
     await page.locator('#lang-en').click();
     await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#game-sound')).toHaveText('SOUND ON');
+    await expect(page.locator('#game-sound-state')).toHaveText('ON');
     await expect(body(page)).toHaveAttribute('data-screen', 'intro');
     await page.locator('#lang-ru').click();
-    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
+    await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
   }
 
   await page.locator('#skip-intro').click();
@@ -265,9 +282,27 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
   await expect(page.locator('#lang-ru')).toBeFocused();
   const focusRing = await page.locator('#lang-ru').evaluate((element) => {
     const style = getComputedStyle(element);
-    return { style: style.outlineStyle, width: style.outlineWidth, color: style.outlineColor };
+    return {
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      color: style.outlineColor,
+      selected: getComputedStyle(element, '::before').content,
+      unselected: getComputedStyle(document.querySelector('#lang-en')!, '::before').content,
+    };
   });
-  expect(focusRing).toEqual({ style: 'solid', width: '2px', color: 'rgb(23, 16, 14)' });
+  expect(focusRing).toEqual({
+    style: 'solid',
+    width: '2px',
+    color: 'rgb(255, 244, 220)',
+    selected: '"✓"',
+    unselected: 'none',
+  });
+  // Moving focus to the other language must not change the selected value.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#lang-en')).toBeFocused();
+  await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#lang-ru')).toHaveCSS('background-color', 'rgb(239, 189, 124)');
 
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.locator('#new-game').click();
@@ -311,14 +346,14 @@ test('native fullscreen covers the persistent root, survives story transitions a
   await page.locator('#game-fullscreen').click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#game-fullscreen')).toHaveText('ВЫЙТИ');
+  await expect(page.locator('#game-display-state')).toHaveText('ПОЛНЫЙ');
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-label', 'Выйти из полного экрана');
 
   // A system exit is mirrored by the control while the shell is on screen.
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#game-fullscreen')).toHaveText('ПОЛНЫЙ ЭКРАН');
+  await expect(page.locator('#game-display-state')).toHaveText('ОКНО');
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-label', 'Полный экран');
 
   await page.locator('#game-fullscreen').click();
