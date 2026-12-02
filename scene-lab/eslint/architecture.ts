@@ -59,6 +59,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/snapshot.ts': 'core',
   'game/flow.ts': 'core',
   'game/legacy.ts': 'core',
+  'game/navigation.ts': 'core',
   'game/route.ts': 'core',
   'game/settings.ts': 'core',
 

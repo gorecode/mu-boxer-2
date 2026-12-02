@@ -10,10 +10,12 @@ export interface IntroScreen {
   load: LoadState;
 }
 
+export type MenuFocus = 'dev' | 'settings' | 'practice';
+
 export interface MenuScreen {
   kind: 'menu';
-  /** Set when the menu returns from a submenu: that item takes focus back. */
-  focus?: 'dev' | 'settings';
+  /** Set when the menu returns from a submenu or the practice page: that item takes focus back. */
+  focus?: MenuFocus;
 }
 
 export interface CutsceneScreen {
@@ -97,6 +99,14 @@ export function createFlowState(): FlowState {
   return {
     screen: { kind: 'intro', token: 1, load: 'loading' },
     nextToken: 2,
+  };
+}
+
+/** Explicit internal entry that opens the menu directly, without replaying the intro. */
+export function createMenuFlowState(focus?: MenuFocus): FlowState {
+  return {
+    screen: focus ? { kind: 'menu', focus } : { kind: 'menu' },
+    nextToken: 1,
   };
 }
 

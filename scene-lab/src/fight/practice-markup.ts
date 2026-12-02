@@ -6,7 +6,16 @@
 
 /** Practice page sections; the shared shell renders them around the lesson card. */
 export const practiceIntro = `<span class="eyebrow" data-i18n="practice:intro.eyebrow">КОРОТКИЕ УПРАЖНЕНИЯ</span><h1 data-i18n-html="practice:intro.titleHtml">ПЯТЬ ЗАДАНИЙ.<br><em>ЧЕСТНАЯ ПРОВЕРКА.</em></h1><p id="intro-copy" data-i18n="practice:intro.copy">Выберите упражнение под ареной, выполните приём и получите быстрый повтор с причиной ошибки.</p>`;
-export const practiceCard = `  <section id="practice-card" class="practice-card" data-state="ready" data-stage="briefing" aria-labelledby="practice-title">
+
+export interface PracticeExit {
+  /** Fixed internal page that received the player; never a query-supplied URL. */
+  href: string;
+  /** i18n key for the exit label: the menu or the standalone fight page. */
+  labelKey: string;
+}
+
+export function practiceCard(exit: PracticeExit): string {
+  return `  <section id="practice-card" class="practice-card" data-state="ready" data-stage="briefing" aria-labelledby="practice-title">
     <div class="practice-head">
       <label class="practice-pick"><span data-i18n="practice:label">УПРАЖНЕНИЕ</span><select id="practice-lesson"></select></label>
       <div class="practice-status"><span id="practice-state" role="status" aria-live="polite">НАЖМИТЕ НАЧАТЬ</span><span id="practice-timer"></span></div>
@@ -23,9 +32,10 @@ export const practiceCard = `  <section id="practice-card" class="practice-card"
       <div class="practice-begin" id="practice-begin"></div>
       <button id="practice-retry" class="primary" data-i18n="practice:retry">ПОВТОРИТЬ</button>
       <button id="practice-next" class="text-button" data-i18n="practice:next">СЛЕДУЮЩЕЕ УПРАЖНЕНИЕ →</button>
-      <a class="text-button" href="./fight.html" data-pad-back data-i18n="practice:back">К БОЮ ↗</a>
+      <a class="text-button" href="${exit.href}" data-practice-exit data-pad-back data-i18n="${exit.labelKey}">ВЫХОД ↗</a>
     </div>
   </section>`;
+}
 /** Example control over the arena corner; the practice page appends it to the arena shell. */
 export const practiceDemoToggle = `    <button id="practice-demo-toggle" class="practice-demo-fab" type="button" aria-expanded="false" aria-controls="practice-demo" data-i18n="practice:demo.show">ПРИМЕР</button>`;
 /** Modal example dialog; the practice page appends it after the shared shell. */

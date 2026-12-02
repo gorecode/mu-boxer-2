@@ -173,6 +173,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   gap: var(--practice-gap);
 }
 .practice-page > .masthead { grid-area: head; height: 56px; }
+.practice-page > .masthead > .prototype[data-practice-exit] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; white-space: nowrap; }
+@media (max-width: 600px) {
+  /* The lesson card owns the exit on phones; the masthead row stays compact. */
+  .practice-page > .masthead > .prototype[data-practice-exit] { display: none; }
+}
 .practice-page > .arena-shell {
   grid-area: arena;
   aspect-ratio: 16 / 9;
