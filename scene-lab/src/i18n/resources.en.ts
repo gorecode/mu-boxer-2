@@ -240,6 +240,9 @@ export const hud = {
     pause: 'Pause preview',
     stepBack: 'Frame back',
     stepForward: 'Frame forward',
+    catalog: 'Catalog',
+    prevMove: 'Previous move',
+    nextMove: 'Next move',
     groups: {
       punches: 'Punches',
       kicks: 'Kicks',
