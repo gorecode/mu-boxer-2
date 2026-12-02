@@ -1,7 +1,8 @@
 import { FightSession, sessionOf } from './session.ts';
 import { createMoveCatalog } from './moves.ts';
 import { walkStride } from './boxer-animation.ts';
-import { commandState } from './commands.ts';
+import { commandState, startsRecipe } from './commands.ts';
+import { combatData } from './combat-data.ts';
 import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
@@ -24,6 +25,12 @@ import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from '
  * sound or repeated contact. `contacts` keeps the strikes a multi-hit move already
  * landed, so the remaining ones happen once when the fight continues.
  *
+ * The series (#183) is stored with the moment: the landed kinds of the current
+ * hero action, the damage already removed by that series and the action's chain
+ * index. A restored action can only continue a recipe prefix that the file names;
+ * files written before #183 carry no `series` field and keep only chains whose
+ * prefix is the same in every recipe that reaches that link.
+ *
  * The getup (#52, adopted in #143) is stored with the moment: its policy and the phase,
  * armed flag, landing time, forced deadline and rise progress. A restored hero stays
  * lying or rising exactly where the file was taken; the held down input is not restored.
@@ -40,8 +47,8 @@ export type SnapshotAction = NonNullable<Fighter['action']>;
 export type SnapshotFighter = Omit<Fighter, 'action'> & { action: SnapshotAction | null };
 export interface SnapshotState {
   difficulty: Difficulty; time: number; remaining: number; hitstop: number;
-  aiWait: number; aiTurn: number; combo: number; comboTime: number; hits: number; blocked: number;
-  lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean;
+  aiWait: number; aiTurn: number; combo: number; comboTime: number; comboDamage: number; linkDelay: number; hits: number; blocked: number;
+  lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean; series: Attack[];
   training: { dummy: Fight['training']['dummy']; firstHit: boolean; gap: boolean };
   brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null; getup: Getup;
 }
@@ -65,8 +72,8 @@ const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'openi
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'jabStreak', 'recoverStreak'] as const;
-const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'training', 'brain', 'player', 'worker', 'transfer', 'getup'] as const;
+const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -124,7 +131,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   if (v.hand !== undefined && kind !== 'heavy') throw new SnapshotError('Снимок: рука указана у приёма без смены рук.');
   return {
     kind, time, connected,
-    ...(v.chain === undefined ? {} : { chain: s.int(v.chain, 0, 2, 'chain') }),
+    ...(v.chain === undefined ? {} : { chain: s.int(v.chain, 0, combatData.commands.maxChain, 'chain') }),
     ...(v.lunge === undefined ? {} : { lunge: s.num(v.lunge, 0, 120, 'lunge') }),
     ...(v.hand === undefined ? {} : { hand: s.oneOf(v.hand, HANDS.hand, 'hand') }),
     ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
@@ -189,6 +196,35 @@ function parseGetup(raw: unknown, player: SnapshotFighter, time: number): Getup 
   if (!consistent) throw new SnapshotError('Снимок: состояние подъёма не соответствует Боксёру.');
   return { policy, state: { phase, armed, landing, deadline, progress } };
 }
+/** Landed kinds of the current hero series; an old file has no field and keeps only an unambiguous prefix. */
+function parseSeries(value: unknown, action: SnapshotAction | null, where: Scope): Attack[] {
+  const chain = action?.chain ?? 0;
+  if (value === undefined) {
+    if (!action) return [];
+    if (chain === 0) return startsRecipe([action.kind]) ? [action.kind] : [];
+    const prefixes = combatData.commands.combo.recipes
+      .filter(recipe => recipe.moves.length > chain && recipe.moves[chain] === action.kind)
+      .map(recipe => recipe.moves.slice(0, chain + 1) as Attack[]);
+    const first = prefixes[0];
+    if (!first || prefixes.some(prefix => prefix.join('\u0000') !== first.join('\u0000'))) {
+      throw new SnapshotError('Снимок: цепочка без поля «series» не восстановима.');
+    }
+    return first;
+  }
+  if (!Array.isArray(value) || value.length > combatData.commands.maxChain + 1) where.bad('series');
+  const series = (value as unknown[]).map(kind => parseAttack(where, kind, boxerAttacks));
+  if (series.length && !startsRecipe(series)) throw new SnapshotError('Снимок: серия не является началом известного рецепта.');
+  if (!action) {
+    if (series.length) throw new SnapshotError('Снимок: серия без действия Боксёра.');
+    return series;
+  }
+  if (chain === 0) {
+    if (series.length > 1 || series.length === 1 && series[0] !== action.kind) throw new SnapshotError('Снимок: серия не соответствует действию Боксёра.');
+    return series;
+  }
+  if (series.length !== chain + 1 || series[chain] !== action.kind) throw new SnapshotError('Снимок: индекс звена серии не соответствует действию Боксёра.');
+  return series;
+}
 function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
   const s = scope('Снимок'), v = s.object(raw, 'Снимок');
   s.keys(v, STATE_FIELDS);
@@ -219,7 +255,12 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
   return {
     difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
-    combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'), hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
+    combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
+    // Files written before #183 carry no series damage or link pause: they load with zero.
+    comboDamage: v.comboDamage === undefined ? 0 : s.num(v.comboDamage, 0, worker.maxHp, 'comboDamage'),
+    linkDelay: v.linkDelay === undefined ? 0 : s.num(v.linkDelay, 0, 2, 'linkDelay'),
+    series: parseSeries(v.series, player.action, s),
+    hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
     lightHand: s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'), heavyHand: s.oneOf(v.heavyHand, HANDS.heavyHand, 'heavyHand'), comboActive: s.bool(v.comboActive, 'comboActive'),
     // Files written before #52 carry no getup field: they load as the pre-#143 wake-up.
     training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, s.num(v.time, 0, 1e7, 'time')),
@@ -239,8 +280,8 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
   const copy = copyTraining(s);
   const state: SnapshotState = {
     difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
-    combo: copy.combo, comboTime: copy.comboTime, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
-    comboActive: copy.comboActive, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
+    combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
+    comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
     getup: copyGetup(copy.getup),
   };
@@ -270,10 +311,10 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
   const restored: Fight = {
     ...s, phase: 'fighting', resume: 'fighting', ending: null, countdown: 0,
     time: state.time, remaining: state.remaining, hitstop: state.hitstop, aiWait: state.aiWait, aiTurn: state.aiTurn, combo: state.combo,
-    comboTime: state.comboTime, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
+    comboTime: state.comboTime, comboDamage: state.comboDamage, linkDelay: state.linkDelay, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
     training: { enabled: true, ...state.training }, brain: { ...state.brain }, player: fighter(state.player), worker: fighter(state.worker),
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup),
-    events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null,
+    events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };
   new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile));
   return restored;

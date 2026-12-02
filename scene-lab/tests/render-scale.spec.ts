@@ -95,7 +95,7 @@ test('the reduced raster drives the same deterministic simulation as the full on
   const full = await scriptedRun(page, '');
   expect(full.mode.scale).toBe('1');
   expect(full.frames[0]!.action, 'the scripted jab is recognized').toBe('jab');
-  expect(full.frames[2]!.workerHp, 'the scripted combo lands damage').toBe('86 / 120');
+  expect(full.frames[2]!.workerHp, 'the scripted combo lands damage').toBe('93 / 120');
   expect(full.frames[3]!.action, 'the scripted kick is recognized').toBe('leadKick');
   expect(Number.parseInt(full.frames[3]!.workerHp), 'the scripted kick lands damage').toBeLessThan(Number.parseInt(full.frames[2]!.workerHp));
   expect(full.frames[4]!.block, 'the scripted held guard is high').toBe('high');

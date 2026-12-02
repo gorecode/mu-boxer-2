@@ -58,7 +58,7 @@ test('uppercut remains stationary through pause, hitstop, interruption, airborne
 test('a confirmed heavy-to-upper cancel cannot inherit the combo step', () => {
   for (const facing of [1, -1] as const) {
     const s = ready(200, facing), x = s.player.x;
-    s.player.action = { kind: 'heavy', time: .3, connected: true, result: 'hit', chain: 0 };
+    s.player.action = { kind: 'heavy', time: .3, connected: true, result: 'hit', chain: 0 }; s.series = ['heavy'];
     stepFight(s, { ...idleInput(), down: true, heavy: true }, dt);
     assert.equal(s.player.action?.kind, 'upper'); assert.equal(s.player.action?.chain, 1); assert.equal(s.player.action?.lunge, 0);
     advance(s, .18, { down: true }); assert.equal(s.player.x, x);

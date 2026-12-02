@@ -68,7 +68,7 @@ test('the shorter hook closes a max-range jab combo without moving the following
     const upperX = s.player.x;
     advance(s, .02, { attackPressed: 'upper' }); advance(s, .34);
     assert.equal(s.player.x, upperX);
-    assert.equal(s.hits, hits); assert.equal(s.worker.hp, hits === 3 ? 78 : 95); assert.equal(s.training.gap, false);
+    assert.equal(s.hits, hits); assert.equal(s.worker.hp, hits === 3 ? 92 : 102); assert.equal(s.training.gap, false);
     assert.ok(Math.abs(s.player.x - x) <= 120); assert.ok(Math.abs(s.player.x - s.worker.x) >= 140);
   }
 });

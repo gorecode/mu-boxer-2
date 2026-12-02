@@ -36,7 +36,9 @@ export interface Getup { policy: GetupPolicy | null; state: GetupState | null }
 export interface Fight {
   phase: Phase; resume: 'countdown' | 'fighting' | 'ending'; difficulty: Difficulty; ending: Ending | null;
   player: Fighter; worker: Fighter; time: number; remaining: number; countdown: number;
-  hitstop: number; aiWait: number; aiTurn: number; combo: number; comboTime: number;
+  hitstop: number; aiWait: number; aiTurn: number; combo: number; comboTime: number; comboDamage: number; linkDelay: number;
+  /** Kinds landed by the hero in the current hash-confirmed series; the next link must extend a recipe prefix. */
+  series: Attack[];
   hits: number; blocked: number; events: FightEvent[]; transfer: Transfer | null; getup: Getup;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {

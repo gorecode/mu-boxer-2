@@ -8,7 +8,7 @@ import { previewSteps, ScenePlayback, type IsolatedScene } from './scene-preview
  * LessonAttempt evaluator as a live attempt. Rendering, sound and catalogs
  * stay in the consumers; nothing here touches the live fight.
  */
-type DemoKey = 'left' | 'right' | 'down' | 'block' | 'light' | 'heavy' | 'leadKick';
+type DemoKey = 'left' | 'right' | 'down' | 'block' | 'light' | 'heavy' | 'leadKick' | 'rearKick';
 
 interface DemoHold { from: number; to: number; key: DemoKey }
 interface DemoPress { at: number; key: DemoKey }
@@ -37,6 +37,11 @@ const plans: Record<LessonId, DemoPlan> = {
     holds: [],
     presses: [{ at: 6, key: 'light' }, { at: 16, key: 'light' }, { at: 26, key: 'heavy' }],
     tail: .8,
+  },
+  mixed: {
+    holds: [],
+    presses: [{ at: 6, key: 'light' }, { at: 16, key: 'light' }, { at: 26, key: 'leadKick' }, { at: 36, key: 'rearKick' }],
+    tail: .9,
   },
   ram: {
     holds: [{ from: 0, to: 1, key: 'right' }, { from: 2, to: 3, key: 'right' }],

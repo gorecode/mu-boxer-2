@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { comboDamage } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { Fight, FightEvent } from './types.ts';
 import { strikeAt, strikeMove, heelSlideOffset, type Attack } from './moves.ts';
@@ -20,7 +21,8 @@ export class ContactResolver {
   }
   private contact(s: Fight, from: Contact['from'], to: Contact['to']): Contact | null {
     const a = s[from], b = s[to], attack = a.action;
-    if (!attack || (attack.connected && attack.kind !== 'spin' && !this.context.moves[attack.kind].strikes) || a.stop > 0 || b.hp <= 0 || b.invulnerable > 0 || b.reaction === 'down') return null;
+    if (!attack || (attack.connected && attack.kind !== 'spin' && !this.context.moves[attack.kind].strikes) || a.stop > 0 || b.hp <= 0 ||
+      (b.invulnerable > 0 && (attack.chain ?? 0) === 0) || b.reaction === 'down') return null;
     const strike = strikeAt(attack.kind, attack.time, this.context.moves);
     if (strike < 0 || attack.contacts?.includes(strike)) return null;
     const geometry = fighterGeometry(a, this.context.moves), target = fighterGeometry(b, this.context.moves);
@@ -52,16 +54,18 @@ export class ContactResolver {
       b.knockback = c.direction * (c.kind === 'shove' ? 480 : 140);
       return;
     }
-    const damage = Math.ceil(m.damage * (c.from === 'worker' ? difficultyProfiles[s.difficulty].damageScale : 1) * (1 - c.chain * .15));
+    const continuation = c.chain > 0;
+    const damage = Math.ceil((continuation ? comboDamage(c.kind) ?? m.damage : m.damage) * (c.from === 'worker' ? difficultyProfiles[s.difficulty].damageScale : 1));
     const victim = this.context.fighter(c.to);
     victim.vitality.damage(damage, s.training.enabled);
-    victim.reaction.hit(m, c.direction, this.context.moves[c.kind].strikes && c.strike === 0 ? .06 : .19);
+    victim.reaction.hit(m, c.direction, c.chain > 0 || this.context.moves[c.kind].strikes && c.strike === 0 ? .06 : .19);
     a.stop = Math.max(a.stop, m.stop[0]); b.stop = Math.max(b.stop, m.stop[1]);
     if (c.to === 'worker') {
       if (!s.training.enabled || s.training.dummy === 'cpu') { s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.low = m.level === 'low'; }
       if (s.training.enabled) s.training.firstHit = true;
-      s.hits++; s.combo = c.continuing ? s.combo + 1 : 1; s.comboTime = 1.05; s.comboActive = true;
-    } else { s.comboQueue = []; s.comboActive = false; s.combo = 0; }
+      s.hits++; s.combo = c.continuing ? s.combo + 1 : 1; s.comboDamage = c.continuing ? s.comboDamage + damage : damage; s.comboTime = 1.05; s.comboActive = true;
+      s.linkDelay = combatData.commands.combo.delay;
+    } else { s.comboQueue = []; s.series = []; s.comboActive = false; s.combo = 0; s.comboDamage = 0; }
     event('hit', damage);
     if (c.kind === 'heelSlide') this.startTransfer(s, c.from, c.to, c.direction);
     if (c.to === 'player') {

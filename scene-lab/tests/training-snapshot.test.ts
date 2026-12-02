@@ -181,6 +181,31 @@ test('walk phase, guard impact, dodge, buffered chain and hands restore without 
   assert.equal(restored.player.action?.kind, 'cross', 'the stored hand alternation survives while the double-tap history does not');
 });
 
+test('a landed series travels with the moment: a fresh press may extend it, the queued tail does not', () => {
+  const s = training('after-hit', 240);
+  stepFight(s, { ...idleInput(), attackPressed: 'light' as never }, dt);
+  advance(s, .1);
+  assert.equal(s.hits, 1);
+  stepFight(s, { ...idleInput(), attackPressed: 'light' as never }, dt);
+  assert.deepEqual(s.comboQueue, ['cross']);
+  assert.equal(until(s, () => s.player.action?.kind === 'cross' && (s.player.action.chain ?? 0) === 1, 60), true);
+  const data = JSON.parse(serializeTrainingSnapshot(s, options)) as SnapshotData;
+  assert.deepEqual(data.state.series, ['jab', 'cross']);
+  const restored = roundtrip(s);
+  assert.deepEqual(restored.series, ['jab', 'cross']); assert.deepEqual(restored.comboQueue, []);
+  stepFight(restored, { ...idleInput(), heavy: true }, dt);
+  assert.deepEqual(restored.comboQueue, ['heavy']);
+  assert.equal(until(restored, () => restored.hits === 3, 120), true);
+  assert.equal(restored.worker.hp, 95);
+
+  // A file written before #183 keeps a prefix that is the same in every recipe; an ambiguous one is refused.
+  delete data.state.series;
+  const legacy = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(data)));
+  assert.deepEqual(legacy.series, ['jab', 'cross']);
+  data.state.player.action = { kind: 'heavy', time: .1, connected: false, chain: 1 };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(data)), /series|серия/);
+});
+
 test('invalid numbers, versions, relations and oversized files are rejected before anything changes', () => {
   const s = training('after-hit');
   advance(s, .12, { light: true });
@@ -212,6 +237,10 @@ test('invalid numbers, versions, relations and oversized files are rejected befo
     data => { data.state.worker.action = { kind: 'shove', time: .5, connected: true, contacts: [0], opening: 'hit' }; },
     data => { data.state.worker.action = { kind: 'lowHigh', time: .5, connected: true, contacts: [0, 0] }; },
     data => { data.state.worker.action = { kind: 'lowHigh', time: .3, connected: true, contacts: [1] }; },
+    data => { data.state.comboDamage = -1; }, data => { data.state.linkDelay = -1; }, data => { data.state.linkDelay = 3; },
+    data => { data.state.series = ['jab', 'rising']; }, data => { data.state.series = ['heavy', 'jab']; },
+    data => { data.state.series = ['jab', 'cross', 'heavy', 'upper', 'jab']; },
+    data => { data.state.series = ['jab']; data.state.player.action = { kind: 'jab', time: .1, connected: false, chain: 1 }; },
     data => { data.state.player.action = { kind: 'jab', time: .1, connected: false, chain: 3 }; },
     data => { data.state.player.action = { kind: 'jab', time: .1, connected: false, lunge: -1 }; },
     data => { data.state.player.action = { kind: 'jab', time: .1, connected: false, hand: 'right' }; },

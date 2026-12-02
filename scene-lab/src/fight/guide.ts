@@ -110,9 +110,9 @@ function fillCommand(element: HTMLElement, entry: GuideEntry, device: GuideDevic
   element.replaceChildren(...commandNodes(entry, device, facing));
 }
 
-/** The approved scene a card previews: the move itself, a jab for the series, standing block for defense. */
+/** The approved scene a card previews: the move itself, the lead jab for a series, standing block for defense. */
 function previewFor(entry: GuideEntry): PreviewScene {
-  return previewScene(entry.move ?? entry.id);
+  return previewScene(entry.move ?? entry.preview ?? entry.id);
 }
 
 export function createGuide(options: GuideOptions): GuideHandle {

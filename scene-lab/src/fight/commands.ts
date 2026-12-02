@@ -1,5 +1,26 @@
 import { combatData } from './combat-data.ts';
+import type { Attack } from './moves.ts';
 import type { Input } from './model.ts';
+export const maxChain = combatData.commands.maxChain;
+/**
+ * Finite ground series: a continuation is accepted only when the landed kinds
+ * are the start of one recipe and `next` is its following link. No cancel graph
+ * grows beyond the listed endings.
+ */
+export function continuesRecipe(prefix: readonly Attack[], next: Attack): boolean {
+  return combatData.commands.combo.recipes.some(recipe =>
+    recipe.moves.length > prefix.length && recipe.moves[prefix.length] === next &&
+    prefix.every((kind, index) => recipe.moves[index] === kind));
+}
+/** True when the kinds are the start of some recipe, so a series may keep going. */
+export function startsRecipe(prefix: readonly Attack[]): boolean {
+  return combatData.commands.combo.recipes.some(recipe =>
+    recipe.moves.length >= prefix.length && prefix.every((kind, index) => recipe.moves[index] === kind));
+}
+/** Damage of a continuation link; `undefined` keeps the ordinary move damage. */
+export function comboDamage(kind: Attack): number | undefined { return combatData.commands.combo.damage[kind]; }
+/** Startup of a continuation link before its first active cel; `undefined` keeps the ordinary windup. */
+export function comboWindup(kind: Attack): number | undefined { return combatData.commands.combo.windup[kind]; }
 export interface CommandState { forward: boolean; back: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
 export const commandState = (): CommandState => ({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
 /** Re-anchors held directions when the side changes; returns true when a previous facing was replaced. */
