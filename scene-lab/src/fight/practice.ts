@@ -145,18 +145,22 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       select?.focus({ preventScroll: true });
     }
   }
+  const resetScroll = (): void => {
+    if (card) card.scrollTop = 0;
+    window.scrollTo({ top: 0, left: 0 });
+  };
   const start = (): void => {
     collapseGoal();
     attempt = undefined;
     ready = false;
-    if (card) card.scrollTop = 0;
+    resetScroll();
     host.restart();
   };
   const brief = (): void => {
     attempt = undefined;
     ready = false;
     collapseGoal();
-    if (card) card.scrollTop = 0;
+    resetScroll();
     host.brief();
   };
   const retryAttempt = (): void => { if (stage === 'result') start(); };
@@ -194,7 +198,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       const fight = prepareLesson(id);
       fight.phase = 'countdown';
       fight.countdown = readySeconds;
-      if (card) card.scrollTop = 0;
+      resetScroll();
       show(fight);
       return fight;
     },
