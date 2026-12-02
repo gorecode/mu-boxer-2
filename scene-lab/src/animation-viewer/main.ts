@@ -4,10 +4,14 @@ import { endingTiming } from '../fight/model.ts';
 import { FightAudio, FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
 import { buildScene, resolveScene, STEP } from './scenarios.ts';
 import { PreviewPlayer } from './player.ts';
+import { createPreviewJob, PreviewScheduler, type PreviewJob } from './preview-scheduler.ts';
 import { characters, characterById, copyFor, outcomeLabels, outcomeNote, supportsOutcome, type CharacterId, type OutcomeId } from './catalog.ts';
 import { parseView, serializeView, speeds, zooms, type ViewState } from './url.ts';
 
 const W = 1600, H = 900, FLOOR = 820;
+/* Превью рисует только свою область кадра, а не всю арену 1600×900. */
+const MINI_W = 480, MINI_H = 270, MINI_CROP_W = 640, MINI_TOP = 470;
+const MINI_SCALE = MINI_W / MINI_CROP_W;
 const required = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const canvas = required<HTMLCanvasElement>('viewer-canvas');
 const screen = canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -41,10 +45,13 @@ const workerGrid = required<HTMLDivElement>('worker-reference');
 const audio = new FightAudio();
 const off = document.createElement('canvas');
 off.width = W; off.height = H;
-const miniOff = document.createElement('canvas');
-miniOff.width = W; miniOff.height = H;
 let renderer: FightRenderer | undefined;
-let miniRenderer: FightRenderer | undefined;
+let needsDraw = true;
+let mainVisible = true;
+let previewObserver: IntersectionObserver | undefined;
+let previews: PreviewScheduler | undefined;
+let mainDraws = 0;
+let previewPaints = 0;
 
 const view: ViewState = parseView(new URLSearchParams(location.search));
 const player = new PreviewPlayer(resolveScene(view.char, view.sceneId, view.outcome));
@@ -93,6 +100,8 @@ function drawScene(): void {
   renderer.draw(player.state, false);
   const actor = player.state[view.char === 'boxer' ? 'player' : 'worker'];
   anchorX = actor.x; anchorY = FLOOR - actor.y - 295;
+  mainDraws++;
+  canvas.dataset.mainDraws = String(mainDraws);
   screen.clearRect(0, 0, W, H);
   screen.save();
   if (view.zoom === 1) {
@@ -107,6 +116,14 @@ function drawScene(): void {
   screen.restore();
   if (anchorBox.checked) drawAnchor(actor.x, FLOOR - actor.y);
   if (boxesBox.checked) drawBoxes();
+}
+
+/** Немедленная перерисовка после действия пользователя; неизменное состояние цикл не рисует. */
+function renderNow(): void {
+  drawScene();
+  updateReadouts();
+  needsDraw = false;
+  lastStep = player.currentStep;
 }
 
 function drawAnchor(x: number, y: number): void {
@@ -230,27 +247,27 @@ function applyScene(patch: Partial<ViewState>): void {
   renderMarks();
   syncControls();
   syncUrl();
-  updateReadouts();
+  renderNow();
 }
 
 charSelect.addEventListener('change', () => applyScene({ char: charSelect.value as CharacterId }));
 sceneSelect.addEventListener('change', () => applyScene({ sceneId: sceneSelect.value }));
 outcomeSelect.addEventListener('change', () => applyScene({ outcome: outcomeSelect.value as OutcomeId }));
-zoomSelect.addEventListener('change', () => { const zoom = Number(zoomSelect.value) as typeof zooms[number]; if (zooms.includes(zoom)) view.zoom = zoom; syncUrl(); updateReadouts(); });
-fitButton.addEventListener('click', () => { view.zoom = 1; zoomSelect.value = String(view.zoom); syncUrl(); updateReadouts(); });
+zoomSelect.addEventListener('change', () => { const zoom = Number(zoomSelect.value) as typeof zooms[number]; if (zooms.includes(zoom)) view.zoom = zoom; syncUrl(); renderNow(); });
+fitButton.addEventListener('click', () => { view.zoom = 1; zoomSelect.value = String(view.zoom); syncUrl(); renderNow(); });
 speedSelect.addEventListener('change', () => {
   const speed = Number(speedSelect.value) as typeof speeds[number];
   if (speeds.includes(speed)) view.speed = speed;
   player.setSpeed(view.speed); syncUrl();
 });
 loopBox.addEventListener('change', () => { player.loop = loopBox.checked; });
-boxesBox.addEventListener('change', updateReadouts);
-anchorBox.addEventListener('change', updateReadouts);
-sideButton.addEventListener('click', () => { view.side = view.side === 1 ? -1 : 1; syncSide(); syncUrl(); });
-playButton.addEventListener('click', () => { if (player.playing) player.pause(); else player.play(); updateReadouts(); syncUrl(); });
-required<HTMLButtonElement>('viewer-restart').addEventListener('click', () => { player.restart(); updateReadouts(); syncUrl(); });
-required<HTMLButtonElement>('viewer-back').addEventListener('click', () => { player.pause(); player.stepByMark(-1); updateReadouts(); syncUrl(); });
-required<HTMLButtonElement>('viewer-forward').addEventListener('click', () => { player.pause(); player.stepByMark(1); updateReadouts(); syncUrl(); });
+boxesBox.addEventListener('change', renderNow);
+anchorBox.addEventListener('change', renderNow);
+sideButton.addEventListener('click', () => { view.side = view.side === 1 ? -1 : 1; syncSide(); syncUrl(); renderNow(); });
+playButton.addEventListener('click', () => { if (player.playing) player.pause(); else player.play(); syncUrl(); updateReadouts(); });
+required<HTMLButtonElement>('viewer-restart').addEventListener('click', () => { player.restart(); syncUrl(); renderNow(); });
+required<HTMLButtonElement>('viewer-back').addEventListener('click', () => { player.pause(); player.stepByMark(-1); syncUrl(); renderNow(); });
+required<HTMLButtonElement>('viewer-forward').addEventListener('click', () => { player.pause(); player.stepByMark(1); syncUrl(); renderNow(); });
 soundButton.addEventListener('click', async () => {
   try {
     const enabled = await audio.toggle();
@@ -258,17 +275,22 @@ soundButton.addEventListener('click', async () => {
     soundButton.setAttribute('aria-pressed', String(enabled));
   } catch { loadNote.textContent = 'Звук недоступен в этом браузере.'; }
 });
-range.addEventListener('input', () => { player.pause(); player.seek(Number(range.value)); updateReadouts(); syncUrl(); });
-range.addEventListener('pointercancel', () => { player.pause(); updateReadouts(); syncUrl(); });
+range.addEventListener('input', () => { player.pause(); player.seek(Number(range.value)); syncUrl(); renderNow(); });
+range.addEventListener('pointercancel', () => { player.pause(); syncUrl(); renderNow(); });
 document.addEventListener('keydown', event => {
   if (event.target instanceof HTMLElement && event.target.closest('input:not([type=checkbox]),select,textarea,button,summary,a')) return;
   if (event.code === 'Space' && !event.repeat) { event.preventDefault(); if (player.playing) player.pause(); else player.play(); updateReadouts(); }
-  if (event.code === 'ArrowLeft') { player.pause(); player.stepByMark(-1); updateReadouts(); }
-  if (event.code === 'ArrowRight') { player.pause(); player.stepByMark(1); updateReadouts(); }
+  if (event.code === 'ArrowLeft') { player.pause(); player.stepByMark(-1); renderNow(); }
+  if (event.code === 'ArrowRight') { player.pause(); player.stepByMark(1); renderNow(); }
 });
-window.addEventListener('blur', () => player.pause());
-window.addEventListener('pagehide', () => player.pause());
-document.addEventListener('visibilitychange', () => { if (document.hidden) player.pause(); });
+window.addEventListener('blur', () => { if (player.playing) { player.pause(); updateReadouts(); } });
+window.addEventListener('pagehide', event => {
+  player.pause();
+  if (event.persisted) return;
+  stageObserver.disconnect();
+  previewObserver?.disconnect();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) { player.pause(); updateReadouts(); } });
 function syncSide(): void {
   sideButton.textContent = view.side === 1 ? 'ВЗГЛЯД →' : 'ВЗГЛЯД ←';
 }
@@ -298,23 +320,39 @@ function updateReadouts(): void {
   updateEnding();
 }
 
-/* Справочник: зацикленные превью на том же рендере. */
-interface Mini { player: PreviewPlayer; ctx: CanvasRenderingContext2D; card: HTMLElement; due: number; visible: boolean }
-const minis: Mini[] = [];
-let observer: IntersectionObserver | undefined;
+/* Справочник: статичный ударный кадр у каждой карточки, анимация — только у наведённой или focused. */
+let referenceBuilt = false;
+
+function miniFrame(player: PreviewPlayer, preview: FightRenderer): void {
+  const actor = player.state.player;
+  const left = Math.max(0, Math.min(W - MINI_CROP_W, actor.x - MINI_CROP_W / 2));
+  preview.draw(player.state, false, { scale: MINI_SCALE, x: -left * MINI_SCALE, y: -MINI_TOP * MINI_SCALE });
+}
+
+function publishPreviewState(): void {
+  canvas.dataset.previewPaints = String(previewPaints);
+  canvas.dataset.previewActive = String(previews?.activeCount ?? 0);
+}
 
 function buildReference(assets: Assets): void {
-  miniRenderer = new FightRenderer(miniOff, assets, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (referenceBuilt) return;
+  referenceBuilt = true;
+  const scheduler = previews = new PreviewScheduler();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const jobs = new Map<HTMLElement, { job: PreviewJob; reset: () => void }>();
   const boxer = characters[0];
   for (const meta of boxer.scenes.filter(scene => scene.kind === 'attack')) {
     const copy = copyFor(boxer, meta);
+    const label = copy?.label ?? meta.label;
     const card = document.createElement('article');
     card.className = 'move-card';
     const canvasMini = document.createElement('canvas');
-    canvasMini.width = 480; canvasMini.height = 270;
-    canvasMini.setAttribute('aria-label', `Циклическое превью: ${copy?.label ?? meta.label}`);
+    canvasMini.width = MINI_W; canvasMini.height = MINI_H;
+    canvasMini.tabIndex = 0;
+    canvasMini.setAttribute('role', 'img');
+    canvasMini.setAttribute('aria-label', `Превью приёма: ${label}. Наведение или фокус проигрывают анимацию.`);
     const title = document.createElement('h4');
-    title.textContent = copy?.label ?? meta.label;
+    title.textContent = label;
     const command = document.createElement('span');
     command.className = 'command';
     command.textContent = copy?.command ?? '';
@@ -324,20 +362,42 @@ function buildReference(assets: Assets): void {
     limit.textContent = copy?.limit ?? '';
     card.append(canvasMini, title, command, use, limit);
     movesGrid.append(card);
-    const mini: Mini = {
-      player: new PreviewPlayer(buildScene(boxer.id, meta, 'hit')),
-      ctx: canvasMini.getContext('2d')!,
-      card, due: 0, visible: false,
+    const player = new PreviewPlayer(buildScene(boxer.id, meta, 'hit'));
+    const preview = new FightRenderer(canvasMini, assets, reducedMotion);
+    const strike = player.marks().find(mark => mark.kind === 'strike');
+    const strikeStep = strike ? strike.step + 2 : Math.floor(player.totalSteps * .4);
+    player.seek(strikeStep);
+    const job = createPreviewJob(seconds => player.advance(seconds), () => miniFrame(player, preview));
+    const reset = (): void => {
+      player.seek(strikeStep);
+      miniFrame(player, preview);
+      previewPaints++;
     };
-    minis.push(mini);
+    miniFrame(player, preview);
+    scheduler.add(job);
+    jobs.set(card, { job, reset });
+    const activate = (): void => { scheduler.activate(job, performance.now()); publishPreviewState(); };
+    const deactivate = (): void => {
+      if (!job.active) return;
+      scheduler.deactivate(job);
+      reset();
+      publishPreviewState();
+    };
+    canvasMini.addEventListener('pointerenter', activate);
+    canvasMini.addEventListener('focus', activate);
+    canvasMini.addEventListener('pointerleave', deactivate);
+    canvasMini.addEventListener('blur', deactivate);
   }
-  observer = new IntersectionObserver(entries => {
+  previewObserver = new IntersectionObserver(entries => {
     for (const entry of entries) {
-      const mini = minis.find(candidate => candidate.card === entry.target);
-      if (mini) mini.visible = entry.isIntersecting;
+      const preview = jobs.get(entry.target as HTMLElement);
+      if (!preview) continue;
+      if (!entry.isIntersecting && preview.job.active) preview.reset();
+      scheduler.setVisible(preview.job, entry.isIntersecting);
     }
+    publishPreviewState();
   }, { rootMargin: '120px' });
-  for (const mini of minis) observer.observe(mini.card);
+  for (const card of jobs.keys()) previewObserver.observe(card);
   for (const meta of characters[1].scenes.filter(scene => scene.kind === 'attack')) {
     const copy = copyFor(characters[1], meta);
     const card = document.createElement('article');
@@ -351,38 +411,52 @@ function buildReference(assets: Assets): void {
     card.append(title, use, limit);
     workerGrid.append(card);
   }
+  publishPreviewState();
 }
 
-function tickMinis(now: number): void {
-  if (!miniRenderer) return;
-  for (const mini of minis) {
-    if (!mini.visible || now < mini.due) continue;
-    mini.due = now + 90;
-    mini.player.advance(.09);
-    miniRenderer.clear();
-    miniRenderer.draw(mini.player.state, false);
-    const actor = mini.player.state.player;
-    const sx = Math.max(0, Math.min(W - 640, actor.x - 320));
-    mini.ctx.drawImage(miniOff, sx, 470, 640, 360, 0, 0, 480, 270);
-  }
+function tickPreviews(now: number): void {
+  if (!previews) return;
+  const painted = previews.tick(now);
+  if (!painted) return;
+  previewPaints += painted;
+  canvas.dataset.previewPaints = String(previewPaints);
 }
 
 let lastFrame = 0;
+let lastStep = -1;
 let frames = 0;
 let advanced = 0;
+
+/* Арена вне экрана не рисуется; вернувшись в viewport, она рисует текущий кадр. */
+const stageObserver = new IntersectionObserver(entries => {
+  const visible = entries.some(entry => entry.isIntersecting);
+  if (visible === mainVisible) return;
+  mainVisible = visible;
+  if (visible) needsDraw = true;
+});
+stageObserver.observe(canvas);
+
 function frame(now: number): void {
   const dt = lastFrame ? Math.min(.1, (now - lastFrame) / 1000) : 0;
   lastFrame = now;
-  player.advance(dt);
-  if (player.playing) advanced++;
-  renderer?.update(dt);
-  drawScene();
-  updateReadouts();
-  tickMinis(now);
+  requestAnimationFrame(frame);
   frames++;
+  if (!document.hidden) {
+    player.advance(dt);
+    if (player.playing) advanced++;
+    if (mainVisible) {
+      renderer?.update(dt);
+      if (needsDraw || player.currentStep !== lastStep || renderer?.animating) {
+        drawScene();
+        updateReadouts();
+        needsDraw = false;
+        lastStep = player.currentStep;
+      }
+    }
+    tickPreviews(now);
+  }
   canvas.dataset.frames = String(frames);
   canvas.dataset.advanced = String(advanced);
-  requestAnimationFrame(frame);
 }
 
 let loadingAssets = false;
@@ -395,6 +469,7 @@ async function load(): Promise<void> {
     const assets = await loadAssets();
     renderer = new FightRenderer(off, assets, matchMedia('(prefers-reduced-motion: reduce)').matches);
     buildReference(assets);
+    needsDraw = true;
     errorCard.hidden = true;
     loadNote.textContent = 'Готово. Управление воспроизведением — под ареной, Space — пауза, стрелки — шаг по сменам рисунка.';
     canvas.dataset.loaded = 'true';
