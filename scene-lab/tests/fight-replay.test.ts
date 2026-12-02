@@ -72,6 +72,20 @@ test('a normal fight recording replays commands, contacts and the paused checkpo
   assert.deepEqual(check.final, replay.final);
 });
 
+test('an ordinary fight with the adopted getup records and replays the chosen delay', () => {
+  const recorded = started(), down = frameInput({ down: true });
+  for (let index = 0; index < 120 * 12 && recorded.session.state.player.reaction !== 'down'; index++) advance(recorded, 1, down);
+  assert.equal(recorded.session.state.player.reaction, 'down', 'the real AI knocks the hero down');
+  for (let index = 0; index < 120 && recorded.session.state.getup.state?.phase !== 'delay'; index++) advance(recorded, 1, down);
+  assert.equal(recorded.session.state.getup.state?.phase, 'delay', 'the default policy holds the hero while down is held');
+  const replay = exportReplay(recorded, true);
+  assert.equal(replay.final.player.reaction, 'down');
+  assert.equal(replay.final.phase, 'paused');
+  const check = checkFightReplay(replay, { build: BUILD });
+  assert.deepEqual(check.mismatches, []);
+  assert.equal(check.ok, true);
+});
+
 test('external frame intervals do not change the recorded model steps', () => {
   const fixed = started(), variable = started();
   const script: FightInput[] = [];

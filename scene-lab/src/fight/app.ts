@@ -385,6 +385,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.dataset.combo = String(fight.combo);
     canvas.dataset.buffered = fight.buffered?.kind ?? ''; canvas.dataset.comboQueue = fight.comboQueue.join(',');
     canvas.dataset.transfer = fight.transfer?.victim ?? ''; canvas.dataset.transferTime = String(fight.transfer?.time ?? 0);
+    const getup = fight.getup;
+    canvas.dataset.getupPolicy = getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off';
+    canvas.dataset.playerGetup = getup.state?.phase ?? '';
+    canvas.dataset.getupProgress = getup.state?.phase === 'getup' ? getup.state.progress.toFixed(3) : '';
+    canvas.dataset.getupDeadline = getup.state?.deadline != null ? Math.max(0, getup.state.deadline - fight.time).toFixed(3) : '';
     canvas.dataset.phase = phase;
     canvas.dataset.loaded = renderer ? 'true' : 'false';
     const ended = phase === 'win' || phase === 'loss' || phase === 'draw';

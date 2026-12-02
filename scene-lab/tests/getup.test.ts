@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { copyTraining, createFight, idleInput, moves, pauseFight, resumeFight, stepFight, type Fight, type GetupPolicy, type Input } from '../src/fight/model.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 import { fighterSprites } from '../src/fight/sprite.ts';
 
 const dt = 1 / 120;
-const POLICY: GetupPolicy = { window: .5, max: .8, getup: .25 };
+/** The adopted catalog policy; the ordinary fight must start with exactly these values. */
+const POLICY: GetupPolicy = { window: combatData.getup.window, max: combatData.getup.max, getup: combatData.getup.getup };
 const manifest = { boxer: [{ width: 1, height: 1, anchorX: 0, anchorY: 0, scale: 1 }], worker: [], jab: [], cross: [], walk: [] } as unknown as Parameters<typeof fighterSprites>[2];
 
 type PartialInput = Partial<Input>;
@@ -45,7 +47,29 @@ test('without a policy the knockdown is unchanged: no state, wake at the stun en
   assert.ok(Math.abs(s.time - t0 - moves.sweep.hitstun) < dt + 1e-9, `wake at the stun end (${s.time} vs ${t0 + moves.sweep.hitstun})`);
   assert.equal(s.player.crouch, true); assert.equal(s.player.stun, 0);
   const fresh = createFight();
-  assert.deepEqual(fresh.getup, { policy: null, state: null });
+  assert.deepEqual(fresh.getup, { policy: POLICY, state: null });
+});
+
+test('the ordinary fight starts with the adopted policy from the catalog, and every fight owns its copy', () => {
+  assert.equal(combatData.getup.enabled, true);
+  assert.deepEqual(POLICY, { window: .5, max: .8, getup: .25 });
+  const first = createFight(), second = createFight();
+  assert.deepEqual(first.getup, { policy: POLICY, state: null });
+  assert.notEqual(first.getup.policy, second.getup.policy, 'sessions do not share the mutable policy');
+  first.getup.policy!.max = .1;
+  assert.equal(second.getup.policy!.max, .8);
+  assert.equal(combatData.getup.max, .8, 'the catalog stays frozen');
+
+  const s = createFight('street', true);
+  s.phase = 'fighting'; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;
+  s.player.x = 600; s.worker.x = 840; s.player.facing = 1; s.worker.facing = -1;
+  const t0 = sweep(s);
+  assert.equal(s.getup.state?.phase, 'down');
+  assert.equal(until(s, () => s.getup.state?.phase === 'delay', 120, { down: true }), true, 'the default policy arms the delay');
+  assert.ok(Math.abs(s.getup.state!.deadline! - (t0 + moves.sweep.hitstun + POLICY.max)) < 1e-9);
+  assert.equal(until(s, () => s.getup.state?.phase === 'getup', 120, { down: true }), true, 'the default limit forces the rise');
+  assert.equal(until(s, () => s.getup.state === null, 60, { down: true }), true);
+  assert.equal(s.player.reaction, null);
 });
 
 test('airborne → grounded knockdown → delay → getup → ready, with control at the first free step', () => {
@@ -119,6 +143,16 @@ test('the limit is fixed: holding forever forces the rise at natural + max, a re
   assert.equal(tap.getup.state?.phase, 'getup'); assert.equal(tap.getup.state?.deadline, t2 + moves.sweep.hitstun + POLICY.max);
   assert.equal(until(tap, () => tap.getup.state === null, 60, { down: true }), true);
   assert.ok(Math.abs(tap.time - riseAt - POLICY.getup) < dt + 1e-9, 'the rise keeps its own length');
+});
+
+test('a zero limit means no delay: a held down rises at the natural moment', () => {
+  const s = arena({ ...POLICY, max: 0 }), t0 = sweep(s);
+  assert.equal(until(s, () => s.getup.state?.phase === 'delay', 120, { down: true }), true);
+  stepFight(s, { ...idleInput(), down: true }, dt);
+  assert.equal(s.getup.state?.phase, 'getup', 'a zero limit cannot hold the hero down');
+  assert.ok(Math.abs(s.time - t0 - moves.sweep.hitstun) < 2 * dt);
+  assert.equal(until(s, () => s.getup.state === null, 60, { down: true }), true);
+  assert.equal(s.player.crouch, true, 'the still-held down is a crouch after the rise');
 });
 
 test('crouch, guard, standing stun, a lethal hit and a time-out never start a delay', () => {
@@ -238,7 +272,7 @@ test('pause and hitstop do not consume the window or the limit; a restart drops 
   assert.equal(until(s, () => s.getup.state?.phase === 'getup', 200, { down: true }), true);
   assert.equal(s.getup.state?.deadline, deadline, 'the forced rise still comes at the same fight time');
   const fresh = createFight();
-  assert.equal(fresh.getup.state, null); assert.equal(fresh.getup.policy, null);
+  assert.equal(fresh.getup.state, null); assert.deepEqual(fresh.getup.policy, POLICY);
 });
 
 test('old buffers never become an attack; the standard 120 ms buffer still works', () => {
@@ -339,11 +373,11 @@ test('training snapshots carry the lying, the chosen delay and the rise progress
   const parsed = parseTrainingSnapshot(text);
   assert.deepEqual(parsed.state.getup.policy, POLICY);
   const plain = createFight('street', true); plain.phase = 'fighting';
-  assert.deepEqual(parseTrainingSnapshot(serializeTrainingSnapshot(plain, options)).state.getup, { policy: null, state: null });
+  assert.deepEqual(parseTrainingSnapshot(serializeTrainingSnapshot(plain, options)).state.getup, { policy: POLICY, state: null }, 'the ordinary fight stores its adopted policy');
   const setting = arena(); advance(setting, .1, { down: true });
   assert.deepEqual(parseTrainingSnapshot(serializeTrainingSnapshot(setting, options)).state.getup, { policy: POLICY, state: null }, 'a policy without a state is a setting');
   const older = JSON.parse(serializeTrainingSnapshot(plain, options)) as { state: Record<string, unknown> };
   delete older.state.getup;
-  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(older)).state.getup, { policy: null, state: null }, 'a file written before the experiment loads as the approved behaviour');
+  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(older)).state.getup, { policy: null, state: null }, 'a file written before #52 keeps the pre-#143 wake-up');
   assert.deepEqual(restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(older))).getup, { policy: null, state: null });
 });

@@ -35,6 +35,12 @@
       "fade": 0.55
     }
   },
+  "getup": {
+    "enabled": true,
+    "window": 0.5,
+    "max": 0.8,
+    "getup": 0.25
+  },
   "commands": {
     "directionWindow": 0.28,
     "specialWindow": 0.25,

@@ -62,7 +62,6 @@ export const game = {
     tools: {
       fight: 'Fight and editor',
       animations: 'Animations',
-      getup: 'Getup',
       scenes: 'Scenes and editing',
       film: 'The film',
       layers: 'Layer study',
@@ -73,7 +72,6 @@ export const game = {
     captions: {
       fight: 'Training and move setup',
       animations: 'Character frames and clips',
-      getup: 'Rising after a knockdown',
       scenes: 'View and edit the scenes',
       film: 'Assemble the game film',
       layers: 'Independent layers of one scene',

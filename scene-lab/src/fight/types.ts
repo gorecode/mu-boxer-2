@@ -25,7 +25,7 @@ export interface Transfer {
   startX: number; startY: number; endX: number; peak: number; shift: number;
 }
 /**
- * Experimental getup timing of the hero after a non-lethal knockdown; `policy: null` is the approved behaviour.
+ * Getup timing of the hero after a non-lethal knockdown; `policy: null` keeps the pre-#143 wake-up.
  * Holding screen-down within `window` seconds after landing arms a delay; the delay lasts while down is held,
  * at most `max` seconds past the natural getup moment, then the rise takes `getup` seconds without control.
  */
