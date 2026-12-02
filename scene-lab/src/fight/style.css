@@ -210,12 +210,32 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .practice-page .practice-goal { margin: 0; font-size: clamp(15px, 1.05vw, 16px); line-height: 1.45; color: #d5bdb1; }
 .practice-page .practice-hint { margin: 0; font-size: clamp(14px, 1vw, 16px); line-height: 1.4; letter-spacing: .05em; color: #f0cba7; }
 .practice-page .practice-reason { margin: 0; min-height: 2.9em; font-size: clamp(14px, 1vw, 16px); line-height: 1.45; color: #ffc290; }
+.practice-page .practice-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.practice-page .practice-steps li { display: flex; align-items: baseline; gap: 8px; font-size: clamp(15px, 1.05vw, 16px); line-height: 1.3; color: #d5bdb1; }
+.practice-page .practice-steps li strong { color: #f1d6bc; white-space: nowrap; }
+.practice-page .practice-steps li[data-state="current"] { color: #f0cba7; }
+.practice-page .practice-steps .practice-step-mark { flex: 0 0 auto; width: 1.2em; text-align: center; color: #8a6f68; }
+.practice-page .practice-steps li[data-state="todo"] .practice-step-mark::before { content: '○'; }
+.practice-page .practice-steps li[data-state="current"] .practice-step-mark::before { content: '▸'; color: #f0cba7; }
+.practice-page .practice-steps li[data-state="done"] .practice-step-mark::before { content: '✓'; color: #c7e29a; }
+/* Example control floats over the arena corner; it never grows the lesson card. */
+.practice-demo-fab {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  min-width: 44px; min-height: 44px; padding: 8px 14px;
+  border: 1px solid #79544d; background: #221921d9; color: #edd1bb;
+  font-size: 12px; letter-spacing: .06em; cursor: pointer;
+}
+.practice-demo-fab:hover { color: #f5d4b7; border-color: #a06a5a; }
+.practice-demo-fab[hidden] { display: none; }
+.practice-demo-fab[aria-expanded="true"] { border-color: #f0cba7; color: #f0cba7; }
 .practice-page .practice-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: auto; }
 .practice-page .practice-begin { display: flex; flex-direction: column; gap: 8px; }
 .practice-page .practice-begin #start { width: 100%; min-width: 0; min-height: 48px; }
 .practice-page .practice-begin .load-note { margin: 0; text-align: center; }
 .practice-page[data-ready="true"] .practice-begin .load-note { display: none; }
 .practice-page .practice-actions > .primary { width: 100%; min-width: 0; min-height: 48px; }
+.practice-page .practice-links { display: flex; align-items: stretch; gap: 8px; }
+.practice-page .practice-links > :is(.text-button, a) { flex: 1; text-align: center; }
 .practice-page .practice-actions .text-button { margin: 0; min-height: 44px; padding: 8px; }
 .practice-page .practice-card[data-state="ready"] #practice-retry { display: none; }
 .practice-page .practice-card[data-state="running"] :is(#practice-retry, #practice-next) { display: none; }
@@ -226,6 +246,32 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .practice-page .practice-card[data-state="failure"] { border-color: #a04a45; }
 .practice-page .practice-card[data-state="failure"] #practice-state { color: #ff9b80; }
 .practice-page .practice-note { font-size: 11px; line-height: 1.6; color: #a9918b; }
+/* The lesson example: a modal over the page so opening it never reflows the card. */
+.practice-demo {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; overflow: auto;
+  background: #180f1bd9; backdrop-filter: blur(3px);
+}
+.practice-demo[hidden] { display: none; }
+.practice-demo h2 { margin: 0; font: italic 900 clamp(19px, 1.6vw, 24px)/1.1 Arial, sans-serif; color: #f1d6bc; letter-spacing: -.3px; }
+.practice-demo .practice-demo-device { margin: 0; min-height: 1.2em; font-size: 12px; letter-spacing: .06em; color: #c8a89c; }
+.practice-demo canvas {
+  width: min(92vw, 560px, calc((100vh - 300px) * 16 / 9));
+  width: min(92vw, 560px, calc((100dvh - 300px) * 16 / 9));
+  min-width: 220px; aspect-ratio: 16 / 9; height: auto;
+  background: #0d0810; border: 1px solid #453037;
+}
+.practice-demo .practice-demo-command { margin: 0; min-height: 1.5em; font-size: clamp(16px, 1.1vw, 17px); letter-spacing: .04em; color: #f0cba7; text-align: center; }
+.practice-demo .practice-demo-verdict { margin: 0; min-height: 1.4em; font-size: clamp(14px, 1vw, 15px); color: #d9a18b; text-align: center; }
+.practice-demo .practice-demo-note { margin: 0; max-width: 560px; font-size: 12px; line-height: 1.5; color: #a9918b; text-align: center; }
+.practice-demo .practice-demo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.practice-demo .practice-demo-actions :is(.text-button, .primary) { margin: 0; min-width: 44px; min-height: 48px; font-size: 14px; }
+@media (max-height: 500px) {
+  /* Landscape phones: the reminder and the note yield, the example stays one screen tall. */
+  .practice-demo .practice-demo-device, .practice-demo .practice-demo-note { display: none; }
+  .practice-demo { gap: 6px; padding: 10px; }
+}
 @media (min-width: 901px) { .practice-page .practice-status { min-height: 34px; align-content: flex-start; } }
 @media (pointer: coarse), (max-width: 900px) {
   .practice-page .touch-controls { display: flex; flex-direction: column; gap: 6px; padding: 0; }
@@ -233,6 +279,27 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .practice-page .touch-controls button { width: auto; min-width: 44px; min-height: 48px; padding: 2px 4px; font-size: 12px; }
   .practice-page .direction-controls button { font-size: 18px; }
   .practice-page .technique-controls { display: none; flex-basis: auto; justify-content: stretch; }
+  /* Phones: the picker and the live status share one row so the card keeps
+     the arena and the controls on the first screen. */
+  .practice-page .practice-head { flex-direction: row; align-items: center; gap: 8px; }
+  .practice-page .practice-pick { flex: 1; min-width: 0; }
+  .practice-page .practice-pick > span { display: none; }
+  .practice-page .practice-card { padding: 12px; gap: 8px; }
+  /* The next/back pair dissolves into the actions grid of narrow layouts. */
+  .practice-page .practice-links { display: contents; }
+  /* The goal collapses behind its toggle like on short landscape screens. */
+  .practice-page .practice-goal-toggle {
+    display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 10px;
+    border: 1px solid #79544d; background: #35232d; color: #e9c9a9;
+    font-size: 13px; font-weight: 700; letter-spacing: .08em;
+  }
+  .practice-page .practice-goal-toggle::after { content: '+'; font-size: 18px; line-height: 1; }
+  .practice-page .practice-goal-toggle[aria-expanded="true"]::after { content: '−'; }
+  .practice-page .practice-goal { display: none; }
+  .practice-page .practice-card.practice-goal-open :is(.practice-head, #practice-title, .practice-hint, .practice-reason) { display: none; }
+  .practice-page .practice-card.practice-goal-open .practice-brief { flex: 1 1 auto; }
+  .practice-page .practice-card.practice-goal-open .practice-goal { display: block; flex: 1 1 auto; overflow-y: auto; margin: 2px 0 0; }
+  .practice-page .practice-card:is([data-state="success"], [data-state="failure"]) :is(.practice-hint, .practice-goal-toggle) { display: none; }
   .practice-page .technique-controls:has(button[data-lesson-needed="true"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .practice-page .technique-controls button { display: none; width: auto; }
   .practice-page .technique-controls button[data-lesson-needed="true"] { display: block; }
@@ -277,7 +344,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .practice-page .practice-pick > span { display: none; }
   .practice-page .practice-pick select { min-height: 44px; font-size: 16px; padding: 4px 8px; }
   .practice-page .practice-status { flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 0; min-height: 0; font-size: 11px; }
-  .practice-page .practice-brief { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+  .practice-page .practice-brief { display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow-y: auto; }
   .practice-page #practice-title { font-size: 20px; }
   .practice-page .practice-hint { font-size: 16px; line-height: 1.2; }
   .practice-page .practice-goal-toggle {

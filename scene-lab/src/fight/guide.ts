@@ -1,5 +1,4 @@
 import { i18n } from '../i18n/index.ts';
-import { pad } from '../input/gamepad.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import { createMenuKeyboard } from '../game/menu-nav.ts';
 import { typingTarget } from './device-input.ts';
@@ -7,9 +6,10 @@ import { FightRenderer, type Assets } from './render.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
 import { MovePreview, previewScene, type PreviewScene } from './move-preview.ts';
 import {
-  guideCopy, guideEntries, keyboardLabels, padLabels,
+  guideCopy, guideEntries,
   type GuideDevice, type GuideEntry, type GuideGroup, type GuideStep, type RecipeLabels,
 } from './move-guide.ts';
+import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
 
 const W = 1600, H = 900;
 const FRAME_MS = 66;
@@ -42,27 +42,7 @@ export interface GuideOptions {
 const GROUPS: readonly GuideGroup[] = ['punches', 'kicks', 'series', 'defense'];
 const CLOSED: GuideHandle = { open: false, show: () => undefined, hide: () => undefined, refresh: () => undefined, tick: () => undefined };
 
-/** The same media query that shows the touch controls under the arena. */
-const touchLayout = (): boolean => matchMedia('(pointer: coarse), (max-width: 900px)').matches;
-
-function activeDevice(): GuideDevice {
-  return pad.snapshot.status === 'ready' ? 'pad' : touchLayout() ? 'touch' : 'keyboard';
-}
-
-function deviceLabels(device: GuideDevice, facing: 1 | -1): RecipeLabels {
-  if (device === 'pad') return padLabels(facing);
-  if (device === 'keyboard') return keyboardLabels(facing);
-  return {
-    directions: keyboardLabels(facing).directions,
-    buttons: {
-      light: i18n.t('hud:guide.buttons.light'),
-      heavy: i18n.t('hud:guide.buttons.heavy'),
-      leadKick: i18n.t('hud:guide.buttons.leadKick'),
-      rearKick: i18n.t('hud:guide.buttons.rearKick'),
-      block: i18n.t('hud:guide.buttons.block'),
-    },
-  };
-}
+const deviceLabels = guideDeviceLabels;
 
 interface CommandGroup { join: 'and' | 'then'; parts: { text: string; twice: boolean }[] }
 
@@ -214,7 +194,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
   }
 
   function renderList(): void {
-    const device = activeDevice();
+    const device = activeGuideDevice();
     const facing = options.facing();
     moveList.replaceChildren(...entriesIn(selected.group).map(entry => {
       const button = document.createElement('button');
@@ -240,7 +220,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
 
   function renderDetail(): void {
     const copy = guideCopy(selected, i18n.language);
-    const device = activeDevice();
+    const device = activeGuideDevice();
     const facing = options.facing();
     panel.dataset.entry = selected.id;
     panel.dataset.group = selected.group;

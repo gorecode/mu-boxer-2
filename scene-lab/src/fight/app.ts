@@ -104,6 +104,8 @@ export interface PracticeHost {
   fight(): FightView;
   restart(): void;
   canvas: HTMLCanvasElement;
+  /** Arena assets of the host; the lesson example renders with them, it loads nothing. */
+  assets(): Assets | undefined;
 }
 
 /** Lesson-harness contract the practice page tool (fight/practice.ts) implements. */
@@ -114,6 +116,8 @@ export interface PracticeTools {
   afterStep(fight: FightView, events: readonly FightEvent[]): boolean;
   frozen(): boolean;
   refresh(fight: FightView): void;
+  /** Advances the lesson example on the host frame clock; a no-op while it is closed. */
+  tick(dt: number): void;
   close(): void;
 }
 
@@ -544,7 +548,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     camera.update(fight, dt);
     return (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !practice?.frozen();
   }
-  const practice = options.practice?.({ fight: () => fight, restart: () => reset(), canvas });
+  const practice = options.practice?.({ fight: () => fight, restart: () => reset(), canvas, assets: () => assets });
   training = page && trainingMode && options.training
     ? options.training(canvas, {
       session: () => session, fight: () => fight, clear: clearInput, step: () => { driver.step(tick); },
@@ -657,6 +661,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const dt = frameSeconds(now, lastFrame); lastFrame = now;
     pollPad(now);
     if (guide.open) guide.tick(dt, now);
+    practice?.tick(dt);
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
     driver.advance(dt, tick, { active, speed: training.speed() });
     if (active || lastDrawPhase !== fight.phase) {

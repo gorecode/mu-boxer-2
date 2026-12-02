@@ -1,7 +1,16 @@
 import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
-import { LessonAttempt, lessonIds, lessons, prepareLesson, type LessonId, type LessonProgress } from './lessons.ts';
+import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
+import { guidePreviewCrop } from './guide-frame.ts';
+import { LessonAttempt, lessonIds, lessons, prepareLesson, type LessonDiagnosis, type LessonId, type LessonProgress } from './lessons.ts';
+import { lessonGuide, type LessonCopy } from './lesson-guide.ts';
+import { LessonDemo } from './lesson-demo.ts';
+import { FightRenderer } from './render.ts';
+import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
+import { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote } from './practice-markup.ts';
 import type { Fight, FightView, FightEvent, FightSession } from './model.ts';
+
+export { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote };
 
 const isLesson = (value: string): value is LessonId => (lessonIds as readonly string[]).includes(value);
 
@@ -27,15 +36,37 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   const card = get('practice-card'), retry = get<HTMLButtonElement>('practice-retry'), next = get<HTMLButtonElement>('practice-next');
   const begin = get<HTMLButtonElement>('start');
   const clock = get('timer'), roundNote = get('round-note'), live = get('state-label');
+  const stepsList = get<HTMLOListElement>('practice-steps');
   const canvas = host.canvas;
   const controls = [...document.querySelectorAll<HTMLElement>('[data-input]')];
   const controller = new AbortController();
   const signal = controller.signal;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let attempt: LessonAttempt | undefined;
   let locale = i18n.language;
   let marked: LessonId | undefined;
+  let guidanceToken = '';
+
+  // Lesson example: its own isolated session, rendered on a private canvas.
+  const demoToggle = get<HTMLButtonElement>('practice-demo-toggle');
+  const demoPanel = get('practice-demo');
+  const demoCanvas = get<HTMLCanvasElement>('practice-demo-canvas');
+  const demoCommand = get('practice-demo-command');
+  const demoDevice = get('practice-demo-device');
+  const demoVerdict = get('practice-demo-verdict');
+  const demoError = get('practice-demo-error');
+  const demoPlay = get<HTMLButtonElement>('practice-demo-play');
+  const demoReplay = get<HTMLButtonElement>('practice-demo-replay');
+  const demoClose = get<HTMLButtonElement>('practice-demo-close');
+  let demo: LessonDemo | undefined;
+  let demoRenderer: FightRenderer | undefined;
+  let demoOff: HTMLCanvasElement | undefined;
+  let demoPlaying = false;
+  let demoBroken = false;
+  let demoAcc = 0;
 
   const text = (node: HTMLElement | null, value: string): void => { if (node && node.textContent !== value) node.textContent = value; };
+  const copy = (value: LessonCopy): string => (i18n.language === 'en' ? value.en : value.ru);
   const selected = (): LessonId => {
     const value = select?.value ?? '';
     return isLesson(value) ? value : lessonIds[0];
@@ -56,6 +87,67 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     const needed = new Set(lessonControls[id]);
     for (const button of controls) button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
   }
+  /** Device-aware command line: catalog recipe + the lesson's short reminder. */
+  function hintLine(id: LessonId, device: GuideDevice, facing: 1 | -1): string {
+    const guide = lessonGuide(id);
+    const command = formatRecipe(guide.recipe, guideDeviceLabels(device, facing), facing);
+    return `${command} · ${i18n.t(`practice:hints.${id}`)}`;
+  }
+  function renderSteps(id: LessonId): void {
+    if (!stepsList) return;
+    stepsList.replaceChildren(...lessonGuide(id).steps.map((step, index) => {
+      const row = document.createElement('li');
+      row.dataset.index = String(index);
+      row.dataset.state = 'todo';
+      const mark = document.createElement('span');
+      mark.className = 'practice-step-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      const body = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.textContent = copy(step.label);
+      body.append(strong, document.createTextNode(` — ${copy(step.criterion)}`));
+      row.append(mark, body);
+      return row;
+    }));
+  }
+  /** Marks follow the evaluator: a step counts only after its real contact or block. */
+  function markSteps(progress: LessonProgress | undefined): void {
+    if (!stepsList) return;
+    const done = progress?.state === 'success' ? progress.total : progress?.step ?? 0;
+    for (let index = 0; index < stepsList.children.length; index++) {
+      const row = stepsList.children[index] as HTMLElement;
+      const state = index < done ? 'done' : index === done && progress?.state === 'running' ? 'current' : 'todo';
+      if (row.dataset.state !== state) row.dataset.state = state;
+      if (state === 'current') row.setAttribute('aria-current', 'step');
+      else row.removeAttribute('aria-current');
+    }
+  }
+  /** Rebuilds the lesson's textual guidance when the lesson, locale, device or side changed. */
+  function renderGuidance(fight: FightView): void {
+    const id = selected();
+    const device = activeGuideDevice();
+    const facing = fight.player.facing;
+    const token = `${id}|${i18n.language}|${device}|${facing}`;
+    if (token === guidanceToken) return;
+    guidanceToken = token;
+    renderSteps(id);
+    text(hint, hintLine(id, device, facing));
+    if (demoPanel && !demoPanel.hidden) renderDemoHeader(device, facing);
+  }
+  /** Readable "what was recognized / what was required" when the evaluator knows it. */
+  function diagnosisText(diagnosis: LessonDiagnosis): string {
+    const parts: string[] = [];
+    if (diagnosis.recognized) {
+      const entry = guideEntryByMove(diagnosis.recognized);
+      if (entry) parts.push(i18n.t('practice:diagnosis.recognized', { move: guideCopy(entry, i18n.language).label }));
+    }
+    if (diagnosis.expected && diagnosis.expected !== 'guard' && diagnosis.expected !== 'wait' && diagnosis.expected !== 'window') {
+      const entry = guideEntryByMove(diagnosis.expected);
+      if (entry) parts.push(i18n.t('practice:diagnosis.expected', { move: guideCopy(entry, i18n.language).label }));
+    }
+    if (diagnosis.guard) parts.push(i18n.t('practice:diagnosis.guard', { level: i18n.t(`practice:diagnosis.levels.${diagnosis.guard}`) }));
+    return parts.join(' ');
+  }
   function show(fight: FightView): void {
     if (locale !== i18n.language) { locale = i18n.language; options(); }
     const id = selected();
@@ -65,17 +157,21 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     const menu = fight.phase === 'menu';
     text(title, i18n.t(`practice:lessons.${id}`));
     text(goal, i18n.t(`practice:goals.${id}`));
-    text(hint, i18n.t(`practice:hints.${id}`, { forward: fight.player.facing === 1 ? '→' : '←', back: fight.player.facing === 1 ? '←' : '→' }));
+    renderGuidance(fight);
+    markSteps(progress);
     const shown = !progress || fight.phase === 'menu' ? i18n.t('practice:state.ready') : i18n.t(`practice:state.${progress.state}`);
     text(state, running && progress.step > 0 && progress.total > 1 ? `${shown} · ${i18n.t('practice:progress', { step: progress.step, total: progress.total })}` : shown);
     text(timer, running ? i18n.t('practice:timer', { seconds: left.toFixed(1) }) : '');
     text(clock, String(Math.ceil(left)));
     text(live, fight.phase === 'paused' ? i18n.t('hud:phases.paused') : i18n.t('practice:live'));
     text(roundNote, i18n.t('practice:roundNote'));
-    text(note, progress?.state === 'failure' && progress.reason && progress.code
-      ? `${i18n.t(`practice:reason.${progress.reason}`)} — ${i18n.t(`practice:codes.${progress.code}`)}`
+    const failed = progress?.state === 'failure' && progress.reason && progress.code;
+    text(note, failed
+      ? `${i18n.t(`practice:reason.${progress.reason}`)} — ${i18n.t(`practice:codes.${progress.code}`)}${attempt?.diagnosis ? ` ${diagnosisText(attempt.diagnosis)}` : ''}`
       : progress?.state === 'success' ? i18n.t('practice:successNote') : '');
     if (card) card.dataset.state = progress?.state ?? 'ready';
+    // The example control rests while an attempt is being judged.
+    if (demoToggle) demoToggle.hidden = running;
     if (retry) retry.disabled = !attempt;
     if (begin) {
       begin.hidden = !menu;
@@ -89,7 +185,130 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     canvas.dataset.lessonStep = String(progress?.step ?? 0);
     canvas.dataset.lessonTime = progress ? Math.max(0, lessons[id].deadline - fight.time).toFixed(1) : '';
   }
-  options();
+  function renderDemoHeader(device: GuideDevice, facing: 1 | -1): void {
+    const id = selected();
+    const guide = lessonGuide(id);
+    text(demoCommand, formatRecipe(guide.recipe, guideDeviceLabels(device, facing), facing));
+    text(demoDevice, i18n.t(`hud:guide.device.${device}`));
+  }
+  function drawDemo(): void {
+    if (!demo || !demoRenderer || !demoOff || !demoCanvas || !demoPanel) return;
+    try {
+      const assets = host.assets();
+      if (!assets) throw new Error(`arena assets missing`);
+      demoRenderer.clear();
+      demoRenderer.draw(demo.state, false);
+      const context = demoCanvas.getContext('2d');
+      if (!context) throw new Error('missing 2d context');
+      const crop = guidePreviewCrop(demo.state, assets.manifest, reducedMotion);
+      context.drawImage(demoOff, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, demoCanvas.width, demoCanvas.height);
+      demoCanvas.dataset.step = String(demo.currentStep);
+      demoCanvas.dataset.total = String(demo.totalSteps);
+      demoPanel.dataset.demoState = demo.verdict.state;
+      text(demoVerdict, i18n.t(`practice:demo.verdict.${demo.verdict.state}`));
+    } catch (error) {
+      breakDemo(error);
+    }
+  }
+  function syncDemoControls(): void {
+    if (demoPlay) {
+      demoPlay.textContent = demoPlaying ? i18n.t('practice:demo.pause') : i18n.t('practice:demo.play');
+      demoPlay.setAttribute('aria-pressed', String(demoPlaying));
+    }
+  }
+  /** A failed example keeps the texts and the exit reachable. */
+  function breakDemo(error: unknown): void {
+    console.error('lesson example failed', error);
+    demoBroken = true;
+    demoPlaying = false;
+    demo = undefined;
+    demoRenderer = undefined;
+    demoOff = undefined;
+    if (demoCanvas) demoCanvas.hidden = true;
+    demoError?.removeAttribute('hidden');
+    if (demoReplay) demoReplay.disabled = true;
+    if (demoPlay) demoPlay.disabled = true;
+    if (demoPanel) demoPanel.dataset.demoState = 'error';
+    syncDemoControls();
+  }
+  function openDemo(): void {
+    if (!demoPanel || !demoCanvas) return;
+    const assets = host.assets();
+    if (!assets) { breakDemo(new Error('arena assets are not loaded yet')); return; }
+    try {
+      demo = new LessonDemo(selected());
+      demoOff = document.createElement('canvas');
+      demoOff.width = 1600; demoOff.height = 900;
+      demoRenderer = new FightRenderer(demoOff, assets, reducedMotion);
+    } catch (error) {
+      breakDemo(error);
+      return;
+    }
+    demoBroken = false;
+    demoPlaying = !reducedMotion;
+    if (!demoPlaying) demo.pause();
+    demoCanvas.hidden = false;
+    demoError?.setAttribute('hidden', '');
+    if (demoReplay) demoReplay.disabled = false;
+    if (demoPlay) demoPlay.disabled = false;
+    demoPanel.hidden = false;
+    demoToggle?.setAttribute('aria-expanded', 'true');
+    renderDemoHeader(activeGuideDevice(), host.fight().player.facing);
+    syncDemoControls();
+    drawDemo();
+    demoClose?.focus({ preventScroll: true });
+  }
+  function closeDemo(): void {
+    if (!demoPanel || demoPanel.hidden) return;
+    demo = undefined;
+    demoRenderer = undefined;
+    demoOff = undefined;
+    demoPlaying = false;
+    demoBroken = false;
+    demoPanel.hidden = true;
+    demoToggle?.setAttribute('aria-expanded', 'false');
+    demoToggle?.focus({ preventScroll: true });
+  }
+  /** Example plays on the host frame clock; a throttled redraw keeps the scene readable. */
+  function tickDemo(dt: number): void {
+    if (!demoPanel || demoPanel.hidden || demoBroken) return;
+    if (demo && demoPlaying) demo.advance(dt);
+    demoAcc += dt;
+    if (demoAcc >= .066) { demoAcc = 0; drawDemo(); }
+  }
+  function trapDemoFocus(event: KeyboardEvent): void {
+    if (!demoPanel) return;
+    const focusables = [...demoPanel.querySelectorAll<HTMLElement>('button:not([disabled])')]
+      .filter(element => !element.closest('[hidden]'));
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !(active instanceof Node && demoPanel.contains(active)))) {
+      event.preventDefault(); last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && (active === last || !(active instanceof Node && demoPanel.contains(active)))) {
+      event.preventDefault(); first.focus({ preventScroll: true });
+    }
+  }
+  // The open example eats Escape and Tab before the fight keys see them.
+  document.addEventListener('keydown', event => {
+    if (!demoPanel || demoPanel.hidden) return;
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeDemo();
+    } else if (event.code === 'Tab') {
+      trapDemoFocus(event);
+    }
+  }, { capture: true, signal });
+  demoToggle?.addEventListener('click', () => { if (demoPanel?.hidden) openDemo(); else closeDemo(); }, { signal });
+  demoClose?.addEventListener('click', closeDemo, { signal });
+  demoReplay?.addEventListener('click', () => { if (demo) { demo.replay(); demoPlaying = true; syncDemoControls(); drawDemo(); } }, { signal });
+  demoPlay?.addEventListener('click', () => {
+    if (!demo || demoBroken) return;
+    if (demoPlaying) { demo.pause(); demoPlaying = false; }
+    else { demo.play(); demoPlaying = demo.playing; }
+    syncDemoControls();
+  }, { signal });
   const goalToggle = get<HTMLButtonElement>('practice-goal-toggle');
   const collapseGoal = (): void => {
     goalToggle?.setAttribute('aria-expanded', 'false');
@@ -100,7 +319,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     goalToggle.setAttribute('aria-expanded', String(open));
     card?.classList.toggle('practice-goal-open', open);
   }, { signal });
-  const restart = (): void => { collapseGoal(); if (host.fight().phase === 'menu') show(host.fight()); else host.restart(); };
+  const restart = (): void => { collapseGoal(); closeDemo(); if (host.fight().phase === 'menu') show(host.fight()); else host.restart(); };
   retry?.addEventListener('click', restart, { signal });
   next?.addEventListener('click', () => {
     const at = lessonIds.indexOf(selected());
@@ -108,10 +327,12 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     restart();
   }, { signal });
   select?.addEventListener('change', restart, { signal });
+  options();
   show(host.fight());
   return {
     prepare(): Fight {
       collapseGoal();
+      closeDemo();
       const id = selected();
       attempt = new LessonAttempt(id);
       const fight = prepareLesson(id);
@@ -126,29 +347,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     },
     frozen(): boolean { return attempt?.done ?? false; },
     refresh(fight: FightView): void { show(fight); },
+    tick(dt: number): void { tickDemo(dt); },
     close(): void { controller.abort(); },
   };
 }
-
-/** Practice page sections; the shared shell renders them around the lesson card. */
-export const practiceIntro = `<span class="eyebrow" data-i18n="practice:intro.eyebrow">КОРОТКИЕ УПРАЖНЕНИЯ</span><h1 data-i18n-html="practice:intro.titleHtml">ПЯТЬ ЗАДАНИЙ.<br><em>ЧЕСТНАЯ ПРОВЕРКА.</em></h1><p id="intro-copy" data-i18n="practice:intro.copy">Выберите упражнение под ареной, выполните приём и получите быстрый повтор с причиной ошибки.</p>`;
-export const practiceCard = `  <section id="practice-card" class="practice-card" data-state="ready" aria-labelledby="practice-title">
-    <div class="practice-head">
-      <label class="practice-pick"><span data-i18n="practice:label">УПРАЖНЕНИЕ</span><select id="practice-lesson"></select></label>
-      <div class="practice-status"><span id="practice-state" role="status" aria-live="polite">НАЖМИТЕ НАЧАТЬ</span><span id="practice-timer"></span></div>
-    </div>
-    <div class="practice-brief">
-      <h2 id="practice-title"></h2>
-      <p id="practice-hint" class="practice-hint"></p>
-      <button id="practice-goal-toggle" class="practice-goal-toggle" type="button" aria-expanded="false" aria-controls="practice-goal" data-i18n="practice:goalLabel">ЦЕЛЬ</button>
-      <p id="practice-goal" class="practice-goal"></p>
-      <p id="practice-reason" class="practice-reason" role="status" aria-live="polite"></p>
-    </div>
-    <div class="practice-actions">
-      <div class="practice-begin" id="practice-begin"></div>
-      <button id="practice-retry" class="primary" data-i18n="practice:retry">ПОВТОРИТЬ</button>
-      <button id="practice-next" class="text-button" data-i18n="practice:next">СЛЕДУЮЩЕЕ УПРАЖНЕНИЕ →</button>
-      <a class="text-button" href="./fight.html" data-i18n="practice:back">К БОЮ ↗</a>
-    </div>
-  </section>`;
-export const practiceNote = `  <p class="practice-note" data-i18n="practice:note">Короткое упражнение без прогресса и наград: цель, ввод, честная проверка и быстрый повтор. Пауза и скрытая вкладка не съедают время попытки.</p>`;

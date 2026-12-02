@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fightHost, fightIntro, fightShell } from '../src/fight/shell.ts';
 import { trainingPanelMarkup } from '../src/fight/training.ts';
-import { practiceCard, practiceIntro, practiceNote } from '../src/fight/practice.ts';
+import { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote } from '../src/fight/practice-markup.ts';
 
 const root = path.join(import.meta.dirname, '..');
 const ids = (markup: string): string[] => [...markup.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
@@ -68,7 +68,7 @@ test('the fight host keeps its guide, result and pause actions; the game drops t
 
 test('practice keeps its lesson card and never gets fight-only or DEV sections', () => {
   const practiceIds = new Set(ids(practice));
-  for (const id of ['practice-card', 'practice-lesson', 'practice-retry', 'practice-next', 'round-note']) {
+  for (const id of ['practice-card', 'practice-lesson', 'practice-retry', 'practice-next', 'round-note', 'practice-steps']) {
     assert.ok(practiceIds.has(id), `practice element #${id}`);
   }
   for (const id of ['guide-card', 'result-card', 'pause-guide', 'fight-export', 'training-panel', 'training-mode', 'hitboxes', 'load-quit']) {
@@ -77,6 +77,19 @@ test('practice keeps its lesson card and never gets fight-only or DEV sections',
   assert.ok(!practice.includes('class="instructions"'), 'practice has no fight instructions');
   assert.ok(practice.includes('class="practice-note"'), 'practice keeps its own note');
   assert.ok(!practice.includes('aria-describedby="block-help"'), 'practice has no block-help target');
+});
+
+test('the lesson example has its own control over the arena and a dialog outside the shell flow', () => {
+  const toggleIds = ids(practiceDemoToggle);
+  assert.deepEqual(toggleIds, ['practice-demo-toggle'], 'the example control is a single button');
+  assert.ok(practiceDemoToggle.includes('aria-controls="practice-demo"'), 'the control targets the dialog');
+  const demoIds = ids(practiceDemo);
+  assert.deepEqual(duplicates(practiceDemo), [], 'the example dialog repeats an id');
+  for (const id of ['practice-demo', 'practice-demo-title', 'practice-demo-canvas', 'practice-demo-command', 'practice-demo-verdict', 'practice-demo-error', 'practice-demo-play', 'practice-demo-replay', 'practice-demo-close']) {
+    assert.ok(demoIds.includes(id), `example dialog element #${id}`);
+  }
+  assert.ok(practiceDemo.includes('role="dialog"'), 'the example is a dialog');
+  assert.ok(practiceDemo.includes('data-pad-back'), 'the example keeps the pad back target');
 });
 
 test('the page documents hold only the mount point, not copies of the shared shell', () => {
