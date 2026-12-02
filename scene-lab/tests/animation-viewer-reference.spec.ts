@@ -1,0 +1,181 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+async function prepare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const diagnostics = { observers: 0, concurrentRaf: 0 };
+    (window as unknown as { __viewerDiagnostics: typeof diagnostics }).__viewerDiagnostics = diagnostics;
+    const NativeObserver = window.IntersectionObserver;
+    class CountingObserver extends NativeObserver {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        super(callback, options);
+        diagnostics.observers++;
+      }
+    }
+    window.IntersectionObserver = CountingObserver;
+    const nativeRaf = window.requestAnimationFrame.bind(window);
+    let pending = 0;
+    window.requestAnimationFrame = callback => {
+      pending++;
+      diagnostics.concurrentRaf = Math.max(diagnostics.concurrentRaf, pending);
+      return nativeRaf(now => { pending--; callback(now); });
+    };
+  });
+}
+
+async function waitLoaded(page: Page): Promise<void> {
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-loaded', 'true', { timeout: 30000 });
+}
+
+async function openReference(page: Page): Promise<void> {
+  await page.locator('#viewer-reference summary').click();
+  await expect(page.locator('#viewer-moves .move-card')).toHaveCount(18);
+}
+
+async function scrollToCards(page: Page): Promise<void> {
+  await page.locator('#viewer-moves .move-card').first().scrollIntoViewIfNeeded();
+}
+
+async function waitForScrollSettle(page: Page, ms = 400): Promise<void> {
+  await page.waitForTimeout(ms);
+}
+
+const counter = (page: Page, attribute: string) => page.locator('#viewer-canvas').getAttribute(attribute).then(Number);
+const diagnostics = (page: Page) => page.evaluate(() => (window as unknown as { __viewerDiagnostics: { observers: number; concurrentRaf: number } }).__viewerDiagnostics);
+const pixels = (canvas: Locator) => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
+
+test('the closed catalog neither simulates nor repaints, and reopening creates no extra observers or loops', async ({ page }) => {
+  await prepare(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('./animations.html?t=0.3');
+  await waitLoaded(page);
+  const paints = await counter(page, 'data-preview-paints');
+  const first = await diagnostics(page);
+  expect(first.observers).toBe(2);
+  await page.waitForTimeout(600);
+  expect(await counter(page, 'data-preview-paints')).toBe(paints);
+  for (let cycle = 0; cycle < 3; cycle++) {
+    await openReference(page);
+    await scrollToCards(page);
+    await waitForScrollSettle(page);
+    const animated = await counter(page, 'data-preview-paints');
+    expect(animated).toBeGreaterThan(paints);
+    await page.locator('#viewer-reference summary').click();
+    await page.waitForTimeout(300);
+    const closed = await counter(page, 'data-preview-paints');
+    await page.waitForTimeout(300);
+    expect(await counter(page, 'data-preview-paints')).toBe(closed);
+    await expect(page.locator('#viewer-moves .move-card')).toHaveCount(18);
+  }
+  const last = await diagnostics(page);
+  expect(last.observers).toBe(first.observers);
+  expect(last.concurrentRaf).toBeLessThanOrEqual(1);
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '0');
+  expect(errors).toEqual([]);
+});
+
+test('visible previews hold one static strike frame; only the hovered or focused card animates', async ({ page }) => {
+  await prepare(page);
+  await page.goto('./animations.html?t=0.3');
+  await waitLoaded(page);
+  await openReference(page);
+  await scrollToCards(page);
+  await waitForScrollSettle(page);
+  const still = await counter(page, 'data-preview-paints');
+  await page.waitForTimeout(600);
+  expect(await counter(page, 'data-preview-paints')).toBe(still);
+  const cards = page.locator('#viewer-moves .move-card canvas');
+  const first = cards.first();
+  const second = cards.nth(1);
+  const firstFrame = await pixels(first);
+  expect(firstFrame.length).toBeGreaterThan(2000);
+
+  await first.hover();
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '1');
+  const hoverStart = await counter(page, 'data-preview-paints');
+  await page.waitForTimeout(500);
+  expect(await counter(page, 'data-preview-paints')).toBeGreaterThan(hoverStart + 2);
+  expect(await pixels(first)).not.toBe(firstFrame);
+
+  await second.hover();
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '1');
+  const firstAfterSecondHover = await pixels(second);
+  const frozen = await pixels(first);
+  await page.waitForTimeout(500);
+  expect(await pixels(second)).not.toBe(firstAfterSecondHover);
+  expect(await pixels(first)).toBe(frozen);
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '1');
+
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '0');
+  const idle = await counter(page, 'data-preview-paints');
+  await page.waitForTimeout(500);
+  expect(await counter(page, 'data-preview-paints')).toBe(idle);
+
+  await first.focus();
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '1');
+  const focused = await counter(page, 'data-preview-paints');
+  await page.waitForTimeout(400);
+  expect(await counter(page, 'data-preview-paints')).toBeGreaterThan(focused + 1);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '1');
+});
+
+test('paused arena and offscreen arena do not redraw identical frames, and catch up on return', async ({ page }) => {
+  await page.goto('./animations.html?t=0.3');
+  await waitLoaded(page);
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-playing', 'false');
+  await expect.poll(() => counter(page, 'data-main-draws')).toBeGreaterThan(0);
+  const paused = await counter(page, 'data-main-draws');
+  await page.waitForTimeout(500);
+  expect(await counter(page, 'data-main-draws')).toBe(paused);
+
+  await page.locator('#viewer-play').click();
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-playing', 'true');
+  await page.waitForTimeout(600);
+  expect(await counter(page, 'data-main-draws')).toBeGreaterThan(paused + 3);
+  await page.locator('#viewer-play').click();
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-playing', 'false');
+  await page.waitForTimeout(1200);
+  const held = await counter(page, 'data-main-draws');
+  await page.waitForTimeout(400);
+  expect(await counter(page, 'data-main-draws')).toBe(held);
+
+  await page.locator('#viewer-play').click();
+  await openReference(page);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await waitForScrollSettle(page, 500);
+  const offscreen = await counter(page, 'data-main-draws');
+  await page.waitForTimeout(500);
+  expect(await counter(page, 'data-main-draws')).toBe(offscreen);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  expect(await counter(page, 'data-main-draws')).toBeGreaterThan(offscreen);
+});
+
+test('compact screen and reduced motion keep a readable static frame and a working hover preview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('./animations.html?t=0.3');
+  await waitLoaded(page);
+  await openReference(page);
+  await scrollToCards(page);
+  await waitForScrollSettle(page);
+  const canvas = page.locator('#viewer-moves .move-card canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeGreaterThan(150);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  const before = await pixels(canvas);
+  expect(before.length).toBeGreaterThan(2000);
+  await canvas.hover();
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '1');
+  const paints = await counter(page, 'data-preview-paints');
+  await page.waitForTimeout(500);
+  expect(await counter(page, 'data-preview-paints')).toBeGreaterThan(paints + 2);
+  expect(errors).toEqual([]);
+});
