@@ -1,6 +1,5 @@
-import { combatData } from '../fight/combat-data.ts';
-import type { Fighter, Fight } from '../fight/model.ts';
-import type { ViewTransform } from '../fight/render.ts';
+import { combatData } from './combat-data.ts';
+import type { ViewTransform } from './render.ts';
 
 /** The camera frames the catalog arena: the same view size and fighter bounds. */
 export const ARENA = {
@@ -17,19 +16,22 @@ const GROUND_EXTENT = ARENA.ground + 52;
 export interface CameraSettings { maxZoom: number; inertia: number }
 export interface CameraState { scale: number; left: number; top: number }
 interface Extent { left: number; right: number; top: number; bottom: number }
+/** Read-only fighter fields the camera needs; both `Fight` and the host's live view satisfy it. */
+export interface CameraFighter { readonly x: number; readonly y: number; readonly hp: number; readonly reaction: string | null }
+export interface CameraFight { readonly player: CameraFighter; readonly worker: CameraFighter }
 
 export const defaultCameraSettings = (): CameraSettings => ({ maxZoom: 1.16, inertia: .18 });
 
 const clamp = (n: number, a: number, b: number): number => Math.max(a, Math.min(b, n));
 
-function fighterExtent(f: Fighter): Extent {
+function fighterExtent(f: CameraFighter): Extent {
   const down = f.hp === 0 || f.reaction === 'down';
   const half = down ? DOWN_HALF : STANDING_HALF;
   const height = down ? DOWN_HEIGHT : STANDING_HEIGHT;
   return { left: f.x - half - MARGIN, right: f.x + half + MARGIN, top: ARENA.ground - f.y - height - MARGIN, bottom: GROUND_EXTENT };
 }
 
-function fightExtent(s: Fight): Extent {
+function fightExtent(s: CameraFight): Extent {
   const a = fighterExtent(s.player), b = fighterExtent(s.worker);
   return {
     left: Math.min(a.left, b.left), right: Math.max(a.right, b.right),
@@ -37,7 +39,7 @@ function fightExtent(s: Fight): Extent {
   };
 }
 
-export function cameraExtent(fight: Fight): Extent {
+export function cameraExtent(fight: CameraFight): Extent {
   return fightExtent(fight);
 }
 
@@ -50,7 +52,7 @@ function axis(start: number, size: number, limit: number, minExtent: number, max
   return clamp(value, 0, Math.max(0, limit - size));
 }
 
-export function constrainCamera(candidate: CameraState, fight: Fight, maxZoom = defaultCameraSettings().maxZoom): CameraState {
+export function constrainCamera(candidate: CameraState, fight: CameraFight, maxZoom = defaultCameraSettings().maxZoom): CameraState {
   const extent = fightExtent(fight);
   const width = Math.max(1, extent.right - extent.left), height = Math.max(1, extent.bottom - extent.top);
   const required = Math.min(ARENA.width / width, ARENA.height / height);
@@ -63,7 +65,7 @@ export function constrainCamera(candidate: CameraState, fight: Fight, maxZoom = 
   };
 }
 
-export function fitCamera(fight: Fight, maxZoom = defaultCameraSettings().maxZoom): CameraState {
+export function fitCamera(fight: CameraFight, maxZoom = defaultCameraSettings().maxZoom): CameraState {
   const extent = fightExtent(fight);
   const zoom = Number.isFinite(maxZoom) ? Math.max(1, maxZoom) : 1;
   const scale = clamp(Math.min(zoom, ARENA.width / Math.max(1, extent.right - extent.left), ARENA.height / Math.max(1, extent.bottom - extent.top)), 1, zoom);
@@ -78,7 +80,7 @@ export function fitCamera(fight: Fight, maxZoom = defaultCameraSettings().maxZoo
 
 export const identityCamera = (): CameraState => ({ scale: 1, left: 0, top: 0 });
 
-export function updateCamera(state: CameraState, fight: Fight, settings: CameraSettings, dt: number, reducedMotion = false): CameraState {
+export function updateCamera(state: CameraState, fight: CameraFight, settings: CameraSettings, dt: number, reducedMotion = false): CameraState {
   if (reducedMotion) return identityCamera();
   const target = fitCamera(fight, settings.maxZoom);
   if (!Number.isFinite(settings.inertia) || settings.inertia <= 0) return target;
@@ -105,4 +107,51 @@ export function screenToWorld(view: ViewTransform, x: number, y: number): { x: n
 
 export function visibleWorld(state: CameraState): { left: number; top: number; right: number; bottom: number } {
   return { left: state.left, top: state.top, right: state.left + ARENA.width / state.scale, bottom: state.top + ARENA.height / state.scale };
+}
+
+export interface FightCameraOptions {
+  /** Host option; missing means the follow camera is on. */
+  enabled?: boolean;
+  /** Existing prototype rule: no following or zoom. */
+  reducedMotion?: boolean;
+  /** Technical baseline view for the DEV editor and step previews; overrides `enabled`. */
+  baseline?: boolean;
+}
+
+/**
+ * Presentation-only camera for a fight host. It reads the live fight and never
+ * writes it; `update` runs on the same fixed simulation ticks as the renderer.
+ */
+export class FightCamera {
+  private readonly enabled: boolean;
+  private readonly reducedMotion: boolean;
+  private readonly settings: CameraSettings;
+  private baseline: boolean;
+  private state: CameraState = identityCamera();
+
+  constructor(options: FightCameraOptions = {}) {
+    this.enabled = options.enabled ?? true;
+    this.reducedMotion = options.reducedMotion ?? false;
+    this.baseline = options.baseline ?? false;
+    this.settings = defaultCameraSettings();
+  }
+
+  get active(): boolean { return this.enabled && !this.reducedMotion && !this.baseline; }
+  get snapshot(): CameraState { return this.state; }
+
+  setBaseline(baseline: boolean): void { this.baseline = baseline; }
+
+  /** Starts a new session from a fresh fit instead of inheriting the previous frame. */
+  reset(fight: CameraFight): void {
+    this.state = this.active ? fitCamera(fight, this.settings.maxZoom) : identityCamera();
+  }
+
+  update(fight: CameraFight, dt: number): void {
+    if (!this.active) { this.state = identityCamera(); return; }
+    this.state = updateCamera(this.state, fight, this.settings, dt, false);
+  }
+
+  view(): ViewTransform {
+    return this.active ? cameraView(this.state) : { scale: 1, x: 0, y: 0 };
+  }
 }

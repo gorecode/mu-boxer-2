@@ -101,6 +101,10 @@ flat-config-правило: оно резолвит импорт в файл и 
   становится доступным production из-за этого файла.
 - `scripts/perf/stats.ts` — `perf`; импортировать его может только `dev`
   (сейчас `lighting-lab/lab.ts`).
+- `fight/camera.ts` — `presentation`, общий алгоритм боевой камеры
+  (fit/constrain/update, world↔screen, `FightCamera` для хоста). Его используют
+  и боевой runtime, и `camera-lab`; обратной зависимости нет, production-граф
+  не импортирует `camera-lab/main` или fixtures.
 - `fight/shell.ts` — единственный источник общей разметки арены, HUD и
   паузы для `fight.html`, `practice.html` и встроенного боя игры. Хосты
   передают свои секции (редактор, карточка упражнения, инструкции, шапка и

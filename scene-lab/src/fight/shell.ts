@@ -9,7 +9,7 @@ export interface FightShellOptions {
   /** Host intro content above the shared start button. */
   intro: string;
   /** Arena labels that differ between the fight and practice hosts. */
-  arena: { label: string; ariaKey: string; canvasLabel: string };
+  arena: { label: string; ariaKey: string; canvasLabel: string; canvasAriaKey?: string };
   /** First span of the arena caption. */
   caption: string;
   /** Round clock markup; the practice host starts its attempt at ten seconds. */
@@ -127,7 +127,7 @@ export function fightShell(options: FightShellOptions): string {
   const parts = [
     ...(options.masthead ? [options.masthead] : []),
     `  <section class="arena-shell" aria-label="${options.arena.label}" data-i18n-aria="${options.arena.ariaKey}">`,
-    `    <canvas id="arena" width="1600" height="900" tabindex="0" aria-label="${options.arena.canvasLabel}" data-i18n-aria="hud:aria.arena"></canvas>`,
+    `    <canvas id="arena" width="1600" height="900" tabindex="0" aria-label="${options.arena.canvasLabel}" data-i18n-aria="${options.arena.canvasAriaKey ?? 'hud:aria.arena'}"></canvas>`,
     '    <div class="hud" aria-label="Состояние боя" data-i18n-aria="hud:aria.hud">',
     `      ${PLAYER_HUD}`,
     `      ${options.roundClock}`,

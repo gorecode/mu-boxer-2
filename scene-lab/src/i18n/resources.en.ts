@@ -441,13 +441,15 @@ export const hud = {
 /** Practice page: short game exercises, their goals, causes and quick outcomes. */
 export const practice = {
   start: 'START EXERCISE →',
-  aria: { shell: 'Training exercise arena' },
+  aria: { shell: 'Training exercise arena', canvas: 'Training exercise. The task and controls are in the card next to the arena.' },
   intro: {
     eyebrow: 'SHORT EXERCISES',
     titleHtml: 'FIVE TASKS.<br><em>A FAIR CHECK.</em>',
-    copy: 'Pick an exercise under the arena, perform the technique and get a quick retry with the cause of the miss.',
+    copy: 'Pick an exercise, perform the technique and get a quick retry with the cause of the miss.',
   },
   label: 'EXERCISE',
+  goalLabel: 'GOAL',
+  live: 'TRAINING',
   roundNote: 'ATTEMPT',
   progress: '{{step}}/{{total}}',
   lessons: {
