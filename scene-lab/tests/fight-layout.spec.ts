@@ -89,8 +89,15 @@ test('the arena, HUD, pause and primary input share the first screen at every ac
       for (const name of PRIMARY) {
         await expectOnScreen(page, action(name));
         await expectReachable(page, action(name));
+        expect((await box(page, action(name))).height, `${name} touch target`).toBeGreaterThanOrEqual(44);
       }
       await expect(page.locator('.quick-keys')).toBeHidden();
+      if (width <= 600) {
+        const instruction = await page.locator('.instructions .control-group small').first().evaluate(
+          element => Number.parseFloat(getComputedStyle(element).fontSize),
+        );
+        expect(instruction, 'phone instructions stay readable').toBeGreaterThanOrEqual(16);
+      }
     } else {
       await expect(page.locator('.touch-controls')).toBeHidden();
       await expect(page.locator('.quick-keys')).toBeVisible();

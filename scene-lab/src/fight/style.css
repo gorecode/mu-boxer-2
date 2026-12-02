@@ -590,6 +590,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 /* The arena keeps 16:9 and takes at most the height left by the HUD, pause
    bar and primary input; the remaining page content follows below. */
 .fight-standalone .arena-slot > .arena-shell {
+  width: min(100%, max(160px, calc((100vh - var(--fight-arena-budget)) * 16 / 9)));
   width: min(100%, max(160px, calc((100svh - var(--fight-arena-budget)) * 16 / 9)));
   margin: 0;
 }
@@ -620,6 +621,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   min-height: 44px; padding: 2px 0; border-top: 1px solid #453037;
 }
 .fight-standalone .dev-options .hitbox-option { min-height: 44px; }
+/* While the editor is open its toggle stays at the top of the scrolling document. */
+.fight-standalone:has(#training-panel[open]) .dev-options {
+  position: sticky; top: 0; z-index: 3;
+  background: #141115; border-bottom: 1px solid #453037;
+}
 .fight-standalone .extra-moves { border: 1px solid #493037; background: #1b131c99; }
 .fight-standalone .extra-moves > summary {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -658,10 +664,14 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .fight-standalone .toolbar .live-state { display: none; }
   .fight-standalone .toolbar-actions { width: 100%; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
   .fight-standalone .toolbar button,
-  .fight-standalone .lang-button { min-height: 44px; padding: 0 4px; font-size: 10px; }
+  .fight-standalone .lang-button { min-height: 44px; padding: 0 4px; font-size: 11px; }
   .fight-standalone .toolbar kbd { display: none; }
   .fight-standalone #guard-state { padding: 4px 8px; font-size: 10px; }
   .fight-standalone #player-technique { font-size: 10px; }
+  .fight-standalone .instructions .control-group p,
+  .fight-standalone .instructions .control-group small,
+  .fight-standalone .tactics p { font-size: 16px; line-height: 1.45; }
+  .fight-standalone .instructions .control-title { font-size: 12px; letter-spacing: 1.2px; }
   .fight-standalone .quick-keys { display: none; }
   /* The pause and result cards outgrow the narrow arena; on phones they become
      viewport modals so every action stays reachable instead of being clipped. */
@@ -673,9 +683,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   /* The scrim must not block the page's language switch; cards keep their own hits. */
   .fight-standalone .arena-shell:has(.pause-card:not([hidden])) > .overlay > .pause-card,
   .fight-standalone .arena-shell:has(.result-card:not([hidden])) > .overlay > .result-card {
-    max-height: calc(100svh - 32px); overflow-y: auto; pointer-events: auto;
+    max-height: calc(100vh - 32px); max-height: calc(100svh - 32px);
+    overflow-y: auto; pointer-events: auto;
   }
   .fight-standalone .arena-slot > .arena-shell {
+    width: min(100%, max(160px, calc((100vh - var(--fight-arena-budget)) * 16 / 10)));
     width: min(100%, max(160px, calc((100svh - var(--fight-arena-budget)) * 16 / 10)));
   }
   .fight-standalone .extra-technique-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -705,7 +717,10 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   }
   .fight-standalone .masthead { display: none; }
   .fight-standalone .arena-slot { grid-area: arena; grid-row: 1 / -1; align-items: center; }
-  .fight-standalone .arena-slot > .arena-shell { width: min(100%, calc((100svh - 12px) * 16 / 9)); }
+  .fight-standalone .arena-slot > .arena-shell {
+    width: min(100%, calc((100vh - 12px) * 16 / 9));
+    width: min(100%, calc((100svh - 12px) * 16 / 9));
+  }
   .fight-standalone .toolbar { grid-area: bar; min-height: 0; border-bottom: 0; }
   .fight-standalone #guard-state { grid-area: guard; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
   .fight-standalone #player-technique { grid-area: technique; padding: 0; font-size: 9px; line-height: 1.3; }
