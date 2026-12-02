@@ -500,7 +500,6 @@ export const PlayerApp = observer(function PlayerApp() {
             className="view-link view-toggle"
             id="view-toggle"
             type="button"
-            aria-pressed={store.compact}
             onClick={() => store.setCompact(!store.compact)}
           >
             {store.compact ? 'Монтажный лист' : 'Компактный вид'}
