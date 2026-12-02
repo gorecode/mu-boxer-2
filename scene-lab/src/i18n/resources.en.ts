@@ -83,9 +83,11 @@ export const game = {
   },
   system: {
     label: 'System actions',
-    fullscreen: 'FULLSCREEN',
+    sound: 'Sound',
+    display: 'Display',
+    window: 'WINDOW',
+    full: 'FULL',
     fullscreenAria: 'Fullscreen',
-    exitFullscreen: 'EXIT',
     exitFullscreenAria: 'Exit fullscreen',
     fullscreenError: 'Fullscreen is unavailable in this browser.',
   },
@@ -299,6 +301,7 @@ export const hud = {
     combo_one: '{{count}} HIT IN A ROW',
     combo_few: '{{count}} HITS IN A ROW',
     combo_other: '{{count}} HITS IN A ROW',
+    comboDamage: '−{{damage}} HP ({{percent}}%)',
   },
   toolbar: {
     pause: 'PAUSE ',
@@ -451,7 +454,7 @@ export const practice = {
   aria: { shell: 'Practice exercise arena', canvas: 'Practice exercise. The task and controls are in the card next to the arena.' },
   intro: {
     eyebrow: 'SHORT EXERCISES',
-    titleHtml: 'FIVE TASKS.<br><em>A FAIR CHECK.</em>',
+    titleHtml: 'SIX TASKS.<br><em>A FAIR CHECK.</em>',
     copy: 'Pick an exercise, perform the technique and get a quick retry with the cause of the miss.',
   },
   label: 'EXERCISE',
@@ -466,6 +469,7 @@ export const practice = {
   stepsLabel: 'Task steps',
   lessons: {
     combo: 'Combo J → J → K',
+    mixed: 'Combo J → J → N → M',
     ram: 'Ram straight',
     lowHigh: 'Low → high',
     punish: 'Punish the whiff',
@@ -473,6 +477,7 @@ export const practice = {
   },
   goals: {
     combo: 'Land three strikes as one confirmed combo: light, second light and heavy without a break.',
+    mixed: 'Land four strikes as one combo: two lights, the lead leg and the rear leg without a break.',
     ram: 'Enter forward, forward + J and carry the ram through both contacts.',
     lowHigh: 'Take the Worker’s first strike with a low block and the second with a standing block.',
     punish: 'Hold the distance, let the far thrust whiff and land in the recovery window.',
@@ -480,6 +485,7 @@ export const practice = {
   },
   hints: {
     combo: 'A NEW PRESS FOR EVERY STRIKE',
+    mixed: 'HANDS, THEN BOTH LEGS · A NEW PRESS FOR EVERY STRIKE',
     ram: 'LAND BOTH CONTACTS',
     lowHigh: 'LOW CROUCHING · HIGH STANDING',
     punish: 'HOLD THE DISTANCE · STRIKE AFTER THE WHIFF',
@@ -489,6 +495,7 @@ export const practice = {
   timer: '{{seconds}} S LEFT',
   note: 'A short exercise without progression or rewards: a goal, its input, a fair check and a quick retry. Pause and a hidden tab do not spend the attempt time.',
   successNote: 'Task complete. Repeat it or pick the next one.',
+  attemptStats: 'Hits: {{hits}} · HP removed: {{damage}} ({{percent}}%)',
   retry: 'RETRY',
   next: 'NEXT EXERCISE →',
   choose: 'CHOOSE AN EXERCISE',

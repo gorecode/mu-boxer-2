@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, moves, startFight, stepFight, type Attack, type Fight, type Input } from '../src/fight/model.ts';
+import { comboDamage } from '../src/fight/commands.ts';
 const dt = 1/120;
 function advance(s: Fight, seconds: number, input: Partial<Input> = {}): void {
   for (let i = 0; i < Math.round(seconds / dt); i++) stepFight(s, { ...idleInput(), ...input }, dt);
@@ -39,14 +40,12 @@ test('hook follow-through closes jab routes while the uppercut itself stays stat
       const s = ready(distance, facing, wall); s.training.dummy = 'after-hit';
       press(s, 'jab', .13); press(s, 'heavy', .31); const x = s.player.x; press(s, 'upper', .35);
       assert.equal(s.player.x, x);
-      assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7)), `jab route: facing=${facing}, wall=${wall}, distance=${distance}`);
-      assert.equal(s.combo, 3); assert.equal(s.training.gap, false); assert.ok(s.worker.y > 0);
+      assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + comboDamage('heavy')! + comboDamage('upper')!), `jab route: facing=${facing}, wall=${wall}, distance=${distance}`);      assert.equal(s.combo, 3); assert.equal(s.training.gap, false); assert.ok(s.worker.y > 0);
     }
     for (const distance of [140, 200, 235]) {
       const s = ready(distance, facing, wall); s.training.dummy = 'after-hit';
       press(s, 'low', .22); press(s, 'upper', .35);
-      assert.equal(s.worker.hp, s.worker.maxHp - (moves.low.damage + Math.ceil(moves.upper.damage * .85)), `low route: facing=${facing}, wall=${wall}, distance=${distance}`);
-      assert.equal(s.combo, 2); assert.equal(s.training.gap, false);
+      assert.equal(s.worker.hp, s.worker.maxHp - (moves.low.damage + comboDamage('upper')!), `low route: facing=${facing}, wall=${wall}, distance=${distance}`);      assert.equal(s.combo, 2); assert.equal(s.training.gap, false);
     }
   }
 });

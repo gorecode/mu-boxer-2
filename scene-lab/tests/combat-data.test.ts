@@ -24,7 +24,8 @@ test('the versioned JSON catalog is the runtime source of moves, clocks, startin
   assert.equal(s.player.maxHp, parsed.fighters.player.hp); assert.equal(s.worker.maxHp, parsed.fighters.worker.hp);
   assert.equal(s.remaining, parsed.round.seconds); assert.equal(s.countdown, parsed.round.countdown);
   assert.equal(s.player.x, parsed.fighters.player.x); assert.equal(s.worker.x, parsed.fighters.worker.x);
-  assert.deepEqual(parsed.commands.chains.jab, ['cross', 'heavy', 'backfist']);
+  assert.deepEqual(parsed.commands.combo.recipes.find(recipe => recipe.id === 'jab-cross-heavy')?.moves, ['jab', 'cross', 'heavy']);
+  assert.equal(parsed.commands.combo.damage.cross, 9);
   assert.deepEqual(parsed.getup, { enabled: true, window: .5, max: .8, getup: .25 });
   assert.deepEqual(s.getup.policy, { window: .5, max: .8, getup: .25 }, 'the runtime default comes from the catalog');
 });
@@ -51,7 +52,10 @@ test('definition validation rejects incompatible versions, missing IDs, malforme
     ['moves.jab.cels.1.hit.0.right', 50], ['moves.jab.cels.0.hit', combatData.moves.jab.cels[1].hit],
     ['moves.poke.cels.0.pose', 27], ['moves.ram.strikes', [{}]], ['moves.ram.strikes.1.unknown', 1],
     ['moves.jab.cels', []], ['arena.minX', combatData.arena.maxX], ['fighters.player.facing', 0],
-    ['difficulties.street.actDelay', [0]], ['commands.chains.jab', ['not-a-move']], ['commands.maxChain', 1.5],
+    ['difficulties.street.actDelay', [0]], ['commands.combo.recipes.0.moves', ['jab']], ['commands.combo.recipes', []],
+    ['commands.combo.recipes.0.id', combatData.commands.combo.recipes[1].id], ['commands.combo.recipes.0.moves', ['jab', 'unknown']],
+    ['commands.combo.recipes.0.moves', ['jab', 'cross', 'heavy', 'jab']], ['commands.combo.damage.cross', -1],
+    ['commands.combo.windup.heavy', 3], ['commands.combo.damage.unknown', 5], ['commands.maxChain', 1.5],
     ['getup', undefined], ['getup.enabled', 'yes'], ['getup.window', -1], ['getup.max', Infinity],
     ['getup.getup', 0], ['getup.extra', 1],
   ];

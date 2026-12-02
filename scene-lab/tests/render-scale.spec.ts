@@ -95,8 +95,9 @@ test('the reduced raster drives the same deterministic simulation as the full on
   const full = await scriptedRun(page, '');
   expect(full.mode.scale).toBe('1');
   expect(full.frames[0]!.action, 'the scripted jab is recognized').toBe('jab');
-  // The scripted jab, its follow-up cross and the queued heavy land 9 + 10 + 17 damage.
-  expect(full.frames[2]!.workerHp, 'the scripted combo lands damage').toBe('204 / 240');
+  // The scripted jab and its queued tail land 9 + 10 + 18: in the real-fight flow
+  // the follow-up cross connects at its full damage and the heavy as a linked hit.
+  expect(full.frames[2]!.workerHp, 'the scripted combo lands damage').toBe('203 / 240');
   expect(full.frames[3]!.action, 'the scripted kick is recognized').toBe('leadKick');
   expect(Number.parseInt(full.frames[3]!.workerHp), 'the scripted kick lands damage').toBeLessThan(Number.parseInt(full.frames[2]!.workerHp));
   expect(full.frames[4]!.block, 'the scripted held guard is high').toBe('high');

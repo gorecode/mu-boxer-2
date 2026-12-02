@@ -214,7 +214,9 @@ test('combat bots: sparring traces replay on the same revision, including pause/
     timeoutSeconds: 40, pauseAt: [2, 5],
     check: (t, stats) => t.expectState('two deliberate pauses ran', () => stats.pauses === 2),
   }));
-  for (const run of [...natural, paused]) {
+  const combo = runScenario(sparringExercises().find(scenario => scenario.id === 'sparring-exercise-combo-series')!);
+  assert.equal(combo.result, 'pass', JSON.stringify(combo.violations));
+  for (const run of [...natural, paused, combo]) {
     assert.equal(run.result, 'pass', JSON.stringify(run.violations));
     const replay = replayTrace(run.trace);
     assert.deepEqual(replay.mismatches, [], `${run.id}: replay must reproduce contacts and result`);

@@ -105,8 +105,7 @@ test('after-hit dummy accepts a close true combo, blocks a gap, and backdash wor
   const upperX = await num(page, 'player-x');
   await page.keyboard.down('s'); await page.keyboard.press('k'); await page.keyboard.up('s'); await page.clock.runFor(340);
   expect(await num(page, 'player-x')).toBe(upperX);
-  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('196 / 240'); await expect(arena).toHaveAttribute('data-gap', 'false');
-  await page.locator('#training-load').click(); await page.locator('#training-freeze').click(); await page.clock.runFor(900);
+  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('191 / 240'); await expect(arena).toHaveAttribute('data-gap', 'false');  await page.locator('#training-load').click(); await page.locator('#training-freeze').click(); await page.clock.runFor(900);
   await page.keyboard.down('d');
   for (let i = 0; i < 30 && await num(page, 'worker-x') - await num(page, 'player-x') > 205; i++) await page.clock.runFor(20);
   await page.keyboard.up('d'); expect(await num(page, 'worker-x') - await num(page, 'player-x')).toBeLessThanOrEqual(210);

@@ -90,7 +90,7 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
 const LangToggle = () => {
   const { t } = useTranslation();
   return (
-    <span className="game-langs" id="game-langs" role="group" aria-label={t('common:lang.label')}>
+    <div className="game-langs" id="game-langs" role="group" aria-label={t('common:lang.label')}>
       {(['ru', 'en'] as const).map(locale => (
         <button
           key={locale}
@@ -105,9 +105,23 @@ const LangToggle = () => {
           {locale.toUpperCase()}
         </button>
       ))}
-    </span>
+    </div>
   );
 };
+
+/** Speaker and display pictograms accompany the visible state text on wide screens. */
+const SpeakerIcon = ({ on }: { on: boolean }) => (
+  <svg className="game-setting-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M4 9h4l5-4v14l-5-4H4z" />
+    {on ? <path d="M17 8q5 4 0 8M19 5q8 7 0 14" /> : <path d="M17 9l5 6m0-6-5 6" />}
+  </svg>
+);
+
+const DisplayIcon = () => (
+  <svg className="game-setting-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" />
+  </svg>
+);
 
 /** Compact in-game settings: the only place interface-wide controls live. */
 const SystemPanel = ({
@@ -118,30 +132,43 @@ const SystemPanel = ({
   fullscreen: GameFullscreen;
 }) => {
   const { t } = useTranslation();
+  const soundState = t(soundEnabled ? 'common:sound.on' : 'common:sound.off');
+  const displayState = t(fullscreen.expanded ? 'game:system.full' : 'game:system.window');
   const fullscreenLabel = t(fullscreen.expanded ? 'game:system.exitFullscreenAria' : 'game:system.fullscreenAria');
   return (
     <div className="game-system" id="game-system" role="group" aria-label={t('game:system.label')}>
       <LangToggle />
+      <span className="game-divider" aria-hidden="true" />
       <button
         type="button"
-        className="game-sound"
+        className="game-setting game-sound"
         id="game-sound"
         aria-pressed={soundEnabled}
+        aria-label={`${t('game:system.sound')}: ${soundState}`}
         onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
       >
-        {t('common:sound.template', { state: t(soundEnabled ? 'common:sound.on' : 'common:sound.off') })}
+        <SpeakerIcon on={soundEnabled} />
+        <span className="game-setting-copy">
+          <span className="game-setting-name">{t('game:system.sound')}</span>
+          <span className="game-setting-state" id="game-sound-state">{soundState}</span>
+        </span>
       </button>
+      {fullscreen.supported && <span className="game-divider" aria-hidden="true" />}
       {fullscreen.supported && (
         <button
           type="button"
-          className="game-fullscreen"
+          className="game-setting game-display"
           id="game-fullscreen"
           aria-pressed={fullscreen.expanded}
           aria-busy={fullscreen.pending || undefined}
           aria-label={fullscreenLabel}
           onClick={fullscreen.toggle}
         >
-          {t(fullscreen.expanded ? 'game:system.exitFullscreen' : 'game:system.fullscreen')}
+          <DisplayIcon />
+          <span className="game-setting-copy">
+            <span className="game-setting-name">{t('game:system.display')}</span>
+            <span className="game-setting-state" id="game-display-state">{displayState}</span>
+          </span>
         </button>
       )}
       {fullscreen.failed && (
@@ -397,12 +424,16 @@ export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } =
       ) : (
         <CompletedScreen dispatch={dispatch} />
       )}
-      {systemVisible && padActive && (
-        <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting">
-          {t('common:pad.unseen')}
-        </p>
+      {systemVisible && (
+        <div className="game-dock" id="game-dock">
+          {padActive && screen.kind !== 'intro' && (
+            <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting">
+              {t('common:pad.unseen')}
+            </p>
+          )}
+          <SystemPanel soundEnabled={soundEnabled} fullscreen={fullscreen} />
+        </div>
       )}
-      {systemVisible && <SystemPanel soundEnabled={soundEnabled} fullscreen={fullscreen} />}
     </div>
   );
 }

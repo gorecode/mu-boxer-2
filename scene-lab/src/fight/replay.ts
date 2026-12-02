@@ -1,4 +1,5 @@
 import { createMoveCatalog, moves, workerAttacks, type Attack, type CelsSnapshot } from './moves.ts';
+import { maxChain } from './commands.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FightSession } from './session.ts';
 import { createFightState } from './state.ts';
@@ -306,7 +307,7 @@ function parseAction(raw: unknown, actor: 'player' | 'worker'): ReplayActionStat
   s.keys(v, ACTION_FIELDS);
   const kind = attackOf(actor, v.kind);
   const contacts = v.contacts === undefined ? undefined : (s.array(v.contacts, 'contacts', 8) as unknown[]).map(strike => s.int(strike, 0, 3, 'contacts'));
-  const chain = v.chain === undefined ? undefined : s.int(v.chain, 0, 2, 'chain');
+  const chain = v.chain === undefined ? undefined : s.int(v.chain, 0, maxChain, 'chain');
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, ['left', 'right'] as const, 'hand');
   if (hand !== undefined && kind !== 'heavy') throw new ReplayError('Файл боя: рука указана у приёма без смены рук.');
   return {

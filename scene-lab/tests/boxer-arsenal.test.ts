@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, moves, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { comboDamage } from '../src/fight/commands.ts';
 const dt = 1/120;
 function ready(distance = 200, facing: 1 | -1 = 1, wall = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting';
@@ -85,11 +86,10 @@ test('corner long-heavy-upper and jab-backfist are hit-confirmed branches with s
     stepFight(s, { ...idleInput(), attackPressed: 'long' }, dt); advance(s, .24);
     assert.equal(s.hits, 1); stepFight(s, { ...idleInput(), attackPressed: 'heavy' }, dt); advance(s, .34);
     assert.equal(s.hits, 2); stepFight(s, { ...idleInput(), attackPressed: 'upper' }, dt); advance(s, .35);
-    assert.equal(s.hits, 3); assert.equal(s.worker.hp, s.worker.maxHp - (moves.long.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7))); assert.equal(s.training.gap, false);
+    assert.equal(s.hits, 3); assert.equal(s.worker.hp, s.worker.maxHp - (moves.long.damage + comboDamage('heavy')! + comboDamage('upper')!)); assert.equal(s.training.gap, false);
     const branch = ready(300, facing); branch.training.dummy = 'after-hit'; advance(branch, .13, { light: true });
     stepFight(branch, { ...idleInput(), backfist: true }, dt); advance(branch, .33);
-    assert.equal(branch.hits, 2); assert.equal(branch.worker.hp, branch.worker.maxHp - (moves.jab.damage + Math.ceil(moves.backfist.damage * .85))); assert.equal(branch.training.gap, false);
-  }
+    assert.equal(branch.hits, 2); assert.equal(branch.worker.hp, branch.worker.maxHp - (moves.jab.damage + comboDamage('backfist')!)); assert.equal(branch.training.gap, false);  }
   for (const dummy of ['idle', 'guard'] as const) {
     const s = ready(dummy === 'idle' ? 600 : 200); s.training.dummy = dummy;
     advance(s, .27, { long: true }); stepFight(s, { ...idleInput(), attackPressed: 'heavy' }, dt); advance(s, .15);

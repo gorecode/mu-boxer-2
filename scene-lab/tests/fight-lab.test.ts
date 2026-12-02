@@ -2,6 +2,7 @@ import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { copyTraining, createFight, idleInput, startFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { comboDamage } from '../src/fight/commands.ts';
 import { celAt, editCel, resetCels } from '../src/fight/moves.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 
@@ -69,8 +70,8 @@ test('the shorter hook closes a max-range jab combo without moving the following
     advance(s, .02, { attackPressed: 'upper' }); advance(s, .34);
     assert.equal(s.player.x, upperX);
     assert.equal(s.hits, hits); assert.equal(s.worker.hp, s.worker.maxHp - (hits === 3
-      ? moves.jab.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7)
-      : moves.jab.damage + Math.ceil(moves.heavy.damage * .85))); assert.equal(s.training.gap, false);
+      ? moves.jab.damage + comboDamage('heavy')! + comboDamage('upper')!
+      : moves.jab.damage + comboDamage('heavy')!)); assert.equal(s.training.gap, false);
     assert.ok(Math.abs(s.player.x - x) <= 120); assert.ok(Math.abs(s.player.x - s.worker.x) >= 140);
   }
 });

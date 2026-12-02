@@ -57,6 +57,9 @@ test('the workshop keeps the approved composition, type scale and selection', as
         return { x: box.x, y: box.y, width: box.width, height: box.height, top: box.top, bottom: box.bottom, left: box.left, right: box.right };
       };
       const fontSize = (selector: string) => Number.parseFloat(getComputedStyle(element(selector)).fontSize);
+      // The bottom dock reserves its own row, so the workshop composition is
+      // measured inside the screen it actually owns, not against the viewport.
+      const dev = element('.game-dev').getBoundingClientRect();
       const grid = rect('.game-dev-grid');
       const panels = Array.from(document.querySelectorAll('.game-dev-tool'), (panel) => {
         const box = panel.getBoundingClientRect();
@@ -68,7 +71,12 @@ test('the workshop keeps the approved composition, type scale and selection', as
       canvas.font = 'italic 900 100px "DejaVu Sans"';
       const fallbackWidth = canvas.measureText('МАСТЕРСКАЯ').width;
       return {
-        grid: { x: grid.x / innerWidth, y: grid.y / innerHeight, width: grid.width / innerWidth, height: grid.height / innerHeight },
+        grid: {
+          x: (grid.x - dev.x) / dev.width,
+          y: (grid.y - dev.y) / dev.height,
+          width: grid.width / dev.width,
+          height: grid.height / dev.height,
+        },
         titleFont: fontSize('#dev-title'),
         labelFont: fontSize('#dev-fight .game-dev-label'),
         captionFont: fontSize('#dev-caption'),

@@ -29,7 +29,7 @@ test('every lesson stages a deterministic fight with full resources and no trans
     assert.equal(f.worker.x - f.player.x, lessons[id].gap);
     assert.equal(f.held.light, false); assert.deepEqual(f.comboQueue, []); assert.equal(f.buffered, null);
     assert.equal(s.lesson.progress.state, 'running'); assert.equal(s.lesson.progress.step, 0);
-    assert.equal(s.lesson.progress.total, id === 'combo' ? 3 : id === 'punish' ? 1 : 2);
+    assert.equal(s.lesson.progress.total, id === 'combo' ? 3 : id === 'mixed' ? 4 : id === 'punish' ? 1 : 2);
   }
 });
 
@@ -40,6 +40,16 @@ test('combo accepts only a real confirmed J → J → K chain and reports the co
   step(s, { heavy: true }); advance(s, .6);
   assert.deepEqual(s.lesson.progress, { state: 'success', reason: undefined, code: undefined, step: 3, total: 3 });
   assert.equal(s.fight.combo, 3); assert.equal(s.fight.hits, 3);
+});
+
+test('mixed series accepts a real confirmed J → J → N → M chain with both legs', () => {
+  const s = session('mixed');
+  step(s, { light: true }); advance(s, 9 * dt);
+  step(s, { light: true }); advance(s, 9 * dt);
+  step(s, { leadKick: true }); advance(s, 9 * dt);
+  step(s, { rearKick: true }); advance(s, .8);
+  assert.deepEqual(s.lesson.progress, { state: 'success', reason: undefined, code: undefined, step: 4, total: 4 });
+  assert.equal(s.fight.combo, 4); assert.equal(s.fight.hits, 4); assert.equal(s.fight.worker.hp, 190);
 });
 
 test('three separate hits are not a combo: the second hit reports a broken series', () => {

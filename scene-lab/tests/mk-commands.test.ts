@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commandState, observeDirections, heavyCommand } from '../src/fight/commands.ts';
+import { commandState, comboDamage, heavyCommand, observeDirections } from '../src/fight/commands.ts';
 import { createFight, idleInput, moves, stepFight, pauseFight, resumeFight, type Input } from '../src/fight/model.ts';
 const dt = 1/120;
 function ready(facing: 1 | -1 = 1) {
@@ -45,7 +45,7 @@ test('light presses alternate hands, hit-confirm into the second hand, and canno
   for (const facing of [1, -1] as const) {
     const s = ready(facing); s.training.dummy = 'after-hit'; advance(s, .13, { light: true }); assert.equal(s.hits, 1);
     advance(s, dt); advance(s, dt, { light: true }); advance(s, .22);
-    assert.equal(s.player.action?.kind, 'cross'); assert.equal(s.hits, 2); assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.cross.damage * .85))); assert.equal(s.training.gap, false);
+    assert.equal(s.player.action?.kind, 'cross'); assert.equal(s.hits, 2); assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + comboDamage('cross')!)); assert.equal(s.training.gap, false);
     advance(s, dt, { light: true }); advance(s, .08); assert.equal(s.player.action?.kind, 'cross');
     advance(s, .6); assert.equal(s.hits, 2); assert.equal(s.lightHand, 'jab');
     s.training.dummy = 'idle'; s.worker.x = s.player.x + facing * 220;
@@ -106,8 +106,7 @@ test('second light has real mirrored reach, a guarded first hit cannot cancel, a
     const combo = ready(facing); combo.training.dummy = 'after-hit'; advance(combo, .13, { light: true });
     advance(combo, dt); advance(combo, dt, { light: true }); advance(combo, .22);
     advance(combo, dt, { heavy: true }); advance(combo, .36);
-    assert.equal(combo.hits, 3); assert.equal(combo.combo, 3); assert.equal(combo.worker.hp, combo.worker.maxHp - (moves.jab.damage + Math.ceil(moves.cross.damage * .85) + Math.ceil(moves.heavy.damage * .7))); assert.equal(combo.training.gap, false);
-    const guardedUpper = ready(facing), x = guardedUpper.worker.x; guardedUpper.training.dummy = 'guard';
+    assert.equal(combo.hits, 3); assert.equal(combo.combo, 3); assert.equal(combo.worker.hp, combo.worker.maxHp - (moves.jab.damage + comboDamage('cross')! + comboDamage('heavy')!)); assert.equal(combo.training.gap, false);    const guardedUpper = ready(facing), x = guardedUpper.worker.x; guardedUpper.training.dummy = 'guard';
     advance(guardedUpper, dt, { attackPressed: 'upper' }); advance(guardedUpper, .6);
     assert.equal(guardedUpper.worker.hp, guardedUpper.worker.maxHp); assert.equal(guardedUpper.worker.y, 0); assert.ok(Math.abs(guardedUpper.worker.x - x) < 20);
   }

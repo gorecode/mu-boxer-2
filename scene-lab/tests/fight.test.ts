@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { fighterGeometry, overlaps } from '../src/fight/geometry.ts';
 import { test } from 'node:test';
 import { createFight, idleInput, moves, pauseFight, resumeFight, startFight, stepFight, type Fight, type Input, type Attack } from '../src/fight/model.ts';
+import { comboDamage } from '../src/fight/commands.ts';
 import { difficultyProfiles } from '../src/fight/difficulty.ts';
 
 function advance(s: Fight, seconds: number, input: Partial<Input> = {}): void {
@@ -165,27 +166,31 @@ test('hit-only cancels form a real jab-heavy-upper combo with scaling and a stat
   advance(s, .02, { heavy: true }); assert.deepEqual(s.comboQueue, ['heavy']);
   advance(s, .29); assert.equal(s.player.action?.kind, 'heavy'); assert.equal(s.hits, 2); assert.equal(s.combo, 2);
   assert.equal(s.combo, 2);
-  assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.heavy.damage * .85)));
+  assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + comboDamage('heavy')!));
   const upperX = s.player.x;
   advance(s, .02, { attackPressed: 'upper' }); advance(s, .34);
   assert.equal(s.player.action?.kind, 'upper'); assert.equal(s.combo, 3); assert.equal(s.hits, 3);
-  const chainDamage = moves.jab.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7);
-  assert.equal(s.worker.hp, s.worker.maxHp - chainDamage); assert.equal(s.worker.reaction, 'launch'); assert.ok(s.worker.y > 0);
-  assert.equal(s.player.x, upperX);
+  assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + comboDamage('heavy')! + comboDamage('upper')!)); assert.equal(s.worker.reaction, 'launch'); assert.ok(s.worker.y > 0);  assert.equal(s.player.x, upperX);
   advance(s, 1.4); assert.equal(s.comboActive, false); assert.equal(s.worker.y, 0); assert.equal(s.worker.reaction, null);
 });
 
-test('whiff and block cannot cancel; unsupported and repeated chain moves cannot cancel either', () => {
+test('whiff and block cannot cancel; unsupported and finished series cannot cancel either', () => {
   const miss = ready(); advance(miss, .15, { light: true }); advance(miss, .02, { heavy: true });
   advance(miss, .14); assert.equal(miss.player.action?.kind, 'jab'); advance(miss, .15); assert.equal(miss.player.action, null);
-  const block = duel(); block.player.action = { kind: 'jab', time: .11, connected: true, result: 'block' };
+  const block = duel(); block.player.action = { kind: 'jab', time: .11, connected: true, result: 'block' }; block.series = ['jab'];
   advance(block, .02, { heavy: true }); assert.equal(block.player.action?.kind, 'jab');
-  for (const requested of [{ light: true }, { down: true, light: true }, { attackPressed: 'upper' }] as const) {
-    const s = duel(); s.player.action = { kind: 'jab', time: .11, connected: true, result: 'hit' };
-    advance(s, .02, requested); assert.equal(s.player.action?.kind, 'jab');
+  // The landed jab may continue only into a listed recipe link: both lights, heavy or the lead kick, never low or upper.
+  for (const [requested, expected] of [
+    [{ light: true }, 'cross'], [{ heavy: true }, 'heavy'], [{ leadKick: true }, 'leadKick'],
+    [{ down: true, light: true }, 'jab'], [{ attackPressed: 'upper' }, 'jab'],
+  ] as const) {
+    const s = duel(); s.player.action = { kind: 'jab', time: .11, connected: true, result: 'hit' }; s.series = ['jab']; s.lightHand = 'cross';
+    advance(s, .02, requested); assert.equal(s.player.action?.kind, expected, JSON.stringify(requested));
   }
-  const capped = duel(); capped.player.action = { kind: 'heavy', time: .26, connected: true, result: 'hit', chain: 2 };
-  advance(capped, .02, { attackPressed: 'upper' }); assert.equal(capped.player.action?.kind, 'heavy');
+  // A series ending in the rear kick is over: another button cannot silently start a new branch.
+  const ended = duel(); ended.player.action = { kind: 'rearKick', time: .12, connected: true, result: 'hit', chain: 3 };
+  ended.series = ['jab', 'cross', 'leadKick', 'rearKick'];
+  advance(ended, .02, { heavy: true }); assert.equal(ended.player.action?.kind, 'rearKick');
 });
 
 test('separate hits after recovery start a new combo', () => {
