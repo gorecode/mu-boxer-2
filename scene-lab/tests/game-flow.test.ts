@@ -94,7 +94,6 @@ test('every stage has an approved scene and multi-card endings stay inside the c
 test('intro ends naturally or skips into the menu, and replay returns there too', () => {
   const initial = createFlowState();
   assert.deepEqual(initial.screen, { kind: 'intro', token: 1, load: 'loading' });
-  assert.equal(initial.soundEnabled, true);
 
   const natural = act(act(initial, { type: 'intro-ready', token: 1 }), { type: 'intro-end', token: 1 });
   assert.deepEqual(natural.screen, { kind: 'menu' });
@@ -349,21 +348,12 @@ test('skipping a stub chapter opens that stub, and skipping the finale opens the
   assert.deepEqual(act(finale, { type: 'scene-skip', token: token(finale) }).screen, { kind: 'completed' });
 });
 
-test('completed ending does not loop and the sound setting survives runs and screens', () => {
-  let state = act(createFlowState(), { type: 'set-sound', enabled: false });
-  assert.equal(state.screen.kind, 'intro');
-  assert.equal(state.soundEnabled, false);
-  state = act(state, { type: 'intro-skip', token: token(state) });
-  assert.equal(state.soundEnabled, false);
-
+test('completed ending does not loop; screens keep their own state', () => {
+  let state = menu();
   state = act(state, { type: 'new-game' });
-  assert.equal(state.soundEnabled, false);
   state = finishCutscene(finishCutscene(state));
   assert.equal(state.screen.kind, 'fight');
-  assert.equal(state.soundEnabled, false);
 
-  state = act(state, { type: 'set-sound', enabled: true });
-  assert.equal(state.soundEnabled, true);
   state = act(ready(state), { type: 'fight-result', token: token(state), outcome: 'win' });
   state = act(state, { type: 'fight-continue', token: token(state) });
   assert.equal(currentStage(state), 'precinct');
@@ -376,17 +366,22 @@ test('completed ending does not loop and the sound setting survives runs and scr
   assert.deepEqual(state.screen, { kind: 'completed' });
   state = act(state, { type: 'back-to-menu' });
   assert.deepEqual(state.screen, { kind: 'menu' });
-  assert.equal(state.soundEnabled, true);
-  assert.deepEqual(act(state, { type: 'new-game' }).soundEnabled, true);
+  assert.deepEqual(act(state, { type: 'new-game' }).screen.kind, 'cutscene');
 });
 
-test('returning from DEV refocuses the DEV menu item; every other menu entry is plain', () => {
+test('returning from DEV or settings refocuses that menu item; every other menu entry is plain', () => {
   assert.deepEqual(menu().screen, { kind: 'menu' });
 
   const dev = act(menu(), { type: 'open-dev-tools' });
   assert.deepEqual(dev.screen, { kind: 'dev' });
   const back = act(dev, { type: 'dev-back' });
   assert.deepEqual(back.screen, { kind: 'menu', focus: 'dev' });
+
+  const settings = act(menu(), { type: 'open-settings' });
+  assert.deepEqual(settings.screen, { kind: 'settings' });
+  assert.deepEqual(act(settings, { type: 'settings-back' }).screen, { kind: 'menu', focus: 'settings' });
+  assert.deepEqual(act(settings, { type: 'dev-back' }).screen, { kind: 'settings' }, 'DEV back ignores the settings screen');
+  assert.deepEqual(act(menu(), { type: 'settings-back' }).screen, { kind: 'menu' }, 'settings back stays in the menu');
 
   const run = act(back, { type: 'new-game' });
   assert.equal(currentStage(run), 'prologue', 'the focused menu still starts a run');

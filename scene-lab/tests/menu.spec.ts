@@ -51,7 +51,11 @@ test('the title screen opens with «Начать игру» selected and arrows 
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-tools')).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#settings')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#new-game')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#settings')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#dev-tools')).toBeFocused();
 

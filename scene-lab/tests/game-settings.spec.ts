@@ -1,0 +1,358 @@
+import { expect, test, type Page } from '@playwright/test';
+import { scenes } from '../src/scenes.ts';
+import { harness } from '../browser-harness.ts';
+import { installPad, press } from './gamepad-helpers.ts';
+
+const origin = harness.previewBase;
+const gameUrl = `${origin}/game.html`;
+const body = (page: Page) => page.locator('body');
+const duration = (id: string) => scenes.find((scene) => scene.id === id)!.duration;
+const settingsJson = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.settings'));
+const legacyLocale = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.locale'));
+
+async function toMenu(page: Page): Promise<void> {
+  await page.goto(gameUrl);
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+}
+
+async function openSettings(page: Page): Promise<void> {
+  await page.locator('#settings').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'settings');
+  await expect(page.locator('#settings-screen')).toBeVisible();
+}
+
+async function setTab(page: Page, tab: 'game' | 'dev'): Promise<void> {
+  await page.locator(`#settings-tab-${tab}`).click();
+  await expect(page.locator(`#settings-tab-${tab}`)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator(`#settings-panel-${tab}`)).toBeVisible();
+  const other = tab === 'game' ? 'dev' : 'game';
+  await expect(page.locator(`#settings-panel-${other}`)).toHaveCount(0);
+}
+
+/** Cyan pixels of the hitbox legend drawn by the real renderer at the arena's top-left. */
+const hitboxPixels = (page: Page) => page.locator('#arena').evaluate((canvas: HTMLCanvasElement) => {
+  const context = canvas.getContext('2d');
+  if (!context) return 0;
+  const { data } = context.getImageData(40, 130, 320, 60);
+  let count = 0;
+  for (let index = 0; index < data.length; index += 4) {
+    if (data[index]! < 150 && data[index + 1]! > 170 && data[index + 2]! > 170) count++;
+  }
+  return count;
+});
+
+test('the menu opens settings, both tabs edit one saved snapshot and Back restores focus', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  await toMenu(page);
+  await expect(page.locator('#new-game')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#settings')).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('#settings-tab-game')).toBeFocused();
+  await expect(page.locator('#settings-tab-game')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#settings-panel-game')).toBeVisible();
+  await expect(page.locator('#settings-panel-dev')).toHaveCount(0);
+
+  await page.locator('#settings-sound').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  let stored = JSON.parse((await settingsJson(page))!);
+  expect(stored).toEqual({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: false,
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  });
+
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#settings-hitboxes').click();
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+  stored = JSON.parse((await settingsJson(page))!);
+  expect(stored.soundEnabled).toBe(false);
+  expect(stored.dev).toEqual({ showHitboxes: true, combatCameraEnabled: true });
+
+  // The tab strip owns arrow keys; Enter and Space never fall through to a game action.
+  await page.locator('#settings-tab-dev').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#settings-tab-game')).toBeFocused();
+  await expect(page.locator('#settings-tab-game')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expect(body(page)).toHaveAttribute('data-screen', 'settings');
+
+  await page.keyboard.press('Escape');
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#settings')).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+
+  // A dark-screen decision survives reload; the camera value stays in the same snapshot.
+  await page.reload();
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await page.locator('#skip-intro').click();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('the gamepad reaches the tabs and controls and East returns to the menu', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop pad route');
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await installPad(page);
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await press(page, 0); // selects the controller; the press is consumed
+  await press(page, 1); // East skips the intro
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#new-game')).toBeFocused();
+  await press(page, 13);
+  await press(page, 13);
+  await press(page, 13);
+  await expect(page.locator('#settings')).toBeFocused();
+  await press(page, 0);
+  await expect(body(page)).toHaveAttribute('data-screen', 'settings');
+  await expect(page.locator('#settings-tab-game')).toBeFocused();
+
+  await press(page, 13);
+  await expect(page.locator('#settings-tab-dev')).toBeFocused();
+  await press(page, 0);
+  await expect(page.locator('#settings-panel-dev')).toBeVisible();
+  await press(page, 13);
+  await expect(page.locator('#settings-hitboxes')).toBeFocused();
+  await press(page, 0);
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+
+  await press(page, 1);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#settings')).toBeFocused();
+});
+
+test('the old locale key becomes the versioned language and both stay in sync', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.locale', 'en'));
+  await page.goto(gameUrl);
+  await expect(page.locator('#skip-intro')).toHaveText('Skip intro →');
+  await page.locator('#skip-intro').click();
+  await expect(page.locator('#settings')).toHaveText('Settings');
+  await openSettings(page);
+  await expect(page.locator('#settings-tab-dev')).toHaveText('DEV');
+  await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-sound')).toContainText('SOUND');
+
+  await page.locator('#settings-sound').click();
+  expect(JSON.parse((await settingsJson(page))!).locale).toBe('en');
+  expect(await legacyLocale(page)).toBe('en');
+
+  await page.locator('#settings-lang-ru').click();
+  await expect(page.locator('#settings-lang-ru')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-tab-game')).toHaveText('ИГРА');
+  expect(JSON.parse((await settingsJson(page))!).locale).toBe('ru');
+  expect(await legacyLocale(page)).toBe('ru');
+});
+
+test('changing language and sound never drops the stored camera choice', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'en',
+    soundEnabled: true,
+    dev: { showHitboxes: true, combatCameraEnabled: false },
+  })));
+  await page.goto(gameUrl);
+  await page.locator('#skip-intro').click();
+  await openSettings(page);
+  await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('#settings-sound').click();
+  await page.locator('#settings-lang-ru').click();
+  const stored = JSON.parse((await settingsJson(page))!);
+  expect(stored.soundEnabled).toBe(false);
+  expect(stored.locale).toBe('ru');
+  expect(stored.dev).toEqual({ showHitboxes: true, combatCameraEnabled: false });
+});
+
+test('restore defaults resets sound, hitboxes and the hidden camera value', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: false,
+    dev: { showHitboxes: true, combatCameraEnabled: false },
+  })));
+  await page.goto(gameUrl);
+  await page.locator('#skip-intro').click();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+
+  await setTab(page, 'game');
+  await page.locator('#settings-reset').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-status')).toHaveText('Настройки сброшены.');
+  expect(JSON.parse((await settingsJson(page))!)).toEqual({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: true,
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  });
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'false');
+});
+
+test('corrupt payload and blocked storage keep the game usable', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  await page.goto(gameUrl);
+  await page.evaluate(() => localStorage.setItem('mu-boxer.settings', '{not json'));
+  await page.reload();
+  await page.locator('#skip-intro').click();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-sound').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  expect(JSON.parse((await settingsJson(page))!).soundEnabled).toBe(false);
+
+  await page.reload();
+  await page.locator('#skip-intro').click();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a browser that blocks storage still applies changes in memory', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  await page.addInitScript(() => {
+    const blocked = (): never => { throw new Error('storage blocked'); };
+    Storage.prototype.getItem = blocked;
+    Storage.prototype.setItem = blocked;
+  });
+  await page.goto(gameUrl);
+  await page.locator('#skip-intro').click();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-sound').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await setTab(page, 'dev');
+  await page.locator('#settings-hitboxes').click();
+  await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+  await expect(body(page)).toHaveAttribute('data-screen', 'settings');
+});
+
+test('rejected fullscreen reports the existing fallback and keeps the screen usable', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop fullscreen route');
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new Error('Unavailable'));
+  });
+  await page.goto(gameUrl);
+  await page.locator('#skip-intro').click();
+  await openSettings(page);
+  await page.locator('#settings-fullscreen').click();
+  await expect(page.getByText('Полный экран недоступен в этом браузере.')).toBeVisible();
+  await expect(page.locator('#settings-fullscreen')).toHaveAttribute('aria-pressed', 'false');
+  await expect(body(page)).toHaveAttribute('data-screen', 'settings');
+});
+
+test('the DEV hitbox choice reaches the real embedded fight renderer', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop fight renderer');
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await openSettings(page);
+  await setTab(page, 'dev');
+  await page.locator('#settings-hitboxes').click();
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#settings')).toBeFocused();
+
+  await page.locator('#new-game').click();
+  const cutscene = page.locator('#game-scene');
+  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('prologue') + 500);
+  await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('worker') + 500);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#hitboxes')).toBeChecked();
+  await expect.poll(() => hitboxPixels(page)).toBeGreaterThan(150);
+});
+
+test('fight.html reads and writes the same sound and hitbox snapshot', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop fight page');
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: false,
+    dev: { showHitboxes: true, combatCameraEnabled: false },
+  })));
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto('./fight.html');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(page.locator('#hitboxes')).toBeChecked();
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  await expect.poll(() => hitboxPixels(page)).toBeGreaterThan(150);
+
+  await page.locator('#hitboxes').uncheck();
+  await expect.poll(() => hitboxPixels(page)).toBeLessThan(150);
+  let stored = JSON.parse((await settingsJson(page))!);
+  expect(stored.dev).toEqual({ showHitboxes: false, combatCameraEnabled: false });
+
+  await page.locator('#sound').click();
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true');
+  stored = JSON.parse((await settingsJson(page))!);
+  expect(stored.soundEnabled).toBe(true);
+  expect(stored.dev.combatCameraEnabled).toBe(false);
+});
+
+test('settings fit desktop, portrait and landscape phone viewports without clipping', async ({ page }) => {
+  for (const [width, height] of [[1600, 900], [390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(gameUrl);
+    await page.locator('#skip-intro').click();
+    await openSettings(page);
+    for (const tab of ['game', 'dev'] as const) {
+      await setTab(page, tab);
+      const metrics = await page.evaluate(() => {
+        const viewport = { width: innerWidth, height: innerHeight };
+        const scroll = document.querySelector('.game-settings-scroll') as HTMLElement;
+        const targets = Array.from(document.querySelectorAll<HTMLElement>('#settings-screen button')).map((button) => {
+          const box = button.getBoundingClientRect();
+          return { id: button.id, left: box.left, right: box.right, width: box.width, height: box.height };
+        });
+        return {
+          overflowX: scroll.scrollWidth <= scroll.clientWidth + 1,
+          documentOverflowX: document.documentElement.scrollWidth <= viewport.width,
+          contentFits: scroll.scrollHeight <= scroll.clientHeight + 1,
+          targets,
+        };
+      });
+      expect(metrics.overflowX, `${width}x${height} ${tab}: no horizontal overflow`).toBe(true);
+      expect(metrics.documentOverflowX, `${width}x${height} ${tab}: no page overflow`).toBe(true);
+      expect(metrics.contentFits, `${width}x${height} ${tab}: controls fit without clipping`).toBe(true);
+      for (const target of metrics.targets) {
+        expect(target.left, `${target.id} left edge`).toBeGreaterThanOrEqual(0);
+        expect(target.right, `${target.id} right edge`).toBeLessThanOrEqual(width + 1);
+        expect(target.height, `${target.id} touch height`).toBeGreaterThanOrEqual(40);
+      }
+    }
+  }
+});
