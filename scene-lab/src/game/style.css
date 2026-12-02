@@ -801,3 +801,279 @@
   .game-stub, .game-completed { padding: 24px 14px; }
   .game-fight .fight-page { padding: 6px max(6px, env(safe-area-inset-right)) 12px max(6px, env(safe-area-inset-left)); }
 }
+
+/* Settings page: the same printed-poster language as the workshop, with one
+   tab strip and an ink panel of game controls. Rows stay 44px targets on
+   touch, and the whole page scrolls only vertically when the viewport is short. */
+.game-settings, .game-settings * { box-sizing: border-box; }
+.game-settings {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  overflow: hidden;
+  color: #f6eadf;
+  font-family: 'Workshop Display', 'Arial Narrow', Arial, sans-serif;
+  border: 10px solid #e3c9a2;
+  background:
+    radial-gradient(circle, #00000042 .7px, transparent .9px) 0 0 / 6px 6px,
+    radial-gradient(ellipse at 50% -10%, #6b2a3d 0%, #240e16 54%, #0f060a 100%);
+  box-shadow: inset 0 0 0 3px #160a0e, inset 0 0 0 5px #8d322e;
+}
+.game-settings-scroll {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.game-settings-scroll > * { flex: 0 0 auto; width: min(760px, 100%); }
+.game-settings-head { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.game-settings-kicker {
+  margin: 0;
+  color: #f2dcc2;
+  font-size: clamp(12px, 1vw, 16px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 #150a0e;
+}
+.game-settings-title {
+  margin: 0;
+  background: none;
+  color: #f7e8d3;
+  font-family: 'Workshop Display', 'Arial Narrow', Arial, sans-serif;
+  font-size: clamp(30px, min(7.4vh, 11vw), 84px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .01em;
+  line-height: .92;
+  text-transform: uppercase;
+  -webkit-text-stroke: 2px #1a0a0e;
+  text-shadow: 0 4px 0 #220a10, 5px 9px 0 #00000080;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.game-settings-tabs { display: flex; justify-content: center; gap: 8px; }
+.game-settings-tab {
+  min-height: 48px;
+  min-width: 104px;
+  padding: 8px 26px;
+  border: 2px solid #0d0609;
+  background: #150a0f;
+  color: #f0d8c4;
+  font-family: inherit;
+  font-size: clamp(16px, 1.5vw, 21px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.game-settings-tab:hover { background: #26101a; }
+.game-settings-tab[aria-selected="true"] {
+  background: #e0604a;
+  color: #1b0a0e;
+  box-shadow: 0 4px 0 #00000055;
+}
+.game-settings-tab:focus-visible {
+  outline: 3px solid #ffd76a;
+  outline-offset: 2px;
+}
+.game-settings-panel {
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px 8px;
+  border: 3px solid #14080c;
+  background: #f3e3cd;
+  color: #24151a;
+  box-shadow: 6px 6px 0 #0b0706a8;
+}
+.game-settings-heading {
+  margin: 0 0 2px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #24151a33;
+  color: #7d2620;
+  font-size: 14px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.game-settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-height: 58px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #24151a40;
+}
+.game-settings-row:last-of-type { border-bottom: 0; }
+.game-settings-label {
+  font-size: clamp(16px, 1.5vw, 21px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.game-settings-copy { display: grid; gap: 2px; min-width: 0; }
+.game-settings-note {
+  color: #5b4034;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.game-settings-switch {
+  min-width: 104px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid #24151a;
+  background: #fbf2e4;
+  color: #24151a;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 #24151a;
+}
+.game-settings-switch:hover { background: #fffaf1; }
+.game-settings-switch:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #24151a; }
+.game-settings-switch[aria-pressed="true"], .game-settings-switch[aria-checked="true"] {
+  background: #b8443a;
+  color: #fff6ea;
+  box-shadow: inset 0 -3px 0 #792620;
+}
+.game-settings-switch[aria-busy="true"] { opacity: .65; cursor: progress; }
+.game-settings-switch:focus-visible {
+  outline: 3px solid #ffd76a;
+  outline-offset: 2px;
+}
+.game-settings-langs { display: inline-flex; }
+.game-settings-lang {
+  min-width: 56px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid #24151a;
+  background: #fbf2e4;
+  color: #24151a;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+.game-settings-lang + .game-settings-lang { margin-left: -2px; }
+.game-settings-lang:hover { background: #fffaf1; }
+.game-settings-lang[aria-pressed="true"] {
+  background: #b8443a;
+  color: #fff6ea;
+  box-shadow: inset 0 -3px 0 #792620;
+}
+.game-settings-lang:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
+.game-settings-reset {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 2px solid #24151a;
+  background: #24151a;
+  color: #f6eadf;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.game-settings-reset:hover { background: #7d2620; }
+.game-settings-reset:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
+.game-settings-status { margin: 0; min-height: 18px; color: #2f5d46; font-size: 12px; font-weight: 800; }
+.game-settings-error { margin: 0; color: #7d2620; font-size: 12px; font-weight: 800; }
+.game-settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.game-settings-back {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 9px 20px;
+  border: 2px solid #14080c;
+  background: #e0604a;
+  color: #1b0a0e;
+  font-family: inherit;
+  font-size: clamp(15px, 1.2vw, 19px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+.game-settings-back::before { content: '← '; }
+.game-settings-back:hover { background: #f07458; }
+.game-settings-back:focus { outline: none; background: #ffd76a; color: #1b0a0e; box-shadow: 0 0 0 3px #ffd76a; }
+.game-settings-hints { display: none; }
+.game-settings-hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #f3ddc4;
+  font-size: 15px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+.game-settings-hints kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 2px solid #f0d9bd;
+  background: #120a0e;
+  color: #f7e8d3;
+  font-family: inherit;
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1;
+}
+@media (max-width: 720px), (max-height: 620px) {
+  .game-settings { border-width: 6px; }
+  .game-settings-scroll { gap: 6px; padding: 8px 12px 10px; }
+  .game-settings-title { -webkit-text-stroke-width: 1px; }
+  .game-settings-tab { min-height: 44px; min-width: 88px; padding: 7px 20px; }
+  .game-settings-panel { padding: 8px 12px 6px; box-shadow: 4px 4px 0 #0b0706a8; }
+  .game-settings-row { min-height: 50px; gap: 8px 12px; }
+}
+@media (max-height: 500px) {
+  .game-settings-scroll { gap: 4px; padding: 2px 10px 6px; }
+  .game-settings-title { font-size: clamp(26px, 7.4vh, 40px); }
+  .game-settings-kicker { display: none; }
+  .game-settings-tabs { gap: 6px; }
+  .game-settings-tab { min-height: 40px; min-width: 80px; padding: 5px 18px; font-size: 15px; }
+  .game-settings-panel { padding: 4px 10px; }
+  .game-settings-heading { display: none; }
+  .game-settings-row { min-height: 42px; padding: 2px 0; }
+  .game-settings-label { font-size: 15px; }
+  .game-settings-switch, .game-settings-lang { min-height: 40px; }
+  .game-settings-reset { min-height: 40px; margin-top: 2px; }
+  .game-settings-status { min-height: 0; }
+  .game-settings-back { min-height: 40px; }
+}
+@media (min-width: 900px) and (min-height: 620px) {
+  .game-settings-hints { display: flex; gap: 14px; }
+}

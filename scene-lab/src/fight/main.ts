@@ -2,6 +2,7 @@ import './style.css';
 import { createFightApp } from './app.ts';
 import { mountTraining, trainingPanelMarkup } from './training.ts';
 import { difficultySelect, fightHost, fightIntro, fightShell } from './shell.ts';
+import { settings, updateSettings } from '../game/settings-store.ts';
 
 // Page chrome and instructions belong to the standalone fight host; the game
 // fight renders the same shell without them.
@@ -23,9 +24,14 @@ page.innerHTML = fightShell({
 // Opt-in reduced arena raster for browser tests that measure logic or input: only ?renderScale=0.25 is
 // supported and nothing is persisted, so an ordinary URL and every unmarked test keep the full backing store.
 const renderScale = Number(new URLSearchParams(location.search).get('renderScale'));
+const saved = settings();
 createFightApp({
   page: true,
   // This page owns the DEV training panel; the game host never mounts it.
   training: mountTraining,
   renderScale: Number.isFinite(renderScale) ? renderScale : undefined,
+  soundEnabled: saved.soundEnabled,
+  showHitboxes: saved.dev.showHitboxes,
+  onSoundChange: enabled => updateSettings({ soundEnabled: enabled }),
+  onHitboxesChange: enabled => updateSettings({ dev: { showHitboxes: enabled } }),
 });

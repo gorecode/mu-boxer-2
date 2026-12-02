@@ -10,7 +10,7 @@
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`, `settings`. | только `core` |
 | `shared` | Общая runtime-библиотека рядом с DEV-инструментом. Сейчас `sound-lab/synth.ts`. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, experiments/layers, sound-lab (кроме `synth` и Node-скриптов), DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
@@ -132,6 +132,13 @@ flat-config-правило: оно резолвит импорт в файл и 
   `fight/scene-preview.ts` — `core` (плеер без DOM и уведомлений, общая постановка
   контакта); `fight/move-preview.ts` — `core`-фасад справочника; DEV-политики
   (марки, скорость, звук, каталог) остаются в `animation-viewer` (`dev`).
+- `game/settings.ts` — `core`-модель версионированного снимка настроек: defaults,
+  разбор, слияние и копирование без DOM и storage. Браузерная часть —
+  `game/settings-store.ts` (localStorage, синхронизация языка, подписки),
+  `game/settings-react.ts` (хук) и `game/settings-screen.tsx` — `presentation`.
+  Экран настроек и `fight.html` используют один снимок; второй модели хранения
+  для языка, звука или хитбоксов не добавлять. Контракт и операции камеры —
+  [SETTINGS.md](SETTINGS.md).
 
 Blanket `eslint-disable`/`ignore` для `core` или новых файлов не добавляются.
 В конфиге игнорируются только `dist`, артефакты тестов и fixture-каталог

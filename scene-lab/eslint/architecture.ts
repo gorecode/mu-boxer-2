@@ -58,6 +58,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/flow.ts': 'core',
   'game/legacy.ts': 'core',
   'game/route.ts': 'core',
+  'game/settings.ts': 'core',
 
   // Pure runtime helper that lives beside a DEV tool and is used by the game.
   'sound-lab/synth.ts': 'shared',
@@ -82,6 +83,9 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/fight-screen.tsx': 'presentation',
   'game/fullscreen.ts': 'presentation',
   'game/menu-nav.ts': 'presentation',
+  'game/settings-screen.tsx': 'presentation',
+  'game/settings-react.ts': 'presentation',
+  'game/settings-store.ts': 'presentation',
   'sound-lab/engine.ts': 'presentation',
   'sound-lab/fight-trace.ts': 'presentation',
   'sound-lab/render-offline.ts': 'presentation',
