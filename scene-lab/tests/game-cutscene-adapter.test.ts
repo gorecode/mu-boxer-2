@@ -160,28 +160,6 @@ test('pause freezes the frame and cancels speech; resume continues from the same
   assert.equal(h.calls.filter((call) => call.startsWith('speak:')).length, 2);
 });
 
-test('the gated intro waits for play; resume alone neither starts it nor replays a finished scene', async () => {
-  const h = launch(scene('intro'));
-  h.loads[0].resolve();
-  await flush();
-  assert.deepEqual(h.events, ['ready']);
-  h.adapter.resume();
-  assert.equal(h.store.timeline.playing, false);
-  h.adapter.play();
-  assert.equal(h.store.timeline.playing, true);
-  h.adapter.tick(1000);
-  h.adapter.pause();
-  h.setNow(4000);
-  h.adapter.resume();
-  h.adapter.tick(4016);
-  assert.equal(h.store.timeline.time, 1016);
-  h.adapter.tick(9016);
-  assert.deepEqual(h.events, ['ready', 'end']);
-  h.adapter.resume();
-  assert.equal(h.store.timeline.playing, false);
-  assert.equal(h.store.timeline.time, h.store.scene.duration);
-});
-
 test('autoplay declined while the window is unfocused still counts as requested, so the first resume starts the scene', async () => {
   const h = launch(scene('prologue'), { autoplay: () => false });
   h.loads[0].resolve();
@@ -328,7 +306,7 @@ function flow(initial: FlowState) {
       end: () => { r.events.push('end'); dispatch({ type: intro ? 'intro-end' : 'scene-end', token }); },
       skip: () => { r.events.push('skip'); dispatch({ type: 'intro-skip', token }); },
     };
-    const adapter = new CutsceneAdapter({ scene: scene(intro ? 'intro' : 'prologue'), events: cutscene, services: h.value, autoplay: intro ? undefined : () => true });
+    const adapter = new CutsceneAdapter({ scene: scene(intro ? 'intro' : 'prologue'), events: cutscene, services: h.value, autoplay: () => true });
     return { adapter, events: r.events, loads: h.loads };
   };
   return { box, dispatch, launch };
@@ -355,6 +333,7 @@ const paused = (f: Shell) => {
 
 test('flow integration: tagged intro events drive the reducer; stale, closed and retried launches cannot move the story', async () => {
   const f = flow(createFlowState());
+  f.dispatch({ type: 'backstory' });
   const first = f.launch(1, true);
   first.adapter.start();
   first.loads[0].resolve();
@@ -363,9 +342,9 @@ test('flow integration: tagged intro events drive the reducer; stale, closed and
   assert.equal(load(f), 'ready');
   first.adapter.skip();
   first.adapter.dispose();
-  assert.equal(kind(f), 'menu');
+  assert.deepEqual(f.box.state.screen, { kind: 'menu', focus: 'backstory' });
 
-  f.dispatch({ type: 'watch-intro' });
+  f.dispatch({ type: 'backstory' });
   const broken = f.launch(2, true);
   broken.adapter.start();
   broken.loads[0].reject(new Error('missing.webp'));
@@ -384,25 +363,23 @@ test('flow integration: tagged intro events drive the reducer; stale, closed and
   retry.loads[0].resolve();
   await flush();
   assert.equal(load(f), 'ready');
-  retry.adapter.play();
   retry.adapter.tick(3000);
-  assert.equal(kind(f), 'menu');
+  assert.deepEqual(f.box.state.screen, { kind: 'menu', focus: 'backstory' });
   assert.deepEqual(retry.events, ['ready', 'end']);
 
   broken.adapter.tick(3000);
   f.dispatch({ type: 'intro-end', token: 3 }, { type: 'intro-skip', token: 3 });
   assert.equal(kind(f), 'menu');
 
-  f.dispatch({ type: 'watch-intro' });
+  f.dispatch({ type: 'backstory' });
   const left = f.launch(4, true);
   left.adapter.start();
   left.loads[0].resolve();
   await flush();
   f.dispatch({ type: 'intro-skip', token: 4 });
-  left.adapter.play();
   left.adapter.tick(3000);
   left.adapter.skip();
-  assert.equal(kind(f), 'menu');
+  assert.deepEqual(f.box.state.screen, { kind: 'menu', focus: 'backstory' });
   assert.deepEqual(left.events, ['ready', 'end']);
 });
 
@@ -454,7 +431,7 @@ test('nextCue does not seek while art is loading or failed, and the last cue fin
 
 test('flow integration: a story scene pauses and resumes through the flow, and a blur racing the last frame is resolved on resume', async () => {
   const f = flow(createFlowState());
-  f.dispatch({ type: 'intro-skip', token: 1 }, { type: 'new-game' });
+  f.dispatch({ type: 'new-game' }, { type: 'intro-skip', token: 1 });
   assert.equal(kind(f), 'cutscene');
   const launch = token(f);
   const h = f.launch(launch, false);

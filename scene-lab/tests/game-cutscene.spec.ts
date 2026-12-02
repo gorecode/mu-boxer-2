@@ -33,23 +33,29 @@ async function newRun(page: Page) {
   await page.goto(fixture);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await page.locator('#sound').click();
-  await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(page.locator('body')).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
 }
 
 test('intro: skip works while loading and while playing, reaches the menu once and closes audio; stand tooling stays out of the game', async ({ page }) => {
   await trackAudio(page);
   const held: Parameters<Parameters<Page['route']>[1]>[0][] = [];
   await page.route('**/art/*.webp', (route) => { held.push(route); });
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(fixture);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   const cutscene = page.locator('#game-scene');
   const body = page.locator('body');
+  await expect(body).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#backstory').click();
   await expect(body).toHaveAttribute('data-screen', 'intro');
+  await expect(body).toHaveAttribute('data-context', 'backstory');
   await expect(cutscene).toHaveAttribute('data-scene', 'intro');
   await expect(cutscene).toHaveAttribute('data-load', 'loading');
-  await expect(page.locator('#start-intro')).toBeDisabled();
-  await expect(page.locator('#start-intro')).toHaveText('Загрузка иллюстраций…');
+  await expect(page.getByRole('status').filter({ hasText: 'Загрузка иллюстраций…' })).toBeVisible();
+  await expect(page.locator('#start-intro')).toHaveCount(0);
   await expect(page.locator('#skip-intro')).toBeVisible();
   await expect(page.locator('#frame-counter')).toBeHidden();
   await expect(page.locator('#cues, #mode-select, #scene-select, #scrub, #start')).toHaveCount(0);
@@ -62,26 +68,30 @@ test('intro: skip works while loading and while playing, reaches the menu once a
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await expect(body).toHaveAttribute('data-screen', 'menu');
 
-  await page.locator('#watch-intro').click();
+  await page.locator('#backstory').click();
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
-  await expect(page.locator('#start-intro')).toBeEnabled();
-  await expect(page.locator('#start-intro')).toHaveText('Смотреть интро');
-  expect(await page.locator('#story-intro').textContent()).toBe(scene('intro').intro?.title);
-  expect(await audioStates(page)).toEqual([]);
-  await page.locator('#start-intro').click();
   await expect(cutscene).toHaveAttribute('data-playing', 'true');
-  await expect(page.locator('#start-overlay')).toBeHidden();
-  await expect(page.locator('#skip-intro')).toBeVisible();
+  expect(await page.locator('#story-intro').textContent()).toBe(scene('intro').intro?.title);
+  await page.clock.runFor(2000);
   await expect(page.locator('#caption-typed')).toContainText('Когда-то');
   await expect.poll(() => audioStates(page)).toEqual(['running']);
   await page.locator('#skip-intro').click();
   await expect(body).toHaveAttribute('data-screen', 'menu');
   await expect(cutscene).toHaveCount(0);
   await expect.poll(() => audioStates(page)).toEqual(['closed']);
-  await page.locator('#watch-intro').click();
+  await page.locator('#backstory').click();
   await expect(cutscene).toHaveAttribute('data-scene', 'intro');
-  await expect(page.locator('#start-intro')).toBeEnabled();
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
   await expect(body).toHaveAttribute('data-screen', 'intro');
+
+  // The other context plays the same intro but continues into the prologue.
+  await page.locator('#skip-intro').click();
+  await page.locator('#new-game').click();
+  await expect(body).toHaveAttribute('data-context', 'new-game');
+  await expect(cutscene).toHaveAttribute('data-scene', 'intro');
+  await page.locator('#skip-intro').click();
+  await expect(body).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body).toHaveAttribute('data-stage', 'prologue');
 });
 
 test('a story scene starts by itself, plays to its last frame once and hands over to the next chapter only', async ({ page }) => {
@@ -172,13 +182,14 @@ test('focus loss and a hidden tab pause a story scene through the flow; returnin
 
 test('a missing illustration reaches the shell without finishing the chapter; retry reloads it and the menu stays reachable', async ({ page }) => {
   await page.goto(fixture);
-  await page.locator('#skip-intro').click();
   const body = page.locator('body');
   await expect(body).toHaveAttribute('data-screen', 'menu');
   const cutscene = page.locator('#game-scene');
   const fileName = (id: string) => sceneImages(scene(id))[0].split('/').pop()!;
   await page.route(`**/${fileName('prologue')}`, (route) => route.abort());
   await page.locator('#new-game').click();
+  await expect(body).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'error');
   await expect(body).toHaveAttribute('data-load', 'error');
@@ -260,6 +271,8 @@ test('the epilogue keeps «За ВСЁ» → siren → fade → «КОНЕЦ» w
   await page.locator('#back-to-menu').click();
   await expect(body).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(body).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await ready('prologue');
   expect(Number(await body.getAttribute('data-token'))).toBeGreaterThan(Number(token));
 });
@@ -269,8 +282,8 @@ test('the shared sound setting mutes without blocking, applies live during playb
   await page.goto(fixture);
   await page.locator('#sound').click();
   await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#start-intro')).toBeEnabled();
-  await page.locator('#start-intro').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#backstory').click();
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-playing', 'true');
   await expect(page.locator('#caption-typed')).toContainText('Когда-то');
@@ -284,6 +297,7 @@ test('the shared sound setting mutes without blocking, applies live during playb
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-playing', 'true');
   await expect(page.locator('#caption-typed')).toContainText('Я готовился');
@@ -340,29 +354,35 @@ test('reopening the intro and changing chapters never accumulate browser listene
     for (const [, count] of listeners) expect(count).toBe(1);
   };
   for (let round = 0; round < 3; round++) {
-    if (round > 0) await page.locator('#watch-intro').click();
+    await page.locator('#backstory').click();
     await expect(cutscene).toHaveAttribute('data-scene', 'intro');
     await mountedOnce();
     await page.locator('#skip-intro').click();
     await expect(body).toHaveAttribute('data-screen', 'menu');
     await expect.poll(async () => (await probe()).listeners.every(([, count]) => count === 0)).toBe(true);
   }
-  expect((await probe()).audio).toEqual([]);
+  expect((await probe()).audio).toEqual(['closed', 'closed', 'closed']);
 
   await page.locator('#new-game').click();
+  await expect(body).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-playing', 'true');
   await mountedOnce();
-  await expect.poll(async () => (await probe()).audio).toEqual(['running']);
+  const startedAudio = (await probe()).audio;
+  expect(startedAudio.at(-1)).toBe('running');
+  expect(startedAudio.slice(0, -1).every(state => state === 'closed')).toBe(true);
   await page.locator('#fixture-end-scene').click();
   await expect(cutscene).toHaveAttribute('data-scene', 'worker');
   await expect(cutscene).toHaveAttribute('data-playing', 'true');
   await mountedOnce();
-  await expect.poll(async () => (await probe()).audio).toEqual(['closed', 'running']);
+  const chapterAudio = (await probe()).audio;
+  expect(chapterAudio.at(-1)).toBe('running');
+  expect(chapterAudio.slice(0, -1).every(state => state === 'closed')).toBe(true);
   await page.locator('#fixture-end-scene').click();
   await expect(body).toHaveAttribute('data-screen', 'fight');
   await expect.poll(async () => (await probe()).listeners.every(([, count]) => count === 0)).toBe(true);
-  await expect.poll(async () => (await probe()).audio).toEqual(['closed', 'closed']);
+  await expect.poll(async () => (await probe()).audio.every(state => state === 'closed')).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -373,9 +393,10 @@ test('unavailable audio is announced under the frame and does not block the scen
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(fixture);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(page.locator('body')).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-playing', 'true');

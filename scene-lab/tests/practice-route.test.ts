@@ -6,7 +6,7 @@ import {
   practiceEntryHref,
   practiceExitHref,
 } from '../src/game/navigation.ts';
-import { createMenuFlowState, currentStage, currentToken } from '../src/game/flow.ts';
+import { createFlowState, currentStage, currentToken } from '../src/game/flow.ts';
 import { legacySceneRedirect } from '../src/game/legacy.ts';
 
 test('practice accepts only the two named internal entries and ignores return URLs', () => {
@@ -41,7 +41,7 @@ test('the menu focus entry is a narrow practice return, not a general route', ()
 });
 
 test('the practice return opens the menu with the practice item focused and no intro token', () => {
-  const state = createMenuFlowState('practice');
+  const state = createFlowState('practice');
   assert.deepEqual(state.screen, { kind: 'menu', focus: 'practice' });
   assert.equal(currentToken(state), undefined);
   assert.equal(currentStage(state), undefined);

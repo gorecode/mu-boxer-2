@@ -4,11 +4,9 @@ import { body, installPad, openGame, press, type PadWindow } from './gamepad-hel
 
 const menuButton = (page: Page) => page.locator('#dev-tools');
 
-/** Opens the root page of the build, skips the intro and lands in the menu. */
+/** Opens the root page of the build; the menu is the initial screen. */
 async function toMenu(page: Page): Promise<void> {
   await page.goto('./');
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
 
@@ -22,13 +20,11 @@ async function openSubmenu(page: Page): Promise<void> {
 test('the root page is the game itself, without the viewer underneath', async ({ page }) => {
   await page.goto('./');
   await expect(page).toHaveTitle('Месть Боксёра 2');
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await expect(page.locator('#skip-intro')).toBeVisible();
-  await expect(page.locator('#scrub')).toHaveCount(0);
-  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#new-game')).toBeVisible();
   await expect(page.locator('#practice')).toBeVisible();
   await expect(page.locator('#dev-tools')).toBeVisible();
+  await expect(page.locator('#scrub')).toHaveCount(0);
 });
 
 test('a legacy stand link on the root page opens the viewer with the same hash', async ({ page }) => {
@@ -41,9 +37,10 @@ test('a legacy stand link on the root page opens the viewer with the same hash',
   await expect(page.locator('#skip-intro')).toHaveCount(0);
 });
 
-test('game.html keeps ignoring stand hashes: the shell starts the intro in place', async ({ page }) => {
+test('game.html keeps ignoring stand hashes: the shell opens the menu in place', async ({ page }) => {
   await page.goto('./game.html#scene=worker&t=0');
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page).toHaveURL(/\/mu-boxer\/game\.html#scene=worker&t=0$/);
 });
 
@@ -142,7 +139,7 @@ test('keyboard reaches the submenu, links open real pages and the game comes bac
   await page.keyboard.press('Tab');
   await expect(page.locator('#practice')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator('#watch-intro')).toBeFocused();
+  await expect(page.locator('#backstory')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(menuButton(page)).toBeFocused();
   await page.keyboard.press('Enter');
@@ -155,8 +152,6 @@ test('keyboard reaches the submenu, links open real pages and the game comes bac
   await expect(page.locator('#game-pad-status')).toHaveCount(0);
 
   await page.goBack();
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await menuButton(page).click();
   await expect(page.locator('#dev-menu')).toBeVisible();
@@ -169,8 +164,6 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await installPad(page);
   await openGame(page);
   await press(page, 0); // selects the controller; the press is consumed
-  await press(page, 1); // East skips the intro
-  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#new-game')).toBeFocused(); // the title screen opens selected
   await press(page, 13);
   await press(page, 13);
@@ -204,7 +197,6 @@ test('a held South opens the focused tool once and a stick does not take two ste
   await installPad(page);
   await openGame(page);
   await press(page, 0);
-  await press(page, 1);
   await press(page, 13);
   await press(page, 13);
   await press(page, 13);

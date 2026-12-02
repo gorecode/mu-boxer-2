@@ -9,7 +9,7 @@ import { legacySceneRedirect } from '../src/game/legacy.ts';
 import { primaryPadDirection } from '../src/input/pad-nav.ts';
 
 function inMenu(): FlowState {
-  return reduceFlow(createFlowState(), { type: 'intro-skip', token: 1 });
+  return createFlowState();
 }
 
 test('the menu opens the DEV submenu and «Назад» returns to the menu', () => {
@@ -23,8 +23,9 @@ test('the menu opens the DEV submenu and «Назад» returns to the menu', ()
 
 test('DEV submenu actions are ignored everywhere else', () => {
   const fresh = createFlowState();
-  assert.equal(reduceFlow(fresh, { type: 'open-dev-tools' }).screen.kind, 'intro');
-  assert.equal(reduceFlow(fresh, { type: 'dev-back' }).screen.kind, 'intro');
+  const intro = reduceFlow(fresh, { type: 'new-game' });
+  assert.equal(reduceFlow(intro, { type: 'open-dev-tools' }).screen.kind, 'intro');
+  assert.equal(reduceFlow(intro, { type: 'dev-back' }).screen.kind, 'intro');
   const dev = reduceFlow(inMenu(), { type: 'open-dev-tools' });
   assert.equal(reduceFlow(dev, { type: 'open-dev-tools' }).screen.kind, 'dev');
   const finished = reduceFlow(dev, { type: 'dev-back' });

@@ -38,8 +38,6 @@ async function settle(page: Page): Promise<void> {
 
 async function openWorkshop(page: Page): Promise<void> {
   await page.goto('./');
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#dev-tools').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');

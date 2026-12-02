@@ -64,7 +64,6 @@ test('capture the DEV settings tab at the acceptance sizes and languages', async
     await seed(page, 'ru');
     await page.setViewportSize({ width, height });
     await page.goto(`${harness.previewBase}/game.html`);
-    await page.locator('#skip-intro').click();
     await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
     await openDev(page);
     await shot(page, `dev-ru-${width}x${height}`);
@@ -82,7 +81,6 @@ test('capture the DEV settings tab at the acceptance sizes and languages', async
     await seed(english, 'en');
     await english.setViewportSize({ width, height });
     await english.goto(`${harness.previewBase}/game.html`);
-    await english.locator('#skip-intro').click();
     await expect(english.locator('body')).toHaveAttribute('data-screen', 'menu');
     await openDev(english);
     await shot(english, `dev-en-${width}x${height}`);

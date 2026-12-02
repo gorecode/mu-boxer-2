@@ -9,10 +9,9 @@ const card = (page: Page) => page.locator('#guide-card');
 async function openFight(page: Page): Promise<void> {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto('./');
-  await expect(page.locator('body')).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
