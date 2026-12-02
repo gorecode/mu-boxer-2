@@ -152,26 +152,157 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .fight-embedded .intro-card > .selection { display: none; }
 .fight-embedded .intro-card > .load-note { margin-top: 18px; }
 
-/* Practice page: one short exercise, its goal and the attempt outcome under the arena. */
-.practice-card { border: 1px solid #68474a; padding: 14px 16px; margin: 12px 0; background: #221921; }
-.practice-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
-.practice-pick { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #c8a89c; min-width: 0; }
-.practice-pick select { font: inherit; background: #35232d; color: #edd1bb; border: 1px solid #79544d; padding: 9px; max-width: 100%; }
-.practice-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: clamp(11px, 1vw, 13px); letter-spacing: .08em; color: #d9a18b; }
-#practice-state { font-weight: 700; }
-#practice-timer { color: #a9918b; font-variant-numeric: tabular-nums; }
-#practice-title { margin: 12px 0 6px; font: italic 900 clamp(20px, 2.4vw, 30px)/1.1 Arial, sans-serif; color: #f1d6bc; letter-spacing: -.5px; }
-.practice-goal { margin: 0 0 6px; font-size: clamp(11px, 1vw, 14px); line-height: 1.5; color: #ceb3aa; }
-.practice-hint { margin: 0 0 4px; font-size: clamp(11px, 1vw, 13px); letter-spacing: .08em; color: #e9c9a9; }
-.practice-reason { margin: 8px 0 0; min-height: 1.4em; font-size: clamp(11px, 1vw, 13px); line-height: 1.5; color: #ffc290; }
-.practice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-.practice-actions a.text-button { text-decoration: none; }
-.practice-card[data-state="success"] { border-color: #6f8a4a; }
-.practice-card[data-state="success"] #practice-state { color: #c7e29a; }
-.practice-card[data-state="failure"] { border-color: #a04a45; }
-.practice-card[data-state="failure"] #practice-state { color: #ff9b80; }
-.practice-note { margin: 10px 0; font-size: 11px; line-height: 1.6; color: #a9918b; }
-@media (max-width: 600px) { .practice-card { padding: 10px; } .practice-actions > * { flex: 1 1 100%; } }
+/* Practice page: the arena, the current task and its base controls share one
+   screen. Wide layouts put the lesson card beside the arena; phones stack a
+   compact card and two control rows under it. Secondary macros outside the
+   current exercise collapse, while the full set stays on the fight page. */
+.practice-page {
+  --practice-gap: 12px;
+  padding: 0 24px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-areas:
+    "head head"
+    "arena card"
+    "touch touch"
+    "bar bar"
+    "note note"
+    "foot foot";
+  grid-template-rows: auto auto auto auto auto auto;
+  align-content: start;
+  gap: var(--practice-gap);
+}
+.practice-page > .masthead { grid-area: head; height: 56px; }
+.practice-page > .arena-shell {
+  grid-area: arena;
+  aspect-ratio: 16 / 9;
+  width: min(100%, calc((100dvh - 220px) * 16 / 9));
+  justify-self: center;
+  align-self: start;
+}
+.practice-page > #practice-card { grid-area: card; min-width: 0; margin: 0; }
+.practice-page > .touch-controls { grid-area: touch; }
+.practice-page > .toolbar { grid-area: bar; min-height: 48px; border-top: 1px solid #453037; border-bottom: 0; }
+.practice-page > .practice-note { grid-area: note; margin: 0; }
+.practice-page > footer { grid-area: foot; }
+.practice-page > :is(#guard-state, .gamepad-panel, #player-technique, #worker-state, #worker-tell) { display: none; }
+.practice-page .arena-caption { display: none; }
+/* The shared start control moved into the card; the intro card itself stays out
+   of the practice screen, while the pause card keeps its dimmed overlay. */
+.practice-page #intro-card { display: none; }
+.practice-page .overlay { background: none; pointer-events: none; }
+.practice-page .overlay:has(.pause-card:not([hidden])) { background: #180f1bd9; backdrop-filter: blur(3px); pointer-events: auto; }
+.practice-page .pause-card { pointer-events: auto; }
+
+.practice-page .practice-card {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 16px; border: 1px solid #68474a; background: #221921;
+}
+.practice-page .practice-head { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.practice-page .practice-pick { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #c8a89c; min-width: 0; }
+.practice-page .practice-pick select { width: 100%; min-height: 44px; font: inherit; font-size: 16px; background: #35232d; color: #edd1bb; border: 1px solid #79544d; padding: 6px 10px; }
+.practice-page .practice-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-height: 1.5em; font-size: clamp(12px, .95vw, 14px); letter-spacing: .06em; color: #d9a18b; }
+.practice-page #practice-state { font-weight: 700; }
+.practice-page #practice-timer { color: #a9918b; font-variant-numeric: tabular-nums; }
+.practice-page #practice-title { margin: 0; font: italic 900 clamp(21px, 1.8vw, 28px)/1.1 Arial, sans-serif; color: #f1d6bc; letter-spacing: -.4px; }
+.practice-page .practice-brief { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.practice-page .practice-goal-toggle { display: none; }
+.practice-page .practice-goal { margin: 0; font-size: clamp(15px, 1.05vw, 16px); line-height: 1.45; color: #d5bdb1; }
+.practice-page .practice-hint { margin: 0; font-size: clamp(14px, 1vw, 16px); line-height: 1.4; letter-spacing: .05em; color: #f0cba7; }
+.practice-page .practice-reason { margin: 0; min-height: 2.9em; font-size: clamp(14px, 1vw, 16px); line-height: 1.45; color: #ffc290; }
+.practice-page .practice-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: auto; }
+.practice-page .practice-begin { display: flex; flex-direction: column; gap: 8px; }
+.practice-page .practice-begin #start { width: 100%; min-width: 0; min-height: 48px; }
+.practice-page .practice-begin .load-note { margin: 0; text-align: center; }
+.practice-page[data-ready="true"] .practice-begin .load-note { display: none; }
+.practice-page .practice-actions > .primary { width: 100%; min-width: 0; min-height: 48px; }
+.practice-page .practice-actions .text-button { margin: 0; min-height: 44px; padding: 8px; }
+.practice-page .practice-card[data-state="ready"] #practice-retry { display: none; }
+.practice-page .practice-card[data-state="running"] :is(#practice-retry, #practice-next) { display: none; }
+.practice-page .practice-card:not([data-state="ready"]) .practice-begin { display: none; }
+.practice-page .practice-card[data-state="ready"] .practice-reason { min-height: 0; }
+.practice-page .practice-card[data-state="success"] { border-color: #6f8a4a; }
+.practice-page .practice-card[data-state="success"] #practice-state { color: #c7e29a; }
+.practice-page .practice-card[data-state="failure"] { border-color: #a04a45; }
+.practice-page .practice-card[data-state="failure"] #practice-state { color: #ff9b80; }
+.practice-page .practice-note { font-size: 11px; line-height: 1.6; color: #a9918b; }
+@media (min-width: 901px) { .practice-page .practice-status { min-height: 34px; align-content: flex-start; } }
+@media (pointer: coarse), (max-width: 900px) {
+  .practice-page .touch-controls { display: flex; flex-direction: column; gap: 6px; padding: 0; }
+  .practice-page .direction-controls, .practice-page .attack-controls { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 6px; width: 100%; }
+  .practice-page .touch-controls button { width: auto; min-width: 44px; min-height: 48px; padding: 2px 4px; font-size: 12px; }
+  .practice-page .direction-controls button { font-size: 18px; }
+  .practice-page .technique-controls { display: none; flex-basis: auto; justify-content: stretch; }
+  .practice-page .technique-controls:has(button[data-lesson-needed="true"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .practice-page .technique-controls button { display: none; width: auto; }
+  .practice-page .technique-controls button[data-lesson-needed="true"] { display: block; }
+  .practice-page .touch-controls button[data-lesson-needed="true"] { border-color: #f9bf86; background: #4a2c32; color: #ffe6c9; box-shadow: inset 0 -3px 0 #d98d6b; }
+  .practice-page .practice-goal, .practice-page .practice-hint, .practice-page .practice-reason { font-size: 16px; }
+  .practice-page #practice-title { font-size: clamp(20px, 5.5vw, 24px); }
+  .practice-page .practice-status { font-size: 12px; }
+}
+@media (max-width: 900px) {
+  .practice-page {
+    padding: 0 10px 2px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "arena" "card" "touch" "bar";
+    grid-template-rows: auto;
+    gap: 8px;
+  }
+  .practice-page > .masthead { height: 48px; }
+  .practice-page > .arena-shell { width: 100%; }
+  .practice-page > .practice-note, .practice-page > footer { display: none; }
+  .practice-page .practice-card { padding: 10px; gap: 7px; }
+  .practice-page .practice-reason { min-height: 0; }
+  .practice-page .practice-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px;
+  }
+  .practice-page .practice-begin, .practice-page .practice-actions > .primary { grid-column: 1 / -1; }
+  .practice-page .practice-actions .text-button { font-size: 11px; white-space: nowrap; }
+}
+@media (max-height: 560px) and (min-width: 601px) {
+  .practice-page {
+    height: 100dvh;
+    padding: 6px 10px 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "arena card" "touch touch" "bar bar";
+    grid-template-rows: minmax(0, calc(100dvh - 122px)) auto auto;
+    gap: 8px;
+  }
+  .practice-page > .masthead, .practice-page > .practice-note, .practice-page > footer { display: none; }
+  .practice-page > .arena-shell { width: auto; height: 100%; max-width: none; justify-self: start; align-self: center; }
+  .practice-page .practice-card { height: 100%; padding: 8px 10px; gap: 5px; overflow-y: auto; }
+  .practice-page .practice-head { flex-direction: row; align-items: center; gap: 8px; }
+  .practice-page .practice-pick { flex: 1 1 auto; flex-direction: row; align-items: center; gap: 6px; }
+  .practice-page .practice-pick > span { display: none; }
+  .practice-page .practice-pick select { min-height: 44px; font-size: 16px; padding: 4px 8px; }
+  .practice-page .practice-status { flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 0; min-height: 0; font-size: 11px; }
+  .practice-page .practice-brief { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+  .practice-page #practice-title { font-size: 20px; }
+  .practice-page .practice-hint { font-size: 16px; line-height: 1.2; }
+  .practice-page .practice-goal-toggle {
+    display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 10px;
+    border: 1px solid #79544d; background: #35232d; color: #e9c9a9;
+    font-size: 13px; font-weight: 700; letter-spacing: .08em;
+  }
+  .practice-page .practice-goal-toggle::after { content: '+'; font-size: 18px; line-height: 1; }
+  .practice-page .practice-goal-toggle[aria-expanded="true"]::after { content: '−'; }
+  .practice-page .practice-goal { display: none; font-size: 16px; line-height: 1.25; }
+  .practice-page .practice-card.practice-goal-open :is(.practice-head, #practice-title, .practice-hint, .practice-reason) { display: none; }
+  .practice-page .practice-card.practice-goal-open .practice-brief { flex: 1 1 auto; }
+  .practice-page .practice-card.practice-goal-open .practice-goal { display: block; flex: 1 1 auto; max-height: none; overflow-y: auto; margin: 2px 0 0; }
+  .practice-page .practice-reason { min-height: 0; font-size: 14px; line-height: 1.25; }
+  .practice-page .practice-card:is([data-state="success"], [data-state="failure"]) :is(.practice-hint, .practice-goal-toggle) { display: none; }
+  .practice-page .practice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: auto; position: sticky; bottom: 0; background: #221921; }
+  .practice-page .practice-begin, .practice-page .practice-actions > .primary { grid-column: 1 / -1; }
+  .practice-page .practice-actions .text-button { min-height: 44px; padding: 3px; font-size: 11px; }
+  .practice-page .practice-begin .load-note { display: none; }
+  .practice-page .practice-begin #start, .practice-page .practice-actions > .primary { min-height: 44px; padding: 6px; font-size: 11px; }
+  .practice-page .touch-controls { flex-direction: row; gap: 6px; }
+  .practice-page .touch-controls > * { flex: 1 1 0; min-width: 0; }
+  .practice-page .touch-controls button { min-height: 44px; font-size: 11px; }
+  .practice-page .technique-controls:has(button[data-lesson-needed="true"]) { flex: 1 1 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @font-face {
   font-family: 'Workshop Display';
