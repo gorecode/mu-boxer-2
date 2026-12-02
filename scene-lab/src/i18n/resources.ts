@@ -104,7 +104,6 @@ export const game = {
       animations: 'Анимации',
       scenes: 'Сцены и монтаж',
       film: 'Игрофильм',
-      sound: 'Звук',
       lighting: 'Свет',
     },
     captions: {
@@ -112,7 +111,6 @@ export const game = {
       animations: 'Кадры и клипы персонажей',
       scenes: 'Просмотр и монтаж сцен',
       film: 'Сборка игрового фильма',
-      sound: 'Удары, голоса и музыка сцен',
       lighting: 'Свет и настроение картинки',
     },
   },

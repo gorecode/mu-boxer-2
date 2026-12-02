@@ -8,8 +8,8 @@ import type { Rule } from 'eslint';
  * Executable import boundaries for scene-lab.
  *
  * The map below classifies the current sources explicitly. Mixed directories
- * (`fight`, `game`, `sound-lab`, the root) list every file; uniform directories
- * use a prefix. Any new file in a mixed directory fails `npm run lint` until it
+ * (`fight`, `game`, the root) list every file; uniform directories use a
+ * prefix. Any new file in a mixed directory fails `npm run lint` until it
  * is classified here. See `docs/ARCHITECTURE.md` for the layer contract.
  */
 export type Layer = 'core' | 'shared' | 'presentation' | 'dev' | 'entry' | 'node-tool' | 'perf' | 'test';
@@ -61,9 +61,6 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/route.ts': 'core',
   'game/settings.ts': 'core',
 
-  // Pure runtime helper that lives beside a DEV tool and is used by the game.
-  'sound-lab/synth.ts': 'shared',
-
   // Browser presentation: rendering, UI, input, audio adapters and story.
   'fight/app.ts': 'presentation',
   'fight/camera.ts': 'presentation',
@@ -87,10 +84,6 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/settings-screen.tsx': 'presentation',
   'game/settings-react.ts': 'presentation',
   'game/settings-store.ts': 'presentation',
-  'sound-lab/engine.ts': 'presentation',
-  'sound-lab/fight-trace.ts': 'presentation',
-  'sound-lab/render-offline.ts': 'presentation',
-  'sound-lab/scenarios.ts': 'presentation',
   'animator-scene.ts': 'presentation',
   'audio.ts': 'presentation',
   'bandit-scene.ts': 'presentation',
@@ -127,10 +120,6 @@ const FILES: Readonly<Record<string, Layer>> = {
   'lighting-lab/scenarios.ts': 'dev',
   'lighting-lab/world.ts': 'dev',
 
-  // Node-only tooling inside src.
-  'sound-lab/record-fight-trace.ts': 'node-tool',
-  'sound-lab/render-ab-wav.ts': 'node-tool',
-
   // Page bootstraps. They may import anything below them; nothing imports them.
   'animation-viewer/main.ts': 'entry',
   'camera-lab/main.ts': 'entry',
@@ -141,10 +130,10 @@ const FILES: Readonly<Record<string, Layer>> = {
   'main.tsx': 'entry',
   'practice/main.ts': 'entry',
   'replay/main.ts': 'entry',
-  'sound-lab/main.ts': 'entry',
 };
 
 const PREFIXES: ReadonlyArray<readonly [string, Layer]> = [
+  ['audio/', 'shared'],
   ['player/', 'presentation'],
   ['input/', 'presentation'],
   ['i18n/', 'presentation'],
@@ -155,6 +144,7 @@ const PREFIXES: ReadonlyArray<readonly [string, Layer]> = [
   ['lab-common/', 'dev'],
   ['lighting-lab/', 'dev'],
   ['replay/', 'dev'],
+  ['node-tool/', 'node-tool'],
 ];
 
 export function classifySource(relativePath: string): Layer | undefined {

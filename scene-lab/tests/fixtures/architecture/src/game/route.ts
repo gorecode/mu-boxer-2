@@ -1,3 +1,3 @@
-import { synth } from '../sound-lab/synth.ts';
+import { synth } from '../audio/synth.ts';
 
 export const route = synth;
