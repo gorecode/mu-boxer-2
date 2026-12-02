@@ -19,11 +19,11 @@ const game = fightShell({ ...fightHost(), intro: fightIntro });
 const practice = fightShell({
   masthead: '<header class="masthead"></header>',
   intro: practiceIntro,
-  arena: { label: 'Арена тренировочного упражнения', ariaKey: 'practice:aria.shell', canvasLabel: 'Тренировочное упражнение.' },
+  arena: { label: 'Арена практического упражнения', ariaKey: 'practice:aria.shell', canvasLabel: 'Практическое упражнение.' },
   caption: '<span lang="ru">ТРЕНИРОВКА · ЧЕСТНАЯ ПРОВЕРКА</span>',
   roundClock: '<div class="round-clock"><span id="timer">10</span><small id="round-note" data-i18n="practice:roundNote">ПОПЫТКА</small></div>',
   liveState: 'Тренировка',
-  afterArena: practiceCard,
+  afterArena: practiceCard({ href: './index.html?focus=practice', labelKey: 'practice:exit.menu' }),
   afterTouch: practiceNote,
   footer: '<footer></footer>',
 });
@@ -77,6 +77,14 @@ test('practice keeps its lesson card and never gets fight-only or DEV sections',
   assert.ok(!practice.includes('class="instructions"'), 'practice has no fight instructions');
   assert.ok(practice.includes('class="practice-note"'), 'practice keeps its own note');
   assert.ok(!practice.includes('aria-describedby="block-help"'), 'practice has no block-help target');
+});
+
+test('the practice card exit is the fixed target and label the host passes', () => {
+  const fightCard = practiceCard({ href: './fight.html', labelKey: 'practice:exit.fight' });
+  assert.match(fightCard, /<a class="text-button" href="\.\/fight\.html" data-practice-exit data-pad-back data-i18n="practice:exit\.fight">/);
+  const menuCard = practiceCard({ href: './index.html?focus=practice', labelKey: 'practice:exit.menu' });
+  assert.match(menuCard, /href="\.\/index\.html\?focus=practice"/);
+  assert.ok(!menuCard.includes('practice:exit.fight'));
 });
 
 test('the page documents hold only the mount point, not copies of the shared shell', () => {

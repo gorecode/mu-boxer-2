@@ -43,8 +43,12 @@ test('the title screen opens with «Начать игру» selected and arrows 
   await toMenu(page);
   await expect(page.locator('#new-game')).toBeFocused();
   await expect.poll(() => markerOpacity(page, 'new-game')).toBe('1');
+  await expect.poll(() => markerOpacity(page, 'practice')).toBe('0');
   await expect.poll(() => markerOpacity(page, 'watch-intro')).toBe('0');
 
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#practice')).toBeFocused();
+  await expect.poll(() => markerOpacity(page, 'practice')).toBe('1');
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#watch-intro')).toBeFocused();
   await expect.poll(() => markerOpacity(page, 'watch-intro')).toBe('1');
@@ -75,6 +79,7 @@ test('Enter confirms exactly once and a DEV round-trip refocuses the DEV item', 
 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-tools')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
@@ -82,6 +87,7 @@ test('Enter confirms exactly once and a DEV round-trip refocuses the DEV item', 
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#dev-tools')).toBeFocused();
 
+  await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#new-game')).toBeFocused();
@@ -121,18 +127,23 @@ test('before a pad connects the hint line offers keyboard keys, not the gamepad 
 
 test('the title screen keeps the wordmark and every item visible in both languages', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop compositions');
-  for (const [width, height] of [[1600, 900], [844, 390], [320, 568]] as const) {
+  for (const [width, height] of [[1600, 900], [1920, 1080], [1366, 768], [768, 1024], [390, 844], [844, 390], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
     await toMenu(page);
+    await expect(page.locator('#practice')).toBeVisible();
+    await expect(page.locator('#practice .game-menu-item-note')).toBeVisible();
     await expect(page.locator('#dev-tools')).toBeVisible();
+    await expect(page.locator('#settings')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-    const last = await page.locator('#dev-tools').boundingBox();
+    const last = await page.locator('#settings').boundingBox();
     expect(last).not.toBeNull();
     expect(last!.y + last!.height).toBeLessThanOrEqual(height);
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-ru-${width}x${height}.png`) });
     await page.locator('#lang-en').click();
     await expect(page.locator('#new-game')).toHaveText('New game');
+    await expect(page.locator('#practice')).toContainText('Practice');
+    await expect(page.locator('#practice .game-menu-item-note')).toHaveText('Exercises for moves, blocking and counters');
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-en-${width}x${height}.png`) });
     await page.locator('#lang-ru').click();
     await expect(page.locator('#new-game')).toHaveText('Начать игру');

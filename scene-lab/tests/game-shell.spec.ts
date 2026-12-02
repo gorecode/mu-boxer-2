@@ -250,7 +250,7 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#new-game').focus();
-  for (let index = 0; index < 4; index++) await page.keyboard.press('Tab');
+  for (let index = 0; index < 5; index++) await page.keyboard.press('Tab');
   await expect(page.locator('#lang-ru')).toBeFocused();
   const focusRing = await page.locator('#lang-ru').evaluate((element) => {
     const style = getComputedStyle(element);

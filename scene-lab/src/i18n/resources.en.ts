@@ -9,6 +9,9 @@ export const common = {
     retry: 'Retry',
     menu: 'Menu',
   },
+  nav: {
+    practice: 'PRACTICE ↗',
+  },
   sound: {
     template: 'SOUND {{state}}',
     on: 'ON',
@@ -38,6 +41,8 @@ export const game = {
   menu: {
     label: 'Main menu',
     newGame: 'New game',
+    practice: 'Practice',
+    practiceNote: 'Exercises for moves, blocking and counters',
     watchIntro: 'Watch the intro',
     devTools: 'DEV tools',
     settings: 'Settings',
@@ -437,7 +442,7 @@ export const hud = {
 /** Practice page: short game exercises, their goals, causes and quick outcomes. */
 export const practice = {
   start: 'START EXERCISE →',
-  aria: { shell: 'Training exercise arena', canvas: 'Training exercise. The task and controls are in the card next to the arena.' },
+  aria: { shell: 'Practice exercise arena', canvas: 'Practice exercise. The task and controls are in the card next to the arena.' },
   intro: {
     eyebrow: 'SHORT EXERCISES',
     titleHtml: 'FIVE TASKS.<br><em>A FAIR CHECK.</em>',
@@ -445,7 +450,7 @@ export const practice = {
   },
   label: 'EXERCISE',
   goalLabel: 'GOAL',
-  live: 'TRAINING',
+  live: 'PRACTICE',
   liveReady: 'GET READY',
   liveResult: 'RESULT',
   roundNote: 'ATTEMPT',
@@ -480,7 +485,10 @@ export const practice = {
   retry: 'RETRY',
   next: 'NEXT EXERCISE →',
   choose: 'CHOOSE AN EXERCISE',
-  back: 'TO THE FIGHT ↗',
+  exit: {
+    menu: 'TO MENU ↗',
+    fight: 'TO THE FIGHT ↗',
+  },
   reason: { command: 'WRONG COMMAND', distance: 'DISTANCE', block: 'BLOCK', time: 'TIME' },
   codes: {
     'wrong-command': 'A different move came out. Perform the required command.',

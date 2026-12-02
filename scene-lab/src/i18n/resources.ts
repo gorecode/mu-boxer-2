@@ -9,6 +9,9 @@ export const common = {
     retry: 'Повторить',
     menu: 'В меню',
   },
+  nav: {
+    practice: 'ПРАКТИКА ↗',
+  },
   sound: {
     template: 'ЗВУК {{state}}',
     on: 'ВКЛ',
@@ -38,6 +41,8 @@ export const game = {
   menu: {
     label: 'Главное меню',
     newGame: 'Начать игру',
+    practice: 'Практика',
+    practiceNote: 'Упражнения по приёмам, защите и ответам',
     watchIntro: 'Посмотреть интро',
     devTools: 'DEV-инструменты',
     settings: 'Настройки',
@@ -440,7 +445,7 @@ export const hud = {
 /** Practice page: short game exercises, their goals, causes and quick outcomes. */
 export const practice = {
   start: 'НАЧАТЬ УПРАЖНЕНИЕ →',
-  aria: { shell: 'Арена тренировочного упражнения', canvas: 'Тренировочное упражнение. Задание и управление в карточке рядом с ареной.' },
+  aria: { shell: 'Арена практического упражнения', canvas: 'Практическое упражнение. Задание и управление в карточке рядом с ареной.' },
   intro: {
     eyebrow: 'КОРОТКИЕ УПРАЖНЕНИЯ',
     titleHtml: 'ПЯТЬ ЗАДАНИЙ.<br><em>ЧЕСТНАЯ ПРОВЕРКА.</em>',
@@ -448,7 +453,7 @@ export const practice = {
   },
   label: 'УПРАЖНЕНИЕ',
   goalLabel: 'ЦЕЛЬ',
-  live: 'ТРЕНИРОВКА',
+  live: 'ПРАКТИКА',
   liveReady: 'ПРИГОТОВЬТЕСЬ',
   liveResult: 'РЕЗУЛЬТАТ',
   roundNote: 'ПОПЫТКА',
@@ -483,7 +488,10 @@ export const practice = {
   retry: 'ПОВТОРИТЬ',
   next: 'СЛЕДУЮЩЕЕ УПРАЖНЕНИЕ →',
   choose: 'К ВЫБОРУ УПРАЖНЕНИЯ',
-  back: 'К БОЮ ↗',
+  exit: {
+    menu: 'В МЕНЮ ↗',
+    fight: 'К БОЮ ↗',
+  },
   reason: { command: 'НЕ ТА КОМАНДА', distance: 'ДИСТАНЦИЯ', block: 'БЛОК', time: 'ВРЕМЯ' },
   codes: {
     'wrong-command': 'Прозвучал не тот приём. Выполните заданную команду.',

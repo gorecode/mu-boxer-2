@@ -50,6 +50,7 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#settings')).toBeFocused();
   await page.keyboard.press('Enter');
 
@@ -122,6 +123,7 @@ test('the gamepad reaches the tabs and controls and East returns to the menu', a
   await press(page, 1); // East skips the intro
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#new-game')).toBeFocused();
+  await press(page, 13);
   await press(page, 13);
   await press(page, 13);
   await press(page, 13);
