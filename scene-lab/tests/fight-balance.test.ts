@@ -39,13 +39,13 @@ test('hook follow-through closes jab routes while the uppercut itself stays stat
       const s = ready(distance, facing, wall); s.training.dummy = 'after-hit';
       press(s, 'jab', .13); press(s, 'heavy', .31); const x = s.player.x; press(s, 'upper', .35);
       assert.equal(s.player.x, x);
-      assert.equal(s.worker.hp, 78, `jab route: facing=${facing}, wall=${wall}, distance=${distance}`);
+      assert.equal(s.worker.hp, 92, `jab route: facing=${facing}, wall=${wall}, distance=${distance}`);
       assert.equal(s.combo, 3); assert.equal(s.training.gap, false); assert.ok(s.worker.y > 0);
     }
     for (const distance of [140, 200, 235]) {
       const s = ready(distance, facing, wall); s.training.dummy = 'after-hit';
       press(s, 'low', .22); press(s, 'upper', .35);
-      assert.equal(s.worker.hp, 90, `low route: facing=${facing}, wall=${wall}, distance=${distance}`);
+      assert.equal(s.worker.hp, 100, `low route: facing=${facing}, wall=${wall}, distance=${distance}`);
       assert.equal(s.combo, 2); assert.equal(s.training.gap, false);
     }
   }

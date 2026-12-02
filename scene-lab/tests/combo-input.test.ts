@@ -18,20 +18,20 @@ test('human-paced light-light-heavy presses queue through startup and hitstop, m
     advance(s, dt, { light: true }); advance(s, gap-dt);
     advance(s, dt, { light: true }); advance(s, gap-dt);
     advance(s, dt, { heavy: true }); advance(s, 1);
-    assert.equal(s.hits, 3, `gap=${gap} facing=${facing} wall=${wall}`); assert.equal(s.worker.hp, 90);
+    assert.equal(s.hits, 3, `gap=${gap} facing=${facing} wall=${wall}`); assert.equal(s.worker.hp, 95);
     assert.equal(s.training.gap, false); assert.deepEqual(s.comboQueue, []);
   }
 });
 test('three taps between render frames keep order and alternate the planned hands', () => {
   const s = ready(); stepFight(s, { ...idleInput(), attackPresses: ['light', 'light', 'heavy'] }, dt);
   assert.equal(s.player.action?.kind, 'jab'); assert.deepEqual(s.comboQueue, ['cross', 'heavy']);
-  advance(s, 1); assert.equal(s.hits, 3); assert.equal(s.worker.hp, 90); assert.equal(s.training.gap, false);
+  advance(s, 1); assert.equal(s.hits, 3); assert.equal(s.worker.hp, 95); assert.equal(s.training.gap, false);
 });
 test('heavy-upper continuation entered early survives heavy startup rather than expiring', () => {
   const s = ready(); advance(s, dt, { light: true }); advance(s, .05);
   advance(s, dt, { heavy: true }); advance(s, .05);
   advance(s, dt, { down: true, heavy: true, attackPressed: 'upper' }); advance(s, 1);
-  assert.equal(s.hits, 3); assert.equal(s.worker.hp, 78); assert.equal(s.training.gap, false);
+  assert.equal(s.hits, 3); assert.equal(s.worker.hp, 92); assert.equal(s.training.gap, false);
 });
 test('block and whiff discard planned follow-ups instead of creating automatic attacks after recovery', () => {
   for (const guard of [false, true]) {

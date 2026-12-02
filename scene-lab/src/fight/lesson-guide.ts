@@ -44,6 +44,28 @@ export const lessonGuides: Record<LessonId, LessonGuide> = {
       },
     ],
   },
+  mixed: {
+    id: 'mixed',
+    recipe: [...guideEntryById('series-long')!.steps],
+    steps: [
+      {
+        label: { ru: 'Лёгкий до цели', en: 'First light lands' },
+        criterion: { ru: 'контакт джеба', en: 'the jab lands' },
+      },
+      {
+        label: { ru: 'Второй в серии', en: 'Second in the series' },
+        criterion: { ru: 'контакт без разрыва', en: 'lands unbroken' },
+      },
+      {
+        label: { ru: 'Передняя нога', en: 'Lead leg' },
+        criterion: { ru: 'контакт ногой', en: 'the kick lands' },
+      },
+      {
+        label: { ru: 'Задняя нога замыкает', en: 'The rear leg closes it' },
+        criterion: { ru: 'контакт — зачёт', en: 'lands — done' },
+      },
+    ],
+  },
   ram: {
     id: 'ram',
     recipe: moveSteps('ram'),

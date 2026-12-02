@@ -106,5 +106,5 @@ test('direction buttons compose MK chords and consecutive light presses use diff
   await expect(arena).toHaveAttribute('data-player-action', 'jab');
   await page.locator('[data-input=light]').click(); await page.clock.runFor(260);
   await expect(arena).toHaveAttribute('data-player-action', 'cross'); await expect(arena).toHaveAttribute('data-combo', '2');
-  await expect(page.locator('#worker-hp')).toHaveText('104 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('105 / 120');
 });

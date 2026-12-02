@@ -17,7 +17,7 @@ export class RoundLifecycle {
         if (s.transfer?.victim !== name) { f.y = Math.max(.1, f.y); f.vy = Math.max(420, f.vy); }
       }
     }
-    s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.getup.state = null;
+    s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0; s.getup.state = null;
   }
   stepEnding(dt: number): void {
     const s = this.context.state;

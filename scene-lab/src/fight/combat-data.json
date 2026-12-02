@@ -47,8 +47,31 @@
     "modifierWindow": 0.14,
     "buffer": 0.12,
     "cancelWindow": 0.12,
-    "maxChain": 2,
-    "chains": {"jab":["cross","heavy","backfist"],"cross":["heavy","backfist"],"long":["heavy"],"heavy":["upper"],"low":["upper"]}
+    "maxChain": 3,
+    "combo": {
+      "delay": 0.045,
+      "damage": {"jab":6,"cross":7,"heavy":10,"backfist":8,"leadKick":7,"rearKick":8,"upper":10},
+      "windup": {"jab":0.08,"cross":0.09,"heavy":0.19,"backfist":0.16,"leadKick":0.07,"rearKick":0.075,"upper":0.16},
+      "recipes": [
+        {"id":"jab-cross-heavy","moves":["jab","cross","heavy"]},
+        {"id":"cross-jab-heavy","moves":["cross","jab","heavy"]},
+        {"id":"jab-lead-rear","moves":["jab","leadKick","rearKick"]},
+        {"id":"cross-lead-rear","moves":["cross","leadKick","rearKick"]},
+        {"id":"jab-cross-lead-rear","moves":["jab","cross","leadKick","rearKick"]},
+        {"id":"cross-jab-lead-rear","moves":["cross","jab","leadKick","rearKick"]},
+        {"id":"jab-heavy-upper","moves":["jab","heavy","upper"]},
+        {"id":"cross-heavy-upper","moves":["cross","heavy","upper"]},
+        {"id":"long-heavy-upper","moves":["long","heavy","upper"]},
+        {"id":"jab-cross-backfist","moves":["jab","cross","backfist"]},
+        {"id":"jab-heavy","moves":["jab","heavy"]},
+        {"id":"jab-backfist","moves":["jab","backfist"]},
+        {"id":"cross-heavy","moves":["cross","heavy"]},
+        {"id":"cross-backfist","moves":["cross","backfist"]},
+        {"id":"long-heavy","moves":["long","heavy"]},
+        {"id":"heavy-upper","moves":["heavy","upper"]},
+        {"id":"low-upper","moves":["low","upper"]}
+      ]
+    }
   },
   "difficulties": {
     "warmup": {

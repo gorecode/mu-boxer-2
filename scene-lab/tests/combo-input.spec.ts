@@ -39,7 +39,7 @@ test('rapid J J K works before contact, including all taps between render frames
       await page.keyboard.press('k');
     }
     await page.clock.runFor(850);
-    await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('90 / 120');
+    await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('95 / 120');
     await expect(arena).toHaveAttribute('data-gap', 'false');
   }
   await page.keyboard.press('r'); await page.clock.runFor(1800); await close(page);
@@ -47,15 +47,73 @@ test('rapid J J K works before contact, including all taps between render frames
   await page.keyboard.press('j'); await page.keyboard.press('j'); await page.keyboard.press('k'); await page.clock.runFor(900);
   await expect(page.locator('#worker-hp')).toHaveText('120 / 120'); await expect(arena).toHaveAttribute('data-combo-queue', '');
 });
+test('a whiffed light does not break the next series: JJK connects from both starting hands', async ({ page }) => {
+  await begin(page); const arena = page.locator('#arena');
+  await arena.focus();
+  // A jab into the air toggles the next light hand; the following JJK must still alternate and close.
+  await page.keyboard.press('j'); await page.clock.runFor(900);
+  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await close(page);
+  await page.locator('#training-dummy').selectOption('after-hit'); await arena.focus();
+  await page.keyboard.press('j'); await page.clock.runFor(100);
+  await page.keyboard.press('j'); await page.clock.runFor(100);
+  await page.keyboard.press('k'); await page.clock.runFor(900);
+  await expect(arena).toHaveAttribute('data-combo', '3');
+  await expect(page.locator('#worker-hp')).toHaveText('95 / 120');
+  await expect(arena).toHaveAttribute('data-gap', 'false');
+});
+
+test('mixed series land in training: JNM, JJNM and the down+K uppercut ending', async ({ page }, info) => {
+  await begin(page); const arena = page.locator('#arena');
+  const reset = async () => {
+    await arena.focus(); await page.keyboard.press('r'); await page.clock.runFor(1800); await close(page);
+    await page.locator('#training-dummy').selectOption('after-hit'); await arena.focus();
+  };
+  // Desktop presses the arena keys; the mobile project takes the same route through real touch taps.
+  const pressKey = async (key: string): Promise<void> => {
+    if (key === 'down+k') { await page.keyboard.down('s'); await page.keyboard.press('k'); await page.keyboard.up('s'); return; }
+    if (info.project.name === 'mobile') {
+      const control = key === 'j' ? 'light' : key === 'k' ? 'heavy' : key === 'n' ? 'leadKick' : 'rearKick';
+      await page.locator(`[data-input=${control}]`).tap();
+      return;
+    }
+    await page.keyboard.press(key);
+  };
+  await reset();
+  for (const [keys, combo, hp] of [
+    [['j', 'n', 'm'], '3', '97 / 120'],
+    [['j', 'j', 'n', 'm'], '4', '90 / 120'],
+    [['j', 'k', 'down+k'], '3', '92 / 120'],
+  ] as const) {
+    for (const key of keys) { await pressKey(key); await page.clock.runFor(100); }
+    await page.clock.runFor(900);
+    await expect(arena).toHaveAttribute('data-combo', combo);
+    await expect(page.locator('#worker-hp')).toHaveText(hp);
+    await expect(arena).toHaveAttribute('data-gap', 'false');
+    await reset();
+  }
+});
+
 test('queued double-light-heavy also connects in a real fight after blocking the shovel spin', async ({ page }) => {
   await begin(page, false); const arena = page.locator('#arena');
-  for (let i = 0; i < 100 && await arena.getAttribute('data-worker-action') !== 'spin'; i++) await page.clock.runFor(25);
-  await expect(arena).toHaveAttribute('data-worker-action', 'spin'); await page.keyboard.down('l');
-  for (let i = 0; i < 100 && await arena.getAttribute('data-worker-cel') !== 'recovery'; i++) await page.clock.runFor(25);
-  await expect(arena).toHaveAttribute('data-worker-cel', 'recovery'); await page.keyboard.up('l');
+  const blockSpin = async (): Promise<void> => {
+    for (let i = 0; i < 200 && await arena.getAttribute('data-worker-action') !== 'spin'; i++) await page.clock.runFor(25);
+    await expect(arena).toHaveAttribute('data-worker-action', 'spin'); await page.keyboard.down('l');
+    for (let i = 0; i < 200 && await arena.getAttribute('data-worker-cel') !== 'recovery'; i++) await page.clock.runFor(25);
+    await expect(arena).toHaveAttribute('data-worker-cel', 'recovery'); await page.keyboard.up('l');
+  };
+  await blockSpin();
   await page.keyboard.press('j'); await page.clock.runFor(80); await page.keyboard.press('j'); await page.clock.runFor(80);
-  await page.keyboard.press('k'); await page.clock.runFor(750);
-  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('90 / 120');
+  await page.keyboard.press('k'); await page.clock.runFor(900);
+  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('95 / 120');
+
+  // A real opening also carries the four-hit mixed series: two hands, then both legs.
+  await arena.focus(); await page.keyboard.press('r'); await page.clock.runFor(1800);
+  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await blockSpin();
+  for (const key of ['j', 'j', 'n', 'm']) { await page.keyboard.press(key); await page.clock.runFor(100); }
+  await page.clock.runFor(1000);
+  await expect(arena).toHaveAttribute('data-combo', '4'); await expect(page.locator('#worker-hp')).toHaveText('90 / 120');
 });
 test('a real keyboard press starts its action on the next 60 Hz frame', async ({ page }) => {
   await begin(page); const arena = page.locator('#arena'); await arena.focus();

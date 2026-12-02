@@ -6,9 +6,8 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, rebaseDirections } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 const BUFFER_TIME = combatData.commands.buffer;
-const cancelTargets = combatData.commands.chains;
 export class PlayerCommandSource {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -17,10 +16,12 @@ export class PlayerCommandSource {
     const a = s.player.action;
     const planned = s.comboQueue.at(-1) ?? (a ? undefined : s.buffered?.kind);
     const kind = requested === 'light' ? planned === 'jab' ? 'cross' : planned === 'cross' ? 'jab' : s.lightHand : requested;
-    const previous = s.comboQueue.at(-1) ?? a?.kind ?? s.buffered?.kind;
-    const slots = combatData.commands.maxChain - (a?.chain ?? 0);
-    if (kind !== 'jump' && kind !== 'dodge' && previous && previous !== 'jump' && previous !== 'dodge' &&
-      s.comboQueue.length < slots && cancelTargets[previous]?.includes(kind) &&
+    if (kind === 'jump' || kind === 'dodge') { s.buffered = { kind, remaining: BUFFER_TIME }; return; }
+    // The landed prefix plus the still-planned links; a continuation must extend one recipe.
+    const pending: Attack[] = s.buffered && s.buffered.kind !== 'jump' && s.buffered.kind !== 'dodge' ? [s.buffered.kind] : [];
+    const prefix: Attack[] = a ? [...s.series, ...s.comboQueue] : [...pending, ...s.comboQueue];
+    const slots = maxChain - (a?.chain ?? 0);
+    if (prefix.length > 0 && s.comboQueue.length < slots && continuesRecipe(prefix, kind) &&
       (!a || a.result !== 'block' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow)) {
       s.comboQueue.push(kind);
     } else {
@@ -66,6 +67,7 @@ export class PlayerCommandSource {
       if (s.buffered.remaining <= 0) s.buffered = null;
     }
     const a = s.player.action;
+    if (!a) s.series = [];
     if (input.block || s.player.stun > 0 || s.player.reaction ||
       a && (a.result === 'block' || a.time > this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow) ||
       !a && !s.buffered) s.comboQueue = [];
@@ -127,6 +129,7 @@ export class PlayerCommandSource {
     if (p.stun > 0 || p.reaction) { p.blocking = p.reaction === 'guard' && input.block && p.y === 0; if (p.reaction !== 'guard') p.crouch = false; return; }
     p.crouch = input.down && p.y === 0;
     p.blocking = input.block && p.y === 0 && !p.action;
+    s.linkDelay = Math.max(0, s.linkDelay - dt);
     if (p.dodge > 0) { p.blocking = false; p.crouch = false; this.context.fighter('player').motion.move(p.dodgeDirection * 500, dt); return; }
     const queued = !!p.action && s.comboQueue.length > 0;
     const requested = queued ? s.comboQueue[0] : s.buffered?.kind;
@@ -142,12 +145,12 @@ export class PlayerCommandSource {
         }
       } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'].includes(requested)) {
         const a = p.action;
-        const cancel = a?.result === 'hit' && (a.chain ?? 0) < combatData.commands.maxChain &&
-          a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow && cancelTargets[a.kind]?.includes(requested);
+        const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
+          (a.chain ?? 0) < maxChain && s.linkDelay === 0 && s.series.length > 0 && continuesRecipe(s.series, requested);
         if (!a || cancel) {
           const chain = cancel && a ? (a.chain ?? 0) + 1 : 0;
           const lunge = requested === 'upper' || requested === 'rising' ? 0 : cancel && p.y === 0 && s.worker.y === 0 && (s.worker.x - p.x) * p.facing > 0
-            ? clamp(Math.abs(s.worker.x - p.x) + Math.abs(s.worker.knockback) / 12 - this.context.moves[requested].range + 20, 24, 120)
+            ? clamp(Math.abs(s.worker.x - p.x) + Math.abs(s.worker.knockback) / 12 - this.context.moves[requested].range + 45, 24, 120)
             : requested === 'long' && p.y === 0 && (s.worker.x - p.x) * p.facing > 0
               ? clamp(Math.abs(s.worker.x - p.x) - 220, 0, 110)
               : 0;
@@ -156,7 +159,12 @@ export class PlayerCommandSource {
           if (requested === 'heavy') {
             s.heavyHand = s.heavyHand === 'left' ? 'right' : 'left';
           }
-          this.context.fighter('player').action.play(requested, { chain, lunge, ...(hand ? { hand } : {}) });
+          if (chain === 0) s.series = startsRecipe([requested]) ? [requested] : [];
+          else s.series = [...s.series, requested];
+          // A continuation enters mid-windup: its linked startup replaces the ordinary one, the poses stay the same.
+          const lead = chain > 0 ? comboWindup(requested) : undefined;
+          const time = lead === undefined ? 0 : Math.max(0, this.context.moves[requested].windup - lead);
+          this.context.fighter('player').action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
           if (queued) s.comboQueue.shift();
           s.buffered = null;
         }
@@ -183,8 +191,12 @@ export class PlayerCommandSource {
     }
     const direction = Number(input.right) - Number(input.left);
     const stepTime = (p.action?.chain ?? 0) > 0 ? .08 : p.action?.kind === 'long' ? .16 : .12;
-    const follow = p.action && (p.action.lunge ?? 0) > 0 && p.action.time < stepTime;
+    // A continuation starts mid-windup; its lunge still spans the full step window from that start.
+    const windup = p.action ? this.context.moves[p.action.kind].windup : 0;
+    const lead = p.action && (p.action.chain ?? 0) > 0 ? comboWindup(p.action.kind) : undefined;
+    const elapsed = p.action ? p.action.time - (lead === undefined ? 0 : Math.max(0, windup - lead)) : 0;
+    const follow = p.action && (p.action.lunge ?? 0) > 0 && elapsed < stepTime;
     this.context.fighter('player').motion.move(follow ? p.facing * p.action!.lunge! / stepTime : p.action || p.blocking || p.crouch ? 0 : direction * (p.y > 0 ? 245 : 355),
-      follow ? Math.min(dt, stepTime - p.action!.time) : dt);
+      follow ? Math.min(dt, stepTime - elapsed) : dt);
   }
 }

@@ -30,6 +30,7 @@ type Stage = 'briefing' | 'ready' | 'running' | 'result';
  */
 export const lessonControls: Record<LessonId, readonly string[]> = {
   combo: ['light', 'heavy'],
+  mixed: ['light', 'leadKick', 'rearKick'],
   ram: ['left', 'right', 'light'],
   lowHigh: ['down', 'block'],
   punish: ['left', 'right', 'light'],
@@ -195,9 +196,11 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     if (current === 'ready') text(callout, i18n.t('practice:state.readyGo'));
     else if (previous === 'ready') text(callout, '');
     const failed = progress?.state === 'failure' && progress.reason && progress.code;
+    // The finished attempt reports its real contacts and the health they removed, not a nominal series budget.
+    const stats = result ? ` ${i18n.t('practice:attemptStats', { hits: fight.hits, damage: fight.worker.maxHp - fight.worker.hp, percent: Math.round((fight.worker.maxHp - fight.worker.hp) / fight.worker.maxHp * 100) })}` : '';
     text(note, failed
-      ? `${i18n.t(`practice:reason.${progress.reason}`)} — ${i18n.t(`practice:codes.${progress.code}`)}${attempt?.diagnosis ? ` ${diagnosisText(attempt.diagnosis)}` : ''}`
-      : progress?.state === 'success' ? i18n.t('practice:successNote') : '');
+      ? `${i18n.t(`practice:reason.${progress.reason}`)} — ${i18n.t(`practice:codes.${progress.code}`)}${attempt?.diagnosis ? ` ${diagnosisText(attempt.diagnosis)}` : ''}${stats}`
+      : progress?.state === 'success' ? `${i18n.t('practice:successNote')}${stats}` : '');
     if (card) {
       card.dataset.state = progress?.state ?? 'ready';
       card.dataset.stage = current;

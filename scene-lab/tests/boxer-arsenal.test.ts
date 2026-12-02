@@ -83,10 +83,10 @@ test('corner long-heavy-upper and jab-backfist are hit-confirmed branches with s
     stepFight(s, { ...idleInput(), attackPressed: 'long' }, dt); advance(s, .24);
     assert.equal(s.hits, 1); stepFight(s, { ...idleInput(), attackPressed: 'heavy' }, dt); advance(s, .34);
     assert.equal(s.hits, 2); stepFight(s, { ...idleInput(), attackPressed: 'upper' }, dt); advance(s, .35);
-    assert.equal(s.hits, 3); assert.equal(s.worker.hp, 72); assert.equal(s.training.gap, false);
+    assert.equal(s.hits, 3); assert.equal(s.worker.hp, 86); assert.equal(s.training.gap, false);
     const branch = ready(300, facing); branch.training.dummy = 'after-hit'; advance(branch, .13, { light: true });
     stepFight(branch, { ...idleInput(), backfist: true }, dt); advance(branch, .33);
-    assert.equal(branch.hits, 2); assert.equal(branch.worker.hp, 96); assert.equal(branch.training.gap, false);
+    assert.equal(branch.hits, 2); assert.equal(branch.worker.hp, 104); assert.equal(branch.training.gap, false);
   }
   for (const dummy of ['idle', 'guard'] as const) {
     const s = ready(dummy === 'idle' ? 600 : 200); s.training.dummy = dummy;

@@ -13,7 +13,7 @@ const stillRunning = (demo: LessonDemo): boolean => demo.verdict.state === 'runn
 
 test('lesson support covers every lesson with steps equal to the evaluator totals', () => {
   assert.deepEqual([...guidedLessonIds].sort(), [...new Set(Object.keys(lessonGuides))].sort() as unknown[]);
-  const totals: Record<LessonId, number> = { combo: 3, ram: 2, lowHigh: 2, punish: 1, heelSwap: 2 };
+  const totals: Record<LessonId, number> = { combo: 3, mixed: 4, ram: 2, lowHigh: 2, punish: 1, heelSwap: 2 };
   for (const id of Object.keys(lessonGuides) as LessonId[]) {
     const guide = lessonGuide(id);
     assert.equal(guide.id, id);

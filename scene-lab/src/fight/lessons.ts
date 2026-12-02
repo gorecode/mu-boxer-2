@@ -1,4 +1,5 @@
 import { createFight, type Attack, type Fight, type FightView, type FightEvent } from './model.ts';
+import { combatData } from './combat-data.ts';
 import { moves } from './moves.ts';
 import { STEP_SECONDS } from './time.ts';
 
@@ -7,7 +8,7 @@ import { STEP_SECONDS } from './time.ts';
  * fight event stream and fighter state; it never sets success directly.
  * Browser-only modules and the Playwright/Node test Judge stay out of this file.
  */
-export type LessonId = 'combo' | 'ram' | 'lowHigh' | 'punish' | 'heelSwap';
+export type LessonId = 'combo' | 'mixed' | 'ram' | 'lowHigh' | 'punish' | 'heelSwap';
 export type LessonState = 'running' | 'success' | 'failure';
 /** The four causes a lesson may report; an unknown cause stays a neutral retry. */
 export type LessonFailure = 'command' | 'distance' | 'block' | 'time';
@@ -42,9 +43,20 @@ export interface LessonDefinition {
   gap: number;
   worker?: LessonWorkerScript;
 }
-export const lessonIds: readonly LessonId[] = ['combo', 'ram', 'lowHigh', 'punish', 'heelSwap'];
+export const lessonIds: readonly LessonId[] = ['combo', 'mixed', 'ram', 'lowHigh', 'punish', 'heelSwap'];
+/** The two finite ground series the practice asks for, read from the recipes the fight executes. */
+const recipeMoves = (id: string): readonly Attack[] => {
+  const recipe = combatData.commands.combo.recipes.find(candidate => candidate.id === id);
+  if (!recipe) throw new RangeError(`Нет рецепта ${id} в данных боя.`);
+  return recipe.moves;
+};
+export const lessonSeries: Partial<Record<LessonId, readonly Attack[]>> = {
+  combo: recipeMoves('jab-cross-heavy'),
+  mixed: recipeMoves('jab-cross-lead-rear'),
+};
 export const lessons: Record<LessonId, LessonDefinition> = {
   combo: { id: 'combo', deadline: 10, gap: 230 },
+  mixed: { id: 'mixed', deadline: 10, gap: 230 },
   ram: { id: 'ram', deadline: 10, gap: 450 },
   lowHigh: { id: 'lowHigh', deadline: 12, gap: 300, worker: { at: 1.2, kind: 'lowHigh' } },
   punish: { id: 'punish', deadline: 12, gap: 470, worker: { at: 1.2, kind: 'thrust' } },
@@ -95,7 +107,9 @@ export class LessonAttempt {
   get done(): boolean { return this.finished; }
 
   private total(): number {
-    return this.id === 'lowHigh' || this.id === 'ram' || this.id === 'heelSwap' ? 2 : this.id === 'combo' ? 3 : 1;
+    const series = lessonSeries[this.id];
+    if (series) return series.length;
+    return this.id === 'lowHigh' || this.id === 'ram' || this.id === 'heelSwap' ? 2 : 1;
   }
 
   /** Starts the harness-only Worker scenario and snapshots its action before the model step. */
@@ -127,9 +141,9 @@ export class LessonAttempt {
   }
 
   private start(kind: Attack, fight: FightView): void {
-    if (this.id === 'combo') {
-      const expected: Attack[] = ['jab', 'cross', 'heavy'];
-      if (kind !== expected[this.step]) this.fail('command', 'wrong-command', { expected: expected[this.step], recognized: kind });
+    const series = lessonSeries[this.id];
+    if (series) {
+      if (kind !== series[this.step]) this.fail('command', 'wrong-command', { expected: series[this.step], recognized: kind });
     } else if (this.id === 'ram') {
       if (kind !== 'ram') this.fail('command', 'wrong-command', { expected: 'ram', recognized: kind });
     } else if (this.id === 'lowHigh') {
@@ -145,15 +159,15 @@ export class LessonAttempt {
     const key = hitKey(event);
     if (this.seen.has(key)) return;
     this.seen.add(key);
-    if (this.id === 'combo') this.combo(event, fight);
+    const series = lessonSeries[this.id];
+    if (series) this.series(event, fight, series);
     else if (this.id === 'ram') this.ram(event);
     else if (this.id === 'lowHigh') this.guard(event);
     else if (this.id === 'punish') this.punish(event);
     else this.swap(event);
   }
 
-  private combo(event: FightEvent, fight: FightView): void {
-    const expected: Attack[] = ['jab', 'cross', 'heavy'];
+  private series(event: FightEvent, fight: FightView, expected: readonly Attack[]): void {
     const wanted = expected[this.step];
     if (event.type === 'miss' && event.target === 'player' && this.lastAction?.kind === wanted) { this.fail('distance', 'whiff', { recognized: wanted }); return; }
     if (event.target !== 'worker' || !event.attack) return;
@@ -162,7 +176,7 @@ export class LessonAttempt {
     if (event.attack !== wanted) { this.fail('command', 'wrong-technique', { expected: wanted, recognized: event.attack }); return; }
     if (this.step > 0 && fight.combo < this.step + 1) { this.fail('time', 'series-broken', { expected: wanted, recognized: event.attack }); return; }
     this.step++;
-    if (this.step === 3) this.succeed();
+    if (this.step === expected.length) this.succeed();
   }
 
   private ram(event: FightEvent): void {
