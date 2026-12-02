@@ -13,5 +13,8 @@ Evidence for «Бой: быстрые конечные комбо в стиле 
 - `jjk-3-hits-diagnostics.jpg`, `jjnm-4-hits-diagnostics.jpg` — full-viewport stills at
   the completed series: both silhouettes, HP `95 / 120` and `90 / 120`, and the callout
   `3 УДАРА ПОДРЯД · −25 HP (21%)` / `4 УДАРА ПОДРЯД · −30 HP (25%)`.
+- `jjnm-diagnostics-timings.jpg` — one tall still with the arena, HP `90 / 120`, the
+  callout and the training diagnostics row (`остаток приёма/оглушения 247 мс / 212 мс ·
+  серия 4`), captured immediately after the four-hit series.
 - The recordings are real-time captures of the final build; the timing checks and the
   exact contact windows are asserted in `scene-lab/tests/combo-series.test.ts`.
