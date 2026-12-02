@@ -17,7 +17,6 @@ async function openGame(page: Page): Promise<void> {
 
 async function toMenu(page: Page): Promise<void> {
   await openGame(page);
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
 
@@ -82,7 +81,6 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
 
   await openGame(page);
   await expect(page.locator('#game-system')).toBeVisible();
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 
   for (const viewport of [
@@ -106,6 +104,8 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
   }
 
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(3000);
@@ -177,11 +177,12 @@ test('system controls are in the game shell on menu screens and out of the scene
   await expect(page.locator('#game-system')).toBeVisible();
   await expect(page.locator('#game-sound')).toBeVisible();
   await expect(page.locator('#game-fullscreen')).toBeVisible();
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-  await expect(page.locator('#game-system')).toBeVisible();
 
   await page.locator('#new-game').click();
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await expect(page.locator('#game-system')).toHaveCount(0);
@@ -223,8 +224,28 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
   await openGame(page);
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
+    await expectSystemGroup(page, ['.game-menu-title', '.game-menu-actions', '#game-pad-status']);
+    await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#lang-en').click();
+    await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#game-sound')).toHaveText('SOUND ON');
+    await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+    await page.locator('#lang-ru').click();
+    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
+    await page.locator('#game-sound').click();
+    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВЫКЛ');
+    await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('#game-sound').click();
+    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
+  }
+
+  await page.locator('#backstory').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
     await expect(page.locator('#game-system')).toBeVisible();
-    await expectSystemGroup(page, ['#start-intro', '#skip-intro', '#cutscene-next', '.cutscene-frame']);
+    await expectSystemGroup(page, ['#skip-intro', '#cutscene-next', '.cutscene-frame']);
     await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#lang-en').click();
     await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'true');
@@ -237,16 +258,6 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
 
   await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-  for (const viewport of viewports) {
-    await page.setViewportSize(viewport);
-    await expectSystemGroup(page, ['.game-menu-title', '.game-menu-actions', '#game-pad-status']);
-    await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВЫКЛ');
-    await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
-    await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-    await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
-  }
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#new-game').focus();
@@ -260,6 +271,8 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
 
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -294,7 +307,6 @@ test('native fullscreen covers the persistent root, survives story transitions a
   test.skip(info.project.name !== 'desktop', 'desktop fullscreen');
   test.setTimeout(120_000);
   await openGame(page);
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#game-fullscreen').click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
@@ -313,6 +325,8 @@ test('native fullscreen covers the persistent root, survives story transitions a
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
   const token = await body(page).getAttribute('data-token');
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
@@ -384,6 +398,8 @@ for (const api of ['missing', 'rejected'] as const) {
     await expectViewportBox(page, '#game-root');
     await expectNoPageScroll(page);
     await page.locator('#new-game').click();
+    await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+    await page.locator('#skip-intro').click();
     await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
     await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
     await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');

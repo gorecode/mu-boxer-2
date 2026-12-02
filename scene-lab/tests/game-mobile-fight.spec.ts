@@ -17,9 +17,9 @@ async function reachFight(page: Page): Promise<void> {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(`${origin}/game.html`);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);

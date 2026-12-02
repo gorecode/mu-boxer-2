@@ -54,12 +54,13 @@ async function openGame(page: Page, hash = ''): Promise<void> {
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
 }
 
-/** Skips the intro, starts a new run and plays both opening scenes up to the real fight. */
+/** Starts a new run from the menu and plays both opening scenes up to the real fight. */
 async function reachFight(page: Page, fightArtError = false): Promise<void> {
   await openGame(page);
-  await page.locator('#skip-intro').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -105,26 +106,38 @@ async function playStage(page: Page, stage: string, next: { screen: string; stag
   if (next.stage) await expect(body(page)).toHaveAttribute('data-stage', next.stage);
 }
 
-test('a full run: intro, menu, story scenes, the real fight, six stubs and the finale', async ({ page }, info) => {
+test('a full run: menu, backstory, a new game, story scenes, the real fight, six stubs and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  // The stand's `#scene=` link does not steer the game: every load starts with the intro.
+  // The stand's `#scene=` link does not steer the game: every load opens the menu.
   await openGame(page, '#scene=worker&t=0');
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
-  await expect(page.locator('#skip-intro')).toBeVisible();
-
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
-  await expect(page.locator('#watch-intro')).toHaveText('Посмотреть интро');
+  await expect(page.locator('#backstory')).toHaveText('Предыстория');
   await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.game-menu').screenshot({ path: info.outputPath('menu.png') });
 
+  // «Предыстория» replays the intro and returns to the menu with its item selected.
+  await page.locator('#backstory').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'backstory');
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  await expect(cutscene(page)).toHaveAttribute('data-playing', 'true');
+  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#backstory')).toBeFocused();
+
+  // A new game plays the same intro first, and skipping it opens the prologue, not the menu.
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
+  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'prologue');
   await expect(page.locator('#menu')).toHaveCount(0);
@@ -187,6 +200,8 @@ test('a full run: intro, menu, story scenes, the real fight, six stubs and the f
   await page.locator('#back-to-menu').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   expect(Number(await body(page).getAttribute('data-token'))).toBeGreaterThan(token);
@@ -236,9 +251,9 @@ test('a fight that finishes loading blurred stays paused through the flow until 
   test.setTimeout(120_000);
   const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
   await openGame(page);
-  await page.locator('#skip-intro').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -272,29 +287,31 @@ test('a fight that finishes loading blurred stays paused through the flow until 
   expect(await num(page, 'time')).toBeGreaterThan(0);
 });
 
-test('watching the intro from the menu ends in the menu, naturally and by skipping; a reload restarts it', async ({ page }) => {
+test('the backstory from the menu ends in the menu, naturally and by skipping; a reload opens the menu', async ({ page }) => {
   test.setTimeout(60_000);
   await openGame(page);
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 
-  await page.locator('#watch-intro').click();
+  await page.locator('#backstory').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'backstory');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
-  await expect(page.locator('#start-intro')).toBeEnabled();
-  await page.locator('#start-intro').click();
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await expect(cutscene(page)).toHaveAttribute('data-playing', 'true');
   await page.clock.runFor(duration('intro') + 500);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(cutscene(page)).toHaveCount(0);
+  await expect(page.locator('#backstory')).toBeFocused();
 
-  await page.locator('#watch-intro').click();
+  await page.locator('#backstory').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#backstory')).toBeFocused();
 
   await page.reload();
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(cutscene(page)).toHaveCount(0);
 });
 
 test('the shared sound setting reaches the real fight muted and flips live', async ({ page }) => {
@@ -303,10 +320,9 @@ test('the shared sound setting reaches the real fight muted and flips live', asy
   await openGame(page);
   await page.locator('#game-sound').click();
   await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
-
-  await page.locator('#skip-intro').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(await audioStates(page)).toEqual([]);
@@ -359,10 +375,11 @@ test('narrow screens keep the shell readable from menu to story scene', async ({
   test.skip(info.project.name !== 'mobile', 'narrow layout');
   test.setTimeout(60_000);
   await openGame(page);
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

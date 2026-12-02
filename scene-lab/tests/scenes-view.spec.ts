@@ -6,7 +6,7 @@ const film = compileFilm(scenes);
 
 test('the DEV catalog opens the single scenes tool and no film page remains', async ({ page }) => {
   await page.goto('./');
-  await page.locator('#skip-intro').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#dev-tools').click();
   await expect(page.locator('.game-dev-tool')).toHaveCount(4);
   await expect(page.locator('#dev-scenes')).toHaveAttribute('href', './scenes.html');

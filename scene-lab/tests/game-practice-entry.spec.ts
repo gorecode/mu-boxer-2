@@ -7,10 +7,9 @@ const gameUrl = `${origin}/game.html`;
 const arena = (page: Page) => page.locator('#arena');
 const practiceExit = (page: Page) => page.locator('#practice-card [data-practice-exit]');
 
-/** Opens the game and lands in the menu, whether the build starts at the intro or the menu. */
+/** Opens the game; the menu is the initial screen. */
 async function toMenu(page: Page): Promise<void> {
   await page.goto(gameUrl);
-  if (await page.locator('#skip-intro').count()) await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
 
@@ -69,8 +68,7 @@ test('keyboard goes menu → practice → a failed exercise → menu without a s
   await expect(page).toHaveURL(/index\.html\?focus=practice$/);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#practice')).toBeFocused();
-  await expect(page.locator('#skip-intro')).toHaveCount(0);
-  await expect(page.locator('#start-intro')).toHaveCount(0);
+  await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.locator('#arena')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('menu-return-practice-focus-1366x768-ru.png') });
 

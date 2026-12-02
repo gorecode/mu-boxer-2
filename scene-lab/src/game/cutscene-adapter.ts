@@ -60,13 +60,6 @@ export class CutsceneAdapter {
     this.store.connect();
   }
 
-  /** Starts playback once the art is ready; the click also unlocks browser audio. */
-  play(): void {
-    if (this.disposed || this.settled || this.store.loadState !== 'ready') return;
-    this.wantsPlay = true;
-    this.store.start();
-  }
-
   pause(): void {
     if (!this.disposed) this.store.pause();
   }
