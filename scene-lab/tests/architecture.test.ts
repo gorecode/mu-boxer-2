@@ -39,7 +39,7 @@ test('the layer map covers every current source file', () => {
   for (const file of files) assert.ok(classifySource(file), `unclassified source: ${file}`);
   assert.equal(classifySource('fight/model.ts'), 'core');
   assert.equal(classifySource('fight/render.ts'), 'presentation');
-  assert.equal(classifySource('sound-lab/synth.ts'), 'shared');
+  assert.equal(classifySource('audio/synth.ts'), 'shared');
   assert.equal(classifySource('game/main.tsx'), 'entry');
 });
 
@@ -68,7 +68,7 @@ test('mixed directories require an explicit entry; uniform directories inherit a
   assert.equal(classifySource('player/new-view.tsx'), 'presentation');
   assert.equal(classifySource('fight/new-module.ts'), undefined);
   assert.equal(classifySource('game/new-module.ts'), undefined);
-  assert.equal(classifySource('sound-lab/new-module.ts'), undefined);
+  assert.equal(classifySource('audio/new-module.ts'), 'shared');
 });
 
 test('presentation may import core, shared and packages', () => {
@@ -166,7 +166,7 @@ test('CSS assets are allowed in presentation and rejected in core', () => {
 });
 
 test('shared helpers may import core but are not core dependencies', () => {
-  assert.deepEqual(lint('sound-lab/synth.ts'), []);
+  assert.deepEqual(lint('audio/synth.ts'), []);
   const messages = lint('game/route.ts');
   assert.deepEqual(messageIds(messages), ['layer']);
   assert.match(messageText(messages), /\(shared\)/);
@@ -178,7 +178,7 @@ test('DEV tools may import presentation, core, shared and the perf harness', () 
 });
 
 test('node tools may use built-ins and computed dynamic imports', () => {
-  assert.deepEqual(lint('sound-lab/render-ab-wav.ts'), []);
+  assert.deepEqual(lint('node-tool/render-ab-wav.ts'), []);
 });
 
 test('an unregistered source outside src is rejected', () => {

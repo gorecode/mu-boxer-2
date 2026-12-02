@@ -178,10 +178,13 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right: next column, not the next row
   await expect(page.locator('#dev-animations')).toBeFocused();
   await press(page, 13); // down: the column below
-  await expect(page.locator('#dev-sound')).toBeFocused();
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
+  await page.locator('#dev-lighting').focus();
+  await press(page, 13); // down: nothing below the middle column stays put
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-film').focus();
   await press(page, 13); // down: the return control is reachable from the left column
   await expect(page.locator('#dev-back')).toBeFocused();
@@ -256,7 +259,7 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-animations')).toBeFocused();
   await expect(page.locator('#dev-caption')).toHaveText('Кадры и клипы персонажей');
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-sound')).toBeFocused();
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#dev-scenes')).toBeFocused();
@@ -287,7 +290,8 @@ test('a broken thumbnail keeps the label, the link and the way out', async ({ pa
   await expect(page.locator('#dev-fight .game-dev-art')).toHaveAttribute('data-art', 'missing');
   await expect(page.locator('#dev-fight')).toHaveText('Бой и редактор');
   await expect(page.locator('#dev-fight')).toHaveAttribute('href', './fight.html');
-  await expect(page.locator('#dev-sound .game-dev-art')).toHaveAttribute('data-art', 'drawn');
+  await expect(page.locator('#dev-sound')).toHaveCount(0);
+  await expect(page.locator('a[href*="sound-lab"]')).toHaveCount(0);
   await page.locator('#dev-back').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 });
@@ -305,9 +309,9 @@ test('reduced motion keeps the workshop selectable and the return control', asyn
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 });
 
-test('phone layouts keep every tool and the return control without horizontal overflow', async ({ page }, info) => {
+test('phone and desktop layouts keep every tool and the return control without horizontal overflow', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewport is set explicitly');
-  for (const [width, height, columns] of [[390, 844, 1], [844, 390, 2]] as const) {
+  for (const [width, height, columns] of [[320, 568, 1], [390, 844, 1], [768, 1024, 2], [844, 390, 2], [1366, 768, 3]] as const) {
     await page.setViewportSize({ width, height });
     await openSubmenu(page);
     await fits(page);

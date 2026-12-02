@@ -18,8 +18,6 @@ export interface FightShellOptions {
   liveState: string;
   /** Toolbar actions before the shared sound button. */
   toolbarLead?: string;
-  /** Toolbar link after the shared language switch. */
-  toolbarTail?: string;
   /** Pause actions around the shared restart button; guide and export belong to the fight host. */
   pause?: { guide?: boolean; export?: boolean };
   // Host sections are inserted verbatim, so page hosts pass them with the page's two-space indent.
@@ -113,7 +111,6 @@ export function fightHost(): Omit<FightShellOptions, 'intro'> {
     roundClock: `<div class="round-clock"><span id="timer">90</span><small data-i18n="hud:roundNote">ОДИН БОЙ</small></div>`,
     liveState: 'Двор у участкового',
     toolbarLead: `<label class="hitbox-option" lang="ru"><input id="training-mode" type="checkbox"> ТРЕНИРОВКА</label><label class="hitbox-option" lang="ru"><input id="hitboxes" type="checkbox"> ХИТБОКСЫ</label>`,
-    toolbarTail: `<a class="toolbar-link" href="./sound-lab.html" lang="ru">ЗВУКОВАЯ ЛАБОРАТОРИЯ ↗</a>`,
     pause: { guide: true, export: true },
     fightCards: true,
     loadQuit: true,
@@ -147,7 +144,7 @@ export function fightShell(options: FightShellOptions): string {
     GUARD_STATE,
     GAMEPAD_PANEL,
     PLAYER_TECHNIQUE,
-    `  <div class="toolbar"><div class="live-state"><span class="live-dot"></span><span id="state-label" role="status" aria-live="polite">${options.liveState}</span></div><div class="toolbar-actions">${options.toolbarLead ?? ''}${TOOLBAR_BASE}${options.toolbarTail ?? ''}</div></div>`,
+    `  <div class="toolbar"><div class="live-state"><span class="live-dot"></span><span id="state-label" role="status" aria-live="polite">${options.liveState}</span></div><div class="toolbar-actions">${options.toolbarLead ?? ''}${TOOLBAR_BASE}</div></div>`,
     WORKER_STATE,
     WORKER_TELL,
     ...(options.beforeTouch ? [options.beforeTouch] : []),

@@ -99,7 +99,6 @@ export const game = {
       animations: 'Animations',
       scenes: 'Scenes and editing',
       film: 'The film',
-      sound: 'Sound',
       lighting: 'Light',
     },
     captions: {
@@ -107,7 +106,6 @@ export const game = {
       animations: 'Character frames and clips',
       scenes: 'View and edit the scenes',
       film: 'Assemble the game film',
-      sound: 'Hits, voices and scene music',
       lighting: 'Light and the mood of the picture',
     },
   },
