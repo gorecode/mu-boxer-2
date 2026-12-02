@@ -103,7 +103,7 @@ test('the standalone fight follows by default, keeps HUD screen-space and restar
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   await page.keyboard.down('a'); await page.clock.runFor(3200); await page.keyboard.up('a');
   const wall = await camera(page);
-  expect(wall.left).toBeGreaterThanOrEqual(0);
+  expect(wall.left).toBe(0);
   expect(wall.left + 1600 / wall.scale).toBeLessThanOrEqual(1600.01);
   assertWindowContains(wall, await number(page, 'player-x'), await number(page, 'player-y'));
   await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${info.project.name}-wall-camera.png`) });
