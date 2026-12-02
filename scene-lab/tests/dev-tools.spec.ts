@@ -52,8 +52,7 @@ test('the workshop keeps the approved composition, type scale and selection', as
     await page.setViewportSize({ width, height });
     await openSubmenu(page);
     await page.evaluate(() => document.fonts.ready);
-    const panelCount = devTools.length;
-    const metrics = await page.evaluate((expectedPanels: number) => {
+    const metrics = await page.evaluate((expectedPanels) => {
       const element = (selector: string) => document.querySelector(selector)!;
       const rect = (selector: string) => {
         const box = element(selector).getBoundingClientRect();
@@ -86,7 +85,7 @@ test('the workshop keeps the approved composition, type scale and selection', as
         scrollWidth: document.documentElement.scrollWidth,
         scrollHeight: document.documentElement.scrollHeight,
       };
-    }, panelCount);
+    }, devTools.length);
     const tolerance = { x: .03, y: .03, width: .03, height: .03 };
     expect(metrics.grid.x).toBeGreaterThanOrEqual(.135 - tolerance.x);
     expect(metrics.grid.x).toBeLessThanOrEqual(.135 + tolerance.x);
@@ -183,8 +182,8 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await page.locator('#dev-scenes').focus();
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
-  await page.locator('#dev-lighting').focus();
-  await press(page, 13); // down: the return control is reachable from the last row
+  await page.locator('#dev-film').focus();
+  await press(page, 13); // down: the return control is reachable from the left column
   await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -263,7 +262,7 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-scenes').dispatchEvent('keydown', { key: 'Enter', repeat: true });
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
-  await page.locator('#dev-lighting').focus();
+  await page.locator('#dev-film').focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-back')).toBeFocused();
   await page.keyboard.press('Escape');

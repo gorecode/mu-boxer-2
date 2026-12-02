@@ -32,6 +32,7 @@ createFightApp({
   renderScale: Number.isFinite(renderScale) ? renderScale : undefined,
   soundEnabled: saved.soundEnabled,
   showHitboxes: saved.dev.showHitboxes,
+  cameraEnabled: saved.dev.combatCameraEnabled,
   onSoundChange: enabled => updateSettings({ soundEnabled: enabled }),
   onHitboxesChange: enabled => updateSettings({ dev: { showHitboxes: enabled } }),
 });
