@@ -93,8 +93,8 @@ test('game fight keeps one fight audio context through pause, resume and live un
   // Start muted so the opening cutscenes create no audio contexts of their own.
   await page.locator('#game-sound').click();
   await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
-  await page.locator('#skip-intro').click();
   await page.locator('#new-game').click();
+  await page.locator('#skip-intro').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);

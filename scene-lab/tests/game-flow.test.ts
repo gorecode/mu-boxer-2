@@ -33,13 +33,13 @@ function finishCutscene(state: FlowState): FlowState {
 }
 
 function menu(): FlowState {
-  let state = createFlowState();
-  state = act(state, { type: 'intro-ready', token: token(state) });
-  return act(state, { type: 'intro-end', token: token(state) });
+  return createFlowState();
 }
 
 function beginRun(): FlowState {
-  return act(menu(), { type: 'new-game' });
+  let state = act(menu(), { type: 'new-game' });
+  state = act(state, { type: 'intro-ready', token: token(state) });
+  return act(state, { type: 'intro-end', token: token(state) });
 }
 
 function workerFight(): FlowState {
@@ -91,40 +91,86 @@ test('every stage has an approved scene and multi-card endings stay inside the c
   }
 });
 
-test('intro ends naturally or skips into the menu, and replay returns there too', () => {
+test('the page starts at the menu; the backstory replays the intro and returns to its item', () => {
   const initial = createFlowState();
-  assert.deepEqual(initial.screen, { kind: 'intro', token: 1, load: 'loading' });
+  assert.deepEqual(initial.screen, { kind: 'menu' });
+  assert.equal(currentToken(initial), undefined);
 
-  const natural = act(act(initial, { type: 'intro-ready', token: 1 }), { type: 'intro-end', token: 1 });
-  assert.deepEqual(natural.screen, { kind: 'menu' });
-  assert.deepEqual(act(natural, { type: 'intro-end', token: 1 }).screen, { kind: 'menu' });
+  const backstory = act(initial, { type: 'backstory' });
+  assert.deepEqual(backstory.screen, { kind: 'intro', token: 1, context: 'backstory', load: 'loading' });
+  const natural = act(act(backstory, { type: 'intro-ready', token: 1 }), { type: 'intro-end', token: 1 });
+  assert.deepEqual(natural.screen, { kind: 'menu', focus: 'backstory' });
+  assert.deepEqual(act(natural, { type: 'intro-end', token: 1 }).screen, natural.screen);
 
-  const skipped = act(initial, { type: 'intro-skip', token: 1 });
-  assert.deepEqual(skipped.screen, { kind: 'menu' });
+  const skipped = act(backstory, { type: 'intro-skip', token: 1 });
+  assert.deepEqual(skipped.screen, { kind: 'menu', focus: 'backstory' });
 
-  const replay = act(skipped, { type: 'watch-intro' });
+  const replay = act(skipped, { type: 'backstory' });
   assert.equal(replay.screen.kind, 'intro');
+  assert.equal(replay.screen.kind === 'intro' && replay.screen.context, 'backstory');
   assert.equal(token(replay), 2);
-  assert.deepEqual(act(replay, { type: 'intro-skip', token: 1 }).screen, { kind: 'intro', token: 2, load: 'loading' });
+  assert.deepEqual(
+    act(replay, { type: 'intro-skip', token: 1 }).screen,
+    { kind: 'intro', token: 2, context: 'backstory', load: 'loading' },
+  );
   const replayDone = act(act(replay, { type: 'intro-ready', token: 2 }), { type: 'intro-end', token: 2 });
-  assert.deepEqual(replayDone.screen, { kind: 'menu' });
+  assert.deepEqual(replayDone.screen, { kind: 'menu', focus: 'backstory' });
 });
 
-test('intro loading and error cannot complete the intro; retry starts a fresh launch', () => {
-  let state = createFlowState();
+test('a new game plays the same intro first: natural end and skip both open the prologue, not the menu', () => {
+  const started = act(createFlowState(), { type: 'new-game' });
+  assert.deepEqual(started.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'loading' });
+  assert.equal(currentStage(started), undefined, 'the intro is not a story stage');
+
+  const natural = act(act(started, { type: 'intro-ready', token: 1 }), { type: 'intro-end', token: 1 });
+  assert.match(natural.screen.kind, /^cutscene$/);
+  assert.deepEqual(natural.screen, { kind: 'cutscene', stage: 'prologue', token: 2, load: 'loading', paused: false });
+
+  const skipped = act(act(started, { type: 'intro-ready', token: 1 }), { type: 'intro-skip', token: 1 });
+  assert.deepEqual(skipped.screen, { kind: 'cutscene', stage: 'prologue', token: 2, load: 'loading', paused: false });
+
+  assert.deepEqual(
+    act(skipped, { type: 'intro-skip', token: 1 }).screen,
+    skipped.screen,
+    'the skip of the finished intro cannot skip the prologue too',
+  );
+  assert.deepEqual(act(skipped, { type: 'intro-end', token: 1 }).screen, skipped.screen);
+
+  const prologueReady = act(skipped, { type: 'stage-ready', token: 2 });
+  const prologueSkipped = act(prologueReady, { type: 'scene-skip', token: 2 });
+  assert.equal(prologueSkipped.screen.kind, 'cutscene');
+  assert.equal(currentStage(prologueSkipped), 'worker');
+});
+
+test('intro loading and error cannot complete the intro; retry keeps its context', () => {
+  let state = act(createFlowState(), { type: 'new-game' });
   assert.deepEqual(act(state, { type: 'intro-end', token: 1 }).screen, state.screen);
 
   state = act(state, { type: 'intro-error', token: 1 });
-  assert.deepEqual(state.screen, { kind: 'intro', token: 1, load: 'error' });
+  assert.deepEqual(state.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'error' });
   assert.deepEqual(act(state, { type: 'intro-end', token: 1 }).screen, state.screen);
-  assert.deepEqual(act(state, { type: 'intro-retry' }).screen, { kind: 'intro', token: 2, load: 'loading' });
+  assert.deepEqual(
+    act(state, { type: 'intro-retry' }).screen,
+    { kind: 'intro', token: 2, context: 'new-game', load: 'loading' },
+  );
 
   const retried = act(state, { type: 'intro-retry' });
   assert.deepEqual(act(retried, { type: 'intro-ready', token: 1 }).screen, retried.screen);
   const loaded = act(retried, { type: 'intro-ready', token: 2 });
-  assert.deepEqual(act(loaded, { type: 'intro-end', token: 2 }).screen, { kind: 'menu' });
+  assert.deepEqual(act(loaded, { type: 'intro-end', token: 2 }).screen.kind, 'cutscene');
 
-  assert.deepEqual(act(state, { type: 'intro-skip', token: 1 }).screen, { kind: 'menu' });
+  const backstory = act(createFlowState(), { type: 'backstory' });
+  const broken = act(backstory, { type: 'intro-error', token: 1 });
+  assert.deepEqual(
+    act(broken, { type: 'intro-retry' }).screen,
+    { kind: 'intro', token: 2, context: 'backstory', load: 'loading' },
+  );
+
+  assert.deepEqual(
+    act(broken, { type: 'intro-skip', token: 1 }).screen,
+    { kind: 'menu', focus: 'backstory' },
+    'a failed backstory can still be left to the menu',
+  );
 });
 
 test('complete route visits every stage, six stubs and the completed screen exactly once', () => {
@@ -297,10 +343,11 @@ test('repeated, closed and previous-run events never advance the story', () => {
   state = act(state, { type: 'quit-to-menu', token: token(state) });
   assert.deepEqual(state.screen, { kind: 'menu' });
   const restart = act(state, { type: 'new-game' });
-  assert.equal(currentStage(restart), 'prologue');
+  assert.equal(restart.screen.kind, 'intro');
+  assert.equal(restart.screen.kind === 'intro' && restart.screen.context, 'new-game');
   assert.deepEqual(act(restart, { type: 'fight-continue', token: workerToken }).screen, restart.screen);
   assert.deepEqual(act(restart, { type: 'new-game' }).screen, restart.screen);
-  assert.deepEqual(act(restart, { type: 'watch-intro' }).screen, restart.screen);
+  assert.deepEqual(act(restart, { type: 'backstory' }).screen, restart.screen);
 });
 
 test('scene skip follows the natural continuation and does not award a fight', () => {
@@ -350,7 +397,7 @@ test('skipping a stub chapter opens that stub, and skipping the finale opens the
 
 test('completed ending does not loop; screens keep their own state', () => {
   let state = menu();
-  state = act(state, { type: 'new-game' });
+  state = beginRun();
   state = finishCutscene(finishCutscene(state));
   assert.equal(state.screen.kind, 'fight');
 
@@ -366,7 +413,7 @@ test('completed ending does not loop; screens keep their own state', () => {
   assert.deepEqual(state.screen, { kind: 'completed' });
   state = act(state, { type: 'back-to-menu' });
   assert.deepEqual(state.screen, { kind: 'menu' });
-  assert.deepEqual(act(state, { type: 'new-game' }).screen.kind, 'cutscene');
+  assert.deepEqual(act(state, { type: 'new-game' }).screen.kind, 'intro');
 });
 
 test('returning from DEV or settings refocuses that menu item; every other menu entry is plain', () => {
@@ -384,8 +431,16 @@ test('returning from DEV or settings refocuses that menu item; every other menu 
   assert.deepEqual(act(menu(), { type: 'settings-back' }).screen, { kind: 'menu' }, 'settings back stays in the menu');
 
   const run = act(back, { type: 'new-game' });
-  assert.equal(currentStage(run), 'prologue', 'the focused menu still starts a run');
+  assert.equal(run.screen.kind, 'intro');
+  assert.equal(run.screen.kind === 'intro' && run.screen.context, 'new-game', 'the focused menu still starts a run');
 
-  const replay = act(back, { type: 'watch-intro' });
-  assert.deepEqual(act(replay, { type: 'intro-skip', token: token(replay) }).screen, { kind: 'menu' });
+  const replay = act(back, { type: 'backstory' });
+  assert.deepEqual(
+    act(replay, { type: 'intro-skip', token: token(replay) }).screen,
+    { kind: 'menu', focus: 'backstory' },
+  );
+
+  const fromBackstory = act(menu(), { type: 'backstory' });
+  const finished = act(act(fromBackstory, { type: 'intro-ready', token: token(fromBackstory) }), { type: 'intro-end', token: token(fromBackstory) });
+  assert.deepEqual(finished.screen, { kind: 'menu', focus: 'backstory' }, 'the backstory return selects its own item');
 });

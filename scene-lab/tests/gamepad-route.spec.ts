@@ -12,14 +12,13 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, w
 
   await press(page, 0); // selects the controller; the press is consumed
   await expect(page.locator('#game-pad-status')).toContainText('XBOX');
-  await press(page, 1); // East: back/skip on the intro
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('.game-menu').screenshot({ path: info.outputPath('gamepad-menu.png') });
   await expect(page.locator('#new-game')).toBeFocused(); // the title screen opens selected
   await press(page, 13);
   await expect(page.locator('#practice')).toBeFocused();
   await press(page, 13);
-  await expect(page.locator('#watch-intro')).toBeFocused();
+  await expect(page.locator('#backstory')).toBeFocused();
   await press(page, 12);
   await expect(page.locator('#practice')).toBeFocused();
   await press(page, 12);
@@ -27,6 +26,12 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, w
 
   await button(page, 0, true); // South, held: the default menu action fires once
   await page.clock.runFor(500);
+  await button(page, 0, false);
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'intro');
+  await button(page, 0, true); // a hold on the intro skips only the backstory
+  await page.clock.runFor(820);
   await button(page, 0, false);
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'prologue');

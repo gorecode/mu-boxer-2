@@ -20,6 +20,7 @@ function Harness() {
     body.token = 'token' in screen ? String(screen.token) : '';
     body.stage = 'stage' in screen ? screen.stage : '';
     body.load = 'load' in screen ? screen.load : '';
+    body.context = screen.kind === 'intro' ? screen.context : '';
     body.paused = 'paused' in screen ? String(screen.paused) : '';
   }, [screen]);
   const encounter = () => stageById(screen.kind === 'fight' || screen.kind === 'stub' ? screen.stage : 'prologue').encounter?.opponent;
@@ -31,7 +32,7 @@ function Harness() {
       <main id="menu">
         <h1>МЕСТЬ БОКСЁРА II</h1>
         <button id="new-game" onClick={() => dispatch({ type: 'new-game' })}>Начать игру</button>
-        <button id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>Посмотреть интро</button>
+        <button id="backstory" onClick={() => dispatch({ type: 'backstory' })}>Предыстория</button>
       </main>
     );
   } else if (screen.kind === 'fight') {

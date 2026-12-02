@@ -12,8 +12,6 @@ const legacyLocale = (page: Page) => page.evaluate(() => localStorage.getItem('m
 
 async function toMenu(page: Page): Promise<void> {
   await page.goto(gameUrl);
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
 
@@ -100,8 +98,7 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
 
   // A dark-screen decision survives reload; the camera value stays in the same snapshot.
   await page.reload();
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await openSettings(page);
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
   await setTab(page, 'dev');
@@ -154,8 +151,7 @@ test('the old locale key becomes the versioned language and both stay in sync', 
   test.skip(info.project.name === 'mobile', 'desktop storage route');
   await page.addInitScript(() => localStorage.setItem('mu-boxer.locale', 'en'));
   await page.goto(gameUrl);
-  await expect(page.locator('#skip-intro')).toHaveText('Skip intro →');
-  await page.locator('#skip-intro').click();
+  await expect(page.locator('#new-game')).toHaveText('New game');
   await expect(page.locator('#settings')).toHaveText('Settings');
   await openSettings(page);
   await expect(page.locator('#settings-tab-dev')).toHaveText('DEV');
@@ -182,7 +178,6 @@ test('changing language and sound never drops the stored camera choice', async (
     dev: { showHitboxes: true, combatCameraEnabled: false },
   })));
   await page.goto(gameUrl);
-  await page.locator('#skip-intro').click();
   await openSettings(page);
   await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
@@ -204,7 +199,6 @@ test('restore defaults resets sound, hitboxes and the hidden camera value', asyn
     dev: { showHitboxes: true, combatCameraEnabled: false },
   })));
   await page.goto(gameUrl);
-  await page.locator('#skip-intro').click();
   await openSettings(page);
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
   await setTab(page, 'dev');
@@ -229,7 +223,6 @@ test('corrupt payload and blocked storage keep the game usable', async ({ page }
   await page.goto(gameUrl);
   await page.evaluate(() => localStorage.setItem('mu-boxer.settings', '{not json'));
   await page.reload();
-  await page.locator('#skip-intro').click();
   await openSettings(page);
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#settings-sound').click();
@@ -237,7 +230,6 @@ test('corrupt payload and blocked storage keep the game usable', async ({ page }
   expect(JSON.parse((await settingsJson(page))!).soundEnabled).toBe(false);
 
   await page.reload();
-  await page.locator('#skip-intro').click();
   await openSettings(page);
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
 });
@@ -250,7 +242,6 @@ test('a browser that blocks storage still applies changes in memory', async ({ p
     Storage.prototype.setItem = blocked;
   });
   await page.goto(gameUrl);
-  await page.locator('#skip-intro').click();
   await openSettings(page);
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#settings-sound').click();
@@ -267,7 +258,6 @@ test('rejected fullscreen reports the existing fallback and keeps the screen usa
     Element.prototype.requestFullscreen = () => Promise.reject(new Error('Unavailable'));
   });
   await page.goto(gameUrl);
-  await page.locator('#skip-intro').click();
   await openSettings(page);
   await page.locator('#settings-fullscreen').click();
   await expect(page.getByText('Полный экран недоступен в этом браузере.')).toBeVisible();
@@ -283,7 +273,6 @@ test('the DEV hitbox choice reaches the real embedded fight renderer', async ({ 
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(gameUrl);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await openSettings(page);
   await setTab(page, 'dev');
@@ -292,6 +281,8 @@ test('the DEV hitbox choice reaches the real embedded fight renderer', async ({ 
   await expect(page.locator('#settings')).toBeFocused();
 
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
@@ -319,11 +310,11 @@ test('the DEV camera choice reaches each new embedded fight without a page reloa
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(gameUrl);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   const arena = page.locator('#arena');
   const reachFight = async (): Promise<void> => {
     await page.locator('#new-game').click();
+    await page.locator('#skip-intro').click();
     const cutscene = page.locator('#game-scene');
     await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
     await expect(cutscene).toHaveAttribute('data-load', 'ready');
@@ -369,7 +360,6 @@ test('reduced motion keeps the stored camera preference visible but the fight on
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(gameUrl);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await openSettings(page);
   await setTab(page, 'dev');
@@ -377,6 +367,8 @@ test('reduced motion keeps the stored camera preference visible but the fight on
   await page.locator('#settings-back').click();
 
   await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await page.locator('#skip-intro').click();
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
@@ -429,7 +421,6 @@ test('settings fit the acceptance viewports without clipping', async ({ page }) 
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(gameUrl);
-    await page.locator('#skip-intro').click();
     await openSettings(page);
     for (const tab of ['game', 'dev'] as const) {
       await setTab(page, tab);
