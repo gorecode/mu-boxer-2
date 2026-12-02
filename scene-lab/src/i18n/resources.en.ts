@@ -72,6 +72,8 @@ export const game = {
       heading: 'DEV',
       hitboxes: 'HITBOXES',
       hitboxesNote: 'Show strike and hurt zones in the fight.',
+      camera: 'COMBAT CAMERA',
+      cameraNote: 'Follow and zoom in fights. The editor, practice and reduced motion keep the full frame.',
     },
   },
   system: {
@@ -99,7 +101,6 @@ export const game = {
       film: 'The film',
       layers: 'Layer study',
       sound: 'Sound',
-      camera: 'Camera',
       lighting: 'Light',
     },
     captions: {
@@ -109,7 +110,6 @@ export const game = {
       film: 'Assemble the game film',
       layers: 'Independent layers of one scene',
       sound: 'Hits, voices and scene music',
-      camera: 'Frame and camera movement',
       lighting: 'Light and the mood of the picture',
     },
   },

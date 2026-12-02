@@ -383,6 +383,7 @@ export function GameApp() {
           screen={screen}
           soundEnabled={soundEnabled}
           showHitboxes={settings.dev.showHitboxes}
+          cameraEnabled={settings.dev.combatCameraEnabled}
           dispatch={dispatch}
         />
       ) : screen.kind === 'menu' ? (

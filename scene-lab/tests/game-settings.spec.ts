@@ -70,11 +70,14 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
 
   await setTab(page, 'dev');
   await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'true');
   await page.locator('#settings-hitboxes').click();
   await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#settings-camera').click();
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'false');
   stored = JSON.parse((await settingsJson(page))!);
   expect(stored.soundEnabled).toBe(false);
-  expect(stored.dev).toEqual({ showHitboxes: true, combatCameraEnabled: true });
+  expect(stored.dev).toEqual({ showHitboxes: true, combatCameraEnabled: false });
 
   // The tab strip owns arrow keys; Enter and Space never fall through to a game action.
   await page.locator('#settings-tab-dev').focus();
@@ -102,6 +105,10 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
   await setTab(page, 'dev');
   await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#settings-camera').click();
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'true');
+  expect(JSON.parse((await settingsJson(page))!).dev).toEqual({ showHitboxes: true, combatCameraEnabled: true });
 });
 
 test('the gamepad reaches the tabs and controls and East returns to the menu', async ({ page }, info) => {
@@ -131,6 +138,10 @@ test('the gamepad reaches the tabs and controls and East returns to the menu', a
   await expect(page.locator('#settings-hitboxes')).toBeFocused();
   await press(page, 0);
   await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'true');
+  await press(page, 13);
+  await expect(page.locator('#settings-camera')).toBeFocused();
+  await press(page, 0);
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'false');
 
   await press(page, 1);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -294,6 +305,91 @@ test('the DEV hitbox choice reaches the real embedded fight renderer', async ({ 
   await expect.poll(() => hitboxPixels(page)).toBeGreaterThan(150);
 });
 
+test('the DEV camera choice reaches each new embedded fight without a page reload', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop fight renderer');
+  test.setTimeout(180_000);
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: true,
+    dev: { showHitboxes: false, combatCameraEnabled: false },
+  })));
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  const arena = page.locator('#arena');
+  const reachFight = async (): Promise<void> => {
+    await page.locator('#new-game').click();
+    const cutscene = page.locator('#game-scene');
+    await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+    await expect(cutscene).toHaveAttribute('data-load', 'ready');
+    await page.clock.runFor(duration('prologue') + 500);
+    await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+    await expect(cutscene).toHaveAttribute('data-load', 'ready');
+    await page.clock.runFor(duration('worker') + 500);
+    await expect(arena).toHaveAttribute('data-loaded', 'true');
+    await page.clock.runFor(1800);
+    await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  };
+
+  await reachFight();
+  expect(await arena.getAttribute('data-camera')).toBe('off');
+  expect(await arena.getAttribute('data-camera-scale')).toBe('1.0000');
+
+  // A game fight has no pause-menu exit, so leave through the real loss result.
+  for (let i = 0; i < 12 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(2000);
+  await page.clock.runFor(3000);
+  await expect(arena).toHaveAttribute('data-phase', 'loss');
+  await page.locator('#fight-quit').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+
+  await openSettings(page);
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#settings-camera').click();
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#settings')).toBeFocused();
+  expect(page.url()).toBe(gameUrl);
+
+  await reachFight();
+  expect(await arena.getAttribute('data-camera')).toBe('on');
+  expect(Number(await arena.getAttribute('data-camera-scale'))).toBeGreaterThan(1);
+  await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${info.project.name}-camera-settings-on.png`) });
+});
+
+test('reduced motion keeps the stored camera preference visible but the fight on the baseline', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop fight renderer');
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await page.locator('#skip-intro').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await openSettings(page);
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#settings-back').click();
+
+  await page.locator('#new-game').click();
+  const cutscene = page.locator('#game-scene');
+  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('prologue') + 500);
+  await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('worker') + 500);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  expect(await arena.getAttribute('data-camera')).toBe('off');
+  expect(await arena.getAttribute('data-camera-scale')).toBe('1.0000');
+});
+
 test('fight.html reads and writes the same sound and hitbox snapshot', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop fight page');
   // The pixel window is calibrated for the identity view; the follow camera has its own renderer coverage.
@@ -327,8 +423,8 @@ test('fight.html reads and writes the same sound and hitbox snapshot', async ({ 
   expect(stored.dev.combatCameraEnabled).toBe(false);
 });
 
-test('settings fit desktop, portrait and landscape phone viewports without clipping', async ({ page }) => {
-  for (const [width, height] of [[1600, 900], [390, 844], [844, 390]] as const) {
+test('settings fit the acceptance viewports without clipping', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(gameUrl);
     await page.locator('#skip-intro').click();
