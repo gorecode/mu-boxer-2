@@ -66,6 +66,11 @@ export class FightSession {
     }
   }
   resume(): void { this.alive(); if (this.mutable.phase === 'paused') this.mutable.phase = this.mutable.resume; }
+  /** Practice hosts: leave an attempt without a fight outcome; the next start prepares a fresh fight. */
+  halt(): void {
+    this.alive(); const s = this.mutable;
+    if (s.phase === 'fighting' || s.phase === 'countdown') { s.phase = 'menu'; this.clearInput(); }
+  }
   profile(): CelsSnapshot { return snapshotCels(this.moves); }
   applyProfile(snapshot: CelsSnapshot): void {
     this.alive();
