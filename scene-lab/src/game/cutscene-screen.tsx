@@ -42,8 +42,11 @@ const inputKey = (source: HoldSource): string =>
 const initialSource = (): HoldSource =>
   typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'pointer' : 'keyboard';
 
-function editableTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable="true"]');
+function interactiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    !!target.closest('button, a[href], input, textarea, select, [contenteditable="true"], [role="button"]')
+  );
 }
 
 interface HoldView {
@@ -127,6 +130,15 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const canSkipNow = () => {
     const current = adapterRef.current;
     if (current.finished) return false;
+    if (introRef.current) return true;
+    return current.store.loadState === 'ready' && !pausedRef.current;
+  };
+
+  // A paused, failed or still-loading chapter must not paint a progress bar for
+  // a gesture that could never skip. The intro stays skippable while it loads.
+  const canArmHold = () => {
+    const current = adapterRef.current;
+    if (current.finished || failedRef.current) return false;
     if (introRef.current) return true;
     return current.store.loadState === 'ready' && !pausedRef.current;
   };
@@ -230,11 +242,10 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (event.code !== 'Space') return;
-      if (editableTarget(event.target)) return;
-      if (failedRef.current && event.target instanceof HTMLElement && event.target.closest('button, a')) return;
+      if (interactiveTarget(event.target)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
-      if (event.repeat || cutsceneSpaceLatched() || hold.current.phase !== 'idle') return;
+      if (event.repeat || cutsceneSpaceLatched() || hold.current.phase !== 'idle' || !canArmHold()) return;
       setInputMode('keyboard');
       source.current = 'keyboard';
       hold.current = holdPress(hold.current, performance.now(), tokenRef.current, adapterRef.current.store.cue.id);
@@ -242,8 +253,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     };
     const up = (event: KeyboardEvent) => {
       if (event.code !== 'Space') return;
-      if (editableTarget(event.target)) return;
-      if (failedRef.current && event.target instanceof HTMLElement && event.target.closest('button, a')) return;
+      if (interactiveTarget(event.target)) return;
       event.preventDefault();
       if (source.current !== 'keyboard') return;
       const released = holdRelease(hold.current, performance.now(), adapterRef.current.store.cue.id);
@@ -281,7 +291,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
         snapshot.directions.left ||
         snapshot.directions.right
       ) setInputMode('pad');
-      if (snapshot.pressed.includes('light') && hold.current.phase === 'idle') {
+      if (snapshot.pressed.includes('light') && hold.current.phase === 'idle' && canArmHold()) {
         source.current = 'pad';
         hold.current = holdPress(hold.current, now, tokenRef.current, adapterRef.current.store.cue.id);
         actions.current.paint(true, 0);
@@ -342,7 +352,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
     pointerId.current = event.pointerId;
     event.currentTarget.dataset.pointer = String(event.pointerId);
-    if (cutsceneSpaceLatched() || hold.current.phase !== 'idle') return;
+    if (cutsceneSpaceLatched() || hold.current.phase !== 'idle' || !canArmHold()) return;
     setInputMode('pointer');
     source.current = 'pointer';
     hold.current = holdPress(hold.current, performance.now(), token, store.cue.id);
@@ -390,6 +400,8 @@ export const CutsceneScreen = observer(function CutsceneScreen({
               className="cutscene-next"
               id="cutscene-next"
               tabIndex={-1}
+              data-holding={holdView.active}
+              aria-label={t(holdView.active ? 'game:cutscene.holdAria' : 'game:cutscene.nextAria')}
               onPointerDown={onPointerDown}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerCancel}
@@ -404,31 +416,46 @@ export const CutsceneScreen = observer(function CutsceneScreen({
               </span>
               <span className="cutscene-next-text">
                 <span className="cutscene-next-action" id="cutscene-next-action">
-                  {t('game:cutscene.next')}
+                  {holdView.active ? (
+                    <>
+                      <span className="cutscene-hold-full" id="cutscene-hold-full">
+                        {t('game:cutscene.holdActive')}
+                      </span>
+                      <span className="cutscene-hold-short" id="cutscene-hold-short">
+                        {t('game:cutscene.holdActiveShort')}
+                      </span>
+                      <span className="cutscene-hold-percent" id="cutscene-hold-percent">
+                        {' · '}
+                        {progress}%
+                      </span>
+                    </>
+                  ) : (
+                    t('game:cutscene.next')
+                  )}
                 </span>
                 <span className="cutscene-next-hold" id="cutscene-next-hold">
-                  {t('game:cutscene.hold')}
+                  {holdView.active ? t('game:cutscene.holdRelease') : t('game:cutscene.hold')}
+                </span>
+              </span>
+              <span className="cutscene-hold" id="cutscene-hold" aria-hidden={!holdView.active}>
+                <span
+                  className="cutscene-hold-track"
+                  id="cutscene-hold-track"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progress}
+                  aria-label={t('game:cutscene.holdActive')}
+                >
+                  <span id="cutscene-hold-bar" style={{ width: `${progress}%` }} />
                 </span>
               </span>
             </button>
           )}
           {!failed && (
-            <div className="cutscene-hold" id="cutscene-hold">
-              <span className="sr-only" id="cutscene-hold-label" role="status">
-                {holdView.active ? t('game:cutscene.holdActive') : ''}
-              </span>
-              <div
-                className="cutscene-hold-track"
-                id="cutscene-hold-track"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress}
-                aria-label={t('game:cutscene.holdActive')}
-              >
-                <span id="cutscene-hold-bar" style={{ width: `${progress}%` }} />
-              </div>
-            </div>
+            <span className="sr-only" id="cutscene-hold-label" role="status">
+              {holdView.active ? t('game:cutscene.holdStatus') : ''}
+            </span>
           )}
           {intro && (
             <button className="cutscene-skip" id="skip-intro" data-pad-default data-pad-back onClick={() => adapter.skip()}>
