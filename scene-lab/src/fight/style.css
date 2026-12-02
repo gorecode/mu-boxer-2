@@ -729,9 +729,9 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .fight-standalone .toolbar .live-state { display: none; }
   .fight-standalone .toolbar-actions { flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; }
   .fight-standalone .toolbar button,
-  .fight-standalone .lang-button { min-height: 36px; padding: 0 6px; font-size: 9px; }
+  .fight-standalone .lang-button { min-height: 44px; padding: 0 6px; font-size: 9px; }
   .fight-standalone .attack-controls { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
-  .fight-standalone .touch-controls button { min-height: 40px; font-size: 10px; }
+  .fight-standalone .touch-controls button { min-height: 44px; font-size: 10px; }
   .fight-standalone .direction-controls button { font-size: 17px; }
   .fight-standalone .extra-technique-controls button { font-size: 11px; }
 }
