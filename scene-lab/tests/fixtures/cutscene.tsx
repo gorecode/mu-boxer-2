@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useReducer } from 'react';
+import { StrictMode, useEffect, useReducer, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { configure } from 'mobx';
 import { I18nextProvider } from 'react-i18next';
@@ -12,7 +12,8 @@ configure({ enforceActions: 'always' });
 /** Test shell around the real flow: menu, stubs and the ending are plain buttons, so a test can walk the route. */
 function Harness() {
   const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
-  const { screen, soundEnabled } = state;
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const { screen } = state;
   useEffect(() => {
     const body = document.body.dataset;
     body.screen = screen.kind;
@@ -60,7 +61,7 @@ function Harness() {
   return (
     <>
       <header className="fixture-header">
-        <button id="sound" aria-pressed={soundEnabled} onClick={() => dispatch({ type: 'set-sound', enabled: !soundEnabled })}>
+        <button id="sound" aria-pressed={soundEnabled} onClick={() => setSoundEnabled(enabled => !enabled)}>
           ЗВУК {soundEnabled ? 'ВКЛ' : 'ВЫКЛ'}
         </button>
         {screen.kind === 'cutscene' && (
