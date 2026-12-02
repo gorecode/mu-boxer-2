@@ -112,6 +112,7 @@ function expectWholePreview(spot: Geometry, compact: boolean): void {
     if (spot.controlsVisible) {
       expect(spot.controls.y).toBeGreaterThanOrEqual(spot.preview.bottom - 0.5);
       expect(spot.controls.bottom).toBeLessThanOrEqual(spot.detail.bottom + 0.5);
+      expect(spot.controls.height).toBeGreaterThanOrEqual(44);
     } else {
       expect(spot.preview.bottom).toBeLessThanOrEqual(spot.detail.bottom + 0.5);
     }
@@ -119,6 +120,7 @@ function expectWholePreview(spot: Geometry, compact: boolean): void {
     expect(spot.controlsVisible).toBe(true);
     expect(spot.controls.y).toBeGreaterThanOrEqual(spot.preview.bottom - 0.5);
     expect(spot.controls.bottom).toBeLessThanOrEqual(spot.card.bottom + 0.5);
+    expect(spot.controls.height).toBeGreaterThanOrEqual(44);
   }
   // The fixed/static exit never covers a preview button.
   expect(spot.back.y).toBeGreaterThanOrEqual(spot.controls.bottom - 0.5);
@@ -186,7 +188,7 @@ test('the compact sheet keeps the preview whole across portrait, tablet and rota
 
   // Portrait, the smallest phone, a tablet and the low landscape (the approved
   // compact layout hides the looping transport there; the canvas stays whole).
-  for (const [width, height] of [[320, 568], [768, 1024], [844, 390], [390, 844]] as const) {
+  for (const [width, height] of [[320, 568], [768, 1024], [844, 390], [683, 384], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await page.clock.runFor(100);
     if (await page.locator('#guide-play').isVisible()) {

@@ -10,7 +10,8 @@ Evidence for «Справочник: весь приём в кадре, без �
   locale RU unless the file name says `en`; state is the open pause guide with
   `Подкат пяткой` selected. Device scale factor 1, viewport screenshots.
 - The `after` matrix covers 320×568, 390×844, 844×390, 768×1024, 1366×768,
-  1920×1080, RU and EN at the layout-changing sizes.
+  1920×1080, RU and EN at the layout-changing sizes; `683x384-zoom200` is the
+  desktop spread at 200% zoom.
 - `1366x768-rising-*` and `1366x768-heelSlide-*` are the preview canvas itself
   at windup/contact/throw/return, showing both silhouettes, the jump and the
   thrown victim inside the source crop.
