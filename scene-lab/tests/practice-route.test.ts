@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  homeHref,
   parseMenuFocus,
   parsePracticeEntry,
   practiceEntryHref,
@@ -28,6 +29,26 @@ test('practice exits to the menu by default and to the fight only for the fight 
   assert.equal(practiceExitHref(null), './index.html?focus=practice');
   assert.equal(practiceExitHref('menu'), './index.html?focus=practice');
   assert.equal(practiceExitHref('fight'), './fight.html');
+});
+
+test('Home is the game menu document at the Pages or preview base, without a scene hash', () => {
+  assert.equal(homeHref, './index.html');
+  assert.doesNotMatch(homeHref, /^(#|\/|https?:)/);
+  for (const base of [
+    'https://gorecode.github.io/mu-boxer-2/scenes.html#scene=worker&t=0',
+    'https://gorecode.github.io/scenes.html#scene=film&t=12',
+    'http://127.0.0.1:4197/mu-boxer/camera-lab.html?scenario=strikes',
+  ]) {
+    const home = new URL(homeHref, base);
+    assert.equal(home.pathname, `${new URL(base).pathname.replace(/[^/]+$/, '')}index.html`);
+    assert.equal(home.search, '');
+    assert.equal(home.hash, '');
+    assert.equal(legacySceneRedirect(home.pathname, home.hash), null);
+  }
+  const exit = new URL(practiceExitHref(null), 'https://gorecode.github.io/mu-boxer-2/practice.html?from=menu');
+  assert.equal(exit.pathname, '/mu-boxer-2/index.html');
+  assert.equal(exit.search, '?focus=practice');
+  assert.equal(exit.hash, '');
 });
 
 test('the menu focus entry is a narrow practice return, not a general route', () => {

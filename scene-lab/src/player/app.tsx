@@ -7,6 +7,7 @@ import { initialLayerState } from './layers.ts';
 import { PlayerStore, readCompactView } from './store.ts';
 import { browserServices } from './browser.ts';
 import { useFullscreen, usePlayerLifecycle } from './hooks.ts';
+import { homeHref } from '../game/navigation.ts';
 
 function formatTime(milliseconds: number): string {
   const seconds = Math.floor(milliseconds / 1000);
@@ -486,7 +487,7 @@ export const PlayerApp = observer(function PlayerApp() {
   return (
     <div className={`app-shell${store.compact ? ' compact-view' : ''}`} data-layout={store.compact ? 'compact' : 'montage'}>
       <header className="masthead" lang="ru">
-        <a className="wordmark" href="#" aria-label="Месть боксёра 2, начало">
+        <a className="wordmark" href={homeHref} aria-label="Месть боксёра 2, начало">
           МЕСТЬ БОКСЁРА <span>II</span>
         </a>
         <span className="lab-mark">
