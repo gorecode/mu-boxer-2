@@ -6,6 +6,9 @@ import { scenarios } from './bots/scenarios.ts';
 import { runScenario } from './bots/technician.ts';
 
 // Captured from main@4e7fc69 before moving simulation responsibilities.
+// Re-captured for the #182 balance catalog: the pre-migration model with the
+// new combat-data numbers reproduces these digests, and the current component
+// model matches them scenario for scenario.
 const expected = JSON.parse(readFileSync(new URL('./fixtures/combat-before-components.json', import.meta.url), 'utf8')) as Record<string, string>;
 test('component migration preserves pre-migration command, contact, phase and motion traces', () => {
   for (const scenario of scenarios()) {

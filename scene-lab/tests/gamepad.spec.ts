@@ -20,7 +20,7 @@ test('polled pad input drives the real fight: all attack families, blocking, rel
   await press(page, 0);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
   await page.clock.runFor(300);
-  await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
 
   await closeDistance(page, 200);
   await page.clock.runFor(300);
@@ -75,10 +75,10 @@ test('polled pad input drives the real fight: all attack families, blocking, rel
   // and holding the button does not repeat it.
   await page.locator('#training-health').click();
   await closeDistance(page, 200);
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await button(page, 0, true);
   await page.clock.runFor(1000);
-  await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
   await button(page, 0, false);
   await page.clock.runFor(300);
 

@@ -8,6 +8,7 @@
  */
 import type { Scenario, Technician } from './technician.ts';
 import { sparringScenario, type SparringPolicyId, type SparringStats } from './sparring.ts';
+import { combatData } from '../../src/fight/combat-data.ts';
 
 const POLICIES: SparringPolicyId[] = ['idle', 'jab-pressure', 'guard', 'mixed'];
 const FACINGS: (1 | -1)[] = [1, -1];
@@ -109,6 +110,8 @@ function rarePhase(workerHp: number, stage: number, facing: 1 | -1): Scenario {
   });
 }
 
+const workerMaxHp = combatData.fighters.worker.hp;
+
 /** Отдельно обозначенный угол у стены; обычный набор стороны не привязывает к стене. */
 function wallFixture(wall: 'far' | 'near', facing: 1 | -1): Scenario {
   return sparringScenario({
@@ -137,9 +140,9 @@ export function sparringScenarios(): Scenario[] {
 export function sparringExercises(): Scenario[] {
   return [
     jabAnswerExercise(),
-    rarePhase(120, 1, 1),
-    rarePhase(80, 2, 1),
-    rarePhase(40, 3, -1),
+    rarePhase(workerMaxHp, 1, 1),
+    rarePhase(Math.round(workerMaxHp * 2 / 3), 2, 1),
+    rarePhase(Math.round(workerMaxHp / 3), 3, -1),
     wallFixture('far', 1),
     wallFixture('near', -1),
   ];

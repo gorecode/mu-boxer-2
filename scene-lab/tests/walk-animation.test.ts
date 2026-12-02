@@ -111,7 +111,7 @@ test('a round ending in the middle of a step returns the winner to stance', () =
   const s = ready(); s.training.enabled = false; s.remaining = .001;
   travel(s, 2);
   assert.equal(s.phase, 'ending'); assert.equal(s.ending?.reason, 'time');
-  assert.equal(s.player.hp, 100); assert.equal(s.player.walk, null); assert.equal(walkFrame(s.player), null);
+  assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.walk, null); assert.equal(walkFrame(s.player), null);
 });
 
 test('runtime textures retain the four selected preview frames with the same native origin and scale', () => {

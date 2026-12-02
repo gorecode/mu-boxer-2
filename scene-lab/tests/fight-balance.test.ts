@@ -29,7 +29,7 @@ test('earliest repeated standalone jabs leave a blockable gap at both walls, eve
       contacts.push(...s.events.filter(e => e.type === 'hit' || e.type === 'block').map(e => e.type));
     }
     assert.deepEqual(contacts, ['hit', 'block', 'block'], `facing=${facing}, distance=${distance}`);
-    assert.equal(s.worker.hp, 112); assert.equal(s.hits, 1); assert.equal(s.training.gap, true);
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage); assert.equal(s.hits, 1); assert.equal(s.training.gap, true);
   }
 });
 
@@ -39,13 +39,13 @@ test('hook follow-through closes jab routes while the uppercut itself stays stat
       const s = ready(distance, facing, wall); s.training.dummy = 'after-hit';
       press(s, 'jab', .13); press(s, 'heavy', .31); const x = s.player.x; press(s, 'upper', .35);
       assert.equal(s.player.x, x);
-      assert.equal(s.worker.hp, 78, `jab route: facing=${facing}, wall=${wall}, distance=${distance}`);
+      assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7)), `jab route: facing=${facing}, wall=${wall}, distance=${distance}`);
       assert.equal(s.combo, 3); assert.equal(s.training.gap, false); assert.ok(s.worker.y > 0);
     }
     for (const distance of [140, 200, 235]) {
       const s = ready(distance, facing, wall); s.training.dummy = 'after-hit';
       press(s, 'low', .22); press(s, 'upper', .35);
-      assert.equal(s.worker.hp, 90, `low route: facing=${facing}, wall=${wall}, distance=${distance}`);
+      assert.equal(s.worker.hp, s.worker.maxHp - (moves.low.damage + Math.ceil(moves.upper.damage * .85)), `low route: facing=${facing}, wall=${wall}, distance=${distance}`);
       assert.equal(s.combo, 2); assert.equal(s.training.gap, false);
     }
   }
@@ -54,9 +54,9 @@ test('hook follow-through closes jab routes while the uppercut itself stays stat
 test('heavy and low recover sooner after a whiff, with an actual follow-up input available', () => {
   for (const [kind, before, after] of [['heavy', .60, .68], ['low', .47, .55]] as const) {
     const s = ready(500); press(s, kind, before);
-    assert.equal(s.player.action?.kind, kind); assert.equal(s.worker.hp, 120);
+    assert.equal(s.player.action?.kind, kind); assert.equal(s.worker.hp, s.worker.maxHp);
     advance(s, after - before); assert.equal(s.player.action, null);
-    press(s, 'jab', .02); assert.equal(playerAction(s), 'jab'); assert.equal(s.worker.hp, 120);
+    press(s, 'jab', .02); assert.equal(playerAction(s), 'jab'); assert.equal(s.worker.hp, s.worker.maxHp);
   }
 });
 
@@ -71,7 +71,7 @@ test('worker attacks retain distinct telegraphs and bounded recovery after actua
       if (s.events.some(e => e.type === 'hit' && e.target === 'player')) contactTime = i * dt;
     }
     assert.ok(contactTime >= earliest && contactTime <= latest, `${kind} contact at ${contactTime}`);
-    assert.ok(s.player.hp < 100); assert.equal(s.worker.action, null, `${kind} recovery exceeds ${end}s`);
+    assert.ok(s.player.hp < s.player.maxHp); assert.equal(s.worker.action, null, `${kind} recovery exceeds ${end}s`);
   }
 });
 
@@ -79,7 +79,7 @@ function blocked(s: Fight, kind: Attack): void {
   s.worker.action = { kind, time: 0, connected: false };
   const guard = { block: true, down: kind === 'sweep' };
   until(s, () => s.blocked === 1, guard);
-  assert.equal(s.player.hp, 100);
+  assert.equal(s.player.hp, s.player.maxHp);
   until(s, () => s.player.stun === 0 && s.player.stop === 0, guard);
 }
 
@@ -100,13 +100,13 @@ test('close blocks allow a heavy punish and the padded jab punishes a tip poke w
   for (const facing of [1, -1] as const) {
     for (const kind of ['poke', 'sweep', 'overhead'] as const) {
       const s = ready(200, facing); blocked(s, kind); punish(s, 'heavy');
-      assert.equal(s.worker.hp, 100, `${kind} close punish, facing=${facing}`);
-      assert.equal(s.player.hp, 100); assert.equal(s.worker.action, null); assert.ok(s.worker.stun > 0);
+      assert.equal(s.worker.hp, s.worker.maxHp - moves.heavy.damage, `${kind} close punish, facing=${facing}`);
+      assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.worker.action, null); assert.ok(s.worker.stun > 0);
     }
     const tip = ready(320, facing); blocked(tip, 'poke'); const x = tip.player.x;
     punish(tip, 'jab');
     assert.ok((tip.player.x - x) * facing <= .001, 'jab must not gain an automatic forward step');
-    assert.equal(tip.worker.hp, 112); assert.equal(tip.player.hp, 100);
+    assert.equal(tip.worker.hp, tip.worker.maxHp - moves.jab.damage); assert.equal(tip.player.hp, tip.player.maxHp);
   }
 });
 
@@ -115,17 +115,17 @@ test('whiff retaliation respects the shorter jab: poke and overhead are punishab
     const s = ready(moves[kind].range + 20, facing);
     s.worker.action = { kind, time: 0, connected: false };
     advance(s, moves[kind].windup + moves[kind].active + .02);
-    assert.equal(s.player.hp, 100); assert.ok(s.worker.action); assert.equal(s.worker.action.connected, false);
+    assert.equal(s.player.hp, s.player.maxHp); assert.ok(s.worker.action); assert.equal(s.worker.action.connected, false);
     if (kind === 'sweep') {
       press(s, 'jab', .4);
-      assert.equal(s.worker.hp, 120, 'a stationary jab must not reach across the shovel gap');
+      assert.equal(s.worker.hp, s.worker.maxHp, 'a stationary jab must not reach across the shovel gap');
       until(s, () => Math.abs(s.worker.x - s.player.x) <= 300, facing === 1 ? { right: true } : { left: true });
-      press(s, 'jab', .15); assert.equal(s.worker.hp, 112); assert.equal(s.player.hp, 100);
+      press(s, 'jab', .15); assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage); assert.equal(s.player.hp, s.player.maxHp);
       continue;
     }
     until(s, () => Math.abs(s.worker.x - s.player.x) <= 365, facing === 1 ? { right: true } : { left: true });
     punish(s, 'jab');
-    assert.equal(s.worker.hp, 112, `${kind} whiff punish, facing=${facing}`); assert.equal(s.player.hp, 100);
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage, `${kind} whiff punish, facing=${facing}`); assert.equal(s.player.hp, s.player.maxHp);
     assert.equal(s.worker.action, null); assert.ok(s.worker.stun > 0);
   }
 });

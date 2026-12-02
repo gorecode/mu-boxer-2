@@ -36,7 +36,7 @@ test('hybrid jab draws four approved poses, holds original contact and returns t
   expect(contact.at(-1)!.time - contact[0].time).toBeGreaterThanOrEqual(64);
   expect(contact.at(-1)!.time - contact[0].time).toBeLessThanOrEqual(100);
   for (const frame of frames) { expect(frame.x).toBe(430); expect(frame.y).toBe(820); expect(frame.a).toBeCloseTo(1.19, 6); expect(frame.d).toBeCloseTo(1.19, 6); }
-  await expect(arena).toHaveAttribute('data-player-action', ''); await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await expect(arena).toHaveAttribute('data-player-action', ''); await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   const alpha = await page.evaluate(async () => {
     const root = new URL('./art/fight/jab-hybrid/', location.href);
     const manifest = await fetch(new URL('../manifest.json', root)).then(r => r.json());

@@ -55,7 +55,7 @@ test('crouched N and back N render the selected cels with fixed root and quick c
 test('touch shortcuts deal low damage once, low guard blocks, and editor previews both contacts', async ({ page }, info) => {
   if (info.project.name === 'desktop') await page.setViewportSize({ width: 800, height: 900 });
   await begin(page);
-  for (const [kind, hp, pose] of [['crouchKick', '108 / 120', '22'], ['crouchSweep', '103 / 120', '24']] as const) {
+  for (const [kind, hp, pose] of [['crouchKick', '227 / 240', '22'], ['crouchSweep', '222 / 240', '24']] as const) {
     await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
     const button = page.locator(`[data-input=${kind}]`);
     await revealMacro(page, `[data-input=${kind}]`);
@@ -69,7 +69,7 @@ test('touch shortcuts deal low damage once, low guard blocks, and editor preview
     await page.locator('#training-dummy').selectOption('guard'); await page.locator('#arena').focus();
     await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
     await revealMacro(page, `[data-input=${kind}]`);
-    await button.click(); await page.clock.runFor(250); await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await button.click(); await page.clock.runFor(250); await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     await page.locator('#arena').focus(); await page.keyboard.press('r'); await page.clock.runFor(1800);
     await page.locator('#training-dummy').selectOption('idle'); await page.locator('#arena').focus();
   }

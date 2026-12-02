@@ -74,7 +74,7 @@ for (const [key, kind, hp] of [['n','leadKick',106],['m','rearKick',100]] as con
     await page.locator('#training-dummy').selectOption('guard'); await arena.focus();
     await page.keyboard.down('d'); await page.clock.runFor(1550); await page.keyboard.up('d');
     await page.keyboard.press(key); await page.clock.runFor(110);
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     await expect(arena).toHaveAttribute('data-worker-reaction', 'guard');
     expect(Number(await arena.getAttribute('data-worker-guard'))).toBeLessThan(100);
   });

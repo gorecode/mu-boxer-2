@@ -69,13 +69,13 @@ test('kick reach hits once at its edge, misses outside or behind, can be ducked,
       s.worker.reaction = mode === 'down' ? 'down' : null;
       s.player.action = { kind, time: .08 - dt, connected: false };
       stepFight(s, idleInput(), dt);
-      assert.equal(s.worker.hp, mode === 'edge' ? 120 - moves[kind].damage : 120, `${kind}/${facing}/${wall}/${mode}`);
+      assert.equal(s.worker.hp, mode === 'edge' ? s.worker.maxHp - moves[kind].damage : s.worker.maxHp, `${kind}/${facing}/${wall}/${mode}`);
       if (mode === 'edge') {
         assert.equal(s.player.action?.result, 'hit'); assert.equal(s.worker.reaction, 'heavy'); assert.equal(s.worker.vy, 0);
         assert.equal(s.worker.knockback, facing * moves[kind].push * 12);
       }
       if (mode === 'block') { assert.equal(s.player.action?.result, 'block'); assert.equal(s.worker.guard, 100 - moves[kind].damage - 13); }
-      advance(s, 1); assert.equal(s.worker.hp, mode === 'edge' ? 120 - moves[kind].damage : 120);
+      advance(s, 1); assert.equal(s.worker.hp, mode === 'edge' ? s.worker.maxHp - moves[kind].damage : s.worker.maxHp);
     }
   }
 });

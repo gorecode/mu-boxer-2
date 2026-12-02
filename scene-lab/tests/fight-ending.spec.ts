@@ -12,7 +12,7 @@ test('reduced motion keeps the ordered knockout and restart cancels the entire e
   const arena = page.locator('#arena'), title = page.locator('#ko-callout'), fade = page.locator('#finish-fade');
   for (let i = 0; i < 120 && await arena.getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(200);
   await expect(arena).toHaveAttribute('data-phase', 'ending'); await expect(arena).toHaveAttribute('data-ending', 'fall');
-  await expect(page.locator('#player-hp')).toHaveText('0 / 100'); await expect(page.locator('#result-card')).toBeHidden(); await expect(title).toBeHidden();
+  await expect(page.locator('#player-hp')).toHaveText('0 / 200'); await expect(page.locator('#result-card')).toBeHidden(); await expect(title).toBeHidden();
   await page.keyboard.press('j'); await page.keyboard.press('u');
   for (let i = 0; i < 40 && await arena.getAttribute('data-ending') === 'fall'; i++) await page.clock.runFor(50);
   await expect(arena).toHaveAttribute('data-ending', 'ko'); await expect(title).toHaveText('K.O.'); await expect(title).toBeVisible();
@@ -24,7 +24,7 @@ test('reduced motion keeps the ordered knockout and restart cancels the entire e
   expect(Number(await fade.evaluate(el => getComputedStyle(el).opacity))).toBeGreaterThan(.2);
   await page.keyboard.press('r');
   await expect(arena).toHaveAttribute('data-phase', 'countdown'); await expect(arena).toHaveAttribute('data-ending', '');
-  await expect(title).toBeHidden(); await expect(fade).toHaveCSS('opacity', '0'); await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  await expect(title).toBeHidden(); await expect(fade).toHaveCSS('opacity', '0'); await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.clock.runFor(2500); await expect(arena).toHaveAttribute('data-phase', 'fighting'); await expect(page.locator('#result-card')).toBeHidden();
   await expect(arena).toHaveAttribute('data-player-action', ''); await expect(arena).toHaveAttribute('data-buffered', '');
   expect(errors).toEqual([]);

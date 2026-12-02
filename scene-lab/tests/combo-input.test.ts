@@ -18,26 +18,26 @@ test('human-paced light-light-heavy presses queue through startup and hitstop, m
     advance(s, dt, { light: true }); advance(s, gap-dt);
     advance(s, dt, { light: true }); advance(s, gap-dt);
     advance(s, dt, { heavy: true }); advance(s, 1);
-    assert.equal(s.hits, 3, `gap=${gap} facing=${facing} wall=${wall}`); assert.equal(s.worker.hp, 90);
+    assert.equal(s.hits, 3, `gap=${gap} facing=${facing} wall=${wall}`); assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.cross.damage * .85) + Math.ceil(moves.heavy.damage * .7)));
     assert.equal(s.training.gap, false); assert.deepEqual(s.comboQueue, []);
   }
 });
 test('three taps between render frames keep order and alternate the planned hands', () => {
   const s = ready(); stepFight(s, { ...idleInput(), attackPresses: ['light', 'light', 'heavy'] }, dt);
   assert.equal(s.player.action?.kind, 'jab'); assert.deepEqual(s.comboQueue, ['cross', 'heavy']);
-  advance(s, 1); assert.equal(s.hits, 3); assert.equal(s.worker.hp, 90); assert.equal(s.training.gap, false);
+  advance(s, 1); assert.equal(s.hits, 3); assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.cross.damage * .85) + Math.ceil(moves.heavy.damage * .7))); assert.equal(s.training.gap, false);
 });
 test('heavy-upper continuation entered early survives heavy startup rather than expiring', () => {
   const s = ready(); advance(s, dt, { light: true }); advance(s, .05);
   advance(s, dt, { heavy: true }); advance(s, .05);
   advance(s, dt, { down: true, heavy: true, attackPressed: 'upper' }); advance(s, 1);
-  assert.equal(s.hits, 3); assert.equal(s.worker.hp, 78); assert.equal(s.training.gap, false);
+  assert.equal(s.hits, 3); assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7))); assert.equal(s.training.gap, false);
 });
 test('block and whiff discard planned follow-ups instead of creating automatic attacks after recovery', () => {
   for (const guard of [false, true]) {
     const s = ready(); if (guard) s.training.dummy = 'guard'; else s.worker.x = s.player.x + 650;
     advance(s, dt, { attackPresses: ['light', 'light', 'heavy'] }); advance(s, .22);
-    assert.equal(s.player.action?.kind, 'jab'); assert.equal(s.worker.hp, 120);
+    assert.equal(s.player.action?.kind, 'jab'); assert.equal(s.worker.hp, s.worker.maxHp);
     advance(s, 1); assert.equal(s.player.action, null); assert.deepEqual(s.comboQueue, []); assert.equal(s.hits, 0);
   }
 });

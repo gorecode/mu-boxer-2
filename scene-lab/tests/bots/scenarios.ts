@@ -431,7 +431,7 @@ const definitions: Definition[] = [
     script: t => {
       t.holdRelative({ block: true });
       t.contacts('hit', 1, 'sweep', { target: 'player', within: 1 });
-      t.expectState('wrong block level lets the damage through', () => t.fight.player.hp < 100);
+      t.expectState('wrong block level lets the damage through', () => t.fight.player.hp < t.fight.player.maxHp);
       t.holdRelative({ block: false });
       t.run(.6);
     },
@@ -442,7 +442,7 @@ const definitions: Definition[] = [
     script: t => {
       t.holdRelative({ block: true, down: true });
       t.contacts('block', 1, 'sweep', { target: 'player', within: 1 });
-      t.expectState('crouch block keeps the player unharmed', () => t.fight.player.hp === 100);
+      t.expectState('crouch block keeps the player unharmed', () => t.fight.player.hp === t.fight.player.maxHp);
       t.holdRelative({ block: false, down: false });
       t.run(.6);
     },
@@ -453,7 +453,7 @@ const definitions: Definition[] = [
     script: t => {
       t.holdRelative({ block: true, down: true });
       t.contacts('hit', 1, 'overhead', { target: 'player', within: 1.2 });
-      t.expectState('overhead punishes the crouch block', () => t.fight.player.hp < 100);
+      t.expectState('overhead punishes the crouch block', () => t.fight.player.hp < t.fight.player.maxHp);
       t.holdRelative({ block: false, down: false });
       t.run(.6);
     },
@@ -464,7 +464,7 @@ const definitions: Definition[] = [
     script: t => {
       t.holdRelative({ block: true });
       t.contacts('block', 1, 'poke', { target: 'player', within: 1 });
-      t.expectState('high block keeps the player unharmed', () => t.fight.player.hp === 100);
+      t.expectState('high block keeps the player unharmed', () => t.fight.player.hp === t.fight.player.maxHp);
       t.holdRelative({ block: false });
       t.run(.6);
     },
@@ -501,7 +501,7 @@ const definitions: Definition[] = [
     script: t => {
       t.press('light', 'jab', { within: .1 });
       t.contacts('miss', 1, undefined, { target: 'player', within: .6 });
-      t.expectState('whiff leaves the worker unharmed', () => t.fight.worker.hp === 120);
+      t.expectState('whiff leaves the worker unharmed', () => t.fight.worker.hp === t.fight.worker.maxHp);
       t.run(.5);
     },
   },
@@ -524,7 +524,7 @@ const definitions: Definition[] = [
       t.press('light', 'jab', { within: .1 });
       t.contacts('block', 1, 'jab', { within: .6 });
       t.pressRefusal('light', 'cross cancelled out of a blocked jab', .5);
-      t.expectState('blocked jab yields no hit contacts', () => t.fight.worker.hp === 120);
+      t.expectState('blocked jab yields no hit contacts', () => t.fight.worker.hp === t.fight.worker.maxHp);
       t.press('light', 'cross', { within: .3 });
       t.contacts('block', 1, 'cross', { within: .6 });
       t.run(.7);
@@ -554,7 +554,7 @@ const definitions: Definition[] = [
       tapForward(t);
       t.press('leadKick', 'doublePiston', { within: .15, activeBudgetMs: 80 });
       t.contacts('hit', 1, 'doublePiston', { within: 1 });
-      t.expectState('first strike whiffed at long range', () => t.fight.worker.hp === 102);
+      t.expectState('first strike whiffed at long range', () => t.fight.worker.hp === 221);
       t.run(.8);
     },
   },
@@ -585,16 +585,17 @@ const definitions: Definition[] = [
     },
   },
   {
-    id: 'exercise-final-ko', group: 'exercises', title: 'heavies fight through the worker guard into fall, K.O. and a win screen', mirror: false, timeout: 30,
+    id: 'exercise-final-ko', group: 'exercises', title: 'heavies fight through the worker guard into fall, K.O. and a win screen', mirror: false, timeout: 60,
     fixture: (): FixtureSpec => ({ id: 'duel-frozen', distance: 220, facing: 1, difficulty: 'warmup' }),
     script: t => {
       // Живой Рабочий отвечает: блок после каждого контакта, контр-удары — объявленный пропуск.
+      // 240 HP Рабочего и 20 урона тяжёлого: ровно 12 отдельных контактов, последний — сам K.O.
       t.allow('player', 'poke');
       t.allow('player', 'shove');
-      const sixHeavyHits = t.expectEvent('hit', 6, 'heavy', { within: 22 });
-      const finish = t.expectEvent('finish', 1, undefined, { within: 25 });
+      const sixHeavyHits = t.expectEvent('hit', 12, 'heavy', { within: 40 });
+      const finish = t.expectEvent('finish', 1, undefined, { within: 55 });
       let rounds = 0;
-      while (t.fight.worker.hp > 0 && rounds < 20) {
+      while (t.fight.worker.hp > 0 && rounds < 40) {
         t.until(() => t.fight.player.stun <= 0 && !t.fight.player.action && t.fight.player.reaction === null,
           'player ready to strike', 1.5);
         t.press('heavy', 'heavy', { within: .4 });
@@ -606,7 +607,7 @@ const definitions: Definition[] = [
         rounds++;
       }
       t.expectState(`heavies emptied the worker health in ${rounds} rounds`, () => t.fight.worker.hp === 0);
-      t.until(() => t.judge.isResolved(sixHeavyHits), 'six separate heavy contacts', 3);
+      t.until(() => t.judge.isResolved(sixHeavyHits), 'twelve separate heavy contacts', 3);
       t.until(() => t.fight.phase === 'win', 'fall, K.O. and fade resolve to a win', 3.5);
       t.until(() => t.judge.isResolved(finish), 'finish emitted at the K.O. stage', 1);
       const hands = t.actions.filter(action => action.kind === 'heavy').map(action => action.hand);
@@ -682,7 +683,7 @@ const definitions: Definition[] = [
       heelSlide(t);
       t.contacts('break', 1, 'heelSlide', { within: 1.2 });
       t.expectState('a guard break keeps the order and harms no health', () =>
-        t.fight.transfer === null && (t.fight.worker.x - t.fight.player.x) > 0 && t.fight.worker.hp === 120);
+        t.fight.transfer === null && (t.fight.worker.x - t.fight.player.x) > 0 && t.fight.worker.hp === t.fight.worker.maxHp);
       t.holdRelative({ forward: false });
       t.run(.6);
     },

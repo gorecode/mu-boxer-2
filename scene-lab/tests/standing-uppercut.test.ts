@@ -61,19 +61,20 @@ test('selected three drawings and per-key boxes follow exact phase boundaries wi
 
 test('standing uppercut hits once at its edge, misses outside, can be blocked or ducked and launches airborne targets', () => {
   for (const facing of [1, -1] as const) for (const wall of [false, true]) {
-    for (const [distance, guard, duck, y, hp] of [[240,false,false,0,97],[240.1,false,false,0,120],[180,true,false,0,120],[180,false,true,0,120],[180,false,false,100,97],[180,false,false,600,120]] as const) {
+    for (const [distance, guard, duck, y, hit] of [[240,false,false,0,true],[240.1,false,false,0,false],[180,true,false,0,false],[180,false,true,0,false],[180,false,false,100,true],[180,false,false,600,false]] as const) {
       const s = ready(distance, facing, wall);
       s.worker.blocking = guard; s.worker.crouch = duck; s.worker.y = y;
       s.player.action = { kind: 'rising', time: .08 - dt, connected: false };
       stepFight(s, idleInput(), dt);
-      assert.equal(s.worker.hp, hp, `${distance}/${guard}/${duck}/${y}/${facing}/${wall}`);
-      if (hp === 97) { assert.equal(s.worker.reaction, 'launch'); assert.equal(s.worker.vy, 620); assert.ok(s.worker.knockback * facing > 0); }
+      const expected = hit ? s.worker.maxHp - moves.upper.damage : s.worker.maxHp;
+      assert.equal(s.worker.hp, expected, `${distance}/${guard}/${duck}/${y}/${facing}/${wall}`);
+      if (hit) { assert.equal(s.worker.reaction, 'launch'); assert.equal(s.worker.vy, 620); assert.ok(s.worker.knockback * facing > 0); }
       if (guard) assert.equal(s.player.action?.result, 'block');
-      advance(s, .8); assert.equal(s.worker.hp, hp);
+      advance(s, .8); assert.equal(s.worker.hp, expected);
     }
     const rear = ready(180, facing, wall); rear.player.facing = facing === 1 ? -1 : 1;
     rear.player.action = { kind: 'rising', time: .08 - dt, connected: false }; stepFight(rear, idleInput(), dt);
-    assert.equal(rear.worker.hp, 120);
+    assert.equal(rear.worker.hp, rear.worker.maxHp);
   }
 });
 
@@ -102,7 +103,7 @@ test('hop shares the action clock and boxes, lands on idle, and interruption res
     const s = ready(240);
     s.player.action = { kind: 'rising', time: time - dt, connected: false };
     stepFight(s, idleInput(), dt);
-    assert.equal(s.worker.hp, 97, `extended edge still hits during hop at ${time}`);
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.upper.damage, `extended edge still hits during hop at ${time}`);
     assert.ok(Math.abs(s.player.y - risingHop(time, moves)) < 1e-8);
     const height = s.player.y, clock = s.player.action!.time;
     const g = fighterGeometry(s.player, moves);

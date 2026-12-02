@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { fighterGeometry, overlaps } from '../src/fight/geometry.ts';
 import { test } from 'node:test';
 import { createFight, idleInput, moves, pauseFight, resumeFight, startFight, stepFight, type Fight, type Input, type Attack } from '../src/fight/model.ts';
+import { difficultyProfiles } from '../src/fight/difficulty.ts';
 
 function advance(s: Fight, seconds: number, input: Partial<Input> = {}): void {
   for (let i = 0; i < Math.round(seconds * 120); i++) stepFight(s, { ...idleInput(), ...input }, 1 / 120);
@@ -20,9 +21,9 @@ test('fight starts inert, counts down without damage, then allows input; restart
   const s = createFight('warmup'); advance(s, 2, { right: true, heavy: true });
   assert.equal(s.phase, 'menu'); assert.equal(s.player.x, 430); assert.equal(s.remaining, 90);
   startFight(s); advance(s, 1, { right: true, heavy: true });
-  assert.equal(s.phase, 'countdown'); assert.equal(s.player.x, 430); assert.equal(s.worker.hp, 120);
+  assert.equal(s.phase, 'countdown'); assert.equal(s.player.x, 430); assert.equal(s.worker.hp, s.worker.maxHp);
   advance(s, .7); assert.equal(s.phase, 'fighting');
-  const fresh = createFight('warmup'); assert.equal(fresh.player.hp, 100); assert.equal(fresh.worker.hp, 120); assert.equal(fresh.hits, 0);
+  const fresh = createFight('warmup'); assert.equal(fresh.player.hp, fresh.player.maxHp); assert.equal(fresh.worker.hp, fresh.worker.maxHp); assert.equal(fresh.hits, 0);
 });
 
 test('movement respects both walls and solid bodies; opposing movement cancels; ground jump cannot double-jump', () => {
@@ -40,54 +41,54 @@ test('movement respects both walls and solid bodies; opposing movement cancels; 
 });
 
 test('jab has startup, range, facing, recovery and one contact per swing', () => {
-  const s = duel(); advance(s, .07, { light: true }); assert.equal(s.worker.hp, 120);
-  advance(s, .08); assert.equal(s.worker.hp, 112); assert.equal(s.hits, 1);
-  advance(s, .1); assert.equal(s.worker.hp, 112);
+  const s = duel(); advance(s, .07, { light: true }); assert.equal(s.worker.hp, s.worker.maxHp);
+  advance(s, .08); assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage); assert.equal(s.hits, 1);
+  advance(s, .1); assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage);
   advance(s, .2); assert.equal(s.player.action, null);
-  const distant = duel(); distant.worker.x = 1000; advance(distant, .5, { light: true }); assert.equal(distant.worker.hp, 120);
+  const distant = duel(); distant.worker.x = 1000; advance(distant, .5, { light: true }); assert.equal(distant.worker.hp, distant.worker.maxHp);
   const wrong = duel(); wrong.player.action = { kind: 'jab', time: .11, connected: false }; wrong.player.facing = -1;
-  advance(wrong, .04); assert.equal(wrong.worker.hp, 120);
-  const edge = duel(); edge.worker.stop = .5; edge.worker.x = edge.player.x + moves.jab.range; advance(edge, .15, { light: true }); assert.equal(edge.worker.hp, 112);
-  const outside = duel(); outside.worker.stop = .5; outside.worker.x = outside.player.x + moves.jab.range + .1; advance(outside, .15, { light: true }); assert.equal(outside.worker.hp, 120);
+  advance(wrong, .04); assert.equal(wrong.worker.hp, wrong.worker.maxHp);
+  const edge = duel(); edge.worker.stop = .5; edge.worker.x = edge.player.x + moves.jab.range; advance(edge, .15, { light: true }); assert.equal(edge.worker.hp, edge.worker.maxHp - moves.jab.damage);
+  const outside = duel(); outside.worker.stop = .5; outside.worker.x = outside.player.x + moves.jab.range + .1; advance(outside, .15, { light: true }); assert.equal(outside.worker.hp, outside.worker.maxHp);
 });
 
 test('heavy and crouching attacks have distinct damage and recovery contracts', () => {
   for (const [input, damage, kind] of [
-    [{ heavy: true }, 20, 'heavy'], [{ down: true, light: true }, 10, 'low'], [{ attackPressed: 'upper' }, 23, 'upper'],
+    [{ heavy: true }, moves.heavy.damage, 'heavy'], [{ down: true, light: true }, moves.low.damage, 'low'], [{ attackPressed: 'upper' }, moves.upper.damage, 'upper'],
   ] as const) {
-    const s = duel(); advance(s, .35, input); assert.equal(s.worker.hp, 120 - damage, kind); assert.equal(s.player.action?.kind, kind);
+    const s = duel(); advance(s, .35, input); assert.equal(s.worker.hp, s.worker.maxHp - damage, kind); assert.equal(s.player.action?.kind, kind);
   }
 });
 
 test('standing block stops high but not low; crouching block stops sweep but not overhead; no rear block', () => {
-  for (const [kind, down, damage] of [['poke', false, 0], ['sweep', false, 17], ['sweep', true, 0], ['overhead', true, 22], ['overhead', false, 0]] as const) {
+  for (const [kind, down, damage] of [['poke', false, 0], ['sweep', false, moves.sweep.damage], ['sweep', true, 0], ['overhead', true, moves.overhead.damage], ['overhead', false, 0]] as const) {
     const s = duel(); incoming(s, kind); advance(s, .05, { block: true, down });
-    assert.equal(s.player.hp, 100 - damage, `${kind}, crouch=${down}`);
+    assert.equal(s.player.hp, s.player.maxHp - damage, `${kind}, crouch=${down}`);
     if (!damage) { assert.equal(s.blocked, 1); assert.ok(s.player.guard < 100); }
   }
   const behind = duel(); behind.player.action = { kind: 'jab', time: 0, connected: false }; behind.player.facing = -1; incoming(behind, 'poke');
-  advance(behind, .05, { block: true }); assert.equal(behind.player.hp, 88);
+  advance(behind, .05, { block: true }); assert.equal(behind.player.hp, behind.player.maxHp - moves.poke.damage);
 });
 
 test('duck evades a high poke, jumping clears a sweep, and out-of-range attacks do no damage', () => {
-  const duck = duel(); incoming(duck, 'poke'); advance(duck, .07, { down: true }); assert.equal(duck.player.hp, 100);
-  const jump = duel(); jump.player.y = 90; jump.player.vy = 120; incoming(jump, 'sweep'); advance(jump, .07); assert.equal(jump.player.hp, 100);
-  const far = duel(); far.worker.x = 1200; incoming(far, 'overhead'); advance(far, .07); assert.equal(far.player.hp, 100);
+  const duck = duel(); incoming(duck, 'poke'); advance(duck, .07, { down: true }); assert.equal(duck.player.hp, duck.player.maxHp);
+  const jump = duel(); jump.player.y = 90; jump.player.vy = 120; incoming(jump, 'sweep'); advance(jump, .07); assert.equal(jump.player.hp, jump.player.maxHp);
+  const far = duel(); far.worker.x = 1200; incoming(far, 'overhead'); advance(far, .07); assert.equal(far.player.hp, far.player.maxHp);
 });
 
 test('depleted guard breaks, cancels block and prevents immediate retaliation; guard recovers at rest', () => {
   const s = duel(); s.player.guard = 3; incoming(s, 'poke'); advance(s, .04, { block: true });
-  assert.equal(s.player.hp, 100); assert.equal(s.player.guard, 0); assert.ok(s.player.stun > .7); assert.equal(s.player.blocking, false);
+  assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.guard, 0); assert.ok(s.player.stun > .7); assert.equal(s.player.blocking, false);
   advance(s, .15, { heavy: true }); assert.equal(s.player.action, null);
   advance(s, 2); assert.ok(s.player.guard > 20);
 });
 
 test('hit interrupts startup, grants bounded immunity and briefly freezes both fighters', () => {
   const s = duel(); s.player.action = { kind: 'heavy', time: .01, connected: false }; incoming(s, 'poke');
-  advance(s, .03); assert.equal(s.player.action, null); assert.equal(s.player.hp, 88); assert.ok(s.hitstop > 0);
+  advance(s, .03); assert.equal(s.player.action, null); assert.equal(s.player.hp, s.player.maxHp - moves.poke.damage); assert.ok(s.hitstop > 0);
   const remaining = s.remaining; advance(s, .02); assert.equal(s.remaining, remaining);
-  incoming(s, 'poke'); advance(s, .08); assert.equal(s.player.hp, 88);
-  advance(s, .5); incoming(s, 'poke'); advance(s, .05); assert.equal(s.player.hp, 76);
+  incoming(s, 'poke'); advance(s, .08); assert.equal(s.player.hp, s.player.maxHp - moves.poke.damage);
+  advance(s, .5); incoming(s, 'poke'); advance(s, .05); assert.equal(s.player.hp, s.player.maxHp - 2 * moves.poke.damage);
 });
 
 test('pause freezes timer, physics and startup; resume requires explicit action', () => {
@@ -95,7 +96,7 @@ test('pause freezes timer, physics and startup; resume requires explicit action'
   const before = JSON.stringify({ player: s.player, worker: s.worker, remaining: s.remaining });
   advance(s, 3, { right: true, light: true }); assert.equal(s.phase, 'paused');
   assert.equal(JSON.stringify({ player: s.player, worker: s.worker, remaining: s.remaining }), before);
-  resumeFight(s); advance(s, .4); assert.equal(s.worker.hp, 100);
+  resumeFight(s); advance(s, .4); assert.equal(s.worker.hp, s.worker.maxHp - moves.heavy.damage);
   const countdown = createFight(); startFight(countdown); pauseFight(countdown); resumeFight(countdown); assert.equal(countdown.phase, 'countdown');
 });
 
@@ -103,7 +104,8 @@ test('AI approaches and uses different attacks; warmup reduces incoming damage',
   const s = ready(); s.aiWait = 0; s.brain.timer = .18; const kinds = new Set<string>();
   for (let i = 0; i < 120*9; i++) { stepFight(s, { ...idleInput(), block: true }, 1/120); if (s.worker.action) kinds.add(s.worker.action.kind); }
   assert.ok(s.worker.x < 1170); assert.ok(kinds.has('poke')); assert.ok(kinds.has('sweep'));
-  const easy = duel(); easy.difficulty = 'warmup'; incoming(easy, 'poke'); advance(easy, .05); assert.equal(easy.player.hp, 92);
+  const easy = duel(); easy.difficulty = 'warmup'; incoming(easy, 'poke'); advance(easy, .05);
+  assert.equal(easy.player.hp, easy.player.maxHp - Math.ceil(moves.poke.damage * difficultyProfiles.warmup.damageScale));
 });
 
 test('actual attacks can win and lose; terminal states freeze; timeout compares health fractions and supports draw', () => {
@@ -116,7 +118,7 @@ test('actual attacks can win and lose; terminal states freeze; timeout compares 
   incoming(loss, 'poke'); advance(loss, .1); assert.equal(loss.phase, 'ending'); assert.equal(loss.player.hp, 0);
   assert.ok(loss.player.y > 0); advance(loss, 3); assert.equal(loss.phase, 'loss');
   assert.equal(loss.player.y, 0); assert.equal(loss.player.vy, 0);
-  for (const [hp, enemyHp, expected] of [[80, 60, 'win'], [40, 96, 'loss'], [50, 60, 'draw']] as const) {
+  for (const [hp, enemyHp, expected] of [[160, 120, 'win'], [80, 192, 'loss'], [100, 120, 'draw']] as const) {
     const s = duel(); s.player.hp = hp; s.worker.hp = enemyHp; s.remaining = .01; advance(s, .03); assert.equal(s.phase, 'ending'); assert.equal(s.ending?.result, expected); assert.equal(s.remaining, 0);
     advance(s, 3); assert.equal(s.phase, expected);
   }
@@ -162,11 +164,13 @@ test('hit-only cancels form a real jab-heavy-upper combo with scaling and a stat
   const s = duel(); advance(s, .09, { light: true }); assert.equal(s.hits, 1);
   advance(s, .02, { heavy: true }); assert.deepEqual(s.comboQueue, ['heavy']);
   advance(s, .29); assert.equal(s.player.action?.kind, 'heavy'); assert.equal(s.hits, 2); assert.equal(s.combo, 2);
-  assert.equal(s.worker.hp, 95);
+  assert.equal(s.combo, 2);
+  assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + Math.ceil(moves.heavy.damage * .85)));
   const upperX = s.player.x;
   advance(s, .02, { attackPressed: 'upper' }); advance(s, .34);
   assert.equal(s.player.action?.kind, 'upper'); assert.equal(s.combo, 3); assert.equal(s.hits, 3);
-  assert.equal(s.worker.hp, 78); assert.equal(s.worker.reaction, 'launch'); assert.ok(s.worker.y > 0);
+  const chainDamage = moves.jab.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7);
+  assert.equal(s.worker.hp, s.worker.maxHp - chainDamage); assert.equal(s.worker.reaction, 'launch'); assert.ok(s.worker.y > 0);
   assert.equal(s.player.x, upperX);
   advance(s, 1.4); assert.equal(s.comboActive, false); assert.equal(s.worker.y, 0); assert.equal(s.worker.reaction, null);
 });
@@ -258,18 +262,19 @@ test('airborne down input does not select grounded crouching attacks', () => {
 
 test('jab reaches the drawn fist at 300px in either facing and respects contact boundaries', () => {
   for (const facing of [1, -1] as const) {
-    for (const [distance, hp] of [[300, 112], [338, 112], [338.1, 120]] as const) {
+    for (const [distance, hit] of [[300, true], [338, true], [338.1, false]] as const) {
       const s = ready(); s.player.x = 800; s.worker.x = 800 + facing * distance;
       s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1; s.worker.stop = .5;
+      const expected = hit ? s.worker.maxHp - moves.jab.damage : s.worker.maxHp;
       advance(s, .15, { light: true });
-      assert.equal(s.worker.hp, hp, `facing=${facing}, distance=${distance}`);
-      advance(s, .1); assert.equal(s.worker.hp, hp, 'one contact per swing');
+      assert.equal(s.worker.hp, expected, `facing=${facing}, distance=${distance}`);
+      advance(s, .1); assert.equal(s.worker.hp, expected, 'one contact per swing');
     }
   }
   const duck = duel(); duck.worker.crouch = true; duck.worker.stop = .5;
-  advance(duck, .15, { light: true }); assert.equal(duck.worker.hp, 120);
+  advance(duck, .15, { light: true }); assert.equal(duck.worker.hp, duck.worker.maxHp);
   const immune = duel(); immune.worker.invulnerable = .5;
-  advance(immune, .15, { light: true }); assert.equal(immune.worker.hp, 120);
+  advance(immune, .15, { light: true }); assert.equal(immune.worker.hp, immune.worker.maxHp);
   const s = duel(); s.player.action = { kind: 'jab', time: .11, connected: false };
   const hit = fighterGeometry(s.player).hit[0];
   assert.deepEqual(hit, { left: 655, right: 873, bottom: 420, top: 493 });

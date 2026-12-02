@@ -130,7 +130,7 @@ test('a finished fight result re-renders in english without a new fight', async 
   await expect(page.locator('#fight-quit')).toBeHidden();
   await page.screenshot({ path: info.outputPath('fight-result-en.png'), fullPage: true });
   expect(await page.locator('body').getAttribute('data-token')).toBe(token);
-  await expect(page.locator('#player-hp')).toHaveText('0 / 100');
+  await expect(page.locator('#player-hp')).toHaveText('0 / 200');
 
   await page.locator('#fight-lang-ru').click();
   await expect(page.locator('#result-label')).toHaveText('БОЙ ОКОНЧЕН');

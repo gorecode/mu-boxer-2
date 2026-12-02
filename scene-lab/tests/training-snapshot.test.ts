@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandState } from '../src/fight/commands.ts';
 import { copyTraining, createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
-import { applyCels, editCel, resetCels, snapshotCels } from '../src/fight/moves.ts';
+import { applyCels, editCel, resetCels, snapshotCels, strikeMove } from '../src/fight/moves.ts';
 import { ProfileError } from '../src/fight/profile.ts';
 import {
   MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
@@ -49,9 +49,9 @@ type SnapshotData = { kind?: unknown; version?: unknown; extra?: unknown; option
 test('a hitstop moment roundtrips every gameplay field and replays the same jab contact', () => {
   const s = training();
   advance(s, .12, { light: true });
-  assert.equal(s.worker.hp, 112); assert.ok(s.hitstop > 0); assert.equal(s.player.action?.contacts?.join(), '0');
+  assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage); assert.ok(s.hitstop > 0); assert.equal(s.player.action?.contacts?.join(), '0');
   const [actual, expected] = replay(s, [1, 12, 60]);
-  assert.equal(actual.hitstop, 0); assert.equal(actual.player.action, null); assert.equal(actual.worker.hp, 112); assert.equal(actual.hits, 1);
+  assert.equal(actual.hitstop, 0); assert.equal(actual.player.action, null); assert.equal(actual.worker.hp, actual.worker.maxHp - moves.jab.damage); assert.equal(actual.hits, 1);
   assert.deepEqual(actual.events, expected.events);
 });
 
@@ -77,11 +77,11 @@ test('between the first and the second hit of a ram the remaining strike lands o
   const s = training();
   stepFight(s, { ...idleInput(), attackPressed: 'ram' }, dt);
   assert.equal(until(s, () => s.player.action?.contacts?.includes(0) === true && s.hitstop === 0), true);
-  assert.equal(s.player.action?.opening, 'hit'); assert.equal(s.worker.hp, 110); assert.equal(s.hits, 1);
+  assert.equal(s.player.action?.opening, 'hit'); assert.equal(s.worker.hp, s.worker.maxHp - moves.ram.damage); assert.equal(s.hits, 1);
   const restored = roundtrip(s);
   assert.deepEqual(restored.player.action?.contacts, [0]);
   const [actual] = replay(s, [6, 30, 90]);
-  assert.equal(actual.hits, 2); assert.equal(actual.worker.hp, 92); assert.equal(actual.worker.reaction, 'down');
+  assert.equal(actual.hits, 2); assert.equal(actual.worker.hp, actual.worker.maxHp - (moves.ram.damage + strikeMove('ram', 1, moves).damage)); assert.equal(actual.worker.reaction, 'down');
   assert.equal(actual.player.action, null);
 });
 
@@ -90,23 +90,23 @@ test('a launch, a knockdown and the heel-slide flight land the same way after re
   advance(launch, .02, { attackPressed: 'upper' });
   assert.equal(until(launch, () => launch.worker.y > 50), true); assert.equal(launch.worker.reaction, 'launch');
   const [airborne, airReference] = replay(launch, [30, 90]);
-  assert.equal(airborne.worker.y, 0); assert.equal(airborne.worker.reaction, null); assert.equal(airborne.worker.hp, 97);
+  assert.equal(airborne.worker.y, 0); assert.equal(airborne.worker.reaction, null); assert.equal(airborne.worker.hp, airborne.worker.maxHp - moves.upper.damage);
   assert.deepEqual(airborne.events, airReference.events);
 
   const knockdown = training();
   knockdown.worker.action = { kind: 'sweep', time: moves.sweep.windup - .01, connected: false };
   advance(knockdown, .1);
-  assert.equal(knockdown.player.reaction, 'down'); assert.equal(knockdown.player.hp, 83);
+  assert.equal(knockdown.player.reaction, 'down'); assert.equal(knockdown.player.hp, knockdown.player.maxHp - moves.sweep.damage);
   const [downed] = replay(knockdown, [60, 150]);
-  assert.equal(downed.player.reaction, null); assert.equal(downed.player.hp, 83); assert.equal(downed.worker.hp, 120);
+  assert.equal(downed.player.reaction, null); assert.equal(downed.player.hp, downed.player.maxHp - moves.sweep.damage); assert.equal(downed.worker.hp, downed.worker.maxHp);
 
   for (const gap of [260, 440]) {
     const s = training('idle', gap);
     stepFight(s, { ...idleInput(), attackPressed: 'heelSlide' }, dt);
     assert.equal(until(s, () => s.transfer !== null && s.transfer.time > .3), true, `gap ${gap}`);
-    assert.equal(s.worker.hp, 101); assert.equal(s.transfer?.victim, 'worker');
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.heelSlide.damage); assert.equal(s.transfer?.victim, 'worker');
     const [landed] = replay(s, [24, 48, 120, 200]);
-    assert.equal(landed.transfer, null); assert.equal(landed.worker.y, 0); assert.equal(landed.worker.hp, 101); assert.equal(landed.hits, 1);
+    assert.equal(landed.transfer, null); assert.equal(landed.worker.y, 0); assert.equal(landed.worker.hp, landed.worker.maxHp - moves.heelSlide.damage); assert.equal(landed.hits, 1);
     assert.ok(landed.worker.x < landed.player.x, `sides swap at gap ${gap}`);
     assert.equal(landed.player.facing, -1); assert.equal(landed.worker.facing, 1); assert.equal(landed.worker.reaction, null);
   }
@@ -120,7 +120,7 @@ test('hitstop freezes time, the AI phase keeps its clocks and edited move settin
   assert.ok(frozen.hitstop < hitstop.hitstop);
 
   const cpu = training('cpu');
-  cpu.worker.hp = 70;
+  cpu.worker.hp = Math.round(cpu.worker.maxHp * 2 / 3);
   assert.equal(until(cpu, () => cpu.brain.stage === 2 && cpu.brain.stageTime > 0, 1200), true);
   const [phase] = replay(cpu, [30, 120, 400]);
   assert.equal(phase.brain.stage, 2); assert.equal(phase.brain.stageTime, 0); assert.ok(phase.brain.decisions > cpu.brain.decisions); assert.equal(phase.training.dummy, 'cpu');
@@ -130,7 +130,7 @@ test('hitstop freezes time, the AI phase keeps its clocks and edited move settin
     editCel('jab', 1, { hit: [{ left: 60, right: 300, bottom: 420, top: 510 }] }, moves);
     const s = training();
     advance(s, .12, { light: true });
-    assert.equal(s.worker.hp, 120, 'the longer windup has not landed yet');
+    assert.equal(s.worker.hp, s.worker.maxHp, 'the longer windup has not landed yet');
     const parsed = parseTrainingSnapshot(serializeTrainingSnapshot(s, options));
     resetCels(moves);
     assert.equal(moves.jab.windup, .08);
@@ -142,7 +142,7 @@ test('hitstop freezes time, the AI phase keeps its clocks and edited move settin
       stepFight(restored, idleInput(), dt); stepFight(expected, idleInput(), dt);
       hits[0] += restored.events.filter(event => event.type === 'hit').length; hits[1] += expected.events.filter(event => event.type === 'hit').length;
     }
-    assert.deepEqual(hits, [1, 1]); assert.deepEqual(restored, expected); assert.equal(restored.worker.hp, 112);
+    assert.deepEqual(hits, [1, 1]); assert.deepEqual(restored, expected); assert.equal(restored.worker.hp, restored.worker.maxHp - moves.jab.damage);
   } finally { resetCels(moves); }
 });
 
@@ -156,9 +156,9 @@ test('walk phase, guard impact, dodge, buffered chain and hands restore without 
   const guard = training();
   guard.worker.action = { kind: 'poke', time: moves.poke.windup - .005, connected: false };
   advance(guard, .04, { block: true });
-  assert.equal(guard.player.reaction, 'guard'); assert.ok(guard.player.guardDelay > 0); assert.equal(guard.player.guard, 75);
-  assert.equal(replay(guard, [30])[0].player.guard, 75, 'no regeneration during the guard delay');
-  assert.ok(replay(guard, [150])[0].player.guard > 75);
+  assert.equal(guard.player.reaction, 'guard'); assert.ok(guard.player.guardDelay > 0); assert.equal(guard.player.guard, 100 - (moves.poke.damage + 13));
+  assert.equal(replay(guard, [30])[0].player.guard, 100 - (moves.poke.damage + 13), 'no regeneration during the guard delay');
+  assert.ok(replay(guard, [150])[0].player.guard > 100 - (moves.poke.damage + 13));
 
   const dodge = training();
   advance(dodge, .02, { dodge: true });
@@ -195,8 +195,8 @@ test('invalid numbers, versions, relations and oversized files are rejected befo
     data => { data.state.training.dummy = 'none'; }, data => { data.state.training.enabled = false; }, data => { data.state.training.gap = true; data.state.training.firstHit = false; },
     data => { data.state.brain.intent = 'x'; }, data => { data.state.brain.stage = 4; }, data => { data.state.brain.observedAttack = 'poke'; },
     data => { data.state.brain.response = 'jab'; }, data => { data.state.brain.pressure = 3; }, data => { data.state.brain.stageTime = 2; }, data => { data.state.brain.decisions = .5; },
-    data => { data.state.player.hp = 0; }, data => { data.state.player.hp = 101; }, data => { data.state.player.hp = 50.5; }, data => { data.state.player.maxHp = 200; },
-    data => { data.state.worker.hp = 0; }, data => { data.state.worker.hp = 121; },
+    data => { data.state.player.hp = 0; }, data => { data.state.player.hp = 201; }, data => { data.state.player.hp = 50.5; }, data => { data.state.player.maxHp = 201; },
+    data => { data.state.worker.hp = 0; }, data => { data.state.worker.hp = 241; },
     data => { data.state.player.x = 100; }, data => { data.state.player.x = '600'; }, data => { data.state.player.x = 1e309; }, data => { data.state.player.y = -1; },
     data => { data.state.player.facing = 0; }, data => { data.state.player.guard = 101; }, data => { data.state.player.reaction = 'x'; }, data => { data.state.player.walk = 500; },
     data => { data.state.player.stop = 99; }, data => { data.state.player.dodgeDirection = 2; }, data => { data.state.player.crouch = 1; }, data => { data.state.player.extra = 1; },
@@ -280,7 +280,8 @@ test('copies are independent, export does not change the fight and the name carr
   parsed.profile.jab[0].duration = 9;
   assert.equal(moves.jab.cels[0].duration, .08);
   s.player.x = 1300; s.worker.hp = 1;
-  assert.equal(parseTrainingSnapshot(text).state.player.x, 600); assert.equal(parseTrainingSnapshot(text).state.worker.hp, 112);
+  const reparsed = parseTrainingSnapshot(text);
+  assert.equal(reparsed.state.player.x, 600); assert.equal(reparsed.state.worker.hp, reparsed.state.worker.maxHp - moves.jab.damage);
   for (const fight of [createFight(undefined, undefined, moves), createFight('street', true, moves), { ...training(), phase: 'win' as const }, { ...training(), phase: 'ending' as const }]) {
     assert.throws(() => serializeTrainingSnapshot(fight, options), /активной тренировке/);
   }

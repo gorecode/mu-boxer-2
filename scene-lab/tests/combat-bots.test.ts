@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { combatData } from '../src/fight/combat-data.ts';
 import {
   buildReport, currentCommit, exitCode, validateReport, validateSparringReport,
 } from './bots/report.ts';
@@ -161,8 +162,8 @@ test('combat bots: the sparring fast set plays 16 natural episodes plus labelled
   for (const run of natural) {
     const sparring = run.sparring!;
     assert.equal(sparring.start.phase, 'menu', `${run.id}: a natural episode must start as a fresh fight`);
-    assert.equal(sparring.start.playerHp, 100, `${run.id}: player HP must start full`);
-    assert.equal(sparring.start.workerHp, 120, `${run.id}: worker HP must start full`);
+    assert.equal(sparring.start.playerHp, combatData.fighters.player.hp, `${run.id}: player HP must start full`);
+    assert.equal(sparring.start.workerHp, combatData.fighters.worker.hp, `${run.id}: worker HP must start full`);
     assert.deepEqual(
       [sparring.start.playerX, sparring.start.workerX],
       run.fixture.facing === 1 ? [430, 1170] : [1170, 430],

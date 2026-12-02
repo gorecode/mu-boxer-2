@@ -20,9 +20,9 @@ test('crouching uppercut stays planted in both facings, at walls and throughout 
     stepFight(s, { ...idleInput(), down: true, heavy: true }, dt);
     assert.equal(s.player.action?.kind, 'upper'); assert.equal(s.player.action?.lunge, 0);
     for (let i = 0; i < 18; i++) { stepFight(s, { ...idleInput(), down: true, right: facing === 1, left: facing === -1 }, dt); assert.equal(s.player.x, x); }
-    assert.equal(s.worker.hp, 120, 'startup must remain harmless');
-    advance(s, .2, { down: true }); assert.equal(s.player.x, x); assert.equal(s.worker.hp, 97); assert.ok(s.worker.y > 0); assert.equal(s.hits, 1);
-    advance(s, .6, { down: true }); assert.equal(s.player.x, x); assert.equal(s.worker.hp, 97); assert.equal(s.hits, 1);
+    assert.equal(s.worker.hp, s.worker.maxHp, 'startup must remain harmless');
+    advance(s, .2, { down: true }); assert.equal(s.player.x, x); assert.equal(s.worker.hp, s.worker.maxHp - moves.upper.damage); assert.ok(s.worker.y > 0); assert.equal(s.hits, 1);
+    advance(s, .6, { down: true }); assert.equal(s.player.x, x); assert.equal(s.worker.hp, s.worker.maxHp - moves.upper.damage); assert.equal(s.hits, 1);
   }
 });
 
@@ -30,11 +30,11 @@ test('uppercut whiffs outside its unchanged range without moving to chase the ta
   for (const facing of [1, -1] as const) for (const distance of [288.01, 300, 359, 600]) {
     const s = ready(distance, facing), x = s.player.x;
     stepFight(s, { ...idleInput(), attackPressed: 'upper' }, dt); advance(s, .8, { down: true });
-    assert.equal(s.player.x, x); assert.equal(s.worker.hp, 120); assert.equal(s.hits, 0);
+    assert.equal(s.player.x, x); assert.equal(s.worker.hp, s.worker.maxHp); assert.equal(s.hits, 0);
   }
   const moving = ready(280), x = moving.player.x;
   stepFight(moving, { ...idleInput(), down: true, heavy: true }, dt); moving.worker.x += 120;
-  advance(moving, .8, { down: true }); assert.equal(moving.player.x, x); assert.equal(moving.worker.hp, 120);
+  advance(moving, .8, { down: true }); assert.equal(moving.player.x, x); assert.equal(moving.worker.hp, moving.worker.maxHp);
 });
 
 test('uppercut remains stationary through pause, hitstop, interruption, airborne and rear targets', () => {
@@ -42,17 +42,17 @@ test('uppercut remains stationary through pause, hitstop, interruption, airborne
   stepFight(s, { ...idleInput(), down: true, heavy: true }, dt); advance(s, .04);
   pauseFight(s); advance(s, .5); assert.equal(s.player.x, x);
   resumeFight(s); s.player.stop = .04; advance(s, .02); assert.equal(s.player.x, x);
-  advance(s, .4); assert.equal(s.player.x, x); assert.equal(s.worker.hp, 97);
+  advance(s, .4); assert.equal(s.player.x, x); assert.equal(s.worker.hp, s.worker.maxHp - moves.upper.damage);
   const interrupted = ready(200); stepFight(interrupted, { ...idleInput(), attackPressed: 'upper' }, dt);
   interrupted.worker.action = { kind: 'sweep', time: moves.sweep.windup, connected: false };
-  stepFight(interrupted, idleInput(), dt); assert.equal(interrupted.player.action, null); assert.equal(interrupted.player.hp, 83);
-  const before = interrupted.player.x; advance(interrupted, .15); assert.ok(interrupted.player.x <= before); assert.equal(interrupted.worker.hp, 120);
+  stepFight(interrupted, idleInput(), dt); assert.equal(interrupted.player.action, null); assert.equal(interrupted.player.hp, interrupted.player.maxHp - moves.sweep.damage);
+  const before = interrupted.player.x; advance(interrupted, .15); assert.ok(interrupted.player.x <= before); assert.equal(interrupted.worker.hp, interrupted.worker.maxHp);
   const air = ready(); air.player.y = 80; air.player.vy = 300;
   const airX = air.player.x; stepFight(air, { ...idleInput(), attackPressed: 'upper' }, dt); advance(air, .15);
   assert.equal(air.player.x, airX); assert.ok(air.player.y > 0);
   const rear = ready(); rear.player.facing = -1; const rearX = rear.player.x;
   stepFight(rear, { ...idleInput(), attackPressed: 'upper' }, dt); advance(rear, .4);
-  assert.equal(rear.player.x, rearX); assert.equal(rear.worker.hp, 120);
+  assert.equal(rear.player.x, rearX); assert.equal(rear.worker.hp, rear.worker.maxHp);
 });
 
 test('a confirmed heavy-to-upper cancel cannot inherit the combo step', () => {
@@ -71,7 +71,7 @@ test('low guard keeps its crouched posture and geometry through block hitstop an
   const guard = { block: true, down: true };
   stepFight(s, { ...idleInput(), ...guard }, dt); assert.equal(s.player.reaction, 'guard'); assert.equal(s.player.crouch, true);
   advance(s, .06, guard); assert.equal(s.player.reaction, 'guard'); assert.equal(s.player.crouch, true);
-  assert.equal(fighterGeometry(s.player).hurt.at(-1)?.top, 265); assert.equal(s.player.hp, 100); assert.equal(s.player.guard, 70);
+  assert.equal(fighterGeometry(s.player).hurt.at(-1)?.top, 265); assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.guard, 100 - (moves.sweep.damage + 13));
   advance(s, .2, guard); assert.equal(s.player.blocking, true); assert.equal(s.player.crouch, true);
   stepFight(s, idleInput(), dt); assert.equal(s.player.blocking, false); assert.equal(s.player.crouch, false);
 });

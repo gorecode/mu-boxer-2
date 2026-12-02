@@ -189,13 +189,13 @@ test('punish: holding the distance creates a real whiff and only the recovery hi
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page, 'punish');
   await page.clock.runFor(1800);
-  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.keyboard.down('d'); await page.clock.runFor(120); await page.keyboard.up('d');
   await page.keyboard.press('j');
   await page.clock.runFor(500);
   await expect(arena(page)).toHaveAttribute('data-lesson-state', 'success');
   await expect(arena(page)).toHaveAttribute('data-lesson-step', '1');
-  await expect(page.locator('#worker-hp')).toHaveText('112 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
 
   await retry(page);
   await directions(page, ['d', 'd', 'j']);

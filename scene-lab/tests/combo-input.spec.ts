@@ -39,13 +39,13 @@ test('rapid J J K works before contact, including all taps between render frames
       await page.keyboard.press('k');
     }
     await page.clock.runFor(850);
-    await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('90 / 120');
+    await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('208 / 240');
     await expect(arena).toHaveAttribute('data-gap', 'false');
   }
   await page.keyboard.press('r'); await page.clock.runFor(1800); await close(page);
   await page.locator('#training-dummy').selectOption('guard'); await arena.focus();
   await page.keyboard.press('j'); await page.keyboard.press('j'); await page.keyboard.press('k'); await page.clock.runFor(900);
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120'); await expect(arena).toHaveAttribute('data-combo-queue', '');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240'); await expect(arena).toHaveAttribute('data-combo-queue', '');
 });
 test('queued double-light-heavy also connects in a real fight after blocking the shovel spin', async ({ page }) => {
   await begin(page, false); const arena = page.locator('#arena');
@@ -55,7 +55,7 @@ test('queued double-light-heavy also connects in a real fight after blocking the
   await expect(arena).toHaveAttribute('data-worker-cel', 'recovery'); await page.keyboard.up('l');
   await page.keyboard.press('j'); await page.clock.runFor(80); await page.keyboard.press('j'); await page.clock.runFor(80);
   await page.keyboard.press('k'); await page.clock.runFor(750);
-  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('90 / 120');
+  await expect(arena).toHaveAttribute('data-combo', '3'); await expect(page.locator('#worker-hp')).toHaveText('208 / 240');
 });
 test('a real keyboard press starts its action on the next 60 Hz frame', async ({ page }) => {
   await begin(page); const arena = page.locator('#arena'); await arena.focus();

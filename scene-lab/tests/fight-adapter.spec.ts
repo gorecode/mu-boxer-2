@@ -174,8 +174,8 @@ test('loss offers retry and menu; retry starts a clean fight, and close releases
   const retried = await state(page);
   expect(retried.retries).toBe(1);
   expect(retried.results).toEqual(['loss']);
-  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '100');
-  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '120');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-valuenow', '200');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-valuenow', '240');
   expect(Number(await page.locator('#timer').textContent())).toBeGreaterThan(80);
 
   const pauses = (await state(page)).pauses;
@@ -360,7 +360,7 @@ test('a delayed load that finishes blurred holds the countdown until an explicit
   expect(waiting.resumes).toBe(0);
   expect(waiting.errors).toEqual([]);
   await expect(page.locator('#timer')).toHaveText('90');
-  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   expect(await number(page, 'time')).toBe(0);
   expect(await audioStates(page)).toEqual([]);
 
@@ -368,7 +368,7 @@ test('a delayed load that finishes blurred holds the countdown until an explicit
   await expect(arena).toHaveAttribute('data-phase', 'paused');
   expect(await number(page, 'time')).toBe(0);
   await expect(page.locator('#timer')).toHaveText('90');
-  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
 
   // Returning focus neither resumes nor replays the launch that became ready blurred.
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));

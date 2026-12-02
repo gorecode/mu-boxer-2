@@ -47,15 +47,15 @@ test('training has no timeout or knockout and dummy guard modes detect a real ga
   const s = ready(); s.remaining = .01; s.worker.hp = 1;
   advance(s, .16, { light: true }); assert.equal(s.phase, 'fighting'); assert.equal(s.worker.hp, 1); assert.equal(s.remaining, .01);
   const block = ready(); block.training.dummy = 'guard';
-  advance(block, .16, { light: true }); assert.equal(block.worker.hp, 120); assert.equal(block.player.action?.result, 'block');
+  advance(block, .16, { light: true }); assert.equal(block.worker.hp, block.worker.maxHp); assert.equal(block.player.action?.result, 'block');
   const gap = ready(); gap.training.dummy = 'after-hit';
-  advance(gap, .13, { light: true }); assert.equal(gap.worker.hp, 112); assert.equal(gap.training.firstHit, true); assert.equal(gap.training.gap, false);
+  advance(gap, .13, { light: true }); assert.equal(gap.worker.hp, gap.worker.maxHp - moves.jab.damage); assert.equal(gap.training.firstHit, true); assert.equal(gap.training.gap, false);
   advance(gap, .8); gap.worker.x = gap.player.x + 200;
-  advance(gap, .16, { light: true }); assert.equal(gap.worker.hp, 112); assert.equal(gap.training.gap, true);
+  advance(gap, .16, { light: true }); assert.equal(gap.worker.hp, gap.worker.maxHp - moves.jab.damage); assert.equal(gap.training.gap, true);
   const low = ready(); low.training.dummy = 'after-hit';
   advance(low, .13, { light: true }); advance(low, .8); low.worker.x = low.player.x + 200;
   advance(low, .22, { down: true, light: true });
-  assert.equal(low.worker.hp, 112); assert.equal(low.player.action?.result, 'block'); assert.equal(low.training.gap, true);
+  assert.equal(low.worker.hp, low.worker.maxHp - moves.jab.damage); assert.equal(low.player.action?.result, 'block'); assert.equal(low.training.gap, true);
 });
 
 test('the shorter hook closes a max-range jab combo without moving the following uppercut', () => {
@@ -68,17 +68,19 @@ test('the shorter hook closes a max-range jab combo without moving the following
     const upperX = s.player.x;
     advance(s, .02, { attackPressed: 'upper' }); advance(s, .34);
     assert.equal(s.player.x, upperX);
-    assert.equal(s.hits, hits); assert.equal(s.worker.hp, hits === 3 ? 78 : 95); assert.equal(s.training.gap, false);
+    assert.equal(s.hits, hits); assert.equal(s.worker.hp, s.worker.maxHp - (hits === 3
+      ? moves.jab.damage + Math.ceil(moves.heavy.damage * .85) + Math.ceil(moves.upper.damage * .7)
+      : moves.jab.damage + Math.ceil(moves.heavy.damage * .85))); assert.equal(s.training.gap, false);
     assert.ok(Math.abs(s.player.x - x) <= 120); assert.ok(Math.abs(s.player.x - s.worker.x) >= 140);
   }
 });
 
 test('guard cooldown resets on contact, holds steady during block and regenerates only after rest', () => {
   const s = ready(); poke(s); advance(s, .04, { block: true });
-  assert.equal(s.player.guard, 75); assert.ok(s.player.guardDelay > .6);
-  advance(s, .2, { block: true }); assert.equal(s.player.guard, 75);
-  advance(s, .4); assert.equal(s.player.guard, 75);
-  advance(s, .12); assert.ok(s.player.guard > 75);
+  assert.equal(s.player.guard, 100 - (moves.poke.damage + 13)); assert.ok(s.player.guardDelay > .6);
+  advance(s, .2, { block: true }); assert.equal(s.player.guard, 100 - (moves.poke.damage + 13));
+  advance(s, .4); assert.equal(s.player.guard, 100 - (moves.poke.damage + 13));
+  advance(s, .12); assert.ok(s.player.guard > 100 - (moves.poke.damage + 13));
   poke(s); advance(s, .04, { block: true }); const guard = s.player.guard;
   assert.ok(s.player.guardDelay > .6); advance(s, .5); assert.equal(s.player.guard, guard);
 });
@@ -86,10 +88,10 @@ test('guard cooldown resets on contact, holds steady during block and regenerate
 test('backdash retreats in either facing with brief immunity, cooldown and ground-only activation', () => {
   for (const facing of [1, -1] as const) {
     const s = ready(); s.player.facing = facing; s.worker.x = s.player.x + facing * 200; poke(s);
-    advance(s, .04, { dodge: true }); assert.equal(s.player.hp, 100); assert.ok(s.player.dodge > 0);
+    advance(s, .04, { dodge: true }); assert.equal(s.player.hp, s.player.maxHp); assert.ok(s.player.dodge > 0);
     s.worker.action = null; advance(s, .07);
     assert.ok((s.player.x - 600) * facing < -30); assert.equal(s.player.invulnerable, 0);
-    poke(s); advance(s, .02); assert.equal(s.player.hp, 88);
+    poke(s); advance(s, .02); assert.equal(s.player.hp, s.player.maxHp - moves.poke.damage);
   }
   const s = ready(); advance(s, .2, { dodge: true }); assert.equal(s.player.dodge, 0);
   advance(s, .01); advance(s, .02, { dodge: true }); assert.equal(s.player.dodge, 0);
@@ -115,10 +117,10 @@ test('CPU acts on a previous observation rather than the current attack and stay
 test('training snapshots detach state, restore deterministic combat and discard held/queued input', () => {
   const s = ready(); advance(s, .12, { light: true }); s.held.heavy = true; s.buffered = { kind: 'upper', remaining: .12 };
   const saved = copyTraining(s); assert.equal(saved.buffered, null); assert.deepEqual(saved.held, idleInput()); assert.deepEqual(saved.events, []);
-  assert.equal(saved.worker.hp, 112); assert.equal(saved.player.action?.kind, 'jab'); assert.equal(saved.brain.timer, s.brain.timer);
+  assert.equal(saved.worker.hp, saved.worker.maxHp - moves.jab.damage); assert.equal(saved.player.action?.kind, 'jab'); assert.equal(saved.brain.timer, s.brain.timer);
   s.player.x = 900; assert.equal(saved.player.x, 600);
   const a = copyTraining(saved), b = copyTraining(saved); advance(a, .5); advance(b, .5); assert.deepEqual(a, b);
-  a.worker.hp = 1; assert.equal(saved.worker.hp, 112);
+  a.worker.hp = 1; assert.equal(saved.worker.hp, saved.worker.maxHp - moves.jab.damage);
   assert.throws(() => copyTraining(createFight(undefined, undefined, moves)), /активной тренировке/);
   assert.throws(() => copyTraining(createFight('street', true, moves)), /активной тренировке/);
 });

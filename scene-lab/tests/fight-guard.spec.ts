@@ -15,14 +15,14 @@ const num = async (page: Page, key: string) => Number(await page.locator('#arena
 
 test('crouching uppercut stays planted, launches only within reach and does not chase a distant target', async ({ page }, info) => {
   await begin(page, REDUCED); const arena = page.locator('#arena');
-  for (const [walk, expected] of [[1200,'120 / 120'],[1290,'97 / 120'],[0,'120 / 120']] as const) {
+  for (const [walk, expected] of [[1200,'240 / 240'],[1290,'215 / 240'],[0,'240 / 240']] as const) {
     await arena.focus();await page.keyboard.press('r');await page.clock.runFor(1800);
     if(walk){await page.keyboard.down('d');await page.clock.runFor(walk);await page.keyboard.up('d');}
     const x=await num(page,'player-x');
     await page.keyboard.down('s');await page.clock.runFor(20);await page.keyboard.press('k');
     await page.keyboard.down('d');await page.clock.runFor(150);await page.keyboard.up('d');
     await expect(arena).toHaveAttribute('data-player-action','upper');expect(await num(page,'player-x')).toBe(x);
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     await page.clock.runFor(220);expect(await num(page,'player-x')).toBe(x);
     await expect(page.locator('#worker-hp')).toHaveText(expected);
     if(walk===1290){expect(await num(page,'worker-y')).toBeGreaterThan(0);await page.locator('.arena-shell').screenshot({path:info.outputPath('stationary-uppercut.png')});}
@@ -80,21 +80,21 @@ test('held high and low guard visibly match real blocks, explain unavailable sta
       await arena.focus(); if (low) await page.keyboard.down('s'); await page.keyboard.down('l'); await page.locator('#training-step').click();
     }
   }
-  for (const [kind, low, guard] of [['poke', false, '75%'], ['sweep', true, '70%'], ['overhead', false, '65%']] as const) {
+  for (const [kind, low, guard] of [['poke', false, '74%'], ['sweep', true, '69%'], ['overhead', false, '64%']] as const) {
     await page.locator('#training-health').click(); await incoming(kind, low);
-    await expect(page.locator('#player-hp')).toHaveText('100 / 100'); await expect(page.locator('#player-guard-value')).toHaveText(guard);
+    await expect(page.locator('#player-hp')).toHaveText('200 / 200'); await expect(page.locator('#player-guard-value')).toHaveText(guard);
     await expect(status).toHaveAttribute('data-state', 'impact'); await expect(status).toContainText(low ? 'НИЗКИЙ БЛОК' : 'БЛОК СТОЯ');
     for (let i = 0; i < 8; i++) await page.locator('#training-step').click();
     await expect(status).toHaveAttribute('data-state', 'impact');
     if (low) await expect(status).toContainText('НИЗКИЙ БЛОК');
   }
   await page.locator('#training-health').click(); await incoming('overhead', true);
-  await expect(page.locator('#player-hp')).toHaveText('78 / 100'); await expect(page.locator('#player-guard-value')).toHaveText('100%');
+  await expect(page.locator('#player-hp')).toHaveText('177 / 200'); await expect(page.locator('#player-guard-value')).toHaveText('100%');
   await expect(status).toHaveAttribute('data-state', 'unavailable'); await expect(status).toContainText('ОГЛУШЕНИЕ');
   await page.locator('#training-health').click();
   for (let i = 0; i < 4; i++) await incoming('sweep', true);
   await expect(status).toHaveAttribute('data-state', 'broken'); await expect(status).toHaveText('ЗАЩИТА СЛОМАНА');
-  await expect(page.locator('#player-guard-value')).toHaveText('0%'); await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  await expect(page.locator('#player-guard-value')).toHaveText('0%'); await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await proof('guard-broken.png');
   await page.keyboard.up('l'); await page.keyboard.up('s'); await page.locator('#training-freeze').click(); await page.clock.runFor(1100);
   expect(await num(page, 'player-guard')).toBeGreaterThan(0); await expect(status).toHaveAttribute('data-state', 'idle');
