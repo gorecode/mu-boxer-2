@@ -104,9 +104,9 @@ for (const viewport of viewports) {
     expect(metrics.lastSchedule).not.toBeNull();
     expect(metrics.lastSchedule!.bottom).toBeLessThanOrEqual(viewport.height + 1);
     expect(metrics.lastSchedule!.top).toBeGreaterThanOrEqual(metrics.transport.bottom - 1);
+    expect(metrics.fonts.intro).toBeGreaterThanOrEqual(16);
+    expect(metrics.fonts.note).toBeGreaterThanOrEqual(16);
     if (viewport.phone && viewport.width <= 540) {
-      expect(metrics.fonts.intro).toBeGreaterThanOrEqual(16);
-      expect(metrics.fonts.note).toBeGreaterThanOrEqual(16);
       expect(metrics.fonts.status).toBeGreaterThanOrEqual(16);
     }
 
