@@ -9,7 +9,7 @@ import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import {
   FightSession, sessionOf, endingTiming,
-  type Difficulty, type Fight, type FightEvent, type FightView, type Outcome, type Phase,
+  type Difficulty, type Fight, type FightView, type Outcome, type Phase,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
 import { resultActions } from './result.ts';
@@ -102,12 +102,11 @@ export interface TrainingHost {
 /** Fight-app side of the practice lesson harness host. */
 export interface PracticeHost {
   fight(): FightView;
-  /** Prepares a fresh lesson scenario and starts it after the short readiness countdown. */
-  restart(): void;
-  /** Drops the current attempt and shows the non-playing briefing without starting a fight. */
-  brief(): void;
-  /** Leaves a finished attempt without a fight outcome; the practice card owns the result. */
-  finish(): void;
+  /** Prepares the selected lesson scenario in a fresh session at a safe exchange boundary. */
+  startLesson(): void;
+  /** Stops the live exchange for a practice dialog; resume() restores the same session. */
+  pause(): void;
+  resume(): void;
   canvas: HTMLCanvasElement;
   /** Arena assets of the host; the lesson example renders with them, it loads nothing. */
   assets(): Assets | undefined;
@@ -118,16 +117,12 @@ export interface PracticeTools {
   /** Replaces the host's fresh fight with the deterministic lesson scenario. */
   prepare(): Fight;
   beforeStep(session: FightSession): void;
-  afterStep(fight: FightView, events: readonly FightEvent[]): boolean;
-  frozen(): boolean;
+  /** Judges the frame and reports a completed exchange through the page's own hint. */
+  afterStep(session: FightSession): void;
   refresh(fight: FightView): void;
-  /** Element whose actions the shared overlay/focus navigation uses while the practice card is the active screen. */
+  /** Element whose actions the shared pad navigation uses while a practice dialog is open. */
   overlayCard(): HTMLElement | null;
-  /** Consumes Escape on a non-playing practice stage; returns true when the screen handled it. */
-  escape(): boolean;
-  /** True when R should repeat the finished attempt instead of being ignored outside play. */
-  retryKey(): boolean;
-  /** Advances the lesson example on the host frame clock; a no-op while it is closed. */
+  /** Advances the lesson example and self-dismissing hints on the host frame clock. */
   tick(dt: number): void;
   close(): void;
 }
@@ -241,15 +236,20 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const card = overlayCard();
       return card ? visibleFocusables(card) : [];
     },
-    back: () => visibleFocusables(rootElement).find(element => element.hasAttribute('data-pad-back')) ?? null,
+    back: () => {
+      // A practice dialog owns Back too; the page behind it keeps its own exit.
+      const card = practice?.overlayCard();
+      if (card) return visibleFocusables(card).find(element => element.hasAttribute('data-pad-back')) ?? null;
+      return visibleFocusables(rootElement).find(element => element.hasAttribute('data-pad-back')) ?? null;
+    },
   });
   let overlayOpen = false;
   function overlayCard(): HTMLElement | null {
     if (guide.open) return query('guide-card');
-    if (fight.phase === 'paused') return query('pause-card');
-    // The practice briefing and result are card screens even though the fight is outside play.
+    // A practice dialog owns the pad while it is open, even over the pause card.
     const practiceCard = practice?.overlayCard() ?? null;
     if (practiceCard) return practiceCard;
+    if (fight.phase === 'paused') return query('pause-card');
     if (fight.phase === 'menu') return query('intro-card');
     if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') return query('result-card');
     return null;
@@ -286,8 +286,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function reset(play = true): void {
     const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves);
     session.dispose(); session = next;
-    // A briefing reset keeps the ordinary menu fight; only an explicit start stages a lesson attempt.
-    if (practice && play) { session.dispose(); session = sessionOf(practice.prepare()); }
+    // Practice always stages its selected lesson in the fresh session.
+    if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
     fight = session.state;
     camera.setBaseline(page && (trainingMode?.checked ?? false));
     camera.reset(fight);
@@ -560,24 +560,18 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const input = device.input();
     session.stepFrame(input);
     replayRecorder?.record(fight, input);
-    practice?.afterStep(fight, fight.events);
+    practice?.afterStep(session);
     renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event);
     renderer?.update(dt);
     camera.update(fight, dt);
-    return (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !practice?.frozen();
+    return fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending';
   }
   const practice = options.practice?.({
     fight: () => fight,
-    restart: () => reset(),
-    brief: () => reset(false),
-    finish: () => {
-      // A practice result is not a fight outcome: stop the simulation and let the card own the stage.
-      session.halt();
-      clearInput();
-      update();
-      renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
-    },
+    startLesson: () => reset(),
+    pause: setPause,
+    resume,
     canvas,
     assets: () => assets,
   });
@@ -663,14 +657,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (!event.repeat) {
         // The guide eats the first Escape: it closes alone, the pause stays.
         if (guide.open) guide.hide();
-        // A practice briefing or result consumes Escape as a step back; a running attempt still pauses.
-        else if (event.code === 'Escape' && practice?.escape()) { /* handled by the practice card */ }
         else if (fight.phase === 'paused') resume();
         else setPause();
       }
       return;
     }
-    if (event.code === 'KeyR' && !event.repeat && renderer && (fight.phase !== 'menu' || practice?.retryKey())) {
+    // Continuous practice has no manual retry: the evaluator re-arms by itself.
+    if (!practice && event.code === 'KeyR' && !event.repeat && renderer && fight.phase !== 'menu') {
       if (!page && (fight.phase === 'paused' || fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw')) return;
       guide.hide();
       reset();
@@ -696,7 +689,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     pollPad(now);
     if (guide.open) guide.tick(dt, now);
     practice?.tick(dt);
-    const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
+    const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen();
     driver.advance(dt, tick, { active, speed: training.speed() });
     if (active || lastDrawPhase !== fight.phase) {
       update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view()); lastDrawPhase = fight.phase;
