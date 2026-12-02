@@ -1,7 +1,8 @@
 # Issue #162 — sound-lab transport while the matrix scrolls
 
 Before: `origin/main` at `9914dd3` (the claim base).
-After: `feature/agent-issue-162` at `2f6d479`.
+After: `feature/agent-issue-162` at `2f6d479` (the capture point; the later
+status-copy and documentation commits do not change these frames).
 
 Every frame is a full-viewport capture of the production build (`vite build` +
 `vite preview`) in real Chrome `154.0.8037.97`, DPR 1, RU copy, real clock. The
