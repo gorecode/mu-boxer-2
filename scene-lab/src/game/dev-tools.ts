@@ -10,8 +10,8 @@ export interface DevTool {
   href: string;
   /** i18n key under `game:dev.tools` and `game:dev.captions`. */
   key: string;
-  /** Image under `public/`, cropped in the panel. Sound draws its own mark. */
-  art?: string;
+  /** Image under `public/`, cropped in the panel. */
+  art: string;
   /** `object-position` for the crop. */
   crop?: string;
 }
@@ -26,7 +26,6 @@ export const devTools: readonly DevTool[] = [
   { href: './scenes.html', key: 'scenes', art: 'art/precinct.webp', crop: 'center 36%' },
   { href: './film.html', key: 'film', art: 'art/service-wide-v1.webp', crop: 'center 40%' },
   { href: './layered.html', key: 'layers', art: 'art/service-building-v1.webp', crop: 'center 42%' },
-  { href: './sound-lab.html', key: 'sound' },
   { href: './lighting-lab.html', key: 'lighting', art: 'art/epilogue-city-v1.webp', crop: 'center 45%' },
 ];
 

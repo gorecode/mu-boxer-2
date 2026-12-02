@@ -100,7 +100,6 @@ export const game = {
       scenes: 'Scenes and editing',
       film: 'The film',
       layers: 'Layer study',
-      sound: 'Sound',
       lighting: 'Light',
     },
     captions: {
@@ -109,7 +108,6 @@ export const game = {
       scenes: 'View and edit the scenes',
       film: 'Assemble the game film',
       layers: 'Independent layers of one scene',
-      sound: 'Hits, voices and scene music',
       lighting: 'Light and the mood of the picture',
     },
   },

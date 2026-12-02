@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { FightEvent } from '../src/fight/model.ts';
+import { baselinePreset, fightNoiseInto, renderVoice, resolveEventSound } from '../src/audio/synth.ts';
+
+const fightEvent = (type: FightEvent['type'], target: 'player' | 'worker', power = 0, attack?: FightEvent['attack']): FightEvent =>
+  ({ type, target, power, x: 0, y: 0, ...(attack ? { attack, direction: 1 as const } : {}) });
+
+test('event routing keeps fist and shovel apart and reads target semantics correctly', () => {
+  // Hit: target is the victim, the attacker is the opposite fighter.
+  assert.deepEqual(resolveEventSound({ type: 'hit', target: 'worker', power: 8, attack: 'jab' }), { kind: 'impact', material: 'fist', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'hit', target: 'player', power: 17, attack: 'sweep' }), { kind: 'impact', material: 'shovel', heavy: true });
+  assert.deepEqual(resolveEventSound({ type: 'hit', target: 'player', power: 12, attack: 'poke' }), { kind: 'impact', material: 'shaft', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'hit', target: 'player', power: 14, attack: 'thrust' }), { kind: 'impact', material: 'shovel', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'hit', target: 'worker', power: 20, attack: 'rearKick' }), { kind: 'impact', material: 'boot', heavy: true });
+  assert.deepEqual(resolveEventSound({ type: 'hit', target: 'worker', power: 14, attack: 'leadKick' }), { kind: 'impact', material: 'boot', heavy: false });
+  // Block: target is the blocker. The boxer's fist and the worker's wood do not swap.
+  assert.deepEqual(resolveEventSound({ type: 'block', target: 'player', power: 8, attack: 'jab' }), { kind: 'block', material: 'glove', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'block', target: 'worker', power: 8, attack: 'jab' }), { kind: 'block', material: 'wood', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'break', target: 'worker', power: 22, attack: 'overhead' }), { kind: 'break', material: 'wood', heavy: true });
+  // miss/jump/land: target is the fighter itself.
+  assert.deepEqual(resolveEventSound({ type: 'miss', target: 'player', attack: 'jab' }), { kind: 'whiff', material: 'fist', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'miss', target: 'worker', attack: 'thrust' }), { kind: 'whiff', material: 'shovel', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'jump', target: 'worker' }), { kind: 'whiff', material: 'body', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'land', target: 'player' }), { kind: 'land', material: 'body', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'land', target: 'worker', down: true }), { kind: 'fall', material: 'body', heavy: true });
+  assert.deepEqual(resolveEventSound({ type: 'start', target: 'player' }), { kind: 'start', material: 'bell', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'finish', target: 'worker' }), { kind: 'ko', material: 'body', heavy: true });
+  // The power threshold is the fight sound's 17.
+  assert.equal(resolveEventSound({ type: 'hit', target: 'worker', power: 16, attack: 'heavy' }).heavy, false);
+  assert.equal(resolveEventSound({ type: 'hit', target: 'worker', power: 17, attack: 'jab' }).heavy, true);
+});
+
+test('every FightEvent type routes to a sound', () => {
+  for (const type of ['hit', 'block', 'break', 'miss', 'jump', 'land', 'start', 'finish'] as const) {
+    const sound = resolveEventSound(fightEvent(type, 'player'));
+    assert.ok(['impact', 'whiff', 'block', 'break', 'land', 'fall', 'ko', 'start'].includes(sound.kind), type);
+  }
+});
+
+// Frozen fight sound: FightAudio plays exactly these parameters.
+test('baseline reproduces the frozen FightAudio parameters', () => {
+  const voice = (event: FightEvent) => baselinePreset.voice(resolveEventSound(event));
+  assert.deepEqual(voice(fightEvent('hit', 'worker', 8)), { noise: { type: 'lowpass', frequency: 650, q: 1, duration: .13, gain: .21 }, tones: [{ type: 'triangle', from: 155, to: 45, ramp: .2, duration: .23, gain: .23, stop: .24 }] });
+  assert.deepEqual(voice(fightEvent('hit', 'worker', 25)), { noise: { type: 'lowpass', frequency: 650, q: 1, duration: .13, gain: .32 }, tones: [{ type: 'triangle', from: 95, to: 45, ramp: .2, duration: .23, gain: .23, stop: .24 }] });
+  assert.deepEqual(voice(fightEvent('block', 'worker', 8)), { noise: { type: 'lowpass', frequency: 3200, q: 1, duration: .08, gain: .12 }, tones: [] });
+  assert.deepEqual(voice(fightEvent('break', 'player', 22)), { noise: { type: 'lowpass', frequency: 650, q: 1, duration: .08, gain: .12 }, tones: [] });
+  assert.deepEqual(voice(fightEvent('miss', 'player')), { noise: { type: 'lowpass', frequency: 1100, q: 1, duration: .08, gain: .12 }, tones: [] });
+  assert.deepEqual(voice(fightEvent('jump', 'player')), { noise: { type: 'lowpass', frequency: 1100, q: 1, duration: .08, gain: .12 }, tones: [] });
+  assert.deepEqual(voice(fightEvent('land', 'player')), { noise: { type: 'lowpass', frequency: 650, q: 1, duration: .08, gain: .12 }, tones: [] });
+  // A knockdown in the game sounds like a normal landing; the fight adds no second sound.
+  assert.deepEqual(baselinePreset.voice(resolveEventSound({ type: 'land', target: 'player', down: true })), voice(fightEvent('land', 'player')));
+  assert.deepEqual(voice(fightEvent('start', 'player')), { noise: null, tones: [{ type: 'triangle', from: 260, to: 45, ramp: .2, duration: .23, gain: .23, stop: .24 }] });
+  assert.deepEqual(voice(fightEvent('finish', 'worker')), { noise: null, tones: [{ type: 'triangle', from: 180, to: 45, ramp: .2, duration: .23, gain: .23, stop: .24 }] });
+});
+
+test('deterministic fight noise matches the LCG used by FightAudio', () => {
+  const data = new Float32Array(4);
+  fightNoiseInto(data);
+  let seed = 917;
+  const expected: number[] = [];
+  for (let i = 0; i < 4; i++) { seed = (seed * 16807) % 2147483647; expected.push(Math.fround((seed / 1073741824 - 1) * (1 - i / 4))); }
+  assert.deepEqual([...data], expected);
+});
+
+// --- AudioContext stub: verify our scheduling and cleanup, not the browser's synthesis. ---
+interface StubSource { started: boolean; startArgs: number[]; stopArgs: number[] }
+class StubNode {
+  gain = { value: 1, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
+  frequency = { value: 0, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
+  Q = { value: 1 };
+  type = '';
+  buffer: unknown = null;
+  connect = (node: unknown): StubNode => node as StubNode;
+  start = (...args: number[]) => { (this as unknown as StubSource).started = true; (this as unknown as StubSource).startArgs = args; };
+  stop = (...args: number[]) => { (this as unknown as StubSource).stopArgs = args; };
+}
+class StubContext {
+  state = 'running';
+  currentTime = 0;
+  sampleRate = 32000;
+  destination = new StubNode();
+  created: StubNode[] = [];
+  createGain(): StubNode { return this.node(); }
+  createBiquadFilter(): StubNode { return this.node(); }
+  createOscillator(): StubNode { return this.node(); }
+  createBufferSource(): StubNode { return this.node(); }
+  createBuffer(): { getChannelData: () => Float32Array } { return { getChannelData: () => new Float32Array(64) }; }
+  private node(): StubNode { const node = new StubNode(); this.created.push(node); return node; }
+}
+
+test('renderVoice builds the graph from parameters', () => {
+  const context = new StubContext();
+  const sources = renderVoice(context as unknown as BaseAudioContext, context.destination as unknown as AudioNode, {
+    noise: { type: 'bandpass', frequency: 900, q: 2.5, duration: .055, gain: .075 },
+    tones: [{ type: 'sine', from: 130, to: 42, ramp: .18, duration: .2, gain: .137, delay: .05 }],
+  }, 3);
+  assert.equal(sources.length, 2);
+  const osc = sources[1] as unknown as StubSource;
+  assert.deepEqual(osc.startArgs, [3.05]);
+  assert.ok(context.created.length >= 5);
+});

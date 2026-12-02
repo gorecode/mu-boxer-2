@@ -206,20 +206,6 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
 const workshopItems = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>('.game-dev-tool, #dev-back'));
 
-/** Drawn mark for the sound panel: no approved waveform asset exists. */
-const SoundWave = () => (
-  <svg className="game-dev-wave" viewBox="0 0 160 64" preserveAspectRatio="none" aria-hidden="true">
-    <path
-      d="M6 34h10l8-18 10 36 10-28 10 22 10-14 12 10 10-8 12 8 10-6h14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="4"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
 const WorkshopPicture = ({
   tool,
   missing,
@@ -229,11 +215,10 @@ const WorkshopPicture = ({
   missing: boolean;
   onMissing: () => void;
 }) => (
-  <span className="game-dev-art" data-art={tool.art && !missing ? 'ready' : tool.art ? 'missing' : 'drawn'}>
-    {tool.art && !missing && (
+  <span className="game-dev-art" data-art={missing ? 'missing' : 'ready'}>
+    {!missing && (
       <img src={publicAsset(tool.art)} alt="" style={tool.crop ? { objectPosition: tool.crop } : undefined} onError={onMissing} />
     )}
-    {tool.key === 'sound' && <SoundWave />}
   </span>
 );
 
