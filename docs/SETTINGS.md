@@ -71,4 +71,4 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 - `tests/game-flow.test.ts` — экран `settings` в reducer и возврат фокуса.
 - `tests/game-settings.spec.ts` — обе вкладки, сохранение после reload, старый
   ключ языка, reset, битый/запрещённый storage, fullscreen fallback, реальные
-  хитбоксы и камера в бою, `fight.html`, desktop/390×844/844×390.
+  хитбоксы и камера в бою, `fight.html`, шесть приёмочных viewport.
