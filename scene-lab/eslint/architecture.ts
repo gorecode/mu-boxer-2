@@ -113,6 +113,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/training.ts': 'dev',
   'animation-viewer/catalog.ts': 'dev',
   'animation-viewer/player.ts': 'dev',
+  'animation-viewer/reference.ts': 'dev',
   'animation-viewer/scenarios.ts': 'dev',
   'animation-viewer/url.ts': 'dev',
   'camera-lab/scenarios.ts': 'dev',

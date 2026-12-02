@@ -7,7 +7,8 @@ import { PreviewPlayer } from './player.ts';
 import { createPreviewJob, PreviewScheduler, type PreviewJob } from './preview-scheduler.ts';
 import { scenePreviewBounds } from './preview-frame.ts';
 import { fitPreviewCrop, type GuideCrop } from '../fight/guide-frame.ts';
-import { characters, characterById, copyFor, outcomeLabels, outcomeNote, supportsOutcome, type CharacterId, type OutcomeId } from './catalog.ts';
+import { characters, characterById, outcomeLabels, outcomeNote, supportsOutcome, type CharacterId, type OutcomeId } from './catalog.ts';
+import { referenceEntries, referenceTarget, type ReferenceEntry } from './reference.ts';
 import { parseView, serializeView, speeds, zooms, type ViewState } from './url.ts';
 
 const W = 1600, H = 900, FLOOR = 820;
@@ -42,6 +43,8 @@ const errorText = required<HTMLParagraphElement>('viewer-error-text');
 const retryButton = required<HTMLButtonElement>('viewer-retry');
 const movesGrid = required<HTMLDivElement>('viewer-moves');
 const workerGrid = required<HTMLDivElement>('worker-reference');
+const selectionNote = required<HTMLParagraphElement>('viewer-selection');
+const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const audio = new FightAudio();
 const off = document.createElement('canvas');
@@ -228,6 +231,9 @@ function syncControls(): void {
   note.textContent = `${meta.kind === 'attack' ? `Исход: ${outcomeLabels[view.outcome]}. ${outcomeNote[view.outcome]}` : ''} ${player.sceneNote}`.trim();
 }
 
+/** Счётчик применённых выборов: одна карточка или select-событие дают ровно одно применение. */
+let applies = 0;
+
 function applyScene(patch: Partial<ViewState>): void {
   const previous = view.char;
   Object.assign(view, patch);
@@ -249,6 +255,68 @@ function applyScene(patch: Partial<ViewState>): void {
   syncControls();
   syncUrl();
   renderNow();
+  syncReferenceSelection();
+  selectionNote.textContent = `В просмотре: ${meta.label}.`;
+  canvas.dataset.applies = String(++applies);
+}
+
+/** Карточки получают состояние из того же view, поэтому select и карточка не расходятся. */
+function syncReferenceSelection(): void {
+  for (const card of [...movesGrid.children, ...workerGrid.children] as HTMLElement[]) {
+    const selected = card.dataset.char === view.char && card.dataset.scene === view.sceneId;
+    card.toggleAttribute('data-selected', selected);
+    const state = card.querySelector<HTMLElement>('.move-state');
+    if (state) state.hidden = !selected;
+    const pick = card.querySelector<HTMLButtonElement>('.move-pick');
+    if (pick) {
+      const label = card.dataset.label ?? '';
+      pick.textContent = selected ? 'В ПРОСМОТРЕ' : 'ПОКАЗАТЬ В ПРОСМОТРЕ';
+      pick.setAttribute('aria-current', selected ? 'true' : 'false');
+      pick.setAttribute('aria-label', selected ? `Текущий приём: ${label}. Показать снова` : `Показать в просмотре: ${label}`);
+    }
+  }
+}
+
+/** Карточка переиспользует общий путь выбора select: тот же applyScene, никакой второй playback-логики. */
+function selectReferenceCard(card: HTMLElement): void {
+  const target = referenceTarget(card.dataset.char ?? '', card.dataset.scene ?? '');
+  if (!target) return;
+  applyScene({ char: target.character, sceneId: target.scene.id });
+  revealStage();
+}
+
+/** Арена вне экрана после выбора внизу справочника; обход карточек сам по себе страницу не двигает. */
+function revealStage(): void {
+  const box = canvas.getBoundingClientRect();
+  if (box.top >= 0 && box.bottom <= innerHeight) return;
+  canvas.scrollIntoView({ behavior: prefersReducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+function selectionControl(card: HTMLElement, entry: ReferenceEntry): HTMLButtonElement {
+  card.dataset.char = entry.character;
+  card.dataset.scene = entry.scene.id;
+  card.dataset.label = entry.label;
+  card.addEventListener('click', () => selectReferenceCard(card));
+  const pick = document.createElement('button');
+  pick.type = 'button';
+  pick.className = 'move-pick';
+  pick.textContent = 'ПОКАЗАТЬ В ПРОСМОТРЕ';
+  pick.setAttribute('aria-label', `Показать в просмотре: ${entry.label}`);
+  card.append(pick);
+  return pick;
+}
+
+function cardHead(label: string): HTMLDivElement {
+  const head = document.createElement('div');
+  head.className = 'move-card-head';
+  const title = document.createElement('h4');
+  title.textContent = label;
+  const state = document.createElement('span');
+  state.className = 'move-state';
+  state.textContent = 'В ПРОСМОТРЕ';
+  state.hidden = true;
+  head.append(title, state);
+  return head;
 }
 
 charSelect.addEventListener('change', () => applyScene({ char: charSelect.value as CharacterId }));
@@ -348,26 +416,24 @@ function buildReference(assets: Assets): void {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const jobs = new Map<HTMLElement, { job: PreviewJob; reset: () => void }>();
   const boxer = characters[0];
-  for (const meta of boxer.scenes.filter(scene => scene.kind === 'attack')) {
-    const copy = copyFor(boxer, meta);
-    const label = copy?.label ?? meta.label;
+  for (const entry of referenceEntries(boxer)) {
+    const meta = entry.scene;
     const card = document.createElement('article');
     card.className = 'move-card';
     const canvasMini = document.createElement('canvas');
     canvasMini.width = MINI_W; canvasMini.height = MINI_H;
     canvasMini.tabIndex = 0;
     canvasMini.setAttribute('role', 'img');
-    canvasMini.setAttribute('aria-label', `Превью приёма: ${label}. Наведение или фокус проигрывают анимацию.`);
-    const title = document.createElement('h4');
-    title.textContent = label;
+    canvasMini.setAttribute('aria-label', `Превью приёма: ${entry.label}. Наведение или фокус проигрывают анимацию.`);
     const command = document.createElement('span');
     command.className = 'command';
-    command.textContent = copy?.command ?? '';
+    command.textContent = entry.command;
     const use = document.createElement('p');
-    use.textContent = copy?.use ?? '';
+    use.textContent = entry.use;
     const limit = document.createElement('p');
-    limit.textContent = copy?.limit ?? '';
-    card.append(canvasMini, title, command, use, limit);
+    limit.textContent = entry.limit;
+    card.append(canvasMini, cardHead(entry.label), command, use, limit);
+    selectionControl(card, entry);
     movesGrid.append(card);
     const scene = buildScene(boxer.id, meta, 'hit');
     const player = new PreviewPlayer(scene);
@@ -400,10 +466,12 @@ function buildReference(assets: Assets): void {
       reset();
       publishPreviewState();
     };
-    canvasMini.addEventListener('pointerenter', activate);
-    canvasMini.addEventListener('focus', activate);
-    canvasMini.addEventListener('pointerleave', deactivate);
-    canvasMini.addEventListener('blur', deactivate);
+    /* Превью принадлежит карточке: наведение/фокус на любом её элементе, включая кнопку выбора,
+       проигрывают кадр только этой карточки. */
+    card.addEventListener('pointerenter', activate);
+    card.addEventListener('pointerleave', deactivate);
+    card.addEventListener('focusin', activate);
+    card.addEventListener('focusout', deactivate);
   }
   previewObserver = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -415,20 +483,19 @@ function buildReference(assets: Assets): void {
     publishPreviewState();
   }, { rootMargin: '120px' });
   for (const card of jobs.keys()) previewObserver.observe(card);
-  for (const meta of characters[1].scenes.filter(scene => scene.kind === 'attack')) {
-    const copy = copyFor(characters[1], meta);
+  for (const entry of referenceEntries(characters[1])) {
     const card = document.createElement('article');
     card.className = 'move-card';
-    const title = document.createElement('h4');
-    title.textContent = copy?.label ?? meta.label;
     const use = document.createElement('p');
-    use.textContent = `Угроза: ${copy?.use ?? ''}`;
+    use.textContent = `Угроза: ${entry.use}`;
     const limit = document.createElement('p');
-    limit.textContent = `Ответ: ${copy?.limit ?? ''}`;
-    card.append(title, use, limit);
+    limit.textContent = `Ответ: ${entry.limit}`;
+    card.append(cardHead(entry.label), use, limit);
+    selectionControl(card, entry);
     workerGrid.append(card);
   }
   publishPreviewState();
+  syncReferenceSelection();
 }
 
 function tickPreviews(now: number): void {

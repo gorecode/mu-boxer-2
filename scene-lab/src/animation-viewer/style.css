@@ -33,7 +33,7 @@ a.prototype { border: 1px solid #574041; padding: 8px 10px; font-size: 9px; lett
   margin-inline: auto; overflow: hidden;
   border: 1px solid #68474a; background: #2e2029; box-shadow: 0 25px 80px #0008;
 }
-#viewer-canvas { display: block; width: 100%; height: 100%; }
+#viewer-canvas { display: block; width: 100%; height: 100%; scroll-margin-block: 12px; }
 #viewer-callout { position: absolute; top: 30%; left: 0; width: 100%; text-align: center; font: italic 900 clamp(30px, 8vw, 120px) Arial, sans-serif; color: #f5ce9e; text-shadow: 4px 5px #331d28; pointer-events: none; }
 #viewer-fade { position: absolute; inset: 0; background: #160f1b; opacity: 0; pointer-events: none; }
 .viewer-overlay-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 6%; background: linear-gradient(90deg, #160f18f2, #1c1421d9); }
@@ -75,10 +75,17 @@ a.prototype { border: 1px solid #574041; padding: 8px 10px; font-size: 9px; lett
 .viewer-reference h3 { font: italic 900 18px Arial, sans-serif; color: #f3c49d; margin: 18px 0 8px; }
 .viewer-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
 .move-card { border: 1px solid #453037; background: #1b141b; padding: 10px; }
+.move-card[data-selected] { border-color: #e97e62; box-shadow: inset 0 0 0 1px #e97e6266; }
 .move-card canvas { display: block; width: 100%; aspect-ratio: 16/9; background: #241a26; }
-.move-card h4 { margin: 8px 0 4px; font-size: 13px; color: #f1d6bc; }
+.move-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 8px; }
+.move-card h4 { min-width: 0; overflow-wrap: break-word; margin: 8px 0 4px; font-size: 13px; color: #f1d6bc; }
+.move-state { flex: none; max-width: 100%; margin-top: 8px; padding: 2px 6px; border: 1px solid #e97e62; font-size: 9px; letter-spacing: 1px; color: #f5ce9e; }
 .move-card .command { font-size: 10px; letter-spacing: 1px; color: #ed9976; }
 .move-card p { margin: 5px 0 0; font-size: 11px; line-height: 1.45; color: #b39a8d; }
+.move-pick { display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid #73524c; background: none; color: #edc5ab; font-size: 10px; letter-spacing: 1px; cursor: pointer; }
+.move-pick:hover { border-color: #e97e62; color: #f5ce9e; }
+.move-card[data-selected] .move-pick { background: #ed9976; border-color: #ffd4a8; color: #24151b; font-weight: 800; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .worker-reference { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .viewer-page footer { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 12px; border-top: 1px solid #453037; font-size: 9px; letter-spacing: 2px; color: #8f766c; }
 .viewer-page footer a { color: #c8a795; }
