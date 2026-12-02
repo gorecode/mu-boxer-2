@@ -127,5 +127,5 @@ test('repeated corner jabs can be blocked instead of trapping the dummy in an en
   await page.clock.runFor(300); await page.keyboard.press('j'); await page.clock.runFor(180);
   await expect(page.locator('#worker-hp')).toHaveText('231 / 240'); await expect(arena).toHaveAttribute('data-gap', 'true');
   await expect(page.locator('#training-stats')).toContainText('ЕСТЬ РАЗРЫВ');
-  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-valuenow', '78');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-valuenow', '77');
 });

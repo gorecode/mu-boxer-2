@@ -93,7 +93,7 @@ test('walking yields immediately to jab, guard, crouch, dodge and an incoming hi
   await page.keyboard.down('d'); await page.clock.runFor(30); await page.keyboard.up('d');
   await expect(page.locator('#arena')).toHaveAttribute('data-player-reaction', 'light');
   expect(await latest(page)).toMatchObject({ source: 'boxer', frame: 6 });
-  expect(Number((await page.locator('#player-hp').textContent())!.split('/')[0])).toBeLessThan(100);
+  expect(Number((await page.locator('#player-hp').textContent())!.split('/')[0])).toBeLessThan(200);
 });
 
 test('holding movement at the arena wall does not keep playing the walk', async ({ page }) => {

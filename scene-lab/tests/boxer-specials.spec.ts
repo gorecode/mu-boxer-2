@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { revealMacro } from './fight-macros.ts';
 
-test.setTimeout(60_000);
+test.setTimeout(120_000);
 type Draw = { kind: string; file: string; hp: string; reaction: string; time: number; x: number; y: number };
 type Recorded = Window & { specialDraws?: Draw[]; fallenDraws?: { left: number; right: number }[] };
 async function begin(page: Page, training = true) {

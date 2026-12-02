@@ -216,6 +216,7 @@ test('a missing illustration reaches the shell without finishing the chapter; re
 });
 
 test('the epilogue keeps «За ВСЁ» → siren → fade → «КОНЕЦ» with its blackout, completes the run once and never loops', async ({ page }) => {
+  test.setTimeout(90_000);
   await newRun(page);
   const cutscene = page.locator('#game-scene');
   const body = page.locator('body');

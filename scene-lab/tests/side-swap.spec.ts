@@ -80,7 +80,7 @@ test('heel slide throws the worker over in training and the mirrored command wor
   const secondApex = await flight(page);
   expect(secondApex).toBeGreaterThan(120);
   await page.clock.runFor(1000);
-  await expect(page.locator('#worker-hp')).toHaveText('82 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('200 / 240');
   await expect(arena).toHaveAttribute('data-player-facing', '1');
   await expect(arena).toHaveAttribute('data-worker-facing', '-1');
   expect(errors).toEqual([]);
@@ -126,7 +126,7 @@ test('the production pad adapter performs the throw after the swap on real relat
   await expect(arena).toHaveAttribute('data-transfer', 'worker');
   expect(await flight(page)).toBeGreaterThan(120);
   await page.clock.runFor(1000);
-  await expect(page.locator('#worker-hp')).toHaveText('82 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('200 / 240');
   expect(errors).toEqual([]);
 });
 

@@ -348,7 +348,7 @@ test('combat bots: an idle Street sparring episode plays to a natural K.O. and r
   await page.locator('#restart').click();
   await page.clock.runFor(60);
   expect(await data(page, 'phase'), 'restart begins a fresh countdown').toBe('countdown');
-  expect(await health(page, 'player'), 'restart restores full player HP').toBe(100);
+  expect(await health(page, 'player'), 'restart restores full player HP').toBe(200);
   expect(await health(page, 'worker'), 'restart restores full worker HP').toBe(240);
   expect(await data(page, 'ending')).toBe('');
   expect(await data(page, 'player-action')).toBe('');

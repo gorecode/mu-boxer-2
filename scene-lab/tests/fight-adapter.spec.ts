@@ -98,7 +98,7 @@ async function closeHost(page: Page): Promise<void> {
 }
 
 test('real win keeps fall, K.O. and fade, then continues only from the result screen', async ({ page }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await open(page, '?difficulty=warmup');

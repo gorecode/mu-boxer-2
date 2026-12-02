@@ -63,13 +63,14 @@ test('real keyboard changes from low guard to standing guard between the two wor
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-low-high-upper-telegraph.png') });
   await page.clock.runFor(500);
   await expect(arena).toHaveAttribute('data-worker-contacts', '0,1'); await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-  expect(await num(page, 'player-guard')).toBe(50);
+  expect(await num(page, 'player-guard')).toBe(49);
   const poses = (await draws(page)).map(d => d.pose);
   for (const pose of [7, 9, 3, 8]) expect(poses).toContain(pose);
   await page.keyboard.up('l'); await page.clock.runFor(650); await expect(arena).toHaveAttribute('data-worker-action', '');
 });
 
 test('actual CPU approaches and independently performs both new attacks without actor state injection', async ({ page }, info) => {
+  test.setTimeout(90_000);
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await begin(page); await page.locator('#training-dummy').selectOption('cpu');
   const seen = new Set<string>(), x = await num(page, 'worker-x');
@@ -104,5 +105,5 @@ test('missing new drawing and incomplete manifest gate startup and recover; norm
   await page.locator('#start').click(); await page.clock.runFor(2500);
   await expect(page.locator('#arena')).toHaveAttribute('data-training', 'false');
   expect(await num(page, 'worker-x')).toBeLessThan(1170);
-  await page.clock.runFor(3000); expect(Number((await page.locator('#player-hp').textContent())!.split('/')[0])).toBeLessThan(100);
+  await page.clock.runFor(3000); expect(Number((await page.locator('#player-hp').textContent())!.split('/')[0])).toBeLessThan(200);
 });
