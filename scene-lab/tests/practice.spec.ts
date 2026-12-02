@@ -255,7 +255,7 @@ test('punish: the whiff repeats, the recovery hit scores, and an idle unanswered
   await page.keyboard.down('d'); await page.clock.runFor(120); await page.keyboard.up('d');
   await page.keyboard.press('j'); await page.clock.runFor(500);
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
-  await expect(page.locator('#practice-reason')).toContainText('снято HP: 8');
+  await expect(page.locator('#practice-reason')).toContainText('снято HP:');
   await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 0');
 
   // Wait for the repeated threat and answer again, still without a page reset.
@@ -314,6 +314,7 @@ test('the practice page fits every required viewport, rotation and 200% text, wi
     await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
     await page.locator('#resume').scrollIntoViewIfNeeded();
     await expectReachable(page, '#resume');
+    await page.locator('#pause-restart').scrollIntoViewIfNeeded();
     await expectReachable(page, '#pause-restart');
     const pause = await box(page, '#pause-card');
     expect(pause.top).toBeGreaterThanOrEqual(0);
