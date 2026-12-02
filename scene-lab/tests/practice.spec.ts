@@ -263,11 +263,11 @@ test('the practice page selects exercises before the start and a running attempt
   await settle(page);
   await expect(arena(page)).toHaveAttribute('data-lesson', 'lowHigh');
   await expect(arena(page)).toHaveAttribute('data-lesson-state', 'running');
-  // During an attempt only the exit stays in the card.
+  // During an attempt only the exit stays in the card; a direct visit exits to the menu.
   await expect(page.locator('#practice-next')).toBeHidden();
   await expect(page.locator('#practice-retry')).toBeHidden();
-  await expect(page.locator('.prototype[href="./fight.html"]')).toHaveCount(1);
-  await expect(page.locator('#practice-card a[href="./fight.html"]')).toHaveCount(1);
+  await expect(page.locator('.prototype[href="./index.html?focus=practice"]')).toHaveCount(1);
+  await expect(page.locator('#practice-card a[href="./index.html?focus=practice"]')).toHaveCount(1);
   // Choosing another exercise during an attempt cancels it into that exercise's briefing.
   await select.selectOption('punish');
   await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
@@ -291,7 +291,7 @@ test('desktop practice keeps the arena, the task and the explicit start on the f
   await expectOnScreen(page, '#start');
   await expectReachable(page, '#start');
   await expect(page.locator('.touch-controls')).toBeHidden();
-  await expect(page.locator('#arena')).toHaveAttribute('aria-label', 'Тренировочное упражнение. Задание и управление в карточке рядом с ареной.');
+  await expect(page.locator('#arena')).toHaveAttribute('aria-label', 'Практическое упражнение. Задание и управление в карточке рядом с ареной.');
   const entryTitle = await box(page, '#practice-title');
   const entryPage = await box(page, '.practice-page');
   expect(entryPage.scrollY).toBe(0);
@@ -635,9 +635,10 @@ test('practice route on the Standard pad: choose, start, miss, retry, succeed, n
   await expect(page.locator('#practice-lesson')).toBeFocused();
   await expect(page.locator('#start')).toBeVisible();
 
-  // Back (East) follows the card's exit; navigation ends the press before it is released.
+  // Back (East) follows the card's default exit into the menu and restores its item.
   await button(page, 1, true);
-  await expect(page).toHaveURL(/fight\.html/);
+  await expect(page).toHaveURL(/index\.html\?focus=practice$/);
+  await expect(page.locator('#practice')).toBeFocused();
   expect(errors).toEqual([]);
 });
 

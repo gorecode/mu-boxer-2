@@ -17,7 +17,11 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, w
   await page.locator('.game-menu').screenshot({ path: info.outputPath('gamepad-menu.png') });
   await expect(page.locator('#new-game')).toBeFocused(); // the title screen opens selected
   await press(page, 13);
+  await expect(page.locator('#practice')).toBeFocused();
+  await press(page, 13);
   await expect(page.locator('#watch-intro')).toBeFocused();
+  await press(page, 12);
+  await expect(page.locator('#practice')).toBeFocused();
   await press(page, 12);
   await expect(page.locator('#new-game')).toBeFocused();
 

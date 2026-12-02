@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stubMessage, type StageId } from './route.ts';
-import { createFlowState, reduceFlow, type FlowAction, type Screen } from './flow.ts';
+import { createFlowState, createMenuFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
+import { practiceEntryHref } from './navigation.ts';
 import { devPortraits, devTools, type DevTool } from './dev-tools.ts';
 import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
 import { createMenuKeyboard } from './menu-nav.ts';
@@ -23,9 +24,9 @@ type MenuState = Extract<Screen, { kind: 'menu' }>;
 const menuArt = `${import.meta.env?.BASE_URL ?? './'}art/worker-wide-v2.webp`;
 const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
 
-/** The title screen selection is the focused action button, in list order. */
+/** The title screen selection is the focused action <button> or page link, in list order. */
 const menuItems = (): HTMLElement[] =>
-  Array.from(document.querySelectorAll<HTMLElement>('.game-menu-actions button'));
+  Array.from(document.querySelectorAll<HTMLElement>('.game-menu-actions button, .game-menu-actions a[href]'));
 
 /**
  * The fight owns its pad polling; every other screen uses this menu navigator.
@@ -171,7 +172,9 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
       ? items.find(item => item.id === 'dev-tools')
       : screen.focus === 'settings'
         ? items.find(item => item.id === 'settings')
-        : items[0];
+        : screen.focus === 'practice'
+          ? items.find(item => item.id === 'practice')
+          : items[0];
     initial?.focus({ preventScroll: true });
     return () => keyboard.reset();
   }, [screen.focus, keyboard]);
@@ -188,6 +191,10 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           <button className="game-menu-item" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
             {t('game:menu.newGame')}
           </button>
+          <a className="game-menu-item" id="practice" href={practiceEntryHref('menu')}>
+            <span className="game-menu-item-label">{t('game:menu.practice')}</span>
+            <span className="game-menu-item-note">{t('game:menu.practiceNote')}</span>
+          </a>
           <button className="game-menu-item" id="watch-intro" onClick={() => dispatch({ type: 'watch-intro' })}>
             {t('game:menu.watchIntro')}
           </button>
@@ -354,11 +361,15 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
  * The game page shell: intro → menu → story stages → completed, plus the DEV
  * tools submenu reachable from the menu. Screens mount per flow state; the
  * menu, dev, stub and completed screens need no adapter. The page starts a
- * fresh intro on every load and ignores the stand's `#scene=` links: only
- * this shell moves the story.
+ * fresh intro on every ordinary load and ignores the stand's `#scene=` links:
+ * only this shell moves the story. A named return entry opens the menu directly.
  */
-export function GameApp() {
-  const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
+export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } = {}) {
+  const [state, dispatch] = useReducer(
+    reduceFlow,
+    initialMenuFocus,
+    (focus) => focus ? createMenuFlowState(focus) : createFlowState(),
+  );
   const { screen } = state;
   const settings = useGameSettings();
   const soundEnabled = settings.soundEnabled;

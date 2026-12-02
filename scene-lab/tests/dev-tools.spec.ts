@@ -27,6 +27,7 @@ test('the root page is the game itself, without the viewer underneath', async ({
   await expect(page.locator('#scrub')).toHaveCount(0);
   await page.locator('#skip-intro').click();
   await expect(page.locator('#new-game')).toBeVisible();
+  await expect(page.locator('#practice')).toBeVisible();
   await expect(page.locator('#dev-tools')).toBeVisible();
 });
 
@@ -139,6 +140,8 @@ test('keyboard reaches the submenu, links open real pages and the game comes bac
   await toMenu(page);
   await page.locator('#new-game').focus();
   await page.keyboard.press('Tab');
+  await expect(page.locator('#practice')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.locator('#watch-intro')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(menuButton(page)).toBeFocused();
@@ -171,6 +174,7 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await expect(page.locator('#new-game')).toBeFocused(); // the title screen opens selected
   await press(page, 13);
   await press(page, 13);
+  await press(page, 13);
   await expect(menuButton(page)).toBeFocused();
   await press(page, 0); // South opens the submenu
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
@@ -198,6 +202,7 @@ test('a held South opens the focused tool once and a stick does not take two ste
   await openGame(page);
   await press(page, 0);
   await press(page, 1);
+  await press(page, 13);
   await press(page, 13);
   await press(page, 13);
   await press(page, 0);
