@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { commandState, kickCommand, lightCommand, observeDirections } from '../src/fight/commands.ts';
 import { createFight, copyTraining, idleInput, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
-import { celAt, editCel, resetCels, strikeAt, heelSlideOffset, boxerHurtByPose } from '../src/fight/moves.ts';
+import { celAt, editCel, resetCels, strikeAt, strikeMove, heelSlideOffset, boxerHurtByPose } from '../src/fight/moves.ts';
 import { fighterGeometry, overlaps } from '../src/fight/geometry.ts';
 import { boxerPose } from '../src/fight/boxer-animation.ts';
 
@@ -63,8 +63,8 @@ test('real directional inputs invoke both specials once; holding N does not repe
   for (const facing of [1, -1] as const) for (const kind of kinds) {
     const s = ready(240, facing); command(s, kind);
     const events = advance(s, 1.8, { leadKick: true });
-    assert.deepEqual(events.filter(e => e.type === 'hit').map(e => e.power), kind === 'doublePiston' ? [10,18] : [19]);
-    assert.equal(s.player.action, null); assert.equal(s.worker.hp, kind === 'doublePiston' ? 92 : 101);
+    assert.deepEqual(events.filter(e => e.type === 'hit').map(e => e.power), kind === 'doublePiston' ? [moves.doublePiston.damage, strikeMove('doublePiston', 1, moves).damage] : [moves.heelSlide.damage]);
+    assert.equal(s.player.action, null); assert.equal(s.worker.hp, s.worker.maxHp - (kind === 'doublePiston' ? (moves.doublePiston.damage + strikeMove('doublePiston', 1, moves).damage) : moves.heelSlide.damage));
     assert.equal(s.lightHand, 'jab'); assert.equal(s.heavyHand, 'left');
     advance(s, dt); advance(s, dt, { leadKick: true }); assert.equal(kindOf(s), 'leadKick');
   }
@@ -89,15 +89,15 @@ test('both piston contacts land from close to first-kick edge and at either wall
     for (let i = 0; i < 180; i++) {
       hits.push(...advance(s, dt).filter(e => e.type === 'hit').map(e => e.power)); down ||= s.worker.reaction === 'down';
     }
-    assert.deepEqual(hits, [10,18], `${facing}/${wall}/${distance}`);
-    assert.equal(s.player.x, x); assert.equal(s.worker.hp, 92); assert.equal(down, false); assert.equal(s.worker.y, 0);
+    assert.deepEqual(hits, [moves.doublePiston.damage, strikeMove('doublePiston', 1, moves).damage], `${facing}/${wall}/${distance}`);
+    assert.equal(s.player.x, x); assert.equal(s.worker.hp, s.worker.maxHp - (moves.doublePiston.damage + strikeMove('doublePiston', 1, moves).damage)); assert.equal(down, false); assert.equal(s.worker.y, 0);
   }
 });
 
 test('piston first strike can whiff independently; the longer rear kick still reaches once', () => {
   const s = ready(350); advance(s, dt, { attackPressed: 'doublePiston' });
   const hits = advance(s, 1.4).filter(e => e.type === 'hit');
-  assert.deepEqual(hits.map(e => e.power), [18]); assert.equal(s.worker.hp, 102);
+  assert.deepEqual(hits.map(e => e.power), [strikeMove('doublePiston', 1, moves).damage]); assert.equal(s.worker.hp, s.worker.maxHp - strikeMove('doublePiston', 1, moves).damage);
 });
 
 test('slide matches approved grounded travel, has a low key and returns to crouch then idle', () => {
@@ -119,7 +119,7 @@ test('slide hits only once across distances and walls, falls visibly and recover
     const s = ready(distance, facing, wall); advance(s, dt, { attackPressed: 'heelSlide' });
     let falling = false, landed = false;
     for (let i = 0; i < 240; i++) { advance(s, dt); falling ||= s.worker.reaction === 'down' && s.worker.y > 0; landed ||= falling && s.worker.y === 0; }
-    assert.equal(s.hits, 1, `${facing}/${wall}/${distance}`); assert.equal(s.worker.hp, 101);
+    assert.equal(s.hits, 1, `${facing}/${wall}/${distance}`); assert.equal(s.worker.hp, s.worker.maxHp - moves.heelSlide.damage);
     assert.equal(falling, true); assert.equal(landed, true); assert.equal(s.worker.reaction, null);
     assert.ok(s.player.x >= 215 && s.player.x <= 1385); assert.ok(s.worker.x >= 215 && s.worker.x <= 1385);
   }
@@ -129,7 +129,7 @@ test('training guard blocks both piston contacts and crouch-blocks slide without
   for (const facing of [1, -1] as const) for (const kind of kinds) {
     const s = ready(240, facing); s.training.dummy = 'guard';
     advance(s, dt, { attackPressed: kind }); const events = advance(s, 1.5);
-    assert.equal(s.worker.hp, 120); assert.equal(s.hits, 0);
+    assert.equal(s.worker.hp, s.worker.maxHp); assert.equal(s.hits, 0);
     assert.equal(events.filter(e => e.type === 'block').length, kind === 'doublePiston' ? 2 : 1);
     assert.ok(s.worker.guard < 100); assert.equal(s.worker.y, 0); assert.notEqual(s.worker.reaction, 'down');
   }
@@ -141,9 +141,9 @@ test('CPU recognizes the new low level and a blocked slide leaves a real punisha
   advance(cpu, dt, { attackPressed: 'heelSlide' });
   assert.equal(cpu.brain.intent, 'guard'); assert.equal(cpu.worker.blocking, true); assert.equal(cpu.worker.crouch, true);
   const blocked = ready(); blocked.training.dummy = 'guard'; advance(blocked, dt, { attackPressed: 'heelSlide' }); advance(blocked, .8);
-  assert.equal(blocked.worker.hp, 120); assert.equal(blocked.player.action?.kind, 'heelSlide'); assert.equal(boxerPose(blocked.player, moves), 0);
+  assert.equal(blocked.worker.hp, blocked.worker.maxHp); assert.equal(blocked.player.action?.kind, 'heelSlide'); assert.equal(boxerPose(blocked.player, moves), 0);
   blocked.worker.action = { kind: 'poke', time: moves.poke.windup, connected: false }; blocked.worker.blocking = false;
-  advance(blocked, dt); assert.equal(blocked.player.hp, 88); assert.equal(blocked.player.action, null);
+  advance(blocked, dt); assert.equal(blocked.player.hp, blocked.player.maxHp - moves.poke.damage); assert.equal(blocked.player.action, null);
 });
 
 test('slide passes under a high shovel strike but remains vulnerable to low attacks; standing guard does not stop it', () => {
@@ -154,10 +154,10 @@ test('slide passes under a high shovel strike but remains vulnerable to low atta
     else s.worker.action = { kind: mode === 'high' ? 'poke' : 'sweep', time: moves[mode === 'high' ? 'poke' : 'sweep'].windup, connected: false };
     if (!mode.endsWith('guard')) s.worker.stop = 0;
     advance(s, dt);
-    assert.equal(s.player.hp, mode === 'low' ? 83 : 100);
+    assert.equal(s.player.hp, mode === 'low' ? s.player.maxHp - moves.sweep.damage : s.player.maxHp);
     if (mode === 'low') assert.equal(s.player.action, null);
-    if (mode === 'high-guard') assert.equal(s.worker.hp, 101);
-    if (mode === 'low-guard') { assert.equal(s.worker.hp, 120); assert.equal(s.player.action?.result, 'block'); }
+    if (mode === 'high-guard') assert.equal(s.worker.hp, s.worker.maxHp - moves.heelSlide.damage);
+    if (mode === 'low-guard') { assert.equal(s.worker.hp, s.worker.maxHp); assert.equal(s.player.action?.result, 'block'); }
   }
 });
 
@@ -218,7 +218,7 @@ test('incoming hits interrupt startup, and neither special hits behind, out of r
       if (mode === 'immune') s.worker.invulnerable = 10;
       if (mode === 'air') s.worker.y = 500;
       advance(s, dt, { attackPressed: kind }); advance(s, 1.4);
-      assert.equal(s.worker.hp, 120, `${kind}/${mode}`);
+      assert.equal(s.worker.hp, s.worker.maxHp, `${kind}/${mode}`);
     }
   }
 });
@@ -251,7 +251,7 @@ test('lossless slide asset, original anchor and padded heel correspond to the se
 test('both specials can finish a regular round through the visible fall, KO and result sequence', () => {
   for (const kind of kinds) {
     const s = ready(); s.training.enabled = false; s.brain.timer = 999; s.aiWait = 999;
-    s.worker.hp = kind === 'doublePiston' ? 28 : 19;
+    s.worker.hp = kind === 'doublePiston' ? (moves.doublePiston.damage + strikeMove('doublePiston', 1, moves).damage) : moves.heelSlide.damage;
     advance(s, dt, { attackPressed: kind });
     for (let i = 0; i < 180 && s.phase === 'fighting'; i++) advance(s, dt);
     assert.equal(s.hits, kind === 'doublePiston' ? 2 : 1); assert.equal(s.worker.hp, 0);

@@ -154,6 +154,8 @@ test('invalid beat times and durations fail predictably at the shared API bounda
 
 // Projections captured from main@a3558ee before extracting the shared helpers.
 // The expectations come from the pre-refactor per-lab implementations, not from this module.
+// Re-captured for the #182 balance catalog from the same pre-refactor implementations
+// with the new combat-data numbers; only hp/maxHp/power values changed.
 const BASELINE_FIXED: Record<string, number[]> = { approach: [120, 336], strikes: [120], specials: [120], ko: [300], walk: [120, 336], jabs: [120], worker: [120] };
 const baseline = JSON.parse(readFileSync(new URL('./fixtures/lab-scenarios-baseline.json', import.meta.url), 'utf8')) as {
   base: string;

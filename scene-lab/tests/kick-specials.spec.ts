@@ -60,12 +60,12 @@ for (const kind of ['doublePiston', 'heelSlide'] as const) for (const mirror of 
     await page.clock.runFor(520); await page.locator('#hitboxes').check();
     await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${kind}-${mirror ? 'left' : 'right'}-gameplay.png`) });
     await page.clock.runFor(1400);
-    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '92 / 120' : '101 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '210 / 240' : '220 / 240');
     await expect(page.locator('#arena')).toHaveAttribute('data-player-action', '');
     const frames = await page.evaluate(() => (window as Recorded).kickSpecialDraws!);
     expect(frames.map(f => f.pose).filter((p,i,list) => i === 0 || p !== list[i-1])).toEqual(kind === 'doublePiston' ? [16,17,16,0,18,19,18,0] : [5,20,5,0]);
     expect(frames.length).toBeGreaterThan(10);
-    if (kind === 'doublePiston') expect(frames.some(f => f.hp === '110 / 120')).toBe(true);
+    if (kind === 'doublePiston') expect(frames.some(f => f.hp === '229 / 240')).toBe(true);
     for (const f of frames) {
       expect(f.y).toBe(820); expect(f.scale).toBeCloseTo(mirror ? -1.19 : 1.19, 6);
       if (f.pose === 20) { expect(f.dx).toBe(-268); expect(f.dy).toBe(-556); }
@@ -83,20 +83,20 @@ for (const kind of ['doublePiston', 'heelSlide'] as const) {
     await page.keyboard.down('d'); await page.clock.runFor(1450); await page.keyboard.up('d'); await page.clock.runFor(350);
     await page.locator('#training-dummy').selectOption('guard'); await arena.focus();
     await perform(page, kind); await page.clock.runFor(1300);
-    await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     expect(Number(await arena.getAttribute('data-worker-guard'))).toBeLessThan(kind === 'doublePiston' ? 60 : 100);
     await page.locator('#training-dummy').selectOption('idle'); await arena.focus();
     await perform(page, kind); await page.clock.runFor(80);
-    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '110 / 120' : '101 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '229 / 240' : '220 / 240');
     expect(Number(await arena.getAttribute('data-player-stop'))).toBeGreaterThan(0);
     await page.locator('#training-freeze').click(); await page.locator('#training-save').click();
     const time = await arena.getAttribute('data-player-action-time');
     await page.clock.runFor(200); expect(await arena.getAttribute('data-player-action-time')).toBe(time);
     await page.locator('#training-freeze').click(); await page.clock.runFor(1500);
-    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '92 / 120' : '101 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '210 / 240' : '220 / 240');
     await page.locator('#training-load').click(); await expect(arena).toHaveAttribute('data-player-action-time', time!);
     await page.locator('#training-freeze').click(); await page.clock.runFor(1500);
-    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '92 / 120' : '101 / 120');
+    await expect(page.locator('#worker-hp')).toHaveText(kind === 'doublePiston' ? '210 / 240' : '220 / 240');
     await page.locator('#edit-attack').selectOption(kind);
     await expect(page.locator('#edit-phase option')).toHaveCount(kind === 'doublePiston' ? 8 : 4);
     await page.locator('#edit-phase').selectOption('1');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commandState, observeDirections, heavyCommand } from '../src/fight/commands.ts';
-import { createFight, idleInput, stepFight, pauseFight, resumeFight, type Input } from '../src/fight/model.ts';
+import { commandState, comboDamage, heavyCommand, observeDirections } from '../src/fight/commands.ts';
+import { createFight, idleInput, moves, stepFight, pauseFight, resumeFight, type Input } from '../src/fight/model.ts';
 const dt = 1/120;
 function ready(facing: 1 | -1 = 1) {
   const s = createFight('street', true); s.phase = 'fighting'; s.worker.x = facing === 1 ? 1000 : 600;
@@ -45,7 +45,7 @@ test('light presses alternate hands, hit-confirm into the second hand, and canno
   for (const facing of [1, -1] as const) {
     const s = ready(facing); s.training.dummy = 'after-hit'; advance(s, .13, { light: true }); assert.equal(s.hits, 1);
     advance(s, dt); advance(s, dt, { light: true }); advance(s, .22);
-    assert.equal(s.player.action?.kind, 'cross'); assert.equal(s.hits, 2); assert.equal(s.worker.hp, 105); assert.equal(s.training.gap, false);
+    assert.equal(s.player.action?.kind, 'cross'); assert.equal(s.hits, 2); assert.equal(s.worker.hp, s.worker.maxHp - (moves.jab.damage + comboDamage('cross')!)); assert.equal(s.training.gap, false);
     advance(s, dt, { light: true }); advance(s, .08); assert.equal(s.player.action?.kind, 'cross');
     advance(s, .6); assert.equal(s.hits, 2); assert.equal(s.lightHand, 'jab');
     s.training.dummy = 'idle'; s.worker.x = s.player.x + facing * 220;
@@ -58,7 +58,7 @@ test('light presses alternate hands, hit-confirm into the second hand, and canno
 test('uppercut carries the airborne victim substantially farther, mirrors and stays inside walls', () => {
   for (const facing of [1, -1] as const) {
     const s = ready(facing), x = s.worker.x; advance(s, dt, { attackPressed: 'upper' }); advance(s, .55);
-    assert.equal(s.worker.hp, 97); assert.equal(s.hits, 1); assert.ok(s.worker.y > 0);
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.upper.damage); assert.equal(s.hits, 1); assert.ok(s.worker.y > 0);
     assert.ok((s.worker.x - x) * facing > 140); advance(s, .6); assert.equal(s.worker.y, 0);
     assert.ok(s.worker.x >= 215 && s.worker.x <= 1385);
     const wall = ready(facing); wall.worker.x = facing === 1 ? 1385 : 215; wall.player.x = wall.worker.x - facing * 220;
@@ -79,7 +79,7 @@ test('worker blocks repeated jabs, answers before the next jab and advances from
       replies += s.events.filter(e => e.type === 'hit' && e.target === 'player').length;
     }
     assert.ok(blocks > 0, 'repeated jabs must meet a real block'); assert.ok(replies > 0, 'a block must allow a real reply');
-    assert.ok(s.worker.hp > 40, 'jabs must not lock out every phase');
+    assert.ok(s.worker.hp > s.worker.maxHp / 3, 'jabs must not lock out every phase');
     const far = ready(facing); far.training.dummy = 'cpu'; far.player.x = far.worker.x - facing * 600;
     far.brain.observedDistance = 600; const x = far.worker.x; advance(far, .8);
     assert.ok((x - far.worker.x) * facing > 20); assert.equal(far.worker.action, null);
@@ -90,26 +90,25 @@ test('far spin closes into punching distance and damages a stationary player; bl
     const s = ready(facing); s.worker.x = facing === 1 ? 1200 : 400; s.player.x = s.worker.x - facing * 740;
     s.worker.action = { kind: 'spin', time: 0, connected: false }; advance(s, 1.8, { block });
     assert.ok(Math.abs(s.worker.x - s.player.x) < 240);
-    assert.equal(s.player.hp, block ? 100 : 84);
+    assert.equal(s.player.hp, block ? s.player.maxHp : s.player.maxHp - moves.spin.damage);
   }
 });
 
 test('second light has real mirrored reach, a guarded first hit cannot cancel, and two hands can finish with heavy', () => {
   for (const facing of [1, -1] as const) {
-    for (const [distance, hp] of [[310, 111], [311, 120]] as const) {
+    for (const [distance, hit] of [[310, true], [311, false]] as const) {
       const s = ready(facing); s.player.x = s.worker.x - facing * distance; s.lightHand = 'cross';
-      advance(s, .3, { light: true }); assert.equal(s.worker.hp, hp); assert.equal(s.hits, hp < 120 ? 1 : 0);
+      advance(s, .3, { light: true }); assert.equal(s.worker.hp, hit ? s.worker.maxHp - moves.cross.damage : s.worker.maxHp); assert.equal(s.hits, hit ? 1 : 0);
     }
     const blocked = ready(facing); blocked.training.dummy = 'guard'; advance(blocked, .13, { light: true });
     advance(blocked, dt); advance(blocked, dt, { light: true }); advance(blocked, .12);
-    assert.equal(blocked.player.action?.kind, 'jab'); assert.equal(blocked.worker.hp, 120);
+    assert.equal(blocked.player.action?.kind, 'jab'); assert.equal(blocked.worker.hp, blocked.worker.maxHp);
     const combo = ready(facing); combo.training.dummy = 'after-hit'; advance(combo, .13, { light: true });
     advance(combo, dt); advance(combo, dt, { light: true }); advance(combo, .22);
     advance(combo, dt, { heavy: true }); advance(combo, .36);
-    assert.equal(combo.hits, 3); assert.equal(combo.combo, 3); assert.equal(combo.worker.hp, 95); assert.equal(combo.training.gap, false);
-    const guardedUpper = ready(facing), x = guardedUpper.worker.x; guardedUpper.training.dummy = 'guard';
+    assert.equal(combo.hits, 3); assert.equal(combo.combo, 3); assert.equal(combo.worker.hp, combo.worker.maxHp - (moves.jab.damage + comboDamage('cross')! + comboDamage('heavy')!)); assert.equal(combo.training.gap, false);    const guardedUpper = ready(facing), x = guardedUpper.worker.x; guardedUpper.training.dummy = 'guard';
     advance(guardedUpper, dt, { attackPressed: 'upper' }); advance(guardedUpper, .6);
-    assert.equal(guardedUpper.worker.hp, 120); assert.equal(guardedUpper.worker.y, 0); assert.ok(Math.abs(guardedUpper.worker.x - x) < 20);
+    assert.equal(guardedUpper.worker.hp, guardedUpper.worker.maxHp); assert.equal(guardedUpper.worker.y, 0); assert.ok(Math.abs(guardedUpper.worker.x - x) < 20);
   }
 });
 

@@ -59,7 +59,7 @@ test('heel slide throws the worker over, lands mirrored and a second throw resto
     slide(s);
     assert.equal(until(s, () => s.transfer !== null), true);
     assert.equal(s.transfer?.victim, 'worker');
-    assert.equal(s.hits, 1); assert.equal(s.worker.hp, 101);
+    assert.equal(s.hits, 1); assert.equal(s.worker.hp, s.worker.maxHp - moves.heelSlide.damage);
     const contactFacing = s.worker.facing;
     let apex = 0, crossed = false, previousPlayer = s.player.x;
     const xs: number[] = [];
@@ -74,7 +74,7 @@ test('heel slide throws the worker over, lands mirrored and a second throw resto
     }
     assert.ok(apex > 150, `visible arc ${apex}`);
     assert.equal(crossed, true);
-    assert.equal(s.transfer, null); assert.equal(s.hits, 1); assert.equal(s.worker.hp, 101);
+    assert.equal(s.transfer, null); assert.equal(s.hits, 1); assert.equal(s.worker.hp, s.worker.maxHp - moves.heelSlide.damage);
     assert.equal(order(s), -before);
     assert.ok(Math.abs(distance(s) - 200) < .001, `distance ${distance(s)}`);
     assert.ok(s.worker.x >= 350 && s.worker.x <= 1250);
@@ -92,13 +92,13 @@ test('heel slide throws the worker over, lands mirrored and a second throw resto
     const beforeHp = s.worker.hp;
     s.worker.action = { kind: 'poke', time: moves.poke.windup - .01, connected: false };
     advance(s, .2);
-    assert.ok(s.player.hp < 100, 'the worker attacks correctly from the new side');
+    assert.ok(s.player.hp < s.player.maxHp, 'the worker attacks correctly from the new side');
     assert.equal(s.worker.hp, beforeHp);
-    s.worker.action = null; s.worker.stun = 0; s.player.hp = 100; s.player.stun = 0;
+    s.worker.action = null; s.worker.stun = 0; s.player.hp = s.player.maxHp; s.player.stun = 0;
     s.brain.intent = 'wait'; s.brain.low = false;
     slide(s);
     assert.equal(until(s, () => s.transfer === null && s.player.action === null), true);
-    assert.equal(order(s), before); assert.equal(s.hits, 2); assert.equal(s.worker.hp, 82);
+    assert.equal(order(s), before); assert.equal(s.hits, 2); assert.equal(s.worker.hp, s.worker.maxHp - 2 * moves.heelSlide.damage);
   }
 });
 
@@ -151,20 +151,20 @@ test('block, guard break, whiff and an interrupted slide never swap sides', () =
   const guarded = arena(); guarded.training.enabled = true; guarded.training.dummy = 'guard';
   slide(guarded);
   const guardEvents = advance(guarded, 1.5);
-  assert.equal(guarded.worker.hp, 120); assert.equal(guarded.transfer, null); assert.equal(order(guarded), 1);
+  assert.equal(guarded.worker.hp, guarded.worker.maxHp); assert.equal(guarded.transfer, null); assert.equal(order(guarded), 1);
   assert.equal(guardEvents.some(event => event.type === 'block'), true);
   const broken = arena(); broken.training.enabled = true; broken.training.dummy = 'guard'; broken.worker.guard = 5;
   slide(broken);
   const breakEvents = advance(broken, 1.5);
-  assert.equal(broken.worker.hp, 120); assert.equal(broken.transfer, null); assert.equal(order(broken), 1);
+  assert.equal(broken.worker.hp, broken.worker.maxHp); assert.equal(broken.transfer, null); assert.equal(order(broken), 1);
   assert.equal(breakEvents.some(event => event.type === 'break'), true);
   const whiff = arena(1, 700); slide(whiff); advance(whiff, 1.5);
-  assert.equal(whiff.worker.hp, 120); assert.equal(whiff.transfer, null); assert.equal(order(whiff), 1);
+  assert.equal(whiff.worker.hp, whiff.worker.maxHp); assert.equal(whiff.transfer, null); assert.equal(order(whiff), 1);
   const interrupted = arena(); slide(interrupted);
   interrupted.worker.action = { kind: 'overhead', time: moves.overhead.windup - .01, connected: false };
   advance(interrupted, dt); advance(interrupted, 1.5);
   assert.equal(interrupted.player.action, null); assert.equal(interrupted.transfer, null);
-  assert.equal(interrupted.worker.hp, 120); assert.equal(order(interrupted), 1);
+  assert.equal(interrupted.worker.hp, interrupted.worker.maxHp); assert.equal(order(interrupted), 1);
 });
 
 test('the thrown worker cannot be hit before landing and a grounded attack ignores the downed body', () => {
@@ -174,7 +174,7 @@ test('the thrown worker cannot be hit before landing and a grounded attack ignor
   assert.ok(s.worker.invulnerable > 0);
   let hits = 0;
   while (s.transfer) { stepFight(s, idleInput(), dt); hits += s.events.filter(event => event.type === 'hit').length; }
-  assert.equal(hits, 0); assert.equal(s.hits, 1); assert.equal(s.worker.hp, 101);
+  assert.equal(hits, 0); assert.equal(s.hits, 1); assert.equal(s.worker.hp, s.worker.maxHp - moves.heelSlide.damage);
   assert.equal(s.worker.reaction, 'down');
   s.player.x = 600; s.player.facing = 1;
   s.player.action = { kind: 'crouchKick', time: .1, connected: false };
@@ -215,7 +215,7 @@ test('pause, hitstop and restart freeze or clear the throw; training copies repl
 });
 
 test('a fatal throw plays the full flight before the KO and wins with the sides swapped', () => {
-  const s = arena(); s.worker.hp = 19; slide(s);
+  const s = arena(); s.worker.hp = moves.heelSlide.damage - 1; slide(s);
   assert.equal(until(s, () => s.phase === 'ending'), true);
   assert.notEqual(s.transfer, null); assert.equal(s.ending?.stage, 'fall');
   advance(s, .25);

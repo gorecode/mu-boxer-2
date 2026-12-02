@@ -179,7 +179,7 @@ test('crouch, guard, standing stun, a lethal hit and a time-out never start a de
   assert.equal(until(timeout, () => timeout.getup.state?.phase === 'delay', 200, { down: true }), true);
   while (timeout.phase === 'fighting') stepFight(timeout, { ...idleInput(), down: true }, dt);
   assert.equal(timeout.phase, 'ending'); assert.equal(timeout.ending?.reason, 'time'); assert.equal(timeout.getup.state, null, 'the time-out ends the delay');
-  assert.equal(timeout.player.hp, 100 - moves.sweep.damage);
+  assert.equal(timeout.player.hp, timeout.player.maxHp - moves.sweep.damage);
 });
 
 test('lying is unhittable and the knockdown is one hit; the rise is hittable with a low profile and no guard', () => {
@@ -219,7 +219,7 @@ test('lying is unhittable and the knockdown is one hit; the rise is hittable wit
   stepFight(overhead, idleInput(), dt);
   const events = [...overhead.events, ...advance(overhead, .05, { block: true })];
   assert.equal(hitsOnPlayer(events), 1, 'an overhead reaches the rising body from its first step');
-  assert.equal(overhead.player.hp, 100 - moves.sweep.damage - moves.overhead.damage); assert.equal(overhead.player.blocking, false);
+  assert.equal(overhead.player.hp, overhead.player.maxHp - moves.sweep.damage - moves.overhead.damage); assert.equal(overhead.player.blocking, false);
   assert.equal(overhead.getup.state, null, 'the hit ends the rise'); assert.equal(overhead.player.reaction, 'heavy');
   advance(overhead, .8);
   assert.equal(overhead.player.reaction, null);
@@ -305,13 +305,13 @@ test('the Worker keeps its approved wake-up and the heel slide is unaffected', (
   assert.equal(until(s, () => s.worker.reaction === 'down', 120), true);
   assert.equal(s.getup.state, null, 'the policy belongs to the hero only');
   assert.equal(until(s, () => s.worker.reaction === null, 120, { down: true }), true);
-  assert.ok(Math.abs(s.worker.hp - (120 - moves.crouchSweep.damage)) < 1e-9);
+  assert.ok(Math.abs(s.worker.hp - (s.worker.maxHp - moves.crouchSweep.damage)) < 1e-9);
   const slide = arena(); slide.player.x = 600; slide.worker.x = 840;
   stepFight(slide, { ...idleInput(), attackPressed: 'heelSlide' }, dt);
   assert.equal(until(slide, () => slide.transfer !== null, 120), true);
   assert.equal(slide.getup.state, null);
   assert.equal(until(slide, () => slide.transfer === null && slide.worker.reaction === null, 300), true);
-  assert.equal(slide.worker.hp, 120 - moves.heelSlide.damage);
+  assert.equal(slide.worker.hp, slide.worker.maxHp - moves.heelSlide.damage);
 });
 
 test('the rise uses the fall frames in reverse and the lying drawing before it', () => {

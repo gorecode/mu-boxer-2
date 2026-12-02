@@ -69,7 +69,7 @@ test('heel slide throws the worker over in training and the mirrored command wor
   await expect(arena).toHaveAttribute('data-transfer', 'worker');
   const apex = await flight(page);
   expect(apex).toBeGreaterThan(120);
-  await expect(page.locator('#worker-hp')).toHaveText('101 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('220 / 240');
   await page.clock.runFor(900);
   await mirrored(page);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('heel-slide-swap.png') });
@@ -80,7 +80,7 @@ test('heel slide throws the worker over in training and the mirrored command wor
   const secondApex = await flight(page);
   expect(secondApex).toBeGreaterThan(120);
   await page.clock.runFor(1000);
-  await expect(page.locator('#worker-hp')).toHaveText('82 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('200 / 240');
   await expect(arena).toHaveAttribute('data-player-facing', '1');
   await expect(arena).toHaveAttribute('data-worker-facing', '-1');
   expect(errors).toEqual([]);
@@ -113,7 +113,7 @@ test('the production pad adapter performs the throw after the swap on real relat
   await page.clock.runFor(140);
   await expect(arena).toHaveAttribute('data-transfer', 'worker');
   expect(await flight(page)).toBeGreaterThan(120);
-  await expect(page.locator('#worker-hp')).toHaveText('101 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('220 / 240');
   await page.clock.runFor(900);
   await mirrored(page);
   await button(page, 15, true); await button(page, 15, false);
@@ -126,7 +126,7 @@ test('the production pad adapter performs the throw after the swap on real relat
   await expect(arena).toHaveAttribute('data-transfer', 'worker');
   expect(await flight(page)).toBeGreaterThan(120);
   await page.clock.runFor(1000);
-  await expect(page.locator('#worker-hp')).toHaveText('82 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('200 / 240');
   expect(errors).toEqual([]);
 });
 
@@ -140,6 +140,6 @@ test('a real command starts the slide in a regular fight without duplicated dama
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   const hp = await page.locator('#worker-hp').textContent();
-  expect(['101 / 120', '120 / 120']).toContain(hp);
+  expect(['220 / 240', '240 / 240']).toContain(hp);
   expect(errors).toEqual([]);
 });

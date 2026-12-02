@@ -238,8 +238,8 @@ test('a loss offers a clean retry without the cutscene and a way back to the men
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await expect(page.locator('#player-hp')).toHaveText('100 / 100');
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
 
   await loseFight(page);
   await page.locator('#fight-quit').click();

@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandState, lightCommand, observeDirections } from '../src/fight/commands.ts';
 import { createFight, copyTraining, idleInput, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
-import { celAt, editCel, resetCels, strikeAt } from '../src/fight/moves.ts';
+import { celAt, editCel, resetCels, strikeAt, strikeMove } from '../src/fight/moves.ts';
 import { fighterGeometry, overlaps } from '../src/fight/geometry.ts';
 import { boxerPose, crossFrame, jabFrame, walkFrame } from '../src/fight/boxer-animation.ts';
 
 const moves = createMoveCatalog();
 
 const dt = 1 / 120;
+/** Full two-contact damage of a special, as the sim applies it: both contacts unscaled. */
+const total = (kind: 'ram' | 'counter'): number => moves[kind].damage + strikeMove(kind, 1, moves).damage;
 function ready(distance = 320, facing: 1 | -1 = 1, wall = false) {
   const s = createFight('street', true, moves); s.phase = 'fighting';
   s.worker.x = wall ? facing === 1 ? 1385 : 215 : facing === 1 ? 1000 : 600;
@@ -82,7 +84,7 @@ test('real direction presses invoke each two-hit special once; holding J never r
     const s = ready(320, facing); command(s, kind);
     let down = false;
     for (let i = 0; i < 240; i++) { advance(s, dt, { light: true }); down ||= s.worker.reaction === 'down'; }
-    assert.equal(s.hits, 2); assert.equal(s.worker.hp, kind === 'ram' ? 92 : 95);
+    assert.equal(s.hits, 2); assert.equal(s.worker.hp, s.worker.maxHp - total(kind));
     assert.equal(down, kind === 'ram'); assert.equal(s.player.action, null); assert.deepEqual(s.comboQueue, []);
   }
 });
@@ -92,7 +94,7 @@ test('ram reaches beyond a standing jab and both blows land across distances and
     const s = ready(distance, facing, wall); advance(s, dt, { attackPressed: 'ram' });
     const events = advance(s, 1.4).filter(e => e.type === 'hit');
     assert.equal(events.length, 2, `distance=${distance}, facing=${facing}, wall=${wall}`);
-    assert.deepEqual(events.map(e => e.power), [10, 18]); assert.equal(s.worker.hp, 92);
+    assert.deepEqual(events.map(e => e.power), [moves.ram.damage, strikeMove('ram', 1, moves).damage]); assert.equal(s.worker.hp, s.worker.maxHp - total('ram'));
     assert.ok(s.worker.x >= 215 && s.worker.x <= 1385); assert.ok(s.player.x >= 215 && s.player.x <= 1385);
     assert.equal(s.player.y, 0); assert.equal(s.player.vy, 0);
   }
@@ -101,12 +103,12 @@ test('ram reaches beyond a standing jab and both blows land across distances and
 test('ram whiff skips the second blow; holding guard absorbs both hits without a knockdown', () => {
   const miss = ready(650), x = miss.player.x;
   advance(miss, dt, { attackPressed: 'ram' }); advance(miss, 1.3);
-  assert.equal(miss.hits, 0); assert.equal(miss.worker.hp, 120); assert.equal(miss.player.action, null);
+  assert.equal(miss.hits, 0); assert.equal(miss.worker.hp, miss.worker.maxHp); assert.equal(miss.player.action, null);
   assert.ok(Math.abs(miss.player.x - x - 250) < 1e-6);
   for (const kind of ['ram', 'counter'] as const) for (const facing of [1, -1] as const) {
     const s = ready(280, facing); s.training.dummy = 'guard';
     advance(s, dt, { attackPressed: kind }); const events = advance(s, 1.4);
-    assert.equal(s.worker.hp, 120); assert.equal(s.hits, 0);
+    assert.equal(s.worker.hp, s.worker.maxHp); assert.equal(s.hits, 0);
     assert.equal(events.filter(e => e.type === 'block').length, 2);
     assert.ok(s.worker.guard < 60); assert.notEqual(s.worker.reaction, 'down'); assert.equal(s.worker.y, 0);
   }
@@ -119,7 +121,7 @@ test('counter takes a short grounded backstep, reverses immediately and finishes
     assert.ok(Math.abs(s.player.x - (x - facing * 80)) < 1e-6); assert.equal(s.player.y, 0); assert.equal(s.player.vy, 0);
     const back = s.player.x; advance(s, dt); assert.ok((s.player.x - back) * facing > 0);
     const events = advance(s, .65).filter(e => e.type === 'hit');
-    assert.deepEqual(events.map(e => e.power), [9, 16]); assert.equal(s.worker.hp, 95);
+    assert.deepEqual(events.map(e => e.power), [moves.counter.damage, strikeMove('counter', 1, moves).damage]); assert.equal(s.worker.hp, s.worker.maxHp - total('counter'));
     assert.notEqual(s.worker.reaction, 'down'); assert.equal(s.worker.y, 0); assert.ok(s.worker.stun < .38);
     advance(s, .8); assert.equal(s.worker.stun, 0); assert.equal(s.worker.reaction, null);
   }
@@ -135,7 +137,7 @@ test('pause and hitstop freeze travel; a saved first contact resumes into just o
     pauseFight(s); advance(s, .4); assert.equal(s.player.x, x); assert.equal(s.player.action!.time, time); resumeFight(s);
     s.player.stop = .2; s.worker.stop = .2; s.hitstop = .2;
     advance(s, .1); assert.equal(s.player.x, x); assert.equal(s.player.action!.time, time);
-    advance(copy, 1); assert.equal(copy.hits, 2); assert.equal(copy.worker.hp, kind === 'ram' ? 92 : 95);
+    advance(copy, 1); assert.equal(copy.hits, 2); assert.equal(copy.worker.hp, copy.worker.maxHp - total(kind));
     advance(s, 1); assert.equal(s.hits, 2); assert.equal(s.worker.hp, copy.worker.hp);
   }
 });
@@ -144,7 +146,7 @@ test('incoming hits interrupt startup, and air, guard, long stun or pause cannot
   for (const kind of ['ram', 'counter'] as const) {
     const hit = ready(180); advance(hit, dt, { attackPressed: kind });
     hit.worker.action = { kind: 'poke', time: moves.poke.windup, connected: false };
-    advance(hit, dt); assert.equal(hit.player.hp, 88); assert.equal(hit.player.action, null);
+    advance(hit, dt); assert.equal(hit.player.hp, hit.player.maxHp - moves.poke.damage); assert.equal(hit.player.action, null);
     advance(hit, 1); assert.equal(hit.hits, 0);
     for (const unavailable of ['air', 'block', 'stun'] as const) {
       const s = ready();
@@ -217,7 +219,7 @@ test('held player guard also survives the stun between two closely spaced weapon
     editCel('spin', 1, { duration: .2 }, moves);
     for (const facing of [1, -1] as const) {
       const s = ready(200, facing); s.worker.action = { kind: 'spin', time: moves.spin.windup, connected: false };
-      advance(s, .6, { block: true }); assert.equal(s.blocked, 2); assert.equal(s.player.hp, 100);
+      advance(s, .6, { block: true }); assert.equal(s.blocked, 2); assert.equal(s.player.hp, s.player.maxHp);
     }
   } finally { resetCels(moves); }
 });
@@ -225,7 +227,7 @@ test('held player guard also survives the stun between two closely spaced weapon
 test('both finishers can end a real round and enter the existing visible KO sequence', () => {
   for (const kind of ['ram', 'counter'] as const) {
     const s = ready(280); s.training.enabled = false; s.brain.timer = 999; s.aiWait = 999;
-    s.worker.hp = kind === 'ram' ? 28 : 25;
+    s.worker.hp = total(kind);
     advance(s, dt, { attackPressed: kind });
     for (let i = 0; i < 180 && s.phase === 'fighting'; i++) advance(s, dt);
     assert.equal(s.hits, 2); assert.equal(s.worker.hp, 0); assert.equal(s.phase, 'ending');

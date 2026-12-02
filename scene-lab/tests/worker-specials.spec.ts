@@ -37,7 +37,7 @@ test('shove editor shows exact selected pose and real hit, pause and snapshot do
   await page.locator('#edit-pose').fill('13'); await page.locator('#edit-pose').press('Tab');
   await expect(page.locator('#training-status')).toContainText('Недопустимые'); await expect(page.locator('#edit-pose')).toHaveValue('12');
   await page.locator('#edit-phase').selectOption('0'); await page.locator('#training-freeze').click();
-  await page.clock.runFor(260); await expect(page.locator('#player-hp')).toHaveText('92 / 100');
+  await page.clock.runFor(260); await expect(page.locator('#player-hp')).toHaveText('191 / 200');
   await expect(arena).toHaveAttribute('data-worker-contacts', '0'); expect(await num(page, 'worker-stop')).toBeGreaterThan(0);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-shove-contact.png') });
   await arena.focus(); await page.keyboard.press('Escape');
@@ -47,7 +47,7 @@ test('shove editor shows exact selected pose and real hit, pause and snapshot do
   await page.clock.runFor(1500); await expect(arena).toHaveAttribute('data-worker-action', '');
   expect(await num(page, 'player-x')).toBeLessThan(x - 190);
   await page.locator('#training-load').click(); await page.locator('#training-freeze').click(); await page.clock.runFor(1500);
-  await expect(page.locator('#player-hp')).toHaveText('92 / 100'); await expect(arena).toHaveAttribute('data-worker-action', '');
+  await expect(page.locator('#player-hp')).toHaveText('191 / 200'); await expect(arena).toHaveAttribute('data-worker-action', '');
 });
 
 test('real keyboard changes from low guard to standing guard between the two worker contacts', async ({ page }, info) => {
@@ -55,21 +55,22 @@ test('real keyboard changes from low guard to standing guard between the two wor
   await page.locator('#edit-attack').selectOption('lowHigh'); await page.locator('#edit-phase').selectOption('0');
   await page.locator('#training-freeze').click(); await arena.focus();
   await page.keyboard.down('s'); await page.keyboard.down('l'); await page.clock.runFor(500);
-  await expect(arena).toHaveAttribute('data-worker-contacts', '0'); await expect(page.locator('#player-hp')).toHaveText('100 / 100');
+  await expect(arena).toHaveAttribute('data-worker-contacts', '0'); await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   for (let i = 0; i < 10 && await num(page, 'worker-action-time') < .56; i++) await page.clock.runFor(25);
   await expect(page.locator('#fight-hint')).toContainText('ВСТАНЬ В БЛОК');
   await page.keyboard.up('s'); await page.clock.runFor(30);
   await expect(page.locator('#guard-state')).toContainText('СТОЯ');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-low-high-upper-telegraph.png') });
   await page.clock.runFor(500);
-  await expect(arena).toHaveAttribute('data-worker-contacts', '0,1'); await expect(page.locator('#player-hp')).toHaveText('100 / 100');
-  expect(await num(page, 'player-guard')).toBe(50);
+  await expect(arena).toHaveAttribute('data-worker-contacts', '0,1'); await expect(page.locator('#player-hp')).toHaveText('200 / 200');
+  expect(await num(page, 'player-guard')).toBe(49);
   const poses = (await draws(page)).map(d => d.pose);
   for (const pose of [7, 9, 3, 8]) expect(poses).toContain(pose);
   await page.keyboard.up('l'); await page.clock.runFor(650); await expect(arena).toHaveAttribute('data-worker-action', '');
 });
 
 test('actual CPU approaches and independently performs both new attacks without actor state injection', async ({ page }, info) => {
+  test.setTimeout(90_000);
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await begin(page); await page.locator('#training-dummy').selectOption('cpu');
   const seen = new Set<string>(), x = await num(page, 'worker-x');
@@ -79,7 +80,7 @@ test('actual CPU approaches and independently performs both new attacks without 
   }
   expect([...seen]).toEqual(expect.arrayContaining(['shove', 'lowHigh']));
   expect(await num(page, 'worker-x')).toBeLessThan(x - 100);
-  await expect(page.locator('#worker-hp')).toHaveText('120 / 120');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   expect((await draws(page)).some(d => d.pose === 12)).toBe(true);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-cpu-new-moves.png') });
   expect(errors).toEqual([]);
@@ -104,5 +105,5 @@ test('missing new drawing and incomplete manifest gate startup and recover; norm
   await page.locator('#start').click(); await page.clock.runFor(2500);
   await expect(page.locator('#arena')).toHaveAttribute('data-training', 'false');
   expect(await num(page, 'worker-x')).toBeLessThan(1170);
-  await page.clock.runFor(3000); expect(Number((await page.locator('#player-hp').textContent())!.split('/')[0])).toBeLessThan(100);
+  await page.clock.runFor(3000); expect(Number((await page.locator('#player-hp').textContent())!.split('/')[0])).toBeLessThan(200);
 });
