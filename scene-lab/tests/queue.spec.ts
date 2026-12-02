@@ -134,12 +134,12 @@ test('transition art, camera and subtitle boundaries survive seeking before the 
     await expect(page.locator('#fight')).toBeHidden();
   }
   await page.locator('#scrub').fill('350');
-  const close = await page.locator('#art').getAttribute('style');
+  const close = await page.locator('#stage-camera').getAttribute('style');
   await page.locator('#scrub').fill('2300');
-  const full = await page.locator('#art').getAttribute('style');
+  const full = await page.locator('#stage-camera').getAttribute('style');
   expect(full).not.toEqual(close);
   await page.locator('#scrub').fill('4199');
-  expect(await page.locator('#art').getAttribute('style')).toEqual(full);
+  expect(await page.locator('#stage-camera').getAttribute('style')).toEqual(full);
   await page.locator('#scrub').fill('0');
   await expect(page.locator('#caption-typed')).toHaveText('');
 });

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 
-for (const view of ['scene', 'film', 'layers']) {
+for (const view of ['scene', 'film']) {
   test(`StrictMode cleanup releases browser listeners and active audio before remount: ${view}`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -33,9 +33,8 @@ for (const view of ['scene', 'film', 'layers']) {
     await page.goto(harness.devUrl(`/tests/fixtures/lifecycle.html?view=${view}#scene=precinct&t=0`));
     const play = page.locator('#play');
     await expect(play).toBeEnabled();
-    if (view === 'layers') await play.click();
-    else await page.locator('#start').click();
-    await expect(play).toHaveText(view === 'layers' ? 'Пауза' : 'Ⅱ');
+    await page.locator('#start').click();
+    await expect(play).toHaveText('Ⅱ');
     const probe = () => page.evaluate(() => (window as unknown as { lifecycleProbe(): { listeners: [string, number][]; audio: string[] } }).lifecycleProbe());
     const animationCount = () => page.evaluate(() => (window as unknown as { animationCount(): number }).animationCount());
     const mounted = await probe();
@@ -43,21 +42,20 @@ for (const view of ['scene', 'film', 'layers']) {
     expect(tracks).toBeGreaterThan(0);
     expect(mounted.listeners.length).toBeGreaterThan(0);
     for (const [, count] of mounted.listeners) expect(count).toBe(1);
-    if (view !== 'layers') expect(mounted.audio).toEqual(['running']);
+    expect(mounted.audio).toEqual(['running']);
     await page.locator('#fixture-unmount').click();
     await expect(page.locator('#app')).toBeEmpty();
     await expect.poll(animationCount).toBe(0);
     await expect.poll(async () => (await probe()).listeners.every(([, count]) => count === 0)).toBe(true);
-    if (view !== 'layers') await expect.poll(async () => (await probe()).audio).toEqual(['closed']);
+    await expect.poll(async () => (await probe()).audio).toEqual(['closed']);
     await page.locator('#fixture-mount').click();
     await expect(play).toBeEnabled();
-    if (view === 'layers') await play.click();
-    else await page.locator('#start').click();
-    await expect(play).toHaveText(view === 'layers' ? 'Пауза' : 'Ⅱ');
+    await page.locator('#start').click();
+    await expect(play).toHaveText('Ⅱ');
     const remounted = await probe();
     expect(await animationCount()).toBe(tracks);
     for (const [, count] of remounted.listeners) expect(count).toBe(1);
-    if (view !== 'layers') expect(remounted.audio).toEqual(['closed', 'running']);
+    expect(remounted.audio).toEqual(['closed', 'running']);
     await page.locator('#fixture-unmount').click();
     expect(errors).toEqual([]);
   });

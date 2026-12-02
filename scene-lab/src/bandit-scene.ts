@@ -14,6 +14,15 @@ export const banditScene: Scene = {
   intro: { location: 'МФЦ. После боя в очереди.', title: 'Я пошёл к начальнику.' },
   image: office, imageAlt: 'Боксёр слева узнаёт Бандита из бильярдной, теперь сидящего за столом начальника МФЦ.',
   opponent: 'Бандита', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     { id: 'queue-aftermath', label: 'Добрался до окошка', duration: 4000, speechDelay: 100,
       speaker: 'Боксёр · рассказ', voice: 'boxer', text: 'Наконец-то я добрался до окошка.', camera: wide,

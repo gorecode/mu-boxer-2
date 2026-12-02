@@ -3,6 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { scenes } from '../scenes.ts';
 import { sceneLink } from '../scene.ts';
 import { subtitleAt } from '../speech.ts';
+import { initialLayerState } from './layers.ts';
 import { PlayerStore } from './store.ts';
 import { browserServices } from './browser.ts';
 import { useFullscreen, usePlayerLifecycle } from './hooks.ts';
@@ -14,9 +15,16 @@ function formatTime(milliseconds: number): string {
     .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
+const visualLayer = initialLayerState;
+
 /**
  * `game` switches the frame to the game shell: no stand tooling, and the
  * node replaces the start button and duration note inside the start overlay.
+ *
+ * The visual stack comes from the compiled scene: art layers render inside
+ * the camera frame, the other frame layers above it, and the fight/title
+ * overlays above the tooling. Every element carries `data-layer` with the
+ * declared layer id and reads its animated state from the scene animation.
  */
 export const Stage = observer(function Stage({
   store,
@@ -30,6 +38,12 @@ export const Stage = observer(function Stage({
   const { timeline, cue, source, animation, visual, started } = store;
   const camera = animation?.camera ?? visual.camera;
   const elapsed = timeline.time - cue.start;
+  const frame = store.scene.layers.filter(layer => layer.kind !== 'fight' && layer.kind !== 'title');
+  const top = store.scene.layers.filter(layer => layer.kind === 'fight' || layer.kind === 'title');
+  const artLayers = frame.filter(layer => layer.kind === 'art');
+  const overFrame = frame.filter(layer => layer.kind !== 'art');
+  const artState = (id: string) => animation?.layers[id] ?? visualLayer;
+  const overState = (id: string) => animation?.layers[id];
   return (
     <div
       className={`stage${source.hardCuts ? ' hard-cuts' : ''}`}
@@ -38,32 +52,66 @@ export const Stage = observer(function Stage({
       tabIndex={0}
       aria-label={game === undefined ? 'Кадр сцены. Пробел — пауза, стрелки — смена кадра' : 'Кадр сцены'}
     >
-      <img
-        id="art"
-        src={visual.image}
-        alt={visual.imageAlt}
-        draggable={false}
-        onError={store.imageFailed}
+      <div
+        className="stage-camera"
+        id="stage-camera"
         style={{
           transform: `scale(${camera.scale})`,
           transformOrigin: `${camera.x}% ${camera.y}%`,
         }}
-      />
-      <div className="stage-shade" />
-      <div className="stage-texture" aria-hidden="true" />
-      <div
-        className="scene-flash"
-        id="scene-flash"
-        aria-hidden="true"
-        style={{ opacity: animation?.flash ?? 0 }}
-        hidden={!started || !timeline.playing || !animation?.flash || store.reducedMotion}
-      />
-      <div
-        className="scene-blackout"
-        id="scene-blackout"
-        aria-hidden="true"
-        style={{ opacity: started ? (animation?.blackout ?? 0) : 0 }}
-      />
+      >
+        {artLayers.map(layer => {
+          const state = artState(layer.id);
+          return (
+            <img
+              key={layer.id}
+              id="art"
+              data-layer={layer.id}
+              src={layer.image ?? visual.image}
+              alt={layer.imageAlt ?? visual.imageAlt}
+              draggable={false}
+              onError={store.imageFailed}
+              style={{
+                transform: `translate(${state.x}%, ${state.y}%) scale(${state.scale}) rotate(${state.rotate}deg)`,
+                opacity: state.opacity,
+              }}
+            />
+          );
+        })}
+      </div>
+      {overFrame.map(layer => {
+        if (layer.kind === 'shade') {
+          return <div key={layer.id} className="stage-shade" data-layer={layer.id} />;
+        }
+        if (layer.kind === 'texture') {
+          return <div key={layer.id} className="stage-texture" data-layer={layer.id} aria-hidden="true" />;
+        }
+        if (layer.kind === 'flash') {
+          const state = overState(layer.id);
+          return (
+            <div
+              key={layer.id}
+              className="scene-flash"
+              id="scene-flash"
+              data-layer={layer.id}
+              aria-hidden="true"
+              style={{ opacity: state?.opacity ?? 0 }}
+              hidden={!started || !timeline.playing || !state?.opacity || store.reducedMotion}
+            />
+          );
+        }
+        const state = overState(layer.id);
+        return (
+          <div
+            key={layer.id}
+            className="scene-blackout"
+            id="scene-blackout"
+            data-layer={layer.id}
+            aria-hidden="true"
+            style={{ opacity: started ? (state?.opacity ?? 0) : 0 }}
+          />
+        );
+      })}
       <span className="frame-counter" id="frame-counter" hidden={game !== undefined}>
         КАДР {String(store.cueIndex + 1).padStart(2, '0')} / {store.scene.cues.length}
       </span>
@@ -127,50 +175,64 @@ export const Stage = observer(function Stage({
         )}
         {game}
       </div>
-      <div
-        className="fight-overlay"
-        id="fight"
-        hidden={!started || !cue.fight}
-        style={
-          {
-            '--fight-scale': animation?.fightScale ?? 1,
-            '--fight-y': `${animation?.fightY ?? 0}px`,
-          } as CSSProperties
+      {top.map(layer => {
+        if (layer.kind === 'fight') {
+          const state = overState(layer.id);
+          return (
+            <div
+              key={layer.id}
+              className="fight-overlay"
+              id="fight"
+              data-layer={layer.id}
+              hidden={!started || !cue.fight}
+              style={
+                {
+                  '--fight-scale': state?.scale ?? 1,
+                  '--fight-y': `${state?.y ?? 0}px`,
+                } as CSSProperties
+              }
+            >
+              <span className="eyebrow">РАЗГОВОР НЕ СЛОЖИЛСЯ</span>
+              <div className="versus">
+                <strong>БОКСЁР</strong>
+                <em>ПРОТИВ</em>
+                <strong id="opponent">{source.opponent.toUpperCase()}</strong>
+              </div>
+              <button
+                className="primary"
+                id="resolve"
+                hidden={game !== undefined || !!store.chapter || store.fightResolved}
+                onClick={store.resolveFight}
+              >
+                Разобраться
+              </button>
+              <p id="fight-note" hidden={game !== undefined || !store.fightResolved}>
+                Дальше — бой. В этом стенде проверяем только сюжетную сцену.
+              </p>
+            </div>
+          );
         }
-      >
-        <span className="eyebrow">РАЗГОВОР НЕ СЛОЖИЛСЯ</span>
-        <div className="versus">
-          <strong>БОКСЁР</strong>
-          <em>ПРОТИВ</em>
-          <strong id="opponent">{source.opponent.toUpperCase()}</strong>
-        </div>
-        <button
-          className="primary"
-          id="resolve"
-          hidden={game !== undefined || !!store.chapter || store.fightResolved}
-          onClick={store.resolveFight}
-        >
-          Разобраться
-        </button>
-        <p id="fight-note" hidden={game !== undefined || !store.fightResolved}>
-          Дальше — бой. В этом стенде проверяем только сюжетную сцену.
-        </p>
-      </div>
-      <div
-        className="title-card"
-        id="title-card"
-        hidden={!started || !cue.titleCard}
-        style={{
-          background: cue.blackout?.from === 1 && cue.blackout.to === 1 ? 'transparent' : undefined,
-          opacity: animation?.titleOpacity ?? 1,
-          transform: `translateY(${animation?.titleY ?? 0}px)`,
-        }}
-      >
-        <span className="eyebrow" id="title-card-eyebrow">
-          {cue.titleCard?.eyebrow}
-        </span>
-        <p id="title-card-title">{cue.titleCard?.title}</p>
-      </div>
+        const state = overState(layer.id);
+        return (
+          <div
+            key={layer.id}
+            className="title-card"
+            id="title-card"
+            data-layer={layer.id}
+            hidden={!started || !cue.titleCard}
+            style={{
+              background: cue.blackout?.from === 1 && cue.blackout.to === 1 ? 'transparent' : undefined,
+              opacity: state?.opacity ?? 1,
+              transform: `translateY(${state?.y ?? 0}px)`,
+            }}
+          >
+            <span className="eyebrow" id="title-card-eyebrow">
+              {cue.titleCard?.eyebrow}
+            </span>
+            <p id="title-card-title">{cue.titleCard?.title}</p>
+          </div>
+        );
+      })}
     </div>
   );
 });
