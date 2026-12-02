@@ -737,15 +737,14 @@ test('the lesson example plays each exercise through the same checker and never 
   await page.locator('#practice-lesson').selectOption('combo');
   await page.locator('#start').click();
   await expect(arena(page)).toHaveAttribute('data-lesson-stage', 'ready');
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'running', { timeout: 10_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
   await expect(fab).toBeHidden();
   await expect(dialog).toBeHidden();
   await page.keyboard.press('j');
-  await page.waitForTimeout(700);
-  await expect(page.locator('#practice-steps li').first()).toHaveAttribute('data-state', 'done');
+  // The runner speed varies: wait for the contact, not for a wall-clock guess.
+  await expect(page.locator('#practice-steps li').first()).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
   await page.keyboard.press('k');
-  await page.waitForTimeout(600);
-  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure');
+  await expect(arena(page)).toHaveAttribute('data-lesson-state', 'failure', { timeout: 10_000 });
   await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
   await expect(page.locator('#practice-reason')).toContainText('Распознано: Тяжёлый боковой.');
   await expect(page.locator('#practice-reason')).toContainText('Требовалось: Второй лёгкий.');
