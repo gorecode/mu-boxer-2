@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141115">
-  <meta name="description" content="Месть Боксёра 2 — эксперимент: выбор момента подъёма после нокдауна.">
+  <meta name="description" content="Месть Боксёра 2 — технический стенд: задержанный подъём после нокдауна.">
   <title>Момент подъёма · Месть Боксёра II</title>
 </head>
 <body>
@@ -16,9 +16,9 @@
   </header>
 
   <section class="lead">
-    <p class="eyebrow">ЭКСПЕРИМЕНТ, НЕ ВЫБОР АВТОРА</p>
+    <p class="eyebrow">ТЕХНИЧЕСКИЙ СТЕНД · МЕХАНИКА В ИГРЕ</p>
     <h1>УПАЛ.<br><em>КОГДА ВСТАТЬ?</em></h1>
-    <p>После несмертельного нокдауна бой поднимает Боксёра сам. Справа он может задержаться на земле: удерживай <kbd>↓</kbd> после приземления, отпусти — встанет. Слева тот же разгон без удержания: подъём в обычный момент, но тем же подъёмом-анимацией. Галочка «утверждённый бой» показывает слева сегодняшнее поведение без правила. Урон, дальность, команды и рисунки не меняются; обычный бой остаётся с утверждённым поведением.</p>
+    <p>Задержанный подъём принят в обычный бой: после несмертельного нокдауна Боксёр может полежать, удерживая <kbd>↓</kbd>, и встаёт по отпусканию или пределу. Справа показана задержка, слева — принятый подъём без удержания. Галочка «прежний бой» показывает слева поведение до принятия механики. Урон, дальность, команды и рисунки не меняются; страница остаётся стендом для проверки параметров из каталога боя.</p>
   </section>
 
   <section class="controls" aria-label="Управление экспериментом">
@@ -31,20 +31,20 @@
       <input id="seek" type="range" min="0" max="1000" value="0" step="1">
       <output id="seek-label" for="seek">0.00 / 0.00 с</output>
     </label>
-    <label class="check"><input id="approved" type="checkbox"> СЛЕВА — УТВЕРЖДЁННЫЙ БОЙ БЕЗ ПРАВИЛА</label>
+    <label class="check"><input id="approved" type="checkbox"> СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ЗАДЕРЖКИ</label>
     <label class="check"><input id="manual" type="checkbox"> ИГРАТЬ ВРУЧНУЮ</label>
     <button id="swap" type="button" hidden>ПОМЕНЯТЬ СТОРОНЫ</button>
     <label class="control">Окно удержания
-      <input id="window" type="range" min="0" max="1000" value="500" step="50">
-      <output id="window-label" for="window">500 мс</output>
+      <input id="window" type="range" min="0" max="1000" step="50">
+      <output id="window-label" for="window">—</output>
     </label>
     <label class="control">Предел задержки
-      <input id="max" type="range" min="0" max="1500" value="800" step="50">
-      <output id="max-label" for="max">800 мс</output>
+      <input id="max" type="range" min="0" max="1500" step="50">
+      <output id="max-label" for="max">—</output>
     </label>
     <label class="control">Подъём
-      <input id="rise" type="range" min="50" max="600" value="250" step="10">
-      <output id="rise-label" for="rise">250 мс</output>
+      <input id="rise" type="range" min="50" max="600" step="10">
+      <output id="rise-label" for="rise">—</output>
     </label>
     <label class="check"><input id="boxes" type="checkbox"> ХИТБОКСЫ</label>
     <button id="retry" type="button" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button>
@@ -96,7 +96,7 @@
     </div>
     <div>
       <span class="control-title">РАСКЛАДКА И ПРАВИЛА</span>
-      <p>Только удержание <kbd>↓</kbd> (клавиатура, сенсорная кнопка или геймпад), отдельной команды нет; вниз остаётся экранным при любой стороне. Удержание в первые <span data-param="window">500</span> мс после приземления запоминается и задерживает подъём, пока держишь, но не дольше <span data-param="max">800</span> мс после обычного момента. Отпускание начинает подъём длительностью <span data-param="rise">250</span> мс: в это время Боксёр уязвим (профиль приседа) и не управляется. Лежащего ударить нельзя, как и раньше. Присед, блок, оглушение стоя, воздух, смертельное падение и окончание времени задержку не вызывают.</p>
+      <p>Только удержание <kbd>↓</kbd> (клавиатура, сенсорная кнопка или геймпад), отдельной команды нет; вниз остаётся экранным при любой стороне. Удержание в первые <span data-param="window">—</span> мс после приземления запоминается и задерживает подъём, пока держишь, но не дольше <span data-param="max">—</span> мс после обычного момента. Отпускание начинает подъём длительностью <span data-param="rise">—</span> мс: в это время Боксёр уязвим (профиль приседа) и не управляется. Лежащего ударить нельзя, как и раньше. Присед, блок, оглушение стоя, воздух, смертельное падение и окончание времени задержку не вызывают. Значения по умолчанию берутся из <code>combat-data.json</code>; ползунки меняют только этот стенд.</p>
     </div>
     <div>
       <span class="control-title">ПРОВЕРКИ</span>
@@ -104,7 +104,7 @@
     </div>
   </section>
 
-  <footer><span>ЛАБОРАТОРИЯ ПОДЪЁМА · 01</span><span>НЕ ВКЛЮЧЕНО В ИГРУ БЕЗ ВЫБОРА АВТОРА</span></footer>
+  <footer><span>ЛАБОРАТОРИЯ ПОДЪЁМА · 01</span><span>ТЕХНИЧЕСКИЙ СТЕНД · МЕХАНИКА ПРИНЯТА В БОЙ</span></footer>
 </main>
 <script type="module" src="/src/getup-lab/main.ts"></script>
 </body>

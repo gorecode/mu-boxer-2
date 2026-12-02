@@ -80,7 +80,7 @@ test('the workshop keeps the approved composition, type scale and selection', as
         displayFontLoaded: document.fonts.check('italic 900 100px "Workshop Display"', 'МАСТЕРСКАЯ'),
         displayWidth,
         fallbackWidth,
-        allPanelsVisible: panels.length === 9 && panels.every(Boolean),
+        allPanelsVisible: panels.length === 8 && panels.every(Boolean),
         backVisible: (() => { const box = element('#dev-back').getBoundingClientRect(); return box.bottom <= innerHeight && box.top >= 0; })(),
         scrollWidth: document.documentElement.scrollWidth,
         scrollHeight: document.documentElement.scrollHeight,
@@ -178,10 +178,17 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right: next column, not the next row
   await expect(page.locator('#dev-animations')).toBeFocused();
   await press(page, 13); // down: the column below
-  await expect(page.locator('#dev-film')).toBeFocused();
-  await page.locator('#dev-getup').focus();
+  await expect(page.locator('#dev-layers')).toBeFocused();
+  await page.locator('#dev-scenes').focus();
   await press(page, 15); // right edge of the first row stays put
-  await expect(page.locator('#dev-getup')).toBeFocused();
+  await expect(page.locator('#dev-scenes')).toBeFocused();
+  await page.locator('#dev-lighting').focus();
+  await press(page, 13); // down: no empty ninth cell below the incomplete row
+  await expect(page.locator('#dev-lighting')).toBeFocused();
+  await press(page, 14); // left: the last row joins the previous column
+  await expect(page.locator('#dev-camera')).toBeFocused();
+  await press(page, 13); // down: the return control is reachable from the last row
+  await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#dev-tools')).toBeFocused();
@@ -255,12 +262,19 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-animations')).toBeFocused();
   await expect(page.locator('#dev-caption')).toHaveText('Кадры и клипы персонажей');
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-film')).toBeFocused();
-  await page.locator('#dev-getup').focus();
+  await expect(page.locator('#dev-layers')).toBeFocused();
+  await page.locator('#dev-scenes').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#dev-getup')).toBeFocused();
-  await page.locator('#dev-getup').dispatchEvent('keydown', { key: 'Enter', repeat: true });
+  await expect(page.locator('#dev-scenes')).toBeFocused();
+  await page.locator('#dev-scenes').dispatchEvent('keydown', { key: 'Enter', repeat: true });
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
+  await page.locator('#dev-lighting').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#dev-lighting')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#dev-camera')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#dev-back')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#dev-tools')).toBeFocused();
@@ -270,7 +284,7 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#dev-animations')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator('#dev-getup')).toBeFocused();
+  await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-back').focus();
   await expect(page.locator('#dev-back')).toBeFocused();
   await page.screenshot({ path: info.outputPath('dev-workshop-wide-ru.png') });
@@ -296,7 +310,7 @@ test('reduced motion keeps the workshop selectable and the return control', asyn
   const duration = await page.locator('#dev-fight').evaluate((element) => getComputedStyle(element).transitionDuration);
   expect(duration === '0s' || duration === '').toBe(true);
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-scenes')).toBeFocused();
+  await expect(page.locator('#dev-film')).toBeFocused();
   await page.locator('#dev-back').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 });

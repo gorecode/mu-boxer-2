@@ -18,6 +18,8 @@ export interface CombatData {
   arena: { width: number; height: number; ground: number; minX: number; maxX: number };
   fighters: Record<'player' | 'worker', { x: number; hp: number; facing: 1 | -1 }>;
   round: { seconds: number; countdown: number; ending: { fall: number; ko: number; fade: number } };
+  /** Default delay policy of the hero after a non-lethal knockdown; `enabled: false` keeps the pre-#143 wake-up. */
+  getup: { enabled: boolean; window: number; max: number; getup: number };
   commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; chains: Partial<Record<Attack, readonly Attack[]>> };
   difficulties: Record<Difficulty, DifficultyProfile>;
   geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; jab: Box[][]; cross: Box[]; walk: Box[][] };
@@ -40,6 +42,9 @@ function object(value: unknown, fields: readonly string[], where: string): Data 
 }
 function num(value: unknown, field: string, min = 0, max = 10000): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : fail(field);
+}
+function bool(value: unknown, field: string): boolean {
+  return typeof value === 'boolean' ? value : fail(field);
 }
 function integer(value: unknown, field: string, min: number, max: number): number {
   const n = num(value, field, min, max); return Number.isInteger(n) ? n : fail(field);
@@ -80,7 +85,7 @@ function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
     reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
 }
 export function validateCombatData(value: unknown): CombatData {
-  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'commands', 'difficulties', 'geometry', 'moves'], 'root');
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'commands', 'difficulties', 'geometry', 'moves'], 'root');
   if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
   const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
   if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
@@ -94,6 +99,9 @@ export function validateCombatData(value: unknown): CombatData {
   })) as CombatData['fighters'];
   const roundRaw = object(v.round, ['seconds', 'countdown', 'ending'], 'round');
   const round = { seconds: num(roundRaw.seconds, 'seconds', 1, 10000), countdown: num(roundRaw.countdown, 'countdown', 0, 10), ending: numbers(roundRaw.ending, ['fall', 'ko', 'fade'], 'ending', 1 / simulationHz, 10) };
+  const getupRaw = object(v.getup, ['enabled', 'window', 'max', 'getup'], 'getup');
+  // The rise must last at least one model step, so `getup` never divides by zero.
+  const getup = { enabled: bool(getupRaw.enabled, 'enabled'), window: num(getupRaw.window, 'window', 0, 2), max: num(getupRaw.max, 'max', 0, 3), getup: num(getupRaw.getup, 'getup', 1 / simulationHz, 2) };
   const commandFields = ['directionWindow', 'specialWindow', 'modifierWindow', 'buffer', 'cancelWindow', 'maxChain'] as const;
   const commandRaw = object(v.commands, [...commandFields, 'chains'], 'commands');
   const commandNumbers = Object.fromEntries(commandFields.map(key => [key, num(commandRaw[key], key, 0, 10)])) as Omit<CombatData['commands'], 'chains'>;
@@ -146,7 +154,7 @@ export function validateCombatData(value: unknown): CombatData {
     }
     return [id, { ...data, cels, ...(strikes ? { strikes } : {}) }];
   })) as CombatData['moves'];
-  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, commands, difficulties, geometry, moves };
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, commands, difficulties, geometry, moves };
 }
 
 export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

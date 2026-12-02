@@ -189,6 +189,8 @@ export function buildFixture(spec: FixtureSpec): Fight {
   const training = spec.id !== 'duel-frozen' && spec.id !== 'worker-attack' && !duel;
   const difficulty = spec.difficulty ?? 'street';
   const fight = createFight(difficulty, training);
+  // The pre-migration baseline and the bot contracts stay on the pre-#143 wake-up.
+  fight.getup.policy = null;
   // Обычный бой начинается из меню: production countdown, полный HP, живой AI.
   if (!duel) fight.phase = 'fighting';
   if (spec.id === 'duel-frozen' || spec.id === 'worker-attack') {
