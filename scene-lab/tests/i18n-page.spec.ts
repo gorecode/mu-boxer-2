@@ -45,12 +45,12 @@ test('game shell starts in russian, switches to english, survives reload and swi
   page.on('pageerror', error => errors.push(error.message));
   await openGame(page);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
-  await expect(page.locator('#game-sound')).toHaveText('ЗВУК ВКЛ');
+  await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
 
   await page.locator('#lang-en').click();
   await expect(page.locator('#new-game')).toHaveText('New game');
-  await expect(page.locator('#game-sound')).toHaveText('SOUND ON');
+  await expect(page.locator('#game-sound-state')).toHaveText('ON');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#backstory')).toHaveText('Backstory');
 

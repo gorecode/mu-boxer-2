@@ -1,0 +1,2525 @@
+{
+  "phase": "before",
+  "base": "http://127.0.0.1:4173/mu-boxer/game.html",
+  "errors": [],
+  "shots": [
+    {
+      "file": "menu-320x568-ru.jpg",
+      "name": "menu-320x568-ru",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 19.2,
+        "y": 6,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 60,
+        "right": 314
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 10,
+        "y": 74.5,
+        "width": 300,
+        "height": 419,
+        "bottom": 493.5,
+        "right": 310
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 568,
+        "bottom": 568,
+        "right": 320
+      },
+      "padHint": {
+        "x": 80,
+        "y": 525.2,
+        "width": 160,
+        "height": 36.8,
+        "bottom": 562,
+        "right": 240
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 24.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 67.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 114.2,
+          "y": 11,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 193.8,
+          "y": 11,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 320,
+        "height": 568,
+        "viewportWidth": 320,
+        "viewportHeight": 568
+      }
+    },
+    {
+      "file": "menu-390x844-ru.jpg",
+      "name": "menu-390x844-ru",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 89.2,
+        "y": 6,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 60,
+        "right": 384
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 10,
+        "y": 235.3,
+        "width": 326.1,
+        "height": 373.5,
+        "bottom": 608.7,
+        "right": 336.1
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "bottom": 844,
+        "right": 390
+      },
+      "padHint": {
+        "x": 97.5,
+        "y": 801.2,
+        "width": 195,
+        "height": 36.8,
+        "bottom": 838,
+        "right": 292.5
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 94.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 137.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 184.2,
+          "y": 11,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 263.8,
+          "y": 11,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 390,
+        "height": 844,
+        "viewportWidth": 390,
+        "viewportHeight": 844
+      }
+    },
+    {
+      "file": "menu-844x390-ru.jpg",
+      "name": "menu-844x390-ru",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 628,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 836
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 28.9,
+        "width": 416.8,
+        "height": 332.2,
+        "bottom": 361.1,
+        "right": 432.8
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "bottom": 390,
+        "right": 844
+      },
+      "padHint": {
+        "x": 295.8,
+        "y": 361.6,
+        "width": 252.5,
+        "height": 22.4,
+        "bottom": 384,
+        "right": 548.2
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 664.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 707.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 754.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 715.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 844,
+        "height": 390,
+        "viewportWidth": 844,
+        "viewportHeight": 390
+      }
+    },
+    {
+      "file": "menu-768x1024-ru.jpg",
+      "name": "menu-768x1024-ru",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 552,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 760
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 301,
+        "width": 484.8,
+        "height": 422,
+        "bottom": 723,
+        "right": 500.8
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 1024,
+        "bottom": 1024,
+        "right": 768
+      },
+      "padHint": {
+        "x": 257.8,
+        "y": 995.6,
+        "width": 252.5,
+        "height": 22.4,
+        "bottom": 1018,
+        "right": 510.2
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 588.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 631.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 678.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 639.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 768,
+        "height": 1024,
+        "viewportWidth": 768,
+        "viewportHeight": 1024
+      }
+    },
+    {
+      "file": "menu-1366x768-ru.jpg",
+      "name": "menu-1366x768-ru",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 1150,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 1358
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 119.3,
+        "width": 720,
+        "height": 529.3,
+        "bottom": 648.7,
+        "right": 736
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "bottom": 768,
+        "right": 1366
+      },
+      "padHint": {
+        "x": 556.8,
+        "y": 739.6,
+        "width": 252.5,
+        "height": 22.4,
+        "bottom": 762,
+        "right": 809.2
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 1186.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 1229.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 1276.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 1237.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 1366,
+        "height": 768,
+        "viewportWidth": 1366,
+        "viewportHeight": 768
+      }
+    },
+    {
+      "file": "menu-1920x1080-ru.jpg",
+      "name": "menu-1920x1080-ru",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 1704,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 1912
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 270,
+        "width": 720,
+        "height": 540.1,
+        "bottom": 810,
+        "right": 736
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "bottom": 1080,
+        "right": 1920
+      },
+      "padHint": {
+        "x": 833.8,
+        "y": 1051.6,
+        "width": 252.5,
+        "height": 22.4,
+        "bottom": 1074,
+        "right": 1086.2
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 1740.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 1783.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 1830.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 1791.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 1920,
+        "height": 1080,
+        "viewportWidth": 1920,
+        "viewportHeight": 1080
+      }
+    },
+    {
+      "file": "menu-390x844-rotate-before-ru.jpg",
+      "name": "menu-390x844-rotate-before-ru",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 89.2,
+        "y": 6,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 60,
+        "right": 384
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 10,
+        "y": 235.3,
+        "width": 326.1,
+        "height": 373.5,
+        "bottom": 608.7,
+        "right": 336.1
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "bottom": 844,
+        "right": 390
+      },
+      "padHint": {
+        "x": 97.5,
+        "y": 801.2,
+        "width": 195,
+        "height": 36.8,
+        "bottom": 838,
+        "right": 292.5
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 94.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 137.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 184.2,
+          "y": 11,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 263.8,
+          "y": 11,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 390,
+        "height": 844,
+        "viewportWidth": 390,
+        "viewportHeight": 844
+      }
+    },
+    {
+      "file": "menu-390x844-to-844x390-ru.jpg",
+      "name": "menu-390x844-to-844x390-ru",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 628,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 836
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 28.9,
+        "width": 416.8,
+        "height": 332.2,
+        "bottom": 361.1,
+        "right": 432.8
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "bottom": 390,
+        "right": 844
+      },
+      "padHint": {
+        "x": 295.8,
+        "y": 361.6,
+        "width": 252.5,
+        "height": 22.4,
+        "bottom": 384,
+        "right": 548.2
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 664.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 707.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 754.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 715.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 844,
+        "height": 390,
+        "viewportWidth": 844,
+        "viewportHeight": 390
+      }
+    },
+    {
+      "file": "menu-683x384-zoom200-ru.jpg",
+      "name": "menu-683x384-zoom200-ru",
+      "viewport": {
+        "width": 683,
+        "height": 384
+      },
+      "state": "menu",
+      "locale": "ru",
+      "panel": {
+        "x": 382.2,
+        "y": 6,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 60,
+        "right": 677
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 10,
+        "y": 21.9,
+        "width": 314.6,
+        "height": 340.1,
+        "bottom": 362.1,
+        "right": 324.6
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 683,
+        "height": 384,
+        "bottom": 384,
+        "right": 683
+      },
+      "padHint": {
+        "x": 215.3,
+        "y": 355.6,
+        "width": 252.5,
+        "height": 22.4,
+        "bottom": 378,
+        "right": 467.7
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 387.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 430.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 477.2,
+          "y": 11,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 556.8,
+          "y": 11,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "new-game",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 683,
+        "height": 384,
+        "viewportWidth": 683,
+        "viewportHeight": 384
+      }
+    },
+    {
+      "file": "menu-1366x768-focus-en-ru.jpg",
+      "name": "menu-1366x768-focus-en-ru",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": "menu-focus",
+      "locale": "ru",
+      "panel": {
+        "x": 1150,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 1358
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 119.3,
+        "width": 720,
+        "height": 529.3,
+        "bottom": 648.7,
+        "right": 736
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "bottom": 768,
+        "right": 1366
+      },
+      "padHint": {
+        "x": 556.8,
+        "y": 739.6,
+        "width": 252.5,
+        "height": 22.4,
+        "bottom": 762,
+        "right": 809.2
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 1186.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 1229.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "solid 2px rgb(23, 16, 14)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 1276.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 1237.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "lang-en",
+      "documentLang": "ru",
+      "screen": "menu",
+      "scroll": {
+        "width": 1366,
+        "height": 768,
+        "viewportWidth": 1366,
+        "viewportHeight": 768
+      }
+    },
+    {
+      "file": "menu-1366x768-en.jpg",
+      "name": "menu-1366x768-en",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": "menu",
+      "locale": "en",
+      "panel": {
+        "x": 1150,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 1358
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 119.3,
+        "width": 720,
+        "height": 529.3,
+        "bottom": 648.7,
+        "right": 736
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "bottom": 768,
+        "right": 1366
+      },
+      "padHint": {
+        "x": 534,
+        "y": 739.6,
+        "width": 298,
+        "height": 22.4,
+        "bottom": 762,
+        "right": 832
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 1180.5,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 1223.5,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(198, 83, 72)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "solid 2px rgb(23, 16, 14)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 1270.5,
+          "y": 13,
+          "width": 82.5,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "SOUND ON",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 1255,
+          "y": 60,
+          "width": 98,
+          "height": 44,
+          "pressed": "false",
+          "label": "Fullscreen",
+          "text": "FULLSCREEN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "lang-en",
+      "documentLang": "en",
+      "screen": "menu",
+      "scroll": {
+        "width": 1366,
+        "height": 768,
+        "viewportWidth": 1366,
+        "viewportHeight": 768
+      }
+    },
+    {
+      "file": "menu-1366x768-en-soundoff.jpg",
+      "name": "menu-1366x768-en-soundoff",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": "menu-sound-off",
+      "locale": "en",
+      "panel": {
+        "x": 1150,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 1358
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 119.3,
+        "width": 720,
+        "height": 529.3,
+        "bottom": 648.7,
+        "right": 736
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "bottom": 768,
+        "right": 1366
+      },
+      "padHint": {
+        "x": 534,
+        "y": 739.6,
+        "width": 298,
+        "height": 22.4,
+        "bottom": 762,
+        "right": 832
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 1174.6,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 1217.6,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 1264.6,
+          "y": 13,
+          "width": 88.4,
+          "height": 44,
+          "pressed": "false",
+          "label": null,
+          "text": "SOUND OFF",
+          "state": null,
+          "background": "rgb(255, 250, 241)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 1255,
+          "y": 60,
+          "width": 98,
+          "height": 44,
+          "pressed": "false",
+          "label": "Fullscreen",
+          "text": "FULLSCREEN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "game-sound",
+      "documentLang": "en",
+      "screen": "menu",
+      "scroll": {
+        "width": 1366,
+        "height": 768,
+        "viewportWidth": 1366,
+        "viewportHeight": 768
+      }
+    },
+    {
+      "file": "menu-1366x768-en-full.jpg",
+      "name": "menu-1366x768-en-full",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": "menu-fullscreen",
+      "locale": "en",
+      "panel": {
+        "x": 1150,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 1358
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 16,
+        "y": 119.3,
+        "width": 720,
+        "height": 529.3,
+        "bottom": 648.7,
+        "right": 736
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "bottom": 768,
+        "right": 1366
+      },
+      "padHint": {
+        "x": 534,
+        "y": 739.6,
+        "width": 298,
+        "height": 22.4,
+        "bottom": 762,
+        "right": 832
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 1174.6,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 1217.6,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 1264.6,
+          "y": 13,
+          "width": 88.4,
+          "height": 44,
+          "pressed": "false",
+          "label": null,
+          "text": "SOUND OFF",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 1306.9,
+          "y": 60,
+          "width": 46.1,
+          "height": 44,
+          "pressed": "true",
+          "label": "Exit fullscreen",
+          "text": "EXIT",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "game-fullscreen",
+      "documentLang": "en",
+      "screen": "menu",
+      "scroll": {
+        "width": 1366,
+        "height": 768,
+        "viewportWidth": 1366,
+        "viewportHeight": 768
+      }
+    },
+    {
+      "file": "intro-320x568-ru.jpg",
+      "name": "intro-320x568-ru",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "state": "intro",
+      "locale": "ru",
+      "panel": {
+        "x": 19.2,
+        "y": 6,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 60,
+        "right": 314
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": {
+        "x": 80,
+        "y": 510.8,
+        "width": 160,
+        "height": 51.2,
+        "bottom": 562,
+        "right": 240
+      },
+      "stage": {
+        "x": 10,
+        "y": 131.4,
+        "width": 300,
+        "height": 225,
+        "bottom": 356.4,
+        "right": 310
+      },
+      "cutsceneHint": {
+        "x": 10,
+        "y": 364.4,
+        "width": 300,
+        "height": 72.2,
+        "bottom": 436.6,
+        "right": 310
+      },
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 24.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 67.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 114.2,
+          "y": 11,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 193.8,
+          "y": 11,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "stage",
+      "documentLang": "ru",
+      "screen": "intro",
+      "scroll": {
+        "width": 320,
+        "height": 568,
+        "viewportWidth": 320,
+        "viewportHeight": 568
+      }
+    },
+    {
+      "file": "intro-390x844-ru.jpg",
+      "name": "intro-390x844-ru",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": "intro",
+      "locale": "ru",
+      "panel": {
+        "x": 89.2,
+        "y": 6,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 60,
+        "right": 384
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": {
+        "x": 97.5,
+        "y": 801.2,
+        "width": 195,
+        "height": 36.8,
+        "bottom": 838,
+        "right": 292.5
+      },
+      "stage": {
+        "x": 10,
+        "y": 249.3,
+        "width": 370,
+        "height": 277.5,
+        "bottom": 526.8,
+        "right": 380
+      },
+      "cutsceneHint": {
+        "x": 22.3,
+        "y": 534.8,
+        "width": 345.5,
+        "height": 60,
+        "bottom": 594.8,
+        "right": 367.7
+      },
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 94.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 137.2,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 184.2,
+          "y": 11,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 263.8,
+          "y": 11,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "stage",
+      "documentLang": "ru",
+      "screen": "intro",
+      "scroll": {
+        "width": 390,
+        "height": 844,
+        "viewportWidth": 390,
+        "viewportHeight": 844
+      }
+    },
+    {
+      "file": "intro-844x390-ru.jpg",
+      "name": "intro-844x390-ru",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "state": "intro",
+      "locale": "ru",
+      "panel": {
+        "x": 628,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 836
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": {
+        "x": 266.6,
+        "y": 361.6,
+        "width": 310.8,
+        "height": 22.4,
+        "bottom": 384,
+        "right": 577.4
+      },
+      "stage": {
+        "x": 247.3,
+        "y": 31.5,
+        "width": 349.3,
+        "height": 262,
+        "bottom": 293.5,
+        "right": 596.7
+      },
+      "cutsceneHint": {
+        "x": 252.3,
+        "y": 303.5,
+        "width": 339.5,
+        "height": 55.1,
+        "bottom": 358.5,
+        "right": 591.7
+      },
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 664.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 707.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 754.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 715.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "stage",
+      "documentLang": "ru",
+      "screen": "intro",
+      "scroll": {
+        "width": 844,
+        "height": 390,
+        "viewportWidth": 844,
+        "viewportHeight": 390
+      }
+    },
+    {
+      "file": "intro-1366x768-ru.jpg",
+      "name": "intro-1366x768-ru",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": "intro",
+      "locale": "ru",
+      "panel": {
+        "x": 1150,
+        "y": 8,
+        "width": 208,
+        "height": 101,
+        "bottom": 109,
+        "right": 1358
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": {
+        "x": 527.6,
+        "y": 739.6,
+        "width": 310.8,
+        "height": 22.4,
+        "bottom": 762,
+        "right": 838.4
+      },
+      "stage": {
+        "x": 256.3,
+        "y": 29,
+        "width": 853.3,
+        "height": 640,
+        "bottom": 669,
+        "right": 1109.7
+      },
+      "cutsceneHint": {
+        "x": 510.3,
+        "y": 679,
+        "width": 345.5,
+        "height": 60,
+        "bottom": 739,
+        "right": 855.7
+      },
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 1186.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 1229.4,
+          "y": 13,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 1276.4,
+          "y": 13,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 1237.8,
+          "y": 60,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "stage",
+      "documentLang": "ru",
+      "screen": "intro",
+      "scroll": {
+        "width": 1366,
+        "height": 768,
+        "viewportWidth": 1366,
+        "viewportHeight": 768
+      }
+    },
+    {
+      "file": "pause-320x568-ru.jpg",
+      "name": "pause-320x568-ru",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "state": "pause",
+      "locale": "ru",
+      "panel": {
+        "x": 6,
+        "y": 508,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 562,
+        "right": 300.8
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": null,
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": {
+        "x": 61.8,
+        "y": 19,
+        "width": 196.5,
+        "height": 223.1,
+        "bottom": 242.1,
+        "right": 258.3
+      },
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 11,
+          "y": 513,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 54,
+          "y": 513,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 101,
+          "y": 513,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 180.6,
+          "y": 513,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "resume",
+      "documentLang": "ru",
+      "screen": "fight",
+      "scroll": {
+        "width": 320,
+        "height": 568,
+        "viewportWidth": 320,
+        "viewportHeight": 568
+      }
+    },
+    {
+      "file": "pause-390x844-ru.jpg",
+      "name": "pause-390x844-ru",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": "pause",
+      "locale": "ru",
+      "panel": {
+        "x": 6,
+        "y": 784,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 838,
+        "right": 300.8
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": null,
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": {
+        "x": 96.8,
+        "y": 19,
+        "width": 196.5,
+        "height": 223.1,
+        "bottom": 242.1,
+        "right": 293.3
+      },
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 11,
+          "y": 789,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 54,
+          "y": 789,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 101,
+          "y": 789,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 180.6,
+          "y": 789,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "resume",
+      "documentLang": "ru",
+      "screen": "fight",
+      "scroll": {
+        "width": 390,
+        "height": 844,
+        "viewportWidth": 390,
+        "viewportHeight": 844
+      }
+    },
+    {
+      "file": "pause-844x390-ru.jpg",
+      "name": "pause-844x390-ru",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "state": "pause",
+      "locale": "ru",
+      "panel": {
+        "x": 8,
+        "y": 328,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 382,
+        "right": 302.8
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": null,
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": {
+        "x": 141,
+        "y": 65.3,
+        "width": 298.9,
+        "height": 263.5,
+        "bottom": 328.7,
+        "right": 439.8
+      },
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 13,
+          "y": 333,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 56,
+          "y": 333,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 103,
+          "y": 333,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 182.6,
+          "y": 333,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "resume",
+      "documentLang": "ru",
+      "screen": "fight",
+      "scroll": {
+        "width": 844,
+        "height": 390,
+        "viewportWidth": 844,
+        "viewportHeight": 390
+      }
+    },
+    {
+      "file": "pause-1366x768-ru.jpg",
+      "name": "pause-1366x768-ru",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": "pause",
+      "locale": "ru",
+      "panel": {
+        "x": 8,
+        "y": 706,
+        "width": 294.8,
+        "height": 54,
+        "bottom": 760,
+        "right": 302.8
+      },
+      "dock": null,
+      "menuCard": null,
+      "menu": null,
+      "padHint": null,
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": {
+        "x": 434.2,
+        "y": 108.1,
+        "width": 497.6,
+        "height": 293.4,
+        "bottom": 401.4,
+        "right": 931.8
+      },
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 13,
+          "y": 711,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 56,
+          "y": 711,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 103,
+          "y": 711,
+          "width": 76.6,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "ЗВУК ВКЛ",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 182.6,
+          "y": 711,
+          "width": 115.2,
+          "height": 44,
+          "pressed": "false",
+          "label": "Полный экран",
+          "text": "ПОЛНЫЙ ЭКРАН",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "resume",
+      "documentLang": "ru",
+      "screen": "fight",
+      "scroll": {
+        "width": 1366,
+        "height": 768,
+        "viewportWidth": 1366,
+        "viewportHeight": 768
+      }
+    },
+    {
+      "file": "menu-390x844-touch-en.jpg",
+      "name": "menu-390x844-touch-en",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": "menu-touch",
+      "locale": "en",
+      "panel": {
+        "x": 100.6,
+        "y": 6,
+        "width": 283.4,
+        "height": 54,
+        "bottom": 60,
+        "right": 384
+      },
+      "dock": null,
+      "menuCard": {
+        "x": 10,
+        "y": 235.3,
+        "width": 326.1,
+        "height": 373.5,
+        "bottom": 608.7,
+        "right": 336.1
+      },
+      "menu": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "bottom": 844,
+        "right": 390
+      },
+      "padHint": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0,
+        "right": 0
+      },
+      "stage": null,
+      "cutsceneHint": null,
+      "pauseCard": null,
+      "buttons": [
+        {
+          "id": "lang-ru",
+          "x": 105.6,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "false",
+          "label": "RU — Русский язык интерфейса",
+          "text": "RU",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        },
+        {
+          "id": "lang-en",
+          "x": 148.6,
+          "y": 11,
+          "width": 44,
+          "height": 44,
+          "pressed": "true",
+          "label": "EN — English interface",
+          "text": "EN",
+          "state": null,
+          "background": "rgb(198, 83, 72)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-sound",
+          "x": 195.6,
+          "y": 11,
+          "width": 82.5,
+          "height": 44,
+          "pressed": "true",
+          "label": null,
+          "text": "SOUND ON",
+          "state": null,
+          "background": "rgb(184, 68, 58)",
+          "color": "rgb(255, 246, 234)",
+          "outline": "none 3px rgb(255, 246, 234)",
+          "before": "none"
+        },
+        {
+          "id": "game-fullscreen",
+          "x": 281,
+          "y": 11,
+          "width": 98,
+          "height": 44,
+          "pressed": "false",
+          "label": "Fullscreen",
+          "text": "FULLSCREEN",
+          "state": null,
+          "background": "rgb(251, 242, 228)",
+          "color": "rgb(36, 21, 26)",
+          "outline": "none 3px rgb(36, 21, 26)",
+          "before": "none"
+        }
+      ],
+      "activeElement": "lang-en",
+      "documentLang": "en",
+      "screen": "menu",
+      "scroll": {
+        "width": 390,
+        "height": 844,
+        "viewportWidth": 390,
+        "viewportHeight": 844
+      }
+    }
+  ]
+}
