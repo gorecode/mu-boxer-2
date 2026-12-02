@@ -18,76 +18,99 @@
   <section class="lead">
     <p class="eyebrow">ТЕХНИЧЕСКИЙ СТЕНД · МЕХАНИКА В ИГРЕ</p>
     <h1>УПАЛ.<br><em>КОГДА ВСТАТЬ?</em></h1>
-    <p>Задержанный подъём принят в обычный бой: после несмертельного нокдауна Боксёр может полежать, удерживая <kbd>↓</kbd>, и встаёт по отпусканию или пределу. Справа показана задержка, слева — принятый подъём без удержания. Галочка «прежний бой» показывает слева поведение до принятия механики. Урон, дальность, команды и рисунки не меняются; страница остаётся стендом для проверки параметров из каталога боя.</p>
   </section>
 
-  <section class="controls" aria-label="Управление экспериментом">
-    <label class="control">Сценарий
-      <select id="scenario"></select>
-    </label>
-    <button id="play" type="button">ПАУЗА</button>
-    <button id="restart" type="button">ЗАНОВО</button>
-    <label class="control seek-control">Время
-      <input id="seek" type="range" min="0" max="1000" value="0" step="1">
-      <output id="seek-label" for="seek">0.00 / 0.00 с</output>
-    </label>
-    <label class="check"><input id="approved" type="checkbox"> СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ЗАДЕРЖКИ</label>
-    <label class="check"><input id="manual" type="checkbox"> ИГРАТЬ ВРУЧНУЮ</label>
-    <button id="swap" type="button" hidden>ПОМЕНЯТЬ СТОРОНЫ</button>
-    <label class="control">Окно удержания
-      <input id="window" type="range" min="0" max="1000" step="50">
-      <output id="window-label" for="window">—</output>
-    </label>
-    <label class="control">Предел задержки
-      <input id="max" type="range" min="0" max="1500" step="50">
-      <output id="max-label" for="max">—</output>
-    </label>
-    <label class="control">Подъём
-      <input id="rise" type="range" min="50" max="600" step="10">
-      <output id="rise-label" for="rise">—</output>
-    </label>
-    <label class="check"><input id="boxes" type="checkbox"> ХИТБОКСЫ</label>
-    <button id="retry" type="button" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button>
-  </section>
+  <div class="lab-workspace">
+    <div class="lab-main">
+      <section class="controls lab-transport" aria-label="Управление экспериментом">
+        <label class="control">Сценарий
+          <select id="scenario"></select>
+        </label>
+        <button id="play" type="button">ПАУЗА</button>
+        <button id="restart" type="button">ЗАНОВО</button>
+        <label class="control seek-control">Время
+          <input id="seek" type="range" min="0" max="1000" value="0" step="1">
+          <output id="seek-label" for="seek">0.00 / 0.00 с</output>
+        </label>
+        <button id="retry" type="button" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button>
+      </section>
 
-  <p id="status" role="status">Готовим двор и бойцов.</p>
+      <section class="controls lab-tweak" aria-label="Активная настройка подъёма">
+        <label class="control">Окно удержания
+          <input id="window" type="range" min="0" max="1000" step="50">
+          <output id="window-label" for="window">—</output>
+        </label>
+      </section>
 
-  <div class="views">
-    <figure class="view">
-      <figcaption><b>BASELINE</b><span id="baseline-note">обычный подъём: правило включено, ↓ не держится</span></figcaption>
-      <div class="frame">
-        <canvas id="baseline" width="1600" height="900" aria-label="Бой с обычным подъёмом после нокдауна"></canvas>
-        <div class="lab-hud" aria-hidden="true">
-          <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
-          <div class="lab-clock" data-clock>90</div>
-          <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+      <div class="lab-compare">
+        <fieldset class="ab-switch" aria-label="Показ результата">
+          <label class="ab-option"><input class="ab-baseline" type="radio" name="getup-ab" value="baseline" checked><span>BASELINE</span></label>
+          <label class="ab-option"><input class="ab-alt" type="radio" name="getup-ab" value="experiment"><span>ЗАДЕРЖКА</span></label>
+        </fieldset>
+        <div class="views">
+          <figure class="view">
+            <figcaption><b>BASELINE</b><span id="baseline-note">обычный подъём: правило включено, ↓ не держится</span></figcaption>
+            <div class="frame">
+              <canvas id="baseline" width="1600" height="900" aria-label="Бой с обычным подъёмом после нокдауна"></canvas>
+              <div class="lab-hud" aria-hidden="true">
+                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-clock" data-clock>90</div>
+                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+              </div>
+              <output class="lab-state" data-state="idle" for="baseline">СТОЙКА</output>
+            </div>
+            <p class="meta"><span data-summary>—</span></p>
+          </figure>
+
+          <figure class="view view-alt view-experiment">
+            <figcaption><b>ЗАДЕРЖКА</b><span>удержание ↓ после приземления</span></figcaption>
+            <div class="frame">
+              <canvas id="experiment" width="1600" height="900" aria-label="Тот же бой с задержкой подъёма после нокдауна"></canvas>
+              <div class="lab-hud" aria-hidden="true">
+                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-clock" data-clock>90</div>
+                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+              </div>
+              <output class="lab-state" data-state="idle" for="experiment">СТОЙКА</output>
+            </div>
+            <p class="meta"><span data-summary>—</span></p>
+          </figure>
         </div>
-        <output class="lab-state" data-state="idle" for="baseline">СТОЙКА</output>
       </div>
-      <p class="meta"><span data-summary>—</span></p>
-    </figure>
 
-    <figure class="view view-alt view-experiment">
-      <figcaption><b>ЗАДЕРЖКА</b><span>удержание ↓ после приземления</span></figcaption>
-      <div class="frame">
-        <canvas id="experiment" width="1600" height="900" aria-label="Тот же бой с задержкой подъёма после нокдауна"></canvas>
-        <div class="lab-hud" aria-hidden="true">
-          <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
-          <div class="lab-clock" data-clock>90</div>
-          <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
-        </div>
-        <output class="lab-state" data-state="idle" for="experiment">СТОЙКА</output>
+      <p id="status" role="status">Готовим двор и бойцов.</p>
+
+      <section class="touch-controls" aria-label="Сенсорное управление">
+        <div class="direction-controls"><button data-input="left" aria-label="Идти влево">←</button><button data-input="down" aria-label="Вниз: присед или задержка подъёма">↓</button><button data-input="right" aria-label="Идти вправо">→</button><button data-input="up" aria-label="Вверх">↑</button></div>
+        <div class="attack-controls"><button data-input="dodge">ОТСКОК</button><button data-input="block">БЛОК</button><button data-input="light">УДАР</button><button data-input="heavy">СИЛЬНЫЙ</button></div>
+        <div class="technique-controls"><button data-input="leadKick">ПЕРЕДНЯЯ НОГА · N</button><button data-input="rearKick">ЗАДНЯЯ НОГА · M</button><button data-input="crouchKick">ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + N</button><button data-input="crouchSweep">ПОДСЕЧКА С ОПОРОЙ · ↓ + назад + N</button><button data-input="doublePiston">ПОРШЕНЬ · ВПЕРЁД ×2 + N</button><button data-input="heelSlide">ПОДКАТ · НАЗАД → ВПЕРЁД + N</button><button data-input="ram">ТАРАН · ВПЕРЁД ×2 + J</button><button data-input="counter">ДВОЙКА · НАЗАД → ВПЕРЁД + J</button><button data-input="long">ДЛИННЫЙ ПРЯМОЙ</button><button data-input="overhand">СВЕРХУ</button><button data-input="backfist">БЭКФИСТ</button></div>
+      </section>
+    </div>
+
+    <details class="lab-panel">
+      <summary>Режим и настройки</summary>
+      <div class="lab-panel-body">
+        <section class="controls" aria-label="Режим эксперимента">
+          <label class="check"><input id="manual" type="checkbox"> ИГРАТЬ ВРУЧНУЮ</label>
+          <button id="swap" type="button" hidden>ПОМЕНЯТЬ СТОРОНЫ</button>
+          <label class="check"><input id="approved" type="checkbox"> СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ЗАДЕРЖКИ</label>
+          <label class="check"><input id="boxes" type="checkbox"> ХИТБОКСЫ</label>
+        </section>
+        <section class="controls" aria-label="Параметры подъёма">
+          <label class="control">Предел задержки
+            <input id="max" type="range" min="0" max="1500" step="50">
+            <output id="max-label" for="max">—</output>
+          </label>
+          <label class="control">Подъём
+            <input id="rise" type="range" min="50" max="600" step="10">
+            <output id="rise-label" for="rise">—</output>
+          </label>
+        </section>
+        <p class="gamepad-panel" id="gamepad-panel" data-state="waiting"><span class="gamepad-state" id="gamepad-state" role="status">геймпад не виден</span><span class="gamepad-layout" id="gamepad-layout"></span></p>
+        <p class="lab-about">Задержанный подъём принят в обычный бой: после несмертельного нокдауна Боксёр может полежать, удерживая <kbd>↓</kbd>, и встаёт по отпусканию или пределу. Два окна показывают принятый подъём без удержания и задержку на одном шаге боя. Урон, дальность, команды и рисунки не меняются; страница остаётся стендом для проверки параметров из каталога боя.</p>
       </div>
-      <p class="meta"><span data-summary>—</span></p>
-    </figure>
+    </details>
   </div>
-
-  <section class="touch-controls" aria-label="Сенсорное управление">
-    <div class="direction-controls"><button data-input="left" aria-label="Идти влево">←</button><button data-input="down" aria-label="Вниз: присед или задержка подъёма">↓</button><button data-input="right" aria-label="Идти вправо">→</button><button data-input="up" aria-label="Вверх">↑</button></div>
-    <div class="attack-controls"><button data-input="dodge">ОТСКОК</button><button data-input="block">БЛОК</button><button data-input="light">УДАР</button><button data-input="heavy">СИЛЬНЫЙ</button></div>
-    <div class="technique-controls"><button data-input="leadKick">ПЕРЕДНЯЯ НОГА · N</button><button data-input="rearKick">ЗАДНЯЯ НОГА · M</button><button data-input="crouchKick">ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + N</button><button data-input="crouchSweep">ПОДСЕЧКА С ОПОРОЙ · ↓ + назад + N</button><button data-input="doublePiston">ПОРШЕНЬ · ВПЕРЁД ×2 + N</button><button data-input="heelSlide">ПОДКАТ · НАЗАД → ВПЕРЁД + N</button><button data-input="ram">ТАРАН · ВПЕРЁД ×2 + J</button><button data-input="counter">ДВОЙКА · НАЗАД → ВПЕРЁД + J</button><button data-input="long">ДЛИННЫЙ ПРЯМОЙ</button><button data-input="overhand">СВЕРХУ</button><button data-input="backfist">БЭКФИСТ</button></div>
-  </section>
-  <p class="gamepad-panel" id="gamepad-panel" data-state="waiting"><span class="gamepad-state" id="gamepad-state" role="status">геймпад не виден</span><span class="gamepad-layout" id="gamepad-layout"></span></p>
 
   <section class="notes">
     <div>

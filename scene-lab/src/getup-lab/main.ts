@@ -5,6 +5,7 @@ import { idleInput, pauseFight, resumeFight, sessionOf, stepFight, type Fight, t
 import type { FightInput } from '../fight/control-input.ts';
 import { FightRenderer, loadAssets } from '../fight/render.ts';
 import { pad, padLayoutText, padStatusText } from '../input/gamepad.ts';
+import { initLabPanel } from '../lab-common/lab-panel.ts';
 import { GETUP_DEFAULTS, STEP, arena, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
 
 export interface GetupLab {
@@ -22,6 +23,7 @@ export interface GetupLab {
 interface Counters { knockdown: boolean; ready: boolean; hits: number; blocks: number; whiffs: number; answer: 'none' | 'hit' | 'block' }
 interface Pane { id: 'baseline' | 'experiment'; variant: Variant; canvas: HTMLCanvasElement; frame: HTMLElement; state: HTMLOutputElement; summary: HTMLElement; renderer?: FightRenderer; fight: Fight; lab: LabFight | null; counters: Counters }
 
+initLabPanel();
 const must = <T extends Element>(selector: string): T => {
   const node = document.querySelector<T>(selector);
   if (!node) throw new Error(`Не найден элемент: ${selector}`);

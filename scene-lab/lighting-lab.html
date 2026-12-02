@@ -18,77 +18,94 @@
   <section class="lead">
     <p class="eyebrow">ЭКСПЕРИМЕНТ, НЕ ВЫБОР АВТОРА</p>
     <h1>ТЕ ЖЕ РИСУНКИ.<br><em>ДРУГОЙ СВЕТ.</em></h1>
-    <p>Слева — Canvas 2D baseline, как в игре. Справа — те же кадры, регистрация и масштаб в WebGL2: направленный источник, лампа и короткая подсветка контакта. Одна модель боя, один ввод, одно время — свет меняет только цвет пикселей и не трогает HUD, зоны и физику.</p>
   </section>
 
-  <section class="controls" aria-label="Сценарий">
-    <label class="control">Сценарий <select id="scenario"></select></label>
-    <button id="play" type="button">ПАУЗА</button>
-    <button id="restart" type="button">ЗАНОВО</button>
-    <label class="control seek-control">Время <input id="seek" type="range" min="0" max="1000" value="0" step="1"><output id="seek-label" for="seek">0.00 / 0.00 с</output></label>
-    <label class="check"><input id="boxes" type="checkbox"> ХИТБОКСЫ</label>
-    <label class="check"><input id="show-light" type="checkbox"> ТОЛЬКО СВЕТ</label>
-    <button id="retry" type="button" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button>
-  </section>
+  <div class="lab-workspace">
+    <div class="lab-main">
+      <section class="controls lab-transport" aria-label="Сценарий">
+        <label class="control">Сценарий <select id="scenario"></select></label>
+        <button id="play" type="button">ПАУЗА</button>
+        <button id="restart" type="button">ЗАНОВО</button>
+        <label class="control seek-control">Время <input id="seek" type="range" min="0" max="1000" value="0" step="1"><output id="seek-label" for="seek">0.00 / 0.00 с</output></label>
+        <button id="retry" type="button" hidden>ПОВТОРИТЬ ЗАГРУЗКУ</button>
+      </section>
 
-  <section class="controls light-controls" aria-label="Свет">
-    <div class="presets" role="group" aria-label="Готовый свет">
-      <button type="button" data-preset="off" aria-pressed="false">ВЫКЛ</button>
-      <button type="button" data-preset="moderate" aria-pressed="true">УМЕРЕННЫЙ</button>
-      <button type="button" data-preset="strong" aria-pressed="false">УСИЛЕННЫЙ</button>
+      <section class="controls lab-tweak" aria-label="Активная настройка света">
+        <div class="presets" role="group" aria-label="Готовый свет">
+          <button type="button" data-preset="off" aria-pressed="false">ВЫКЛ</button>
+          <button type="button" data-preset="moderate" aria-pressed="true">УМЕРЕННЫЙ</button>
+          <button type="button" data-preset="strong" aria-pressed="false">УСИЛЕННЫЙ</button>
+        </div>
+      </section>
+
+      <div class="lab-compare">
+        <fieldset class="ab-switch" aria-label="Показ результата">
+          <label class="ab-option"><input class="ab-baseline" type="radio" name="lighting-ab" value="baseline" checked><span>BASELINE</span></label>
+          <label class="ab-option"><input class="ab-alt" type="radio" name="lighting-ab" value="lit"><span>СВЕТ</span></label>
+        </fieldset>
+        <div class="views">
+          <figure class="view">
+            <figcaption><b>BASELINE</b><span>Canvas 2D · рисование как в игре</span></figcaption>
+            <div class="frame">
+              <canvas id="baseline" width="1600" height="900" aria-label="Бой, нарисованный Canvas 2D"></canvas>
+              <div class="lab-hud" aria-hidden="true">
+                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-clock" data-clock>90</div>
+                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+              </div>
+            </div>
+            <p class="meta"><span id="baseline-meta">готовится…</span></p>
+          </figure>
+
+          <figure class="view view-alt view-lit">
+            <figcaption><b>СВЕТ</b><span id="lit-subtitle">WebGL2 · готовится…</span></figcaption>
+            <div class="frame frame-lit">
+              <canvas id="lit" width="1600" height="900" aria-label="Бой с шейдерным освещением"></canvas>
+              <canvas id="lit-overlay" width="1600" height="900" aria-hidden="true"></canvas>
+              <div id="light-marker" class="light-marker" aria-hidden="true" title="Проекция источника на пол"></div>
+              <div class="lab-hud" aria-hidden="true">
+                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-clock" data-clock>90</div>
+                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+              </div>
+            </div>
+            <p class="meta"><span id="lit-meta">готовится…</span></p>
+          </figure>
+        </div>
+      </div>
+
+      <p id="status" role="status">Готовим двор и бойцов.</p>
     </div>
-    <label class="control">Источник X <input id="point-x" type="range" min="0" max="1600" step="10"><output id="point-x-label" for="point-x"></output></label>
-    <label class="control">Высота <input id="point-height" type="range" min="0" max="900" step="10"><output id="point-height-label" for="point-height"></output></label>
-    <label class="control">Глубина <input id="point-depth" type="range" min="0" max="100" step="1"><output id="point-depth-label" for="point-depth"></output></label>
-    <label class="control">Сила <input id="point-intensity" type="range" min="0" max="400" step="5"><output id="point-intensity-label" for="point-intensity"></output></label>
-    <label class="control">Радиус <input id="point-radius" type="range" min="100" max="2000" step="20"><output id="point-radius-label" for="point-radius"></output></label>
-    <label class="control">Теплота <input id="point-warmth" type="range" min="0" max="100" step="1"><output id="point-warmth-label" for="point-warmth"></output></label>
-    <label class="control">Направленный: азимут <input id="dir-azimuth" type="range" min="-180" max="180" step="5"><output id="dir-azimuth-label" for="dir-azimuth"></output></label>
-    <label class="control">Направленный: высота <input id="dir-elevation" type="range" min="0" max="90" step="1"><output id="dir-elevation-label" for="dir-elevation"></output></label>
-    <label class="control">Направленный: сила <input id="dir-intensity" type="range" min="0" max="200" step="5"><output id="dir-intensity-label" for="dir-intensity"></output></label>
-    <label class="control">Рельеф <input id="normal-strength" type="range" min="0" max="150" step="5"><output id="normal-strength-label" for="normal-strength"></output></label>
-    <label class="control">Фон <input id="ambient" type="range" min="0" max="100" step="1"><output id="ambient-label" for="ambient"></output></label>
-    <label class="control">Потолок <input id="max-light" type="range" min="50" max="200" step="1"><output id="max-light-label" for="max-light"></output></label>
-    <label class="check"><input id="moving" type="checkbox"> ДВИЖУЩИЙСЯ ИСТОЧНИК</label>
-    <label class="check"><input id="contact" type="checkbox"> КОНТАКТНЫЙ СВЕТ</label>
-  </section>
 
-  <p id="status" role="status">Готовим двор и бойцов.</p>
-
-  <div class="views">
-    <figure class="view">
-      <figcaption><b>BASELINE</b><span>Canvas 2D · рисование как в игре</span></figcaption>
-      <div class="frame">
-        <canvas id="baseline" width="1600" height="900" aria-label="Бой, нарисованный Canvas 2D"></canvas>
-        <div class="lab-hud" aria-hidden="true">
-          <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
-          <div class="lab-clock" data-clock>90</div>
-          <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
-        </div>
+    <details class="lab-panel">
+      <summary>Настройки света и замер</summary>
+      <div class="lab-panel-body">
+        <section class="controls light-controls" aria-label="Свет">
+          <label class="control">Источник X <input id="point-x" type="range" min="0" max="1600" step="10"><output id="point-x-label" for="point-x"></output></label>
+          <label class="control">Высота <input id="point-height" type="range" min="0" max="900" step="10"><output id="point-height-label" for="point-height"></output></label>
+          <label class="control">Глубина <input id="point-depth" type="range" min="0" max="100" step="1"><output id="point-depth-label" for="point-depth"></output></label>
+          <label class="control">Сила <input id="point-intensity" type="range" min="0" max="400" step="5"><output id="point-intensity-label" for="point-intensity"></output></label>
+          <label class="control">Радиус <input id="point-radius" type="range" min="100" max="2000" step="20"><output id="point-radius-label" for="point-radius"></output></label>
+          <label class="control">Теплота <input id="point-warmth" type="range" min="0" max="100" step="1"><output id="point-warmth-label" for="point-warmth"></output></label>
+          <label class="control">Направленный: азимут <input id="dir-azimuth" type="range" min="-180" max="180" step="5"><output id="dir-azimuth-label" for="dir-azimuth"></output></label>
+          <label class="control">Направленный: высота <input id="dir-elevation" type="range" min="0" max="90" step="1"><output id="dir-elevation-label" for="dir-elevation"></output></label>
+          <label class="control">Направленный: сила <input id="dir-intensity" type="range" min="0" max="200" step="5"><output id="dir-intensity-label" for="dir-intensity"></output></label>
+          <label class="control">Рельеф <input id="normal-strength" type="range" min="0" max="150" step="5"><output id="normal-strength-label" for="normal-strength"></output></label>
+          <label class="control">Фон <input id="ambient" type="range" min="0" max="100" step="1"><output id="ambient-label" for="ambient"></output></label>
+          <label class="control">Потолок <input id="max-light" type="range" min="50" max="200" step="1"><output id="max-light-label" for="max-light"></output></label>
+          <label class="check"><input id="moving" type="checkbox"> ДВИЖУЩИЙСЯ ИСТОЧНИК</label>
+          <label class="check"><input id="contact" type="checkbox"> КОНТАКТНЫЙ СВЕТ</label>
+          <label class="check"><input id="boxes" type="checkbox"> ХИТБОКСЫ</label>
+          <label class="check"><input id="show-light" type="checkbox"> ТОЛЬКО СВЕТ</label>
+        </section>
+        <section class="controls lab-measure" aria-label="Замер кадров">
+          <button id="measure" type="button">ЗАМЕР КАДРОВ · 3 с</button>
+          <output id="measure-out" for="measure">Реальные интервалы rAF и стоимость одной отрисовки с принудительным завершением. Тики модели 1/120 с — не FPS.</output>
+        </section>
+        <p class="lab-about">Слева — Canvas 2D baseline, как в игре. Справа — те же кадры, регистрация и масштаб в WebGL2: направленный источник, лампа и короткая подсветка контакта. Одна модель боя, один ввод, одно время — свет меняет только цвет пикселей и не трогает HUD, зоны и физику.</p>
       </div>
-      <p class="meta"><span id="baseline-meta">готовится…</span></p>
-    </figure>
-
-    <figure class="view view-alt view-lit">
-      <figcaption><b>СВЕТ</b><span id="lit-subtitle">WebGL2 · готовится…</span></figcaption>
-      <div class="frame frame-lit">
-        <canvas id="lit" width="1600" height="900" aria-label="Бой с шейдерным освещением"></canvas>
-        <canvas id="lit-overlay" width="1600" height="900" aria-hidden="true"></canvas>
-        <div id="light-marker" class="light-marker" aria-hidden="true" title="Проекция источника на пол"></div>
-        <div class="lab-hud" aria-hidden="true">
-          <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
-          <div class="lab-clock" data-clock>90</div>
-          <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
-        </div>
-      </div>
-      <p class="meta"><span id="lit-meta">готовится…</span></p>
-    </figure>
+    </details>
   </div>
-
-  <section class="controls" aria-label="Замер кадров">
-    <button id="measure" type="button">ЗАМЕР КАДРОВ · 3 с</button>
-    <output id="measure-out" for="measure">Реальные интервалы rAF и стоимость одной отрисовки с принудительным завершением. Тики модели 1/120 с — не FPS.</output>
-  </section>
 
   <section class="notes">
     <div>

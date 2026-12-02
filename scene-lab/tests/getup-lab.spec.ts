@@ -24,10 +24,20 @@ async function setRange(page: Page, selector: string, value: number): Promise<vo
   }, value);
 }
 async function manual(page: Page): Promise<void> {
+  const panel = page.locator('details.lab-panel');
+  if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await page.locator('.lab-panel > summary').click();
+  }
   await page.locator('#manual').check();
   await page.clock.runFor(40);
   await expect(experiment(page)).toHaveAttribute('data-manual', 'true');
   await expect(experiment(page)).toHaveAttribute('data-scenario', 'manual');
+}
+async function openPanel(page: Page): Promise<void> {
+  const panel = page.locator('details.lab-panel');
+  if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await page.locator('.lab-panel > summary').click();
+  }
 }
 /** Holds down until the AI's sweep lands and the experiment delays; returns the fight time of the delay. */
 async function knockDown(page: Page, hold: () => Promise<void>): Promise<void> {
@@ -82,6 +92,7 @@ test('scripted scenarios: both strategies end with real guards and an answer; se
   await setRange(page, '#seek', 500);
   expect(await attr(page, 'experiment', 'player-facing')).toBe('-1'); expect(await attr(page, 'experiment', 'player-state')).toBe('delay');
 
+  await openPanel(page);
   await page.locator('#approved').check();
   await expect(baseline(page)).toHaveAttribute('data-mode', 'approved'); await expect(baseline(page)).toHaveAttribute('data-policy', 'off');
   await page.locator('#scenario').selectOption('wake');
@@ -93,8 +104,9 @@ test('scripted scenarios: both strategies end with real guards and an answer; se
   expect(await attr(page, 'experiment', 'hits')).toBe('0'); expect(await attr(page, 'experiment', 'ended')).toBe('false');
   if (info.project.name === 'mobile') {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const a = (await baseline(page).boundingBox())!, b = (await experiment(page).boundingBox())!;
-    expect(b.y).toBeGreaterThan(a.y + a.height - 2);
+    const a = (await page.locator('.view .frame').first().boundingBox())!, b = (await page.locator('.view .frame').nth(1).boundingBox())!;
+    expect(b.y).toBeCloseTo(a.y, 0);
+    expect(b.height).toBeCloseTo(a.height, 0);
   }
   expect(errors).toEqual([]);
 });

@@ -7,8 +7,10 @@ import {
   type CameraSettings, type CameraState,
 } from '../fight/camera.ts';
 import { durationTicks, STEP, appliesAt, createScenarioFight, scriptedInput } from '../lab-common/scenario-script.ts';
+import { initLabPanel } from '../lab-common/lab-panel.ts';
 import { scenarios, type CameraScenario } from './scenarios.ts';
 
+initLabPanel();
 const must = <T extends Element>(selector: string): T => {
   const node = document.querySelector<T>(selector);
   if (!node) throw new Error(`Не найден элемент: ${selector}`);
