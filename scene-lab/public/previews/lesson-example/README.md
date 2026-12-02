@@ -7,14 +7,16 @@
 
 ## До
 
-`origin/main` `1c04546` (refactor(audio): remove the sound lab, PR #169) —
-вход без шагов задания и без примера; на телефоне подсказка команды остаётся
-в клавиатурных буквах (`J → J → K`), как в замечании задачи.
+`origin/main` `84c780a` (feat(practice): enter from the main menu and return
+without the intro, PR #172) — вход без шагов задания и без примера; на телефоне
+подсказка команды остаётся в клавиатурных буквах (`J → J → K`), как в замечании
+задачи.
 
 ## После
 
-`feature/agent-issue-151` `e1a692f` (merge of origin/main `1c04546`; реализация
-`feat(practice): step support, device-aware hints and the lesson example dialog`).
+`feature/agent-issue-151`, реализация `feat(practice): step support,
+device-aware hints and the lesson example dialog` на базе мержа `origin/main`
+`84c780a` (последний коммит ветки перед кадрами — см. историю `feature/agent-issue-151`).
 
 - `entry-*` — вход: шаги с критериями зачёта, подсказка команды в метках
   активного устройства (клавиатура/сенсор), плавающая кнопка «Показать пример»
