@@ -43,6 +43,164 @@ const counter = (page: Page, attribute: string) => page.locator('#viewer-canvas'
 const diagnostics = (page: Page) => page.evaluate(() => (window as unknown as { __viewerDiagnostics: { observers: number; concurrentRaf: number } }).__viewerDiagnostics);
 const pixels = (canvas: Locator) => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
 
+/** Mobile project has touch enabled; use its real tap route instead of an emulated mouse click. */
+async function activate(page: Page, locator: Locator): Promise<void> {
+  if (test.info().project.name === 'mobile') await locator.tap();
+  else await locator.click();
+}
+
+const query = async (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
+
+test('a card selects its own move and keeps outcome, side, zoom, speed and pause', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('./animations.html?char=boxer&id=jab&out=block&side=-1&speed=0.5&zoom=2&t=0.3');
+  await waitLoaded(page);
+  await openReference(page);
+  const frame = page.locator('#viewer-canvas');
+  const current = page.locator('#viewer-moves .move-card[data-scene="jab"]');
+  await expect(current).toHaveAttribute('data-selected', '');
+  await expect(current.locator('.move-pick')).toHaveAttribute('aria-current', 'true');
+  await expect(current.locator('.move-state')).toBeVisible();
+  const before = await pixels(frame);
+
+  await activate(page, page.locator('#viewer-moves .move-card[data-scene="heavy-right"] .move-pick'));
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:heavy-right:block');
+  await expect(frame).toHaveAttribute('data-playing', 'false');
+  expect(await counter(page, 'data-step')).toBe(0);
+  await expect(frame).toHaveAttribute('data-side', '-1');
+  await expect(frame).toHaveAttribute('data-zoom', '2');
+  await expect(page.locator('#viewer-speed')).toHaveValue('0.5');
+  await expect(page.locator('#viewer-outcome')).toHaveValue('block');
+  await expect(page.locator('#viewer-scene')).toHaveValue('heavy-right');
+  await expect(page.locator('#viewer-marks .mark-strike')).toHaveCount(1);
+  await expect(page.locator('#viewer-note')).toContainText('Исход: Блок');
+  expect(await pixels(frame)).not.toBe(before);
+  const heavy = page.locator('#viewer-moves .move-card[data-scene="heavy-right"]');
+  await expect(heavy).toHaveAttribute('data-selected', '');
+  await expect(heavy.locator('.move-state')).toBeVisible();
+  const [cardBox, pickBox] = await Promise.all([heavy.boundingBox(), heavy.locator('.move-pick').boundingBox()]);
+  expect(cardBox, 'the selected card is laid out').not.toBeNull();
+  expect(pickBox, 'the card action is laid out').not.toBeNull();
+  expect(pickBox!.height).toBeGreaterThanOrEqual(44);
+  expect(pickBox!.y + pickBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height + .5);
+  expect(pickBox!.x + pickBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width + .5);
+  const pageWidth = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(pageWidth.scroll).toBeLessThanOrEqual(pageWidth.client);
+  await expect(page.locator('#viewer-moves .move-card[data-scene="heavy-right"]')).toHaveAttribute('data-selected', '');
+  await expect(current).not.toHaveAttribute('data-selected', '');
+  await expect(page.locator('#viewer-moves .move-card[data-scene="heavy-right"] .move-pick')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('#viewer-selection')).toContainText('правая');
+  expect(await query(page)).toMatchObject({ char: 'boxer', id: 'heavy-right', out: 'block', side: '-1', speed: '0.5', zoom: '2' });
+  expect(await query(page)).not.toHaveProperty('t');
+  await expect(frame).toBeInViewport();
+
+  const deepLink = page.url();
+  await page.goto(deepLink);
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:heavy-right:block');
+  await expect(frame).toHaveAttribute('data-side', '-1');
+  await expect(frame).toHaveAttribute('data-zoom', '2');
+  await expect(page.locator('#viewer-speed')).toHaveValue('0.5');
+  await openReference(page);
+  await expect(page.locator('#viewer-moves .move-card[data-scene="heavy-right"]')).toHaveAttribute('data-selected', '');
+
+  await page.locator('#viewer-play').click();
+  await expect(frame).toHaveAttribute('data-playing', 'false');
+  await activate(page, page.locator('#worker-reference .move-card[data-scene="sweep"] .move-pick'));
+  await expect(frame).toHaveAttribute('data-scene', 'worker:sweep:block');
+  await expect(page.locator('#viewer-char')).toHaveValue('worker');
+  await expect(page.locator('#viewer-scene')).toHaveValue('sweep');
+  await expect(page.locator('#viewer-outcome')).toHaveValue('block');
+  expect(await counter(page, 'data-step')).toBe(0);
+  await expect(page.locator('#worker-reference .move-card[data-scene="sweep"]')).toHaveAttribute('data-selected', '');
+  await expect(page.locator('#viewer-moves .move-card[data-selected]')).toHaveCount(0);
+
+  await page.locator('#viewer-scene').selectOption('thrust');
+  await expect(frame).toHaveAttribute('data-scene', 'worker:thrust:block');
+  await expect(page.locator('#worker-reference .move-card[data-scene="sweep"]')).not.toHaveAttribute('data-selected', '');
+  await expect(page.locator('#worker-reference .move-card[data-scene="thrust"]')).toHaveAttribute('data-selected', '');
+  expect(errors).toEqual([]);
+});
+
+test('hover and focus never select; activation applies once, keeps playing and survives Space', async ({ page }) => {
+  await prepare(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('./animations.html?char=boxer&id=jab&out=hit');
+  await waitLoaded(page);
+  await openReference(page);
+  await scrollToCards(page);
+  const frame = page.locator('#viewer-canvas');
+  const card = page.locator('#viewer-moves .move-card[data-scene="cross"]');
+  await card.scrollIntoViewIfNeeded();
+  const firstCanvas = page.locator('#viewer-moves .move-card canvas').first();
+  await firstCanvas.hover();
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:hit');
+  const pick = card.locator('.move-pick');
+  await waitForScrollSettle(page);
+  await pick.focus();
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:hit');
+  expect(await counter(page, 'data-applies')).toBe(0);
+  if (test.info().project.name === 'mobile') await expect(frame).not.toBeInViewport();
+
+  const observers = (await diagnostics(page)).observers;
+  await activate(page, pick);
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:cross:hit');
+  await expect(frame).toHaveAttribute('data-playing', 'true');
+  expect(await counter(page, 'data-applies')).toBe(1);
+  const advanced = await counter(page, 'data-advanced');
+  await page.waitForTimeout(400);
+  expect(await counter(page, 'data-advanced')).toBeGreaterThan(advanced);
+
+  await pick.press('Space');
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:cross:hit');
+  await expect(frame).toHaveAttribute('data-playing', 'true');
+  expect(await counter(page, 'data-applies')).toBe(2);
+  await pick.press('Enter');
+  expect(await counter(page, 'data-applies')).toBe(3);
+  await expect(frame).toHaveAttribute('data-playing', 'true');
+  expect((await diagnostics(page)).observers).toBe(observers);
+  expect((await diagnostics(page)).concurrentRaf).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
+test('a card whose scene disappeared from the catalog selects nothing', async ({ page }) => {
+  await page.goto('./animations.html?char=boxer&id=jab&out=hit&t=0.3');
+  await waitLoaded(page);
+  await openReference(page);
+  const frame = page.locator('#viewer-canvas');
+  const card = page.locator('#viewer-moves .move-card[data-scene="cross"]');
+  const pick = await card.locator('.move-pick').elementHandle();
+  await card.evaluate(element => { element.dataset.scene = 'removed-move'; });
+  const applies = await counter(page, 'data-applies');
+  if (test.info().project.name === 'mobile') await pick!.tap();
+  else await pick!.click();
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:hit');
+  expect(await counter(page, 'data-applies')).toBe(applies);
+});
+
+test('landscape selection brings the arena back and keeps the marker inside its card', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('./animations.html?char=boxer&id=jab&out=hit&t=0.3');
+  await waitLoaded(page);
+  await openReference(page);
+  const selected = page.locator('#worker-reference .move-card[data-scene="spin"]');
+  const pick = selected.locator('.move-pick');
+  await pick.scrollIntoViewIfNeeded();
+  await activate(page, pick);
+  const frame = page.locator('#viewer-canvas');
+  await expect(frame).toHaveAttribute('data-scene', 'worker:spin:hit');
+  await expect(frame).toBeInViewport();
+  await expect(selected).toHaveAttribute('data-selected', '');
+  await expect(selected.locator('.move-state')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844);
+  const [cardBox, stateBox] = await Promise.all([selected.boundingBox(), selected.locator('.move-state').boundingBox()]);
+  expect(stateBox!.y + stateBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height + .5);
+  expect(stateBox!.x + stateBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width + .5);
+});
+
+
 test('the closed catalog neither simulates nor repaints, and reopening creates no extra observers or loops', async ({ page }) => {
   await prepare(page);
   const errors: string[] = [];
