@@ -99,7 +99,6 @@ export const game = {
       animations: 'Анимации',
       scenes: 'Сцены и монтаж',
       film: 'Игрофильм',
-      layers: 'Многослойный этюд',
       lighting: 'Свет',
     },
     captions: {
@@ -107,7 +106,6 @@ export const game = {
       animations: 'Кадры и клипы персонажей',
       scenes: 'Просмотр и монтаж сцен',
       film: 'Сборка игрового фильма',
-      layers: 'Независимые слои одной сцены',
       lighting: 'Свет и настроение картинки',
     },
   },

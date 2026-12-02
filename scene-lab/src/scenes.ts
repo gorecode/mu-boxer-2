@@ -16,6 +16,15 @@ const precinct: Scene = {
   image: art('precinct-idle'),
   imageAlt: 'Боксёр стоит перед участковым. Трубка лежит на телефоне. На ботинках и полу свежий бетон.',
   opponent: 'Участкового',
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   intro: { location: 'Москва. Кабинет участкового.', title: 'Мне только\nсправку получить.' },
   cues: [
     { id: 'arrival', label: 'Рабочий больше не возражал', duration: 6000, speechDelay: 150,

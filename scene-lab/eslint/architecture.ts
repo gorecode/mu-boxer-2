@@ -118,14 +118,10 @@ const FILES: Readonly<Record<string, Layer>> = {
   'lighting-lab/normal-map.ts': 'dev',
   'lighting-lab/scenarios.ts': 'dev',
   'lighting-lab/world.ts': 'dev',
-  'experiments/layers/app.tsx': 'dev',
-  'experiments/layers/motion.ts': 'dev',
-  'experiments/layers/store.ts': 'dev',
 
   // Page bootstraps. They may import anything below them; nothing imports them.
   'animation-viewer/main.ts': 'entry',
   'camera-lab/main.ts': 'entry',
-  'experiments/layers/main.tsx': 'entry',
   'fight/main.ts': 'entry',
   'game/main.tsx': 'entry',
   'getup-lab/main.ts': 'entry',
@@ -148,7 +144,6 @@ const PREFIXES: ReadonlyArray<readonly [string, Layer]> = [
   ['lighting-lab/', 'dev'],
   ['replay/', 'dev'],
   ['node-tool/', 'node-tool'],
-  ['experiments/layers/', 'dev'],
 ];
 
 export function classifySource(relativePath: string): Layer | undefined {

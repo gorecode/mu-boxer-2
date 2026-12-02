@@ -11,6 +11,15 @@ const exit = art('epilogue-exit-v2');
 
 export const epilogueScene: Scene = {
   id: 'epilogue', title: 'Новый герой', subtitle: 'Эпилог', opponent: '', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   intro: { location: 'МФЦ. После последнего боя.', title: 'Сегодня я выиграл.' },
   image: aftermath, imageAlt: 'Спокойный Боксёр с бланком. Бандит лежит возле разломанного стола.',
   cues: [

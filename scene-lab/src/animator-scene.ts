@@ -13,6 +13,15 @@ export const animator: Scene = {
   intro: { location: 'После боя с Участковым. Дорога к МФЦ.', title: 'Пришлось узнать самому.' },
   image: art('wide'), imageAlt: 'Боксёр перед Аниматором в костюме Зайца. Заяц протягивает листовку; возле его ног запас листовок прижат кирпичом.',
   opponent: 'Аниматора', hardCuts: true,
+  layers: [
+    { id: 'art', z: 0, kind: 'art' },
+    { id: 'shade', z: 1, kind: 'shade' },
+    { id: 'texture', z: 2, kind: 'texture' },
+    { id: 'flash', z: 3, kind: 'flash' },
+    { id: 'blackout', z: 4, kind: 'blackout' },
+    { id: 'fight', z: 5, kind: 'fight' },
+    { id: 'title', z: 6, kind: 'title' },
+  ],
   cues: [
     { id: 'officer-aftermath', label: 'Он знал, но не сказал', duration: 4600, speechDelay: 100,
       speaker: 'Боксёр · рассказ', voice: 'boxer', text: 'Он знал куда мне нужно, но не сказал.',

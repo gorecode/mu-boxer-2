@@ -9,6 +9,41 @@ interface Shot {
   camera: Camera;
   cameraEnd?: Camera;
 }
+
+/**
+ * One declarative visual layer of the stage stack. `art` layers live inside
+ * the camera frame; the other kinds are the frame's own overlays. Render
+ * order comes from the unique integer `z`; higher draws on top.
+ */
+export type StageLayerKind = 'art' | 'shade' | 'texture' | 'flash' | 'blackout' | 'fight' | 'title';
+export interface StageLayer {
+  id: string;
+  z: number;
+  kind: StageLayerKind;
+  /** Pinned resource; without it an art layer follows the cue and shot images. */
+  image?: string;
+  imageAlt?: string;
+}
+
+/** Names of the GSAP-style easings a track may use; the pure path mirrors them. */
+export type LayerEase = 'none' | 'power1.out' | 'power2.out' | 'power3.out' | 'back.out(1.4)';
+export type LayerProp = 'x' | 'y' | 'scale' | 'rotate' | 'opacity';
+
+/**
+ * One animated property of one art layer: `from` at `at` becomes `to` after
+ * `duration` (milliseconds inside the cue). Overlay layers keep their own
+ * cue flags (`flash`, `blackout`, `fight`, `titleCard`) and accept no tracks.
+ */
+export interface LayerTrack {
+  layer: string;
+  prop: LayerProp;
+  from: number;
+  to: number;
+  at: number;
+  duration: number;
+  ease?: LayerEase;
+}
+
 export interface Cue {
   id: string;
   label: string;
@@ -28,7 +63,23 @@ export interface Cue {
   blackout?: { from: number; to: number };
   titleCard?: { eyebrow: string; title: string };
   setting?: string;
+  tracks?: LayerTrack[];
 }
+
+/**
+ * The standard stage composition shared by every authored scene: the shot
+ * art inside the camera, the fixed shade and texture, then the overlays.
+ */
+export const standardStageLayers: StageLayer[] = [
+  { id: 'art', z: 0, kind: 'art' },
+  { id: 'shade', z: 1, kind: 'shade' },
+  { id: 'texture', z: 2, kind: 'texture' },
+  { id: 'flash', z: 3, kind: 'flash' },
+  { id: 'blackout', z: 4, kind: 'blackout' },
+  { id: 'fight', z: 5, kind: 'fight' },
+  { id: 'title', z: 6, kind: 'title' },
+];
+
 export interface Scene {
   id: string;
   title: string;
@@ -38,10 +89,12 @@ export interface Scene {
   opponent: string;
   intro?: { location: string; title: string };
   hardCuts?: boolean;
+  layers?: StageLayer[];
   cues: Cue[];
 }
 export interface TimedCue extends Cue { start: number; end: number; speech: SpeechPlan }
-export interface CompiledScene extends Omit<Scene, 'cues'> {
+export interface CompiledScene extends Omit<Scene, 'cues' | 'layers'> {
+  layers: StageLayer[];
   cues: TimedCue[];
   duration: number;
   events: { time: number; sound: Sound }[];
@@ -49,6 +102,7 @@ export interface CompiledScene extends Omit<Scene, 'cues'> {
 
 export function compileScene(scene: Scene): CompiledScene {
   if (!scene.id || scene.cues.length === 0) throw new Error('Сцена должна содержать кадры');
+  const layers = validateLayers(scene.layers ?? standardStageLayers);
   let time = 0;
   const ids = new Set<string>();
   const cues = scene.cues.map((cue) => {
@@ -74,6 +128,7 @@ export function compileScene(scene: Scene): CompiledScene {
     for (const event of cue.sounds ?? []) {
       if (!Number.isFinite(event.at) || event.at < 0 || event.at >= cue.duration) throw new Error('Звук вне кадра');
     }
+    validateTracks(cue.tracks ?? [], layers, cue.duration, cue.id);
     const delay = cue.speechDelay ?? 0;
     if (!Number.isFinite(delay) || delay < 0 || delay >= cue.duration) throw new Error('Неверная задержка речи');
     const rate = cue.speechRate ?? 1;
@@ -94,9 +149,72 @@ export function compileScene(scene: Scene): CompiledScene {
     time = result.end;
     return result;
   });
-  return { ...scene, cues, duration: time, events: cues.flatMap((cue) =>
+  return { ...scene, layers, cues, duration: time, events: cues.flatMap((cue) =>
     (cue.sounds ?? []).map((event) => ({ time: cue.start + event.at, sound: event.sound })),
   ).sort((a, b) => a.time - b.time) };
+}
+
+const OVERLAY_KINDS: ReadonlySet<StageLayerKind> = new Set(['fight', 'title']);
+
+function validateLayers(layers: StageLayer[]): StageLayer[] {
+  if (!layers.length) throw new Error('Сцена требует хотя бы один слой');
+  const ids = new Set<string>();
+  const order = new Set<number>();
+  for (const layer of layers) {
+    if (!layer.id || ids.has(layer.id)) throw new Error('Повторяющийся или пустой ID слоя');
+    ids.add(layer.id);
+    if (!Number.isInteger(layer.z) || order.has(layer.z)) throw new Error('Слои требуют уникальный целочисленный z-order');
+    order.add(layer.z);
+    if (layer.kind === 'art') {
+      if (layer.image !== undefined && (!layer.image.trim() || !layer.imageAlt?.trim())) {
+        throw new Error('Художественный слой с закреплённым рисунком требует подписи');
+      }
+      continue;
+    }
+    if (layer.image !== undefined || layer.imageAlt !== undefined) {
+      throw new Error('Только художественный слой несёт рисунок');
+    }
+  }
+  const overlays = layers.filter(layer => OVERLAY_KINDS.has(layer.kind)).map(layer => layer.z);
+  const under = layers.filter(layer => !OVERLAY_KINDS.has(layer.kind)).map(layer => layer.z);
+  if (under.length && overlays.length && Math.max(...under) > Math.min(...overlays)) {
+    throw new Error('Боевой оверлей и титр рисуются выше слоёв кадра');
+  }
+  return layers.toSorted((a, b) => a.z - b.z);
+}
+
+const EASES: ReadonlySet<LayerEase> = new Set<LayerEase>(['none', 'power1.out', 'power2.out', 'power3.out', 'back.out(1.4)']);
+const PROPS: ReadonlySet<LayerProp> = new Set<LayerProp>(['x', 'y', 'scale', 'rotate', 'opacity']);
+
+function validateTracks(tracks: LayerTrack[], layers: StageLayer[], duration: number, cueId: string): void {
+  const art = new Map(layers.filter(layer => layer.kind === 'art').map(layer => [layer.id, layer]));
+  const windows = new Map<string, [number, number][]>();
+  for (const track of tracks) {
+    if (!art.has(track.layer)) throw new Error(`Дорожка слоя вне художественных слоёв: ${cueId}`);
+    if (!PROPS.has(track.prop)) throw new Error(`Неизвестное свойство дорожки: ${track.prop}`);
+    if (![track.from, track.to, track.at, track.duration].every(Number.isFinite)) {
+      throw new Error(`Неконечное значение дорожки: ${cueId}`);
+    }
+    if (track.duration <= 0 || track.at < 0 || track.at + track.duration > duration) {
+      throw new Error(`Дорожка вне границ кадра: ${cueId}`);
+    }
+    if (track.prop === 'opacity' && ![track.from, track.to].every(value => value >= 0 && value <= 1)) {
+      throw new Error(`Прозрачность дорожки вне 0–1: ${cueId}`);
+    }
+    if (track.prop === 'scale' && ![track.from, track.to].every(value => value > 0)) {
+      throw new Error(`Масштаб дорожки должен быть положительным: ${cueId}`);
+    }
+    if (track.ease !== undefined && !EASES.has(track.ease)) throw new Error(`Неизвестная кривая дорожки: ${track.ease}`);
+    const key = `${track.layer}/${track.prop}`;
+    const list = windows.get(key) ?? [];
+    for (const [from, to] of list) {
+      if (track.at < to && from < track.at + track.duration) {
+        throw new Error(`Перекрывающиеся дорожки одного свойства: ${cueId}`);
+      }
+    }
+    list.push([track.at, track.at + track.duration]);
+    windows.set(key, list);
+  }
 }
 
 function validateCamera({ scale, x, y }: Camera): void {
@@ -138,7 +256,9 @@ export function visualAt(scene: CompiledScene, time: number, reducedMotion = fal
 }
 
 export function sceneImages(scene: CompiledScene): string[] {
-  return [...new Set([scene.image, ...scene.cues.flatMap((cue) => [cue.image ?? scene.image, ...(cue.shots ?? []).map((shot) => shot.image)])])];
+  return [...new Set([scene.image,
+    ...scene.layers.flatMap(layer => layer.kind === 'art' && layer.image ? [layer.image] : []),
+    ...scene.cues.flatMap((cue) => [cue.image ?? scene.image, ...(cue.shots ?? []).map((shot) => shot.image)])])];
 }
 
 export function sceneLink(scene: CompiledScene, time: number): string {

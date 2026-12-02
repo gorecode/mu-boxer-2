@@ -178,15 +178,12 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right: next column, not the next row
   await expect(page.locator('#dev-animations')).toBeFocused();
   await press(page, 13); // down: the column below
-  await expect(page.locator('#dev-layers')).toBeFocused();
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-lighting').focus();
-  await press(page, 13); // down: nothing below the right column stays put
-  await expect(page.locator('#dev-lighting')).toBeFocused();
-  await page.locator('#dev-film').focus();
-  await press(page, 13); // down: the return control is reachable from the left column
+  await press(page, 13); // down: the return control is reachable from the incomplete last row
   await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -235,14 +232,12 @@ test('submenu labels follow the interface language in both directions', async ({
   await expect(page.locator('#dev-title')).toHaveText('МАСТЕРСКАЯ');
   await expect(page.locator('#dev-ribbon')).toHaveText('DEV-ИНСТРУМЕНТЫ');
   await expect(page.locator('#dev-scenes')).toHaveText('Сцены и монтаж');
-  await expect(page.locator('#dev-layers')).toHaveText('Многослойный этюд');
   await expect(page.locator('#dev-back')).toHaveText('Назад в меню');
   await expect(page.locator('#game-sound')).toBeVisible();
   await page.locator('#lang-en').click();
   await expect(page.locator('#dev-title')).toHaveText('WORKSHOP');
   await expect(page.locator('#dev-ribbon')).toHaveText('DEV TOOLS');
   await expect(page.locator('#dev-scenes')).toHaveText('Scenes and editing');
-  await expect(page.locator('#dev-layers')).toHaveText('Layer study');
   await expect(page.locator('#dev-back')).toHaveText('Back to menu');
   await expect(page.locator('#dev-caption')).toHaveText('Training and move setup');
   await page.locator('#lang-ru').click();
@@ -261,15 +256,12 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-animations')).toBeFocused();
   await expect(page.locator('#dev-caption')).toHaveText('Кадры и клипы персонажей');
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-layers')).toBeFocused();
+  await expect(page.locator('#dev-sound')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-scenes').dispatchEvent('keydown', { key: 'Enter', repeat: true });
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
-  await page.locator('#dev-lighting').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-film').focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-back')).toBeFocused();
@@ -322,11 +314,11 @@ test('phone and desktop layouts keep every tool and the return control without h
     await fits(page);
     const painted = await page.locator('.game-dev-grid').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
     expect(painted).toBe(columns);
-    const box = await page.locator('#dev-layers').boundingBox();
+    const box = await page.locator('#dev-scenes').boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeGreaterThanOrEqual(44);
-    const labelFont = await page.locator('#dev-layers .game-dev-label').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    const labelFont = await page.locator('#dev-scenes .game-dev-label').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     expect(labelFont).toBeGreaterThanOrEqual(16);
     const backFont = await page.locator('#dev-back').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     expect(backFont).toBeGreaterThanOrEqual(16);
@@ -341,7 +333,7 @@ test('phone and desktop layouts keep every tool and the return control without h
     }
     await page.screenshot({ path: info.outputPath(`dev-workshop-${width}x${height}.png`) });
     await page.locator('#lang-en').click();
-    await expect(page.locator('#dev-layers')).toHaveText('Layer study');
+    await expect(page.locator('#dev-scenes')).toHaveText('Scenes and editing');
     await fits(page);
     await page.locator('#lang-ru').click();
   }

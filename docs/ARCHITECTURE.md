@@ -13,7 +13,7 @@
 | `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `legacy`, `settings`. | только `core` |
 | `shared` | Общая runtime-библиотека без DEV-страниц: `audio/synth.ts` — маршрутизация событий боя в звук и параметры голоса. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
-| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, experiments/layers, DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
+| `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
 | `entry` | Bootstrap страниц: `main.tsx`, `game/main.tsx`, `fight/main.ts`, `practice/main.ts`, `replay/main.ts` и `main.ts` DEV-страниц. | `core`, `shared`, `presentation`, `dev` |
 | `node-tool` | Node-скрипты вне браузера: `scripts/` и префикс `node-tool/` для скриптов в `src`. | `core`, `shared`, `node-tool` |
 | `perf` | `scripts/perf/stats.ts`. | `core`, `shared`, `perf` |
@@ -58,9 +58,9 @@
 (`fight`, `game`, корень `src`) перечислены по файлам. Однородные
 каталоги используют префикс: `audio/` — shared; `player/`, `input/`, `i18n/` —
 presentation; `animation-viewer/`, `camera-lab/`, `getup-lab/`, `lab-common/`,
-`lab-shell/` (общий CSS A/B-лабораторий), `lighting-lab/`, `replay/`,
-`experiments/layers/` — dev; `node-tool/` — node-tool. Bootstrap-файлы
-перечислены явно и имеют приоритет над префиксом.
+`lab-shell/` (общий CSS A/B-лабораторий), `lighting-lab/`, `replay/` — dev;
+`node-tool/` — node-tool. Bootstrap-файлы перечислены явно и имеют приоритет
+над префиксом.
 
 - Новый файл в смешанном каталоге без классификации — ошибка `unknownFile`.
 - Импорт в неклассифицированный файл — ошибка `unknownTarget`.
