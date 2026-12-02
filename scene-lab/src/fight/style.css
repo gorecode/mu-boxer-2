@@ -475,8 +475,18 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   letter-spacing: .03em; text-transform: uppercase;
 }
 .guide-card .guide-banner-note { margin: 0; color: #1a120f; font-size: 15px; font-weight: 800; font-style: italic; letter-spacing: .04em; text-transform: uppercase; }
-.guide-detail { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; padding: 0 2.4vw 0 2.8vw; }
-.guide-stage { position: relative; flex: none; margin-top: 34px; background: #1a120f; border: 3px solid #1a120f; }
+.guide-detail {
+  display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; padding: 0 2.4vw 0 2.8vw;
+  /* Explicit preview budget: the spread height minus the pause row, the stage
+     margin, the controls, the copy below and the footer. The stage keeps 16:9. */
+  --guide-preview-height: calc(95vh - 455px);
+  --guide-preview-height: calc(95.5dvh - 455px);
+}
+.guide-stage {
+  position: relative; flex: none; align-self: center;
+  width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
+  margin-top: 14px; background: #1a120f; border: 3px solid #1a120f;
+}
 .guide-stage-label {
   position: absolute; z-index: 1; top: 12px; left: 12px; padding: 3px 14px 4px;
   background: #f8e8ce; color: #1a120f; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
@@ -489,11 +499,13 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   border: 2px solid #1a120f; font-size: 16px; line-height: 1.4;
 }
 .guide-controls {
-  position: absolute; z-index: 1; left: 50%; bottom: 10px; transform: translateX(-50%);
-  display: flex; align-items: stretch; gap: 0; padding: 0; background: #1a120fe6; border: 2px solid #f8e8ce;
+  flex: none; align-self: center;
+  width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
+  display: flex; align-items: stretch; gap: 0; margin-top: 6px; padding: 0;
+  background: #1a120f; border: 2px solid #1a120f;
 }
 .guide-card .guide-controls button {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 2px 14px;
+  display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 2px 14px;
   border: 0; border-left: 2px solid #f8e8ce80; background: none; color: #f8e8ce;
   font-size: 18px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
 }
@@ -534,6 +546,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 @media (max-width: 1120px), (max-height: 740px) {
   .guide-card {
     inset: 6px; display: block; overflow-x: hidden; overflow-y: auto;
+    padding-bottom: 64px;
     box-shadow: inset 0 0 0 2px #f7edd6, 0 0 0 100vmax #100a0de6;
   }
   .guide-page-left { border-right: 0; border-bottom: 3px solid #1a120f; padding: 10px 12px 14px; }
@@ -551,14 +564,22 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .guide-pause-row { min-height: 54px; margin: 0 -12px; padding: 0 12px; }
   .guide-card .guide-pause-badge { font-size: 22px; padding: 1px 14px 2px; }
   .guide-card .guide-banner-note { font-size: 12px; }
-  .guide-detail { padding: 0; }
-  .guide-stage { margin-top: 14px; }
+  .guide-detail {
+    --guide-preview-height: calc(100vh - 150px);
+    --guide-preview-height: calc(100dvh - 150px);
+    padding: 0;
+  }
+  .guide-stage {
+    margin: 12px auto 0;
+    width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
+  }
   .guide-stage-label { top: 8px; left: 8px; font-size: 16px; padding: 2px 9px 3px; }
   .guide-controls {
-    position: static; left: auto; bottom: auto; transform: none; margin-top: 6px;
+    margin: 6px auto 0;
+    width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
     flex-wrap: wrap; justify-content: center; border-color: #1a120f;
   }
-  .guide-card .guide-controls button { flex: 1 1 auto; min-height: 44px; font-size: 14px; padding: 2px 9px; }
+  .guide-card .guide-controls button { flex: 1 1 auto; min-height: 44px; font-size: 14px; padding: 2px 6px; }
   .guide-card h3 { margin-top: 12px; padding: 3px 12px 5px; font-size: clamp(24px, 6vw, 34px); clip-path: none; }
   .guide-command { margin: 8px 0 4px; }
   .guide-command kbd.guide-key { font-size: 24px; }

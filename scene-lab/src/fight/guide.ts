@@ -124,6 +124,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
   const moveList: HTMLDivElement = list;
   const groupBar: HTMLDivElement = groups;
   const stage: HTMLCanvasElement = preview;
+  const detailEl = card.querySelector<HTMLElement>('.guide-detail');
   const nameEl = query('guide-name');
   const commandEl = query('guide-command');
   const useEl = query('guide-use');
@@ -131,6 +132,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
   const legendEl = query('guide-legend');
   const deviceEl = query('guide-device');
   const previewNote = query('guide-preview-note');
+  const controlsEl = query<HTMLDivElement>('guide-controls');
   const playButton = query<HTMLButtonElement>('guide-play');
   const prevButton = query<HTMLButtonElement>('guide-prev');
   const nextButton = query<HTMLButtonElement>('guide-next');
@@ -272,6 +274,83 @@ export function createGuide(options: GuideOptions): GuideHandle {
     else if (item.bottom > box.bottom) scroller.scrollTop += item.bottom - box.bottom;
   }
 
+  /** The compact sheet scrolls itself; the wide spread fits its own height. */
+  function sheetScroller(): HTMLElement | null {
+    const overflow = getComputedStyle(panel).overflowY;
+    return overflow === 'auto' || overflow === 'scroll' ? panel : null;
+  }
+
+  /**
+   * The wide spread gets an explicit preview budget: the card height minus the
+   * pause row, the footer (which wraps at narrow widths), the controls and the
+   * copy below. Measured from the real DOM so a longer locale never pushes the
+   * risk line under the footer.
+   */
+  function fitPreviewBudget(): void {
+    if (!isOpen || !detailEl) return;
+    if (sheetScroller()) {
+      detailEl.style.removeProperty('--guide-preview-height');
+      return;
+    }
+    const foot = panel.querySelector<HTMLElement>('.guide-foot');
+    const pauseRow = panel.querySelector<HTMLElement>('.guide-pause-row');
+    let textBottom = -Infinity;
+    for (const element of [nameEl, commandEl, useEl, riskEl]) {
+      if (element) textBottom = Math.max(textBottom, element.getBoundingClientRect().bottom);
+    }
+    const controlsBottom = controlsEl?.getBoundingClientRect().bottom ?? stage.getBoundingClientRect().bottom;
+    const textHeight = Number.isFinite(textBottom) ? Math.max(0, textBottom - controlsBottom) : 0;
+    const stageFrame = stage.parentElement ?? stage;
+    const stageMargin = Number.parseFloat(getComputedStyle(stageFrame).marginTop) || 0;
+    const controlsHeight = controlsEl
+      ? controlsEl.offsetHeight + (Number.parseFloat(getComputedStyle(controlsEl).marginTop) || 0)
+      : 0;
+    const available = panel.clientHeight
+      - (foot?.offsetHeight ?? 0)
+      - (pauseRow?.offsetHeight ?? 0)
+      - stageMargin
+      - 6 // stage border
+      - controlsHeight
+      - textHeight
+      - 8; // keeps the risk line off the footer border
+    if (!Number.isFinite(available)) return;
+    detailEl.style.setProperty('--guide-preview-height', `${Math.max(160, Math.round(available))}px`);
+  }
+
+  /**
+   * Keeps the preview and its controls whole inside the sheet. A canvas left
+   * with only an edge visible is scrolled back in, and the fixed exit keeps a
+   * reserved band so it never covers the silhouette or a preview button.
+   */
+  function revealPreview(force: boolean): void {
+    if (!isOpen) return;
+    const scroller = sheetScroller();
+    if (!scroller) return;
+    const stageRect = stage.getBoundingClientRect();
+    const controlsRect = controlsEl?.getBoundingClientRect();
+    const top = Math.min(stageRect.top, controlsRect?.top ?? stageRect.top);
+    let bottom = Math.max(stageRect.bottom, controlsRect?.bottom ?? stageRect.bottom);
+    const view = scroller.getBoundingClientRect();
+    const margin = 6;
+    const reserved = backButton ? Math.max(0, view.bottom - backButton.getBoundingClientRect().top) + margin : 0;
+    const visibleTop = view.top + margin;
+    const visibleBottom = view.bottom - reserved;
+    if (!force && !(bottom > visibleTop && top < visibleBottom)) return;
+    // The move title and command join the block while the sheet still has room.
+    for (const element of [nameEl, commandEl]) {
+      if (!element) continue;
+      const next = Math.max(bottom, element.getBoundingClientRect().bottom);
+      if (next - top > visibleBottom - visibleTop) break;
+      bottom = next;
+    }
+    if (bottom - top > visibleBottom - visibleTop) {
+      scroller.scrollTop += top - visibleTop;
+      return;
+    }
+    if (bottom > visibleBottom) scroller.scrollTop += bottom - visibleBottom;
+    else if (top < visibleTop) scroller.scrollTop -= visibleTop - top;
+  }
+
   function moveFocus(delta: 1 | -1): void {
     const items = visibleFocusables(panel);
     if (!items.length) return;
@@ -283,8 +362,17 @@ export function createGuide(options: GuideOptions): GuideHandle {
     if (next) scrollInto(next);
   }
 
+  function previewInView(): boolean {
+    const scroller = sheetScroller();
+    if (!scroller) return false;
+    const view = scroller.getBoundingClientRect();
+    const rect = stage.getBoundingClientRect();
+    return rect.bottom > view.top && rect.top < view.bottom;
+  }
+
   function select(entry: GuideEntry): void {
     selected = entry;
+    const previewWasVisible = previewInView();
     if (ensureRenderer()) {
       try {
         player = new MovePreview(previewFor(entry));
@@ -302,6 +390,8 @@ export function createGuide(options: GuideOptions): GuideHandle {
     syncControls();
     draw();
     focusSelected();
+    fitPreviewBudget();
+    revealPreview(previewWasVisible);
   }
 
   function showGroup(group: GuideGroup): void {
@@ -335,6 +425,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
     if (playing) { player.pause(); playing = false; }
     else { player.play(); playing = player.playing; }
     syncControls();
+    revealPreview(true);
   }
 
   /** Manual fine stepping for reduced motion: ±0.1 s of scene time per press. */
@@ -345,6 +436,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
     player.seek(player.currentStep + direction * 12);
     syncControls();
     draw();
+    revealPreview(true);
   }
 
   function render(): void {
@@ -397,6 +489,14 @@ export function createGuide(options: GuideOptions): GuideHandle {
       preventDefault: () => event.preventDefault(),
     });
   }, { signal: options.signal });
+  // Rotation or a resized window must not leave the preview with only an edge visible.
+  const onViewportResize = (): void => {
+    if (!isOpen) return;
+    fitPreviewBudget();
+    revealPreview(false);
+  };
+  window.addEventListener('resize', onViewportResize, { signal: options.signal });
+  window.visualViewport?.addEventListener('resize', onViewportResize, { signal: options.signal });
 
   return {
     get open() { return isOpen; },
@@ -408,6 +508,8 @@ export function createGuide(options: GuideOptions): GuideHandle {
         ? document.activeElement : null;
       const token = active ? { id: active.dataset.id ?? '', group: active.dataset.group ?? '', domId: active.id } : null;
       render();
+      fitPreviewBudget();
+      revealPreview(false);
       if (!token) return;
       const next = (token.id ? moveList.querySelector<HTMLElement>(`[data-id="${token.id}"]`) : null)
         ?? (token.group ? groupBar.querySelector<HTMLElement>(`[data-group="${token.group}"]`) : null)
