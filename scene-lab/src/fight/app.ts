@@ -1,3 +1,4 @@
+import { FightCamera } from './camera.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
@@ -33,6 +34,12 @@ export interface FightAppOptions {
    * the game runtime graph.
    */
   practice?: PracticeMount;
+  /**
+   * Follow camera over the same live view; missing means enabled. `false` keeps
+   * the baseline identity view. Reduced motion and the DEV editor preview stay
+   * on the baseline regardless of this option.
+   */
+  cameraEnabled?: boolean;
   /** Opt-in smaller arena backing store for browser tests that measure logic or input; undefined keeps the full 1600 × 900 raster. */
   renderScale?: number;
   difficulty?: Difficulty;
@@ -157,8 +164,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const controller = new AbortController();
   const signal = controller.signal;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const camera = new FightCamera({ enabled: options.cameraEnabled ?? true, reducedMotion });
   let session = new FightSession(options.difficulty ?? 'street');
   let fight = session.state;
+  camera.reset(fight);
   let replayRecorder: FightReplayRecorder | undefined;
   let soundEnabled = options.soundEnabled ?? false;
   let renderer: FightRenderer | undefined;
@@ -261,6 +270,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     session.dispose(); session = next;
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
     fight = session.state;
+    camera.setBaseline(page && (trainingMode?.checked ?? false));
+    camera.reset(fight);
     if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
     replayRecorder = practice ? undefined : new FightReplayRecorder({
       difficulty: fight.difficulty, training: fight.training.enabled, dummy: fight.training.dummy, build: BUILD_ID,
@@ -399,6 +410,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.dataset.getupDeadline = getup.state?.deadline != null ? Math.max(0, getup.state.deadline - fight.time).toFixed(3) : '';
     canvas.dataset.phase = phase;
     canvas.dataset.loaded = renderer ? 'true' : 'false';
+    const view = camera.view();
+    canvas.dataset.camera = camera.active ? 'on' : 'off';
+    canvas.dataset.cameraScale = view.scale.toFixed(4);
+    canvas.dataset.cameraLeft = (-view.x / view.scale).toFixed(2);
+    canvas.dataset.cameraTop = (-view.y / view.scale).toFixed(2);
     const ended = phase === 'win' || phase === 'loss' || phase === 'draw';
     training.refresh();
     practice?.refresh(fight);
@@ -489,7 +505,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale));
       // The applied raster is observable so a test that asked for the reduced mode never silently gets the full one.
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
-      renderer.draw(session.view(), hitboxes?.checked ?? false);
+      renderer.draw(session.view(), hitboxes?.checked ?? false, camera.view());
       if (startButton) {
         startButton.disabled = false;
         startButton.textContent = options.startLabel ?? (page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload'));
@@ -525,24 +541,26 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event);
     renderer?.update(dt);
+    camera.update(fight, dt);
     return (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !practice?.frozen();
   }
   const practice = options.practice?.({ fight: () => fight, restart: () => reset(), canvas });
   training = page && trainingMode && options.training
     ? options.training(canvas, {
       session: () => session, fight: () => fight, clear: clearInput, step: () => { driver.step(tick); },
+      // The editor keeps its baseline view: pointer coordinates and single-frame previews must match.
       draw: () => { update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
       reset: () => reset(fight.phase !== 'menu'),
       replace: s => {
         session.dispose(); session = sessionOf(s); fight = session.state;
         // A restored moment starts outside the recorded initial state; its earlier recording cannot cover it.
         replayRecorder = undefined; exportFightButton?.setAttribute('hidden', '');
-        clearInput(); driver.reset(); lastPhase = undefined; renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false);
+        clearInput(); driver.reset(); lastPhase = undefined; camera.reset(fight); renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
       },
     }, signal)
     : noTraining;
   hitboxes?.addEventListener('change', () => {
-    renderer?.draw(session.view(), hitboxes.checked);
+    renderer?.draw(session.view(), hitboxes.checked, camera.view());
     options.onHitboxesChange?.(hitboxes.checked);
   }, { signal });
   function exportFight(): void {
@@ -600,7 +618,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     update();
     guide.refresh();
     if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') result();
-    renderer?.draw(session.view(), hitboxes?.checked ?? false);
+    renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
   });
   // Pause and restart keys; the gameplay bindings live in the shared device input.
   document.addEventListener('keydown', event => {
@@ -642,7 +660,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen() && !practice?.frozen();
     driver.advance(dt, tick, { active, speed: training.speed() });
     if (active || lastDrawPhase !== fight.phase) {
-      update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); lastDrawPhase = fight.phase;
+      update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view()); lastDrawPhase = fight.phase;
     }
     raf = requestAnimationFrame(frame);
   }

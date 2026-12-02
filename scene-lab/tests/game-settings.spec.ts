@@ -265,6 +265,8 @@ test('rejected fullscreen reports the existing fallback and keeps the screen usa
 test('the DEV hitbox choice reaches the real embedded fight renderer', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop fight renderer');
   test.setTimeout(120_000);
+  // The pixel window is calibrated for the identity view; the follow camera has its own renderer coverage.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(gameUrl);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
@@ -294,6 +296,8 @@ test('the DEV hitbox choice reaches the real embedded fight renderer', async ({ 
 
 test('fight.html reads and writes the same sound and hitbox snapshot', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop fight page');
+  // The pixel window is calibrated for the identity view; the follow camera has its own renderer coverage.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1,
     locale: 'ru',
