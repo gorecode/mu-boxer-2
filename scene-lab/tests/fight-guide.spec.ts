@@ -35,8 +35,11 @@ async function startFight(page: Page, training = false): Promise<void> {
 
 const step = async (page: Page) => Number(await page.locator('#guide-preview').getAttribute('data-step'));
 
-/** Category tabs hide the other catalogs; the row click still happens inside the list. */
+/** Category tabs hide the other catalogs; the row click still happens inside the list.
+ *  The compact sheet shows one pane at a time, so a picker returns to the catalog first. */
 async function chooseMove(page: Page, group: string, name: string): Promise<void> {
+  const catalog = page.locator('#guide-catalog');
+  if (await catalog.isVisible()) await catalog.click();
   await page.locator('#guide-groups').getByRole('button', { name: group, exact: true }).click();
   await page.locator('#guide-list').getByRole('button', { name }).click();
 }
@@ -173,6 +176,16 @@ test('the pad opens the guide, moves the selection and East returns to the pause
   await press(page, 0);
   await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'cross');
   await expect(page.locator('#guide-command')).toHaveText('A/× → A/×');
+  // The compact sheet: a pick flips to the detail pane, South there returns to the list.
+  await expect(page.locator('#guide-list')).toBeHidden();
+  await expect(page.locator('#guide-catalog')).toBeVisible();
+  await press(page, 0);
+  await expect(page.locator('#guide-list')).toBeVisible();
+  await expect(page.locator('#guide-catalog')).toBeHidden();
+  await press(page, 13);
+  await press(page, 0);
+  await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'heavy');
+  await expect(page.locator('#guide-list')).toBeHidden();
 
   // East is "back" inside the guide and never resumes the fight on its own.
   await press(page, 1);
@@ -205,10 +218,10 @@ test('a broken preview keeps the texts and the exit reachable', async ({ page })
   await page.locator('#pause-guide').click();
   await expect(page.locator('#guide-card')).toBeVisible();
   await expect(page.locator('#guide-preview')).toHaveAttribute('data-preview', 'error');
-  await expect(page.locator('#guide-preview-note')).toBeVisible();
   await expect(page.locator('#guide-name')).toHaveText('Джеб');
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? 'УДАР' : 'J');
   // A second selection keeps the fallback note and the texts, not a blank frame.
+  // The compact sheet shows the detail pane only after a pick, where the note lives.
   await page.locator('#guide-list .guide-item[data-id="cross"]').click();
   await expect(page.locator('#guide-preview')).toHaveAttribute('data-preview', 'error');
   await expect(page.locator('#guide-preview-note')).toBeVisible();
@@ -336,16 +349,112 @@ test('keyboard moves focus without selecting, Space only toggles the preview, ca
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
 });
 
-test('reduced motion opens a stopped preview that can still be stepped', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('reduced motion opens a stopped preview that can still be stepped', async ({ page }) => {  await page.emulateMedia({ reducedMotion: 'reduce' });
   await startFight(page);
   await page.keyboard.press('Escape');
   await page.locator('#pause-guide').click();
   await expect(page.locator('#guide-play')).toHaveAttribute('aria-pressed', 'false');
   await page.clock.runFor(400);
   expect(await step(page)).toBe(0);
+  // The compact sheet shows the transport in the detail pane, reached by a real pick.
+  await page.locator('#guide-list .guide-item').first().click();
   await page.locator('#guide-next').click();
   expect(await step(page)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+});
+
+test('the compact sheet flips catalog and detail panes and keeps every kick reachable', async ({ page }) => {
+  await startFight(page);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#pause-guide').click();
+  const card = page.locator('#guide-card');
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('data-view', 'catalog');
+  await expect(page.locator('#guide-list')).toBeVisible();
+  await expect(page.locator('#guide-name')).toBeHidden();
+
+  // Keyboard walks the visible kicks inside the list's own scroll area.
+  await page.locator('#guide-groups').getByRole('button', { name: 'Ноги', exact: true }).click();
+  const kicks = page.locator('#guide-list .guide-item');
+  await expect(kicks).toHaveCount(6);
+  await expect(kicks.first()).toBeFocused();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
+  await expect(kicks.last()).toBeFocused();
+  const insideList = await page.evaluate(() => {
+    const list = document.querySelector('#guide-list')!;
+    const row = document.activeElement!.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    return row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+  });
+  expect(insideList).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(card).toHaveAttribute('data-view', 'detail');
+  await expect(card).toHaveAttribute('data-entry', 'heelSlide');
+  await expect(page.locator('#guide-list')).toBeHidden();
+  await expect(page.locator('#guide-name')).toBeVisible();
+  await expect(page.locator('#guide-move-pos')).toHaveText('6/6');
+
+  // The strip wraps inside the group and the preview stays on the screen.
+  await page.locator('#guide-move-next').click();
+  await expect(card).toHaveAttribute('data-entry', 'leadKick');
+  await expect(page.locator('#guide-move-pos')).toHaveText('1/6');
+  const stageBox = await page.locator('.guide-stage').boundingBox();
+  expect(stageBox!.y).toBeGreaterThanOrEqual(0);
+  expect(stageBox!.y + stageBox!.height).toBeLessThanOrEqual(844);
+
+  // The catalog button brings the list back on the same selection.
+  await page.locator('#guide-catalog').click();
+  await expect(card).toHaveAttribute('data-view', 'catalog');
+  await expect(page.locator('#guide-list')).toBeVisible();
+  await expect(page.locator('#guide-list .guide-item[aria-current="true"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+
+  // Rotating an open sheet keeps the side-by-side detail inside the viewport.
+  await page.locator('#pause-guide').click();
+  await page.locator('#guide-list .guide-item').first().click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(card).toHaveAttribute('data-view', 'detail');
+  for (const selector of ['.guide-stage', '#guide-name', '#guide-command', '#guide-use', '#guide-back', '#guide-move-pos']) {
+    const box = await page.locator(selector).boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(390);
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(844);
+  }
+  const stage = await page.locator('.guide-stage').boundingBox();
+  const name = await page.locator('#guide-name').boundingBox();
+  expect(stage!.x + stage!.width).toBeLessThanOrEqual(name!.x + 1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+});
+
+test('the wide spread keeps all eleven punch rows on one reachable list', async ({ page }, info) => {
+  test.skip(isMobile(), 'desktop catalog geometry');
+  await startFight(page);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-card')).toBeVisible();
+  const rows = page.locator('#guide-list .guide-item');
+  await expect(rows).toHaveCount(11);
+  const listBox = await page.locator('#guide-list').boundingBox();
+  const footBox = await page.locator('.guide-foot').boundingBox();
+  expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(footBox!.y + 1);
+  // Real clicks on the first and the last row; the selection stays visible.
+  await rows.first().click();
+  await expect(rows.first()).toBeFocused();
+  await rows.last().click();
+  await expect(page.locator('#guide-card')).toHaveAttribute('data-entry', 'counter');
+  await expect(page.locator('#guide-move-pos')).toHaveText('11/11');
+  await expect(rows.last()).toBeFocused();
+  const lastBox = await rows.last().boundingBox();
+  expect(lastBox!.y).toBeGreaterThanOrEqual(listBox!.y - 1);
+  expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(listBox!.y + listBox!.height + 1);
+  await page.locator('#guide-card').screenshot({ path: info.outputPath('guide-catalog-1366.png') });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
 });

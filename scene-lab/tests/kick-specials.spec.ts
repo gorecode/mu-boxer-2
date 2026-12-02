@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealMacro } from './fight-macros.ts';
 
 // The guard/regular-fight and asset-retry tests check HP, phases and editor fields, so they use the reduced raster;
 // the mirrored draw-frame tests and the impact-trail renders stay on the full raster.
@@ -115,6 +116,7 @@ for (const kind of ['doublePiston', 'heelSlide'] as const) {
     await page.clock.runFor(1300); await page.keyboard.press('Escape'); await page.locator('#pause-restart').click(); await page.clock.runFor(1800);
     if (info.project.name === 'desktop') await page.setViewportSize({ width: 640, height: 900 });
     const button = page.locator(`[data-input=${kind}]`);
+    await revealMacro(page, `[data-input=${kind}]`);
     if (info.project.name === 'mobile') await button.tap(); else await button.click();
     await page.clock.runFor(20); await expect(page.locator('#arena')).toHaveAttribute('data-player-action', kind);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

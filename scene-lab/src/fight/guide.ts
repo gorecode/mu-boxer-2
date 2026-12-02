@@ -13,6 +13,8 @@ import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
 
 const W = 1600, H = 900;
 const FRAME_MS = 66;
+/** Compact sheet breakpoint; the same query lives in fight/style.css. */
+const COMPACT_LAYOUT = '(max-width: 1120px), (max-height: 740px)';
 
 export interface GuideHandle {
   readonly open: boolean;
@@ -137,15 +139,37 @@ export function createGuide(options: GuideOptions): GuideHandle {
   const prevButton = query<HTMLButtonElement>('guide-prev');
   const nextButton = query<HTMLButtonElement>('guide-next');
   const backButton = query<HTMLButtonElement>('guide-back');
+  const movePrev = query<HTMLButtonElement>('guide-move-prev');
+  const moveNext = query<HTMLButtonElement>('guide-move-next');
+  const movePos = query('guide-move-pos');
+  const catalogToggle = query<HTMLButtonElement>('guide-catalog');
 
   let isOpen = false;
   let selected: GuideEntry = guideEntries[0];
+  /** Pane of the compact sheet; the wide spread shows both and ignores this. */
+  let view: 'catalog' | 'detail' = 'catalog';
   let off: HTMLCanvasElement | null = null;
   let renderer: FightRenderer | null = null;
   let player: MovePreview | null = null;
   let playing = false;
   let broken = false;
   let due = 0;
+
+  const compactQuery = window.matchMedia(COMPACT_LAYOUT);
+  const compact = (): boolean => compactQuery.matches;
+  /** The low-landscape sheet drops the preview transport unless stepping is the only way to watch. */
+  panel.dataset.reduced = String(options.reducedMotion);
+
+  /** One pane at a time on the compact sheet; the pad default follows the pane. */
+  function applyView(): void {
+    panel.dataset.view = compact() ? view : 'both';
+    catalogToggle?.toggleAttribute('data-pad-default', compact() && view === 'detail');
+  }
+
+  function setView(next: 'catalog' | 'detail'): void {
+    view = next;
+    applyView();
+  }
 
   const keyboard = createMenuKeyboard(delta => moveFocus(delta));
 
@@ -215,7 +239,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
       command.className = 'guide-item-command';
       fillCommand(command, entry, device, facing);
       button.append(marker, name, command);
-      button.addEventListener('click', () => select(entry), { signal: options.signal });
+      button.addEventListener('click', () => pick(entry), { signal: options.signal });
       return button;
     }));
   }
@@ -233,6 +257,12 @@ export function createGuide(options: GuideOptions): GuideHandle {
     if (useEl) useEl.textContent = copy.use;
     if (riskEl) riskEl.textContent = copy.limit;
     if (deviceEl) deviceEl.textContent = i18n.t(`hud:guide.device.${device}`);
+    if (movePos) {
+      const groupEntries = entriesIn(selected.group);
+      movePos.textContent = `${groupEntries.findIndex(entry => entry.id === selected.id) + 1}/${groupEntries.length}`;
+    }
+    if (movePrev) movePrev.setAttribute('aria-label', i18n.t('hud:guide.prevMove'));
+    if (moveNext) moveNext.setAttribute('aria-label', i18n.t('hud:guide.nextMove'));
     if (legendEl) {
       const fwd = facing === 1 ? '→' : '←';
       legendEl.textContent = i18n.t(`hud:guide.legend.${device}`, { fwd, back: fwd === '→' ? '←' : '→' });
@@ -244,6 +274,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
       else button.removeAttribute('data-pad-default');
     }
     stage.setAttribute('aria-label', `${i18n.t('hud:guide.preview')}: ${copy.label}`);
+    applyView();
   }
 
   function syncControls(): void {
@@ -274,10 +305,13 @@ export function createGuide(options: GuideOptions): GuideHandle {
     else if (item.bottom > box.bottom) scroller.scrollTop += item.bottom - box.bottom;
   }
 
-  /** The compact sheet scrolls itself; the wide spread fits its own height. */
+  /** The compact detail pane scrolls itself; the wide spread fits its own height. */
   function sheetScroller(): HTMLElement | null {
-    const overflow = getComputedStyle(panel).overflowY;
-    return overflow === 'auto' || overflow === 'scroll' ? panel : null;
+    for (let element = stage.parentElement; element && element !== panel; element = element.parentElement) {
+      const overflow = getComputedStyle(element).overflowY;
+      if (overflow === 'auto' || overflow === 'scroll') return element;
+    }
+    return null;
   }
 
   /**
@@ -370,7 +404,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
     return rect.bottom > view.top && rect.top < view.bottom;
   }
 
-  function select(entry: GuideEntry): void {
+  function select(entry: GuideEntry, focus: 'item' | 'keep' = 'item'): void {
     selected = entry;
     const previewWasVisible = previewInView();
     if (ensureRenderer()) {
@@ -389,17 +423,35 @@ export function createGuide(options: GuideOptions): GuideHandle {
     renderDetail();
     syncControls();
     draw();
-    focusSelected();
+    if (focus === 'item') focusSelected();
     fitPreviewBudget();
     revealPreview(previewWasVisible);
+  }
+
+  /** A picked row is a deliberate choice: the compact sheet flips to the detail pane. */
+  function pick(entry: GuideEntry): void {
+    select(entry);
+    if (compact()) {
+      setView('detail');
+      fitPreviewBudget();
+      revealPreview(true);
+      (catalogToggle ?? playButton)?.focus({ preventScroll: true });
+    }
+  }
+
+  /** Neighbors wrap inside the current group so the strip never dead-ends. */
+  function neighbor(delta: 1 | -1): GuideEntry {
+    const entries = entriesIn(selected.group);
+    const index = entries.findIndex(entry => entry.id === selected.id);
+    return entries[(index + delta + entries.length) % entries.length] ?? selected;
   }
 
   function showGroup(group: GuideGroup): void {
     const entries = entriesIn(group);
     const next = entries.find(entry => entry.id === selected.id) ?? entries[0];
     if (!next) return;
-    if (next.id !== selected.id) select(next);
-    else focusSelected();
+    if (next.id !== selected.id) select(next, compact() && view === 'detail' ? 'keep' : 'item');
+    else if (!(compact() && view === 'detail')) focusSelected();
   }
 
   function draw(): void {
@@ -451,6 +503,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
     isOpen = true;
     panel.hidden = false;
     keyboard.reset();
+    setView('catalog');
     select(selected);
     options.onToggle?.();
   }
@@ -474,6 +527,16 @@ export function createGuide(options: GuideOptions): GuideHandle {
   playButton?.addEventListener('click', togglePlay, { signal: options.signal });
   prevButton?.addEventListener('click', () => stepByFrames(-1), { signal: options.signal });
   nextButton?.addEventListener('click', () => stepByFrames(1), { signal: options.signal });
+  movePrev?.addEventListener('click', () => select(neighbor(-1), 'keep'), { signal: options.signal });
+  moveNext?.addEventListener('click', () => select(neighbor(1), 'keep'), { signal: options.signal });
+  catalogToggle?.addEventListener('click', () => {
+    setView('catalog');
+    focusSelected();
+  }, { signal: options.signal });
+  compactQuery.addEventListener('change', () => {
+    applyView();
+    if (isOpen && compact() && view === 'catalog') focusSelected();
+  }, { signal: options.signal });
   document.addEventListener('keydown', event => {
     if (!isOpen || typingTarget(event.target) || !insideGuide(event.target)) return;
     // Space plays the preview once and must not also activate the focused row or attack.
@@ -497,6 +560,8 @@ export function createGuide(options: GuideOptions): GuideHandle {
   };
   window.addEventListener('resize', onViewportResize, { signal: options.signal });
   window.visualViewport?.addEventListener('resize', onViewportResize, { signal: options.signal });
+
+  applyView();
 
   return {
     get open() { return isOpen; },

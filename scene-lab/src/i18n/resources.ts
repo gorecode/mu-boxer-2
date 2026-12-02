@@ -240,6 +240,9 @@ export const hud = {
     pause: 'Пауза превью',
     stepBack: 'Кадр назад',
     stepForward: 'Кадр вперёд',
+    catalog: 'Каталог',
+    prevMove: 'Предыдущий приём',
+    nextMove: 'Следующий приём',
     groups: {
       punches: 'Руки',
       kicks: 'Ноги',
@@ -404,6 +407,10 @@ export const hud = {
     long: 'ДЛИННЫЙ ПРЯМОЙ',
     overhand: 'СВЕРХУ',
     backfist: 'БЭКФИСТ',
+    moreMoves: 'ЕЩЁ ПРИЁМЫ',
+  },
+  controls: {
+    quick: 'A / D — шаг · J / K — удары · L — блок · N / M — ноги · ESC — пауза',
   },
   instructions: {
     titleMove: 'ДВИЖЕНИЕ',

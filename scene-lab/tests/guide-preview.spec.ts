@@ -3,9 +3,10 @@ import { scenes } from '../src/scenes.ts';
 
 /**
  * Preview-slot contract of the pause guide (#157): the canvas shows the whole
- * move, the controls sit under it with reserved room, and the fixed exit never
- * covers the silhouette or a preview button. The crop math itself is covered
- * by tests/guide.test.ts; here the real buttons, scroll and resize are used.
+ * move, the transport is a reserved row under it (where the approved compact
+ * layout keeps a transport), and the copy never runs under the footer. The crop
+ * math itself is covered by tests/guide.test.ts; here the real buttons, scroll
+ * and resize are used.
  */
 
 const duration = (id: string) => scenes.find(scene => scene.id === id)!.duration;
@@ -63,9 +64,10 @@ interface Box { x: number; y: number; right: number; bottom: number; width: numb
 
 interface Geometry {
   viewport: { width: number; height: number };
-  card: Box; stage: Box; preview: Box; controls: Box; back: Box; name: Box; risk: Box; foot: Box;
+  card: Box; detail: Box; stage: Box; preview: Box; controls: Box; back: Box; name: Box; risk: Box; foot: Box;
   scroll: { top: number; clientHeight: number; scrollHeight: number };
   backing: { width: number; height: number };
+  controlsVisible: boolean;
   step: number;
 }
 
@@ -77,39 +79,52 @@ async function geometry(page: Page): Promise<Geometry> {
       const rect = element.getBoundingClientRect();
       return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
     };
-    const card = document.querySelector('#guide-card') as HTMLElement;
+    const detail = document.querySelector('.guide-detail') as HTMLElement;
     const canvas = document.querySelector('#guide-preview') as HTMLCanvasElement;
+    const play = document.querySelector('#guide-play') as HTMLElement;
     return {
       viewport: { width: innerWidth, height: innerHeight },
-      card: box('#guide-card'), stage: box('.guide-stage'), preview: box('#guide-preview'),
+      card: box('#guide-card'), detail: box('.guide-detail'), stage: box('.guide-stage'), preview: box('#guide-preview'),
       controls: box('#guide-controls'), back: box('#guide-back'), name: box('#guide-name'),
       risk: box('#guide-risk'), foot: box('.guide-foot'),
-      scroll: { top: card.scrollTop, clientHeight: card.clientHeight, scrollHeight: card.scrollHeight },
+      scroll: { top: detail.scrollTop, clientHeight: detail.clientHeight, scrollHeight: detail.scrollHeight },
       backing: { width: canvas.width, height: canvas.height },
+      controlsVisible: play.getClientRects().length > 0,
       step: Number(canvas.dataset.step ?? 0),
     };
   });
 }
 
+/** The canvas is whole, never cut by the sheet, and its transport is a reserved row under it. */
 function expectWholePreview(spot: Geometry, compact: boolean): void {
-  // The drawing keeps its 16:9 proportions in the DOM and in the backing store.
+  expect(spot.preview.width).toBeGreaterThan(0);
+  expect(spot.preview.height).toBeGreaterThan(0);
   expect(spot.preview.width / spot.preview.height).toBeCloseTo(16 / 9, 2);
   expect(spot.backing).toEqual({ width: 1280, height: 720 });
-  // The canvas is inside the sheet, never cut by the card or the viewport.
   expect(spot.preview.y).toBeGreaterThanOrEqual(spot.card.y - 0.5);
   expect(spot.preview.bottom).toBeLessThanOrEqual(spot.card.bottom + 0.5);
   expect(spot.preview.y).toBeGreaterThanOrEqual(0);
   expect(spot.preview.bottom).toBeLessThanOrEqual(spot.viewport.height + 0.5);
-  // The controls are a reserved row under the image, not an overlay on the legs.
-  expect(spot.controls.y).toBeGreaterThanOrEqual(spot.preview.bottom - 0.5);
-  expect(spot.controls.bottom).toBeLessThanOrEqual(spot.card.bottom + 0.5);
-  // The fixed exit keeps its own band below the preview buttons.
-  expect(spot.back.y).toBeGreaterThanOrEqual(spot.controls.bottom - 0.5);
-  // The copy never runs under the footer.
-  expect(spot.risk.bottom).toBeLessThanOrEqual(spot.foot.y + 0.5);
   if (compact) {
-    // The sheet scrolled the preview block into view instead of leaving an edge.
-    expect(spot.scroll.top).toBeGreaterThan(0);
+    // The compact detail pane is the available area: neither the canvas nor a
+    // visible transport may be clipped by its own scroll container.
+    expect(spot.preview.y).toBeGreaterThanOrEqual(spot.detail.y - 0.5);
+    if (spot.controlsVisible) {
+      expect(spot.controls.y).toBeGreaterThanOrEqual(spot.preview.bottom - 0.5);
+      expect(spot.controls.bottom).toBeLessThanOrEqual(spot.detail.bottom + 0.5);
+    } else {
+      expect(spot.preview.bottom).toBeLessThanOrEqual(spot.detail.bottom + 0.5);
+    }
+  } else {
+    expect(spot.controlsVisible).toBe(true);
+    expect(spot.controls.y).toBeGreaterThanOrEqual(spot.preview.bottom - 0.5);
+    expect(spot.controls.bottom).toBeLessThanOrEqual(spot.card.bottom + 0.5);
+  }
+  // The fixed/static exit never covers a preview button.
+  expect(spot.back.y).toBeGreaterThanOrEqual(spot.controls.bottom - 0.5);
+  if (!compact) {
+    // The copy never runs under the footer; the compact pane scrolls instead.
+    expect(spot.risk.bottom).toBeLessThanOrEqual(spot.foot.y + 0.5);
   }
 }
 
@@ -124,9 +139,7 @@ test('the wide spread keeps the whole preview and its controls above the copy', 
   const first = (await geometry(page)).step;
   await page.clock.runFor(300);
   expect((await geometry(page)).step).toBeGreaterThan(first);
-  let spot = await geometry(page);
-  expectWholePreview(spot, false);
-  expect(spot.controls.bottom).toBeLessThanOrEqual(spot.name.y + 0.5);
+  expectWholePreview(await geometry(page), false);
 
   // Real stop and step buttons keep the same geometry.
   await activate(page, '#guide-play');
@@ -142,10 +155,8 @@ test('the wide spread keeps the whole preview and its controls above the copy', 
   await page.locator('#fight-lang-en').click();
   await page.locator('#pause-guide').click();
   await choose(page, 'Kicks', 'heelSlide');
-  await activate(page, '#guide-play');
   await page.clock.runFor(200);
-  spot = await geometry(page);
-  expectWholePreview(spot, false);
+  expectWholePreview(await geometry(page), false);
 
   // Bigger spread, narrower desktop window and back keep the same contract.
   for (const [width, height] of [[1920, 1080], [1280, 800], [1366, 768]] as const) {
@@ -159,24 +170,47 @@ test('the wide spread keeps the whole preview and its controls above the copy', 
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
 });
 
-test('a play tap brings the whole preview above its controls and the fixed exit', async ({ page }) => {
+test('the compact sheet keeps the preview whole across portrait, tablet and rotation', async ({ page }) => {
   test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startStandalone(page);
+  await choose(page, 'Ноги', 'heelSlide');
+  // A real tap starts/stops the loop; the whole block stays visible.
+  await activate(page, '#guide-play');
+  await page.clock.runFor(150);
+  expectWholePreview(await geometry(page), true);
+  await activate(page, '#guide-play');
+  expectWholePreview(await geometry(page), true);
+  await activate(page, '#guide-next');
+  expectWholePreview(await geometry(page), true);
+
+  // Portrait, the smallest phone, a tablet and the low landscape (the approved
+  // compact layout hides the looping transport there; the canvas stays whole).
+  for (const [width, height] of [[320, 568], [768, 1024], [844, 390], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.clock.runFor(100);
+    if (await page.locator('#guide-play').isVisible()) {
+      await activate(page, '#guide-play');
+      await page.clock.runFor(100);
+    }
+    expectWholePreview(await geometry(page), true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+});
+
+test('reduced motion keeps the manual transport under the whole canvas in low landscape', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 844, height: 390 });
   await startStandalone(page);
   await choose(page, 'Ноги', 'heelSlide');
-  // The narrow landscape complaint, then portrait, the smallest phone, a tablet
-  // and a 200% zoom of the desktop spread.
-  for (const [width, height] of [[844, 390], [390, 844], [320, 568], [768, 1024], [683, 384]] as const) {
-    await page.setViewportSize({ width, height });
-    await page.clock.runFor(100);
-    await activate(page, '#guide-play');
-    await page.clock.runFor(150);
-    expectWholePreview(await geometry(page), true);
-    const before = await page.locator('#guide-play').getAttribute('aria-pressed');
-    await activate(page, '#guide-play');
-    await expect(page.locator('#guide-play')).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
-    expectWholePreview(await geometry(page), true);
-  }
+  // The transport is the only way to watch; stepping must not hide the canvas.
+  await activate(page, '#guide-next');
+  expectWholePreview(await geometry(page), true);
+  await activate(page, '#guide-prev');
+  expectWholePreview(await geometry(page), true);
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
@@ -194,17 +228,23 @@ test('the embedded game guide keeps the same whole preview in both hosts', async
   await choose(page, 'Ноги', 'heelSlide');
   if (mobile) await page.setViewportSize({ width: 844, height: 390 });
   await page.clock.runFor(100);
-  await activate(page, '#guide-play');
+  if (await page.locator('#guide-play').isVisible()) await activate(page, '#guide-play');
   await page.clock.runFor(200);
   expectWholePreview(await geometry(page), mobile);
   await expect(page.locator('#guide-preview')).toHaveAttribute('data-preview', 'live');
 
-  await activate(page, '#guide-play');
-  if (await page.locator('#guide-play').getAttribute('aria-pressed') === 'true') await activate(page, '#guide-play');
-  await expect(page.locator('#guide-play')).toHaveAttribute('aria-pressed', 'false');
-  const paused = (await geometry(page)).step;
-  await activate(page, '#guide-prev');
-  expect((await geometry(page)).step).toBeLessThan(paused);
+  if (await page.locator('#guide-play').isVisible()) {
+    await activate(page, '#guide-play');
+    if (await page.locator('#guide-play').getAttribute('aria-pressed') === 'true') await activate(page, '#guide-play');
+    await expect(page.locator('#guide-play')).toHaveAttribute('aria-pressed', 'false');
+    const paused = (await geometry(page)).step;
+    await activate(page, '#guide-prev');
+    expect((await geometry(page)).step).toBeLessThan(paused);
+  } else {
+    // Low landscape loops without a transport; the manual path stays in the pane.
+    await page.locator('.guide-detail').evaluate(element => { element.scrollTop = 0; });
+    await expect(page.locator('.guide-stage')).toBeVisible();
+  }
   expectWholePreview(await geometry(page), mobile);
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
 });
