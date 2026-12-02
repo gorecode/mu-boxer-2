@@ -7,8 +7,9 @@ button { color: inherit; }
 button:disabled { opacity: .35; cursor: default; }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, .stage:focus-visible { outline: 2px solid #ee9c7f; outline-offset: 4px; }
 [hidden] { display: none !important; }
-.masthead { max-width: 1480px; margin: auto; padding: 27px 48px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ffffff12; }
-.wordmark { font-family: Impact, 'Arial Narrow', sans-serif; font-size: 24px; letter-spacing: -.6px; color: #e8ded0; text-decoration: none; }
+.masthead { max-width: 1480px; margin: auto; padding: 27px 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 28px; border-bottom: 1px solid #ffffff12; }
+.wordmark { flex: none; display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; font-family: Impact, 'Arial Narrow', sans-serif; font-size: 24px; letter-spacing: -.6px; color: #e8ded0; text-decoration: none; }
+.masthead-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .wordmark span { color: var(--red); margin-left: 5px; }
 .lab-mark { font-size: 10px; letter-spacing: 1.8px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
 .lab-mark i, .red-dot { display: inline-block; width: 5px; height: 5px; background: var(--red); border-radius: 50%; }
@@ -88,7 +89,7 @@ footer b { margin: 0 6px; color: #58483b; }
 @media (min-width: 1600px) { main, .masthead { max-width: 1420px; } }
 @media (max-width: 1000px) { .masthead { padding: 23px 25px; } main { padding: 28px 25px 20px; } .workspace { grid-template-columns: minmax(0, 1fr) 240px; gap: 20px; } .transport-row { gap: 7px; } #volume { display: none; } .review-panel { padding: 18px 12px; } .sound-controls { gap: 0; } }
 @media (max-width: 760px) {
-  .masthead { padding: 20px; } .wordmark { font-size: 22px; } .lab-mark { font-size: 7px; letter-spacing: 1px; max-width: 90px; line-height: 1.5; }
+  .masthead { padding: 10px 16px; row-gap: 6px; } .wordmark { font-size: 22px; } .lab-mark { font-size: 7px; letter-spacing: 1px; max-width: 90px; line-height: 1.5; } .masthead-nav { width: 100%; }
   main { padding: 26px 16px 20px; } h1 { font-size: 30px; } .scene-heading { margin-bottom: 20px; } .version { font-size: 8px; }
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 24px; } .screen-column { max-width: none; } .stage { width: 100%; } .start-title { font-size: 38px; } .subtitle p { font-size: 17px; } .subtitle > span { font-size: 8px; margin-bottom: 7px; }
   .transport-row { flex-wrap: wrap; }
@@ -113,7 +114,8 @@ footer b { margin: 0 6px; color: #58483b; }
 .scene-setting { position: absolute; top: 39px; left: 19px; max-width: calc(100% - 38px); padding: 5px 7px; background: #170e0cc9; color: #f1d9c7; font-size: 9px; line-height: 1.4; letter-spacing: 1px; }
 .stage.hard-cuts img { transition: none; }
 
-.view-link { color: #d8b8a4; font-size: 12px; text-decoration: none; padding: 12px 0; }
+.view-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; color: #ddbca6; font-size: 13px; font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; border: 1px solid #b59e9240; background: #d8b8a40a; }
+.view-link:hover { color: #fff2e6; border-color: #b59e9270; background: #d8b8a41a; }
 .film-view .lab-mark, .film-view .scene-heading, .film-view .frame-counter,
 .film-view .panel-header, .film-view .panel-foot, .film-view .cue-list,
 .film-view #mode-select, .film-view label[for=mode-select], .film-view footer { display: none; }
@@ -135,7 +137,7 @@ footer b { margin: 0 6px; color: #58483b; }
 .film-view #speed { min-height: 44px; }
 @media (max-width: 760px) {
   .lab-mark { display: none; }
-  .view-link { font-size: 11px; }
+  .view-link { font-size: 13px; }
   .film-view .screen-column, .film-view .review-panel { max-width: 100%; }
   .film-view .sound-controls { margin-left: 0; }
   .film-view .review-panel { flex-wrap: wrap; gap: 8px; }
@@ -143,7 +145,7 @@ footer b { margin: 0 6px; color: #58483b; }
 }
 @media (orientation: landscape) and (max-height: 600px) {
   .film-view main { padding-top: 4px; }
-  .film-view .screen-column, .film-view .review-panel { max-width: calc((100svh - 140px) * 4 / 3); }
+  .film-view .screen-column, .film-view .review-panel { max-width: calc((100svh - 150px) * 4 / 3); }
 }
 
 body.player-expanded { overflow: hidden; }
