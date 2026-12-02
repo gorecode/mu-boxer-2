@@ -50,6 +50,22 @@ async function activate(page: Page, locator: Locator): Promise<void> {
 }
 
 const query = async (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
+const cardFits = (card: Locator) => card.evaluate(element => {
+  const inside = (inner: DOMRect, outer: DOMRect): boolean =>
+    inner.left >= outer.left - .5 && inner.top >= outer.top - .5 &&
+    inner.right <= outer.right + .5 && inner.bottom <= outer.bottom + .5;
+  const cardBox = element.getBoundingClientRect();
+  const state = element.querySelector<HTMLElement>('.move-state')!;
+  const button = element.querySelector<HTMLButtonElement>('.move-pick')!;
+  const stateBox = state.getBoundingClientRect();
+  const buttonBox = button.getBoundingClientRect();
+  return {
+    badgeInside: !state.hidden && inside(stateBox, cardBox),
+    buttonInside: inside(buttonBox, cardBox),
+    buttonHeight: buttonBox.height,
+    pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  };
+});
 
 test('a card selects its own move and keeps outcome, side, zoom, speed and pause', async ({ page }) => {
   const errors: string[] = [];
@@ -198,6 +214,49 @@ test('landscape selection brings the arena back and keeps the marker inside its 
   const [cardBox, stateBox] = await Promise.all([selected.boundingBox(), selected.locator('.move-state').boundingBox()]);
   expect(stateBox!.y + stateBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height + .5);
   expect(stateBox!.x + stateBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width + .5);
+});
+
+test('200% browser zoom and 200% text keep the marker and action inside the selected card', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  const url = './animations.html?char=boxer&id=jab&out=block&side=-1&speed=0.5&zoom=2&t=0.3';
+  const fits = async (card: Locator) => {
+    const measured = await cardFits(card);
+    expect(measured.badgeInside, 'the selected marker stays inside its card').toBe(true);
+    expect(measured.buttonInside, 'the card action stays inside its card').toBe(true);
+    expect(measured.buttonHeight).toBeGreaterThanOrEqual(44);
+    expect(measured.pageOverflow).toBeLessThanOrEqual(0);
+  };
+
+  /* Browser zoom 200% on a 1366×768 window: half the CSS viewport. */
+  await page.setViewportSize({ width: 683, height: 384 });
+  await page.goto(url);
+  await waitLoaded(page);
+  await openReference(page);
+  let card = page.locator('#viewer-moves .move-card[data-scene="heavy-right"]');
+  await card.scrollIntoViewIfNeeded();
+  await activate(page, card.locator('.move-pick'));
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:heavy-right:block');
+  await expect(frame).toBeInViewport();
+  await fits(card);
+
+  /* Text scaling 200%: double every used font size on a normal desktop viewport. */
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(url);
+  await waitLoaded(page);
+  await openReference(page);
+  await page.evaluate(() => {
+    const root = document.querySelector('.viewer-page')!;
+    for (const element of root.querySelectorAll<HTMLElement>('*')) {
+      const size = Number.parseFloat(getComputedStyle(element).fontSize);
+      if (Number.isFinite(size)) element.style.fontSize = `${size * 2}px`;
+    }
+  });
+  card = page.locator('#viewer-moves .move-card[data-scene="heavy-right"]');
+  await card.scrollIntoViewIfNeeded();
+  await activate(page, card.locator('.move-pick'));
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:heavy-right:block');
+  await expect(page.locator('#viewer-selection')).toContainText('правая');
+  await fits(card);
 });
 
 

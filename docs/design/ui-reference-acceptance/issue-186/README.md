@@ -21,3 +21,20 @@ Evidence for «Анимации: выбирать текущий приём на
 - Keyboard `Enter`/`Space`, no double Space pause, stale card ids, reduced motion and
   mobile tap route are covered by the same spec; card id/hand/character mapping and
   stale ids by `scene-lab/tests/animation-viewer-reference.test.ts`.
+
+## 200% zoom and 200% text
+
+Checked with the built `dist` of the fix commit, real Chromium pointer clicks on the
+`heavy-right` card action, same paused block/left/2×/0.5× state. Both runs keep
+`boxer:heavy-right:block` at `t 0.000`, keep the page and the inner catalog free of
+horizontal overflow (`scrollWidth == clientWidth`), keep the 44 px action and the
+«В ПРОСМОТРЕ» marker inside the card, and do not overlap the marker with the title.
+
+- Browser zoom 200%: 1366×768 window → 683×384 CSS viewport at DPR 2.
+  `zoom200-1366x768-catalog.jpg` (cards before the click), `zoom200-1366x768-card.jpg`
+  (selected card after the click), `zoom200-1366x768-result.jpg` (arena after the click).
+- Text scaling 200%: every used font size doubled on a 1366×768 viewport.
+  `text200-1366x768-card.jpg` (long «Тяжёлый боковой» title wraps, the marker moves to its
+  own line inside the card instead of overflowing it), `text200-1366x768-result.jpg`
+  (arena after the real click). This case caught and fixed a 42 px marker overflow before
+  the 200% regression check was added to `animation-viewer-reference.spec.ts`.
