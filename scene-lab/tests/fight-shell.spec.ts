@@ -56,7 +56,8 @@ test('practice mounts the same shell without the fight-only sections and keeps i
 
   await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
   await page.locator('#start').click();
-  await page.clock.runFor(300);
+  await expect(page.locator('#arena')).toHaveAttribute('data-lesson-stage', 'ready');
+  await page.clock.runFor(1300);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();

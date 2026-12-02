@@ -102,7 +102,12 @@ export interface TrainingHost {
 /** Fight-app side of the practice lesson harness host. */
 export interface PracticeHost {
   fight(): FightView;
+  /** Prepares a fresh lesson scenario and starts it after the short readiness countdown. */
   restart(): void;
+  /** Drops the current attempt and shows the non-playing briefing without starting a fight. */
+  brief(): void;
+  /** Leaves a finished attempt without a fight outcome; the practice card owns the result. */
+  finish(): void;
   canvas: HTMLCanvasElement;
 }
 
@@ -114,6 +119,12 @@ export interface PracticeTools {
   afterStep(fight: FightView, events: readonly FightEvent[]): boolean;
   frozen(): boolean;
   refresh(fight: FightView): void;
+  /** Element whose actions the shared overlay/focus navigation uses while the practice card is the active screen. */
+  overlayCard(): HTMLElement | null;
+  /** Consumes Escape on a non-playing practice stage; returns true when the screen handled it. */
+  escape(): boolean;
+  /** True when R should repeat the finished attempt instead of being ignored outside play. */
+  retryKey(): boolean;
   close(): void;
 }
 
@@ -232,6 +243,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function overlayCard(): HTMLElement | null {
     if (guide.open) return query('guide-card');
     if (fight.phase === 'paused') return query('pause-card');
+    // The practice briefing and result are card screens even though the fight is outside play.
+    const practiceCard = practice?.overlayCard() ?? null;
+    if (practiceCard) return practiceCard;
     if (fight.phase === 'menu') return query('intro-card');
     if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') return query('result-card');
     return null;
@@ -268,7 +282,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function reset(play = true): void {
     const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves);
     session.dispose(); session = next;
-    if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
+    // A briefing reset keeps the ordinary menu fight; only an explicit start stages a lesson attempt.
+    if (practice && play) { session.dispose(); session = sessionOf(practice.prepare()); }
     fight = session.state;
     camera.setBaseline(page && (trainingMode?.checked ?? false));
     camera.reset(fight);
@@ -417,7 +432,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.dataset.cameraTop = (-view.y / view.scale).toFixed(2);
     const ended = phase === 'win' || phase === 'loss' || phase === 'draw';
     training.refresh();
-    practice?.refresh(fight);
     if (overlay) overlay.hidden = phase === 'fighting' || phase === 'countdown' || phase === 'ending';
     const ending = fight.ending, title = query('ko-callout');
     if (title) {
@@ -482,6 +496,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const stateLabel = query('state-label');
       if (stateLabel && stateLabel.textContent !== label) stateLabel.textContent = label;
     }
+    // Host-specific practice UI has the final word over the shared phase labels and callout.
+    practice?.refresh(fight);
   }
   async function load(): Promise<void> {
     if (closed) return;
@@ -544,7 +560,19 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     camera.update(fight, dt);
     return (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !practice?.frozen();
   }
-  const practice = options.practice?.({ fight: () => fight, restart: () => reset(), canvas });
+  const practice = options.practice?.({
+    fight: () => fight,
+    restart: () => reset(),
+    brief: () => reset(false),
+    finish: () => {
+      // A practice result is not a fight outcome: stop the simulation and let the card own the stage.
+      session.halt();
+      clearInput();
+      update();
+      renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+    },
+    canvas,
+  });
   training = page && trainingMode && options.training
     ? options.training(canvas, {
       session: () => session, fight: () => fight, clear: clearInput, step: () => { driver.step(tick); },
@@ -627,12 +655,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (!event.repeat) {
         // The guide eats the first Escape: it closes alone, the pause stays.
         if (guide.open) guide.hide();
+        // A practice briefing or result consumes Escape as a step back; a running attempt still pauses.
+        else if (event.code === 'Escape' && practice?.escape()) { /* handled by the practice card */ }
         else if (fight.phase === 'paused') resume();
         else setPause();
       }
       return;
     }
-    if (event.code === 'KeyR' && !event.repeat && renderer && fight.phase !== 'menu') {
+    if (event.code === 'KeyR' && !event.repeat && renderer && (fight.phase !== 'menu' || practice?.retryKey())) {
       if (!page && (fight.phase === 'paused' || fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw')) return;
       guide.hide();
       reset();
