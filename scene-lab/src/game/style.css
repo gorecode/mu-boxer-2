@@ -137,12 +137,18 @@
 .game-menu-title { margin: 0 0 16px; font-family: Impact, 'Arial Narrow', sans-serif; font-size: clamp(30px, 4.6vw + 8px, 76px); line-height: 1.04; letter-spacing: 1px; color: #f4dec7; text-shadow: 0 3px 0 #150a08, 0 0 28px #e06b3933, 0 6px 24px #000c; text-wrap: balance; }
 .game-menu-title span { color: var(--red); }
 .game-menu-actions { display: grid; gap: 10px; justify-items: stretch; width: min(100%, 420px); }
-.game-menu-item { display: grid; grid-template-columns: 20px 1fr; align-items: center; min-height: 54px; padding: 10px 18px 10px 12px; border: 1px solid #ffffff1f; background: #241d1bd9; color: #d8c2b4; font-size: 14px; font-weight: 700; letter-spacing: .8px; text-align: left; }
+.game-menu-item { display: grid; grid-template-columns: 20px 1fr; align-items: center; min-height: 54px; padding: 10px 18px 10px 12px; border: 1px solid #ffffff1f; background: #241d1bd9; color: #d8c2b4; font-size: 14px; font-weight: 700; letter-spacing: .8px; text-align: left; text-decoration: none; }
 .game-menu-item::before { content: '▶'; color: var(--red); opacity: 0; transform: translateX(-6px); transition: opacity .16s ease, transform .16s ease; text-shadow: 0 0 10px #d3635488; }
 .game-menu-item:focus { border-color: #df89749c; background: #372a26f2; color: #f5d4b7; }
 .game-menu-item:focus::before { opacity: 1; transform: translateX(0); }
 .game-menu-item:hover { border-color: #ffffff38; color: #eddbcc; }
 .game-menu-item:active { transform: translateX(2px); }
+/* The practice item carries its own one-line purpose; the label and note stay
+   in the content column, next to the selection marker. */
+.game-menu-item > .game-menu-item-label,
+.game-menu-item > .game-menu-item-note { grid-column: 2; }
+.game-menu-item-note { font-size: 11px; font-weight: 500; line-height: 1.3; letter-spacing: .3px; color: #b79f92; }
+.game-menu-item:focus .game-menu-item-note { color: #e8c7b1; }
 @media (prefers-reduced-motion: reduce) {
   .game-menu-item, .game-menu-item::before { transition: none; }
   .game-menu-item:active { transform: none; }

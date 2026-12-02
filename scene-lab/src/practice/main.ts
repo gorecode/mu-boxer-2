@@ -3,9 +3,18 @@ import { i18n } from '../i18n/index.ts';
 import { createFightApp } from '../fight/app.ts';
 import { mountPractice, practiceCard, practiceIntro, practiceNote } from '../fight/practice.ts';
 import { fightShell } from '../fight/shell.ts';
+import { parsePracticeEntry, practiceExitHref } from '../game/navigation.ts';
 
-const masthead = `  <header class="masthead" lang="ru"><a href="./index.html" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ТРЕНИРОВКА <i></i> КОРОТКИЕ УПРАЖНЕНИЯ</span><a href="./fight.html" class="prototype" data-i18n="practice:back">К БОЮ ↗</a></header>`;
-const footer = `  <footer lang="ru"><span>ТРЕНИРОВКА ДЕЛАЕТ БОКСЁРА.</span><span>ЧЕСТНАЯ ПРОВЕРКА / 01</span></footer>`;
+// The page keeps its own entry context: the menu item receives focus back, the
+// standalone fight page gets its own return. Direct visits and reloads go to
+// the menu; no query string is used as a return URL.
+const entry = parsePracticeEntry(location.search);
+const exitHref = practiceExitHref(entry);
+const exitKey = entry === 'fight' ? 'practice:exit.fight' : 'practice:exit.menu';
+const menuHref = practiceExitHref(null);
+
+const masthead = `  <header class="masthead" lang="ru"><a href="${menuHref}" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ПРАКТИКА <i></i> КОРОТКИЕ УПРАЖНЕНИЯ</span><a href="${exitHref}" class="prototype" data-practice-exit data-i18n="${exitKey}">ВЫХОД ↗</a></header>`;
+const footer = `  <footer lang="ru"><span>ПРАКТИКА ДЕЛАЕТ БОКСЁРА.</span><span>ЧЕСТНАЯ ПРОВЕРКА / 01</span></footer>`;
 
 const page = document.getElementById('fight-page');
 if (!page) throw new Error('Missing practice page');
@@ -14,15 +23,15 @@ page.innerHTML = fightShell({
   masthead,
   intro: practiceIntro,
   arena: {
-    label: 'Арена тренировочного упражнения',
+    label: 'Арена практического упражнения',
     ariaKey: 'practice:aria.shell',
-    canvasLabel: 'Тренировочное упражнение. Задание и управление в карточке рядом с ареной.',
+    canvasLabel: 'Практическое упражнение. Задание и управление в карточке рядом с ареной.',
     canvasAriaKey: 'practice:aria.canvas',
   },
-  caption: `<span lang="ru">ТРЕНИРОВКА · ЧЕСТНАЯ ПРОВЕРКА</span>`,
+  caption: `<span lang="ru">ПРАКТИКА · ЧЕСТНАЯ ПРОВЕРКА</span>`,
   roundClock: `<div class="round-clock"><span id="timer">10</span><small id="round-note" data-i18n="practice:roundNote">ПОПЫТКА</small></div>`,
-  liveState: 'Тренировка',
-  afterArena: practiceCard,
+  liveState: 'Практика',
+  afterArena: practiceCard({ href: exitHref, labelKey: exitKey }),
   afterTouch: practiceNote,
   footer,
 });
