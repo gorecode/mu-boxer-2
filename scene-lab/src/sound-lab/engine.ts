@@ -26,6 +26,8 @@ export class SoundLabAudio {
 
   get state(): LabState { return this.failed ? 'failed' : this.context?.state === 'running' ? 'running' : 'idle'; }
   get activeVoices(): number { return this.sources.size; }
+  get volumeLevel(): number { return this.volume; }
+  get isMuted(): boolean { return this.muted; }
 
   /** Создаёт и включает контекст. Вызывается только из пользовательского жеста. */
   async unlock(): Promise<boolean> {
@@ -56,6 +58,7 @@ export class SoundLabAudio {
     const context = this.context;
     if (!context || context.state !== 'running') return false;
     this.generation++;
+    this.stopVoices();
     this.timeline = [{ at: context.currentTime, label }];
     for (const source of renderVoice(context, this.master!, preset.voice(resolveEventSound(event)), context.currentTime)) this.track(source);
     return true;

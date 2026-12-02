@@ -128,7 +128,13 @@ test('catalog covers every FightEvent type with labelled buttons', () => {
 interface StubSource { stopped: boolean; started: boolean; startArgs: number[]; stopArgs: number[]; kind: 'buffer' | 'osc' }
 class StubNode {
   stopped = false;
-  gain = { value: 1, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, setTargetAtTime: () => {} };
+  gain = {
+    value: 1,
+    targets: [] as number[],
+    setValueAtTime: () => {},
+    exponentialRampToValueAtTime: () => {},
+    setTargetAtTime: (value: number) => { this.gain.targets.push(value); },
+  };
   frequency = { value: 0, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
   Q = { value: 1 };
   type = '';
@@ -220,6 +226,40 @@ test('playEvent requires running state and labels the current event', async () =
   assert.equal(audio.currentLabel(), 'джеб');
   context.state = 'suspended';
   assert.equal(audio.playEvent(event(), baselinePreset, 'x'), false);
+});
+
+test('an event cancels the scheduled scenario instead of playing on top of it', async () => {
+  const context = new StubContext();
+  const audio = new SoundLabAudio(() => asContext(context));
+  await audio.unlock();
+  assert.equal(audio.playScenario(steps, baselinePreset), true);
+  const scenarioSources = context.created.filter(node => (node as unknown as StubSource).started);
+  assert.equal(scenarioSources.length, 5);
+  assert.equal(audio.playEvent(event(), baselinePreset, 'один'), true);
+  for (const node of scenarioSources) assert.equal((node as unknown as StubSource).stopped, true);
+  assert.equal(audio.currentLabel(), 'один');
+  assert.equal(audio.activeVoices, 2);
+});
+
+test('mute and volume drive the single master gain', async () => {
+  const context = new StubContext();
+  const audio = new SoundLabAudio(() => asContext(context));
+  await audio.unlock();
+  const master = context.created[0];
+  assert.equal(master.gain.value, .8);
+  audio.setMuted(true);
+  assert.equal(audio.isMuted, true);
+  assert.equal(master.gain.targets.at(-1), 0);
+  audio.setVolume(.3);
+  assert.equal(audio.volumeLevel, .3);
+  assert.equal(master.gain.targets.at(-1), 0);
+  audio.setMuted(false);
+  assert.equal(audio.isMuted, false);
+  assert.equal(master.gain.targets.at(-1), .3);
+  audio.setVolume(2);
+  assert.equal(audio.volumeLevel, 1);
+  audio.setVolume(-1);
+  assert.equal(audio.volumeLevel, 0);
 });
 
 test('active voices stay bounded under rapid clicks', async () => {
