@@ -3,41 +3,75 @@
 body { margin: 0; background: radial-gradient(ellipse at 50% 20%, #302329 0, #141115 70%); min-height: 100vh; }
 button, select { -webkit-tap-highlight-color: transparent; cursor: pointer; font: inherit; color: #d9c0ae; }
 button:disabled { opacity: .5; cursor: wait; }
-button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible { outline: 2px solid #f9bf86; outline-offset: 3px; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible, summary:focus-visible { outline: 2px solid #f9bf86; outline-offset: 3px; }
 [hidden] { display: none !important; }
-.viewer-page { max-width: 1480px; margin: auto; padding: 0 24px 30px; }
-.masthead { height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+
+/* Рабочая область умещается в окно целиком: высоту кадра задаёт --viewer-chrome —
+   сумма шапки, транспорта, таймлайна, статуса и панели выбора, — а не длинный
+   справочник, который остаётся ниже и прокручивается в своей области. */
+.viewer-page {
+  --viewer-chrome: 380px;
+  --viewer-frame: min(100%, max(240px, calc((100vh - var(--viewer-chrome)) * 16 / 9)));
+  --viewer-frame: min(100%, max(240px, calc((100dvh - var(--viewer-chrome)) * 16 / 9)));
+  min-height: 100vh; min-height: 100dvh;
+  max-width: 1480px; margin: auto;
+  padding: 0 24px 30px;
+  display: flex; flex-direction: column;
+}
+.masthead { flex: none; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 a.wordmark { color: #ead1bc; font-size: 19px; font-weight: 900; font-style: italic; letter-spacing: -.9px; text-decoration: none; }
 .wordmark span { color: #e97e62; margin-left: 6px; }
 .chapter { font-size: 10px; letter-spacing: 2px; color: #a9918b; }
 .chapter i { display: inline-block; height: 3px; width: 3px; background: #d39072; margin: 0 10px 2px; }
 a.prototype { border: 1px solid #574041; padding: 8px 10px; font-size: 9px; letter-spacing: 2px; color: #c8a795; text-decoration: none; }
-.viewer-shell { position: relative; aspect-ratio: 16/9; width: 100%; overflow: hidden; border: 1px solid #68474a; background: #2e2029; box-shadow: 0 25px 80px #0008; }
+
+.viewer-workbench { flex: none; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.viewer-stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.viewer-shell {
+  position: relative; flex: none;
+  width: var(--viewer-frame); aspect-ratio: 16/9;
+  margin-inline: auto; overflow: hidden;
+  border: 1px solid #68474a; background: #2e2029; box-shadow: 0 25px 80px #0008;
+}
 #viewer-canvas { display: block; width: 100%; height: 100%; }
 #viewer-callout { position: absolute; top: 30%; left: 0; width: 100%; text-align: center; font: italic 900 clamp(30px, 8vw, 120px) Arial, sans-serif; color: #f5ce9e; text-shadow: 4px 5px #331d28; pointer-events: none; }
 #viewer-fade { position: absolute; inset: 0; background: #160f1b; opacity: 0; pointer-events: none; }
 .viewer-overlay-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 6%; background: linear-gradient(90deg, #160f18f2, #1c1421d9); }
 .eyebrow { font-size: clamp(8px, 1vw, 12px); letter-spacing: 3px; color: #d9a18b; }
 .viewer-overlay-card p { margin: 0; font-size: clamp(11px, 1.2vw, 15px); color: #d8bda9; }
-.viewer-overlay-card .primary, #viewer-retry { border: 1px solid #ffd4a8; background: #ed9976; color: #24151b; font-size: 11px; font-weight: 800; letter-spacing: 2px; padding: 12px 22px; }
-#viewer-status { min-height: 1.4em; margin: 10px 2px 4px; font-size: clamp(11px, 1.2vw, 15px); color: #e3c3ac; font-variant-numeric: tabular-nums; }
-.viewer-controls { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #453037; padding-top: 12px; }
-.viewer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.viewer-row label { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: 1px; color: #ba9f94; }
-.viewer-row select { background: #2b2029; border: 1px solid #73524c; color: #edc5ab; padding: 6px 8px; }
-.viewer-row button { border: 1px solid #574041; background: none; padding: 8px 14px; font-size: 10px; letter-spacing: 1px; }
-.viewer-row button:hover { color: #f5d4b7; border-color: #8a5f56; }
-.viewer-check { cursor: pointer; }
-.viewer-check input { margin: 0; accent-color: #ed9976; }
-.viewer-timeline { position: relative; padding-top: 18px; }
-#viewer-marks { position: absolute; top: 0; left: 0; right: 0; height: 16px; font-size: 9px; color: #bd9a8b; pointer-events: none; white-space: nowrap; }
-#viewer-marks .mark-cel { position: absolute; top: 0; border-left: 1px solid #8a5f56; padding-left: 3px; height: 16px; overflow: hidden; max-width: 12%; }
+.viewer-overlay-card .primary, #viewer-retry { border: 1px solid #ffd4a8; background: #ed9976; color: #24151b; font-size: 11px; font-weight: 800; letter-spacing: 2px; padding: 12px 22px; min-height: 44px; }
+
+.viewer-transport { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.viewer-transport button { flex: none; min-height: 44px; border: 1px solid #574041; background: none; padding: 8px 16px; font-size: 12px; letter-spacing: 1px; }
+.viewer-transport button:hover { color: #f5d4b7; border-color: #8a5f56; }
+
+.viewer-timeline { position: relative; padding-top: 20px; min-width: 0; }
+#viewer-marks { position: absolute; top: 0; left: 0; right: 0; height: 16px; font-size: 10px; color: #bd9a8b; pointer-events: none; white-space: nowrap; }
+#viewer-marks .mark-cel { position: absolute; top: 0; border-left: 1px solid #8a5f56; padding-left: 3px; height: 16px; overflow: hidden; max-width: 22%; }
+#viewer-marks .mark-crowded { color: transparent; }
 #viewer-marks .mark-strike { position: absolute; bottom: 0; height: 3px; background: #ff4264; }
 #viewer-marks .mark-sprite { position: absolute; bottom: 0; height: 7px; width: 1px; background: #d39072; }
-#viewer-range { width: 100%; accent-color: #ed9976; }
-.viewer-note { font-size: 11px; color: #a08a80; margin: 8px 2px; }
-.viewer-reference { border-top: 1px solid #453037; margin-top: 14px; }
+#viewer-range { width: 100%; height: 44px; margin: 0; accent-color: #ed9976; }
+#viewer-status { margin: 0; min-height: 1.4em; font-size: 14px; color: #e3c3ac; font-variant-numeric: tabular-nums; min-width: 0; }
+
+.viewer-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px 10px; align-content: start; min-width: 0; }
+.viewer-panel > label, .viewer-settings-body label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; letter-spacing: .5px; color: #ba9f94; }
+.viewer-panel select, .viewer-settings-body select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; background: #2b2029; border: 1px solid #73524c; color: #edc5ab; }
+.viewer-panel button, .viewer-settings-body button { min-height: 44px; border: 1px solid #574041; background: none; padding: 8px 14px; font-size: 11px; letter-spacing: 1px; }
+.viewer-panel button:hover, .viewer-settings-body button:hover { color: #f5d4b7; border-color: #8a5f56; }
+.viewer-settings { grid-column: 1 / -1; border: 1px solid #453037; min-width: 0; }
+.viewer-settings summary { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; font-size: 11px; letter-spacing: 2px; color: #c9a48d; cursor: pointer; }
+.viewer-settings-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 14px; padding: 2px 12px 14px; }
+.viewer-settings-body label { flex: 0 1 auto; }
+.viewer-check { cursor: pointer; flex-direction: row !important; align-items: center; gap: 7px !important; min-height: 44px; }
+.viewer-check input { margin: 0; width: 18px; height: 18px; accent-color: #ed9976; }
+
+#viewer-load { margin: 10px 2px 0; font-size: 16px; color: #e3c3ac; }
+.viewer-note { font-size: 13px; color: #a08a80; margin: 8px 2px; min-width: 0; }
+.viewer-reference { border-top: 1px solid #453037; margin-top: 14px; min-width: 0; }
 .viewer-reference summary { cursor: pointer; padding: 14px 0; font-size: 11px; letter-spacing: 2px; color: #c9a48d; }
+/* Открытый справочник прокручивается сам и не двигает рабочую область выше. */
+.viewer-reference[open] .viewer-reference-body { max-height: min(72vh, 760px); max-height: min(72dvh, 760px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8a5f56 #1b141b; }
 .viewer-reference h3 { font: italic 900 18px Arial, sans-serif; color: #f3c49d; margin: 18px 0 8px; }
 .viewer-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
 .move-card { border: 1px solid #453037; background: #1b141b; padding: 10px; }
@@ -48,8 +82,35 @@ a.prototype { border: 1px solid #574041; padding: 8px 10px; font-size: 9px; lett
 .worker-reference { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .viewer-page footer { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 12px; border-top: 1px solid #453037; font-size: 9px; letter-spacing: 2px; color: #8f766c; }
 .viewer-page footer a { color: #c8a795; }
+
+/* Широкий экран: кадр слева, выбор и настройки — в боковой панели. */
+@media (min-width: 660px) {
+  .viewer-page { --viewer-chrome: 235px; }
+  .viewer-workbench { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 26vw, 340px); gap: 10px 20px; align-items: start; }
+  .viewer-stage { grid-column: 1; }
+  .viewer-panel {
+    grid-column: 2; display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 10px; align-self: start;
+    max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8a5f56 #1b141b;
+  }
+  .viewer-settings { flex: none; }
+}
+/* Низкий альбомный экран: компактная шапка, иначе кадру не хватает высоты. */
+@media (min-width: 660px) and (max-height: 560px) {
+  .viewer-page { --viewer-chrome: 200px; }
+  .masthead { height: 44px; }
+  .viewer-timeline { padding-top: 18px; }
+  #viewer-range { height: 32px; }
+}
 @media (max-width: 700px) {
   .viewer-page { padding: 0 10px 20px; }
-  .masthead { height: auto; padding: 10px 0; flex-wrap: wrap; }
-  .viewer-row button, .viewer-row select { padding: 10px 12px; }
+  .masthead { height: auto; min-height: 44px; padding: 8px 0 4px; flex-wrap: wrap; gap: 8px 14px; }
+  .viewer-note, #viewer-load { font-size: 16px; }
+  #viewer-status { font-size: 13px; }
 }
+/* Телефон: декоративная подпись раздела убирается, шапка остаётся одной строкой. */
+@media (max-width: 560px) {
+  .chapter { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

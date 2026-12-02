@@ -3,6 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 async function waitLoaded(page: Page): Promise<void> {
   await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-loaded', 'true', { timeout: 20000 });
 }
+/** На узкой раскладке второстепенные настройки свёрнуты; открывает их при необходимости. */
+async function openSettings(page: Page): Promise<void> {
+  const details = page.locator('#viewer-settings');
+  if (!await details.evaluate(el => (el as HTMLDetailsElement).open)) await details.locator('summary').click();
+  await expect(details).toHaveAttribute('open', '');
+}
 const step = async (page: Page) => Number(await page.locator('#viewer-canvas').getAttribute('data-step'));
 const shot = (page: Page) => page.locator('#viewer-canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
 
@@ -31,6 +37,7 @@ test('scrub, mark stepping, speed, loop and restart control the timeline', async
   await page.goto('./animations.html');
   await waitLoaded(page);
   const frame = page.locator('#viewer-canvas');
+  await openSettings(page);
   await page.locator('#viewer-range').fill('25');
   await expect(frame).toHaveAttribute('data-playing', 'false');
   expect(await step(page)).toBe(25);
@@ -117,6 +124,7 @@ test('overlays draw hitboxes and the anchor marker, toggles change the picture',
   const frame = page.locator('#viewer-canvas');
   await expect(frame).toHaveAttribute('data-playing', 'false');
   const clean = await shot(page);
+  await openSettings(page);
   await page.getByRole('checkbox', { name: 'ХИТБОКСЫ' }).check();
   const withBoxes = await shot(page);
   expect(withBoxes).not.toBe(clean);
@@ -175,6 +183,7 @@ test('sound stays off until pressed and creates no audio context', async ({ page
   await page.goto('./animations.html');
   await waitLoaded(page);
   await page.waitForTimeout(600);
+  await openSettings(page);
   await expect(page.locator('#viewer-sound')).toHaveText('ЗВУК ВЫКЛ');
   expect(await page.evaluate(() => (window as unknown as { __audioCount?: number }).__audioCount)).toBeUndefined();
   await page.locator('#viewer-sound').click();
@@ -231,4 +240,127 @@ test('reference section loops real previews for every fighter move and lists wor
     canvas.getContext('2d')!.getImageData(0, 0, 480, 270).data.some(channel => channel !== 0));
   expect(painted).toBe(true);
   await expect(page.locator('#worker-reference .move-card')).toHaveCount(7);
+});
+
+test('workspace keeps frame, transport, seek and selection inside the viewport', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  const workspace = ['viewer-canvas', 'viewer-play', 'viewer-back', 'viewer-range', 'viewer-status', 'viewer-char', 'viewer-scene'];
+  const boxes = () => page.evaluate(ids => {
+    const { clientWidth, clientHeight } = document.documentElement;
+    return ids.map(id => {
+      const box = document.getElementById(id)!.getBoundingClientRect();
+      return { id, top: box.top, bottom: box.bottom, left: box.left, right: box.right, width: box.width, height: box.height };
+    }).map(box => ({ ...box, inside: box.top >= 0 && box.left >= 0 && box.right <= clientWidth && box.bottom <= clientHeight + 2, empty: box.width < 40 || box.height < 12 }));
+  }, workspace);
+  for (const [width, height] of [[1366, 768], [390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('./animations.html?char=boxer&id=jab&out=hit&t=0.12');
+    await waitLoaded(page);
+    const measured = await boxes();
+    for (const entry of measured) {
+      expect(entry.empty, `${entry.id} collapsed at ${width}x${height}`).toBe(false);
+      expect(entry.inside, `${entry.id} outside ${width}x${height}: ${JSON.stringify(entry)}`).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width);
+    await expect(frame).toHaveAttribute('data-loaded', 'true');
+  }
+});
+
+test('dense timeline labels never overlap and the moment detail stays readable', async ({ page }) => {
+  for (const [width, height, minLabels] of [[1280, 720, 2], [390, 844, 0]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('./animations.html?char=boxer&id=ram&out=hit&t=0.25');
+    await waitLoaded(page);
+    const visible = await page.locator('#viewer-marks .mark-cel').evaluateAll(els => els
+      .filter(el => !el.classList.contains('mark-crowded') && el.textContent)
+      .map(el => ({ left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right, clipped: el.scrollWidth > el.clientWidth + 1, text: el.textContent })));
+    expect(visible.length, `${width}x${height}: kept ${visible.length} labels`).toBeGreaterThanOrEqual(minLabels);
+    for (const label of visible) {
+      expect(label.clipped, `«${label.text}» is cut mid-word instead of hiding`).toBe(false);
+    }
+    for (let index = 1; index < visible.length; index++) {
+      expect(visible[index].left, `«${visible[index].text}» overlaps «${visible[index - 1].text}»`)
+        .toBeGreaterThanOrEqual(visible[index - 1].right - .5);
+    }
+    await expect(page.locator('#viewer-status')).toContainText('· ');
+    await expect(page.locator('#viewer-status')).toContainText(/Контакт|Выдержка|Замах|Возврат/);
+  }
+});
+
+test('resize keeps the moment, selection and paused state', async ({ page }) => {
+  await page.goto('./animations.html?char=worker&id=spin&out=block&side=-1&speed=0.5&zoom=2&t=0.9');
+  await waitLoaded(page);
+  const frame = page.locator('#viewer-canvas');
+  await expect(frame).toHaveAttribute('data-step', '108');
+  await expect(frame).toHaveAttribute('data-playing', 'false');
+  for (const size of [{ width: 1000, height: 700 }, { width: 390, height: 844 }, { width: 1366, height: 768 }] as const) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(250);
+    await expect(frame).toHaveAttribute('data-scene', 'worker:spin:block');
+    await expect(frame).toHaveAttribute('data-step', '108');
+    await expect(frame).toHaveAttribute('data-zoom', '2');
+    await expect(frame).toHaveAttribute('data-side', '-1');
+    await expect(frame).toHaveAttribute('data-playing', 'false');
+    await expect(page.locator('#viewer-speed')).toHaveValue('0.5');
+    await expect(frame).toBeInViewport();
+  }
+});
+
+test('zoom offers a clear way back to the full frame, on desktop and behind mobile settings', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  const fit = page.locator('#viewer-fit');
+  await page.goto('./animations.html?zoom=1');
+  await waitLoaded(page);
+  await openSettings(page);
+  await expect(fit).toBeHidden();
+  await page.locator('#viewer-zoom').selectOption('3');
+  await expect(frame).toHaveAttribute('data-zoom', '3');
+  await expect(fit).toBeVisible();
+  await fit.click();
+  await expect(frame).toHaveAttribute('data-zoom', '1');
+  await expect(fit).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(frame).toHaveAttribute('data-zoom', '1');
+  await openSettings(page);
+  await page.locator('#viewer-zoom').selectOption('2');
+  await expect(frame).toHaveAttribute('data-zoom', '2');
+  await fit.click();
+  await expect(frame).toHaveAttribute('data-zoom', '1');
+});
+
+test('keyboard pauses, steps and resumes while the frame stays on screen', async ({ page }) => {
+  await page.goto('./animations.html?t=0.12');
+  await waitLoaded(page);
+  const frame = page.locator('#viewer-canvas');
+  await expect(frame).toHaveAttribute('data-playing', 'false');
+  const initial = await step(page);
+  await page.keyboard.press('ArrowLeft');
+  await expect(frame).toHaveAttribute('data-playing', 'false');
+  const back = await step(page);
+  expect(back).toBeLessThan(initial);
+  await page.keyboard.press('ArrowRight');
+  expect(await step(page)).toBeGreaterThan(back);
+  await page.keyboard.press('Space');
+  await expect(frame).toHaveAttribute('data-playing', 'true');
+  await expect(frame).toBeInViewport();
+  await page.keyboard.press('Space');
+  await expect(frame).toHaveAttribute('data-playing', 'false');
+  await expect(frame).toBeInViewport();
+});
+
+test('mobile reveals secondary settings separately and transport stays with the frame', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./animations.html');
+  await waitLoaded(page);
+  await expect(page.locator('#viewer-settings')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#viewer-sound')).toBeHidden();
+  await expect(page.locator('#viewer-play')).toBeInViewport();
+  await openSettings(page);
+  for (const id of ['viewer-side', 'viewer-zoom', 'viewer-speed', 'viewer-sound']) {
+    await expect(page.locator(`#${id}`)).toBeVisible();
+  }
+  await page.locator('#viewer-settings summary').click();
+  await expect(page.locator('#viewer-sound')).toBeHidden();
 });

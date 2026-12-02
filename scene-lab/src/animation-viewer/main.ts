@@ -29,6 +29,8 @@ const loopBox = required<HTMLInputElement>('viewer-loop');
 const boxesBox = required<HTMLInputElement>('viewer-boxes');
 const anchorBox = required<HTMLInputElement>('viewer-anchor');
 const callout = required<HTMLDivElement>('viewer-callout');
+const fitButton = required<HTMLButtonElement>('viewer-fit');
+const settingsDetails = required<HTMLDetailsElement>('viewer-settings');
 const fade = required<HTMLDivElement>('viewer-fade');
 const errorCard = required<HTMLDivElement>('viewer-error');
 const errorText = required<HTMLParagraphElement>('viewer-error-text');
@@ -174,7 +176,23 @@ function renderMarks(): void {
   }
   marksEl.replaceChildren(...spans);
   range.max = String(total);
+  pruneMarkLabels();
 }
+
+/** Подпись фазы, которой не хватило места рядом с предыдущей, остаётся тиком без текста. */
+function pruneMarkLabels(): void {
+  let previous: HTMLElement | undefined;
+  for (const label of marksEl.querySelectorAll<HTMLElement>('.mark-cel')) {
+    const crowded = previous !== undefined && label.offsetLeft - (previous.offsetLeft + previous.offsetWidth) < 8;
+    label.classList.toggle('mark-crowded', crowded);
+    if (!crowded) previous = label;
+  }
+  // Обрезанную подпись читатель видит как обрывок слова: оставляем только тик.
+  for (const label of marksEl.querySelectorAll<HTMLElement>('.mark-cel:not(.mark-crowded)')) {
+    if (label.scrollWidth > label.clientWidth + 1) label.classList.add('mark-crowded');
+  }
+}
+new ResizeObserver(pruneMarkLabels).observe(marksEl);
 
 function syncUrl(): void {
   view.t = Math.round(player.currentStep * STEP * 1000) / 1000;
@@ -219,6 +237,7 @@ charSelect.addEventListener('change', () => applyScene({ char: charSelect.value 
 sceneSelect.addEventListener('change', () => applyScene({ sceneId: sceneSelect.value }));
 outcomeSelect.addEventListener('change', () => applyScene({ outcome: outcomeSelect.value as OutcomeId }));
 zoomSelect.addEventListener('change', () => { const zoom = Number(zoomSelect.value) as typeof zooms[number]; if (zooms.includes(zoom)) view.zoom = zoom; syncUrl(); updateReadouts(); });
+fitButton.addEventListener('click', () => { view.zoom = 1; zoomSelect.value = String(view.zoom); syncUrl(); updateReadouts(); });
 speedSelect.addEventListener('change', () => {
   const speed = Number(speedSelect.value) as typeof speeds[number];
   if (speeds.includes(speed)) view.speed = speed;
@@ -240,9 +259,10 @@ soundButton.addEventListener('click', async () => {
   } catch { loadNote.textContent = 'Звук недоступен в этом браузере.'; }
 });
 range.addEventListener('input', () => { player.pause(); player.seek(Number(range.value)); updateReadouts(); syncUrl(); });
+range.addEventListener('pointercancel', () => { player.pause(); updateReadouts(); syncUrl(); });
 document.addEventListener('keydown', event => {
   if (event.target instanceof HTMLElement && event.target.closest('input:not([type=checkbox]),select,textarea,button,summary,a')) return;
-  if (event.code === 'Space') { event.preventDefault(); if (player.playing) player.pause(); else player.play(); updateReadouts(); }
+  if (event.code === 'Space' && !event.repeat) { event.preventDefault(); if (player.playing) player.pause(); else player.play(); updateReadouts(); }
   if (event.code === 'ArrowLeft') { player.pause(); player.stepByMark(-1); updateReadouts(); }
   if (event.code === 'ArrowRight') { player.pause(); player.stepByMark(1); updateReadouts(); }
 });
@@ -260,6 +280,7 @@ function updateReadouts(): void {
     + ` · рисунок ${info.sprite}${player.isSpriteNew() ? ' · НОВЫЙ' : ''}`
     + ` · корень ${info.rootDx >= 0 ? '+' : ''}${info.rootDx} / ${info.rootY >= 0 ? '+' : ''}${info.rootY} px`
     + ` · шаг ${player.currentStep}/${player.totalSteps}`;
+  fitButton.hidden = view.zoom === 1;
   canvas.dataset.step = String(player.currentStep);
   canvas.dataset.total = String(player.totalSteps);
   canvas.dataset.time = seconds;
@@ -388,6 +409,13 @@ async function load(): Promise<void> {
   }
 }
 retryButton.addEventListener('click', () => void load());
+
+/* Узкая раскладка прячет второстепенные настройки в сворачиваемый блок,
+   широкая держит их раскрытыми в боковой панели. */
+const wideLayout = matchMedia('(min-width: 660px)');
+const syncSettingsOpen = (): void => { settingsDetails.open = wideLayout.matches; };
+wideLayout.addEventListener('change', syncSettingsOpen);
+syncSettingsOpen();
 
 renderMarks();
 syncControls();
