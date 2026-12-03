@@ -55,14 +55,19 @@ function mount(): void {
   host.replaceChildren(view());
   const root = host.querySelector<HTMLElement>('.fight-page')!;
   state.mounts++;
+  const query = new URLSearchParams(location.search);
+  const renderScale = Number(query.get('renderScale'));
   app = createFightApp({
     root,
-    page: new URLSearchParams(location.search).get('page') === '1',
+    page: query.get('page') === '1',
     // The fixture mirrors the standalone fight page, which owns the DEV panel.
     training: mountTraining,
     // `?camera=0` is the explicit host opt-out; every other query keeps the default.
-    cameraEnabled: new URLSearchParams(location.search).get('camera') !== '0',
-    difficulty: new URLSearchParams(location.search).get('difficulty') === 'warmup' ? 'warmup' : 'street',
+    cameraEnabled: query.get('camera') !== '0',
+    // Mirrors fight.html: the app's existing option validates the value and keeps the full
+    // raster for an unsupported one, so an unmarked fixture URL stays full by default.
+    renderScale: Number.isFinite(renderScale) ? renderScale : undefined,
+    difficulty: query.get('difficulty') === 'warmup' ? 'warmup' : 'street',
     soundEnabled: state.sound,
     onReady() { state.ready++; note('ready'); app?.start(); },
     onError(message) { state.errors.push(message); note(`error ${message}`); },
