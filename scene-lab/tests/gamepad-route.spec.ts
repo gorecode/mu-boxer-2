@@ -12,6 +12,7 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, w
 
   await press(page, 0); // selects the controller; the press is consumed
   await expect(page.locator('#game-pad-status')).toContainText('XBOX');
+  await expect(page.locator('#game-pad-status')).not.toContainText('D-PAD');
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('.game-menu').screenshot({ path: info.outputPath('gamepad-menu.png') });
   await expect(page.locator('#new-game')).toBeFocused(); // the title screen opens selected

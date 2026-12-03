@@ -8,7 +8,7 @@
 export interface DevTool {
   /** Page path relative to the game pages. */
   href: string;
-  /** i18n key under `game:dev.tools` and `game:dev.captions`. */
+  /** i18n key under `game:dev.tools`. */
   key: string;
   /** Image under `public/`, cropped in the panel. */
   art: string;
