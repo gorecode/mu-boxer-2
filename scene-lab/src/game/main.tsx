@@ -16,10 +16,18 @@ if (legacy) {
 } else {
   // The practice exit names its menu item; no other query value starts a screen.
   const menuFocus = parseMenuFocus(location.search);
+  // Browser tests that measure logic or input may opt into the reduced arena raster: only the
+  // standalone-supported 0.25 reaches the fight, nothing is persisted, and an ordinary URL keeps
+  // the full backing store.
+  const renderScaleParam = new URLSearchParams(location.search).get('renderScale');
+  const renderScale = renderScaleParam === null ? undefined : Number(renderScaleParam);
   createRoot(document.getElementById('app')!).render(
     <StrictMode>
       <I18nextProvider i18n={i18n}>
-        <GameApp initialMenuFocus={menuFocus ?? undefined} />
+        <GameApp
+          initialMenuFocus={menuFocus ?? undefined}
+          renderScale={Number.isFinite(renderScale) ? renderScale : undefined}
+        />
       </I18nextProvider>
     </StrictMode>,
   );
