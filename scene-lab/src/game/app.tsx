@@ -10,12 +10,10 @@ import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
 import { SettingsScreen } from './settings-screen.tsx';
 import { useGameSettings } from './settings-react.ts';
-import { updateSettings } from './settings-store.ts';
 import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { cutscenePadBound, feedCutscenePad } from './cutscene-hold.ts';
-import { changeLocale, i18n } from '../i18n/index.ts';
 import './style.css';
 
 type Dispatch = (action: FlowAction) => void;
@@ -24,9 +22,9 @@ type MenuState = Extract<Screen, { kind: 'menu' }>;
 const menuArt = `${import.meta.env?.BASE_URL ?? './'}art/worker-wide-v2.webp`;
 const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
 
-/** The title screen selection is the focused action <button> or page link, in list order. */
+/** The title screen selection is the focused action <button> or page link, in list order, plus the corner fullscreen control. */
 const menuItems = (): HTMLElement[] =>
-  Array.from(document.querySelectorAll<HTMLElement>('.game-menu-actions button, .game-menu-actions a[href]'));
+  Array.from(document.querySelectorAll<HTMLElement>('.game-menu-actions button, .game-menu-actions a[href], #game-fullscreen'));
 
 /**
  * The fight owns its pad polling; every other screen uses this menu navigator.
@@ -60,7 +58,7 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
       const focused = document.activeElement;
       const onControl =
         focused instanceof HTMLElement &&
-        !!focused.closest('#game-dock, button, a[href], input, textarea, select, [contenteditable="true"]');
+        !!focused.closest('button, a[href], input, textarea, select, [contenteditable="true"]');
       if (cutscenePadBound() && !onControl) {
         feedCutscenePad(snapshot, now);
         navigation.handle({ ...snapshot, pressed: snapshot.pressed.filter((action) => action !== 'light') }, now);
@@ -87,95 +85,42 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
   }, [state]);
 }
 
-const LangToggle = () => {
-  const { t } = useTranslation();
-  return (
-    <div className="game-langs" id="game-langs" role="group" aria-label={t('common:lang.label')}>
-      {(['ru', 'en'] as const).map(locale => (
-        <button
-          key={locale}
-          type="button"
-          className="game-lang"
-          id={`lang-${locale}`}
-          aria-pressed={i18n.language === locale}
-          aria-label={`${locale.toUpperCase()} — ${i18n.t(`common:lang.${locale}`)}`}
-          title={i18n.t(`common:lang.${locale}`)}
-          onClick={() => void changeLocale(locale)}
-        >
-          {locale.toUpperCase()}
-        </button>
-      ))}
-    </div>
-  );
-};
-
-/** Speaker and display pictograms accompany the visible state text on wide screens. */
-const SpeakerIcon = ({ on }: { on: boolean }) => (
-  <svg className="game-setting-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M4 9h4l5-4v14l-5-4H4z" />
-    {on ? <path d="M17 8q5 4 0 8M19 5q8 7 0 14" /> : <path d="M17 9l5 6m0-6-5 6" />}
+/** Outer corner brackets when windowed; inward brackets when the root is fullscreen. */
+const FullscreenIcon = ({ expanded }: { expanded: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    {expanded ? (
+      <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />
+    ) : (
+      <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+    )}
   </svg>
 );
 
-const DisplayIcon = () => (
-  <svg className="game-setting-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" />
-  </svg>
-);
-
-/** Compact in-game settings: the only place interface-wide controls live. */
-const SystemPanel = ({
-  soundEnabled,
-  fullscreen,
-}: {
-  soundEnabled: boolean;
-  fullscreen: GameFullscreen;
-}) => {
+/**
+ * The one quick system action left on the shell: a YouTube-like corner icon.
+ * Tooltips, state, pending and failure repeat the existing fullscreen hook.
+ */
+const QuickFullscreen = ({ fullscreen }: { fullscreen: GameFullscreen }) => {
   const { t } = useTranslation();
-  const soundState = t(soundEnabled ? 'common:sound.on' : 'common:sound.off');
-  const displayState = t(fullscreen.expanded ? 'game:system.full' : 'game:system.window');
-  const fullscreenLabel = t(fullscreen.expanded ? 'game:system.exitFullscreenAria' : 'game:system.fullscreenAria');
+  const label = t(fullscreen.expanded ? 'game:system.exitFullscreenAria' : 'game:system.fullscreenAria');
   return (
-    <div className="game-system" id="game-system" role="group" aria-label={t('game:system.label')}>
-      <LangToggle />
-      <span className="game-divider" aria-hidden="true" />
+    <div className="game-quick-system" id="game-quick-system">
+      {fullscreen.failed && (
+        <p className="game-fullscreen-error" role="status">{t('game:system.fullscreenError')}</p>
+      )}
       <button
         type="button"
-        className="game-setting game-sound"
-        id="game-sound"
-        aria-pressed={soundEnabled}
-        aria-label={`${t('game:system.sound')}: ${soundState}`}
-        onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
+        className="game-fullscreen-toggle"
+        id="game-fullscreen"
+        aria-pressed={fullscreen.expanded}
+        aria-busy={fullscreen.pending || undefined}
+        aria-label={label}
+        data-tip={label}
+        data-expanded={fullscreen.expanded ? 'true' : 'false'}
+        onClick={fullscreen.toggle}
       >
-        <SpeakerIcon on={soundEnabled} />
-        <span className="game-setting-copy">
-          <span className="game-setting-name">{t('game:system.sound')}</span>
-          <span className="game-setting-state" id="game-sound-state">{soundState}</span>
-        </span>
+        <FullscreenIcon expanded={fullscreen.expanded} />
       </button>
-      {fullscreen.supported && <span className="game-divider" aria-hidden="true" />}
-      {fullscreen.supported && (
-        <button
-          type="button"
-          className="game-setting game-display"
-          id="game-fullscreen"
-          aria-pressed={fullscreen.expanded}
-          aria-busy={fullscreen.pending || undefined}
-          aria-label={fullscreenLabel}
-          onClick={fullscreen.toggle}
-        >
-          <DisplayIcon />
-          <span className="game-setting-copy">
-            <span className="game-setting-name">{t('game:system.display')}</span>
-            <span className="game-setting-state" id="game-display-state">{displayState}</span>
-          </span>
-        </button>
-      )}
-      {fullscreen.failed && (
-        <p className="game-system-error" role="status">
-          {t('game:system.fullscreenError')}
-        </p>
-      )}
     </div>
   );
 };
@@ -208,8 +153,15 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
     initial?.focus({ preventScroll: true });
     return () => keyboard.reset();
   }, [screen.focus, keyboard]);
+  // The corner fullscreen control is a sibling of the menu, so the selection
+  // handler listens on the document instead of only on the menu element.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => keyboard.handle(event);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [keyboard]);
   return (
-    <main className="game-menu" id="menu" onKeyDown={event => keyboard.handle(event.nativeEvent)}>
+    <main className="game-menu" id="menu">
       <img className="game-menu-art" src={menuArt} alt="" />
       <div className="game-menu-scrim" />
       <div className="game-menu-card">
@@ -412,12 +364,12 @@ export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } =
         <CompletedScreen dispatch={dispatch} />
       )}
       {systemVisible && (
-        <div className="game-dock" id="game-dock">
+        <>
           {padActive && screen.kind !== 'intro' && (
             <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting" />
           )}
-          <SystemPanel soundEnabled={soundEnabled} fullscreen={fullscreen} />
-        </div>
+          {fullscreen.supported && <QuickFullscreen fullscreen={fullscreen} />}
+        </>
       )}
     </div>
   );

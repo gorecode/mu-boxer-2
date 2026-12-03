@@ -84,15 +84,17 @@ test('standalone fight routes events to the sound, pauses, resumes and mutes wit
   expect(errors).toEqual([]);
 });
 
-test('game fight keeps one fight audio context through pause, resume and live unmute', async ({ page }) => {
+test('game fight keeps the muted Settings choice through pause and resume', async ({ page }) => {
   test.setTimeout(120_000);
   await trackAudio(page);
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto('./game.html');
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  // Start muted so the opening cutscenes create no audio contexts of their own.
-  await page.locator('#game-sound').click();
-  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
+  // Start muted from Settings so the opening cutscenes create no audio contexts of their own.
+  await page.locator('#settings').click();
+  await page.locator('#settings-sound').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#settings-back').click();
   await page.locator('#new-game').click();
   await page.locator('#skip-intro').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
@@ -108,19 +110,9 @@ test('game fight keeps one fight audio context through pause, resume and live un
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
-  await page.locator('#game-sound').click();
-  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => states(page)).toEqual(['running']);
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  expect(await states(page)).toEqual([]);
   await page.locator('#resume').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
-  await page.keyboard.press('j');
-  await page.clock.runFor(600);
-  await expect.poll(() => sources(page)).toBeGreaterThan(0);
-
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
-  await expect.poll(() => states(page)).toEqual(['suspended']);
-  await page.locator('#resume').click();
-  await expect.poll(() => states(page)).toEqual(['running']);
-  expect(await states(page)).toEqual(['running']);
+  expect(await states(page)).toEqual([]);
 });
