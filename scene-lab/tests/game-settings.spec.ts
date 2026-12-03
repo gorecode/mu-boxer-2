@@ -45,6 +45,11 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
   test.skip(info.project.name === 'mobile', 'desktop keyboard route');
   await toMenu(page);
   await expect(page.locator('#new-game')).toBeFocused();
+  // The old quick language/sound panel is gone; the menu keeps only the corner fullscreen icon.
+  await expect(page.locator('#game-system')).toHaveCount(0);
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  await expect(page.locator('#lang-ru')).toHaveCount(0);
+  await expect(page.locator('#game-fullscreen')).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');

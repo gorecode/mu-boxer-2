@@ -106,6 +106,19 @@ async function playStage(page: Page, stage: string, next: { screen: string; stag
   if (next.stage) await expect(body(page)).toHaveAttribute('data-stage', next.stage);
 }
 
+/** The corner fullscreen icon stays reachable without covering the screen action. */
+async function expectQuickCornerClear(page: Page, selector: string): Promise<void> {
+  const quick = await page.locator('#game-fullscreen').boundingBox();
+  expect(quick).not.toBeNull();
+  expect(quick!.width).toBeGreaterThanOrEqual(44);
+  expect(quick!.height).toBeGreaterThanOrEqual(44);
+  const target = await page.locator(selector).boundingBox();
+  expect(target).not.toBeNull();
+  const overlapX = Math.min(quick!.x + quick!.width, target!.x + target!.width) - Math.max(quick!.x, target!.x);
+  const overlapY = Math.min(quick!.y + quick!.height, target!.y + target!.height) - Math.max(quick!.y, target!.y);
+  expect(overlapX > 1 && overlapY > 1, `${selector} must not overlap the fullscreen control`).toBe(false);
+}
+
 test('a full run: menu, backstory, a new game, story scenes, the real fight, six stubs and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
   test.setTimeout(180_000);
@@ -118,7 +131,8 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
   await expect(page.locator('#backstory')).toHaveText('Предыстория');
-  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  await expect(page.locator('#game-fullscreen')).toBeVisible();
   await page.locator('.game-menu').screenshot({ path: info.outputPath('menu.png') });
 
   // «Предыстория» replays the intro and returns to the menu with its item selected.
@@ -181,6 +195,8 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
     await expect(page.locator('#stub-opponent')).toHaveText(encounter.opponent);
     await expect(page.locator('#stub-text')).toHaveText(encounter.message!);
     await expect(page.locator('#stub-continue')).toHaveText('Продолжить историю');
+    await expectQuickCornerClear(page, '#stub-continue');
+    await expectQuickCornerClear(page, '#stub-text');
     if (stage === 'precinct') await page.locator('#stub').screenshot({ path: info.outputPath('stub.png') });
     await page.locator('#stub-continue').click();
   }
@@ -192,6 +208,7 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await expect(page.locator('#title-card-title')).toHaveText('КОНЕЦ');
   await page.clock.runFor(duration('epilogue') - startOf('epilogue', 'end'));
   await expect(body(page)).toHaveAttribute('data-screen', 'completed');
+  await expectQuickCornerClear(page, '#back-to-menu');
   await expect(page.getByText('КОНЕЦ')).toHaveCount(0);
   await page.clock.runFor(5000);
   await expect(body(page)).toHaveAttribute('data-screen', 'completed');
@@ -314,12 +331,15 @@ test('the backstory from the menu ends in the menu, naturally and by skipping; a
   await expect(cutscene(page)).toHaveCount(0);
 });
 
-test('the shared sound setting reaches the real fight muted and flips live', async ({ page }) => {
+test('the shared sound setting from Settings reaches the real fight muted', async ({ page }) => {
   test.setTimeout(120_000);
   await trackAudio(page);
   await openGame(page);
-  await page.locator('#game-sound').click();
-  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#settings').click();
+  await page.locator('#settings-sound').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#game-sound')).toHaveCount(0);
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await page.locator('#skip-intro').click();
@@ -335,11 +355,11 @@ test('the shared sound setting reaches the real fight muted and flips live', asy
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(await audioStates(page)).toEqual([]);
 
+  // Pausing keeps the muted fight silent; the removed quick panel left no sound control here.
   await page.keyboard.press('Escape');
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-  await page.locator('#game-sound').click();
-  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => audioStates(page)).toEqual(['running']);
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  expect(await audioStates(page)).toEqual([]);
   await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 });

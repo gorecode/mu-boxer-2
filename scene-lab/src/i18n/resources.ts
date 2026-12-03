@@ -82,11 +82,6 @@ export const game = {
     },
   },
   system: {
-    label: 'Системные действия',
-    sound: 'Звук',
-    display: 'Экран',
-    window: 'ОКНО',
-    full: 'ПОЛНЫЙ',
     fullscreenAria: 'Полный экран',
     exitFullscreenAria: 'Выйти из полного экрана',
     fullscreenError: 'Полный экран недоступен в этом браузере.',
