@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { body } from './gamepad-helpers.ts';
+import { skipIntro } from './cutscene-input.ts';
 import { harness } from '../browser-harness.ts';
 
 /** Page tests hit the built preview. */
@@ -110,7 +111,7 @@ test('Enter confirms exactly once and a DEV round-trip refocuses the DEV item', 
   const token = Number(await body(page).getAttribute('data-token'));
   await page.waitForTimeout(300);
   expect(Number(await body(page).getAttribute('data-token'))).toBe(token);
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'prologue');
 });

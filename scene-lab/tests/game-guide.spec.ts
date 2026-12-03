@@ -1,3 +1,4 @@
+import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 
@@ -11,7 +12,7 @@ async function openFight(page: Page): Promise<void> {
   await page.goto('./');
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');

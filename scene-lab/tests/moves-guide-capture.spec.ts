@@ -1,3 +1,4 @@
+import { skipIntro } from './cutscene-input.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -60,7 +61,7 @@ async function openGuide(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> 
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');

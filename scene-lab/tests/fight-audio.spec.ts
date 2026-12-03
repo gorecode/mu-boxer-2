@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { duration } from './gamepad-helpers.ts';
+import { skipIntro } from './cutscene-input.ts';
 
 type AudioProbe = Window & { audioContexts: AudioContext[]; audioSources: number };
 
@@ -96,7 +97,7 @@ test('game fight keeps the muted Settings choice through pause and resume', asyn
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#settings-back').click();
   await page.locator('#new-game').click();
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
