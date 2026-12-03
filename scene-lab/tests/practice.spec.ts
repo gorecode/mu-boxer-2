@@ -86,7 +86,7 @@ test('keyboard: the exercise is live at once, a miss explains itself, and succes
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page);
-  await expect(page.locator('#practice-title')).toHaveText('Серия J → J → K');
+  await expect(page.locator('#practice-lesson')).toHaveValue('combo');
   await expect(page.locator('#practice-hint')).toContainText('J → J → K');
   await expect(page.locator('#practice-state')).toHaveText('ТРЕНИРОВКА');
   await expect(page.locator('#practice-timer')).toHaveCount(0);
@@ -138,13 +138,13 @@ test('keyboard: the exercise is live at once, a miss explains itself, and succes
   for (let i = 0; i < 300 && await attr(page, 'lesson-scenario') !== 'punish'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-lesson-scenario', 'punish');
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await expect(page.locator('#practice-title')).toHaveText('Наказание промаха');
+  await expect(page.locator('#practice-lesson')).toHaveValue('punish');
   await expect(page.locator('#practice-tally')).toHaveText('');
 
   // EN mirrors the same continuous contract.
   await page.locator('#fight-lang-en').click();
   await expect(page.locator('#practice-state')).toHaveText('TRAINING');
-  await expect(page.locator('#practice-title')).toHaveText('Punish the whiff');
+  await expect(page.locator('#practice-lesson')).toHaveValue('punish');
   await expect(page.locator('#practice-hint')).toContainText('HOLD THE DISTANCE');
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -305,9 +305,7 @@ test('the practice page fits every required viewport, rotation and 200% text, wi
         expect(b!.height, `${input} height at ${width}`).toBeGreaterThanOrEqual(44);
         await expectReachable(page, `[data-input=${input}]`);
       }
-      const goal = await box(page, '#practice-goal-toggle');
-      expect(goal.height).toBeGreaterThanOrEqual(44);
-      await expectReachable(page, '#practice-goal-toggle');
+      await expect(page.locator('#practice-goal-toggle')).toHaveCount(0);
     }
     // The pause layer is a page overlay, not a card clipped by the arena.
     await page.keyboard.press('Escape');

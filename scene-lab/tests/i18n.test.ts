@@ -79,7 +79,7 @@ describe('i18n catalogs', () => {
     const ru = i18n.getFixedT('ru', 'hud');
     const en = i18n.getFixedT('en', 'common');
     assert.equal(ru('technique.template', { name: 'ДЖЕБ' }), 'ПРИЁМ: ДЖЕБ');
-    assert.equal(ru('worker.state', { stage: 2, phase: 'ИДЁТ В НАПОР', swap: ' · МЕНЯЕТ ХВАТ' }), 'РАБОЧИЙ · 2/3 · ИДЁТ В НАПОР · МЕНЯЕТ ХВАТ');
+    assert.equal(ru('callout.comboDamage', { damage: 12, percent: 5 }), '−12 HP (5%)');
     assert.equal(en('pad.ready', { family: 'XBOX' }), 'GAMEPAD: XBOX — READY');
     assert.equal(ru('load.image', { name: 'boxer-3.webp' }), 'Не загрузился рисунок: boxer-3.webp');
   });

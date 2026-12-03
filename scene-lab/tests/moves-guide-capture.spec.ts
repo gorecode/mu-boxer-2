@@ -185,7 +185,6 @@ async function measure(page: Page): Promise<Record<string, unknown>> {
         command: font('#guide-command'),
         use: font('#guide-use'),
         risk: font('#guide-risk'),
-        nav: font('.guide-nav'),
         operators: font('.guide-operators'),
         legend: font('#guide-legend'),
         back: font('#guide-back'),

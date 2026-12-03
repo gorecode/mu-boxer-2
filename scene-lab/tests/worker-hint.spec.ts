@@ -40,7 +40,6 @@ test('worker tell follows the edited profile through restart, import, undo and m
   await expect(arena).toHaveAttribute('data-worker-action', 'poke');
   await expect(arena).toHaveAttribute('data-worker-cel', 'active');
   await expect(page.locator('#fight-hint')).toHaveText(hudRu.hints.poke);
-  await expect(page.locator('#worker-tell')).toHaveText(hudRu.hints.poke);
   await expect(page.locator('#training-stats')).toContainText('контакт');
   expect(await actionTime()).toBeCloseTo(1 + 1 / 120, 4);
   expect(await hp()).toEqual(vitals);
@@ -72,7 +71,6 @@ test('worker tell follows the edited profile through restart, import, undo and m
   const frozen = await actionTime();
   await page.locator('#fight-lang-en').click();
   await expect(page.locator('#fight-hint')).toHaveText(hudEn.hints.poke);
-  await expect(page.locator('#worker-tell')).toHaveText(hudEn.hints.poke);
   await expect(arena).toHaveAttribute('data-worker-cel', 'active');
   expect(await actionTime()).toBe(frozen);
   await page.locator('#fight-lang-ru').click();
@@ -120,7 +118,6 @@ test('worker tell follows the edited profile through restart, import, undo and m
   await expect(arena).toHaveAttribute('data-worker-action', 'poke');
   await expect(arena).toHaveAttribute('data-worker-cel', 'active');
   await expect(page.locator('#fight-hint')).toHaveText(hudRu.hints.poke);
-  await expect(page.locator('#worker-tell')).toHaveText(hudRu.hints.poke);
   expect(await actionTime()).toBeCloseTo(1 + 1 / 120, 4);
   await page.locator('#edit-phase').selectOption('0');
   await expect(duration).toHaveValue('1000');

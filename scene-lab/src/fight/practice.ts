@@ -10,10 +10,10 @@ import { lessonGuide, type LessonCopy } from './lesson-guide.ts';
 import { LessonDemo } from './lesson-demo.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
-import { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote } from './practice-markup.ts';
+import { practiceCard, practiceDemo, practiceDemoToggle } from './practice-markup.ts';
 import type { Fight, FightView, FightSession } from './model.ts';
 
-export { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote };
+export { practiceCard, practiceDemo, practiceDemoToggle };
 
 const isLesson = (value: string): value is LessonId => (lessonIds as readonly string[]).includes(value);
 /** How long a completed exchange's hint stays above the running steps. */
@@ -43,10 +43,10 @@ interface Hint { result: LessonResult; left: number }
 export function mountPractice(host: PracticeHost): PracticeTools {
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
   const select = get<HTMLSelectElement>('practice-lesson');
-  const title = get('practice-title'), goal = get('practice-goal'), hint = get('practice-hint');
+  const hint = get('practice-hint');
   const state = get('practice-state'), tally = get('practice-tally'), note = get('practice-reason');
   const card = get('practice-card'), begin = get<HTMLButtonElement>('start');
-  const live = get('state-label'), roundNote = get('round-note'), callout = get('callout');
+  const callout = get('callout');
   const stepsList = get<HTMLOListElement>('practice-steps');
   const canvas = host.canvas;
   const controls = [...document.querySelectorAll<HTMLElement>('[data-input]')];
@@ -122,9 +122,6 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   pausePicker.append(pauseLabel, pauseGrid);
   const pauseCard = get('pause-card');
   pauseCard?.insertBefore(pausePicker, get('resume'));
-  // The shared pause note names the live fight; this host names its training.
-  const pauseNote = pauseCard?.querySelector<HTMLElement>('p[data-i18n="hud:pause.note"]');
-  pauseNote?.setAttribute('data-i18n', 'practice:pauseNote');
   function syncPicker(): void {
     const current = selected();
     for (const [id, button] of pickerButtons) {
@@ -217,8 +214,6 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     if (locale !== i18n.language) { locale = i18n.language; options(); }
     const id = selected();
     const progress = trainer?.progress;
-    text(title, i18n.t(`practice:lessons.${id}`));
-    text(goal, i18n.t(`practice:goals.${id}`));
     renderGuidance(fight);
     markSteps(progress);
     if (!trainer) {
@@ -237,8 +232,6 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     text(note, hintMessage ? hintText(hintMessage.result) : '');
     if (note) note.dataset.tone = hintMessage ? hintMessage.result.state === 'success' ? 'success' : 'failure' : '';
     if (card) card.dataset.state = note?.dataset.tone || 'running';
-    text(live, fight.phase === 'paused' ? i18n.t('hud:phases.paused') : i18n.t('practice:live'));
-    text(roundNote, i18n.t('practice:roundNote'));
     // The combo callout belongs to the shared fight update; practice adds no modal stage.
     if (callout && callout.textContent === i18n.t('hud:callout.versus')) text(callout, '');
     if (begin) begin.hidden = canvas.dataset.loaded === 'true';
@@ -277,16 +270,6 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     show(fight);
   };
   options();
-  const goalToggle = get<HTMLButtonElement>('practice-goal-toggle');
-  function collapseGoal(): void {
-    goalToggle?.setAttribute('aria-expanded', 'false');
-    card?.classList.remove('practice-goal-open');
-  }
-  goalToggle?.addEventListener('click', () => {
-    const open = goalToggle.getAttribute('aria-expanded') !== 'true';
-    goalToggle.setAttribute('aria-expanded', String(open));
-    card?.classList.toggle('practice-goal-open', open);
-  }, { signal });
   function renderDemoHeader(device: GuideDevice, facing: 1 | -1): void {
     const id = selected();
     const guide = lessonGuide(id);
@@ -426,7 +409,6 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   show(host.fight());
   return {
     prepare(): Fight {
-      collapseGoal();
       closeDemo();
       pendingLesson = undefined;
       hintMessage = undefined;
