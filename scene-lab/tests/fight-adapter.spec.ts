@@ -3,6 +3,20 @@ import { harness } from '../browser-harness.ts';
 
 /** The fixture lives in the dev server only. */
 const hostUrl = harness.devUrl('/tests/fixtures/fight-host.html');
+/** Logical adapter checks opt into the existing arena raster opt-in; visual checks keep the full one. */
+const REDUCED = '?renderScale=0.25';
+
+interface Raster { width: number; height: number; cssWidth: number; cssHeight: number; scale: string }
+const raster = (page: Page): Promise<Raster> => page.evaluate(() => {
+  const canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
+  return {
+    width: canvas.width,
+    height: canvas.height,
+    cssWidth: canvas.clientWidth,
+    cssHeight: canvas.clientHeight,
+    scale: canvas.dataset.renderScale ?? '',
+  };
+});
 
 interface HostState {
   mounts: number;
@@ -97,6 +111,35 @@ async function closeHost(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { fightHost: { close: () => void } }).fightHost.close());
 }
 
+test('the adapter host keeps the full arena unless a test opts into the reduced backing store', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'device-independent host raster contract');
+  test.setTimeout(60_000);
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+
+  // The ordinary fixture URL owns the default full backing store.
+  await page.goto(hostUrl);
+  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  const full = await raster(page);
+  expect(full).toMatchObject({ scale: '1', width: 1600, height: 900 });
+
+  // The explicit opt-in shrinks only the backing store; the CSS size and input surface stay.
+  await page.goto(`${hostUrl}${REDUCED}`);
+  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  const reduced = await raster(page);
+  expect(reduced).toMatchObject({
+    scale: '0.25', width: 400, height: 225,
+    cssWidth: full.cssWidth, cssHeight: full.cssHeight,
+  });
+
+  // A remount keeps the URL's mode; an unsupported value is isolated by its own URL and falls back.
+  await page.locator('#host-mount').click();
+  await expect.poll(async () => (await state(page)).ready).toBe(2);
+  expect(await raster(page)).toMatchObject({ scale: '0.25', width: 400, height: 225 });
+  await page.goto(`${hostUrl}?renderScale=0.5`);
+  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  expect(await raster(page)).toEqual(full);
+});
+
 test('real win keeps fall, K.O. and fade, then continues only from the result screen', async ({ page }, info) => {
   test.setTimeout(150_000);
   const errors: string[] = [];
@@ -104,6 +147,8 @@ test('real win keeps fall, K.O. and fade, then continues only from the result sc
   await open(page, '?difficulty=warmup');
   const arena = page.locator('#arena');
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  // The ordinary host URL keeps the full raster for the visual fall and result checks.
+  expect(await raster(page)).toMatchObject({ scale: '1', width: 1600, height: 900 });
 
   await page.keyboard.press('j');
   await page.clock.runFor(30);
@@ -214,7 +259,7 @@ test('missing art blocks the game fight and offers reload retry or menu', async 
   test.setTimeout(60_000);
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
   await page.route('**/art/fight/worker-0.webp', route => route.abort());
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await expect.poll(async () => (await state(page)).errors.length).toBe(1);
   const failed = await state(page);
   expect(failed.results).toEqual([]);
@@ -239,7 +284,7 @@ test('closing during a delayed manifest cancels the load without requesting art 
   const requests = artRequestLog(page);
   const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await held.started;
   await closeHost(page);
   await page.waitForTimeout(100);
@@ -259,7 +304,7 @@ test('closing while images are in flight releases the batch without late callbac
   const requests = artRequestLog(page);
   const held = await holdFirstRoute(page, '**/art/fight/worker-0.webp');
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await held.started;
   await page.waitForTimeout(200);
   expect(requests.length).toBeGreaterThan(1);
@@ -280,7 +325,7 @@ test('a slow manifest within the wait budget still completes', async ({ page }) 
   test.setTimeout(60_000);
   const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await held.started;
   await page.clock.runFor(15_000);
   expect((await state(page)).errors).toEqual([]);
@@ -296,7 +341,7 @@ test('a stalled load times out into retry, and the retried load ignores the stal
   test.setTimeout(60_000);
   const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await held.started;
   await page.clock.runFor(20_500);
   await expect(page.locator('#load-status')).toContainText('20 с');
@@ -327,7 +372,7 @@ test('a failed image releases its batch and an in-place retry starts a fresh loa
     await route.continue().catch(() => undefined);
   });
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await expect.poll(async () => (await state(page)).errors.length).toBe(1);
   expect((await state(page)).ready).toBe(0);
   expect(manifests).toHaveLength(1);
@@ -347,7 +392,7 @@ test('a delayed load that finishes blurred holds the countdown until an explicit
   await trackAudio(page);
   const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await held.started;
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   held.release();
@@ -390,7 +435,7 @@ test('a tab hidden during the load starts paused, and a held direction or a remo
   test.setTimeout(90_000);
   const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
-  await page.goto(hostUrl);
+  await page.goto(`${hostUrl}${REDUCED}`);
   await held.started;
   await setHidden(page, true);
   held.release();
@@ -439,7 +484,7 @@ test('a tab hidden during the load starts paused, and a held direction or a remo
 
 test('shared sound setting is applied on start and survives a remount', async ({ page }) => {
   test.setTimeout(60_000);
-  await open(page);
+  await open(page, REDUCED);
   const audioEnabled = () => page.evaluate(() => (window as unknown as { fightHost: { audioEnabled: () => boolean | null } }).fightHost.audioEnabled());
   expect(await audioEnabled()).toBe(true);
   await page.locator('#host-sound').click();
@@ -454,7 +499,7 @@ test('shared sound setting is applied on start and survives a remount', async ({
 test('touch cancel and closing release captured pointers without stuck movement', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'touch controls');
   test.setTimeout(60_000);
-  await open(page, '?difficulty=warmup');
+  await open(page, '?renderScale=0.25&difficulty=warmup');
   const arena = page.locator('#arena');
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   await page.locator('[data-input=light]').tap();
