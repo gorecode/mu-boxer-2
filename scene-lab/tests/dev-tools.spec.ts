@@ -79,7 +79,6 @@ test('the workshop keeps the approved composition, type scale and selection', as
         },
         titleFont: fontSize('#dev-title'),
         labelFont: fontSize('#dev-fight .game-dev-label'),
-        captionFont: fontSize('#dev-caption'),
         backFont: fontSize('#dev-back'),
         selectedLabel: getComputedStyle(element('#dev-fight .game-dev-label')).backgroundColor,
         idleLabel: getComputedStyle(element('#dev-lighting .game-dev-label')).backgroundColor,
@@ -105,7 +104,6 @@ test('the workshop keeps the approved composition, type scale and selection', as
     expect(metrics.titleFont).toBeLessThanOrEqual(115);
     expect(metrics.labelFont).toBeGreaterThanOrEqual(28);
     expect(metrics.labelFont).toBeLessThanOrEqual(36);
-    expect(metrics.captionFont).toBeGreaterThanOrEqual(18);
     expect(metrics.backFont).toBeGreaterThanOrEqual(18);
     expect(metrics.selectedLabel).not.toBe(metrics.idleLabel);
     expect(metrics.displayFontLoaded).toBe(true);
@@ -126,7 +124,11 @@ test('the submenu lists every built tool and «Назад» returns to the menu'
   await expect(page.locator('#dev-fight')).toBeFocused();
   await expect(links.first()).toHaveAttribute('data-pad-default', 'true');
   await expect(page.locator('#dev-back')).toHaveAttribute('data-pad-back', 'true');
-  await expect(page.locator('#dev-caption')).toHaveText('Тренировка и настройка приёмов');
+  await expect(page.locator('#dev-title')).toHaveText('МАСТЕРСКАЯ');
+  await expect(page.locator('.game-dev-kicker')).toHaveCount(0);
+  await expect(page.locator('#dev-ribbon')).toHaveCount(0);
+  await expect(page.locator('#dev-caption')).toHaveCount(0);
+  await expect(page.locator('.game-dev-hints')).toHaveCount(0);
   await expect(page.getByText('DEV-B')).toHaveCount(0);
   const hrefs = await links.evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href')));
   expect(hrefs).toEqual(devTools.map((tool) => tool.href));
@@ -236,16 +238,17 @@ test('submenu labels follow the interface language in both directions', async ({
   test.skip(info.project.name === 'mobile', 'desktop language check');
   await openSubmenu(page);
   await expect(page.locator('#dev-title')).toHaveText('МАСТЕРСКАЯ');
-  await expect(page.locator('#dev-ribbon')).toHaveText('DEV-ИНСТРУМЕНТЫ');
+  await expect(page.locator('#dev-ribbon')).toHaveCount(0);
+  await expect(page.locator('#dev-caption')).toHaveCount(0);
   await expect(page.locator('#dev-scenes')).toHaveText('Сцены и игрофильм');
   await expect(page.locator('#dev-back')).toHaveText('Назад в меню');
   await expect(page.locator('#game-sound')).toBeVisible();
   await page.locator('#lang-en').click();
   await expect(page.locator('#dev-title')).toHaveText('WORKSHOP');
-  await expect(page.locator('#dev-ribbon')).toHaveText('DEV TOOLS');
   await expect(page.locator('#dev-scenes')).toHaveText('Scenes and the film');
   await expect(page.locator('#dev-back')).toHaveText('Back to menu');
-  await expect(page.locator('#dev-caption')).toHaveText('Training and move setup');
+  await expect(page.locator('#dev-ribbon')).toHaveCount(0);
+  await expect(page.locator('#dev-caption')).toHaveCount(0);
   await page.locator('#lang-ru').click();
   await expect(page.locator('#dev-scenes')).toHaveText('Сцены и игрофильм');
 });
@@ -260,7 +263,7 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await openSubmenu(page);
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#dev-animations')).toBeFocused();
-  await expect(page.locator('#dev-caption')).toHaveText('Кадры и клипы персонажей');
+  await expect(page.locator('#dev-caption')).toHaveCount(0);
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-lighting')).toBeFocused();
   await page.locator('#dev-scenes').focus();
