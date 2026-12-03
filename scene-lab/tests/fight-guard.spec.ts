@@ -49,7 +49,6 @@ test('held high and low guard visibly match real blocks, explain unavailable sta
     const r = (await page.locator('.arena-shell').boundingBox())!, statusRect = (await status.boundingBox())!;
     await page.screenshot({ path: info.outputPath(name), clip: { ...r, height: r.height + statusRect.height } });
   }
-  await expect(page.locator('#block-help')).toContainText('Удерживай L'); await expect(page.locator('#block-help')).toContainText('S + L');
   await arena.focus(); await page.keyboard.down('l'); await page.clock.runFor(40);
   await expect(status).toHaveAttribute('data-state', 'high'); await expect(status).toContainText('БЛОК СТОЯ');
   expect(await page.evaluate(() => (window as Window & { guardShapes?: string[] }).guardShapes)).toContain('-365:65:110');
@@ -99,7 +98,7 @@ test('held high and low guard visibly match real blocks, explain unavailable sta
   await page.keyboard.up('l'); await page.keyboard.up('s'); await page.locator('#training-freeze').click(); await page.clock.runFor(1100);
   expect(await num(page, 'player-guard')).toBeGreaterThan(0); await expect(status).toHaveAttribute('data-state', 'idle');
   await arena.focus(); await page.keyboard.down('l'); await page.clock.runFor(40); await page.keyboard.press('Escape');
-  await expect(status).toHaveAttribute('data-state', 'inactive'); await page.locator('#resume').click(); await page.clock.runFor(40);
+  await expect(status).toHaveAttribute('data-state', 'idle'); await expect(status).toBeHidden(); await page.locator('#resume').click(); await page.clock.runFor(40);
   await expect(status).toHaveAttribute('data-state', 'idle'); await page.keyboard.up('l');
   if (info.project.name === 'mobile') {
     await page.locator('[data-input="block"]').scrollIntoViewIfNeeded();
@@ -110,7 +109,7 @@ test('held high and low guard visibly match real blocks, explain unavailable sta
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.clock.runFor(40); await expect(status).toHaveAttribute('data-state', 'idle');
     await session.detach();
   }
-  await page.keyboard.press('r'); await expect(status).toHaveAttribute('data-state', 'inactive'); await expect(page.locator('#player-guard-value')).toHaveText('100%');
+  await page.keyboard.press('r'); await expect(status).toHaveAttribute('data-state', 'idle'); await expect(status).toBeHidden(); await expect(page.locator('#player-guard-value')).toHaveText('100%');
   await page.clock.runFor(1800); await expect(status).toHaveAttribute('data-state', 'idle');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
 });

@@ -8,14 +8,16 @@ async function duplicateIds(page: Page): Promise<string[]> {
   });
 }
 
-test('standalone fight mounts the shared shell with its editor, guide, result and instructions', async ({ page }) => {
+test('standalone fight mounts the shared shell with its editor, guide and result', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
   await page.goto('./fight.html');
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
   await expect(page.locator('#training-panel')).toHaveCount(1);
-  await expect(page.locator('.instructions')).toHaveCount(1);
+  await expect(page.locator('.instructions')).toHaveCount(0);
+  await expect(page.locator('.quick-keys')).toHaveCount(0);
+  await expect(page.locator('footer')).toHaveCount(0);
   await expect(page.locator('#guide-card')).toHaveCount(1);
   await expect(page.locator('#result-card')).toHaveCount(1);
   await expect(page.locator('#pause-guide')).toHaveCount(1);

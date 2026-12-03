@@ -1,11 +1,12 @@
 /* The picture box is shared with a cutscene mounted outside the root, so the
-   stage keeps its size before the art arrives and the hold control stays on it. */
+   stage keeps its size before the art arrives. The in-frame hold hint is an
+   overlay and never takes layout space. */
 .game-root, .game-scene { --game-pad: clamp(8px, 2vmin, 24px); }
 .game-scene {
   --game-frame-max: calc((100dvh - var(--game-scene-chrome, 128px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3);
 }
 .game-root {
-  --game-scene-chrome: 128px;
+  --game-scene-chrome: 48px;
   --game-frame-max: calc((100dvh - var(--game-scene-chrome) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3);
   position: relative;
   width: 100%;
@@ -42,6 +43,7 @@
 }
 .game-scene .stage { width: min(100%, var(--game-frame-max)); flex: 0 1 auto; }
 .game-scene .game-bar { width: min(100%, var(--game-frame-max)); }
+
 
 /* One quick system action stays on the shell: a small light fullscreen
    pictogram in the bottom-right corner, above the compact keyboard/pad hint.
@@ -473,53 +475,46 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.cutscene-frame { position: relative; width: min(100%, var(--game-frame-max)); }
-/* One gesture card under the frame. The keycap, action and hint explain the
-   short press and the hold; the fill bar stays inside the same box, so neither
-   the art nor its subtitles move or get covered. */
-.cutscene-controls {
+.cutscene-frame {
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  width: min(100%, 665px);
-  max-width: 100%;
-  color: #f4e2cb;
+  width: min(100%, var(--game-frame-max));
+  touch-action: none;
+  cursor: pointer;
 }
-.cutscene-next {
-  position: relative;
+/* The hold hint lives inside the picture: hidden in the idle frame, it appears
+   only after the hold is recognized, floats in the free top-right corner and
+   never takes layout space, so neither the art nor its subtitles move. */
+.cutscene-hint {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  max-width: calc(100% - 20px);
   display: flex;
-  flex: 0 1 458px;
   align-items: center;
-  gap: 16px;
-  width: 458px;
-  min-width: 0;
-  min-height: 70px;
-  padding: 8px 16px 12px;
-  overflow: hidden;
-  background: #211915;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #211915e8;
   color: #f4e2cb;
   border: 1px solid #896447;
-  box-shadow: 0 4px 0 #090707;
-  text-align: left;
-  cursor: pointer;
-  touch-action: none;
+  box-shadow: 0 3px 0 #090707;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .3px;
+  pointer-events: none;
 }
-.cutscene-next[data-holding="true"] { border-color: #e7b777; }
-.cutscene-input {
+.cutscene-hint-glyph {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 92px;
-  min-height: 44px;
-  padding: 6px;
+  min-height: 28px;
+  padding: 2px 7px;
   background: #f1ddbe;
   color: #241914;
   border: 1px solid #b78a5d;
   border-bottom: 3px solid #956845;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: .4px;
   line-height: 1.1;
@@ -527,74 +522,21 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.cutscene-next[data-holding="true"] .cutscene-input { background: #efbd7c; border-color: #ffe0ac; }
-.cutscene-next-text { display: grid; gap: 3px; min-width: 0; }
-.cutscene-next-action {
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: .3px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.cutscene-next[data-holding="true"] .cutscene-next-action { color: #efbd7c; }
-.cutscene-next-hold {
-  font-size: 16px;
-  line-height: 1.25;
-  color: #d4b89c;
-  white-space: nowrap;
-}
-.cutscene-hold {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
+.cutscene-hint-text { min-width: 0; }
+.cutscene-hint-track {
+  flex: 0 0 auto;
+  display: block;
+  width: 64px;
+  height: 5px;
   background: #473124;
 }
-.cutscene-hold-track { display: block; width: 100%; height: 100%; }
-.cutscene-hold-track > span { display: block; height: 100%; width: 0; background: #efbd7c; }
-.cutscene-hold-short { display: none; }
-.cutscene-skip {
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 0 12px;
-  background: #211915;
-  color: #f4e2cb;
-  border: 1px solid #896447;
-  box-shadow: 0 4px 0 #090707;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: .3px;
-  text-align: center;
-  white-space: nowrap;
-}
-.cutscene-skip:hover { background: #2c211c; border-color: #b78a5d; }
-/* Wide screens keep the hint itself centred and place the intro's instant skip
-   beside it. Narrower screens centre the pair, then stack the skip below. */
-@media (min-width: 900px) {
-  .cutscene-controls { width: min(100%, 458px); }
-  .cutscene-next { flex: 0 0 auto; width: 458px; }
-  .cutscene-skip { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); }
-}
-@media (max-width: 560px), (min-width: 561px) and (max-width: 899px) and (orientation: portrait) {
-  .cutscene-controls { flex-direction: column; align-items: stretch; gap: 8px; width: min(100%, 458px); }
-  .cutscene-next { flex: 1 1 auto; width: 100%; }
-  .cutscene-skip { align-self: center; }
-}
-/* A stacked instant skip makes the lower group taller; the picture gives way
-   instead of sliding under the top edge. */
-@media (max-width: 560px), (min-width: 561px) and (max-width: 899px) and (orientation: portrait) {
-  .game-root:has(> .game-scene > .cutscene-controls > .cutscene-skip) { --game-scene-chrome: 152px; }
-}
+.cutscene-hint-track > span { display: block; height: 100%; width: 0; background: #efbd7c; }
+/* Narrow frames stack the chip: glyph, the two-line label and a full-width
+   bar under them, capped to a corner-sized block instead of a banner. */
 @media (max-width: 540px) {
-  .cutscene-next { gap: 10px; padding: 10px 10px 12px; min-height: 74px; }
-  .cutscene-input { width: 78px; font-size: 15px; }
-  .cutscene-next-action { font-size: 18px; }
-  .cutscene-next-hold { font-size: 16px; }
-  .cutscene-hold-full { display: none; }
-  .cutscene-hold-short { display: inline; }
+  .cutscene-hint { flex-direction: column; align-items: flex-start; gap: 5px; padding: 6px 8px; max-width: calc(100% - 20px); }
+  .cutscene-hint-text { max-width: 156px; }
+  .cutscene-hint-track { width: 100%; }
 }
 /* Game subtitles: a paper nameplate and a heavier shadow keep the line
    readable on the drawn art without turning it into a speech bubble. */
@@ -628,8 +570,11 @@
   line-height: 1.38;
   color: #fff7ef;
 }
+/* An audio-error bar under the picture takes a layout row; the picture gives
+   way instead of sliding under the top edge. */
+.game-root:has(> .game-scene > .game-bar) { --game-scene-chrome: 96px; }
 @media (prefers-reduced-motion: reduce) {
-  .cutscene-hold, .cutscene-hold-track > span { animation: none; transition: none; }
+  .cutscene-hint, .cutscene-hint-track > span { animation: none; transition: none; }
 }
 @media (max-height: 480px) {
   /* The intro's bottom row keeps its own clearance from the corner fullscreen
@@ -637,7 +582,6 @@
   .game-root:has(> .game-quick-system) > .game-scene {
     padding-right: max(calc(var(--game-pad) + 48px), calc(env(safe-area-inset-right) + 56px));
   }
-  .cutscene-next { min-height: 68px; padding-top: 7px; padding-bottom: 11px; }
 }
 .game-fight .fight-page {
   max-width: 1480px;
@@ -645,8 +589,8 @@
   padding: clamp(6px, 1.4vmin, 16px) max(10px, env(safe-area-inset-right)) clamp(10px, 2vmin, 24px) max(10px, env(safe-area-inset-left));
 }
 .game-fight .arena-shell { width: min(100%, calc((100dvh - 280px) * 16 / 9)); margin: 0 auto; }
-/* The embedded fight uses the menu hint; its own service row would duplicate it. */
-.game-fight .gamepad-panel { display: none; }
+/* The persistent game root already reports the pad; the embedded shell does not repeat it. */
+.game-fight .pad-status { display: none; }
 /* Fullscreen belongs to the persistent game root, and the sound lab is stand tooling. */
 .game-fight #fullscreen, .game-fight .toolbar-link { display: none; }
 /* Short landscape phones: the embedded fight keeps the arena, the HUD and the
@@ -660,7 +604,7 @@
     padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(226px, 30vw, 268px);
-    grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
     column-gap: 10px;
     row-gap: 4px;
   }
@@ -683,20 +627,14 @@
   .game-fight .toolbar,
   .game-fight #guard-state,
   .game-fight #player-technique,
-  .game-fight #worker-state,
-  .game-fight #worker-tell,
   .game-fight .touch-controls { grid-column: 2; min-width: 0; min-height: 0; }
   .game-fight .toolbar { grid-row: 1; height: 32px; min-height: 0; flex-wrap: nowrap; gap: 6px; overflow: hidden; border-bottom: 0; }
-  .game-fight .toolbar .live-state { min-width: 0; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .game-fight .toolbar .live-dot { flex: 0 0 auto; }
   .game-fight .toolbar .toolbar-actions { flex-wrap: nowrap; gap: 10px; }
   .game-fight .toolbar button { padding: 6px 0; font-size: 9px; white-space: nowrap; }
   .game-fight #guard-state { grid-row: 2; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
   .game-fight #player-technique { grid-row: 3; padding: 0; font-size: 9px; line-height: 1.3; }
-  .game-fight #worker-state { grid-row: 4; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
-  .game-fight #worker-tell { grid-row: 5; padding: 2px 8px 3px; font-size: 8px; line-height: 1.3; }
   .game-fight .touch-controls {
-    grid-row: 6;
+    grid-row: 4;
     display: flex;
     flex-direction: column;
     flex-wrap: nowrap;

@@ -4,7 +4,7 @@ import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { FixedStepDriver, frameSeconds } from './time.ts';
 import { workerAttackHint } from './worker-hint.ts';
-import { pad, padLayoutText, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
+import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import {
@@ -163,6 +163,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const continueButton = query<HTMLButtonElement>('fight-continue');
   const quitButton = query<HTMLButtonElement>('fight-quit');
   const loadQuit = query<HTMLButtonElement>('load-quit');
+  const loadStatus = query('load-status');
   const nextScene = query<HTMLElement>('next-scene');
   const pauseRestart = query<HTMLButtonElement>('pause-restart');
   const audio = new FightAudio();
@@ -190,7 +191,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let frames = 0;
   let raf = 0;
   let lastPadStatus = pad.snapshot.status;
-  let padText = '';
   let assets: Assets | undefined;
   const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'));
   const guide = createGuide({
@@ -218,8 +218,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
   };
   showSound();
-  const layout = query('gamepad-layout');
-  if (layout) layout.textContent = padLayoutText();
   function clearInput(): void {
     device.clear();
     session.clearInput();
@@ -268,10 +266,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.dataset.padHeld = snapshot.actions.join(',');
     canvas.dataset.padDirections = (['left', 'right', 'up', 'down'] as const)
       .filter(key => snapshot.directions[key]).join(',');
-    const panel = query('gamepad-panel');
-    if (panel) panel.dataset.state = snapshot.status;
-    const text = padStatusText(snapshot);
-    if (text !== padText) { padText = text; setText('gamepad-state', text); }
+    // Only a real controller state is shown: a waiting pad and its full layout stay silent.
+    const status = query('gamepad-state');
+    if (!status) return;
+    const show = snapshot.status !== 'waiting';
+    const text = show ? padStatusText(snapshot) : '';
+    if (status.textContent !== text) status.textContent = text;
+    status.hidden = !show;
+    if (status.dataset.state !== snapshot.status) status.dataset.state = snapshot.status;
   }
   function chosenDifficulty(): Difficulty {
     if (page && difficulty) return difficulty.value === 'warmup' ? 'warmup' : 'street';
@@ -381,12 +383,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       canvas.dataset[`${name}Dodge`] = String(fighter.dodge);
     }
     const p = fight.player, guardStatus = query('guard-state');
-    let guardState = 'idle', guardText = i18n.t('hud:guardText.idle');
-    if (phase !== 'fighting') { guardState = 'inactive'; guardText = phase === 'paused' ? i18n.t('hud:guardText.paused') : i18n.t('hud:guardText.inactive'); }
-    else if (p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }
-    else if (p.reaction === 'guard') { guardState = 'impact'; guardText = p.crouch ? i18n.t('hud:guardText.impactLow') : i18n.t('hud:guardText.impactHigh'); }
-    else if (p.blocking) { guardState = p.crouch ? 'low' : 'high'; guardText = p.crouch ? i18n.t('hud:guardText.low') : i18n.t('hud:guardText.high'); }
-    else if (fight.held.block) {
+    let guardState = 'idle', guardText = '';
+    if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }
+    else if (phase === 'fighting' && p.reaction === 'guard') { guardState = 'impact'; guardText = p.crouch ? i18n.t('hud:guardText.impactLow') : i18n.t('hud:guardText.impactHigh'); }
+    else if (phase === 'fighting' && p.blocking) { guardState = p.crouch ? 'low' : 'high'; guardText = p.crouch ? i18n.t('hud:guardText.low') : i18n.t('hud:guardText.high'); }
+    else if (phase === 'fighting' && fight.held.block) {
       guardState = 'unavailable';
       guardText = p.action ? i18n.t('hud:guardText.afterAttack') : p.y > 0 ? i18n.t('hud:guardText.airborne')
         : p.dodge > 0 ? i18n.t('hud:guardText.afterDodge') : i18n.t('hud:guardText.stunned');
@@ -394,10 +395,19 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (guardStatus) {
       guardStatus.dataset.state = guardState;
       if (guardStatus.textContent !== guardText) guardStatus.textContent = guardText;
+      guardStatus.hidden = !guardText;
     }
     const technique = fight.player.action?.kind === 'heavy' ? fight.player.action.hand === 'right' ? i18n.t('hud:technique.heavyRight') : i18n.t('hud:technique.heavyLeft')
-      : fight.player.action ? i18n.t(`hud:moves.${fight.player.action.kind}`) : i18n.t('hud:technique.stance');
-    setText('player-technique', i18n.t('hud:technique.template', { name: technique + (fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : '') }));
+      : fight.player.action ? i18n.t(`hud:moves.${fight.player.action.kind}`) : '';
+    const techniqueNode = query('player-technique');
+    if (techniqueNode) {
+      // The idle stance label is gone; the live move and queued series stay as feedback.
+      const shown = technique || fight.comboQueue.length
+        ? i18n.t('hud:technique.template', { name: technique + (fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : '') })
+        : '';
+      if (techniqueNode.textContent !== shown) techniqueNode.textContent = shown;
+      techniqueNode.hidden = !shown;
+    }
     canvas.dataset.playerBlock = guardState; canvas.dataset.workerBlock = String(fight.worker.blocking);
     setText('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
     canvas.dataset.training = String(fight.training.enabled); canvas.dataset.frozen = String(training.frozen());
@@ -451,22 +461,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     setText('callout', callout);
     const attack = fight.worker.action, brain = fight.brain;
-    const stageNames = { 1: i18n.t('hud:worker.hold'), 2: i18n.t('hud:worker.press'), 3: i18n.t('hud:worker.tired') };
-    const workerText = i18n.t('hud:worker.state', { stage: brain.stage, phase: stageNames[brain.stage], swap: brain.stageTime > 0 ? i18n.t('hud:worker.swap') : '' });
-    const workerStatus = query('worker-state');
-    if (workerStatus && workerStatus.textContent !== workerText) workerStatus.textContent = workerText;
     canvas.dataset.workerStage = String(brain.stage); canvas.dataset.workerStageTime = String(brain.stageTime);
+    // Only an actual threat or a real opening is worth a line; idle advice is gone.
     const hint = attack ? workerAttackHint(attack.kind, attack.time, session.moves)
-      : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : i18n.t('hud:hints.idle');
+      : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : '';
     setText('fight-hint', phase === 'ending' ? '' : hint);
-    setText('worker-tell', phase === 'fighting' ? hint : phase === 'paused' ? i18n.t('hud:pause.note') : '');
-    const workerTell = query('worker-tell');
-    if (workerTell) workerTell.hidden = !['fighting', 'paused'].includes(phase);
     if (lastPhase !== phase) {
       const previous = lastPhase;
       lastPhase = phase;
-      const labels: Record<Phase, string> = { menu: i18n.t('hud:phases.menu'), countdown: i18n.t('hud:phases.countdown'), fighting: i18n.t('hud:phases.fighting'), ending: i18n.t('hud:phases.ending'), paused: i18n.t('hud:phases.paused'), win: i18n.t('hud:phases.win'), loss: i18n.t('hud:phases.loss'), draw: i18n.t('hud:phases.draw') };
-      setText('state-label', labels[phase]);
       if (phase === 'ending') clearInput();
       if (ended) {
         result();
@@ -481,12 +483,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const pauseCard = query('pause-card');
       if (phase === 'paused' && pauseCard) query<HTMLButtonElement>('resume')?.focus({ preventScroll: true });
     }
-    if (phase === 'ending' && ending?.stage === 'ko') {
-      const label = ending.reason === 'ko' ? i18n.t('hud:phases.koLabel') : i18n.t('hud:phases.timeUp');
-      const stateLabel = query('state-label');
-      if (stateLabel && stateLabel.textContent !== label) stateLabel.textContent = label;
-    }
-    // Host-specific practice UI has the final word over the shared phase labels and callout.
+    // Host-specific practice UI has the final word over the shared callout.
     practice?.refresh(fight);
   }
   async function load(): Promise<void> {
@@ -503,7 +500,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       startButton.textContent = i18n.t('hud:load.art');
       startButton.hidden = false;
     }
-    setText('load-status', i18n.t('hud:load.prepare'));
+    if (loadStatus) { loadStatus.hidden = false; loadStatus.textContent = i18n.t('hud:load.prepare'); }
     try {
       const loaded = await loadAssets({ signal: controller.signal });
       if (closed || generation !== loadGeneration) return;
@@ -517,13 +514,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
         startButton.textContent = options.startLabel ?? (page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload'));
         startButton.hidden = !page;
       }
-      setText('load-status', page ? i18n.t('hud:load.readyPage') : i18n.t('hud:load.readyEmbedded'));
+      // A successful load needs no standing instruction: the start button already says what to do.
+      if (loadStatus) { loadStatus.textContent = ''; loadStatus.hidden = true; }
       options.onReady?.();
     } catch (error) {
       if (closed || generation !== loadGeneration) return;
       const message = timedOut() ? i18n.t('hud:load.timeout', { seconds: artLoadTimeoutMs / 1000 })
         : error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
-      setText('load-status', message);
+      if (loadStatus) { loadStatus.hidden = false; loadStatus.textContent = message; }
       if (startButton) {
         startButton.disabled = false;
         startButton.textContent = i18n.t('hud:load.reload');
@@ -591,8 +589,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     } catch { setText('sound', i18n.t('common:sound.unavailable')); }
   }, { signal });
   fullscreenButton?.addEventListener('click', async () => {
-    try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.querySelector('.arena-shell')?.requestFullscreen(); }
-    catch { setText('state-label', i18n.t('hud:toolbar.fullscreenError')); }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen(); else await root.querySelector('.arena-shell')?.requestFullscreen();
+      const notice = query('state-label');
+      if (notice) { notice.textContent = ''; notice.hidden = true; }
+    } catch {
+      const notice = query('state-label');
+      if (notice) { notice.textContent = i18n.t('hud:toolbar.fullscreenError'); notice.hidden = false; }
+    }
   }, { signal });
   for (const locale of ['ru', 'en'] as const) {
     const button = query<HTMLButtonElement>(`fight-lang-${locale}`);
@@ -608,7 +612,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const offLocaleChange = onLocaleChange(() => {
     applyDomTranslations(rootElement);
     showSound();
-    if (layout) layout.textContent = padLayoutText();
     syncLangButtons();
     update();
     guide.refresh();

@@ -1,3 +1,4 @@
+import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
@@ -26,7 +27,7 @@ async function reachFight(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void>
     await expect(page.locator('#settings')).toBeFocused();
   }
   await page.locator('#new-game').click();
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -97,8 +98,7 @@ test('a fight started from the english Settings keeps hp, timer and token throug
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
-  await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
-  await expect(page.locator('#pause-card p')).toHaveText('The fight is paused.');
+  await expect(page.locator('#pause-card h2')).toHaveText('Paused');
   await expect(page.locator('#resume')).toHaveText('RESUME');
   // The panel that used to flip language and sound from the pause overlay is gone.
   await expect(page.locator('#game-sound')).toHaveCount(0);
@@ -114,7 +114,7 @@ test('a fight started from the english Settings keeps hp, timer and token throug
   await page.locator('#resume').click();
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
+  await expect(page.locator('#pause-card h2')).toHaveText('Paused');
   expect(errors).toEqual([]);
 });
 
@@ -144,34 +144,29 @@ test('a finished fight result re-renders in english without a new fight', async 
   await page.locator('#fight-lang-ru').click();
   await expect(page.locator('#result-label')).toHaveText('БОЙ ОКОНЧЕН');
 });
-test('standalone fight.html localizes hud, touch labels and instructions, persists the choice', async ({ page }, info) => {
+test('standalone fight.html localizes hud and touch labels and keeps no static essays', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(fightUrl);
-  await expect(page.locator('#intro-card h1')).toContainText('ПРИДЁТСЯ');
   await expect(page.locator('.touch-controls [data-input="light"]')).toHaveText('УДАР');
-  await expect(page.locator('.instructions .tactics .control-title')).toHaveText('КАК РАБОТАЕТ БЛОК');
+  for (const selector of ['#intro-card h1', '#intro-copy', '.instructions', '.quick-keys', 'footer']) {
+    await expect(page.locator(selector)).toHaveCount(0);
+  }
 
   await page.locator('#fight-lang-en').click();
-  await expect(page.locator('#intro-card h1')).toContainText('TIME TO');
-  await expect(page.locator('#intro-card span.eyebrow')).toHaveText('THE YARD BY THE PRECINCT');
-  await expect(page.locator('#intro-copy')).toContainText('Дверь рядом');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('BOXER');
   await expect(page.locator('.guard-meter-label span').first()).toHaveText('GUARD');
   await expect(page.locator('.touch-controls [data-input="light"]')).toHaveText('STRIKE');
-  await expect(page.locator('.instructions .tactics .control-title')).toHaveText('HOW BLOCKING WORKS');
-  await expect(page.locator('.instructions #block-help')).toContainText('Hold L or the BLOCK button');
   await expect(page.locator('#fullscreen')).toHaveText('FULLSCREEN ↗');
   await expect(page.locator('#fight-lang-en')).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: info.outputPath('fight-page-en.png'), fullPage: true });
 
   await openFight(page, 'START THE FIGHT →');
-  await expect(page.locator('#intro-card h1')).toContainText('TIME TO');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
+  await expect(page.locator('#pause-card h2')).toHaveText('Paused');
 
   await page.locator('#fight-lang-ru').click();
-  await expect(page.locator('#pause-card h2')).toHaveText('НЕ РАСХОДИТЬСЯ.');
+  await expect(page.locator('#pause-card h2')).toHaveText('Пауза');
   expect(errors).toEqual([]);
 });
 

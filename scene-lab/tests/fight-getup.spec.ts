@@ -1,3 +1,4 @@
+import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 
@@ -84,7 +85,7 @@ test('the embedded game host takes the same adopted policy and the down hold wor
   await page.clock.pauseAt(new Date('2026-12-02T10:00:00Z'));
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(3000);

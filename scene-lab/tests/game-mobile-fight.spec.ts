@@ -1,3 +1,4 @@
+import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
@@ -19,7 +20,7 @@ async function reachFight(page: Page): Promise<void> {
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -100,10 +101,11 @@ test('landscape phone shows the arena, HUD and primary touch actions together', 
   expect(shell!.width / shell!.height).toBeCloseTo(16 / 9, 2);
   await page.locator('#game-root').screenshot({ path: info.outputPath('fight-844x390.png') });
 
-  // The secondary shortcuts still exist, scroll inside their own panel and keep both legs pinned above the scroll.
+  // The secondary shortcuts stay in their own panel; with the removed service rows
+  // they can fit without scrolling, and both legs remain reachable either way.
   const techniques = page.locator('.game-fight .technique-controls');
-  const scrollable = await techniques.evaluate((panel) => panel.scrollHeight > panel.clientHeight);
-  expect(scrollable).toBe(true);
+  await expect(techniques).toBeVisible();
+  expect(await techniques.locator('button').count()).toBeGreaterThan(2);
   for (const leg of ['leadKick', 'rearKick']) await expectReachable(page, primary(leg));
   await techniques.evaluate((panel) => { panel.scrollTop = panel.scrollHeight; });
   await expectReachable(page, primary('leadKick'));

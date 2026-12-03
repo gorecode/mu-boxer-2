@@ -1,3 +1,4 @@
+import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 
@@ -11,7 +12,7 @@ async function openFight(page: Page): Promise<void> {
   await page.goto('./');
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
@@ -104,7 +105,7 @@ test('the embedded guide is a viewport spread with every row, category and exit 
       },
       fonts: {
         row: font('#guide-list .guide-item-name'), keycap: font('#guide-list .guide-key'),
-        nav: font('.guide-nav'), operators: font('.guide-operators'), legend: font('.guide-legend'),
+        operators: font('.guide-operators'), legend: font('.guide-legend'),
         title: font('#guide-card h2'),
       },
       rowCount: rows.length,
@@ -125,7 +126,7 @@ test('the embedded guide is a viewport spread with every row, category and exit 
   expect(Math.abs(table.height - 0.681)).toBeLessThanOrEqual(0.03);
   const preview = normalized(geometry.preview!, geometry.viewport);
   expect(Math.abs(preview.x - 0.511)).toBeLessThanOrEqual(0.03);
-  expect(Math.abs(preview.y - 0.106)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(preview.y - 0.046)).toBeLessThanOrEqual(0.03);
   expect(Math.abs(preview.width - 0.425)).toBeLessThanOrEqual(0.03);
   expect(Math.abs(preview.height - 0.427)).toBeLessThanOrEqual(0.03);
 
@@ -155,7 +156,6 @@ test('the embedded guide is a viewport spread with every row, category and exit 
   expect(geometry.fonts.row).toBeGreaterThanOrEqual(25);
   expect(geometry.fonts.row).toBeLessThanOrEqual(31);
   expect(geometry.fonts.keycap).toBeGreaterThanOrEqual(24);
-  expect(geometry.fonts.nav).toBeGreaterThanOrEqual(18);
   expect(geometry.fonts.operators).toBeGreaterThanOrEqual(18);
   expect(geometry.fonts.legend).toBeGreaterThanOrEqual(18);
   expect(geometry.fonts.title).toBeGreaterThanOrEqual(44);

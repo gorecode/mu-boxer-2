@@ -1,7 +1,7 @@
 import '../fight/style.css';
 import { i18n } from '../i18n/index.ts';
 import { createFightApp } from '../fight/app.ts';
-import { mountPractice, practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote } from '../fight/practice.ts';
+import { mountPractice, practiceCard, practiceDemo, practiceDemoToggle } from '../fight/practice.ts';
 import { fightShell } from '../fight/shell.ts';
 import { parsePracticeEntry, practiceExitHref } from '../game/navigation.ts';
 
@@ -14,26 +14,22 @@ const exitKey = entry === 'fight' ? 'practice:exit.fight' : 'practice:exit.menu'
 const menuHref = practiceExitHref(null);
 
 const masthead = `  <header class="masthead" lang="ru"><a href="${menuHref}" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ПРАКТИКА <i></i> НЕПРЕРЫВНАЯ ТРЕНИРОВКА</span><a href="${exitHref}" class="prototype" data-practice-exit data-i18n="${exitKey}">ВЫХОД ↗</a></header>`;
-const footer = `  <footer lang="ru"><span>ПРАКТИКА ДЕЛАЕТ БОКСЁРА.</span><span>НЕПРЕРЫВНЫЙ РЕЖИМ / 01</span></footer>`;
 
 const page = document.getElementById('fight-page');
 if (!page) throw new Error('Missing practice page');
 page.classList.add('practice-page');
 page.innerHTML = fightShell({
   masthead,
-  intro: practiceIntro,
+  intro: '',
   arena: {
     label: 'Арена практического упражнения',
     ariaKey: 'practice:aria.shell',
-    canvasLabel: 'Практическое упражнение. Задание и управление в карточке рядом с ареной.',
+    canvasLabel: 'Практическое упражнение. Задание в карточке рядом с ареной.',
     canvasAriaKey: 'practice:aria.canvas',
   },
-  caption: `<span lang="ru">ПРАКТИКА · НЕПРЕРЫВНЫЙ РЕЖИМ</span>`,
-  roundClock: `<div class="round-clock"><small id="round-note" data-i18n="practice:roundNote">ТРЕНИРОВКА</small></div>`,
-  liveState: 'Практика',
+  // The exercise has no clock or deadline; an empty middle slot keeps the HUD grid aligned.
+  roundClock: `<div class="round-clock" aria-hidden="true"></div>`,
   afterArena: practiceCard({ href: exitHref, labelKey: exitKey }),
-  afterTouch: practiceNote,
-  footer,
 });
 
 // The load control belongs to the lesson card: after a failed art load it

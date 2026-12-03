@@ -1,0 +1,34 @@
+[
+ {
+  "frame": 3,
+  "note": "idle: no hint",
+  "hold": "",
+  "hint": false,
+  "cue": "murder",
+  "screen": "intro"
+ },
+ {
+  "frame": 5,
+  "note": "after tap: exactly one cue",
+  "hold": "",
+  "hint": false,
+  "cue": "pistol",
+  "screen": "intro"
+ },
+ {
+  "frame": 10,
+  "note": "after cancel: hint gone, cue unchanged",
+  "hold": "",
+  "hint": false,
+  "cue": "pistol",
+  "screen": "intro"
+ },
+ {
+  "frame": 16,
+  "note": "after skip: menu",
+  "hold": null,
+  "hint": false,
+  "cue": null,
+  "screen": "menu"
+ }
+]
