@@ -2,8 +2,8 @@
  * Keyboard selection for the title screen menu: the focused item is the
  * selected one. Arrows move with a controlled repeat; Enter confirms exactly
  * once (held key repeats are swallowed). Space keeps native button activation
- * and never reaches cutscene or fight handlers, because this object is wired
- * to the menu element only.
+ * and never reaches cutscene or fight handlers. The title screen wires this to
+ * the document because the corner fullscreen control sits beside the menu.
  */
 
 export interface MenuKeyEvent {

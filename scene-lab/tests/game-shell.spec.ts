@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
+import { installPad, press } from './gamepad-helpers.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
@@ -41,38 +42,63 @@ async function expectNoPageScroll(page: Page): Promise<void> {
   expect(scroll.height).toBeLessThanOrEqual(scroll.viewportHeight);
 }
 
-/** The system sticker and every chip stay inside the viewport with 44px targets and clear of protected actions. */
-async function expectSystemGroup(page: Page, protectedSelectors: string[]): Promise<void> {
+async function expectMenuFill(page: Page): Promise<void> {
   const viewport = page.viewportSize()!;
-  const panel = await page.locator('#game-system').boundingBox();
-  expect(panel).not.toBeNull();
-  expect(panel!.x).toBeGreaterThanOrEqual(0);
-  expect(panel!.y).toBeGreaterThanOrEqual(0);
-  expect(panel!.x + panel!.width).toBeLessThanOrEqual(viewport.width);
-  expect(panel!.y + panel!.height).toBeLessThanOrEqual(viewport.height);
-  expect(panel!.x + panel!.width / 2).toBeCloseTo(viewport.width / 2, 0);
-  const dock = await page.locator('#game-dock').boundingBox();
-  expect(dock!.x).toBeCloseTo(0, 0);
-  expect(dock!.y + dock!.height).toBeCloseTo(viewport.height, 0);
+  const menu = await page.locator('.game-menu').boundingBox();
+  const hint = await page.locator('#game-pad-status').boundingBox();
+  expect(menu).not.toBeNull();
+  expect(menu!.x).toBeCloseTo(0, 0);
+  expect(menu!.y).toBeCloseTo(0, 0);
+  expect(menu!.width).toBeCloseTo(viewport.width, 0);
+  expect(menu!.y + menu!.height).toBeCloseTo(hint ? hint.y : viewport.height, 0);
+}
 
-  const buttons = page.locator('#game-system button');
-  const count = await buttons.count();
-  expect(count).toBe(4);
-  for (let index = 0; index < count; index++) {
-    const box = await buttons.nth(index).boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-  }
+/** The old system panel is gone; the corner fullscreen pictogram is the only quick shell control. */
+async function expectQuickSystem(page: Page, protectedSelectors: string[]): Promise<void> {
+  const viewport = page.viewportSize()!;
+  await expect(page.locator('#game-system')).toHaveCount(0);
+  await expect(page.locator('#game-dock')).toHaveCount(0);
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  await expect(page.locator('#lang-ru')).toHaveCount(0);
+  await expect(page.locator('#lang-en')).toHaveCount(0);
+  const button = page.locator('#game-fullscreen');
+  await expect(button).toBeVisible();
+  const box = await button.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+  expect(viewport.width - (box!.x + box!.width)).toBeLessThanOrEqual(24);
+  expect(viewport.height - (box!.y + box!.height)).toBeLessThanOrEqual(24);
+  const icon = await page.locator('#game-fullscreen svg').boundingBox();
+  expect(icon).not.toBeNull();
+  expect(icon!.width).toBeGreaterThanOrEqual(20);
+  expect(icon!.width).toBeLessThanOrEqual(24);
 
   for (const selector of protectedSelectors) {
-    const target = page.locator(selector).first();
-    if (!(await target.count()) || !(await target.isVisible())) continue;
-    const box = await target.boundingBox();
-    if (!box) continue;
-    const overlapX = Math.min(panel!.x + panel!.width, box.x + box.width) - Math.max(panel!.x, box.x);
-    const overlapY = Math.min(panel!.y + panel!.height, box.y + box.height) - Math.max(panel!.y, box.y);
-    expect(overlapX > 1 && overlapY > 1, `${selector} must not overlap the system controls`).toBe(false);
+    const targets = page.locator(selector);
+    const count = await targets.count();
+    for (let index = 0; index < count; index++) {
+      const target = targets.nth(index);
+      if (!(await target.isVisible())) continue;
+      const targetBox = await target.boundingBox();
+      if (!targetBox) continue;
+      const overlapX = Math.min(box!.x + box!.width, targetBox.x + targetBox.width) - Math.max(box!.x, targetBox.x);
+      const overlapY = Math.min(box!.y + box!.height, targetBox.y + targetBox.height) - Math.max(box!.y, targetBox.y);
+      expect(overlapX > 1 && overlapY > 1, `${selector} must not overlap the fullscreen control`).toBe(false);
+    }
+  }
+
+  const hint = page.locator('#game-pad-status');
+  if (await hint.count()) {
+    const hintBox = await hint.boundingBox();
+    if (hintBox) {
+      const padding = await hint.evaluate(element => Number.parseFloat(getComputedStyle(element).paddingRight));
+      expect(padding).toBeGreaterThanOrEqual(48);
+    }
   }
   await expectNoPageScroll(page);
 }
@@ -84,7 +110,8 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
   page.on('pageerror', (error) => errors.push(error.message));
 
   await openGame(page);
-  await expect(page.locator('#game-system')).toBeVisible();
+  await expect(page.locator('#game-fullscreen')).toBeVisible();
+  await expect(page.locator('#game-system')).toHaveCount(0);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 
   for (const viewport of [
@@ -98,13 +125,8 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
   ]) {
     await page.setViewportSize(viewport);
     await expectViewportBox(page, '#game-root');
-    await expectViewportBox(page, '#game-menu, .game-menu');
-    await expectNoPageScroll(page);
-    const panel = await page.locator('#game-system').boundingBox();
-    expect(panel!.x).toBeGreaterThanOrEqual(0);
-    expect(panel!.y).toBeGreaterThanOrEqual(0);
-    expect(panel!.x + panel!.width).toBeLessThanOrEqual(viewport.width);
-    expect(panel!.y + panel!.height).toBeLessThanOrEqual(viewport.height);
+    await expectMenuFill(page);
+    await expectQuickSystem(page, ['.game-menu-title', '.game-menu-actions']);
     if (viewport.width === 1440 || viewport.width === 390) {
       await page.locator('#game-root').screenshot({ path: info.outputPath(`menu-${viewport.width}x${viewport.height}.png`) });
     }
@@ -128,6 +150,7 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
     await page.setViewportSize(viewport);
     await expectViewportBox(page, '#game-root');
     await expectNoPageScroll(page);
+    await expect(page.locator('#game-fullscreen')).toHaveCount(0);
     const stage = await page.locator('#stage').boundingBox();
     expect(stage!.width / stage!.height).toBeCloseTo(4 / 3, 1);
     expect(stage!.x).toBeGreaterThanOrEqual(0);
@@ -165,6 +188,7 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
     await page.setViewportSize(viewport);
     await expectViewportBox(page, '#game-root');
     await expectNoPageScroll(page);
+    await expect(page.locator('#game-fullscreen')).toHaveCount(0);
     expect(await body(page).getAttribute('data-token')).toBe(fightToken);
     expect(await arena(page).getAttribute('data-marker')).toBe('kept');
     expect(await arena(page).getAttribute('data-phase')).toBe('fighting');
@@ -183,23 +207,33 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
   expect(errors).toEqual([]);
 });
 
-test('system controls are in the game shell on menu screens and out of the scene and fight', async ({ page }, info) => {
+test('the corner fullscreen control follows the shell policy while the old system panel is gone', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop shell');
   test.setTimeout(120_000);
   await openGame(page);
-  await expect(page.locator('#game-system')).toBeVisible();
-  await expect(page.locator('#game-sound')).toBeVisible();
-  await expect(page.locator('#game-fullscreen')).toBeVisible();
+  await expectQuickSystem(page, ['.game-menu-title', '.game-menu-actions']);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+
+  // Settings remains the only home for language and sound; its fullscreen row is
+  // the in-page control, so the corner icon is not duplicated there.
+  await page.locator('#settings').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'settings');
+  await expect(page.locator('#settings-sound')).toBeVisible();
+  await expect(page.locator('#settings-lang-ru')).toBeVisible();
+  await expect(page.locator('#settings-fullscreen')).toBeVisible();
+  await expect(page.locator('#game-fullscreen')).toHaveCount(0);
+  await page.locator('#settings-back').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#settings')).toBeFocused();
 
   await page.locator('#new-game').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await expect(page.locator('#game-fullscreen')).toBeVisible();
   await page.locator('#skip-intro').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await expect(page.locator('#game-system')).toHaveCount(0);
-  await expect(page.locator('#game-pad-status')).toHaveCount(0);
+  await expect(page.locator('#game-fullscreen')).toHaveCount(0);
 
   await page.clock.runFor(duration('prologue') + 500);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
@@ -208,21 +242,30 @@ test('system controls are in the game shell on menu screens and out of the scene
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await expect(page.locator('#game-system')).toHaveCount(0);
+  await expect(page.locator('#game-fullscreen')).toHaveCount(0);
 
   await page.keyboard.press('Escape');
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-  await expect(page.locator('#game-system')).toBeVisible();
-  await expect(page.locator('#game-sound')).toBeVisible();
-  await expect(page.locator('#lang-en')).toBeVisible();
-  await page.locator('#game-sound').click();
-  await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
+  await expectQuickSystem(page, ['#pause-card', '#resume', '#pause-guide']);
+  // The pause card no longer downloads a fight, and fullscreen works without leaving the pause.
+  await expect(page.locator('#fight-export')).toHaveCount(0);
+  await page.locator('#game-fullscreen').click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-card')).toBeVisible();
+  await expect(page.locator('#game-fullscreen')).toBeHidden();
+  await page.locator('#guide-back').click();
+  await expect(page.locator('#game-fullscreen')).toBeVisible();
   await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await expect(page.locator('#game-system')).toHaveCount(0);
+  await expect(page.locator('#game-fullscreen')).toHaveCount(0);
 });
 
-test('system actions stay a compact 44px group clear of intro, menu and pause actions', async ({ page }, info) => {
+test('the corner fullscreen control stays a 44px target clear of menu, intro and pause actions', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'viewport matrix');
   test.setTimeout(180_000);
   const errors: string[] = [];
@@ -239,70 +282,58 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
   await openGame(page);
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
-    await expectSystemGroup(page, ['.game-menu-title', '.game-menu-actions', '#game-pad-status']);
-    await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#lang-en').click();
-    await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#game-sound-state')).toHaveText('ON');
-    await expect(page.locator('#game-sound')).toHaveAttribute('aria-label', 'Sound: ON');
+    await expectMenuFill(page);
+    await expectQuickSystem(page, ['.game-menu-title', '.game-menu-actions']);
     await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-    await page.locator('#lang-ru').click();
-    await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
-    await expect(page.locator('#game-sound')).toHaveAttribute('aria-label', 'Звук: ВКЛ');
-    await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound-state')).toHaveText('ВЫКЛ');
-    await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
-    await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
   }
 
+  // The menu keyboard registry reaches the corner control after the five items.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#new-game').focus();
+  for (let index = 0; index < 5; index++) await page.keyboard.press('Tab');
+  await expect(page.locator('#game-fullscreen')).toBeFocused();
+  const focusRing = await page.locator('#game-fullscreen').evaluate((element) => {
+    const style = getComputedStyle(element);
+    const tip = getComputedStyle(element, '::after');
+    return {
+      focusVisible: element.matches(':focus-visible'),
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      color: style.outlineColor,
+      content: tip.content,
+    };
+  });
+  expect(focusRing.focusVisible).toBe(true);
+  expect(focusRing.style).toBe('solid');
+  expect(focusRing.width).toBe('2px');
+  expect(focusRing.color).toBe('rgb(255, 244, 220)');
+  expect(focusRing.content).toContain('Полный экран');
+
+  // Space on the focused corner control toggles fullscreen instead of paging the intro.
+  await page.setViewportSize({ width: 1366, height: 768 });
   await page.locator('#backstory').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  const cue = await cutscene(page).getAttribute('data-cue');
+  await page.locator('#game-fullscreen').focus();
+  await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('data-expanded', 'true');
+  await expect(cutscene(page)).toHaveAttribute('data-cue', cue!);
+  await expect(cutscene(page)).toHaveAttribute('data-hold', '');
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('data-expanded', 'false');
+  await expect(cutscene(page)).toHaveAttribute('data-cue', cue!);
+  await expect(cutscene(page)).toHaveAttribute('data-hold', '');
+
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
-    await expect(page.locator('#game-system')).toBeVisible();
-    await expectSystemGroup(page, ['#skip-intro', '#cutscene-next', '.cutscene-frame']);
-    await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#lang-en').click();
-    await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#game-sound-state')).toHaveText('ON');
-    await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-    await page.locator('#lang-ru').click();
-    await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
+    await expectQuickSystem(page, ['#cutscene-controls', '#skip-intro', '#stage']);
+    await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
   }
 
   await page.locator('#skip-intro').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('#new-game').focus();
-  for (let index = 0; index < 5; index++) await page.keyboard.press('Tab');
-  await expect(page.locator('#lang-ru')).toBeFocused();
-  const focusRing = await page.locator('#lang-ru').evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      style: style.outlineStyle,
-      width: style.outlineWidth,
-      color: style.outlineColor,
-      selected: getComputedStyle(element, '::before').content,
-      unselected: getComputedStyle(document.querySelector('#lang-en')!, '::before').content,
-    };
-  });
-  expect(focusRing).toEqual({
-    style: 'solid',
-    width: '2px',
-    color: 'rgb(255, 244, 220)',
-    selected: '"✓"',
-    unselected: 'none',
-  });
-  // Moving focus to the other language must not change the selected value.
-  await page.keyboard.press('Tab');
-  await expect(page.locator('#lang-en')).toBeFocused();
-  await expect(page.locator('#lang-ru')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#lang-en')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#lang-ru')).toHaveCSS('background-color', 'rgb(239, 189, 124)');
 
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.locator('#new-game').click();
@@ -322,16 +353,12 @@ test('system actions stay a compact 44px group clear of intro, menu and pause ac
     await page.setViewportSize(viewport);
     await page.keyboard.press('Escape');
     await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-    await expectSystemGroup(page, ['#pause-card', '#resume', '#pause-guide', '.toolbar', '#guard-state', '.direction-controls', '.attack-controls']);
-    await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
-    await page.locator('#game-sound').click();
-    await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'true');
+    await expectQuickSystem(page, ['#pause-card', '#resume', '#pause-guide', '.toolbar', '#guard-state', '.direction-controls button', '.attack-controls button', '.technique-controls button']);
     await page.locator('#pause-guide').click();
     await expect(page.locator('#guide-card')).toBeVisible();
-    await expect(page.locator('#game-system')).toBeHidden();
+    await expect(page.locator('#game-fullscreen')).toBeHidden();
     await page.locator('#guide-back').click();
-    await expect(page.locator('#game-system')).toBeVisible();
+    await expect(page.locator('#game-fullscreen')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   }
@@ -346,14 +373,15 @@ test('native fullscreen covers the persistent root, survives story transitions a
   await page.locator('#game-fullscreen').click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#game-display-state')).toHaveText('ПОЛНЫЙ');
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('data-expanded', 'true');
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-label', 'Выйти из полного экрана');
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('data-tip', 'Выйти из полного экрана');
 
   // A system exit is mirrored by the control while the shell is on screen.
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#game-display-state')).toHaveText('ОКНО');
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('data-expanded', 'false');
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-label', 'Полный экран');
 
   await page.locator('#game-fullscreen').click();
@@ -383,6 +411,30 @@ test('native fullscreen covers the persistent root, survives story transitions a
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   expect(await body(page).getAttribute('data-token')).toBe(storyToken);
   expect(await page.locator('#stage').getAttribute('data-marker')).toBe('kept');
+});
+
+test('the gamepad reaches and toggles the corner fullscreen control', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop pad route');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await installPad(page);
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await press(page, 0); // selects the controller; the press is consumed
+  await expect(page.locator('#new-game')).toBeFocused();
+  for (let index = 0; index < 5; index++) await press(page, 13);
+  await expect(page.locator('#game-fullscreen')).toBeFocused();
+
+  await press(page, 0);
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'true');
+  await press(page, 0);
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
+
+  await press(page, 12); // up: the menu selection continues from the corner control
+  await expect(page.locator('#settings')).toBeFocused();
 });
 
 test('a pending fullscreen request is never duplicated', async ({ page }, info) => {
@@ -419,14 +471,17 @@ for (const api of ['missing', 'rejected'] as const) {
     await toMenu(page);
     if (api === 'missing') {
       await expect(page.locator('#game-fullscreen')).toHaveCount(0);
+      await expect(page.locator('#game-quick-system')).toHaveCount(0);
+      await expect(page.locator('#game-system')).toHaveCount(0);
     } else {
       await page.locator('#game-fullscreen').click();
       await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
-      await expect(page.locator('#game-system .game-system-error')).toHaveText('Полный экран недоступен в этом браузере.');
+      await expect(page.locator('#game-fullscreen')).toHaveAttribute('data-expanded', 'false');
+      await expect(page.locator('#game-quick-system .game-fullscreen-error')).toHaveText('Полный экран недоступен в этом браузере.');
       expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
       for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
         await page.setViewportSize(viewport);
-        await expectSystemGroup(page, ['#new-game', '#game-pad-status']);
+        await expectQuickSystem(page, ['#new-game']);
       }
       await page.setViewportSize({ width: 1280, height: 720 });
     }

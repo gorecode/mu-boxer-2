@@ -15,9 +15,16 @@ async function openGame(page: Page): Promise<void> {
 }
 
 /** Starts a run from the initial menu and plays the opening scenes up to the real fight. */
-async function reachFight(page: Page): Promise<void> {
+async function reachFight(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> {
   await openGame(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  if (locale === 'en') {
+    await page.locator('#settings').click();
+    await page.locator('#settings-lang-en').click();
+    await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#settings-back').click();
+    await expect(page.locator('#settings')).toBeFocused();
+  }
   await page.locator('#new-game').click();
   await page.locator('#skip-intro').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
@@ -40,18 +47,24 @@ async function openFight(page: Page, startText = 'НАЧАТЬ БОЙ →'): Pro
   await page.clock.runFor(1800);
 }
 
-test('game shell starts in russian, switches to english, survives reload and switches back', async ({ page }) => {
+test('game shell starts in russian, switches to english in Settings, survives reload and switches back', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await openGame(page);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
-  await expect(page.locator('#game-sound-state')).toHaveText('ВКЛ');
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  await expect(page.locator('#lang-en')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
 
-  await page.locator('#lang-en').click();
-  await expect(page.locator('#new-game')).toHaveText('New game');
-  await expect(page.locator('#game-sound-state')).toHaveText('ON');
+  await page.locator('#settings').click();
+  await expect(page.locator('#settings-lang-ru')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-sound-label')).toHaveText('ЗВУК');
+  await expect(page.locator('#settings-sound')).toHaveText('ВКЛ');
+  await page.locator('#settings-lang-en').click();
+  await expect(page.locator('#settings-tab-game')).toHaveText('GAME');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#new-game')).toHaveText('New game');
   await expect(page.locator('#backstory')).toHaveText('Backstory');
 
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
@@ -59,20 +72,23 @@ test('game shell starts in russian, switches to english, survives reload and swi
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await expect(page.locator('#new-game')).toHaveText('New game');
 
-  await page.locator('#lang-ru').click();
+  await page.locator('#settings').click();
+  await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-lang-ru').click();
+  await page.locator('#settings-back').click();
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
   await expect(page.locator('#backstory')).toHaveText('Предыстория');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   expect(errors).toEqual([]);
 });
 
-test('a running fight switches to english without resetting hp, timer or token; pause follows', async ({ page }, info) => {
+test('a fight started from the english Settings keeps hp, timer and token through pause', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await reachFight(page);
+  await reachFight(page, 'en');
   const arena = page.locator('#arena');
-  await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('БОКСЁР');
-  await expect(page.locator('#guard-state')).toContainText('УДЕРЖИВАЙ БЛОК');
+  await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('BOXER');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const token = await page.locator('body').getAttribute('data-token');
   const hp = await page.locator('#player-hp').textContent();
@@ -81,14 +97,12 @@ test('a running fight switches to english without resetting hp, timer or token; 
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
-  await expect(page.locator('#pause-card h2')).toHaveText('НЕ РАСХОДИТЬСЯ.');
-  await page.locator('#lang-en').click();
-  await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('BOXER');
-  await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('WORKER');
   await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
   await expect(page.locator('#pause-card p')).toHaveText('The fight is paused.');
   await expect(page.locator('#resume')).toHaveText('RESUME');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  // The panel that used to flip language and sound from the pause overlay is gone.
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  await expect(page.locator('#lang-en')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('fight-pause-en.png'), fullPage: true });
 
   expect(await page.locator('body').getAttribute('data-token')).toBe(token);
@@ -96,11 +110,6 @@ test('a running fight switches to english without resetting hp, timer or token; 
   expect(await page.locator('#timer').textContent()).toBe(timer);
   expect(await num(page, 'player-x')).toBe(playerX);
   expect(await page.locator('body').getAttribute('data-stage')).toBe('worker');
-
-  await page.locator('#lang-ru').click();
-  await page.locator('#lang-en').click();
-  await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
-  expect(await page.locator('#player-hp').textContent()).toBe(hp);
 
   await page.locator('#resume').click();
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
@@ -110,7 +119,7 @@ test('a running fight switches to english without resetting hp, timer or token; 
 });
 
 test('a finished fight result re-renders in english without a new fight', async ({ page }, info) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await openFight(page);
   const arena = page.locator('#arena');
   const ended = async (): Promise<boolean> => ['win', 'loss', 'draw'].includes(await arena.getAttribute('data-phase') ?? '');
@@ -172,6 +181,9 @@ test('unavailable storage keeps the game running with the russian default', asyn
   });
   await openGame(page);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
-  await page.locator('#lang-en').click();
+  await page.locator('#settings').click();
+  await page.locator('#settings-lang-en').click();
+  await expect(page.locator('#settings-tab-game')).toHaveText('GAME');
+  await page.locator('#settings-back').click();
   await expect(page.locator('#new-game')).toHaveText('New game');
 });

@@ -130,8 +130,8 @@ test('the hint card keeps its geometry while the copy and progress switch, inclu
   await expect(sceneBox).toHaveAttribute('data-hold', '');
 });
 
-test('Space on a focused system control changes that control instead of paging the intro', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'desktop dock focus');
+test('Space on the focused corner fullscreen control toggles it instead of paging the intro', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop corner control');
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(game);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
@@ -139,16 +139,17 @@ test('Space on a focused system control changes that control instead of paging t
   const sceneBox = page.locator('#game-scene');
   await expect(sceneBox).toHaveAttribute('data-load', 'ready');
   const cue = await sceneBox.getAttribute('data-cue');
-  const sound = page.locator('#game-sound');
-  await expect(sound).toHaveAttribute('aria-pressed', 'true');
-  await sound.focus();
+  const fullscreen = page.locator('#game-fullscreen');
+  await fullscreen.focus();
   await page.keyboard.press('Space');
-  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
+  await expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
   await expect(sceneBox).toHaveAttribute('data-cue', cue!);
   await expect(sceneBox).toHaveAttribute('data-hold', '');
 
-  await sound.click();
-  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await expect(fullscreen).toHaveAttribute('aria-pressed', 'false');
   await expect(sceneBox).toHaveAttribute('data-cue', cue!);
   await expect(sceneBox).toHaveAttribute('data-hold', '');
 });
@@ -484,7 +485,11 @@ test('English hold copy and reduced motion keep a readable bar', async ({ page }
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(game);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
-  await page.locator('#lang-en').click();
+  await page.locator('#settings').click();
+  await page.locator('#settings-lang-en').click();
+  await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-back').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#backstory').click();
   await expect(page.locator('#game-scene')).toHaveAttribute('data-playing', 'true');
   await page.keyboard.down('Space');
@@ -553,7 +558,7 @@ test('the intro keeps its hint, hold progress and instant skip in one control bl
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
 });
 
-test('the hint pair stays inside the viewport and clear of the art, subtitle and system panel at the full size matrix', async ({ page }, info) => {
+test('the hint pair stays inside the viewport and clear of the art, subtitle and corner control at the full size matrix', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'viewport matrix');
   test.setTimeout(240_000);
   type Box = { x: number; y: number; width: number; height: number };
@@ -601,10 +606,10 @@ test('the hint pair stays inside the viewport and clear of the art, subtitle and
     const stage = await box('#stage');
     const controls = await box('#cutscene-controls');
     const skip = await box('#skip-intro');
-    const panel = await box('#game-system');
+    const quick = await box('#game-fullscreen');
     expect(controls.y).toBeGreaterThanOrEqual(stage.y + stage.height);
-    for (const target of [stage, controls, skip, panel]) inViewport(target, size);
-    for (const target of [controls, skip]) expect(overlap(target, panel)).toBe(false);
+    for (const target of [stage, controls, skip, quick]) inViewport(target, size);
+    for (const target of [controls, skip]) expect(overlap(target, quick)).toBe(false);
     await expectNoPageScroll();
     await page.screenshot({ path: info.outputPath(`intro-idle-${size.width}x${size.height}.png`) });
   }
@@ -618,11 +623,11 @@ test('the hint pair stays inside the viewport and clear of the art, subtitle and
     const stage = await box('#stage');
     const controls = await box('#cutscene-controls');
     const skip = await box('#skip-intro');
-    const panel = await box('#game-system');
+    const quick = await box('#game-fullscreen');
     expect(controls.y).toBeGreaterThanOrEqual(stage.y + stage.height);
     expect(overlap(controls, await box('#subtitle'))).toBe(false);
     expect(overlap(skip, await box('#subtitle'))).toBe(false);
-    expect(overlap(skip, panel)).toBe(false);
+    expect(overlap(skip, quick)).toBe(false);
     expectNoPageScroll();
     await page.screenshot({ path: info.outputPath(`intro-${size.width}x${size.height}.png`) });
     const idleBox = await box('#cutscene-next');
