@@ -7,6 +7,7 @@
  * воспроизводимую повтором на той же ревизии.
  */
 import { strikeAt, type Attack } from '../../src/fight/moves.ts';
+import { combatData } from '../../src/fight/combat-data.ts';
 import {
   createFight, idleInput, pauseFight, resumeFight, startFight, stepFight,
   type DirectionFrame, type Fight, type Input, type InputEvent, type PressButton,
@@ -19,7 +20,7 @@ import type { SparringStats } from './sparring.ts';
 export const STEP = STEP_SECONDS;
 
 /** Стартовая дистанция обычного боя из `createFight`: позиции не переписываются. */
-export const NATURAL_DISTANCE = 740;
+export const NATURAL_DISTANCE = combatData.fighters.worker.x - combatData.fighters.player.x;
 
 export interface FixtureSpec {
   /**

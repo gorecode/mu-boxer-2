@@ -181,7 +181,9 @@ test('combat bots: the sparring fast set plays 16 natural episodes plus labelled
     assert.deepEqual(sparring.start.getup, catalogGetup, `${run.id}: the production getup must be active`);
     assert.deepEqual(
       [sparring.start.playerX, sparring.start.workerX],
-      run.fixture.facing === 1 ? [430, 1170] : [1170, 430],
+      run.fixture.facing === 1
+        ? [combatData.fighters.player.x, combatData.fighters.worker.x]
+        : [combatData.fighters.worker.x, combatData.fighters.player.x],
       `${run.id}: natural positions must be the createFight pair, mirrored for the other side`,
     );
     assert.ok(sparring.terminal, `${run.id}: no natural result`);
