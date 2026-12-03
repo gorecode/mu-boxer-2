@@ -14,10 +14,10 @@ import { fileURLToPath } from 'node:url';
 import { aggregateSessions, summarizeSession, validateLoad } from './stats.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SCENE_LAB = resolve(HERE, '../..');
-const BASE_PATH = '/mu-boxer/';
-const VIEWPORT = { width: 1600, height: 900 };
-const LAUNCH_ARGS = ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+export const SCENE_LAB = resolve(HERE, '../..');
+export const BASE_PATH = '/mu-boxer/';
+export const VIEWPORT = { width: 1600, height: 900 };
+export const LAUNCH_ARGS = ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
   '--disable-backgrounding-occluded-windows', '--enable-precise-memory-info'];
 
 const SCENARIOS = [
@@ -71,7 +71,7 @@ function parseOptions(argv) {
   return options;
 }
 
-function git(args) {
+export function git(args) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn('git', args, { cwd: SCENE_LAB, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '';
@@ -82,7 +82,7 @@ function git(args) {
   });
 }
 
-async function collectEnvironment(revision, dirty) {
+export async function collectEnvironment(revision, dirty) {
   const cpu = cpus();
   return {
     revision, dirty,
@@ -98,7 +98,7 @@ async function collectEnvironment(revision, dirty) {
   };
 }
 
-async function buildPreview(runDir) {
+export async function buildPreview(runDir) {
   const outDir = `.perf/${runDir}/dist`;
   const started = Date.now();
   const log = [];
@@ -113,7 +113,7 @@ async function buildPreview(runDir) {
   return { distDir, seconds: (Date.now() - started) / 1000 };
 }
 
-function startServer(distDir, port) {
+export function startServer(distDir, port) {
   const server = createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
@@ -516,4 +516,7 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error instanceof Error ? error.stack ?? error.message : error); process.exitCode = 1; });
+const direct = (() => {
+  try { return resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url); } catch { return false; }
+})();
+if (direct) main().catch(error => { console.error(error instanceof Error ? error.stack ?? error.message : error); process.exitCode = 1; });

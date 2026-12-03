@@ -12,6 +12,7 @@ import {
   type Difficulty, type Fight, type FightView, type Outcome, type Phase,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
+import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
 import { resultActions } from './result.ts';
 
 export interface FightAppOptions {
@@ -134,6 +135,21 @@ export type PracticeMount = (host: PracticeHost) => PracticeTools;
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
 /** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
 const artLoadTimeoutMs = 20_000;
+const nowMs = (): number => performance.now();
+
+/**
+ * Opt-in diagnostic object installed by `scripts/perf/latency.mjs` before page
+ * scripts. Its absence means no samples and no per-frame bookkeeping at all.
+ */
+interface LatencyGlobal { active: boolean; label: string; expireMs?: number; read?: () => unknown }
+function latencyGlobal(): LatencyGlobal | null {
+  const value = (globalThis as { __fightLatency?: unknown }).__fightLatency;
+  if (typeof value !== 'object' || value === null) return null;
+  const candidate = value as Partial<LatencyGlobal>;
+  if (typeof candidate.active !== 'boolean' || typeof candidate.label !== 'string') return null;
+  if (candidate.expireMs !== undefined && (!Number.isFinite(candidate.expireMs) || candidate.expireMs <= 0)) return null;
+  return candidate as LatencyGlobal;
+}
 
 export function createFightApp(options: FightAppOptions = {}): FightApp {
   const root = options.root ?? document;
@@ -169,6 +185,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const audio = new FightAudio();
   const controller = new AbortController();
   const signal = controller.signal;
+  const latencyConfig = latencyGlobal();
+  const latency: LatencyRecorder | undefined = latencyConfig
+    ? createLatencyRecorder({ active: () => latencyConfig.active, label: () => latencyConfig.label, expireMs: latencyConfig.expireMs })
+    : undefined;
+  if (latency && latencyConfig) {
+    latencyConfig.read = () => ({ timeOrigin: performance.timeOrigin, ...latency.snapshot(nowMs()) });
+  }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const camera = new FightCamera({ enabled: options.cameraEnabled ?? true, reducedMotion });
   let session = new FightSession(options.difficulty ?? 'street');
@@ -179,6 +202,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let training: Trainer = noTraining;
   let lastPhase: Phase | undefined;
   let lastDrawPhase: Phase | undefined;
+  let previousAction: FightView['player']['action'] | null = null;
   const driver = new FixedStepDriver();
   let lastFrame = 0;
   let loadGeneration = 0;
@@ -192,7 +216,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let raf = 0;
   let lastPadStatus = pad.snapshot.status;
   let assets: Assets | undefined;
-  const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'));
+  const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'), latency);
   const guide = createGuide({
     root, signal, reducedMotion,
     assets: () => assets,
@@ -280,6 +304,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     return options.difficulty ?? 'street';
   }
   function reset(play = true): void {
+    latency?.cancel('restart', nowMs());
     const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves);
     session.dispose(); session = next;
     // Practice always stages its selected lesson in the fresh session.
@@ -290,7 +315,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
     renderer?.clear();
     clearInput();
-    driver.reset(); lastPhase = undefined; lastDrawPhase = undefined;
+    driver.reset(); lastPhase = undefined; lastDrawPhase = undefined; previousAction = null;
     if (play) {
       session.start();
       // A countdown that becomes ready while the tab is hidden or the window is
@@ -307,6 +332,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function setPause(): void {
     if (fight.phase === 'paused') return;
+    latency?.cancel('pause', nowMs());
     session.pause();
     clearInput();
     audio.stop();
@@ -469,7 +495,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (lastPhase !== phase) {
       const previous = lastPhase;
       lastPhase = phase;
-      if (phase === 'ending') clearInput();
+      if (phase === 'ending') { latency?.cancel('ending', nowMs()); clearInput(); }
       if (ended) {
         result();
         clearInput();
@@ -536,10 +562,22 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       }
     }
   }
+  function latencyCondition(): LatencyCondition {
+    const player = fight.player;
+    if (fight.hitstop > 0) return 'hitstop';
+    if (player.stun > 0) return 'stunned';
+    if (player.reaction) return 'reaction';
+    if (player.action) return 'action';
+    return 'ready';
+  }
   function tick(dt: number): boolean {
     practice?.beforeStep(session);
     const input = device.input();
+    latency?.sample(nowMs(), latencyCondition());
     session.stepFrame(input);
+    const action = fight.player.action;
+    latency?.step(nowMs(), action?.kind ?? null, !!action && action !== previousAction);
+    previousAction = action;
     practice?.afterStep(session);
     renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event);
@@ -660,7 +698,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen();
     driver.advance(dt, tick, { active, speed: training.speed() });
     if (active || lastDrawPhase !== fight.phase) {
-      update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view()); lastDrawPhase = fight.phase;
+      update();
+      renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+      // The sample is the end of this frame's draw: a draw call alone is not a visible change.
+      if (renderer && latency?.enabled()) latency.draw(nowMs(), playerDraw(fight.player, session.moves));
+      lastDrawPhase = fight.phase;
     }
     raf = requestAnimationFrame(frame);
   }
@@ -688,6 +730,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     },
     close(): void {
       if (closed) return;
+      latency?.cancel('close', nowMs());
       closed = true;
       loadGeneration++;
       loadAbort?.abort();

@@ -2,6 +2,7 @@ import type { FightInput } from './control-input.ts';
 import { neutralDirections, pad } from '../input/gamepad.ts';
 import { cutsceneSpaceLatched } from '../game/cutscene-hold.ts';
 import { PadFightInput, padHeldButtons, type PadFightButton, type PadFightPoll } from './pad-input.ts';
+import type { LatencyPress } from './input-latency.ts';
 import { directionFrame, idleInput, type Attack, type Input, type InputEvent, type PressButton } from './model.ts';
 
 export type Button = Exclude<keyof Input, 'attackPressed' | 'attackPresses' | 'events'>;
@@ -34,12 +35,17 @@ export interface DeviceInput {
   clear(): void;
 }
 
+/** Optional read-only latency sink; it sees the receipt of attack presses, not the model or the DOM. */
+export interface DeviceInputLatency {
+  press(receipt: LatencyPress): void;
+}
+
 /**
  * Keyboard, touch buttons (`[data-input]` under `root`) and gamepad → one `FightInput` of raw presses and ordered
  * direction frames. The model recognizes the commands; this only merges devices and drops a press that would
  * duplicate an action another device already holds. Outside `active()` nothing is recorded.
  */
-export function createDeviceInput(root: ParentNode, signal: AbortSignal, active: () => boolean): DeviceInput {
+export function createDeviceInput(root: ParentNode, signal: AbortSignal, active: () => boolean, latency?: DeviceInputLatency): DeviceInput {
   const keys = new Map<string, Button>();
   const pointers = new Map<number, { action: Button; button: HTMLButtonElement }>();
   const padInput = new PadFightInput(pad);
@@ -117,6 +123,9 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
     else if (directButtons.has(action)) noteAttack(action as Attack);
   }
   const padDuplicate = (action: Button): boolean => padHeld.has(action as PadFightButton);
+  /** Only an attack that the model will actually consume starts a latency sample. */
+  const latencyRecords = (action: Button, duplicate: boolean): boolean =>
+    directButtons.has(action) || attackButtons.has(action) && !duplicate;
 
   document.addEventListener('keydown', event => {
     if (typingTarget(event.target) || spaceOnControl(event)) return;
@@ -129,6 +138,7 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
     const duplicate = padDuplicate(action);
     keys.set(event.code, action);
     noteBinding(action, duplicate);
+    if (latencyRecords(action, duplicate)) latency?.press({ source: 'keyboard', request: action, at: performance.now(), eventAt: event.timeStamp });
   }, { signal });
   document.addEventListener('keyup', event => {
     keys.delete(event.code);
@@ -142,7 +152,9 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
       if (!['Space', 'Enter'].includes(event.code) || !active()) return;
       event.preventDefault(); event.stopPropagation();
       if (event.repeat) return;
-      keys.set(key, action); noteBinding(action, padDuplicate(action)); button.classList.add('active');
+      const duplicate = padDuplicate(action);
+      keys.set(key, action); noteBinding(action, duplicate); button.classList.add('active');
+      if (latencyRecords(action, duplicate)) latency?.press({ source: 'keyboard', request: action, at: performance.now(), eventAt: event.timeStamp });
     }, { signal });
     button.addEventListener('keyup', event => {
       if (!['Space', 'Enter'].includes(event.code)) return;
@@ -154,7 +166,9 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
       event.preventDefault();
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       pointers.set(event.pointerId, { action, button });
-      noteBinding(action, padDuplicate(action));
+      const duplicate = padDuplicate(action);
+      noteBinding(action, duplicate);
+      if (latencyRecords(action, duplicate)) latency?.press({ source: 'touch', request: action, at: performance.now(), eventAt: event.timeStamp });
       button.classList.add('active');
     }, { signal });
     const release = (event: PointerEvent) => {
@@ -173,7 +187,10 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
         if (result.directionsChanged) noteDirections();
         if (result.jump) pendingJump = true;
         if (result.dodge) pendingDodge = true;
-        for (const press of result.presses) notePress(press as PressButton);
+        for (const press of result.presses) {
+          notePress(press as PressButton);
+          latency?.press({ source: 'pad', request: press, at: performance.now() });
+        }
       }
       return result;
     },
