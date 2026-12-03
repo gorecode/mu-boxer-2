@@ -80,6 +80,9 @@ export function validateSparringReport(report: BotReport): void {
   if (natural.length !== 16) throw new Error(`sparring fast set must have 16 natural episodes, got ${natural.length}`);
   for (const scenario of natural) {
     if (!scenario.sparring) throw new Error(`natural episode ${scenario.id}: missing sparring stats`);
+    if (scenario.sparring.category !== 'natural') {
+      throw new Error(`natural episode ${scenario.id}: stats category ${scenario.sparring.category} is not natural`);
+    }
     if (!scenario.sparring.terminal) throw new Error(`natural episode ${scenario.id}: no terminal result`);
     if (!Number.isFinite(scenario.sparring.seed)) throw new Error(`natural episode ${scenario.id}: missing seed`);
     if (scenario.sparring.observationDelayMs !== 150 || scenario.sparring.decisionIntervalMs !== 100) {
