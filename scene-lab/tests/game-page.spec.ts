@@ -10,11 +10,27 @@ const duration = (id: string) => scene(id).duration;
 const startOf = (id: string, cueId: string) => scene(id).cues.find((item) => item.id === cueId)!.start;
 /** Page tests hit the built preview. */
 const origin = harness.previewBase;
-const gameUrl = (hash = '') => `${origin}/game.html${hash}`;
+interface GameRoute { hash?: string; renderScale?: number }
+const gameUrl = ({ hash = '', renderScale }: GameRoute = {}) => {
+  const query = renderScale === undefined ? '' : `?renderScale=${renderScale}`;
+  return `${origin}/game.html${query}${hash}`;
+};
 const arena = (page: Page) => page.locator('#arena');
 const body = (page: Page) => page.locator('body');
 const cutscene = (page: Page) => page.locator('#game-scene');
 const num = async (page: Page, key: string) => Number(await arena(page).getAttribute(`data-${key}`));
+
+interface Raster { width: number; height: number; cssWidth: number; cssHeight: number; scale: string }
+const raster = (page: Page): Promise<Raster> => page.evaluate(() => {
+  const canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
+  return {
+    width: canvas.width,
+    height: canvas.height,
+    cssWidth: canvas.clientWidth,
+    cssHeight: canvas.clientHeight,
+    scale: canvas.dataset.renderScale ?? '',
+  };
+});
 
 type AudioWindow = Window & { audioContexts: AudioContext[] };
 async function trackAudio(page: Page) {
@@ -50,27 +66,40 @@ async function holdFirstRoute(page: Page, pattern: string): Promise<{ started: P
   return { started: hit, release };
 }
 
-async function openGame(page: Page, hash = ''): Promise<void> {
+async function openGame(page: Page, route: GameRoute = {}): Promise<void> {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto(gameUrl(hash));
+  await page.goto(gameUrl(route));
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
 }
 
-/** Starts a new run from the menu and plays both opening scenes up to the real fight. */
-async function reachFight(page: Page, fightArtError = false): Promise<void> {
-  await openGame(page);
+interface FightRoute extends GameRoute {
+  fightArtError?: boolean;
+  /** Logical fight checks skip the opening scenes through the public hold gesture. */
+  skipScenes?: boolean;
+}
+
+/** Starts a new run from the menu and plays the opening scenes up to the real fight. */
+async function reachFight(page: Page, route: FightRoute = {}): Promise<void> {
+  await openGame(page, route);
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('prologue') + 500);
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('worker') + 500);
+  if (route.skipScenes) {
+    await skipIntro(page);
+    await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
+    await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+    await skipIntro(page);
+  } else {
+    await page.clock.runFor(duration('prologue') + 500);
+    await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
+    await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+    await page.clock.runFor(duration('worker') + 500);
+  }
   await expect(arena(page)).toBeVisible();
-  if (fightArtError) {
+  if (route.fightArtError) {
     await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить бой.');
     return;
   }
@@ -122,7 +151,7 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await installPad(page);
 
   // The stand's `#scene=` link does not steer the game: every load opens the menu.
-  await openGame(page, '#scene=worker&t=0');
+  await openGame(page, { hash: '#scene=worker&t=0' });
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
@@ -156,6 +185,8 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  // The ordinary game URL keeps the full backing store for the visual checks.
+  expect(await raster(page)).toMatchObject({ width: 1600, height: 900, scale: '1' });
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('fight.png') });
 
   // The game host builds the same shell without page chrome or the DEV editor.
@@ -221,9 +252,28 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   expect(errors).toEqual([]);
 });
 
+test('the game host keeps the full arena raster unless a test opts into the reduced backing store', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'device-independent host raster contract');
+  test.setTimeout(60_000);
+  await reachFight(page, { skipScenes: true, renderScale: 0.25 });
+  const reduced = await raster(page);
+  expect(reduced.scale).toBe('0.25');
+  expect(reduced.width).toBe(400);
+  expect(reduced.height).toBe(225);
+
+  // A later load is isolated: an unsupported value keeps the full backing store and says so.
+  await reachFight(page, { skipScenes: true, renderScale: 0.5 });
+  const fallback = await raster(page);
+  expect(fallback.scale).toBe('1');
+  expect(fallback.width).toBe(1600);
+  expect(fallback.height).toBe(900);
+  expect(fallback.cssWidth).toBe(reduced.cssWidth);
+  expect(fallback.cssHeight).toBe(reduced.cssHeight);
+});
+
 test('a loss offers a clean retry without the cutscene and a way back to the menu; blur pauses the fight', async ({ page }) => {
   test.setTimeout(120_000);
-  await reachFight(page);
+  await reachFight(page, { skipScenes: true, renderScale: 0.25 });
 
   await page.keyboard.down('d');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -263,16 +313,16 @@ test('a loss offers a clean retry without the cutscene and a way back to the men
 test('a fight that finishes loading blurred stays paused through the flow until an explicit resume', async ({ page }) => {
   test.setTimeout(120_000);
   const held = await holdFirstRoute(page, '**/art/fight/manifest.json');
-  await openGame(page);
+  await openGame(page, { renderScale: 0.25 });
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('prologue') + 500);
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('worker') + 500);
+  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await held.started;
 
@@ -330,7 +380,7 @@ test('the backstory from the menu ends in the menu, naturally and by skipping; a
 test('the shared sound setting from Settings reaches the real fight muted', async ({ page }) => {
   test.setTimeout(120_000);
   await trackAudio(page);
-  await openGame(page);
+  await openGame(page, { renderScale: 0.25 });
   await page.locator('#settings').click();
   await page.locator('#settings-sound').click();
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
@@ -342,9 +392,10 @@ test('the shared sound setting from Settings reaches the real fight muted', asyn
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(await audioStates(page)).toEqual([]);
-  await page.clock.runFor(duration('prologue') + 500);
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
-  await page.clock.runFor(duration('worker') + 500);
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  await skipIntro(page);
   await expect(arena(page)).toBeVisible();
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
@@ -363,7 +414,7 @@ test('the shared sound setting from Settings reaches the real fight muted', asyn
 test('a missing fight art shows the shell recovery; retry brings the fight back and the menu stays reachable', async ({ page }) => {
   test.setTimeout(120_000);
   await page.route('**/art/fight/boxer-0.webp', (route) => route.abort());
-  await reachFight(page, true);
+  await reachFight(page, { fightArtError: true, skipScenes: true, renderScale: 0.25 });
   await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить бой.');
   await expect(body(page)).toHaveAttribute('data-load', 'error');
   await expect(body(page)).toHaveAttribute('data-result', '');
