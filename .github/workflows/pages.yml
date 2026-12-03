@@ -60,7 +60,12 @@ jobs:
           cache: npm
           cache-dependency-path: scene-lab/package-lock.json
       - run: npm ci
-      - run: npm run check
+      - name: Typecheck, lint, unit tests and build
+        if: matrix.shard == 1
+        run: npm run check
+      - name: Build preview bundle
+        if: matrix.shard != 1
+        run: npm run build
       - name: Prepare browser
         run: |
           if [ -x /usr/bin/google-chrome ]; then
