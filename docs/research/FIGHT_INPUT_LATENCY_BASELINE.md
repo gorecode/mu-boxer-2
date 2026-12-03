@@ -125,7 +125,7 @@ J — две руки, поэтому распределение бимодал�
 
 - `scene-lab/tests/fight-input-latency.test.ts` — корреляция receipt/sample/action/visible, ввод до и после границы кадра, несколько нажатий в одном sample, один draw после нескольких шагов, первый action-cel равен idle, отсутствующий draw, pause/restart/close, `invalid`/отрицательные/немонотонные timestamp, `no-reference`, агрегация nearest-rank и `playerDraw`.
 - `scene-lab/tests/fight-input-latency.spec.ts` — настоящий `page.keyboard`, реальные часы, связь `light/jab/reference/visible`, изоляция выключенного opt-in, `keydown` с `repeat` не создаёт второй sample, полный raster 1600×900 и production-страница без диагностического объекта.
-- `npm run check` — типы, lint, 732 unit-теста, production build; профильный `npx playwright test tests/fight-input-latency.spec.ts` — 3/3.
+- `npm run check` — типы, lint, 744 unit-теста, production build; профильный `npx playwright test tests/fight-input-latency.spec.ts` — 3/3.
 
 ## Воспроизведение и артефакты
 
