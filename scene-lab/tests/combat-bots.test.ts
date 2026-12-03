@@ -169,6 +169,8 @@ test('combat bots: the sparring fast set plays 16 natural episodes plus labelled
   }
   for (const run of natural) {
     const sparring = run.sparring!;
+    assert.equal(sparring.category, 'natural', `${run.id}: natural stats must be labelled ordinary/current`);
+    assert.equal(run.trace.category, 'natural', `${run.id}: natural traces must be labelled ordinary/current`);
     assert.equal(sparring.start.phase, 'menu', `${run.id}: a natural episode must start as a fresh fight`);
     assert.equal(sparring.start.playerHp, combatData.fighters.player.hp, `${run.id}: player HP must start full`);
     assert.equal(sparring.start.playerMaxHp, combatData.fighters.player.hp, `${run.id}: player maxHP must be full`);
@@ -207,6 +209,8 @@ test('combat bots: the sparring fast set plays 16 natural episodes plus labelled
   const fixtures = runs.filter(run => run.category === 'fixture');
   for (const stage of [1, 2, 3]) {
     const run = fixtures.find(item => item.id.includes(`worker-stage-${stage}`))!;
+    assert.equal(run.sparring!.category, 'fixture', `${run.id}: fixture stats must stay labelled`);
+    assert.equal(run.trace.category, 'fixture', `${run.id}: fixture traces must stay labelled`);
     assert.ok(run.sparring!.metrics.workerStages.includes(stage), `${run.id}: labelled phase ${stage} not observed`);
   }
   for (const wall of ['far', 'near']) {
