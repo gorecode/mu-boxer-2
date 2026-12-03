@@ -108,7 +108,7 @@ test('the arena, HUD, pause and primary input share the first screen at every ac
       // Phones turn the pause card into a viewport modal instead of clipping it inside the smaller arena.
       await page.keyboard.press('Escape');
       await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
-      for (const selector of ['#pause-card', '#resume', '#pause-guide', '#pause-restart', '#fight-export']) {
+      for (const selector of ['#pause-card', '#resume', '#pause-guide', '#pause-restart']) {
         await expectOnScreen(page, selector);
       }
       await expectReachable(page, '#pause-guide');

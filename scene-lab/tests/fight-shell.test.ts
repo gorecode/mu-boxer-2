@@ -60,9 +60,13 @@ test('the shared arena, HUD and pause skeleton is identical in the three hosts',
 
 test('the fight host keeps its guide, result and pause actions; the game drops the page chrome', () => {
   const fightIds = new Set(ids(fight)), gameIds = new Set(ids(game));
-  for (const id of ['guide-card', 'result-card', 'pause-guide', 'fight-export', 'fight-export-status', 'load-quit', 'training-mode', 'hitboxes']) {
+  for (const id of ['guide-card', 'result-card', 'pause-guide', 'load-quit', 'training-mode', 'hitboxes']) {
     assert.ok(fightIds.has(id) && gameIds.has(id), `fight host element #${id}`);
   }
+  for (const id of ['fight-export', 'fight-export-status']) {
+    assert.ok(!fightIds.has(id) && !gameIds.has(id), `the fight hosts have no #${id}`);
+  }
+  assert.ok(!fight.includes('СКАЧАТЬ БОЙ') && !game.includes('СКАЧАТЬ БОЙ'), 'no export label in the shared pause card');
   assert.ok(!gameIds.has('training-panel'), 'the game host must not render the DEV editor');
   assert.ok(!game.includes('class="instructions"'), 'the game host must not render the page instructions');
   assert.ok(!game.includes('class="masthead"') && !game.includes('<footer'), 'the game host has no page chrome');

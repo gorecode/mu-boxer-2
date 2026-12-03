@@ -34,6 +34,8 @@ async function openReference(page: Page): Promise<void> {
   await page.locator('#viewer-reference summary').click();
   await expect(page.locator('#viewer-moves .move-card')).toHaveCount(18);
   await page.locator('#viewer-moves .move-card').first().scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '0');
   await page.waitForTimeout(400);
 }
 

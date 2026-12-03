@@ -106,7 +106,6 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
             role="tabpanel"
             aria-labelledby="settings-tab-game"
           >
-            <p className="game-settings-heading">{t('game:settings.game.heading')}</p>
             <div className="game-settings-row">
               <span className="game-settings-label" id="settings-sound-label">{t('game:settings.game.sound')}</span>
               <button
@@ -114,9 +113,10 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
                 type="button"
                 className="game-settings-switch"
                 aria-pressed={settings.soundEnabled}
+                aria-label={`${t('game:settings.game.sound')}: ${soundText}`}
                 onClick={() => change(() => updateSettings({ soundEnabled: !settings.soundEnabled }))}
               >
-                {t('common:sound.template', { state: soundText })}
+                {soundText}
               </button>
             </div>
             <div className="game-settings-row">
@@ -183,7 +183,6 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
             role="tabpanel"
             aria-labelledby="settings-tab-dev"
           >
-            <p className="game-settings-heading">{t('game:settings.dev.heading')}</p>
             <div className="game-settings-row">
               <span className="game-settings-copy">
                 <span className="game-settings-label" id="settings-hitboxes-label">{t('game:settings.dev.hitboxes')}</span>
@@ -231,11 +230,6 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
           >
             {t('game:settings.back')}
           </button>
-          <div className="game-settings-hints" aria-hidden="true">
-            <span><kbd>←</kbd><kbd>→</kbd>{t('game:settings.hints.select')}</span>
-            <span><kbd>ENTER</kbd>{t('game:settings.hints.change')}</span>
-            <span><kbd>ESC</kbd>{t('game:settings.hints.back')}</span>
-          </div>
         </div>
       </div>
     </main>

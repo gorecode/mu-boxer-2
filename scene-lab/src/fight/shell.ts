@@ -20,8 +20,8 @@ export interface FightShellOptions {
   liveState: string;
   /** Toolbar actions before the shared sound button. */
   toolbarLead?: string;
-  /** Pause actions around the shared restart button; guide and export belong to the fight host. */
-  pause?: { guide?: boolean; export?: boolean };
+  /** Pause actions around the shared restart button; the guide belongs to the fight host. */
+  pause?: { guide?: boolean };
   // Host sections are inserted verbatim, so page hosts pass them with the page's two-space indent.
   /** Host section between the arena and the guard status (practice lesson card). */
   afterArena?: string;
@@ -105,7 +105,6 @@ const LOAD_STATUS = `<p class="load-note" id="load-status" role="status">Гот�
 const RESUME = `<button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button>`;
 const PAUSE_GUIDE = `<button id="pause-guide" class="text-button" data-i18n="hud:actions.guide">Приёмы</button>`;
 const PAUSE_RESTART = `<button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button>`;
-const PAUSE_EXPORT = `<button id="fight-export" class="text-button" data-i18n="hud:actions.exportFight">СКАЧАТЬ БОЙ</button><output id="fight-export-status" class="load-note" role="status" hidden></output>`;
 const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span>`;
 
 /** Fight intro shared by the standalone page and the game host. */
@@ -121,7 +120,7 @@ export function fightHost(): Omit<FightShellOptions, 'intro'> {
     roundClock: `<div class="round-clock"><span id="timer">90</span><small data-i18n="hud:roundNote">ОДИН БОЙ</small></div>`,
     liveState: 'Двор у участкового',
     toolbarLead: `<label class="hitbox-option" lang="ru"><input id="training-mode" type="checkbox"> ТРЕНИРОВКА</label><label class="hitbox-option" lang="ru"><input id="hitboxes" type="checkbox"> ХИТБОКСЫ</label>`,
-    pause: { guide: true, export: true },
+    pause: { guide: true },
     fightCards: true,
     loadQuit: true,
     blockHelp: true,
@@ -145,7 +144,7 @@ export function fightShell(options: FightShellOptions): string {
     '    <div id="finish-fade" aria-hidden="true"></div>',
     '    <div id="overlay" class="overlay">',
     `      <div class="intro-card" id="intro-card">${options.intro}${START}${options.loadQuit ? LOAD_QUIT : ''}${LOAD_STATUS}</div>`,
-    `      <div id="pause-card" class="pause-card" hidden><span class="eyebrow" data-i18n="hud:pause.eyebrow">ПЕРЕДЫШКА</span><h2 data-i18n="hud:pause.title">НЕ РАСХОДИТЬСЯ.</h2><p data-i18n="hud:pause.note">Бой на паузе.</p>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}${pause.export ? PAUSE_EXPORT : ''}</div>`,
+    `      <div id="pause-card" class="pause-card" hidden><span class="eyebrow" data-i18n="hud:pause.eyebrow">ПЕРЕДЫШКА</span><h2 data-i18n="hud:pause.title">НЕ РАСХОДИТЬСЯ.</h2><p data-i18n="hud:pause.note">Бой на паузе.</p>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}</div>`,
     ...(options.fightCards ? [GUIDE_CARD, RESULT_CARD] : []),
     '    </div>',
     `    <div class="arena-caption">${options.caption}<span id="fight-hint">СОБЛЮДАЙТЕ ДИСТАНЦИЮ</span></div>`,

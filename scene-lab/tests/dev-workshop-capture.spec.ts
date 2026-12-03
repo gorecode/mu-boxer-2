@@ -87,13 +87,11 @@ async function measure(page: Page): Promise<Record<string, unknown>> {
       title: box(document.querySelector('#dev-title')),
       selected: box(document.querySelector('#dev-fight')),
       lastPanel: box(document.querySelector('#dev-lighting')),
-      caption: box(document.querySelector('#dev-caption')),
       back: box(document.querySelector('#dev-back')),
       portrait: box(document.querySelector('.game-dev-side-worker')),
       fonts: {
         title: style('#dev-title'),
         label: style('#dev-fight .game-dev-label'),
-        caption: style('#dev-caption'),
         back: style('#dev-back'),
       },
       loadedFonts: Array.from(document.fonts)
@@ -113,6 +111,17 @@ async function capture(page: Page, name: string, metrics: Record<string, unknown
   metrics.push({ name, url: page.url(), ...await measure(page) });
 }
 
+/** Language lives on the Settings screen; the old quick panel is gone. */
+async function switchWorkshopLanguage(page: Page, locale: 'ru' | 'en'): Promise<void> {
+  await page.locator('#dev-back').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#settings').click();
+  await page.locator(`#settings-lang-${locale}`).click();
+  await page.locator('#settings-back').click();
+  await page.locator('#dev-tools').click();
+  await expect(page.locator('#dev-title')).toHaveText(locale === 'en' ? 'WORKSHOP' : 'МАСТЕРСКАЯ');
+}
+
 test('capture the comic workshop at the acceptance sizes', async ({ page }) => {
   test.setTimeout(180_000);
   mkdirSync(outDir, { recursive: true });
@@ -122,13 +131,12 @@ test('capture the comic workshop at the acceptance sizes', async ({ page }) => {
   await openWorkshop(page);
   await capture(page, 'after-1672x941-ru-first', metrics);
 
-  await page.locator('#lang-en').click();
-  await expect(page.locator('#dev-title')).toHaveText('WORKSHOP');
+  await switchWorkshopLanguage(page, 'en');
   await capture(page, 'after-1672x941-en-first', metrics);
 
-  await page.locator('#lang-ru').click();
+  await switchWorkshopLanguage(page, 'ru');
   await page.locator('#dev-lighting').focus();
-  await expect(page.locator('#dev-caption')).toHaveText('Свет и настроение картинки');
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await capture(page, 'after-1672x941-ru-last', metrics);
 
   await page.setViewportSize({ width: 1920, height: 1080 });

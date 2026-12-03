@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { FightSession, type DirectionFrame, type InputEvent } from '../src/fight/model.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
@@ -304,4 +306,20 @@ test('an unstarted recording has no file to export', () => {
   const session = new FightSession();
   const recorder = new FightReplayRecorder({ difficulty: 'street', training: false, dummy: 'idle', build: BUILD }, session.profile());
   assert.throws(() => recorder.snapshot(session.state, session.profile()), /нет старта/);
+});
+
+test('the ordinary fight app creates no recorder and no export action', () => {
+  const root = path.join(import.meta.dirname, '..');
+  const source = readFileSync(path.join(root, 'src/fight/app.ts'), 'utf8');
+  for (const token of ['FightReplayRecorder', 'replayRecorder', 'fight-export', 'serializeFightReplay', 'fightReplayFileName']) {
+    assert.ok(!source.includes(token), `the fight app must not reference ${token}`);
+  }
+  const shell = readFileSync(path.join(root, 'src/fight/shell.ts'), 'utf8');
+  assert.ok(!shell.includes('fight-export'), 'the shared pause shell has no export action');
+  for (const file of ['src/i18n/resources.ts', 'src/i18n/resources.en.ts']) {
+    const resources = readFileSync(path.join(root, file), 'utf8');
+    for (const key of ['exportFight', 'exportSaved', 'exportError']) {
+      assert.ok(!resources.includes(key), `${file} must not keep ${key}`);
+    }
+  }
 });

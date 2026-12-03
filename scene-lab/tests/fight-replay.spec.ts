@@ -1,6 +1,7 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { localReplayFixture } from './replay-fixture.ts';
 
 // The contract is the model state and the JSON file, not pixels.
 const REDUCED = '?renderScale=0.25';
@@ -18,34 +19,77 @@ async function begin(page: Page): Promise<void> {
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
 }
-async function recordedFight(page: Page): Promise<string> {
+
+test('the paused ordinary fight has no export action and keeps its remaining controls', async ({ page }) => {
+  const errors: string[] = [];
+  const downloads: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('download', download => downloads.push(download.suggestedFilename()));
+  await loadFight(page);
   await begin(page);
-  await page.locator('#arena').focus();
-  await page.keyboard.down('d'); await page.clock.runFor(650); await page.keyboard.up('d');
-  await page.keyboard.press('j'); await page.clock.runFor(140);
-  await page.keyboard.down('l'); await page.clock.runFor(500); await page.keyboard.up('l');
-  await page.clock.runFor(300);
   await page.keyboard.press('Escape');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
-  const downloadPromise = page.waitForEvent('download');
-  await page.locator('#fight-export').click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^mu-boxer-fight-street-[\d.]+s\.json$/);
-  return (await download.path())!;
-}
 
-test('a paused ordinary fight exports a valid recording and the DEV page replays it identically', async ({ page }) => {
+  await expect(page.locator('#fight-export')).toHaveCount(0);
+  await expect(page.locator('#fight-export-status')).toHaveCount(0);
+  await expect(page.locator('[download]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /СКАЧАТЬ БОЙ|DOWNLOAD FIGHT/ })).toHaveCount(0);
+  for (const action of ['#resume', '#pause-guide', '#pause-restart']) {
+    await expect(page.locator(action)).toBeVisible();
+  }
+  await expect(page.locator('#resume')).toBeFocused();
+
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#pause-card')).toContainText('RESUME');
+  await expect(page.locator('#pause-card')).not.toContainText('DOWNLOAD FIGHT');
+  await page.locator('#fight-lang-ru').click();
+
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-card')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#guide-card')).toBeHidden();
+  await page.locator('#resume').click();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#pause-restart').click();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown');
+
+  expect(downloads, 'no action starts a file download').toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the embedded fight pause has no export action and resumes', async ({ page }) => {
+  const errors: string[] = [];
+  const downloads: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('download', download => downloads.push(download.suggestedFilename()));
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
+  await page.goto(harness.devUrl('/tests/fixtures/fight-host.html'));
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
+  await page.clock.pauseAt(new Date('2026-11-30T10:00:00Z'));
+  await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+  await expect(page.locator('#fight-export')).toHaveCount(0);
+  await expect(page.locator('#pause-card')).not.toContainText('СКАЧАТЬ БОЙ');
+  await expect(page.locator('#resume')).toBeVisible();
+  await page.locator('#resume').click();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+
+  expect(downloads, 'the embedded pause has no export action').toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the DEV replay page imports a valid technical recording and replays it identically', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await loadFight(page);
-  await expect(page.locator('#fight-export')).toBeHidden();
-  const path = await recordedFight(page);
-  await expect(page.locator('#fight-export-status')).toHaveText('Файл боя сохранён.');
-
-  const data = JSON.parse(await readFile(path, 'utf8'));
+  const fixture = localReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
   expect(data.kind).toBe('mu-boxer-fight-replay');
   expect(data.version).toBe(1);
-  expect(typeof data.build).toBe('string');
   expect(data.step).toBeCloseTo(1 / 120, 12);
   expect(data.steps).toBeGreaterThan(0);
   expect(data.transitions).toEqual([{ step: 0, type: 'start' }, { step: data.steps, type: 'pause' }]);
@@ -55,8 +99,13 @@ test('a paused ordinary fight exports a valid recording and the DEV page replays
   expect(data.commands.some((command: { actor: string; kind: string }) => command.actor === 'player' && command.kind === 'jab')).toBe(true);
   expect(data.contacts.length).toBeGreaterThan(0);
 
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
   await page.goto('./replay.html');
-  await page.locator('#replay-file').setInputFiles(path);
+  await expect(page.locator('.lead h1')).toHaveText('Повтор боя');
+  await expect(page.locator('.notes')).toHaveCount(0);
+  await expect(page.locator('.lead > p:last-child')).toHaveCount(0);
+  await expect(page.locator('#replay-file')).toBeVisible();
+  await page.locator('#replay-file').setInputFiles(fixture);
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
   await expect(page.locator('#replay-status')).toContainText('СОВПАЛО');
   await expect(page.locator('#replay-details')).toBeEmpty();
@@ -75,9 +124,8 @@ test('a paused ordinary fight exports a valid recording and the DEV page replays
 test('a tampered checkpoint is reported as a mismatch, not as a successful replay', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await loadFight(page);
-  const path = await recordedFight(page);
-  const data = JSON.parse(await readFile(path, 'utf8'));
+  const fixture = localReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
   data.final.player.x += 10;
   const tampered = info.outputPath('tampered-fight.json');
   await writeFile(tampered, JSON.stringify(data));
@@ -90,30 +138,9 @@ test('a tampered checkpoint is reported as a mismatch, not as a successful repla
   expect(errors).toEqual([]);
 });
 
-test('the embedded fight exports its recording from the same pause card', async ({ page }, info) => {
-  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
-  await page.goto(harness.devUrl('/tests/fixtures/fight-host.html'));
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
-  await page.clock.pauseAt(new Date('2026-11-30T10:00:00Z'));
-  await page.clock.runFor(1800);
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
-  await expect(page.locator('#fight-export')).toBeVisible();
-  const downloadPromise = page.waitForEvent('download');
-  await page.locator('#fight-export').click();
-  const path = (await (await downloadPromise).path())!;
-  const data = JSON.parse(await readFile(path, 'utf8'));
-  expect(data.steps).toBeGreaterThan(0);
-  expect(data.final.phase).toBe('paused');
-  expect(data.config).toEqual({ difficulty: 'street', training: false, dummy: 'idle' });
-  await writeFile(info.outputPath('embedded-fight.json'), JSON.stringify(data));
-});
-
 test('an incompatible build is refused before a session is created', async ({ page }, info) => {
-  await loadFight(page);
-  const path = await recordedFight(page);
-  const data = JSON.parse(await readFile(path, 'utf8'));
+  const fixture = localReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
   data.build = '0000000000000000000000000000000000000000';
   const otherBuild = info.outputPath('other-build-fight.json');
   await writeFile(otherBuild, JSON.stringify(data));

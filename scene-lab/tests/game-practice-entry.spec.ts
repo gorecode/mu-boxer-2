@@ -41,8 +41,8 @@ test('keyboard goes menu → practice → a failed exercise → menu without a s
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await toMenu(page);
 
-  await expect(page.locator('#practice')).toContainText('Практика');
-  await expect(page.locator('#practice .game-menu-item-note')).toHaveText('Упражнения по приёмам, защите и ответам');
+  await expect(page.locator('#practice')).toHaveText('Практика');
+  await expect(page.locator('#practice .game-menu-item-note')).toHaveCount(0);
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#practice')).toBeFocused();
   await page.keyboard.press('Enter');
@@ -174,11 +174,15 @@ test('touch enters practice and returns to the focused menu item at 390×844 and
     await expect(body(page)).toHaveAttribute('data-screen', 'menu');
     await expect(page.locator('#practice')).toBeFocused();
 
-    await page.locator('#lang-en').click();
-    await expect(page.locator('#practice .game-menu-item-note')).toHaveText('Exercises for moves, blocking and counters');
+    await page.locator('#settings').click();
+    await page.locator('#settings-lang-en').click();
+    await page.locator('#settings-back').click();
+    await expect(page.locator('#practice')).toHaveText('Practice');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`menu-return-practice-focus-${width}x${height}-en.png`) });
-    await page.locator('#lang-ru').click();
+    await page.locator('#settings').click();
+    await page.locator('#settings-lang-ru').click();
+    await page.locator('#settings-back').click();
   }
   expect(errors).toEqual([]);
 });

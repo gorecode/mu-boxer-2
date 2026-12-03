@@ -29,8 +29,6 @@ export const common = {
     disconnected: 'GAMEPAD DISCONNECTED · CONNECT IT AND PRESS A BUTTON',
     unavailable: 'GAMEPAD: API UNAVAILABLE · KEYBOARD AND TOUCH WORK',
     unseen: 'NO GAMEPAD · PRESS A BUTTON ON THE CONTROLLER',
-    menuHint: ' · D-PAD — MOVE · SOUTH — CONFIRM · EAST — BACK',
-    keysHint: 'ARROWS — MOVE · ENTER — CONFIRM',
   },
   padLayout:
     'A / × — light · X / □ — heavy · B / ○ — front leg · Y / △ — rear leg · ' +
@@ -42,7 +40,6 @@ export const game = {
     label: 'Main menu',
     newGame: 'New game',
     practice: 'Practice',
-    practiceNote: 'Exercises for moves, blocking and counters',
     backstory: 'Backstory',
     devTools: 'DEV tools',
     settings: 'Settings',
@@ -57,13 +54,7 @@ export const game = {
       dev: 'DEV',
     },
     back: 'Back to menu',
-    hints: {
-      select: 'SELECT',
-      change: 'CHANGE',
-      back: 'BACK',
-    },
     game: {
-      heading: 'BASICS',
       sound: 'SOUND',
       language: 'LANGUAGE',
       fullscreen: 'FULLSCREEN',
@@ -74,7 +65,6 @@ export const game = {
       resetDone: 'Settings restored to defaults.',
     },
     dev: {
-      heading: 'DEV',
       hitboxes: 'HITBOXES',
       hitboxesNote: 'Show strike and hurt zones in the fight.',
       camera: 'COMBAT CAMERA',
@@ -82,36 +72,18 @@ export const game = {
     },
   },
   system: {
-    label: 'System actions',
-    sound: 'Sound',
-    display: 'Display',
-    window: 'WINDOW',
-    full: 'FULL',
     fullscreenAria: 'Fullscreen',
     exitFullscreenAria: 'Exit fullscreen',
     fullscreenError: 'Fullscreen is unavailable in this browser.',
   },
   dev: {
-    kicker: "BOXER'S REVENGE II",
     title: 'WORKSHOP',
-    ribbon: 'DEV TOOLS',
     back: 'Back to menu',
-    hints: {
-      select: 'SELECT',
-      open: 'OPEN',
-      back: 'BACK',
-    },
     tools: {
       fight: 'Fight and editor',
       animations: 'Animations',
       scenes: 'Scenes and the film',
       lighting: 'Light',
-    },
-    captions: {
-      fight: 'Training and move setup',
-      animations: 'Character frames and clips',
-      scenes: 'Scenes, the full film and editing',
-      lighting: 'Light and the mood of the picture',
     },
   },
   opponents: {
@@ -203,14 +175,11 @@ export const hud = {
     eyebrow: 'A BREATHER',
     title: "DON'T GO FAR.",
     note: 'The fight is paused.',
-    exportSaved: 'Fight file saved.',
-    exportError: 'Could not save the fight recording.',
   },
   actions: {
     resume: 'RESUME',
     guide: 'Moves',
     restartFight: 'Restart',
-    exportFight: 'DOWNLOAD FIGHT',
     again: 'ONE MORE',
     continue: 'CONTINUE →',
     nextScene: 'Next — to the precinct ↗',

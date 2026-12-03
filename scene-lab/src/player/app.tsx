@@ -171,7 +171,7 @@ export const Stage = observer(function Stage({
         )}
         {game === undefined && (
           <span className="start-note" id="story-duration">
-            Длительность: {store.scene.duration / 1000} с · субтитры и му-озвучка
+            Длительность: {store.scene.duration / 1000} с
           </span>
         )}
         {game}
@@ -422,9 +422,6 @@ const ReviewPanel = observer(function ReviewPanel({ store }: { store: PlayerStor
         </select>
       </div>
       <CueList store={store} />
-      <div className="panel-foot">
-        <span className="red-dot" /> Любой кадр можно пересмотреть отдельно.
-      </div>
     </aside>
   );
 });
@@ -438,7 +435,6 @@ const Heading = observer(function Heading({ store }: { store: PlayerStore }) {
         </p>
         <h1 id="title">{store.source.title}</h1>
       </div>
-      <span className="version">ПРОТОТИП / 03</span>
     </div>
   );
 });
@@ -520,7 +516,6 @@ export const PlayerApp = observer(function PlayerApp() {
             <Transport store={store} fullscreen={fullscreen} button={button} />
             <Status store={store} exitError={fullscreen.exitError} />
             <div className="under-screen">
-              <span>КОМИКС · МУ-ОЗВУЧКА</span>
               <button className="text-button" id="share" onClick={() => void share(store)}>
                 Ссылка на этот момент ↗
               </button>
@@ -528,12 +523,6 @@ export const PlayerApp = observer(function PlayerApp() {
           </section>
           <ReviewPanel store={store} />
         </div>
-        <footer>
-          <span>Турнир завтра. Боксёр ещё ничего не знает.</span>
-          <span>
-            ПРОБЕЛ — ПАУЗА <b>·</b> ← → — КАДРЫ <b>·</b> R — СНАЧАЛА
-          </span>
-        </footer>
       </main>
     </div>
   );

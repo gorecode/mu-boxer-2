@@ -29,8 +29,6 @@ export const common = {
     disconnected: 'ГЕЙМПАД ОТКЛЮЧЁН · ПОДКЛЮЧИ И НАЖМИ КНОПКУ',
     unavailable: 'ГЕЙМПАД: API НЕДОСТУПЕН · КЛАВИАТУРА И СЕНСОР РАБОТАЮТ',
     unseen: 'ГЕЙМПАД НЕ ВИДЕН · НАЖМИ КНОПКУ НА КОНТРОЛЛЕРЕ',
-    menuHint: ' · D-PAD — ВЫБОР · SOUTH — ПОДТВЕРДИТЬ · EAST — НАЗАД',
-    keysHint: 'СТРЕЛКИ — ВЫБОР · ENTER — ПОДТВЕРДИТЬ',
   },
   padLayout:
     'A / × — лёгкий · X / □ — тяжёлый · B / ○ — передняя нога · Y / △ — задняя нога · ' +
@@ -42,7 +40,6 @@ export const game = {
     label: 'Главное меню',
     newGame: 'Начать игру',
     practice: 'Практика',
-    practiceNote: 'Упражнения по приёмам, защите и ответам',
     backstory: 'Предыстория',
     devTools: 'DEV-инструменты',
     settings: 'Настройки',
@@ -57,13 +54,7 @@ export const game = {
       dev: 'DEV',
     },
     back: 'Назад в меню',
-    hints: {
-      select: 'ВЫБОР',
-      change: 'ИЗМЕНИТЬ',
-      back: 'НАЗАД',
-    },
     game: {
-      heading: 'ОСНОВНЫЕ',
       sound: 'ЗВУК',
       language: 'ЯЗЫК',
       fullscreen: 'ПОЛНЫЙ ЭКРАН',
@@ -74,7 +65,6 @@ export const game = {
       resetDone: 'Настройки сброшены.',
     },
     dev: {
-      heading: 'DEV',
       hitboxes: 'ХИТБОКСЫ',
       hitboxesNote: 'Показывать зоны удара и уязвимости в бою.',
       camera: 'БОЕВАЯ КАМЕРА',
@@ -82,36 +72,18 @@ export const game = {
     },
   },
   system: {
-    label: 'Системные действия',
-    sound: 'Звук',
-    display: 'Экран',
-    window: 'ОКНО',
-    full: 'ПОЛНЫЙ',
     fullscreenAria: 'Полный экран',
     exitFullscreenAria: 'Выйти из полного экрана',
     fullscreenError: 'Полный экран недоступен в этом браузере.',
   },
   dev: {
-    kicker: 'МЕСТЬ БОКСЁРА II',
     title: 'МАСТЕРСКАЯ',
-    ribbon: 'DEV-ИНСТРУМЕНТЫ',
     back: 'Назад в меню',
-    hints: {
-      select: 'ВЫБОР',
-      open: 'ОТКРЫТЬ',
-      back: 'НАЗАД',
-    },
     tools: {
       fight: 'Бой и редактор',
       animations: 'Анимации',
       scenes: 'Сцены и игрофильм',
       lighting: 'Свет',
-    },
-    captions: {
-      fight: 'Тренировка и настройка приёмов',
-      animations: 'Кадры и клипы персонажей',
-      scenes: 'Сцены, полный игрофильм и монтаж',
-      lighting: 'Свет и настроение картинки',
     },
   },
   opponents: {
@@ -203,14 +175,11 @@ export const hud = {
     eyebrow: 'ПЕРЕДЫШКА',
     title: 'НЕ РАСХОДИТЬСЯ.',
     note: 'Бой на паузе.',
-    exportSaved: 'Файл боя сохранён.',
-    exportError: 'Не удалось сохранить запись боя.',
   },
   actions: {
     resume: 'ПРОДОЛЖИТЬ',
     guide: 'Приёмы',
     restartFight: 'Начать заново',
-    exportFight: 'СКАЧАТЬ БОЙ',
     again: 'ЕЩЁ РАЗ',
     continue: 'ПРОДОЛЖИТЬ →',
     nextScene: 'Дальше — к участковому ↗',

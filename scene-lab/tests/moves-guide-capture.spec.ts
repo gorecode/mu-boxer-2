@@ -22,6 +22,7 @@ const enabled = process.env.CAPTURE_MOVES_GUIDE === '1';
 const outDir = path.resolve(process.cwd(), process.env.CAPTURE_OUT ?? path.join('test-results', 'moves-guide-capture'));
 const prefix = process.env.CAPTURE_PREFIX ?? 'after';
 const duration = (id: string) => scenes.find((scene) => scene.id === id)!.duration;
+let clockInstalled = false;
 
 test.skip(!enabled, 'set CAPTURE_MOVES_GUIDE=1 to write the pause-guide captures');
 
@@ -41,9 +42,23 @@ async function settle(page: Page): Promise<void> {
 }
 
 /** Root game → intro skip → story → Worker fight → pause → moves. */
-async function openGuide(page: Page): Promise<void> {
-  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+async function openGuide(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> {
+  if (!clockInstalled) {
+    await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+    clockInstalled = true;
+  }
   await page.goto('./');
+  // Language comes from the same Settings snapshot; the old quick panel is gone.
+  await page.evaluate((next) => {
+    const fallback = { version: 1, locale: next, soundEnabled: true, dev: { showHitboxes: false, combatCameraEnabled: true } };
+    let current = fallback;
+    try {
+      const stored = JSON.parse(localStorage.getItem('mu-boxer.settings') ?? 'null');
+      if (stored && typeof stored === 'object') current = { ...fallback, ...stored, locale: next };
+    } catch { /* Corrupt snapshot falls back to defaults. */ }
+    localStorage.setItem('mu-boxer.settings', JSON.stringify(current));
+  }, locale);
+  await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
   await skipIntro(page);
@@ -213,19 +228,16 @@ test('capture the pause guide at the acceptance sizes', async ({ page }) => {
   await capture(page, '1672x941-ru-last', metrics);
   await selectRam(page);
 
-  // A real language switch happens from the pause card, then the guide reopens.
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#pause-card')).toBeVisible();
-  await page.locator('#lang-en').click();
-  await page.locator('#pause-guide').click();
-  await expect(page.locator('#guide-card')).toBeVisible();
+  // Language is a Settings choice now, so reopen the guide from an English run.
+  await openGuide(page, 'en');
   await select(page, 'punches', 'ram');
   await expect(page.locator('#guide-name')).toHaveText('Ram straight');
   await capture(page, '1672x941-en-ram', metrics);
 
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.evaluate(() => (document.querySelector('#lang-ru') as HTMLElement).click());
+  await openGuide(page, 'ru');
+  await select(page, 'punches', 'ram');
   await expect(page.locator('#guide-name')).toHaveText('Таранный прямой');
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await capture(page, '1920x1080-ru-ram', metrics);
 
   await page.setViewportSize({ width: 390, height: 844 });

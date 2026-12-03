@@ -555,7 +555,7 @@ async function load(): Promise<void> {
     buildReference(assets);
     needsDraw = true;
     errorCard.hidden = true;
-    loadNote.textContent = 'Готово. Управление воспроизведением — под ареной, Space — пауза, стрелки — шаг по сменам рисунка.';
+    loadNote.textContent = '';
     canvas.dataset.loaded = 'true';
   } catch (error) {
     if (error instanceof Error) errorText.textContent = `${error.message} Обычно это недоступный Git LFS: проверьте сеть и нажмите «Повторить загрузку».`;

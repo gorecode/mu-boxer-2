@@ -51,7 +51,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const steps = previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS + (outcome === 'block' ? .35 : 0));
   return {
     character, meta, outcome, steps,
-    note: `${meta.hand === 'left' ? 'Левая рука. ' : meta.hand === 'right' ? 'Правая рука. ' : ''}Корень, ветки исхода и зоны воспроизводятся боевой моделью с фиксированного начального состояния.`,
+    note: `${meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : ''}`,
     setup(): Fight {
       const fight = baseFight();
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
@@ -184,7 +184,7 @@ export function buildScene(characterId: string, meta: SceneMeta, outcome: Outcom
   if (!spec) throw new Error(`Нет сценария состояния: ${character}/${meta.id}`);
   return {
     character, meta, outcome: null, steps: previewSteps(spec.steps),
-    note: spec.note ?? 'Состояние воспроизводится боевой моделью с фиксированного начального состояния.',
+    note: spec.note ?? '',
     setup(): Fight {
       const fight = baseFight();
       placePair(fight, character, 300);

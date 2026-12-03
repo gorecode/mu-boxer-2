@@ -46,6 +46,11 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
   test.skip(info.project.name === 'mobile', 'desktop keyboard route');
   await toMenu(page);
   await expect(page.locator('#new-game')).toBeFocused();
+  // The old quick language/sound panel is gone; the menu keeps only the corner fullscreen icon.
+  await expect(page.locator('#game-system')).toHaveCount(0);
+  await expect(page.locator('#game-sound')).toHaveCount(0);
+  await expect(page.locator('#lang-ru')).toHaveCount(0);
+  await expect(page.locator('#game-fullscreen')).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -57,9 +62,15 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
   await expect(page.locator('#settings-tab-game')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#settings-panel-game')).toBeVisible();
   await expect(page.locator('#settings-panel-dev')).toHaveCount(0);
+  await expect(page.locator('.game-settings-heading')).toHaveCount(0);
+  await expect(page.locator('.game-settings-hints')).toHaveCount(0);
+  await expect(page.locator('#settings-sound')).toHaveText('ВКЛ');
+  await expect(page.locator('#settings-sound')).toHaveAccessibleName('ЗВУК: ВКЛ');
 
   await page.locator('#settings-sound').click();
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#settings-sound')).toHaveText('ВЫКЛ');
+  await expect(page.locator('#settings-sound')).toHaveAccessibleName('ЗВУК: ВЫКЛ');
   let stored = JSON.parse((await settingsJson(page))!);
   expect(stored).toEqual({
     version: 1,
@@ -157,7 +168,8 @@ test('the old locale key becomes the versioned language and both stay in sync', 
   await openSettings(page);
   await expect(page.locator('#settings-tab-dev')).toHaveText('DEV');
   await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#settings-sound')).toContainText('SOUND');
+  await expect(page.locator('#settings-sound')).toHaveText('ON');
+  await expect(page.locator('#settings-sound')).toHaveAccessibleName('SOUND: ON');
 
   await page.locator('#settings-sound').click();
   expect(JSON.parse((await settingsJson(page))!).locale).toBe('en');
