@@ -1,0 +1,1136 @@
+{
+  "title": "Fight input-to-first-drawn-action latency baseline",
+  "method": {
+    "boundaries": [
+      "device receipt (keydown handler / pointerdown / gamepad poll)",
+      "model input sample (device.input)",
+      "recognized player action start after FightSession.stepFrame",
+      "end of the first renderer draw whose drawn boxer category:index differs from the last draw before the receipt"
+    ],
+    "device": "real Chromium keyboard events via Playwright page.keyboard (CDP Input.dispatchKeyEvent)",
+    "clock": "DOMHighResTimeStamp performance.now(); keyboard event.timeStamp checked against the same time origin",
+    "repeatsPerCell": 3,
+    "maxAttemptsPerCell": 6,
+    "frameOffsetsMs": [
+      2,
+      7,
+      12
+    ],
+    "syntheticCpuThrottle": 6,
+    "expireMs": 2500,
+    "noFakeClock": true
+  },
+  "environment": {
+    "revision": "f53640f9fc1e9055c116224ad93ec768e7404646",
+    "dirty": false,
+    "capturedAt": "2026-12-03T09:47:23.615Z",
+    "node": "v24.22.2",
+    "os": "linux 6.8.0-100-generic (x64)",
+    "chrome": "154.0.8037.97",
+    "cpu": "AMD Ryzen 7 PRO 8700GE w/ Radeon 780M Graphics",
+    "cores": 16,
+    "memoryGb": 61.9,
+    "loadAverage": [
+      10.04,
+      10.6,
+      10.92
+    ],
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "deviceScaleFactor": 1,
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "launchMode": "headless",
+    "buildSeconds": 6.1,
+    "launchArgs": [
+      "--no-sandbox",
+      "--disable-background-timer-throttling",
+      "--disable-renderer-backgrounding",
+      "--disable-backgrounding-occluded-windows",
+      "--enable-precise-memory-info"
+    ],
+    "server": {
+      "basePath": "/mu-boxer/",
+      "httpCompression": false,
+      "htmlCache": "no-store",
+      "assetCache": "public, max-age=31536000, immutable"
+    }
+  },
+  "frames": {
+    "fight.html": {
+      "frames": 2215,
+      "p50": 16.6,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 50,
+      "seconds": 24.82
+    },
+    "game.html": {
+      "frames": 3242,
+      "p50": 16.6,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 66.7,
+      "seconds": 34.85
+    },
+    "fight.html|cpu-synthetic": {
+      "frames": 229,
+      "p50": 50,
+      "p95": 100,
+      "p99": 200,
+      "max": 400.0,
+      "seconds": 10.48
+    }
+  },
+  "overhead": {
+    "absent": {
+      "frames": 119,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "seconds": 1.983
+    },
+    "inactive": {
+      "frames": 119,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "seconds": 1.983
+    },
+    "active": {
+      "frames": 120,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "seconds": 2.0
+    }
+  },
+  "groups": [
+    {
+      "label": "fight.html|facing-1|light",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "jab": 2,
+        "cross": 1
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 37.3,
+        "median": 42.6,
+        "p95": 91.8,
+        "max": 91.8
+      },
+      "queue": {
+        "n": 3,
+        "min": 2.7,
+        "median": 5.6,
+        "p95": 7.8,
+        "max": 7.8
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0.1,
+        "median": 0.1,
+        "p95": 0.6,
+        "max": 0.6
+      },
+      "draw": {
+        "n": 3,
+        "min": 34.5,
+        "median": 36.4,
+        "p95": 83.9,
+        "max": 83.9
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.4,
+        "median": -0.3,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 9.2,
+        "median": 11.5,
+        "p95": 14.3,
+        "max": 14.3
+      }
+    },
+    {
+      "label": "fight.html|facing-1|heavy",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "heavy": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 252.2,
+        "median": 253.6,
+        "p95": 254.4,
+        "max": 254.4
+      },
+      "queue": {
+        "n": 3,
+        "min": 1.5,
+        "median": 2.2,
+        "p95": 2.9,
+        "max": 2.9
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0.1,
+        "median": 0.1,
+        "p95": 0.3,
+        "max": 0.3
+      },
+      "draw": {
+        "n": 3,
+        "min": 250.4,
+        "median": 251.3,
+        "p95": 251.4,
+        "max": 251.4
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.3,
+        "median": -0.2,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 14.1,
+        "median": 15.0,
+        "p95": 16.2,
+        "max": 16.2
+      }
+    },
+    {
+      "label": "fight.html|facing-1|heavy|interrupted",
+      "counts": {
+        "no-draw": 1
+      },
+      "actions": {
+        "heavy": 1
+      },
+      "conditions": {
+        "ready": 1
+      },
+      "total": null,
+      "queue": null,
+      "recognition": null,
+      "draw": null,
+      "eventDelta": null,
+      "frameOffset": {
+        "n": 1,
+        "min": 9.6,
+        "median": 9.6,
+        "p95": 9.6,
+        "max": 9.6
+      }
+    },
+    {
+      "label": "fight.html|facing-1|upper",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "upper": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 207.5,
+        "median": 207.5,
+        "p95": 208.9,
+        "max": 208.9
+      },
+      "queue": {
+        "n": 3,
+        "min": 2.9,
+        "median": 5.8,
+        "p95": 7.8,
+        "max": 7.8
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0.1,
+        "median": 0.1,
+        "p95": 0.2,
+        "max": 0.2
+      },
+      "draw": {
+        "n": 3,
+        "min": 200.9,
+        "median": 201.6,
+        "p95": 204.5,
+        "max": 204.5
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.3,
+        "median": -0.3,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 9.2,
+        "median": 11.2,
+        "p95": 14.0,
+        "max": 14.0
+      }
+    },
+    {
+      "label": "fight.html|facing--1|light",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "cross": 2,
+        "jab": 1
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 39.1,
+        "median": 87.5,
+        "p95": 90.1,
+        "max": 90.1
+      },
+      "queue": {
+        "n": 3,
+        "min": 3.2,
+        "median": 4,
+        "p95": 6,
+        "max": 6
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0,
+        "median": 0.1,
+        "p95": 0.2,
+        "max": 0.2
+      },
+      "draw": {
+        "n": 3,
+        "min": 34.9,
+        "median": 84,
+        "p95": 84.3,
+        "max": 84.3
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -1,
+        "median": -0.3,
+        "p95": -0.1,
+        "max": -0.1
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 11.1,
+        "median": 12.9,
+        "p95": 14.0,
+        "max": 14.0
+      }
+    },
+    {
+      "label": "fight.html|facing--1|heavy|interrupted",
+      "counts": {
+        "no-draw": 2
+      },
+      "actions": {
+        "heavy": 2
+      },
+      "conditions": {
+        "ready": 2
+      },
+      "total": null,
+      "queue": null,
+      "recognition": null,
+      "draw": null,
+      "eventDelta": null,
+      "frameOffset": {
+        "n": 2,
+        "min": 13.2,
+        "median": 13.2,
+        "p95": 14.5,
+        "max": 14.5
+      }
+    },
+    {
+      "label": "fight.html|facing--1|heavy",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "heavy": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 254.2,
+        "median": 257.2,
+        "p95": 259.7,
+        "max": 259.7
+      },
+      "queue": {
+        "n": 3,
+        "min": 3.1,
+        "median": 6.8,
+        "p95": 8.3,
+        "max": 8.3
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0,
+        "median": 0,
+        "p95": 0.1,
+        "max": 0.1
+      },
+      "draw": {
+        "n": 3,
+        "min": 250.3,
+        "median": 251.1,
+        "p95": 251.4,
+        "max": 251.4
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.2,
+        "median": -0.2,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 8.8,
+        "median": 10.2,
+        "p95": 13.9,
+        "max": 13.9
+      }
+    },
+    {
+      "label": "fight.html|facing--1|upper|not-ready:stunned",
+      "counts": {
+        "visible": 1
+      },
+      "actions": {
+        "upper": 1
+      },
+      "conditions": {
+        "stunned": 1
+      },
+      "total": {
+        "n": 1,
+        "min": 58.3,
+        "median": 58.3,
+        "p95": 58.3,
+        "max": 58.3
+      },
+      "queue": {
+        "n": 1,
+        "min": 7.4,
+        "median": 7.4,
+        "p95": 7.4,
+        "max": 7.4
+      },
+      "recognition": {
+        "n": 1,
+        "min": 33.6,
+        "median": 33.6,
+        "p95": 33.6,
+        "max": 33.6
+      },
+      "draw": {
+        "n": 1,
+        "min": 17.3,
+        "median": 17.3,
+        "p95": 17.3,
+        "max": 17.3
+      },
+      "eventDelta": {
+        "n": 1,
+        "min": -0.3,
+        "median": -0.3,
+        "p95": -0.3,
+        "max": -0.3
+      },
+      "frameOffset": {
+        "n": 1,
+        "min": 9.5,
+        "median": 9.5,
+        "p95": 9.5,
+        "max": 9.5
+      }
+    },
+    {
+      "label": "fight.html|facing--1|upper",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "upper": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 199.4,
+        "median": 203.7,
+        "p95": 206,
+        "max": 206
+      },
+      "queue": {
+        "n": 3,
+        "min": 0.5,
+        "median": 3,
+        "p95": 5.9,
+        "max": 5.9
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0,
+        "median": 0.1,
+        "p95": 0.1,
+        "max": 0.1
+      },
+      "draw": {
+        "n": 3,
+        "min": 198.9,
+        "median": 200,
+        "p95": 200.6,
+        "max": 200.6
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -11.1,
+        "median": -0.2,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 1.7,
+        "median": 11.6,
+        "p95": 14.1,
+        "max": 14.1
+      }
+    },
+    {
+      "label": "game.html|facing-1|light",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "jab": 2,
+        "cross": 1
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 36.9,
+        "median": 42.4,
+        "p95": 91.2,
+        "max": 91.2
+      },
+      "queue": {
+        "n": 3,
+        "min": 2.7,
+        "median": 7.8,
+        "p95": 10.9,
+        "max": 10.9
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0.1,
+        "median": 0.1,
+        "p95": 0.5,
+        "max": 0.5
+      },
+      "draw": {
+        "n": 3,
+        "min": 31,
+        "median": 34.1,
+        "p95": 83.3,
+        "max": 83.3
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.5,
+        "median": -0.3,
+        "p95": -0.3,
+        "max": -0.3
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 8.9,
+        "median": 9.8,
+        "p95": 14.4,
+        "max": 14.4
+      }
+    },
+    {
+      "label": "game.html|facing-1|heavy",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "heavy": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 255,
+        "median": 256.1,
+        "p95": 258.3,
+        "max": 258.3
+      },
+      "queue": {
+        "n": 3,
+        "min": 2.9,
+        "median": 5.5,
+        "p95": 6.9,
+        "max": 6.9
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0,
+        "median": 0.1,
+        "p95": 0.2,
+        "max": 0.2
+      },
+      "draw": {
+        "n": 3,
+        "min": 250.4,
+        "median": 251.3,
+        "p95": 252.1,
+        "max": 252.1
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.4,
+        "median": -0.3,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 10.2,
+        "median": 11.8,
+        "p95": 14.1,
+        "max": 14.1
+      }
+    },
+    {
+      "label": "game.html|facing-1|heavy|interrupted",
+      "counts": {
+        "no-draw": 1
+      },
+      "actions": {
+        "heavy": 1
+      },
+      "conditions": {
+        "ready": 1
+      },
+      "total": null,
+      "queue": null,
+      "recognition": null,
+      "draw": null,
+      "eventDelta": null,
+      "frameOffset": {
+        "n": 1,
+        "min": 12.8,
+        "median": 12.8,
+        "p95": 12.8,
+        "max": 12.8
+      }
+    },
+    {
+      "label": "game.html|facing-1|upper",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "upper": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 204.1,
+        "median": 206.6,
+        "p95": 209.6,
+        "max": 209.6
+      },
+      "queue": {
+        "n": 3,
+        "min": 3,
+        "median": 6.2,
+        "p95": 8,
+        "max": 8
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0.1,
+        "median": 0.1,
+        "p95": 0.2,
+        "max": 0.2
+      },
+      "draw": {
+        "n": 3,
+        "min": 200.3,
+        "median": 201,
+        "p95": 201.4,
+        "max": 201.4
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.3,
+        "median": -0.2,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 9.1,
+        "median": 11.4,
+        "p95": 14.0,
+        "max": 14.0
+      }
+    },
+    {
+      "label": "game.html|facing--1|light",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "cross": 2,
+        "jab": 1
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 39.3,
+        "median": 86.9,
+        "p95": 92.2,
+        "max": 92.2
+      },
+      "queue": {
+        "n": 3,
+        "min": 3.1,
+        "median": 5.4,
+        "p95": 8.2,
+        "max": 8.2
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0,
+        "median": 0.2,
+        "p95": 0.2,
+        "max": 0.2
+      },
+      "draw": {
+        "n": 3,
+        "min": 33.7,
+        "median": 83.8,
+        "p95": 83.8,
+        "max": 83.8
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.3,
+        "median": -0.3,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 8.9,
+        "median": 11.7,
+        "p95": 14.0,
+        "max": 14.0
+      }
+    },
+    {
+      "label": "game.html|facing--1|heavy|interrupted",
+      "counts": {
+        "no-draw": 3
+      },
+      "actions": {
+        "heavy": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": null,
+      "queue": null,
+      "recognition": null,
+      "draw": null,
+      "eventDelta": null,
+      "frameOffset": {
+        "n": 3,
+        "min": 10.0,
+        "median": 12.3,
+        "p95": 14.1,
+        "max": 14.1
+      }
+    },
+    {
+      "label": "game.html|facing--1|heavy",
+      "counts": {
+        "visible": 3
+      },
+      "actions": {
+        "heavy": 3
+      },
+      "conditions": {
+        "ready": 3
+      },
+      "total": {
+        "n": 3,
+        "min": 253.4,
+        "median": 255.8,
+        "p95": 256.9,
+        "max": 256.9
+      },
+      "queue": {
+        "n": 3,
+        "min": 2.8,
+        "median": 5.1,
+        "p95": 5.7,
+        "max": 5.7
+      },
+      "recognition": {
+        "n": 3,
+        "min": 0,
+        "median": 0,
+        "p95": 0.2,
+        "max": 0.2
+      },
+      "draw": {
+        "n": 3,
+        "min": 250.5,
+        "median": 250.6,
+        "p95": 251.2,
+        "max": 251.2
+      },
+      "eventDelta": {
+        "n": 3,
+        "min": -0.3,
+        "median": -0.3,
+        "p95": -0.2,
+        "max": -0.2
+      },
+      "frameOffset": {
+        "n": 3,
+        "min": 11.3,
+        "median": 11.9,
+        "p95": 14.2,
+        "max": 14.2
+      }
+    },
+    {
+      "label": "game.html|facing--1|upper|not-ready:stunned",
+      "counts": {
+        "visible": 1,
+        "no-action": 2,
+        "cancelled": 1
+      },
+      "actions": {
+        "upper": 1
+      },
+      "conditions": {
+        "stunned": 4
+      },
+      "total": {
+        "n": 1,
+        "min": 120,
+        "median": 120,
+        "p95": 120,
+        "max": 120
+      },
+      "queue": {
+        "n": 1,
+        "min": 2.6,
+        "median": 2.6,
+        "p95": 2.6,
+        "max": 2.6
+      },
+      "recognition": {
+        "n": 1,
+        "min": 116.7,
+        "median": 116.7,
+        "p95": 116.7,
+        "max": 116.7
+      },
+      "draw": {
+        "n": 1,
+        "min": 0.7,
+        "median": 0.7,
+        "p95": 0.7,
+        "max": 0.7
+      },
+      "eventDelta": {
+        "n": 1,
+        "min": -0.4,
+        "median": -0.4,
+        "p95": -0.4,
+        "max": -0.4
+      },
+      "frameOffset": {
+        "n": 4,
+        "min": 9.5,
+        "median": 9.9,
+        "p95": 15.9,
+        "max": 15.9
+      }
+    },
+    {
+      "label": "game.html|facing--1|upper",
+      "counts": {
+        "visible": 2
+      },
+      "actions": {
+        "upper": 2
+      },
+      "conditions": {
+        "ready": 2
+      },
+      "total": {
+        "n": 2,
+        "min": 201.6,
+        "median": 201.6,
+        "p95": 206.4,
+        "max": 206.4
+      },
+      "queue": {
+        "n": 2,
+        "min": 0.9,
+        "median": 0.9,
+        "p95": 5.6,
+        "max": 5.6
+      },
+      "recognition": {
+        "n": 2,
+        "min": 0.1,
+        "median": 0.1,
+        "p95": 0.1,
+        "max": 0.1
+      },
+      "draw": {
+        "n": 2,
+        "min": 200.6,
+        "median": 200.6,
+        "p95": 200.7,
+        "max": 200.7
+      },
+      "eventDelta": {
+        "n": 2,
+        "min": -1,
+        "median": -1,
+        "p95": -0.3,
+        "max": -0.3
+      },
+      "frameOffset": {
+        "n": 2,
+        "min": 11.4,
+        "median": 11.4,
+        "p95": 16.2,
+        "max": 16.2
+      }
+    },
+    {
+      "label": "fight.html|cpu-synthetic|facing-1|light",
+      "counts": {
+        "visible": 2
+      },
+      "actions": {
+        "jab": 1,
+        "cross": 1
+      },
+      "conditions": {
+        "ready": 2
+      },
+      "total": {
+        "n": 2,
+        "min": 12.6,
+        "median": 12.6,
+        "p95": 89.5,
+        "max": 89.5
+      },
+      "queue": {
+        "n": 2,
+        "min": 0.7,
+        "median": 0.7,
+        "p95": 2.4,
+        "max": 2.4
+      },
+      "recognition": {
+        "n": 2,
+        "min": 1.4,
+        "median": 1.4,
+        "p95": 2.6,
+        "max": 2.6
+      },
+      "draw": {
+        "n": 2,
+        "min": 7.6,
+        "median": 7.6,
+        "p95": 87.4,
+        "max": 87.4
+      },
+      "eventDelta": {
+        "n": 2,
+        "min": -58.2,
+        "median": -58.2,
+        "p95": -53.4,
+        "max": -53.4
+      },
+      "frameOffset": {
+        "n": 2,
+        "min": 17.0,
+        "median": 17.0,
+        "p95": 17.2,
+        "max": 17.2
+      }
+    },
+    {
+      "label": "fight.html|cpu-synthetic|facing-1|heavy",
+      "counts": {
+        "visible": 2
+      },
+      "actions": {
+        "heavy": 2
+      },
+      "conditions": {
+        "ready": 2
+      },
+      "total": {
+        "n": 2,
+        "min": 247.7,
+        "median": 247.7,
+        "p95": 259.6,
+        "max": 259.6
+      },
+      "queue": {
+        "n": 2,
+        "min": 1.8,
+        "median": 1.8,
+        "p95": 2.2,
+        "max": 2.2
+      },
+      "recognition": {
+        "n": 2,
+        "min": 0.6,
+        "median": 0.6,
+        "p95": 0.9,
+        "max": 0.9
+      },
+      "draw": {
+        "n": 2,
+        "min": 245.3,
+        "median": 245.3,
+        "p95": 256.5,
+        "max": 256.5
+      },
+      "eventDelta": {
+        "n": 2,
+        "min": -73.8,
+        "median": -73.8,
+        "p95": -54.9,
+        "max": -54.9
+      },
+      "frameOffset": {
+        "n": 2,
+        "min": 5.2,
+        "median": 5.2,
+        "p95": 6.2,
+        "max": 6.2
+      }
+    },
+    {
+      "label": "fight.html|cpu-synthetic|facing-1|upper",
+      "counts": {
+        "visible": 2
+      },
+      "actions": {
+        "upper": 2
+      },
+      "conditions": {
+        "ready": 2
+      },
+      "total": {
+        "n": 2,
+        "min": 189,
+        "median": 189,
+        "p95": 193.7,
+        "max": 193.7
+      },
+      "queue": {
+        "n": 2,
+        "min": 1.5,
+        "median": 1.5,
+        "p95": 1.8,
+        "max": 1.8
+      },
+      "recognition": {
+        "n": 2,
+        "min": 0.1,
+        "median": 0.1,
+        "p95": 0.1,
+        "max": 0.1
+      },
+      "draw": {
+        "n": 2,
+        "min": 187.4,
+        "median": 187.4,
+        "p95": 191.8,
+        "max": 191.8
+      },
+      "eventDelta": {
+        "n": 2,
+        "min": -66,
+        "median": -66,
+        "p95": -0.5,
+        "max": -0.5
+      },
+      "frameOffset": {
+        "n": 2,
+        "min": 7.1,
+        "median": 7.1,
+        "p95": 16.3,
+        "max": 16.3
+      }
+    }
+  ],
+  "failures": []
+}
