@@ -13,7 +13,6 @@ import {
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
 import { resultActions } from './result.ts';
-import { FightReplayRecorder, LOCAL_BUILD, fightReplayFileName, serializeFightReplay } from './replay.ts';
 
 export interface FightAppOptions {
   /** Element or document that contains the fight markup. Defaults to `document`. */
@@ -135,8 +134,6 @@ export type PracticeMount = (host: PracticeHost) => PracticeTools;
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
 /** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
 const artLoadTimeoutMs = 20_000;
-/** Build identity written into diagnostic fight recordings; `local` when the build has no commit SHA. */
-const BUILD_ID = import.meta.env.VITE_BUILD_ID || LOCAL_BUILD;
 
 export function createFightApp(options: FightAppOptions = {}): FightApp {
   const root = options.root ?? document;
@@ -165,8 +162,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const trainingDummy = query<HTMLSelectElement>('training-dummy');
   const continueButton = query<HTMLButtonElement>('fight-continue');
   const quitButton = query<HTMLButtonElement>('fight-quit');
-  const exportFightButton = query<HTMLButtonElement>('fight-export');
-  const exportFightStatus = query<HTMLOutputElement>('fight-export-status');
   const loadQuit = query<HTMLButtonElement>('load-quit');
   const nextScene = query<HTMLElement>('next-scene');
   const pauseRestart = query<HTMLButtonElement>('pause-restart');
@@ -178,7 +173,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let session = new FightSession(options.difficulty ?? 'street');
   let fight = session.state;
   camera.reset(fight);
-  let replayRecorder: FightReplayRecorder | undefined;
   let soundEnabled = options.soundEnabled ?? false;
   let renderer: FightRenderer | undefined;
   let training: Trainer = noTraining;
@@ -292,18 +286,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     camera.setBaseline(page && (trainingMode?.checked ?? false));
     camera.reset(fight);
     if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
-    replayRecorder = practice ? undefined : new FightReplayRecorder({
-      difficulty: fight.difficulty, training: fight.training.enabled, dummy: fight.training.dummy, build: BUILD_ID,
-    }, session.profile());
-    if (practice) exportFightButton?.setAttribute('hidden', '');
-    else exportFightButton?.removeAttribute('hidden');
-    if (exportFightStatus) { exportFightStatus.hidden = true; exportFightStatus.textContent = ''; }
     renderer?.clear();
     clearInput();
     driver.reset(); lastPhase = undefined; lastDrawPhase = undefined;
     if (play) {
       session.start();
-      replayRecorder?.transition('start');
       // A countdown that becomes ready while the tab is hidden or the window is
       // blurred waits behind the pause card; focus return alone never resumes it.
       if (hostInactive()) setPause();
@@ -318,9 +305,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function setPause(): void {
     if (fight.phase === 'paused') return;
-    const before = fight.phase;
     session.pause();
-    if (fight.phase !== before) replayRecorder?.transition('pause');
     clearInput();
     audio.stop();
     driver.reset();
@@ -329,8 +314,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function resume(): void {
     if (fight.phase !== 'paused') return;
     session.resume();
-    replayRecorder?.transition('resume');
-    if (exportFightStatus) { exportFightStatus.hidden = true; exportFightStatus.textContent = ''; }
     clearInput();
     audio.setEnabled(soundEnabled);
     audio.resume();
@@ -559,7 +542,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     practice?.beforeStep(session);
     const input = device.input();
     session.stepFrame(input);
-    replayRecorder?.record(fight, input);
     practice?.afterStep(session);
     renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event);
@@ -583,8 +565,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       reset: () => reset(fight.phase !== 'menu'),
       replace: s => {
         session.dispose(); session = sessionOf(s); fight = session.state;
-        // A restored moment starts outside the recorded initial state; its earlier recording cannot cover it.
-        replayRecorder = undefined; exportFightButton?.setAttribute('hidden', '');
         clearInput(); driver.reset(); lastPhase = undefined; camera.reset(fight); renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
       },
     }, signal)
@@ -593,21 +573,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     renderer?.draw(session.view(), hitboxes.checked, camera.view());
     options.onHitboxesChange?.(hitboxes.checked);
   }, { signal });
-  function exportFight(): void {
-    if (!replayRecorder || fight.phase !== 'paused') return;
-    try {
-      const url = URL.createObjectURL(new Blob([serializeFightReplay(replayRecorder.snapshot(fight, session.profile()))], { type: 'application/json' }));
-      const link = document.createElement('a'); link.href = url; link.download = fightReplayFileName(fight); link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-      if (exportFightStatus) { exportFightStatus.hidden = false; exportFightStatus.textContent = i18n.t('hud:pause.exportSaved'); }
-    } catch (error) {
-      if (exportFightStatus) {
-        exportFightStatus.hidden = false;
-        exportFightStatus.textContent = error instanceof Error ? error.message : i18n.t('hud:pause.exportError');
-      }
-    }
-  }
-  exportFightButton?.addEventListener('click', exportFight, { signal });
-  if (practice) exportFightButton?.setAttribute('hidden', '');
   startButton?.addEventListener('click', () => { if (!renderer) { void load(); return; } reset(); }, { signal });
   query('resume')?.addEventListener('click', resume, { signal });
   query('pause-guide')?.addEventListener('click', () => guide.show(), { signal });
@@ -733,7 +698,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       audio.dispose();
       practice?.close();
       renderer = undefined;
-      replayRecorder = undefined;
       session.dispose();
     },
   };

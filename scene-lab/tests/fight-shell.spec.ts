@@ -19,7 +19,7 @@ test('standalone fight mounts the shared shell with its editor, guide, result an
   await expect(page.locator('#guide-card')).toHaveCount(1);
   await expect(page.locator('#result-card')).toHaveCount(1);
   await expect(page.locator('#pause-guide')).toHaveCount(1);
-  await expect(page.locator('#fight-export')).toHaveCount(1);
+  await expect(page.locator('#fight-export')).toHaveCount(0);
   await expect(page.locator('#difficulty')).toHaveCount(1);
   expect(await duplicateIds(page)).toEqual([]);
 
@@ -30,7 +30,7 @@ test('standalone fight mounts the shared shell with its editor, guide, result an
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(page.locator('#pause-guide')).toBeVisible();
-  await expect(page.locator('#fight-export')).toBeVisible();
+  await expect(page.locator('#pause-restart')).toBeVisible();
   await page.locator('#resume').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   expect(errors).toEqual([]);
