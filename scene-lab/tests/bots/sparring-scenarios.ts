@@ -3,14 +3,14 @@
  * Street/Warmup — ровно 16 полных обычных эпизодов из меню, плюс отдельно
  * обозначенные fixture для блока/ответа, стен и редких HP-фаз Рабочего.
  *
- * Обычные эпизоды не переписывают HP, позиции и action и не отключают AI;
- * вторая сторона — только зеркало стартовых позиций `createFight`.
+ * Обычные эпизоды не переписывают HP, позиции и action и не отключают
+ * production getup/AI; вторая сторона — только зеркало стартовых позиций
+ * `createFight`.
  */
 import type { Scenario, Technician } from './technician.ts';
-import { sparringScenario, type SparringPolicyId, type SparringStats } from './sparring.ts';
+import { sparringScenario, SPARRING_POLICIES, type SparringPolicyId, type SparringStats } from './sparring.ts';
 import { combatData } from '../../src/fight/combat-data.ts';
 
-const POLICIES: SparringPolicyId[] = ['idle', 'jab-pressure', 'guard', 'mixed'];
 const FACINGS: (1 | -1)[] = [1, -1];
 const DIFFICULTIES: ('street' | 'warmup')[] = ['street', 'warmup'];
 
@@ -151,7 +151,7 @@ function wallFixture(wall: 'far' | 'near', facing: 1 | -1): Scenario {
 /** Ровно 16 обычных эпизодов; порядок стабилен для отчёта и повторов. */
 export function sparringScenarios(): Scenario[] {
   const list: Scenario[] = [];
-  for (const policy of POLICIES) for (const difficulty of DIFFICULTIES) for (const facing of FACINGS) {
+  for (const policy of SPARRING_POLICIES) for (const difficulty of DIFFICULTIES) for (const facing of FACINGS) {
     list.push(natural(policy, difficulty, facing));
   }
   return list;
@@ -164,7 +164,8 @@ export function sparringExercises(): Scenario[] {
     comboDrill(),
     rarePhase(workerMaxHp, 1, 1),
     rarePhase(Math.round(workerMaxHp * 2 / 3), 2, 1),
-    rarePhase(Math.round(workerMaxHp / 3), 3, -1),    wallFixture('far', 1),
+    rarePhase(Math.round(workerMaxHp / 3), 3, -1),
+    wallFixture('far', 1),
     wallFixture('near', -1),
   ];
 }

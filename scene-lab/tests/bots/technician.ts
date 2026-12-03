@@ -7,6 +7,7 @@
  * воспроизводимую повтором на той же ревизии.
  */
 import { strikeAt, type Attack } from '../../src/fight/moves.ts';
+import { combatData } from '../../src/fight/combat-data.ts';
 import {
   createFight, idleInput, pauseFight, resumeFight, startFight, stepFight,
   type DirectionFrame, type Fight, type Input, type InputEvent, type PressButton,
@@ -19,9 +20,14 @@ import type { SparringStats } from './sparring.ts';
 export const STEP = STEP_SECONDS;
 
 /** Стартовая дистанция обычного боя из `createFight`: позиции не переписываются. */
-export const NATURAL_DISTANCE = 740;
+export const NATURAL_DISTANCE = combatData.fighters.worker.x - combatData.fighters.player.x;
 
 export interface FixtureSpec {
+  /**
+   * `duel` — обычный бой из production-каталога; остальные id — явно
+   * обозначенные fixture. Только id из `LEGACY_GETUP_FIXTURES` получают
+   * исторический подъём до #143, нужный замороженному эталону.
+   */
   id: 'training-idle' | 'duel-frozen' | 'guard-dummy' | 'worker-attack' | 'duel';
   /** Дистанция до Рабочего вперёд по взгляду. */
   distance: number;
@@ -58,6 +64,8 @@ export interface TraceResult {
 }
 
 export interface Trace {
+  /** ordinary/current vs explicitly labelled fixture; absent in the frozen historical records. */
+  category?: 'natural' | 'fixture';
   fixture: FixtureSpec;
   inputs: TraceInput[];
   commands: TraceCommand[];
@@ -77,6 +85,9 @@ export interface FilmstripFrame {
 export function verifyTrace(value: unknown): Trace {
   const trace = value as Trace;
   if (!trace || typeof trace !== 'object') throw new Error('trace is not an object');
+  if (trace.category !== undefined && trace.category !== 'natural' && trace.category !== 'fixture') {
+    throw new Error('trace: invalid category');
+  }
   if (!trace.fixture || !trace.fixture.id || typeof trace.fixture.distance !== 'number') throw new Error('trace: missing fixture');
   if (!Array.isArray(trace.inputs)) throw new Error('trace: missing inputs');
   if (!Array.isArray(trace.contacts)) throw new Error('trace: missing contacts');
@@ -183,14 +194,22 @@ function failedResult(scenario: Scenario, error: unknown, wallMs: number): Scena
   };
 }
 
+/**
+ * Fixture ids pinned by `fixtures/combat-before-components.json` and the historical
+ * bot contracts keep the pre-#143 wake-up. The ordinary `duel` fixture follows the
+ * live catalog, like a real `createFight`: it is the only natural fight start here.
+ */
+export const LEGACY_GETUP_FIXTURES: ReadonlySet<FixtureSpec['id']> = new Set([
+  'training-idle', 'guard-dummy', 'worker-attack', 'duel-frozen',
+]);
+
 /** Явные fixture начального состояния; помечены в отчёте и трассе. */
 export function buildFixture(spec: FixtureSpec): Fight {
   const duel = spec.id === 'duel';
   const training = spec.id !== 'duel-frozen' && spec.id !== 'worker-attack' && !duel;
   const difficulty = spec.difficulty ?? 'street';
   const fight = createFight(difficulty, training);
-  // The pre-migration baseline and the bot contracts stay on the pre-#143 wake-up.
-  fight.getup.policy = null;
+  if (LEGACY_GETUP_FIXTURES.has(spec.id)) fight.getup.policy = null;
   // Обычный бой начинается из меню: production countdown, полный HP, живой AI.
   if (!duel) fight.phase = 'fighting';
   if (spec.id === 'duel-frozen' || spec.id === 'worker-attack') {
@@ -529,6 +548,7 @@ export class Technician {
       })),
       result: violations.length ? 'violation' : 'pass',
       trace: {
+        ...(this.scenario.category ? { category: this.scenario.category } : {}),
         fixture: this.scenario.fixture,
         inputs: this.traceInputs,
         commands: this.actions,
