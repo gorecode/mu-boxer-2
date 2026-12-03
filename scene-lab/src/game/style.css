@@ -645,8 +645,8 @@
   padding: clamp(6px, 1.4vmin, 16px) max(10px, env(safe-area-inset-right)) clamp(10px, 2vmin, 24px) max(10px, env(safe-area-inset-left));
 }
 .game-fight .arena-shell { width: min(100%, calc((100dvh - 280px) * 16 / 9)); margin: 0 auto; }
-/* The embedded fight uses the menu hint; its own service row would duplicate it. */
-.game-fight .gamepad-panel { display: none; }
+/* The persistent game root already reports the pad; the embedded shell does not repeat it. */
+.game-fight .pad-status { display: none; }
 /* Fullscreen belongs to the persistent game root, and the sound lab is stand tooling. */
 .game-fight #fullscreen, .game-fight .toolbar-link { display: none; }
 /* Short landscape phones: the embedded fight keeps the arena, the HUD and the
@@ -660,7 +660,7 @@
     padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(226px, 30vw, 268px);
-    grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
     column-gap: 10px;
     row-gap: 4px;
   }
@@ -683,20 +683,14 @@
   .game-fight .toolbar,
   .game-fight #guard-state,
   .game-fight #player-technique,
-  .game-fight #worker-state,
-  .game-fight #worker-tell,
   .game-fight .touch-controls { grid-column: 2; min-width: 0; min-height: 0; }
   .game-fight .toolbar { grid-row: 1; height: 32px; min-height: 0; flex-wrap: nowrap; gap: 6px; overflow: hidden; border-bottom: 0; }
-  .game-fight .toolbar .live-state { min-width: 0; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .game-fight .toolbar .live-dot { flex: 0 0 auto; }
   .game-fight .toolbar .toolbar-actions { flex-wrap: nowrap; gap: 10px; }
   .game-fight .toolbar button { padding: 6px 0; font-size: 9px; white-space: nowrap; }
   .game-fight #guard-state { grid-row: 2; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
   .game-fight #player-technique { grid-row: 3; padding: 0; font-size: 9px; line-height: 1.3; }
-  .game-fight #worker-state { grid-row: 4; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
-  .game-fight #worker-tell { grid-row: 5; padding: 2px 8px 3px; font-size: 8px; line-height: 1.3; }
   .game-fight .touch-controls {
-    grid-row: 6;
+    grid-row: 4;
     display: flex;
     flex-direction: column;
     flex-wrap: nowrap;

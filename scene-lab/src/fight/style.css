@@ -52,8 +52,7 @@ h2 { font: italic 900 clamp(23px, 4vw, 57px)/1.05 Arial, sans-serif; letter-spac
 .result-stats b { display: block; color: #efd1b2; font-size: 25px; margin-bottom: 5px; }
 #callout { position: absolute; top: 24%; left: 0; width: 100%; text-align: center; font: italic 900 clamp(18px, 4.8vw, 70px) Arial, sans-serif; color: #f5ce9e; text-shadow: 3px 4px #331d28; pointer-events: none; }
 .toolbar { min-height: 60px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #453037; gap: 12px; }
-.live-state { display: flex; align-items: center; gap: 9px; font-size: 10px; color: #c3a79a; }
-.live-dot { width: 4px; height: 4px; border-radius: 50%; background: #e79b76; box-shadow: 0 0 8px #f0805555; }
+.toolbar-notice { font-size: 10px; color: #ffc290; }
 .toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 23px; }
 .hitbox-option { display: inline-flex; align-items: center; gap: 5px; padding: 10px 0; font-size: 9px; letter-spacing: 1px; color: #ba9f94; cursor: pointer; }
 .hitbox-option input { margin: 0; accent-color: #ed9976; }
@@ -65,14 +64,6 @@ h2 { font: italic 900 clamp(23px, 4vw, 57px)/1.05 Arial, sans-serif; letter-spac
 .lang-button[aria-pressed="true"] { color: #f5d4b7; text-decoration: underline; text-underline-offset: 4px; }
 kbd { font-family: inherit; display: inline-flex; justify-content: center; align-items: center; min-width: 23px; height: 23px; padding: 0 5px; border: 1px solid #61464a; border-radius: 2px; color: #eed4be; background: #241b22; font-size: 10px; margin-right: 3px; }
 .toolbar kbd { height: 17px; font-size: 8px; margin-left: 5px; }
-.instructions { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 24px; padding: 28px 0; }
-.control-title { font-size: 9px; letter-spacing: 1.8px; color: #a88880; }
-.control-group p { font-size: 11px; color: #d0b7aa; margin: 13px 0 8px; white-space: nowrap; }
-.divider { margin: 0 5px; color: #765253; }
-.control-group small { font-size: 10px; color: #8f7875; }
-.tactics { border-left: 1px solid #493037; padding-left: 25px; }
-.tactics p { color: #b69d92; font-size: 11px; line-height: 1.8; margin-top: 12px; }
-footer { display: flex; justify-content: space-between; font-size: 8px; letter-spacing: 1.7px; color: #785f60; padding: 4px 0 28px; }
 .touch-controls { display: none; justify-content: space-between; gap: 12px; padding: 15px 0; user-select: none; touch-action: none; }
 .direction-controls, .attack-controls { display: flex; gap: 6px; }
 .touch-controls button { width: 48px; min-height: 48px; border: 1px solid #725048; background: #30212b; color: #efd1b6; font-size: 18px; touch-action: none; }
@@ -81,18 +72,16 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .arena-shell:fullscreen { width: 100vw; height: 100vh; background: #0e0c11; border: 0; display: grid; place-items: center; }
 .arena-shell:fullscreen #arena { width: min(100vw, 177.778vh); height: min(56.25vw, 100vh); }
 @media (pointer: coarse), (max-width: 900px) { .touch-controls { display: flex; } }
-@media (max-width: 1050px) { .fight-page { padding: 0 24px; } .instructions { grid-template-columns: 1fr 1fr; } .tactics { grid-column: 1/-1; border: 0; padding: 0; } .tactics p { margin: 8px 0 0; } }
+@media (max-width: 1050px) { .fight-page { padding: 0 24px; } }
 @media (max-width: 600px) {
   .fight-page { padding: 0 10px; } .masthead { height: 60px; } a.wordmark { font-size: 15px; } .chapter { font-size: 7px; letter-spacing: 1px; } .prototype { display: none; }
   .arena-shell { aspect-ratio: 16/10; } #arena { object-fit: contain; object-position: center; } .hud { grid-template-columns: 1fr 36px 1fr; gap: 7px; top: 5%; } .name-row { margin-bottom: 4px; } .name-row span { display: none; } .round-clock small { display: none; }
   h1 { letter-spacing: -1px; margin: 12px 0; } .overlay { padding: 10% 5%; } .overlay p { font-size: 10px; margin-bottom: 12px; } .selection { margin-bottom: 12px; }
   button.primary { min-width: 180px; font-size: 10px; padding: 12px 15px; letter-spacing: 1px; } .eyebrow { letter-spacing: 1.5px; } .overlay .load-note { font-size: 8px; } .arena-caption { display: none; }
   .toolbar { min-height: 50px; flex-wrap: wrap; padding: 8px 0; } .toolbar-actions { gap: 14px; } .toolbar button, .toolbar .toolbar-link { font-size: 8px; padding: 4px 0; } #fullscreen { display: none; }
-  .instructions { grid-template-columns: 1fr; gap: 20px; padding: 20px 0; } .control-group p { white-space: normal; } .touch-controls { gap: 6px; } .touch-controls button { width: 37px; min-width: 37px; min-height: 46px; } .attack-controls button { padding: 0 7px; font-size: 8px; width: auto; } .direction-controls,.attack-controls { gap: 4px; }
+  .touch-controls { gap: 6px; } .touch-controls button { width: 37px; min-width: 37px; min-height: 46px; } .attack-controls button { padding: 0 7px; font-size: 8px; width: auto; } .direction-controls,.attack-controls { gap: 4px; }
   .overlay { padding: 12px 16px; }
-  .intro-card .eyebrow, .result-card .eyebrow { display: block; font-size: 6px; line-height: 1; }
-  .intro-card h1 { font-size: 22px; margin: 6px 0; }
-  .intro-card #intro-copy { font-size: 9px; line-height: 1.3; margin-bottom: 8px; }
+  .result-card .eyebrow { display: block; font-size: 6px; line-height: 1; }
   .intro-card .selection { font-size: 9px; margin-bottom: 8px; }
   .intro-card select { padding: 4px 10px; }
   .intro-card .primary, .result-card .primary { padding: 10px 16px; }
@@ -103,7 +92,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .result-card .result-stats { font-size: 8px; margin-bottom: 10px; }
   .result-card .result-stats b { font-size: 18px; }
   .result-card>a { font-size: 9px; margin-top: 10px; }
-  footer { font-size: 6px; letter-spacing: .8px; } .result-stats { gap: 16px; margin-bottom: 14px; font-size: 9px; } .result-stats b { font-size: 19px; } h2 { margin: 10px 0; } .result-card>a { margin-top: 12px; font-size: 10px; }
+  .result-stats { gap: 16px; margin-bottom: 14px; font-size: 9px; } .result-stats b { font-size: 19px; } h2 { margin: 10px 0; } .result-card>a { margin-top: 12px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 
@@ -132,19 +121,15 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 #guard-state:is([data-state="high"], [data-state="low"], [data-state="impact"]) { border-color: #9df1ff; background: #153040e8; color: #c6f7ff; }
 #guard-state:is([data-state="broken"], [data-state="unavailable"]) { border-color: #ffc290; color: #ffe0bf; }
 
-#worker-state { margin: 0; padding: 8px 12px; border-left: 3px solid #ed9976; background: #2b1c24; color: #f0d3b5; font-size: clamp(10px, 1vw, 13px); line-height: 1.4; }
-#worker-tell { margin: 0; padding: 4px 12px 9px; border-left: 3px solid #ed9976; background: #2b1c24; color: #f0d3b5; font-size: clamp(10px, .9vw, 12px); line-height: 1.5; }
 
 .technique-controls { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; gap: 6px; }
 .technique-controls button { width: auto; padding: 0 12px; font-size: 9px; }
 .control-group small { line-height: 1.7; }
 
 .player-technique { margin: 0; padding: 6px 0; color: #efd1b6; font-size: 11px; letter-spacing: .06em; overflow-wrap: anywhere; }
-.gamepad-panel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 7px 12px; border-left: 3px solid #493037; background: #1b131c99; font-size: 9px; letter-spacing: .5px; line-height: 1.6; color: #8f7875; }
-.gamepad-state { color: #bda7a0; }
-.gamepad-panel[data-state="ready"] .gamepad-state { color: #d8b48d; }
-.gamepad-panel[data-state="disconnected"] .gamepad-state { color: #f0a284; }
-.gamepad-layout { color: #77615f; }
+.pad-status { margin: 0; padding: 7px 12px; border-left: 3px solid #493037; background: #1b131c99; font-size: 9px; letter-spacing: .5px; line-height: 1.6; color: #bda7a0; }
+.pad-status[data-state="ready"] { color: #d8b48d; }
+.pad-status[data-state="disconnected"] { color: #f0a284; }
 
 .fight-embedded .intro-card > .eyebrow,
 .fight-embedded .intro-card > h1,
@@ -165,10 +150,8 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
     "head head"
     "arena card"
     "touch touch"
-    "bar bar"
-    "note note"
-    "foot foot";
-  grid-template-rows: auto auto auto auto auto auto;
+    "bar bar";
+  grid-template-rows: auto auto auto auto;
   align-content: start;
   gap: var(--practice-gap);
 }
@@ -188,9 +171,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .practice-page > #practice-card { grid-area: card; min-width: 0; margin: 0; }
 .practice-page > .touch-controls { grid-area: touch; }
 .practice-page > .toolbar { grid-area: bar; min-height: 48px; border-top: 1px solid #453037; border-bottom: 0; }
-.practice-page > .practice-note { grid-area: note; margin: 0; }
-.practice-page > footer { grid-area: foot; }
-.practice-page > :is(#guard-state, .gamepad-panel, #player-technique, #worker-state, #worker-tell) { display: none; }
+.practice-page > :is(#guard-state, .pad-status, #player-technique) { display: none; }
 .practice-page .arena-caption { display: none; }
 /* The shared start control moved into the card; the intro card itself stays out
    of the practice screen, while the pause card keeps its dimmed overlay. */
@@ -221,10 +202,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .practice-page .practice-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-height: 1.5em; font-size: clamp(12px, .95vw, 14px); letter-spacing: .06em; color: #d9a18b; }
 .practice-page #practice-state { font-weight: 700; }
 .practice-page #practice-tally { color: #a9918b; font-variant-numeric: tabular-nums; }
-.practice-page #practice-title { margin: 0; font: italic 900 clamp(21px, 1.8vw, 28px)/1.1 Arial, sans-serif; color: #f1d6bc; letter-spacing: -.4px; }
 .practice-page .practice-brief { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.practice-page .practice-goal-toggle { display: none; }
-.practice-page .practice-goal { margin: 0; font-size: clamp(15px, 1.05vw, 16px); line-height: 1.45; color: #d5bdb1; }
 .practice-page .practice-hint { margin: 0; font-size: clamp(14px, 1vw, 16px); line-height: 1.4; letter-spacing: .05em; color: #f0cba7; }
 .practice-page .practice-reason { margin: 0; min-height: 2.9em; font-size: clamp(14px, 1vw, 16px); line-height: 1.45; color: #ffc290; transition: opacity .18s linear; }
 .practice-page .practice-reason:empty { opacity: 0; }
@@ -264,13 +242,12 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .practice-pause-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .practice-pause-grid button { min-height: 44px; padding: 4px 8px; border: 1px solid #79544d; background: #35232d; color: #edd1bb; font-size: 11px; line-height: 1.25; text-align: left; }
 .practice-pause-grid button[aria-pressed="true"] { border-color: #f9bf86; background: #4a2c32; color: #ffe6c9; }
-.practice-page .practice-note { font-size: 11px; line-height: 1.6; color: #a9918b; }
 /* The lesson example: a modal over the page so opening it never reflows the card. */
 .practice-demo {
   position: fixed; inset: 0; z-index: 80;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 10px; padding: 16px; overflow: auto;
-  background: #180f1bd9; backdrop-filter: blur(3px);
+  background: #141115f5; backdrop-filter: blur(3px);
 }
 .practice-demo[hidden] { display: none; }
 .practice-demo h2 { margin: 0; font: italic 900 clamp(19px, 1.6vw, 24px)/1.1 Arial, sans-serif; color: #f1d6bc; letter-spacing: -.3px; }
@@ -283,12 +260,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 }
 .practice-demo .practice-demo-command { margin: 0; min-height: 1.5em; font-size: clamp(16px, 1.1vw, 17px); letter-spacing: .04em; color: #f0cba7; text-align: center; }
 .practice-demo .practice-demo-verdict { margin: 0; min-height: 1.4em; font-size: clamp(14px, 1vw, 15px); color: #d9a18b; text-align: center; }
-.practice-demo .practice-demo-note { margin: 0; max-width: 560px; font-size: 12px; line-height: 1.5; color: #a9918b; text-align: center; }
 .practice-demo .practice-demo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .practice-demo .practice-demo-actions :is(.text-button, .primary) { margin: 0; min-width: 44px; min-height: 48px; font-size: 14px; }
 @media (max-height: 500px) {
   /* Landscape phones: the reminder and the note yield, the example stays one screen tall. */
-  .practice-demo .practice-demo-device, .practice-demo .practice-demo-note { display: none; }
+  .practice-demo .practice-demo-device { display: none; }
   .practice-demo { gap: 6px; padding: 10px; }
 }
 @media (min-width: 901px) { .practice-page .practice-status { min-height: 34px; align-content: flex-start; } }
@@ -310,24 +286,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .practice-page .practice-reason:empty { display: none; }
   .practice-page .practice-card:has(#practice-reason:not(:empty)) .practice-hint { display: none; }
   .practice-page .practice-steps { display: none; }
-  /* The goal collapses behind its toggle in the actions row. */
-  .practice-page .practice-goal-toggle {
-    display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 10px;
-    border: 1px solid #79544d; background: #35232d; color: #e9c9a9;
-    font-size: 13px; font-weight: 700; letter-spacing: .08em;
-  }
-  .practice-page .practice-goal-toggle::after { content: '+'; font-size: 18px; line-height: 1; }
-  .practice-page .practice-goal-toggle[aria-expanded="true"]::after { content: '−'; }
-  .practice-page .practice-goal { display: none; }
-  .practice-page .practice-card.practice-goal-open :is(#practice-title, .practice-hint, .practice-reason) { display: none; }
-  .practice-page .practice-card.practice-goal-open .practice-brief { flex: 1 1 auto; }
-  .practice-page .practice-card.practice-goal-open .practice-goal { display: block; flex: 1 1 auto; overflow-y: auto; margin: 2px 0 0; }
   .practice-page .technique-controls:has(button[data-lesson-needed="true"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .practice-page .technique-controls button { display: none; width: auto; }
   .practice-page .technique-controls button[data-lesson-needed="true"] { display: block; }
   .practice-page .touch-controls button[data-lesson-needed="true"] { border-color: #f9bf86; background: #4a2c32; color: #ffe6c9; box-shadow: inset 0 -3px 0 #d98d6b; }
-  .practice-page .practice-goal, .practice-page .practice-hint, .practice-page .practice-reason { font-size: 16px; }
-  .practice-page #practice-title { font-size: clamp(20px, 5.5vw, 24px); }
+  .practice-page .practice-hint, .practice-page .practice-reason { font-size: 16px; }
   .practice-page .practice-status { font-size: 12px; }
   /* The example stays a corner control and never spans the fighters. */
   .practice-page .practice-demo-fab { min-width: 64px; padding: 0 10px; font-size: 11px; }
@@ -342,13 +305,12 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   }
   .practice-page > .masthead { height: 48px; }
   .practice-page > .arena-shell { width: 100%; }
-  .practice-page > .practice-note, .practice-page > footer { display: none; }
   .practice-page .practice-card { padding: 10px; gap: 7px; }
   .practice-page .practice-actions {
     display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px;
   }
   .practice-page .practice-begin { grid-column: 1 / -1; }
-  .practice-page .practice-actions .text-button, .practice-page .practice-goal-toggle { font-size: 11px; white-space: nowrap; }
+  .practice-page .practice-actions .text-button { font-size: 11px; white-space: nowrap; }
 }
 @media (max-width: 900px) and (max-height: 660px) {
   /* Narrow/short phones: the arena, the command line and the current input
@@ -361,13 +323,12 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .practice-page > .masthead { display: none; }
   .practice-page .practice-card { min-height: 0; padding: 8px; gap: 5px; }
   .practice-page .practice-brief { overflow-y: auto; }
-  .practice-page #practice-title { display: none; }
   .practice-page .practice-hint, .practice-page .practice-reason { min-height: 2.5em; max-height: 4.5em; overflow-y: auto; font-size: 16px; line-height: 1.25; }
   .practice-page .practice-actions { margin-top: auto; }
   .practice-page .practice-status { font-size: 10px; }
   .practice-page #practice-tally { display: none; }
   .practice-page .practice-pick select { min-height: 44px; }
-  .practice-page .practice-actions .text-button, .practice-page .practice-goal-toggle { min-height: 44px; font-size: 10px; }
+  .practice-page .practice-actions .text-button { min-height: 44px; font-size: 10px; }
 }
 @media (max-height: 560px) and (min-width: 601px) {
   .practice-page {
@@ -378,7 +339,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
     grid-template-rows: minmax(0, calc(100dvh - 122px)) auto auto;
     gap: 8px;
   }
-  .practice-page > .masthead, .practice-page > .practice-note, .practice-page > footer { display: none; }
+  .practice-page > .masthead { display: none; }
   .practice-page > .arena-shell { width: auto; height: 100%; max-width: none; justify-self: start; align-self: center; }
   .practice-page .practice-card { height: 100%; padding: 8px 10px; gap: 5px; overflow: hidden; }
   .practice-page .practice-head { flex-direction: row; align-items: center; gap: 8px; }
@@ -387,16 +348,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .practice-page .practice-pick select { min-height: 44px; font-size: 16px; padding: 4px 8px; }
   .practice-page .practice-status { flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 0; min-height: 0; font-size: 11px; }
   .practice-page .practice-brief { display: flex; flex: 1 1 auto; flex-direction: column; gap: 3px; min-height: 0; overflow-y: auto; }
-  .practice-page #practice-title { font-size: 20px; }
   .practice-page .practice-hint { font-size: 16px; line-height: 1.2; }
-  .practice-page .practice-goal { display: none; font-size: 16px; line-height: 1.25; }
-  .practice-page .practice-card.practice-goal-open :is(.practice-head, #practice-title, .practice-hint, .practice-reason) { display: none; }
-  .practice-page .practice-card.practice-goal-open .practice-brief { flex: 1 1 auto; }
-  .practice-page .practice-card.practice-goal-open .practice-goal { display: block; flex: 1 1 auto; max-height: none; overflow-y: auto; margin: 2px 0 0; }
   .practice-page .practice-hint, .practice-page .practice-reason { min-height: 2.5em; font-size: 16px; line-height: 1.2; }
   .practice-page .practice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 0; }
   .practice-page .practice-begin { grid-column: 1 / -1; }
-  .practice-page .practice-actions .text-button, .practice-page .practice-goal-toggle { min-height: 44px; padding: 3px; font-size: 11px; }
+  .practice-page .practice-actions .text-button { min-height: 44px; padding: 3px; font-size: 11px; }
   .practice-page .practice-begin .load-note { display: none; }
   .practice-page .practice-begin #start { min-height: 44px; padding: 6px; font-size: 11px; }
   .practice-page .touch-controls { flex-direction: row; gap: 6px; }
@@ -486,26 +442,12 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .guide-op { flex: none; padding: 0 .12em; font-weight: 800; color: #1a120f; }
 .guide-op-then { color: #1a120f; font-style: italic; padding: 0 1px; }
 .guide-item[aria-current="true"] .guide-op, .guide-item[aria-current="true"] .guide-op-then { color: #f7edd6; }
-.guide-pause-row {
-  flex: none; min-height: 56px; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
-  margin: 0; padding: 0 2.4vw 0 2.8vw; border-bottom: 3px solid #1a120f;
-  background-color: #d95a41;
-  background-image: radial-gradient(circle, #1a120f42 1.3px, transparent 1.4px);
-  background-size: 7px 7px;
-}
-.guide-card .guide-pause-badge {
-  margin: 0; padding: 2px 22px 4px; background: #1a120f; color: #f8e8ce;
-  clip-path: polygon(9% 0, 100% 0, 91% 100%, 0 100%);
-  font: italic 900 clamp(22px, 1.8vw, 32px)/1.05 'Workshop Display', 'Arial Narrow', Arial, sans-serif;
-  letter-spacing: .03em; text-transform: uppercase;
-}
-.guide-card .guide-banner-note { margin: 0; color: #1a120f; font-size: 15px; font-weight: 800; font-style: italic; letter-spacing: .04em; text-transform: uppercase; }
 .guide-detail {
   display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; padding: 0 2.2vw 0 2.4vw;
-  /* Explicit preview budget: the spread height minus the pause row, the stage
-     margin, the controls, the copy below and the footer. The stage keeps 16:9. */
-  --guide-preview-height: calc(95vh - 455px);
-  --guide-preview-height: calc(95.5dvh - 455px);
+  /* Explicit preview budget: the spread height minus the stage margin, the
+     controls, the copy below and the footer. The stage keeps 16:9. */
+  --guide-preview-height: calc(95vh - 399px);
+  --guide-preview-height: calc(95.5dvh - 399px);
 }
 .guide-stage {
   position: relative; flex: none; align-self: center;
@@ -560,13 +502,11 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 #guide-use, #guide-risk { margin: 0 0 3px; padding-left: 12px; border-left: 5px solid #d95a41; color: #1c140f; font-size: clamp(16px, 1.15vw, 20px); line-height: 1.32; }
 #guide-risk { margin-top: 9px; }
 .guide-foot {
-  grid-column: 1 / -1; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 0 16px;
+  grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 16px;
   min-height: 66px; padding: 6px 16px 6px 3vw; border-top: 3px solid #1a120f; background: #f7edd6;
 }
-.guide-card .guide-nav, .guide-card .guide-operators, .guide-card .guide-legend { margin: 0; font-size: clamp(16px, 1.1vw, 18px); color: #1c140f; }
-.guide-card .guide-nav, .guide-card .guide-operators { white-space: nowrap; }
-.guide-card .guide-nav { font-weight: 800; text-transform: uppercase; }
-.guide-card .guide-operators { padding-left: 20px; border-left: 2px solid #1a120f66; }
+.guide-card .guide-operators, .guide-card .guide-legend { margin: 0; font-size: clamp(16px, 1.1vw, 18px); color: #1c140f; }
+.guide-card .guide-operators { white-space: nowrap; padding-left: 20px; border-left: 2px solid #1a120f66; }
 .guide-card .guide-legend { padding-left: 20px; border-left: 2px solid #1a120f66; text-align: right; }
 .guide-card #guide-back {
   display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin: 0; padding: 4px 16px;
@@ -577,7 +517,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 
 /* The guide owns the screen: the fight's service rows and touch pads never
    paint over the spread or the scrim. They return when it closes. */
-.fight-page:has(.guide-card:not([hidden])) :is(.toolbar, .arena-caption, .hud, #guard-state, #player-technique, .gamepad-panel, #worker-state, #worker-tell, .touch-controls, .training-panel) { visibility: hidden; }
+.fight-page:has(.guide-card:not([hidden])) :is(.toolbar, .arena-caption, .hud, #guard-state, #player-technique, .pad-status, .touch-controls, .training-panel) { visibility: hidden; }
 
 /* Compact layouts: one pane at a time. The sheet no longer scrolls as a whole —
    the header, the tab row and the foot stay put, the catalog list keeps its own
@@ -587,7 +527,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
    around the preview; the canvas keeps its 16/9 by capping width against it. */
 @media (max-width: 1120px), (max-height: 740px) {
   .guide-card {
-    --guide-chrome: 524px;
+    --guide-chrome: 468px;
     inset: 6px; display: flex; flex-direction: column;
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
     box-shadow: inset 0 0 0 2px #f7edd6, 0 0 0 100vmax #100a0de6;
@@ -609,8 +549,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   /* One pane at a time; the header with categories and the device label stays. */
   .guide-card[data-view="catalog"] .guide-page-right { display: none; }
   .guide-card[data-view="detail"] .guide-page-left { flex: none; border-bottom: 3px solid #1a120f; padding-bottom: 8px; }
-  .guide-card[data-view="detail"] .guide-list,
-  .guide-card[data-view="detail"] .guide-pause-row { display: none; }
+  .guide-card[data-view="detail"] .guide-list { display: none; }
   .guide-card[data-view="detail"] .guide-page-right { flex: 1 1 auto; }
 
   .guide-detail {
@@ -639,7 +578,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .guide-card .guide-controls button { flex: 1 1 auto; min-height: 44px; font-size: 13px; padding: 2px 5px; }
   .guide-command kbd.guide-key { font-size: 20px; }
   .guide-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; }
-  .guide-card .guide-nav, .guide-card .guide-operators, .guide-card .guide-legend { font-size: 16px; white-space: normal; }
+  .guide-card .guide-operators, .guide-card .guide-legend { font-size: 16px; white-space: normal; }
   .guide-card .guide-operators { padding-left: 0; border-left: 0; }
   .guide-card .guide-legend { padding-left: 0; border-left: 0; text-align: left; }
   .guide-card #guide-back { position: static; margin: 0 0 0 auto; font-size: 16px; }
@@ -648,12 +587,12 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 /* Touch has no use for keyboard hints; the preview gets more of the sheet.
    Very low sheets drop the hint lines too — the legend and the exit stay. */
 @media ((max-width: 1120px) or (max-height: 740px)) and (pointer: coarse) {
-  .guide-card { --guide-chrome: 464px; }
-  .guide-card .guide-nav, .guide-card .guide-operators { display: none; }
+  .guide-card { --guide-chrome: 408px; }
+  .guide-card .guide-operators { display: none; }
 }
 @media ((max-width: 1120px) or (max-height: 740px)) and (max-height: 600px) {
-  .guide-card { --guide-chrome: 514px; }
-  .guide-card .guide-nav, .guide-card .guide-operators { display: none; }
+  .guide-card { --guide-chrome: 458px; }
+  .guide-card .guide-operators { display: none; }
   .guide-detail {
     --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 180px));
     --guide-preview-width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 180px));
@@ -667,13 +606,13 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
    there, so its buttons stay for reduced motion only; whatever still misses
    keeps an inner scroll instead of pushing the exit away. */
 @media (max-height: 500px) {
-  .guide-card { --guide-chrome: 310px; }
+  .guide-card { --guide-chrome: 268px; }
   .guide-page-left { padding: 6px 12px 8px; }
   .guide-groups { margin-top: 4px; }
   .guide-banner { padding: 2px 8px 3px; }
   .guide-card h2 { font-size: 18px; -webkit-text-stroke-width: 1px; text-shadow: 2px 2px 0 #1a120f; }
   .guide-card .guide-device { margin: 2px 0; font-size: 13px; }
-  .guide-card .guide-nav, .guide-card .guide-operators { display: none; }
+  .guide-card .guide-operators { display: none; }
   .guide-foot { min-height: 0; padding: 4px 12px; }
   .guide-detail {
     --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 160px));
@@ -728,10 +667,6 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
 .fight-standalone .lang-button { min-height: 44px; padding: 0 8px; font-size: 11px; }
 .fight-standalone .toolbar kbd { height: 18px; font-size: 9px; }
 .fight-standalone .lang-switch { gap: 2px; }
-.fight-standalone .quick-keys {
-  margin: 0; overflow: hidden; color: #a9918b;
-  font-size: 11px; line-height: 1.5; letter-spacing: .5px; white-space: nowrap; text-overflow: ellipsis;
-}
 .fight-standalone .touch-controls { padding: 0; }
 .fight-standalone .leg-controls { display: flex; gap: 6px; }
 .fight-standalone .leg-controls button { width: auto; min-width: 48px; padding: 0 10px; font-size: 9px; }
@@ -774,25 +709,18 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .fight-standalone .touch-controls button { width: auto; min-width: 0; min-height: 46px; padding: 0 6px; font-size: 11px; }
   .fight-standalone .direction-controls button { font-size: 18px; }
   .fight-standalone .extra-technique-controls button { font-size: 12px; }
-  .fight-standalone .quick-keys { display: none; }
 }
 
 @media (max-width: 600px) {
   .fight-standalone .fight-screen { gap: 4px 0; padding-bottom: 6px; }
   .fight-standalone .masthead { height: 56px; }
   .fight-standalone .toolbar { min-height: 0; flex-wrap: nowrap; padding: 4px 0; border-bottom: 0; }
-  .fight-standalone .toolbar .live-state { display: none; }
   .fight-standalone .toolbar-actions { width: 100%; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
   .fight-standalone .toolbar button,
   .fight-standalone .lang-button { min-height: 44px; padding: 0 4px; font-size: 11px; }
   .fight-standalone .toolbar kbd { display: none; }
   .fight-standalone #guard-state { padding: 4px 8px; font-size: 10px; }
   .fight-standalone #player-technique { font-size: 10px; }
-  .fight-standalone .instructions .control-group p,
-  .fight-standalone .instructions .control-group small,
-  .fight-standalone .tactics p { font-size: 16px; line-height: 1.45; }
-  .fight-standalone .instructions .control-title { font-size: 12px; letter-spacing: 1.2px; }
-  .fight-standalone .quick-keys { display: none; }
   /* The pause and result cards outgrow the narrow arena; on phones they become
      viewport modals so every action stays reachable instead of being clipped. */
   .fight-standalone .arena-shell:has(.pause-card:not([hidden])) > .overlay,
@@ -829,8 +757,8 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
     height: 100vh;
     height: 100svh;
     grid-template-columns: minmax(0, 1fr) clamp(200px, 26vw, 280px);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr);
-    grid-template-areas: "arena bar" "arena guard" "arena technique" "arena quick" "arena touch";
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "arena bar" "arena guard" "arena technique" "arena touch";
     column-gap: 10px;
     row-gap: 4px;
     padding: 6px 0;
@@ -844,9 +772,7 @@ footer { display: flex; justify-content: space-between; font-size: 8px; letter-s
   .fight-standalone .toolbar { grid-area: bar; min-height: 0; border-bottom: 0; }
   .fight-standalone #guard-state { grid-area: guard; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
   .fight-standalone #player-technique { grid-area: technique; padding: 0; font-size: 9px; line-height: 1.3; }
-  .fight-standalone .quick-keys { grid-area: quick; font-size: 9px; }
   .fight-standalone .touch-controls { grid-area: touch; align-self: start; }
-  .fight-standalone .toolbar .live-state { display: none; }
   .fight-standalone .toolbar-actions { flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; }
   .fight-standalone .toolbar button,
   .fight-standalone .lang-button { min-height: 44px; padding: 0 6px; font-size: 9px; }

@@ -1,6 +1,6 @@
 import '../../src/fight/style.css';
 import { createFightApp, type FightApp } from '../../src/fight/app.ts';
-import { fightHost, fightIntro, fightShell } from '../../src/fight/shell.ts';
+import { fightHost, fightShell } from '../../src/fight/shell.ts';
 import { mountTraining, trainingPanelMarkup } from '../../src/fight/training.ts';
 
 interface HostState {
@@ -42,7 +42,7 @@ function note(message: string): void {
 function view(): HTMLElement {
   const main = document.createElement('main');
   main.className = 'fight-page';
-  main.innerHTML = fightShell({ ...fightHost(), intro: fightIntro, beforeTouch: trainingPanelMarkup() });
+  main.innerHTML = fightShell({ ...fightHost(), intro: '', beforeTouch: trainingPanelMarkup() });
   return main;
 }
 function close(): void {

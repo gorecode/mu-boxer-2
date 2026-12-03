@@ -142,23 +142,18 @@ export const hud = {
   roundNote: 'ONE ROUND',
   aria: {
     shell: 'Fight arena',
-    arena: 'Fight against the Worker. Controls are described below the arena.',
+    arena: 'Fight against the Worker.',
     hud: 'Fight state',
     playerHealth: 'Boxer health',
     playerGuard: 'Boxer guard',
     workerHealth: 'Worker health',
     workerGuard: 'Worker guard',
     touch: 'Touch controls',
-    instructions: 'How to play',
   },
   guardLowSuffix: ' · low guard',
   canvas: {
     block: 'BLOCK',
     guardBreak: 'GUARD BROKEN',
-  },
-  intro: {
-    eyebrow: 'THE YARD BY THE PRECINCT',
-    titleHtml: 'TIME TO<br><em>MOVE ASIDE.</em>',
   },
   difficulty: {
     label: 'Difficulty',
@@ -170,8 +165,6 @@ export const hud = {
     prepare: 'Preparing the yard and the fighters.',
     startPage: 'START THE FIGHT →',
     reload: 'RETRY LOADING',
-    readyPage: 'Keyboard or the buttons under the arena.',
-    readyEmbedded: 'The fight is ready.',
     prepareFail: 'Failed to prepare the fight.',
     timeout: 'Loading did not finish within {{seconds}} s. Check the connection and try again.',
     image: 'Failed to load artwork: {{name}}',
@@ -180,9 +173,7 @@ export const hud = {
     canvas: 'This browser does not support canvas drawing.',
   },
   pause: {
-    eyebrow: 'A BREATHER',
-    title: "DON'T GO FAR.",
-    note: 'The fight is paused.',
+    title: 'Paused',
   },
   actions: {
     resume: 'RESUME',
@@ -199,9 +190,7 @@ export const hud = {
     back: 'Back to pause',
     or: 'or',
     previewLabel: 'Preview',
-    pauseBadge: 'PAUSE',
     operators: '×2 — two presses · + — together · → — then',
-    nav: '↑↓ choose · SPACE preview · ESC back to pause',
     operator: {
       and: 'together',
       then: 'then',
@@ -285,7 +274,6 @@ export const hud = {
   },
   technique: {
     template: 'MOVE: {{name}}',
-    stance: 'STANCE',
     heavyRight: 'RIGHT HOOK',
     heavyLeft: 'LEFT HOOK',
   },
@@ -315,16 +303,8 @@ export const hud = {
     shove: 'SHAFT PUSH',
     lowHigh: 'SWEEP → OVERHEAD',
   },
-  worker: {
-    state: 'WORKER · {{stage}}/3 · {{phase}}{{swap}}',
-    swap: ' · SWITCHING GRIP',
-    hold: 'HOLDS DISTANCE',
-    press: 'PRESSING FORWARD',
-    tired: 'GASPING OUT',
-  },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
-    idle: 'BAIT THE LUNGE. STEP IN AFTER THE MISS.',
     recover: 'RETURNS THE SHOVEL — WINDOW TO ANSWER',
     shove: 'SHAFT PUSH — BLOCK OR STEP OUT OF THE CORNER',
     lowHighLow: 'COMBO: LOW FIRST — CROUCH BLOCK',
@@ -336,9 +316,6 @@ export const hud = {
     poke: 'POKE — CROUCH OR RAISE YOUR GUARD',
   },
   guardText: {
-    idle: 'HOLD L TO BLOCK',
-    inactive: 'L — BLOCK · S + L — LOW',
-    paused: 'BLOCKING PAUSED',
     broken: 'GUARD BROKEN',
     impactHigh: 'STANDING BLOCK · STRIKE ABSORBED',
     impactLow: 'LOW BLOCK · STRIKE ABSORBED',
@@ -348,18 +325,6 @@ export const hud = {
     airborne: 'NO BLOCKING IN THE AIR',
     afterDodge: 'BLOCK AFTER THE DODGE',
     stunned: 'STUNNED · BLOCKING UNAVAILABLE',
-  },
-  phases: {
-    menu: 'The yard by the precinct',
-    countdown: 'Boxer vs the Worker',
-    fighting: 'The fight is on',
-    ending: 'Ending the fight',
-    paused: 'Paused',
-    win: 'Boxer wins',
-    loss: 'Worker wins',
-    draw: 'Draw',
-    koLabel: 'Knockout',
-    timeUp: 'Time is up',
   },
   touch: {
     left: 'Move left',
@@ -383,58 +348,14 @@ export const hud = {
     backfist: 'BACKFIST',
     moreMoves: 'MORE MOVES',
   },
-  controls: {
-    quick: 'A / D — step · J / K — strikes · L — block · N / M — kicks · ESC — pause',
-  },
-  instructions: {
-    titleMove: 'MOVEMENT',
-    moveHtml:
-      '<kbd>A</kbd><kbd>D</kbd> step <span class="divider">/</span> <kbd>W</kbd> up ' +
-      '<span class="divider">/</span> <kbd>S</kbd> crouch',
-    moveNote: 'Arrow keys work too · Space — jump',
-    titleMoves: 'ARGUMENTS',
-    movesHtml:
-      '<kbd>J</kbd> fast <span class="divider">/</span> <kbd>K</kbd> heavy ' +
-      '<span class="divider">/</span> <kbd>L</kbd> block <span class="divider">/</span> <kbd>U</kbd> dodge',
-    movesNoteHtml:
-      'N — front-leg straight · M — rear-leg straight<br>' +
-      '↓ + N — crouch straight · ↓ + back + N — braced sweep. Both are blocked low.<br>' +
-      'Forward, forward + N — double piston: front → rear, the second strike knocks back harder.<br>' +
-      'Back, forward + N — heel slide: a low sliding strike with a sweep; blocked low.<br>' +
-      'Regular kicks hit the body from the ground. The rear one reaches further and pushes harder; the front one recovers faster.<br>' +
-      '↑ + J — hopping uppercut · ↓ + J — low strike<br>' +
-      '↓ + K — uppercut from the crouch · ↑ + K — overhead<br>' +
-      'Press again for every strike. A combo can be buffered in advance; a block or a miss breaks it.<br>' +
-      'Combos: J → J → K · J → K → uppercut<br>' +
-      'Forward, forward + K — long straight · Back + K — backfist<br>' +
-      'Forward, forward + J — ram: two strikes, the second knocks the opponent down.<br>' +
-      'Back, forward + J — step and one-two: straight → hook, the opponent stays standing.<br>' +
-      'Overhead beats a low block. The backfist is a sweeping strike that knocks back.<br>' +
-      'New moves are thrown from the ground. Directions are relative to the opponent. Two directions within 280 ms; then J, K or N within 250 ms.',
-    titleBlock: 'HOW BLOCKING WORKS',
-    blockHelpHtml:
-      'Hold L or the BLOCK button.<br>' +
-      'Standing — against pokes, lunges, spins and overhead strikes.<br>' +
-      'S + L or ↓ + BLOCK — against sweeps.<br>' +
-      'Blocking is unavailable while striking, jumping or stunned.<br>' +
-      'Blocking spends guard, not health. Release it to recover.<br>' +
-      'At zero the guard breaks — a window for a strike opens.',
-  },
 };
 
 /** Practice page: short game exercises, their goals, causes and quick outcomes. */
 export const practice = {
   start: 'TRAINING READY',
-  aria: { shell: 'Practice exercise arena', canvas: 'Practice exercise. The task and controls are in the card next to the arena.' },
-  intro: {
-    eyebrow: 'CONTINUOUS TRAINING',
-    titleHtml: 'SHORT TASKS.<br><em>NO EXAM.</em>',
-    copy: 'Pick an exercise and train at once: a hint explains the miss and the next exchange starts by itself.',
-  },
+  aria: { shell: 'Practice exercise arena', canvas: 'Practice exercise. The task is in the card next to the arena.' },
+  cardLabel: 'Training',
   label: 'EXERCISE',
-  goalLabel: 'GOAL',
-  live: 'TRAINING',
-  roundNote: 'TRAINING',
   progress: '{{step}}/{{total}}',
   stepsLabel: 'Task steps',
   pickInPause: 'CHANGE THE EXERCISE',
@@ -445,14 +366,6 @@ export const practice = {
     lowHigh: 'Low → high',
     punish: 'Punish the whiff',
     heelSwap: 'Slide and turn',
-  },
-  goals: {
-    combo: 'Land three strikes as one confirmed combo: light, second light and heavy without a break.',
-    mixed: 'Land four strikes as one combo: two lights, the lead leg and the rear leg without a break.',
-    ram: 'Enter forward, forward + J and carry the ram through both contacts.',
-    lowHigh: 'Take the Worker’s first strike with a low block and the second with a standing block.',
-    punish: 'Hold the distance, let the far thrust whiff and land in the recovery window.',
-    heelSwap: 'Slide with the throw, turn around and ram from the new side.',
   },
   hints: {
     combo: 'A NEW PRESS FOR EVERY STRIKE',
@@ -468,8 +381,6 @@ export const practice = {
     switching: 'NEW TASK AFTER THE EXCHANGE',
   },
   summary: 'DONE {{success}} · MISSES {{failure}}',
-  pauseNote: 'Training is paused.',
-  note: 'Continuous training without progression or rewards: a goal, its input, a short hint and the next exchange. Pause and a hidden tab stop the fight.',
   successNote: 'That worked. Keep going.',
   attemptStats: 'Hits: {{hits}} · HP removed: {{damage}} ({{percent}}%)',
   exit: {
@@ -485,7 +396,6 @@ export const practice = {
     replay: 'FROM THE START',
     close: 'CLOSE',
     error: 'The example did not start. The text and the exit stay available.',
-    note: 'The example runs in its own session and stops the fight: it never counts as the exchange and no sound is played.',
     verdict: {
       running: 'The example is running through the same checker.',
       success: 'The example passes the check.',

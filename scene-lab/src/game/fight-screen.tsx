@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createFightApp, type FightApp } from '../fight/app.ts';
-import { fightHost, fightIntro, fightShell } from '../fight/shell.ts';
+import { fightHost, fightShell } from '../fight/shell.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
 import '../fight/style.css';
 
@@ -14,7 +14,7 @@ import '../fight/style.css';
 function fightView(): HTMLElement {
   const view = document.createElement('main');
   view.className = 'fight-page';
-  view.innerHTML = fightShell({ ...fightHost(), intro: fightIntro });
+  view.innerHTML = fightShell({ ...fightHost(), intro: '' });
   return view;
 }
 

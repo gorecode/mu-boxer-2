@@ -91,16 +91,12 @@ test('the arena, HUD, pause and primary input share the first screen at every ac
         await expectReachable(page, action(name));
         expect((await box(page, action(name))).height, `${name} touch target`).toBeGreaterThanOrEqual(44);
       }
-      await expect(page.locator('.quick-keys')).toBeHidden();
-      if (width <= 600) {
-        const instruction = await page.locator('.instructions .control-group small').first().evaluate(
-          element => Number.parseFloat(getComputedStyle(element).fontSize),
-        );
-        expect(instruction, 'phone instructions stay readable').toBeGreaterThanOrEqual(16);
-      }
+      await expect(page.locator('.touch-controls')).toBeVisible();
     } else {
       await expect(page.locator('.touch-controls')).toBeHidden();
-      await expect(page.locator('.quick-keys')).toBeVisible();
+    }
+    for (const selector of ['.instructions', '.quick-keys', 'footer', '#gamepad-layout']) {
+      await expect(page.locator(selector)).toHaveCount(0);
     }
     expect((await box(page, 'body')).pageWidth, `${width}x${height} no horizontal scroll`).toBeLessThanOrEqual(width);
 
@@ -185,26 +181,22 @@ test('reference, extra macros and the DEV editor live in the document below the 
       screenIds,
       extrasIds,
       trainingModeInExtras: extras.contains(document.querySelector('#training-mode')),
-      instructionsInExtras: extras.contains(document.querySelector('.instructions')),
       trainingHidden: document.querySelector<HTMLElement>('#training-panel')!.hidden,
       extraMovesClosed: !document.querySelector<HTMLDetailsElement>('.extra-moves')!.open,
       labelled: all(document.body),
     };
   });
   expect(structure.screen[0]).toBe('masthead');
-  expect(structure.screen).toEqual(expect.arrayContaining(['arena-slot', 'toolbar', 'quick-keys']));
+  expect(structure.screen).toEqual(expect.arrayContaining(['arena-slot', 'toolbar']));
   expect(structure.screenIds).toEqual(expect.arrayContaining(['arena', 'timer', 'pause']));
   expect(structure.screenIds).not.toContain('training-panel');
   expect(structure.screenIds).not.toContain('block-help');
-  expect(structure.extrasIds).toEqual(expect.arrayContaining(['training-panel', 'block-help']));
+  expect(structure.extrasIds).toEqual(expect.arrayContaining(['training-panel']));
   expect(structure.trainingModeInExtras).toBe(true);
-  expect(structure.instructionsInExtras).toBe(true);
   expect(structure.trainingHidden).toBe(true);
   expect(structure.extraMovesClosed).toBe(true);
-  expect(structure.labelled).toEqual(expect.arrayContaining(['hud:controls.quick', 'hud:touch.moreMoves']));
-
-  const screen = await box(page, '.fight-screen');
-  expect((await box(page, '.instructions')).top).toBeGreaterThanOrEqual(screen.bottom - 1);
+  expect(structure.labelled).toEqual(expect.arrayContaining(['hud:touch.moreMoves']));
+  expect(structure.labelled).not.toContain('hud:controls.quick');
 
   // The extra macros keep every action, expand in place, and keep 44 px targets.
   await page.locator('.extra-moves summary').click();
@@ -227,9 +219,8 @@ test('reference, extra macros and the DEV editor live in the document below the 
   // The same page speaks English without changing the fight screen contract.
   await page.locator('#fight-lang-en').click();
   await expect(page.locator('.extra-moves summary')).toHaveText('MORE MOVES');
-  await expect(page.locator('.quick-keys')).toContainText('A / D');
-  await expect(page.locator('.quick-keys')).toContainText('ESC');
   await expect(page.locator(action('light'))).toHaveText('STRIKE');
+  await expect(page.locator('#pause')).toContainText('PAUSE');
 });
 
 test('the 200% desktop-zoom viewport keeps the arena, pause and primary actions usable', async ({ page }, info) => {

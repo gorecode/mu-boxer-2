@@ -248,7 +248,7 @@ test('the language switch from the pause card opens the guide in the new locale'
   await expect(page.locator('#guide-command')).toHaveText(isMobile() ? '↓ + ← + FRONT LEG' : '↓ + ← + N');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
-  await expect(page.locator('#pause-card h2')).toHaveText("DON'T GO FAR.");
+  await expect(page.locator('#pause-card h2')).toHaveText('Paused');
 
   await page.locator('#fight-lang-ru').click();
   await page.locator('#pause-guide').click();

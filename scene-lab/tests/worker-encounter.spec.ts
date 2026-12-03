@@ -23,8 +23,8 @@ async function until(page: Page, key: string, value: string, ms = 4000): Promise
 test('idle far calls a visible two-turn spin; pause freezes travel, guard absorbs and recovery allows retaliation', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await begin(page, false, REDUCED); const arena = page.locator('#arena');
-  await until(page, 'worker-action', 'spin'); await expect(page.locator('#fight-hint')).toContainText('ДВА УДАРА'); await expect(page.locator('#worker-tell')).toBeVisible(); await expect(page.locator('#worker-tell')).toContainText('ДВА УДАРА');
-  await expect(page.locator('#worker-state')).toContainText('1/3');
+  await until(page, 'worker-action', 'spin'); await expect(page.locator('#fight-hint')).toContainText('ДВА УДАРА');
+  await expect(arena).toHaveAttribute('data-worker-stage', '1');
   const x = await num(page, 'worker-x'); await page.clock.runFor(350); expect(await num(page, 'worker-x')).toBe(x);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-spin-telegraph.png') });
   await arena.focus(); await page.keyboard.down('l'); await page.clock.runFor(450);
@@ -54,16 +54,16 @@ test('editor previews new worker attacks, real damage changes phases, snapshots 
   // 9 jabs × 9 damage: 240 − 81 = 159 ≤ 160, so the Worker enters phase 2.
   for (let i = 0; i < 9; i++) await hit(); await expect(page.locator('#worker-hp')).toHaveText('159 / 240');
   await page.locator('#training-dummy').selectOption('cpu'); await page.locator('#training-step').click();
-  await expect(arena).toHaveAttribute('data-worker-stage', '2'); await expect(page.locator('#worker-state')).toContainText('МЕНЯЕТ ХВАТ');
+  await expect(arena).toHaveAttribute('data-worker-stage', '2'); expect(await num(page, 'worker-stage-time')).toBeGreaterThan(0);
   await page.locator('#training-save').click(); const time = await num(page, 'worker-stage-time');
   await page.clock.runFor(1200); expect(await num(page, 'worker-stage-time')).toBe(time);
-  await page.locator('#training-freeze').click(); await page.clock.runFor(1100); await expect(page.locator('#worker-state')).not.toContainText('МЕНЯЕТ ХВАТ');
+  await page.locator('#training-freeze').click(); await page.clock.runFor(1100); expect(await num(page, 'worker-stage-time')).not.toBe(time);
   await page.locator('#training-load').click(); await expect(arena).toHaveAttribute('data-worker-stage', '2'); expect(await num(page, 'worker-stage-time')).toBe(time);
   await page.locator('#training-dummy').selectOption('idle');
   // 9 more jabs: 159 − 81 = 78 ≤ 80, so the Worker enters phase 3.
   for (let i = 0; i < 9; i++) await hit(); await expect(page.locator('#worker-hp')).toHaveText('78 / 240');
   await page.locator('#training-dummy').selectOption('cpu'); await page.locator('#training-freeze').click(); await page.clock.runFor(1100); await page.locator('#training-freeze').click();
-  await expect(arena).toHaveAttribute('data-worker-stage', '3'); await expect(page.locator('#worker-state')).toContainText('ВЫДЫХАЕТСЯ');
+  await expect(arena).toHaveAttribute('data-worker-stage', '3');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-phase-three.png') });
   await page.locator('#training-health').click(); await page.locator('#training-step').click(); await expect(arena).toHaveAttribute('data-worker-stage', '3');
   await arena.focus(); await page.keyboard.press('r'); await expect(arena).toHaveAttribute('data-worker-stage', '1');

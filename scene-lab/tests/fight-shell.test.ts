@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fightHost, fightIntro, fightShell } from '../src/fight/shell.ts';
+import { fightHost, fightShell } from '../src/fight/shell.ts';
 import { trainingPanelMarkup } from '../src/fight/training.ts';
-import { practiceCard, practiceDemo, practiceDemoToggle, practiceIntro, practiceNote } from '../src/fight/practice-markup.ts';
+import { practiceCard, practiceDemo, practiceDemoToggle } from '../src/fight/practice-markup.ts';
 
 const root = path.join(import.meta.dirname, '..');
 const ids = (markup: string): string[] => [...markup.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
@@ -14,27 +14,23 @@ const duplicates = (markup: string): string[] => {
 };
 
 // The three production hosts compose the same shell; only these options differ.
-const fight = fightShell({ ...fightHost(), intro: fightIntro, beforeTouch: trainingPanelMarkup() });
-const game = fightShell({ ...fightHost(), intro: fightIntro });
+const fight = fightShell({ ...fightHost(), intro: '', beforeTouch: trainingPanelMarkup() });
+const game = fightShell({ ...fightHost(), intro: '' });
 const practice = fightShell({
   masthead: '<header class="masthead"></header>',
-  intro: practiceIntro,
+  intro: '',
   arena: { label: 'Арена практического упражнения', ariaKey: 'practice:aria.shell', canvasLabel: 'Практическое упражнение.' },
-  caption: '<span lang="ru">ТРЕНИРОВКА · ЧЕСТНАЯ ПРОВЕРКА</span>',
-  roundClock: '<div class="round-clock"><small id="round-note" data-i18n="practice:roundNote">ТРЕНИРОВКА</small></div>',
-  liveState: 'Тренировка',
+  roundClock: '<div class="round-clock" aria-hidden="true"></div>',
   afterArena: practiceCard({ href: './index.html?focus=practice', labelKey: 'practice:exit.menu' }),
-  afterTouch: practiceNote,
-  footer: '<footer></footer>',
 });
 
 // Arena, HUD, pause and shared controls that every host must get from one source.
 const sharedIds = [
   'arena', 'callout', 'fight-hint', 'fight-lang-en', 'fight-lang-ru', 'finish-fade', 'fullscreen',
-  'gamepad-layout', 'gamepad-panel', 'gamepad-state', 'guard-state', 'intro-card', 'intro-copy', 'ko-callout',
+  'gamepad-state', 'guard-state', 'intro-card', 'ko-callout',
   'load-status', 'overlay', 'pause', 'pause-card', 'pause-restart', 'player-guard', 'player-guard-value',
   'player-health', 'player-hp', 'player-technique', 'resume', 'sound', 'start', 'state-label', 'timer',
-  'worker-guard', 'worker-guard-value', 'worker-health', 'worker-hp', 'worker-state', 'worker-tell',
+  'worker-guard', 'worker-guard-value', 'worker-health', 'worker-hp',
 ];
 
 test('the shared arena, HUD and pause skeleton is identical in the three hosts', () => {
@@ -68,13 +64,15 @@ test('the fight host keeps its guide, result and pause actions; the game drops t
   }
   assert.ok(!fight.includes('СКАЧАТЬ БОЙ') && !game.includes('СКАЧАТЬ БОЙ'), 'no export label in the shared pause card');
   assert.ok(!gameIds.has('training-panel'), 'the game host must not render the DEV editor');
-  assert.ok(!game.includes('class="instructions"'), 'the game host must not render the page instructions');
+  for (const text of ['Дверь рядом', 'ПРИДЁТСЯ', 'ПЕРЕДЫШКА', 'НЕ РАСХОДИТЬСЯ', 'ГЕЙМПАД НЕ ВИДЕН', 'ПРИЁМ: СТОЙКА']) {
+    assert.ok(!game.includes(text) && !fight.includes(text), `the shell no longer carries the static text ${text}`);
+  }
   assert.ok(!game.includes('class="masthead"') && !game.includes('<footer'), 'the game host has no page chrome');
 });
 
 test('practice keeps its lesson card and never gets fight-only or DEV sections', () => {
   const practiceIds = new Set(ids(practice));
-  for (const id of ['practice-card', 'practice-lesson', 'practice-reason', 'practice-tally', 'practice-goal-toggle', 'round-note', 'practice-steps']) {
+  for (const id of ['practice-card', 'practice-lesson', 'practice-reason', 'practice-tally', 'practice-steps']) {
     assert.ok(practiceIds.has(id), `practice element #${id}`);
   }
   for (const id of ['practice-retry', 'practice-next', 'practice-timer']) assert.ok(!practiceIds.has(id), `practice must not render #${id}`);
@@ -82,8 +80,9 @@ test('practice keeps its lesson card and never gets fight-only or DEV sections',
     assert.ok(!practiceIds.has(id), `practice must not render #${id}`);
   }
   assert.ok(!practice.includes('class="instructions"'), 'practice has no fight instructions');
-  assert.ok(practice.includes('class="practice-note"'), 'practice keeps its own note');
-  assert.ok(!practice.includes('aria-describedby="block-help"'), 'practice has no block-help target');
+  for (const text of ['НЕПРЕРЫВНАЯ ТРЕНИРОВКА', 'БЕЗ ЭКЗАМЕНА', 'ПРАКТИКА ДЕЛАЕТ', 'Непрерывная тренировка без прогресса']) {
+    assert.ok(!practice.includes(text), `practice no longer repeats ${text}`);
+  }
 });
 
 test('the lesson example has its own control over the arena and a dialog outside the shell flow', () => {
