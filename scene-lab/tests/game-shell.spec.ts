@@ -79,13 +79,17 @@ async function expectQuickSystem(page: Page, protectedSelectors: string[]): Prom
   expect(icon!.width).toBeLessThanOrEqual(24);
 
   for (const selector of protectedSelectors) {
-    const target = page.locator(selector).first();
-    if (!(await target.count()) || !(await target.isVisible())) continue;
-    const targetBox = await target.boundingBox();
-    if (!targetBox) continue;
-    const overlapX = Math.min(box!.x + box!.width, targetBox.x + targetBox.width) - Math.max(box!.x, targetBox.x);
-    const overlapY = Math.min(box!.y + box!.height, targetBox.y + targetBox.height) - Math.max(box!.y, targetBox.y);
-    expect(overlapX > 1 && overlapY > 1, `${selector} must not overlap the fullscreen control`).toBe(false);
+    const targets = page.locator(selector);
+    const count = await targets.count();
+    for (let index = 0; index < count; index++) {
+      const target = targets.nth(index);
+      if (!(await target.isVisible())) continue;
+      const targetBox = await target.boundingBox();
+      if (!targetBox) continue;
+      const overlapX = Math.min(box!.x + box!.width, targetBox.x + targetBox.width) - Math.max(box!.x, targetBox.x);
+      const overlapY = Math.min(box!.y + box!.height, targetBox.y + targetBox.height) - Math.max(box!.y, targetBox.y);
+      expect(overlapX > 1 && overlapY > 1, `${selector} must not overlap the fullscreen control`).toBe(false);
+    }
   }
 
   const hint = page.locator('#game-pad-status');
@@ -243,6 +247,14 @@ test('the corner fullscreen control follows the shell policy while the old syste
   await page.keyboard.press('Escape');
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
   await expectQuickSystem(page, ['#pause-card', '#resume', '#pause-guide']);
+  // The pause card no longer downloads a fight, and fullscreen works without leaving the pause.
+  await expect(page.locator('#fight-export')).toHaveCount(0);
+  await page.locator('#game-fullscreen').click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('game-root');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
   await page.locator('#pause-guide').click();
   await expect(page.locator('#guide-card')).toBeVisible();
   await expect(page.locator('#game-fullscreen')).toBeHidden();
@@ -341,7 +353,7 @@ test('the corner fullscreen control stays a 44px target clear of menu, intro and
     await page.setViewportSize(viewport);
     await page.keyboard.press('Escape');
     await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-    await expectQuickSystem(page, ['#pause-card', '#resume', '#pause-guide', '.toolbar', '#guard-state', '.direction-controls', '.attack-controls']);
+    await expectQuickSystem(page, ['#pause-card', '#resume', '#pause-guide', '.toolbar', '#guard-state', '.direction-controls button', '.attack-controls button', '.technique-controls button']);
     await page.locator('#pause-guide').click();
     await expect(page.locator('#guide-card')).toBeVisible();
     await expect(page.locator('#game-fullscreen')).toBeHidden();

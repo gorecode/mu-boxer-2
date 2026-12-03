@@ -736,6 +736,10 @@
 }
 .game-fight-recovery { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: #141115ee; }
 
+/* A paused or failed fight keeps its touch controls out of the corner
+   fullscreen control's hit area; the icon sits in the reserved right gutter. */
+.game-root:has(> .game-quick-system) .game-fight .touch-controls { padding-right: 52px; }
+
 .game-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 36px; }
 .game-status { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .game-status:empty { display: none; }
