@@ -87,13 +87,11 @@ async function measure(page: Page): Promise<Record<string, unknown>> {
       title: box(document.querySelector('#dev-title')),
       selected: box(document.querySelector('#dev-fight')),
       lastPanel: box(document.querySelector('#dev-lighting')),
-      caption: box(document.querySelector('#dev-caption')),
       back: box(document.querySelector('#dev-back')),
       portrait: box(document.querySelector('.game-dev-side-worker')),
       fonts: {
         title: style('#dev-title'),
         label: style('#dev-fight .game-dev-label'),
-        caption: style('#dev-caption'),
         back: style('#dev-back'),
       },
       loadedFonts: Array.from(document.fonts)
@@ -138,7 +136,7 @@ test('capture the comic workshop at the acceptance sizes', async ({ page }) => {
 
   await switchWorkshopLanguage(page, 'ru');
   await page.locator('#dev-lighting').focus();
-  await expect(page.locator('#dev-caption')).toHaveText('Свет и настроение картинки');
+  await expect(page.locator('#dev-lighting')).toBeFocused();
   await capture(page, 'after-1672x941-ru-last', metrics);
 
   await page.setViewportSize({ width: 1920, height: 1080 });

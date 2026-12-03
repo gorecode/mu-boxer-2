@@ -14,7 +14,6 @@ import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { cutscenePadBound, feedCutscenePad } from './cutscene-hold.ts';
-import { i18n } from '../i18n/index.ts';
 import './style.css';
 
 type Dispatch = (action: FlowAction) => void;
@@ -32,11 +31,10 @@ const menuItems = (): HTMLElement[] =>
  * The title screen and the DEV submenu navigate their own items only, so the
  * visible selection stays on the active layer instead of the whole document.
  */
-function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 'page', menuHints: boolean): void {
+function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 'page'): void {
   useEffect(() => {
     if (!active) return;
     pad.suppressHeld();
-    const coarse = matchMedia('(pointer: coarse)').matches;
     const items = (): HTMLElement[] => {
       if (layer === 'menu') return menuItems();
       if (layer === 'dev') return Array.from(document.querySelectorAll<HTMLElement>('.game-dev a[href], .game-dev button'));
@@ -53,10 +51,7 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
       const status = document.getElementById('game-pad-status');
       if (status) {
         status.dataset.state = snapshot.status;
-        let text: string;
-        if (snapshot.status === 'ready') text = `${padStatusText(snapshot)}${i18n.t('common:pad.menuHint')}`;
-        else if (snapshot.status === 'waiting') text = menuHints && !coarse ? i18n.t('common:pad.keysHint') : '';
-        else text = padStatusText(snapshot);
+        const text = snapshot.status === 'waiting' ? '' : padStatusText(snapshot);
         if (status.textContent !== text) status.textContent = text;
       }
       // South pages the cutscene. The same poller still moves focus and confirms every other screen.
@@ -72,7 +67,7 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [active, key, layer, menuHints]);
+  }, [active, key, layer]);
 }
 
 /** Mirrors the flow state onto the body so tests can read the current screen. */
@@ -170,7 +165,6 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
       <img className="game-menu-art" src={menuArt} alt="" />
       <div className="game-menu-scrim" />
       <div className="game-menu-card">
-        <p className="eyebrow" lang="ru">МОСКВА. ДО ТУРНИРА — ОДИН ДЕНЬ</p>
         <h1 className="game-menu-title" lang="ru">
           МЕСТЬ БОКСЁРА <span>II</span>
         </h1>
@@ -180,7 +174,6 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           </button>
           <a className="game-menu-item" id="practice" href={practiceEntryHref('menu')}>
             <span className="game-menu-item-label">{t('game:menu.practice')}</span>
-            <span className="game-menu-item-note">{t('game:menu.practiceNote')}</span>
           </a>
           <button className="game-menu-item" id="backstory" onClick={() => dispatch({ type: 'backstory' })}>
             {t('game:menu.backstory')}
@@ -218,7 +211,6 @@ const WorkshopPicture = ({
 
 const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
   const { t } = useTranslation();
-  const [caption, setCaption] = useState(devTools[0]!.key);
   const [missing, setMissing] = useState<ReadonlySet<string>>(() => new Set());
   const [hiddenSides, setHiddenSides] = useState<ReadonlySet<string>>(() => new Set());
   const keyboard = useMemo(() => createGridKeyboard((direction) => {
@@ -261,9 +253,7 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
       </div>
       <div className="game-dev-scroll">
       <header className="game-dev-head">
-        <p className="game-dev-kicker">{t('game:dev.kicker')}</p>
         <h1 className="game-dev-title" id="dev-title">{t('game:dev.title')}</h1>
-        <p className="game-dev-ribbon" id="dev-ribbon">{t('game:dev.ribbon')}</p>
       </header>
       <div className="game-dev-stage">
         <div className="game-dev-grid">
@@ -275,7 +265,6 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
               href={tool.href}
               data-tool={tool.key}
               {...(index === 0 ? { 'data-pad-default': true } : {})}
-              onFocus={() => setCaption(tool.key)}
             >
               <WorkshopPicture tool={tool} missing={missing.has(tool.key)} onMissing={() => markMissing(tool.key)} />
               <span className="game-dev-label">{t(`game:dev.tools.${tool.key}`)}</span>
@@ -283,16 +272,10 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
           ))}
         </div>
       </div>
-      <p className="game-dev-caption" id="dev-caption">{t(`game:dev.captions.${caption}`)}</p>
       <div className="game-dev-footer">
         <button className="game-dev-back" id="dev-back" type="button" data-pad-back onClick={() => dispatch({ type: 'dev-back' })}>
           {t('game:dev.back')}
         </button>
-        <div className="game-dev-hints">
-          <span className="game-dev-hint"><kbd>↑</kbd><kbd>↓</kbd>{t('game:dev.hints.select')}</span>
-          <span className="game-dev-hint"><kbd>ENTER</kbd>{t('game:dev.hints.open')}</span>
-          <span className="game-dev-hint"><kbd>ESC</kbd>{t('game:dev.hints.back')}</span>
-        </div>
       </div>
       </div>
     </main>
@@ -346,14 +329,13 @@ export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } =
   const { screen } = state;
   const settings = useGameSettings();
   const soundEnabled = settings.soundEnabled;
-  const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useGameFullscreen(root);
   useFlowDiagnostics(state);
   const padActive = screen.kind !== 'fight' || screen.load === 'error';
   const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
   const padLayer = screen.kind === 'menu' ? 'menu' : screen.kind === 'dev' ? 'dev' : 'page';
-  usePadNavigation(padActive, padKey, padLayer, screen.kind === 'menu');
+  usePadNavigation(padActive, padKey, padLayer);
   const systemVisible =
     screen.kind !== 'cutscene' &&
     screen.kind !== 'settings' &&
@@ -384,9 +366,7 @@ export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } =
       {systemVisible && (
         <>
           {padActive && screen.kind !== 'intro' && (
-            <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting">
-              {t('common:pad.unseen')}
-            </p>
+            <p className="game-pad-status" id="game-pad-status" aria-live="polite" data-state="waiting" />
           )}
           {fullscreen.supported && <QuickFullscreen fullscreen={fullscreen} />}
         </>

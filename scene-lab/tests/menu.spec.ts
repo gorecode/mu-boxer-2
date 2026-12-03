@@ -5,7 +5,7 @@ import { harness } from '../browser-harness.ts';
 /** Page tests hit the built preview. */
 const origin = harness.previewBase;
 const gameUrl = () => `${origin}/game.html`;
-const keysHint = (page: Page) => page.locator('#game-pad-status');
+const padStatus = (page: Page) => page.locator('#game-pad-status');
 const markerOpacity = (page: Page, id: string) =>
   page.locator(`#${id}`).evaluate(element => getComputedStyle(element, '::before').opacity);
 
@@ -131,14 +131,20 @@ test('the mouse and the DEV submenu agree with the visible selection', async ({ 
   await expect.poll(() => markerOpacity(page, 'dev-tools')).toBe('1');
 });
 
-test('before a pad connects the hint line offers keyboard keys, not the gamepad warning', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'desktop hint text');
+test('the title screen has no permanent key legend or repeated caption', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop hint text');
   await toMenu(page);
-  await expect(keysHint(page)).toHaveText('СТРЕЛКИ — ВЫБОР · ENTER — ПОДТВЕРДИТЬ');
+  await expect(padStatus(page)).toHaveText('');
+  await expect(page.locator('.game-menu .eyebrow')).toHaveCount(0);
+  await expect(page.locator('#practice .game-menu-item-note')).toHaveCount(0);
+  await expect(page.locator('.game-menu')).not.toContainText('СТРЕЛКИ');
+  await expect(page.locator('.game-menu')).not.toContainText('МОСКВА. ДО ТУРНИРА');
   await switchLanguage(page, 'en');
-  await expect(keysHint(page)).toHaveText('ARROWS — MOVE · ENTER — CONFIRM');
+  await expect(page.locator('#new-game')).toHaveText('New game');
+  await expect(padStatus(page)).toHaveText('');
+  await expect(page.locator('.game-menu')).not.toContainText('ARROWS');
   await switchLanguage(page, 'ru');
-  await expect(keysHint(page)).toHaveText('СТРЕЛКИ — ВЫБОР · ENTER — ПОДТВЕРДИТЬ');
+  await expect(padStatus(page)).toHaveText('');
 });
 
 test('the title screen keeps the wordmark and every item visible in both languages', async ({ page }, info) => {
@@ -148,7 +154,6 @@ test('the title screen keeps the wordmark and every item visible in both languag
     await page.setViewportSize({ width, height });
     await toMenu(page);
     await expect(page.locator('#practice')).toBeVisible();
-    await expect(page.locator('#practice .game-menu-item-note')).toBeVisible();
     await expect(page.locator('#dev-tools')).toBeVisible();
     await expect(page.locator('#settings')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -159,8 +164,7 @@ test('the title screen keeps the wordmark and every item visible in both languag
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-ru-${width}x${height}.png`) });
     await switchLanguage(page, 'en');
     await expect(page.locator('#new-game')).toHaveText('New game');
-    await expect(page.locator('#practice')).toContainText('Practice');
-    await expect(page.locator('#practice .game-menu-item-note')).toHaveText('Exercises for moves, blocking and counters');
+    await expect(page.locator('#practice')).toHaveText('Practice');
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-en-${width}x${height}.png`) });
     await switchLanguage(page, 'ru');
     await expect(page.locator('#new-game')).toHaveText('Начать игру');
@@ -211,7 +215,7 @@ test('touch activates items directly and the coarse hint stays empty', async ({ 
   test.skip(info.project.name !== 'mobile', 'touch project');
   await page.setViewportSize({ width: 390, height: 844 });
   await toMenu(page);
-  await expect(keysHint(page)).toHaveText('');
+  await expect(padStatus(page)).toHaveText('');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
   await page.locator('.game-menu').screenshot({ path: info.outputPath('menu-ru-390x844.png') });

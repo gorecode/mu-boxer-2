@@ -58,7 +58,8 @@ test('game shell starts in russian, switches to english in Settings, survives re
 
   await page.locator('#settings').click();
   await expect(page.locator('#settings-lang-ru')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#settings-sound')).toContainText('ЗВУК');
+  await expect(page.locator('#settings-sound-label')).toHaveText('ЗВУК');
+  await expect(page.locator('#settings-sound')).toHaveText('ВКЛ');
   await page.locator('#settings-lang-en').click();
   await expect(page.locator('#settings-tab-game')).toHaveText('GAME');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
