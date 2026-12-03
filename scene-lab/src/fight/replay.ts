@@ -262,10 +262,6 @@ export class FightReplayRecorder {
   }
 }
 
-export function fightReplayFileName(fight: FightView): string {
-  return `mu-boxer-fight-${fight.difficulty}-${fight.time.toFixed(1)}s.json`;
-}
-
 /** Serializes and enforces the file limit; an oversized recording is refused, never silently cut. */
 export function serializeFightReplay(replay: FightReplay): string {
   const text = JSON.stringify(replay, null, 2);
