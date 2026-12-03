@@ -320,7 +320,10 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
  * `#scene=` links: only this shell moves the story. A named return entry opens
  * the menu with that item focused.
  */
-export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } = {}) {
+export function GameApp({
+  initialMenuFocus,
+  renderScale,
+}: { initialMenuFocus?: MenuFocus; renderScale?: number } = {}) {
   const [state, dispatch] = useReducer(
     reduceFlow,
     initialMenuFocus,
@@ -350,6 +353,7 @@ export function GameApp({ initialMenuFocus }: { initialMenuFocus?: MenuFocus } =
           soundEnabled={soundEnabled}
           showHitboxes={settings.dev.showHitboxes}
           cameraEnabled={settings.dev.combatCameraEnabled}
+          renderScale={renderScale}
           dispatch={dispatch}
         />
       ) : screen.kind === 'menu' ? (

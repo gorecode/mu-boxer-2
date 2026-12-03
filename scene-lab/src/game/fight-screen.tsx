@@ -25,6 +25,8 @@ export interface FightScreenProps {
   showHitboxes: boolean;
   /** DEV combat camera chosen in the settings DEV tab; read at launch. */
   cameraEnabled: boolean;
+  /** Test opt-in for a smaller arena backing store; undefined keeps the full raster. */
+  renderScale?: number;
   dispatch: (action: FlowAction) => void;
 }
 
@@ -35,7 +37,7 @@ export interface FightScreenProps {
  * becomes a result: the flow keeps the screen at `error` and offers retry or
  * the menu, so the adapter's page-only reload button stays unreachable.
  */
-export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, dispatch }: FightScreenProps) {
+export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, renderScale, dispatch }: FightScreenProps) {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const fight = useRef<FightApp | undefined>(undefined);
@@ -44,6 +46,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   const soundAtLaunch = useRef(soundEnabled);
   const hitboxesAtLaunch = useRef(showHitboxes);
   const cameraAtLaunch = useRef(cameraEnabled);
+  const renderScaleAtLaunch = useRef(renderScale);
   useEffect(() => {
     dispatchRef.current = dispatch;
   });
@@ -59,6 +62,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
       soundEnabled: soundAtLaunch.current,
       showHitboxes: hitboxesAtLaunch.current,
       cameraEnabled: cameraAtLaunch.current,
+      renderScale: renderScaleAtLaunch.current,
       onReady: () => {
         dispatchRef.current({ type: 'stage-ready', token });
         app.start();

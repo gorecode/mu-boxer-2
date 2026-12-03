@@ -56,6 +56,16 @@ function reference(id: string, seconds: number): { playerX: number; playerY: num
   }
   return { playerX: fight.player.x, playerY: fight.player.y, workerX: fight.worker.x, playerHp: fight.player.hp, playerFacing: fight.player.facing, tick };
 }
+/** First tick with a hit, guard break or block, found through the production model. */
+function firstContact(id: string): number {
+  const scenario = scenarios.find(s => s.id === id)!, fight = createScenarioFight(scenario);
+  for (let tick = 0; tick < durationTicks(scenario); tick++) {
+    for (const beat of appliesAt(scenario, tick)) beat.apply?.(fight);
+    stepFight(fight, scriptedInput(scenario, tick), STEP);
+    if (fight.events.some(event => event.type === 'hit' || event.type === 'break' || event.type === 'block')) return tick;
+  }
+  throw new Error(`the ${id} scenario has no contact`);
+}
 
 test('one simulation drives both views; lighting off reproduces the baseline and keeps hitboxes and HUD unlit', async ({ page, isMobile }, info) => {
   test.skip(isMobile, 'full-frame pixel reads run on the desktop project');
@@ -295,16 +305,17 @@ test('pause, restart, scenario change, resize, DPR and context loss keep one loo
     const frozen = Number(await attribute(page, 'tick'));
     await page.clock.runFor(300);
     expect(Number(await attribute(page, 'tick'))).toBe(frozen);
-    await setPaused(false); await page.clock.runFor(200);
-    await page.locator('#restart').click(); await page.clock.runFor(100);
-    await page.locator('#scenario').selectOption(scenarios[(i + 1) % scenarios.length]!.id); await page.clock.runFor(100);
+    // A few real frames are enough to cross each boundary; the longer virtual blocks redrew the same transition.
+    await setPaused(false); await page.clock.runFor(100);
+    await page.locator('#restart').click(); await page.clock.runFor(50);
+    await page.locator('#scenario').selectOption(scenarios[(i + 1) % scenarios.length]!.id); await page.clock.runFor(50);
     await page.setViewportSize({ width: 1100 + i * 300, height: 800 });
   }
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 3, mobile: false });
-  await page.clock.runFor(300);
+  await page.clock.runFor(50);
   await session.send('Emulation.clearDeviceMetricsOverride');
-  await page.clock.runFor(300);
+  await page.clock.runFor(50);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await page.clock.runFor(50);
   expect(await attribute(page, 'paused')).toBe('true');
@@ -330,7 +341,7 @@ test('pause, restart, scenario change, resize, DPR and context loss keep one loo
   expect(lost.stats.gl?.textures).toBe(0); expect(lost.stats.gl?.programs).toBe(0); expect(lost.baseline).toBeGreaterThan(0);
   expect(await page.locator('#lit').getAttribute('data-gl-message')).toContain('Контекст WebGL потерян');
   await page.evaluate(() => { window.loseContext!.restoreContext(); });
-  await page.clock.runFor(100);
+  await page.clock.runFor(50);
   await expect(page.locator('#lit')).toHaveAttribute('data-gl', 'ok');
   await expect(page.locator('#lit')).toHaveAttribute('data-restored', '1');
   const after = await page.evaluate(() => window.lightingLab.stats());
@@ -343,24 +354,59 @@ test('pause, restart, scenario change, resize, DPR and context loss keep one loo
 test('reduced motion disables the contact flash; the checkbox switches it separately', async ({ page }, info) => {
   test.skip((test.info().project.name !== 'desktop'), 'the motion preference does not depend on the layout; checked on the desktop project');
   test.setTimeout(120_000);
-  // The lab records the highest level since the restart, so the result does not depend on where the frame boundary falls.
-  const peak = async (): Promise<number> => {
-    for (let i = 0; i < 14; i++) await page.clock.runFor(100);
+  const hit = firstContact('jabs'), before = (hit - 1) * STEP;
+  // The existing model seek places the fight on the tick before the recorded hit without drawing the
+  // run-up frames; the real animation loop then crosses the contact. The peak is reset by each restart.
+  const throughContact = async (): Promise<number> => {
+    await page.locator('#restart').click();
+    await page.evaluate(() => window.lightingLab.render());
+    expect(Number(await attribute(page, 'contact-peak')), 'restart clears the recorded peak').toBe(0);
+    await page.evaluate(seconds => window.lightingLab.seek(seconds), before);
+    await page.locator('#play').click();
+    await page.clock.runFor(60);
+    expect(Number(await attribute(page, 'tick')), 'playback crossed the recorded contact tick').toBeGreaterThan(hit);
     return Number(await attribute(page, 'contact-peak'));
   };
+  // The rendered frame with the flash minus the same model tick replayed with the contact switch off:
+  // the pose, lights and settings are identical, so only the contact light can differ.
+  const flash = async (): Promise<{ mean: number; max: number; over2: number }> => {
+    const tick = Number(await attribute(page, 'tick'));
+    return page.evaluate((seconds) => {
+      const l = window.lightingLab;
+      const lit = l.capture('gl');
+      l.setLight({ contact: false });
+      l.seek(seconds);
+      const plain = l.capture('gl');
+      l.setLight({ contact: true });
+      let sum = 0, count = 0, max = 0, over2 = 0;
+      for (let y = 300; y < 800; y++) for (let x = 600; x < 1100; x++) {
+        const i = (y * 1600 + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const d = Math.abs(lit[i + c]! - plain[i + c]!);
+          sum += d; count++; if (d > max) max = d; if (d > 2) over2++;
+        }
+      }
+      return { mean: sum / count, max, over2 };
+    }, tick * STEP);
+  };
   await open(page, '?scenario=jabs', true);
-  await page.locator('#play').click();
-  const reduced = await peak();
+  expect(await page.locator('#contact').isChecked(), 'the contact light starts enabled').toBe(true);
+  const reduced = await throughContact();
   info.attach('contact-peak-reduced', { body: String(reduced), contentType: 'text/plain' });
-  expect(reduced).toBe(0); expect(await page.locator('#contact').isChecked()).toBe(true);
-  // Switching the preference live keeps the lab working and lets the flash through.
+  expect(reduced).toBe(0);
+  expect((await flash()).max, 'reduced motion: no contact flash in the rendered frame').toBe(0);
+  // Switching the preference live keeps the lab working and lets the real contact flash through.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.clock.runFor(50); await page.locator('#restart').click();
-  const motion = await peak();
+  await page.clock.runFor(50);
+  const motion = await throughContact();
   info.attach('contact-peak-motion', { body: String(motion), contentType: 'text/plain' });
   expect(motion).toBeGreaterThan(.5);
-  await page.locator('#contact').uncheck(); await page.locator('#restart').click();
-  expect(await peak()).toBe(0);
+  const pixels = await flash();
+  info.attach('contact-flash-pixels', { body: JSON.stringify(pixels), contentType: 'application/json' });
+  expect(pixels.max, 'the contact lights the drawing').toBeGreaterThan(20);
+  expect(pixels.over2, 'channels changed by the contact light').toBeGreaterThan(500);
+  await page.locator('#contact').uncheck();
+  expect(await throughContact()).toBe(0);
 });
 
 test('no WebGL2 leaves a working baseline and explains why', async ({ page }) => {
