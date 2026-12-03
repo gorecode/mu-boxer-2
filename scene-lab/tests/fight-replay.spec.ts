@@ -101,6 +101,10 @@ test('the DEV replay page imports a valid technical recording and replays it ide
 
   await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
   await page.goto('./replay.html');
+  await expect(page.locator('.lead h1')).toHaveText('Повтор боя');
+  await expect(page.locator('.notes')).toHaveCount(0);
+  await expect(page.locator('.lead > p:last-child')).toHaveCount(0);
+  await expect(page.locator('#replay-file')).toBeVisible();
   await page.locator('#replay-file').setInputFiles(fixture);
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
   await expect(page.locator('#replay-status')).toContainText('СОВПАЛО');

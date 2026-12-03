@@ -32,7 +32,6 @@ const inertia = must<HTMLInputElement>('#inertia');
 const inertiaLabel = must<HTMLOutputElement>('#inertia-label');
 const boxes = must<HTMLInputElement>('#boxes');
 const status = must<HTMLElement>('#status');
-const scenarioNote = must<HTMLElement>('#scenario-note');
 const baselineScale = must<HTMLElement>('#baseline-scale');
 const baselineWindow = must<HTMLElement>('#baseline-window');
 const cameraScale = must<HTMLElement>('#camera-scale');
@@ -69,7 +68,6 @@ for (const s of scenarios) {
   scenarioSelect.append(option);
 }
 scenarioSelect.value = scenario.id;
-scenarioNote.textContent = scenario.note;
 
 function createRenderers(assets: Awaited<ReturnType<typeof loadAssets>>): void {
   baselineRenderer = new FightRenderer(baselineCanvas, assets, reduced);
@@ -84,7 +82,6 @@ function resetSimulation(index = scenarioIndex, play = true): void {
   scenarioIndex = index;
   scenario = scenarios[index] ?? scenarios[0]!;
   scenarioSelect.value = scenario.id;
-  scenarioNote.textContent = scenario.note;
   fight = createScenarioFight(scenario);
   tick = 0; accumulator = 0; hold = 0; last = 0;
   paused = !play;

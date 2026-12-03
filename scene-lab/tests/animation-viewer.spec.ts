@@ -33,6 +33,22 @@ test('viewer loads, plays by default, pauses and resumes without stale loops', a
   expect(errors).toEqual([]);
 });
 
+test('the static playback note, reference intro and service footer stay off the viewer', async ({ page }) => {
+  await page.goto('./animations.html');
+  await waitLoaded(page);
+  await expect(page.locator('footer')).toHaveCount(0);
+  await expect(page.locator('#viewer-load')).toHaveText('');
+  await expect(page.locator('#viewer-load')).toBeHidden();
+  await expect(page.locator('#viewer-note')).toContainText('Исход: Попадание');
+  await expect(page.locator('#viewer-note')).not.toContainText('фиксированного начального состояния');
+  await expect(page.locator('#viewer-reference .viewer-reference-body > .viewer-note')).toHaveCount(0);
+  await expect(page.locator('#viewer-char')).toBeVisible();
+  await expect(page.locator('#viewer-play')).toBeVisible();
+  await page.locator('#viewer-reference summary').click();
+  await expect(page.locator('#viewer-moves .move-card')).toHaveCount(18);
+  await expect(page.locator('#worker-reference .move-card')).toHaveCount(7);
+});
+
 test('scrub, mark stepping, speed, loop and restart control the timeline', async ({ page }) => {
   await page.goto('./animations.html');
   await waitLoaded(page);

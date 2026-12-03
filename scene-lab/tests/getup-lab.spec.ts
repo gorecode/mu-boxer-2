@@ -53,7 +53,7 @@ test('scripted scenarios: both strategies end with real guards and an answer; se
   const errors = await open(page);
   expect(await attr(page, 'baseline', 'mode')).toBe('normal'); expect(await attr(page, 'experiment', 'mode')).toBe('delayed');
   await expect(page.locator('#experiment')).toHaveAttribute('data-policy', '0.5/0.8/0.25');
-  await expect(page.locator('[data-param="window"]')).toHaveText('500'); await expect(page.locator('#window-label')).toHaveText('500 мс');
+  await expect(page.locator('#window-label')).toHaveText('500 мс');
   await page.locator('#scenario').selectOption('wake');
   await setRange(page, '#seek', 600);
   expect(await attr(page, 'experiment', 'player-state')).toBe('getup');

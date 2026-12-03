@@ -67,7 +67,7 @@ export class PlayerStore {
     const initial = readSceneLink(hash, [...scenes, this.film.scene]);
     this.timeline = observableTimeline(initial.scene);
     this.timeline.seek(initial.time);
-    this.notice = 'Серьёзный разговор. Нелепые обстоятельства.';
+    this.notice = '';
     makeObservable<this, 'notice' | 'audioUnavailable'>(this, {
       timeline: observableRef,
       started: observable,
@@ -187,7 +187,7 @@ export class PlayerStore {
     this.loadController?.abort();
     const controller = new AbortController();
     this.loadController = controller;
-    if (this.loadState === 'error') this.notice = 'Серьёзный разговор. Нелепые обстоятельства.';
+    this.notice = '';
     this.loadState = 'loading';
     void this.services
       .loadImages(sceneImages(this.scene), controller.signal)
