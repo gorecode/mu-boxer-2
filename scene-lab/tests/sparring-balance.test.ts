@@ -1,0 +1,338 @@
+/**
+ * Проверки инструмента сводки спарринга: чистая агрегация на независимо
+ * заданных эпизодах, явные отказы на пустых/повреждённых данных, план
+ * policy × difficulty × facing × seed и ограниченный smoke существующего
+ * runner через collectEpisode и CLI.
+ *
+ * Запуск: `node --test tests/sparring-balance.test.ts` (входит в `npm test`).
+ */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { runScenario } from './bots/technician.ts';
+import { sparringScenario } from './bots/sparring.ts';
+import {
+  buildBalanceReport, buildPlan, collectEpisode, formatBalanceMarkdown, median,
+  parseDifficulties, parseEpisodes, parseFacings, parsePolicies, parseSeeds,
+  summarizeEpisodes, validateEpisodes,
+  type BalanceMeta, type SparringEpisode, type SparringSummary,
+} from './bots/sparring-balance.ts';
+import type { SparringMetrics } from './bots/sparring.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+
+let sequence = 0;
+
+function metrics(overrides: Partial<SparringMetrics> = {}): SparringMetrics {
+  return {
+    playerHits: 3, workerHits: 5, playerBlocks: 2, workerBlocks: 4, playerBreaks: 1, workerBreaks: 0,
+    playerStunSeconds: 1.5, workerStunSeconds: 2.5, playerDownSeconds: .5, workerDownSeconds: 1.5,
+    knockdowns: 1, wakeups: 1, transfers: 0,
+    distanceSum: 1000, distanceSamples: 100, averageDistance: 10, minDistance: 4, maxDistance: 20,
+    wallSamples: 0, maxCombo: 3, idleSeconds: 2,
+    playerGuardMin: 30, playerGuardMaxAfterBreak: 80,
+    actionsByKind: { jab: 6, heavy: 2 }, actionsByWorkerStage: { 'stage-1': 8 }, contactsByWorkerStage: { 'stage-1': 8 },
+    workerStages: [1], longestRepeat: { kind: 'jab', length: 2 },
+    ...overrides,
+  };
+}
+
+/** Независимо заданная запись эпизода, не полученная от проверяемого runner. */
+function episode(overrides: Partial<SparringEpisode> = {}): SparringEpisode {
+  sequence += 1;
+  return {
+    id: `hand-${String(sequence).padStart(3, '0')}`,
+    commit: '9c612ee',
+    rules: { kind: 'mu-boxer-combat', version: 1, difficulty: 'street', playerMaxHp: 200, workerMaxHp: 240 },
+    policy: 'mixed', difficulty: 'street', facing: 1, seed: 11,
+    observation: { delayMs: 150, decisionIntervalMs: 100 },
+    category: 'natural',
+    outcome: 'win', outcomeReason: null,
+    terminal: { phase: 'win', reason: 'ko', at: 20 },
+    activeFightingSeconds: 20, countdownSeconds: 1.7, wallMs: 50,
+    hp: {
+      playerStart: 200, playerFinal: 150, workerStart: 240, workerFinal: 0,
+      playerDamageDealt: 240, workerDamageDealt: 50,
+    },
+    metrics: metrics(),
+    violations: [],
+    ...overrides,
+  };
+}
+
+test('medians handle odd and even samples and p90 follows the shared rank rule', () => {
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 3, 2]), 2.5);
+  const sample = Array.from({ length: 10 }, (_, index) =>
+    episode({ activeFightingSeconds: 10 + index, terminal: { phase: 'win', reason: 'ko', at: 10 + index }, metrics: null }));
+  const summary = summarizeEpisodes(sample);
+  assert.deepEqual(summary.total.duration, { count: 10, min: 10, median: 14.5, p90: 18, max: 19 });
+});
+
+test('aggregation groups by category, policy, difficulty and facing with explicit denominators', () => {
+  const sample = [
+    episode({ id: 'a-win', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'win', activeFightingSeconds: 10 }),
+    episode({ id: 'a-loss', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'loss', activeFightingSeconds: 30 }),
+    episode({ id: 'a-timeout', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'timeout', outcomeReason: 'missing-result: no terminal result', terminal: null, activeFightingSeconds: 100 }),
+    episode({ id: 'b-draw', policy: 'guard', difficulty: 'warmup', facing: -1, outcome: 'draw' }),
+    episode({ id: 'a-fixture', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'loss', category: 'fixture' }),
+  ];
+  const summary = summarizeEpisodes(sample);
+  assert.deepEqual(summary.groups.map(group => `${group.policy}/${group.difficulty}/${group.facing}/${group.category}`), [
+    'guard/warmup/-1/natural', 'mixed/street/1/natural', 'mixed/street/1/fixture',
+  ]);
+  const natural = summary.groups.find(group => group.policy === 'mixed' && group.category === 'natural')!.summary;
+  assert.equal(natural.episodes, 3);
+  assert.deepEqual(natural.outcomes, { win: 1, loss: 1, draw: 0, timeout: 1, invalid: 0 });
+  // Тайм-аут донёс метрики: он в знаменателе метрик, но не в длительности боя.
+  assert.equal(natural.metricEpisodes, 3);
+  assert.equal(natural.activeSeconds, 140);
+  assert.equal(natural.duration!.count, 2);
+  assert.equal(natural.duration!.min, 10);
+  assert.equal(natural.duration!.max, 30);
+  assert.equal(summary.total.episodes, 5);
+  assert.deepEqual(summary.total.outcomes, { win: 1, loss: 2, draw: 1, timeout: 1, invalid: 0 });
+});
+
+test('missing metrics stay missing: invalid episodes never turn into zero contacts', () => {
+  const broken = episode({
+    id: 'broken', outcome: 'invalid', outcomeReason: 'load-error: bad fixture',
+    metrics: null, hp: null, activeFightingSeconds: null, countdownSeconds: null,
+    terminal: null, violations: [{ code: 'load-error', message: 'bad fixture' }],
+  });
+  const summary = summarizeEpisodes([broken]);
+  assert.equal(summary.total.episodes, 1);
+  assert.equal(summary.total.metricEpisodes, 0);
+  assert.equal(summary.total.outcomes.invalid, 1);
+  assert.equal(summary.total.hits.player, null);
+  assert.equal(summary.total.hits.playerPerActiveSecond, null);
+  assert.equal(summary.total.activeSeconds, null);
+  assert.equal(summary.total.duration, null);
+  // В смешанной группе суммы покрывают только измеренные эпизоды, знаменатель виден.
+  const mixed = summarizeEpisodes([broken, episode({ id: 'ok', activeFightingSeconds: 10 })]);
+  assert.equal(mixed.total.metricEpisodes, 1);
+  assert.equal(mixed.total.hits.player, 3);
+  assert.equal(mixed.total.outcomes.invalid, 1);
+});
+
+test('shares divide by the recorded active seconds denominator, kinds union and repeats maximize', () => {
+  const sample = [
+    episode({ id: 's1', activeFightingSeconds: 10, metrics: metrics({ playerStunSeconds: 1, playerHits: 2, actionsByKind: { jab: 4 }, longestRepeat: { kind: 'jab', length: 3 } }) }),
+    episode({ id: 's2', activeFightingSeconds: 30, metrics: metrics({ playerStunSeconds: 2, playerHits: 4, actionsByKind: { heavy: 5 }, longestRepeat: { kind: 'heavy', length: 2 } }) }),
+  ];
+  const total = summarizeEpisodes(sample).total;
+  assert.equal(total.stun.playerShare, 3 / 40);
+  assert.equal(total.hits.playerPerActiveSecond, 6 / 40);
+  assert.deepEqual(total.attacks.distinctKinds, ['heavy', 'jab']);
+  assert.equal(total.attacks.total, 9);
+  assert.deepEqual(total.longestRepeat, { kind: 'jab', length: 3 });
+  // Нулевой знаменатель — отсутствие доли, а не ноль процентов.
+  const zero = summarizeEpisodes([episode({ id: 'zero', activeFightingSeconds: 0 })]).total;
+  assert.equal(zero.activeSeconds, 0);
+  assert.equal(zero.stun.playerShare, null);
+});
+
+test('damaged samples are rejected explicitly: duplicates, unknown values and non-finite numbers', () => {
+  const sample = [episode({ id: 'x' })];
+  assert.throws(() => validateEpisodes([]), /sample is empty/);
+  assert.throws(() => validateEpisodes([episode({ id: 'x' }), episode({ id: 'x', seed: 12 })]), /duplicate episode id x/);
+  assert.throws(() => validateEpisodes([episode({ policy: 'sniper' as never })]), /unknown policy "sniper"/);
+  assert.throws(() => validateEpisodes([episode({ outcome: 'flawless' as never })]), /unknown outcome "flawless"/);
+  assert.throws(() => validateEpisodes([episode({ facing: 0 as never })]), /facing must be 1 or -1/);
+  assert.throws(() => validateEpisodes([episode({ seed: 1.5 })]), /seed must be a non-negative integer/);
+  assert.throws(() => validateEpisodes([episode({ activeFightingSeconds: Number.NaN })]), /must be finite/);
+  assert.throws(() => validateEpisodes([episode({ metrics: metrics({ playerHits: Number.POSITIVE_INFINITY }) })]), /must be finite/);
+  assert.throws(() => parseEpisodes({}), /episodes must be an array/);
+  assert.throws(() => parseEpisodes([{}]), /must be a non-empty string/);
+  const stripped = structuredClone(sample) as unknown[];
+  delete (stripped[0] as Record<string, unknown>).metrics;
+  assert.throws(() => parseEpisodes(stripped), /missing metrics \(use null, not absence\)/);
+  const parsed = parseEpisodes(JSON.parse(JSON.stringify(sample)));
+  assert.deepEqual(parsed, sample);
+});
+
+test('plan parsing is explicit about unknown, duplicate and invalid facets', () => {
+  assert.deepEqual(parsePolicies('mixed,guard'), ['mixed', 'guard']);
+  assert.deepEqual(parseDifficulties('warmup'), ['warmup']);
+  assert.deepEqual(parseFacings('1,-1'), [1, -1]);
+  assert.deepEqual(parseSeeds('11,23'), [11, 23]);
+  assert.throws(() => parsePolicies('mixed,sniper'), /unknown value "sniper"/);
+  assert.throws(() => parsePolicies('mixed,mixed'), /duplicate value/);
+  assert.throws(() => parsePolicies('  '), /must list at least one/);
+  assert.throws(() => parseSeeds('11,11'), /duplicate seed/);
+  assert.throws(() => parseSeeds('11.5'), /not a non-negative integer seed/);
+  assert.throws(() => parseFacings('0'), /unknown value "0"/);
+  assert.throws(() => buildPlan({ policies: [], difficulties: ['street'], facings: [1], seeds: [11], timeoutSeconds: 100 }), /plan is empty/);
+  assert.throws(() => buildPlan({ policies: ['mixed'], difficulties: ['street'], facings: [1], seeds: [11], timeoutSeconds: 0 }), /--timeout must be a positive number/);
+  assert.throws(() => buildPlan({ policies: ['mixed'], difficulties: ['street'], facings: [1], seeds: [11], timeoutSeconds: 100, maxEpisodes: 0 }), /--max-episodes must be a positive integer/);
+});
+
+test('the plan is truly cartesian, deterministic and bounded by max-episodes', () => {
+  const full = buildPlan({
+    policies: parsePolicies('idle,jab-pressure,guard,mixed,combo'),
+    difficulties: parseDifficulties('street,warmup'),
+    facings: parseFacings('1,-1'),
+    seeds: parseSeeds('11,23'),
+    timeoutSeconds: 100,
+  });
+  assert.equal(full.length, 5 * 2 * 2 * 2);
+  assert.deepEqual(
+    new Set(full.map(entry => entry.id)).size, full.length, 'cartesian ids must be unique');
+  assert.ok(full.every(entry => entry.id.startsWith('bal-') && entry.timeoutSeconds === 100));
+  assert.deepEqual(full.map(entry => entry.id).slice(0, 3), [
+    'bal-idle-street-fr-s11', 'bal-idle-street-fr-s23', 'bal-idle-street-fl-s11',
+  ]);
+  const capped = buildPlan({
+    policies: parsePolicies('mixed'), difficulties: parseDifficulties('street'), facings: parseFacings('1'),
+    seeds: parseSeeds('11'), timeoutSeconds: 100,
+  });
+  assert.equal(capped.length, 1);
+  assert.equal(capped[0]!.id, 'bal-mixed-street-fr-s11');
+});
+
+test('collectEpisode turns a real runner pass into a provenance-complete record', () => {
+  const entry = buildPlan({
+    policies: parsePolicies('mixed'), difficulties: parseDifficulties('street'), facings: parseFacings('1'),
+    seeds: parseSeeds('11'), timeoutSeconds: 100,
+  })[0]!;
+  const run = runScenario(sparringScenario({
+    id: entry.id, policy: entry.policy, seed: entry.seed, difficulty: entry.difficulty,
+    facing: entry.facing, timeoutSeconds: entry.timeoutSeconds,
+  }));
+  assert.equal(run.result, 'pass', JSON.stringify(run.violations));
+  const record = collectEpisode(run, entry, 'testrev');
+  assert.equal(record.id, 'bal-mixed-street-fr-s11');
+  assert.equal(record.commit, 'testrev');
+  assert.deepEqual(record.rules, {
+    kind: 'mu-boxer-combat', version: combatData.version, difficulty: 'street',
+    playerMaxHp: combatData.fighters.player.hp, workerMaxHp: combatData.fighters.worker.hp,
+  });
+  assert.deepEqual(record.observation, { delayMs: 150, decisionIntervalMs: 100 });
+  assert.equal(record.category, 'natural');
+  assert.ok(['win', 'loss', 'draw'].includes(record.outcome), record.outcome);
+  assert.ok(record.terminal, 'the smoke episode must finish');
+  assert.ok(record.activeFightingSeconds! > 0);
+  assert.equal(record.hp!.playerDamageDealt, record.hp!.workerStart - record.hp!.workerFinal);
+  assert.equal(record.hp!.workerDamageDealt, record.hp!.playerStart - record.hp!.playerFinal);
+  assert.ok(record.metrics, 'a finished natural episode carries metrics');
+  assert.deepEqual(record.violations, []);
+});
+
+test('the same seed reproduces the same recorded episode except wall time', () => {
+  const entry = buildPlan({
+    policies: parsePolicies('mixed'), difficulties: parseDifficulties('street'), facings: parseFacings('1'),
+    seeds: parseSeeds('11'), timeoutSeconds: 100,
+  })[0]!;
+  const collect = (): SparringEpisode => collectEpisode(
+    runScenario(sparringScenario({
+      id: entry.id, policy: entry.policy, seed: entry.seed, difficulty: entry.difficulty,
+      facing: entry.facing, timeoutSeconds: entry.timeoutSeconds,
+    })), entry, 'testrev');
+  const first = collect();
+  const second = collect();
+  const stripWall = (record: SparringEpisode): SparringEpisode => ({ ...record, wallMs: null });
+  assert.deepEqual(stripWall(first), stripWall(second), 'deterministic settings must give the same outcomes and aggregates');
+});
+
+test('reports round-trip through JSON and recompute completeness themselves', () => {
+  const sample = [
+    episode({ id: 'r1', policy: 'mixed', difficulty: 'street', facing: 1 }),
+    episode({ id: 'r2', policy: 'guard', difficulty: 'warmup', facing: -1, outcome: 'draw' }),
+  ];
+  const meta: Omit<BalanceMeta, 'complete'> = {
+    command: 'node tests/bots/sparring-balance-cli.ts --seeds 11',
+    commit: '9c612ee',
+    rules: { kind: 'mu-boxer-combat', version: 1, playerMaxHp: 200, workerMaxHp: 240 },
+    observation: { delayMs: 150, decisionIntervalMs: 100 },
+    plan: {
+      policies: ['mixed', 'guard'], difficulties: ['street', 'warmup'], facings: [1, -1],
+      seeds: [11], timeoutSeconds: 100, requested: 4, episodes: 2,
+    },
+    diagnostic: false,
+  };
+  const report = buildBalanceReport(sample, meta);
+  assert.equal(report.meta.complete, true);
+  const parsed = parseEpisodes(JSON.parse(JSON.stringify(report.episodes)));
+  const reparsed: SparringSummary = summarizeEpisodes(parsed);
+  assert.deepEqual(reparsed, report.summary, 'aggregation must be a pure function of the records');
+  const incomplete = buildBalanceReport([...sample, episode({
+    id: 'r3', outcome: 'timeout', outcomeReason: 'missing-result', terminal: null,
+  })], meta);
+  assert.equal(incomplete.meta.complete, false);
+});
+
+test('markdown shows group coverage, episode provenance and incomplete-sample warnings', () => {
+  const complete = buildBalanceReport([episode({ id: 'm1' })], {
+    command: 'node tests/bots/sparring-balance-cli.ts', commit: '9c612ee',
+    rules: { kind: 'mu-boxer-combat', version: 1, playerMaxHp: 200, workerMaxHp: 240 },
+    observation: { delayMs: 150, decisionIntervalMs: 100 },
+    plan: { policies: ['mixed'], difficulties: ['street'], facings: [1], seeds: [11], timeoutSeconds: 100, requested: 1, episodes: 1 },
+    diagnostic: false,
+  });
+  const markdown = formatBalanceMarkdown(complete);
+  assert.ok(markdown.includes('mixed · street · fr · natural'), markdown);
+  assert.ok(markdown.includes('bal-') || markdown.includes('m1'), markdown);
+  assert.ok(markdown.includes('не production baseline') === false);
+  const broken = buildBalanceReport([episode({
+    id: 'm-bad', outcome: 'invalid', outcomeReason: 'load-error: x', terminal: null,
+    metrics: null, hp: null, activeFightingSeconds: null, countdownSeconds: null,
+    violations: [{ code: 'load-error', message: 'x' }],
+  })], complete.meta);
+  const brokenMarkdown = formatBalanceMarkdown(broken);
+  assert.ok(brokenMarkdown.includes('НЕПОЛНАЯ'), brokenMarkdown);
+  assert.ok(brokenMarkdown.includes('m-bad'), brokenMarkdown);
+});
+
+test('CLI collects a bounded plan, aggregates it back and rejects damaged files', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'sparring-balance-cli.ts');
+  const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  const outPath = join(artifactDir, 'sparring-balance-smoke.json');
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  const collectRun = run([
+    '--policies', 'mixed', '--difficulties', 'street', '--facings', '1', '--seeds', '11',
+    '--out', outPath,
+  ]);
+  assert.equal(collectRun.status, 0, collectRun.stderr);
+  const report = JSON.parse(readFileSync(outPath, 'utf8')) as { meta: BalanceMeta; episodes: SparringEpisode[] };
+  assert.equal(report.meta.plan.requested, 1);
+  assert.equal(report.meta.complete, true);
+  assert.equal(report.episodes[0]!.id, 'bal-mixed-street-fr-s11');
+
+  const aggregateRun = run(['--aggregate', outPath]);
+  assert.equal(aggregateRun.status, 0, aggregateRun.stderr);
+  assert.ok(aggregateRun.stdout.includes('## Группы'), aggregateRun.stdout);
+  assert.ok(aggregateRun.stdout.includes('bal-mixed-street-fr-s11'));
+
+  const tampered = JSON.parse(readFileSync(outPath, 'utf8')) as {
+    meta: BalanceMeta;
+    episodes: SparringEpisode[];
+    summary: SparringSummary;
+  };
+  tampered.summary = structuredClone(tampered.summary);
+  tampered.summary.total.episodes += 1;
+  const tamperedPath = join(artifactDir, 'sparring-balance-smoke-tampered.json');
+  writeFileSync(tamperedPath, JSON.stringify(tampered, null, 1));
+  const tamperedRun = run(['--aggregate', tamperedPath]);
+  assert.equal(tamperedRun.status, 2, tamperedRun.stderr);
+  assert.ok(tamperedRun.stderr.includes('does not match the recomputed aggregation'), tamperedRun.stderr);
+
+  const damaged = structuredClone(report);
+  damaged.episodes.push(structuredClone(damaged.episodes[0]!));
+  const damagedPath = join(artifactDir, 'sparring-balance-smoke-damaged.json');
+  writeFileSync(damagedPath, JSON.stringify({ ...damaged, summary: undefined }, null, 1));
+  const damagedRun = run(['--aggregate', damagedPath]);
+  assert.equal(damagedRun.status, 2, damagedRun.stderr);
+  assert.ok(damagedRun.stderr.includes('duplicate episode id'), damagedRun.stderr);
+
+  const badUsage = run(['--policies', 'sniper']);
+  assert.equal(badUsage.status, 2, badUsage.stderr);
+  assert.ok(badUsage.stderr.includes('unknown value "sniper"'), badUsage.stderr);
+});
