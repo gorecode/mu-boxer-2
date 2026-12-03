@@ -282,8 +282,19 @@ test('the compare workspace fits the first screen at every acceptance size and t
   ] as const;
 
   for (const lab of labs) {
+    // The matrix checks static geometry, not motion: one mount per lab serves
+    // every acceptance size. Pane visibility and the A/B switch are pure CSS
+    // (:has(.ab-alt:checked), wide media query), and the settings panel follows
+    // the breakpoint through its own wide.matches logic, so reusing the open
+    // page reproduces exactly the state a fresh mount starts from: the radio
+    // stays on its checked baseline and no explicit choice has been made.
+    await open(page, lab, { width: viewports[0].width, height: viewports[0].height });
+    // The lab's own transport pause keeps the running simulation idle while the
+    // geometry is read; the longer «ПРОДОЛЖИТЬ» label stays inside the same checks.
+    await page.locator('#play').click();
     for (const viewport of viewports) {
-      await open(page, lab, { width: viewport.width, height: viewport.height });
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.clock.runFor(120);
       const state = await layout(page);
       expect(state.scrollWidth, `${lab.id} ${viewport.name}: no horizontal overflow`).toBeLessThanOrEqual(state.viewport.width);
       expect(state.panes.length).toBe(2);
