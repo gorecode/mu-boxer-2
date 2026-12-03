@@ -41,7 +41,6 @@ const baselineNote = must<HTMLElement>('#baseline-note');
 const swapButton = must<HTMLButtonElement>('#swap');
 const boxes = must<HTMLInputElement>('#boxes');
 const status = must<HTMLElement>('#status');
-const scenarioNote = must<HTMLElement>('#scenario-note');
 const padPanel = must<HTMLElement>('#gamepad-panel');
 const padState = must<HTMLElement>('#gamepad-state');
 const range = (id: string): { input: HTMLInputElement; label: HTMLOutputElement } => ({ input: must<HTMLInputElement>(`#${id}`), label: must<HTMLOutputElement>(`#${id}-label`) });
@@ -93,7 +92,6 @@ function showPolicy(): void {
   params.window.label.textContent = `${params.window.input.value} мс`;
   params.max.label.textContent = `${params.max.input.value} мс`;
   params.rise.label.textContent = `${params.rise.input.value} мс`;
-  for (const span of document.querySelectorAll<HTMLElement>('[data-param]')) span.textContent = params[span.dataset.param as keyof typeof params].input.value;
 }
 function durationTicks(): number { return manual ? Number.POSITIVE_INFINITY : Math.round(scenario.duration / STEP); }
 /** Left: the pre-#143 wake-up (manual mode or the checkbox) or the adopted normal getup; right: the delayed getup. */
@@ -248,7 +246,6 @@ async function load(): Promise<void> {
     assets = await loadAssets();
     if (disposed) return;
     for (const pane of panes) pane.renderer = new FightRenderer(pane.canvas, assets, matchMedia('(prefers-reduced-motion: reduce)').matches);
-    scenarioNote.textContent = scenario.note;
     showPolicy();
     reset(true);
     startLoop();
@@ -268,11 +265,9 @@ function setManual(enabled: boolean): void {
   manual = enabled;
   manualBox.checked = enabled; approvedBox.disabled = enabled; scenarioSelect.disabled = enabled; swapButton.hidden = !enabled; seek.disabled = enabled;
   syncNotes();
-  scenarioNote.textContent = enabled ? MANUAL_NOTE : scenario.note;
   reset(true);
 }
 
-const MANUAL_NOTE = 'Оба боя принимает настоящий ввод — клавиатура, сенсорные кнопки и геймпад через общий адаптер боя; Рабочим управляет обычный AI. Присядь рядом с Рабочим, чтобы заработать подсечку, удержи ↓ после приземления и отпусти, когда захочешь встать. Слева тот же ввод без правила: удержание вниз даёт обычный присед сразу после подъёма.';
 for (const s of scenarios) {
   const option = document.createElement('option');
   option.value = s.id; option.textContent = s.label;
@@ -285,7 +280,7 @@ syncNotes();
 scenarioSelect.addEventListener('change', () => {
   const index = scenarios.findIndex(s => s.id === scenarioSelect.value);
   if (index < 0) return;
-  scenarioIndex = index; scenario = scenarios[index]!; scenarioNote.textContent = scenario.note;
+  scenarioIndex = index; scenario = scenarios[index]!;
   reset(true);
 }, { signal });
 playButton.addEventListener('click', () => { if (paused) { if (ended && !manual) reset(true); else resume(); } else pause(); }, { signal });
@@ -307,7 +302,7 @@ const lab: GetupLab = {
   scenario(id) {
     const index = scenarios.findIndex(s => s.id === id);
     if (index < 0) return;
-    scenarioIndex = index; scenario = scenarios[index]!; scenarioSelect.value = id; scenarioNote.textContent = scenario.note; reset(true);
+    scenarioIndex = index; scenario = scenarios[index]!; scenarioSelect.value = id; reset(true);
   },
   policy(next) {
     applyPolicyValues(next);

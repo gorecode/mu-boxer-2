@@ -36,10 +36,9 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
 :where(.lab-page) .chapter i { display: inline-block; height: 3px; width: 3px; background: #d39072; margin: 0 10px 2px; }
 :where(.lab-page) a.back { color: #ba9f94; font-size: 10px; letter-spacing: 1.4px; text-decoration: none; border-bottom: 1px solid #61464a; padding-bottom: 3px; }
 :where(.lab-page) a.back:hover { color: #f5d4b7; }
-:where(.lab-page) .lead { padding: 10px 0 14px; border-bottom: 1px solid #453037; }
-:where(.lab-page) .lead .eyebrow { margin: 0 0 5px; font-size: 10px; letter-spacing: 3px; color: #d9a18b; }
-:where(.lab-page) .lead h1 { margin: 0; font: italic 900 clamp(26px, 3.2vw, 64px)/.96 Arial, sans-serif; letter-spacing: -2.1px; color: #f1d6bc; }
-:where(.lab-page) .lead h1 em { font-style: inherit; color: #ee9576; }
+:where(.lab-page) .lead { padding: 12px 0 10px; border-bottom: 1px solid #453037; }
+:where(.lab-page) .lead .eyebrow { margin: 0 0 4px; font-size: 10px; letter-spacing: 3px; color: #d9a18b; }
+:where(.lab-page) .lead h1 { margin: 0; font: italic 900 clamp(18px, 2vw, 30px)/1.05 Arial, sans-serif; letter-spacing: -.8px; color: #f1d6bc; }
 :where(.lab-page) .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; padding: 12px 0; border-bottom: 1px solid #453037; }
 :where(.lab-page) .control { display: flex; align-items: center; gap: 8px; font-size: 9px; letter-spacing: 1.1px; text-transform: uppercase; color: #b99e93; }
 :where(.lab-page) .control select, :where(.lab-page) .control input[type="range"] { accent-color: #ed9976; }
@@ -70,7 +69,6 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
 :where(.lab-page) .lab-panel .controls { padding: 8px 0; border-bottom: 0; }
 :where(.lab-page) .lab-panel .control { flex-wrap: wrap; row-gap: 2px; }
 :where(.lab-page) .lab-panel .control input[type="range"] { flex: 1 1 110px; width: auto; min-width: 60px; }
-:where(.lab-page) .lab-about { margin: 10px 0 0; color: #bda59a; font-size: 13px; line-height: 1.62; }
 :where(.lab-page) .ab-switch { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
 :where(.lab-page) .ab-option { position: relative; flex: 1 1 0; display: flex; min-width: 0; margin: 0; }
 :where(.lab-page) .ab-option input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
@@ -101,10 +99,6 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
 :where(.lab-page) .lab-clock { text-align: center; font: italic 900 clamp(13px, 2vw, 30px)/1 Arial, sans-serif; color: #f6dac0; font-variant-numeric: tabular-nums; }
 :where(.lab-page) .meta { display: flex; justify-content: space-between; gap: 12px; margin: 7px 2px 0; font-size: 9px; color: #9e8680; letter-spacing: .7px; font-variant-numeric: tabular-nums; }
 :where(.lab-page) .view-alt .meta span:first-child { color: #e8ab89; }
-:where(.lab-page) .notes { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 28px; padding: 26px 0 12px; margin-top: 24px; border-top: 1px solid #453037; }
-:where(.lab-page) .control-title { font-size: 9px; letter-spacing: 1.8px; color: #a88880; }
-:where(.lab-page) .notes p { margin: 9px 0 0; font-size: 11px; line-height: 1.7; color: #b69d92; }
-:where(.lab-page) footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 20px; font-size: 8px; letter-spacing: 1.7px; color: #785f60; }
 
 /* Wide and landscape layouts: a scrollable side panel, both panes visible together. */
 @media (min-width: 1180px), (min-width: 760px) and (orientation: landscape) {
@@ -131,9 +125,7 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
   :where(.lab-page) .chapter { display: none; }
   :where(.lab-page) .lead { padding: 6px 0 10px; }
   :where(.lab-page) .lead .eyebrow { display: none; }
-  :where(.lab-page) .lead h1 { font-size: clamp(20px, 5.6vw, 26px); letter-spacing: -.7px; line-height: 1.02; }
-  :where(.lab-page) .lead h1 br { display: none; }
-  :where(.lab-page) .lead h1 em::before { content: ' '; }
+  :where(.lab-page) .lead h1 { font-size: clamp(18px, 5vw, 24px); letter-spacing: -.4px; line-height: 1.05; }
   :where(.lab-page) .lab-workspace, :where(.lab-page) .lab-main { gap: 6px; }
   :where(.lab-page) .controls { gap: 6px 8px; padding: 8px 0; }
   :where(.lab-page) .lab-transport { padding: 8px 0 6px; }
@@ -150,11 +142,6 @@ body:has(.lab-page) { margin: 0; background: radial-gradient(ellipse at 50% 15%,
   :where(.lab-page) .view figcaption span { display: none; }
   :where(.lab-page) .view .meta { display: none; }
   :where(.lab-page) #status { margin: 4px 0 8px; min-height: 16px; }
-  :where(.lab-page) .lab-about { font-size: 16px; line-height: 1.6; }
-  :where(.lab-page) .notes { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; margin-top: 16px; }
-  :where(.lab-page) .notes > div:last-child { grid-column: auto; }
-  :where(.lab-page) .notes p { font-size: 16px; line-height: 1.6; }
-  :where(.lab-page) footer { font-size: 8px; letter-spacing: .9px; }
 }
 
 /* Short landscape: the masthead carries the lab name; the first screen is the compare itself. */

@@ -19,6 +19,23 @@ test('the DEV catalog opens the single scenes tool and no film page remains', as
   await expect(page.locator('#mode-select')).toHaveValue('scene');
 });
 
+test('the scenes tool keeps the montage list and moment link without static slogans or a service footer', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('./scenes.html');
+  await expect(page.locator('#start')).toBeEnabled();
+  await expect(page.locator('#title')).toHaveText('Моё прошлое');
+  await expect(page.locator('#cues')).toBeVisible();
+  await expect(page.locator('#share')).toBeVisible();
+  await expect(page.locator('footer')).toHaveCount(0);
+  await expect(page.locator('.panel-foot')).toHaveCount(0);
+  await expect(page.locator('.version')).toHaveCount(0);
+  await expect(page.locator('.under-screen > span')).toHaveCount(0);
+  await expect(page.locator('#status')).not.toContainText('Серьёзный разговор');
+  await expect(page.locator('#story-duration')).toHaveText(/^Длительность: [\d.,]+ с$/);
+  expect(errors).toEqual([]);
+});
+
 test('compact and montage views switch without restarting, seeking or losing chapter, rate and sound', async ({ page }) => {
   await page.addInitScript(() => {
     const browser = window as unknown as Window & { viewContexts: AudioContext[] };

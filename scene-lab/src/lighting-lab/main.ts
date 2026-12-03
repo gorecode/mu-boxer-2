@@ -22,7 +22,6 @@ const seekLabel = must<HTMLOutputElement>('#seek-label');
 const boxes = must<HTMLInputElement>('#boxes');
 const showLight = must<HTMLInputElement>('#show-light');
 const status = must<HTMLElement>('#status');
-const scenarioNote = must<HTMLElement>('#scenario-note');
 const baselineMeta = must<HTMLElement>('#baseline-meta');
 const litMeta = must<HTMLElement>('#lit-meta');
 const litSubtitle = must<HTMLElement>('#lit-subtitle');
@@ -100,7 +99,6 @@ const lab: LightingLab = createLightingLab({
 });
 let lastPreset = lab.light().preset;
 scenarioSelect.value = lab.stats().scenario;
-scenarioNote.textContent = scenarios.find(s => s.id === scenarioSelect.value)?.note ?? '';
 
 function patchPoint(key: keyof PointLight, value: number): void {
   lab.setLight({ point: { ...lab.light().point, [key]: value } });
@@ -130,7 +128,6 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]
 }
 scenarioSelect.addEventListener('change', () => {
   lab.scenario(scenarioSelect.value);
-  scenarioNote.textContent = scenarios.find(s => s.id === scenarioSelect.value)?.note ?? '';
 }, { signal });
 playButton.addEventListener('click', () => { if (lab.stats().paused) lab.resume(); else lab.pause(); }, { signal });
 restartButton.addEventListener('click', () => lab.restart(), { signal });

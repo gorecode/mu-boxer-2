@@ -14,15 +14,16 @@ interface Lab {
   ready: string;
   baseline: string;
   alt: string;
+  title: string;
 }
 
 const labs: Lab[] = [
-  { id: 'camera', url: './camera-lab.html?scenario=strikes', ready: '#baseline', baseline: '#baseline', alt: '#camera' },
-  { id: 'getup', url: './getup-lab.html?scenario=wake', ready: '#experiment', baseline: '#baseline', alt: '#experiment' },
-  { id: 'lighting', url: './lighting-lab.html?scenario=jabs', ready: '#baseline', baseline: '#baseline', alt: '#lit' },
+  { id: 'camera', url: './camera-lab.html?scenario=strikes', ready: '#baseline', baseline: '#baseline', alt: '#camera', title: 'Лаборатория камеры' },
+  { id: 'getup', url: './getup-lab.html?scenario=wake', ready: '#experiment', baseline: '#baseline', alt: '#experiment', title: 'Момент подъёма' },
+  { id: 'lighting', url: './lighting-lab.html?scenario=jabs', ready: '#baseline', baseline: '#baseline', alt: '#lit', title: 'Лаборатория света' },
 ];
 
-const shellSelectors = ['.masthead', '.lead', '.controls', '.views', '.lab-hud', '.notes', 'footer'];
+const shellSelectors = ['.masthead', '.lead', '.controls', '.views', '.lab-hud'];
 
 async function open(page: Page, lab: Lab, viewport?: { width: number; height: number }): Promise<void> {
   if (viewport) await page.setViewportSize(viewport);
@@ -123,6 +124,12 @@ test('the shared shell is loaded once for all three labs and keeps their differe
     // The shell selectors are not repeated unscoped in a lab's own file.
     for (const bare of shellSelectors) expect(all, `${lab.id}: unscoped ${bare}`).not.toContain(bare);
 
+    // Static essays, slogans and service footers are gone; the tool name and its operations stay.
+    await expect(page.locator('.lead h1'), `${lab.id}: the tool name stays`).toHaveText(lab.title);
+    for (const removed of ['.notes', 'footer', '.lab-about', '#scenario-note', '.lead h1 em']) {
+      expect(await page.locator(removed).count(), `${lab.id}: ${removed} is gone`).toBe(0);
+    }
+
     const shell = await page.evaluate(() => {
       const computed = (selector: string): CSSStyleDeclaration => getComputedStyle(document.querySelector(selector)!);
       const root = computed('.lab-page');
@@ -131,8 +138,6 @@ test('the shared shell is loaded once for all three labs and keeps their differe
       const frame = computed('.frame');
       const altFrame = computed('.view-alt .frame');
       const hud = computed('.lab-hud');
-      const notes = computed('.notes');
-      const footer = computed('footer');
       const panel = computed('.lab-panel');
       const switchStyle = computed('.ab-switch');
       const workspace = computed('.lab-workspace');
@@ -153,8 +158,6 @@ test('the shared shell is loaded once for all three labs and keeps their differe
         frame: { ratio: frame.aspectRatio, border: frame.borderTopColor, shadow: frame.boxShadow },
         altFrame: { border: altFrame.borderTopColor, shadow: altFrame.boxShadow },
         hud: { position: hud.position, columns: hud.gridTemplateColumns.split(' ').length, filter: hud.filter },
-        notes: { display: notes.display, columns: notes.gridTemplateColumns.split(' ').length },
-        footer: { display: footer.display, justify: footer.justifyContent },
         altCaption: altCaption.color,
         altMeta: altMeta.color,
       };
@@ -178,8 +181,6 @@ test('the shared shell is loaded once for all three labs and keeps their differe
     expect(shell.hud.position).toBe('absolute');
     expect(shell.hud.columns).toBe(3);
     expect(shell.hud.filter).toContain('drop-shadow');
-    expect(shell.notes).toEqual({ display: 'grid', columns: 3 });
-    expect(shell.footer).toEqual({ display: 'flex', justify: 'space-between' });
     expect(shell.altCaption).toBe('rgb(240, 164, 127)');
     expect(shell.altMeta).toBe('rgb(232, 171, 137)');
     expect(await page.locator('.lab-page').count()).toBe(1);
