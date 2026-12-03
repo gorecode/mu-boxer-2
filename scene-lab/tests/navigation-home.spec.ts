@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BASE_PATH, harness } from '../browser-harness.ts';
-import { FightSession } from '../src/fight/model.ts';
-import type { FightInput } from '../src/fight/control-input.ts';
-import { FightReplayRecorder, LOCAL_BUILD, serializeFightReplay } from '../src/fight/replay.ts';
+import { localReplayFixture } from './replay-fixture.ts';
 
 /**
  * The masthead wordmark is the canonical Home on every published page. These
@@ -31,31 +29,6 @@ const entries: Entry[] = [
 ];
 
 const homePath = `${BASE_PATH}/index.html`;
-
-/** The recording accepts the current build id, exactly like an exported file. */
-function localReplay(): Buffer {
-  const build = process.env.GITHUB_SHA || LOCAL_BUILD;
-  const session = new FightSession('street', false);
-  const recorder = new FightReplayRecorder(
-    { difficulty: 'street', training: false, dummy: session.state.training.dummy, build },
-    session.profile(),
-  );
-  session.start();
-  recorder.transition('start');
-  const idle: FightInput = {
-    held: { left: false, right: false, down: false, up: false, block: false },
-    events: [],
-    jump: false,
-    dodge: false,
-  };
-  for (let step = 0; step < 200; step++) {
-    session.stepFrame(idle);
-    recorder.record(session.state, idle);
-  }
-  session.pause();
-  recorder.transition('pause');
-  return Buffer.from(serializeFightReplay(recorder.snapshot(session.state, session.profile())));
-}
 
 async function expectMenu(page: Page, search = ''): Promise<void> {
   await page.waitForURL((url) => url.pathname === homePath && url.search === search && url.hash === '');
@@ -92,11 +65,7 @@ test.describe('wordmark Home', () => {
       test.skip(info.project.name === 'mobile', 'desktop route matrix; touch and keyboard are separate tests');
       await openEntry(page, entry);
       if (entry.name === 'replay') {
-        await page.locator('#replay-file').setInputFiles({
-          name: 'local-fight.json',
-          mimeType: 'application/json',
-          buffer: localReplay(),
-        });
+        await page.locator('#replay-file').setInputFiles(localReplayFixture());
         await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
         await expect(page.locator('#replay-play')).toBeEnabled();
       }
