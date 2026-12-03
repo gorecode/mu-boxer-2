@@ -1,0 +1,778 @@
+{
+  "beforeSha": "56c3670c34942b1e06e42f5e13415f00fcd9b867",
+  "afterSha": "41f3113b7cce186a30e851a922107c044e56832d",
+  "generatedAt": "2026-12-03T04:25:44.033Z",
+  "errors": {
+    "before-ru": [],
+    "before-en": [],
+    "after-ru": [],
+    "after-en": []
+  },
+  "states": [
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 320,
+      "height": 568,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 768,
+      "height": 1024,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 1920,
+      "height": 1080,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 683,
+      "height": 384,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 320,
+      "height": 568,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 768,
+      "height": 1024,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 1920,
+      "height": 1080,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 683,
+      "height": 384,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-pause",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-guide",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-pause",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-guide",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-pause",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-guide",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 320,
+      "height": 568,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 768,
+      "height": 1024,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 1920,
+      "height": 1080,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 683,
+      "height": 384,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-demo",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-demo",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-demo",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-menu",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-pause",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-guide",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-pause",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "fight-guide",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/fight.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-demo",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "before",
+      "state": "practice-demo",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4500/practice.html",
+      "sha": "56c3670c34942b1e06e42f5e13415f00fcd9b867"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 320,
+      "height": 568,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 768,
+      "height": 1024,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 1920,
+      "height": 1080,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 683,
+      "height": 384,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 320,
+      "height": 568,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 768,
+      "height": 1024,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 1920,
+      "height": 1080,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 683,
+      "height": 384,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-pause",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-guide",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-pause",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-guide",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-pause",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-guide",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 320,
+      "height": 568,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 768,
+      "height": 1024,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 1920,
+      "height": 1080,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 683,
+      "height": 384,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-demo",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-demo",
+      "width": 390,
+      "height": 844,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-demo",
+      "width": 844,
+      "height": 390,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-menu",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-pause",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-guide",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-pause",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-guide",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-live",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-demo",
+      "width": 390,
+      "height": 844,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "practice-demo",
+      "width": 1366,
+      "height": 768,
+      "locale": "en",
+      "url": "http://127.0.0.1:4501/practice.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    },
+    {
+      "side": "after",
+      "state": "fight-editor",
+      "width": 1366,
+      "height": 768,
+      "locale": "ru",
+      "url": "http://127.0.0.1:4501/fight.html",
+      "sha": "41f3113b7cce186a30e851a922107c044e56832d"
+    }
+  ]
+}
