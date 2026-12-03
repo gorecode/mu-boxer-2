@@ -168,10 +168,10 @@ test('a recorded press with no recognized action expires as no-action, not as a 
 });
 
 test('invalid and non-monotonic timestamps never become successful measurements', () => {
-  {
+  for (const at of [Number.NaN, -5]) {
     const { probe } = recorder();
     probe.draw(0, idle);
-    probe.press({ source: 'keyboard', request: 'light', at: Number.NaN });
+    probe.press({ source: 'keyboard', request: 'light', at });
     const [episode] = probe.snapshot(10).episodes;
     assert.equal(episode.outcome, 'invalid');
     assert.equal(episode.reason, 'receipt-time');
