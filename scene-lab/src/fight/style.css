@@ -606,7 +606,7 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
    there, so its buttons stay for reduced motion only; whatever still misses
    keeps an inner scroll instead of pushing the exit away. */
 @media (max-height: 500px) {
-  .guide-card { --guide-chrome: 254px; }
+  .guide-card { --guide-chrome: 268px; }
   .guide-page-left { padding: 6px 12px 8px; }
   .guide-groups { margin-top: 4px; }
   .guide-banner { padding: 2px 8px 3px; }
