@@ -297,6 +297,8 @@ test('visible previews hold one static strike frame; only the hovered or focused
   await waitLoaded(page);
   await openReference(page);
   await scrollToCards(page);
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '0');
   await waitForScrollSettle(page);
   const still = await counter(page, 'data-preview-paints');
   await page.waitForTimeout(600);
