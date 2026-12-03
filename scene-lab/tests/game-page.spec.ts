@@ -1,3 +1,5 @@
+import { skipIntro } from './cutscene-input.ts';
+import { installPad, winWithPad } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { stageById } from '../src/game/route.ts';
@@ -60,7 +62,7 @@ async function reachFight(page: Page, fightArtError = false): Promise<void> {
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -77,17 +79,10 @@ async function reachFight(page: Page, fightArtError = false): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
-/** Walks the real fight to a win: closes in and keeps the heavy hand working. */
+/** The route, not the input device, is the contract here: the pad win survives
+    every clock phase the hold-based intro skip can hand to the fight. */
 async function winFight(page: Page): Promise<void> {
-  for (let i = 0; i < 400; i++) {
-    if ((await arena(page).getAttribute('data-phase')) !== 'fighting') break;
-    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
-    await page.keyboard.up('a'); await page.keyboard.up('d'); await page.keyboard.up('k');
-    if (Math.abs(px - wx) > 215) await page.keyboard.down(wx > px ? 'd' : 'a');
-    else await page.keyboard.down('k');
-    await page.clock.runFor(180);
-  }
-  await page.keyboard.up('a'); await page.keyboard.up('d'); await page.keyboard.up('k');
+  await winWithPad(page);
 }
 
 /** Lets the idle Boxer lose the real fight. */
@@ -111,6 +106,7 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  await installPad(page);
 
   // The stand's `#scene=` link does not steer the game: every load opens the menu.
   await openGame(page, '#scene=worker&t=0');
@@ -128,7 +124,7 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await expect(cutscene(page)).toHaveAttribute('data-playing', 'true');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#backstory')).toBeFocused();
 
@@ -137,7 +133,7 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'intro');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'prologue');
   await expect(page.locator('#menu')).toHaveCount(0);
@@ -201,7 +197,7 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   expect(Number(await body(page).getAttribute('data-token'))).toBeGreaterThan(token);
@@ -253,7 +249,7 @@ test('a fight that finishes loading blurred stays paused through the flow until 
   await openGame(page);
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
@@ -305,7 +301,7 @@ test('the backstory from the menu ends in the menu, naturally and by skipping; a
 
   await page.locator('#backstory').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#backstory')).toBeFocused();
 
@@ -322,7 +318,7 @@ test('the shared sound setting reaches the real fight muted and flips live', asy
   await expect(page.locator('#game-sound')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(await audioStates(page)).toEqual([]);
@@ -379,7 +375,7 @@ test('narrow screens keep the shell readable from menu to story scene', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

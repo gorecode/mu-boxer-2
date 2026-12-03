@@ -58,8 +58,10 @@ interface HoldView {
  * Game mode of the existing cutscene player. Every scene, including the intro,
  * starts by itself once its art is loaded. Focus loss pauses, focus return
  * continues from the same frame, and the flow owns every transition after the
- * last frame. Space, South and the touch control page cues; holding one of them
- * skips the current scene.
+ * last frame. A short Space press, South or a tap on the picture pages one
+ * cue; holding one of them shows a small hint inside the frame and then skips
+ * the current scene. There is no persistent control row: the idle frame shows
+ * only the scene itself.
  */
 export const CutsceneScreen = observer(function CutsceneScreen({
   screen,
@@ -135,11 +137,12 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   };
 
   // A paused, failed or still-loading chapter must not paint a progress bar for
-  // a gesture that could never skip. The intro stays skippable while it loads.
+  // a gesture that could never skip. The intro stays skippable while it loads
+  // or fails: the hold gesture is its only way out besides the recovery actions.
   const canArmHold = () => {
+    if (introRef.current) return true;
     const current = adapterRef.current;
     if (current.finished || failedRef.current) return false;
-    if (introRef.current) return true;
     return current.store.loadState === 'ready' && !pausedRef.current;
   };
 
@@ -202,7 +205,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       if (sampled.effect === 'skip') {
         actions.current.performSkip(source.current);
         actions.current.paint(false, 0);
-      } else if (hold.current.phase === 'holding') actions.current.paint(true, holdProgress(hold.current, now));
+      } else if (hold.current.phase === 'intent') actions.current.paint(true, holdProgress(hold.current, now));
       if (!alive) return;
       adapter.tick(now);
       if (!alive) return;
@@ -249,7 +252,6 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       setInputMode('keyboard');
       source.current = 'keyboard';
       hold.current = holdPress(hold.current, performance.now(), tokenRef.current, adapterRef.current.store.cue.id);
-      actions.current.paint(true, 0);
     };
     const up = (event: KeyboardEvent) => {
       if (event.code !== 'Space') return;
@@ -276,8 +278,10 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const failed = loadState === 'error';
   failedRef.current = failed;
 
+  // The intro keeps its gesture skip even on a failed launch: the hold is the
+  // agreed way out while the art never arrives, beside the Retry action.
   useEffect(() => {
-    if (failed) return;
+    if (failed && !intro) return;
     const onPad = (snapshot: PadSnapshot, now: number) => {
       if (snapshot.status !== 'ready') {
         if (source.current === 'pad') actions.current.dropHold();
@@ -294,7 +298,6 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       if (snapshot.pressed.includes('light') && hold.current.phase === 'idle' && canArmHold()) {
         source.current = 'pad';
         hold.current = holdPress(hold.current, now, tokenRef.current, adapterRef.current.store.cue.id);
-        actions.current.paint(true, 0);
       }
       if (snapshot.released.includes('light') && source.current === 'pad') {
         const released = holdRelease(hold.current, now, adapterRef.current.store.cue.id);
@@ -306,7 +309,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     };
     bindCutscenePad(onPad);
     return () => bindCutscenePad(null);
-  }, [adapter, failed]);
+  }, [adapter, failed, intro]);
 
   useEffect(() => {
     if (failed) return;
@@ -346,8 +349,11 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     </p>
   ) : null;
 
-  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    // Recovery actions and every other real control stay themselves; only a
+    // press on the picture arms the scene gesture.
+    if (interactiveTarget(event.target)) return;
     event.preventDefault();
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
     pointerId.current = event.pointerId;
@@ -356,9 +362,8 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     setInputMode('pointer');
     source.current = 'pointer';
     hold.current = holdPress(hold.current, performance.now(), token, store.cue.id);
-    paint(true, 0);
   };
-  const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
     delete event.currentTarget.dataset.pointer;
@@ -369,7 +374,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     paint(false, 0);
     applyEffect(released.effect, 'pointer');
   };
-  const onPointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointerId.current !== null && pointerId.current !== event.pointerId) return;
     pointerId.current = null;
     delete event.currentTarget.dataset.pointer;
@@ -389,81 +394,44 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       data-time={timeline.time}
       data-hold={holdView.active ? holdView.progress.toFixed(2) : ''}
     >
-      <div className="cutscene-frame">
+      <div
+        className="cutscene-frame"
+        id="cutscene-frame"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onLostPointerCapture={(event) => {
+          if (pointerId.current !== event.pointerId) return;
+          onPointerCancel(event);
+        }}
+      >
         <Stage store={store} stage={stage} game={overlay} />
-      </div>
-      {(!failed || intro) && (
-        <div className="cutscene-controls" id="cutscene-controls" data-input={inputMode} data-failed={failed}>
-          {!failed && (
-            <button
-              type="button"
-              className="cutscene-next"
-              id="cutscene-next"
-              tabIndex={-1}
-              data-holding={holdView.active}
-              aria-label={t(holdView.active ? 'game:cutscene.holdAria' : 'game:cutscene.nextAria')}
-              onPointerDown={onPointerDown}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerCancel}
-              onLostPointerCapture={(event) => {
-                if (pointerId.current !== event.pointerId) return;
-                onPointerCancel(event);
-              }}
-              onClick={(event) => event.preventDefault()}
-            >
-              <span className="cutscene-input" id="cutscene-input">
-                {t(`game:cutscene.input.${inputKey(inputMode)}`)}
-              </span>
-              <span className="cutscene-next-text">
-                <span className="cutscene-next-action" id="cutscene-next-action">
-                  {holdView.active ? (
-                    <>
-                      <span className="cutscene-hold-full" id="cutscene-hold-full">
-                        {t('game:cutscene.holdActive')}
-                      </span>
-                      <span className="cutscene-hold-short" id="cutscene-hold-short">
-                        {t('game:cutscene.holdActiveShort')}
-                      </span>
-                      <span className="cutscene-hold-percent" id="cutscene-hold-percent">
-                        {' · '}
-                        {progress}%
-                      </span>
-                    </>
-                  ) : (
-                    t('game:cutscene.next')
-                  )}
-                </span>
-                <span className="cutscene-next-hold" id="cutscene-next-hold">
-                  {holdView.active ? t('game:cutscene.holdRelease') : t('game:cutscene.hold')}
-                </span>
-              </span>
-              <span className="cutscene-hold" id="cutscene-hold" aria-hidden={!holdView.active}>
-                <span
-                  className="cutscene-hold-track"
-                  id="cutscene-hold-track"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={progress}
-                  aria-label={t('game:cutscene.holdActive')}
-                >
-                  <span id="cutscene-hold-bar" style={{ width: `${progress}%` }} />
-                </span>
-              </span>
-            </button>
-          )}
-          {!failed && (
-            <span className="sr-only" id="cutscene-hold-label" role="status">
-              {holdView.active ? t('game:cutscene.holdStatus') : ''}
-            </span>
-          )}
-          {intro && (
-            <button className="cutscene-skip" id="skip-intro" data-pad-default data-pad-back onClick={() => adapter.skip()}>
-              {t('game:intro.skip')}
-            </button>
-          )}
+        <div className="cutscene-hint" id="cutscene-hint" hidden={!holdView.active}>
+          <span className="cutscene-hint-glyph" id="cutscene-hint-glyph">
+            {t(`game:cutscene.input.${inputKey(inputMode)}`)}
+          </span>
+          <span className="cutscene-hint-text" id="cutscene-hint-text">
+            {t('game:cutscene.holdHint')}
+          </span>
+          <span
+            className="cutscene-hint-track"
+            id="cutscene-hint-track"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            aria-label={t('game:cutscene.holdStatus')}
+          >
+            <span id="cutscene-hint-bar" style={{ width: `${progress}%` }} />
+          </span>
         </div>
-      )}
+        <p className="sr-only" id="cutscene-scene-help">
+          {t('game:cutscene.help')}
+        </p>
+        <span className="sr-only" id="cutscene-hold-label" role="status">
+          {holdView.active ? t('game:cutscene.holdStatus') : ''}
+        </span>
+      </div>
       {store.error === 'audio' && (
         <div className="game-bar">
           <p className="game-status" id="game-status" role="status">

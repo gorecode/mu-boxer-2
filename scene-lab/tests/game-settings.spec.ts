@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
 import { installPad, press } from './gamepad-helpers.ts';
+import { skipIntro } from './cutscene-input.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
@@ -282,7 +283,7 @@ test('the DEV hitbox choice reaches the real embedded fight renderer', async ({ 
 
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
@@ -314,7 +315,7 @@ test('the DEV camera choice reaches each new embedded fight without a page reloa
   const arena = page.locator('#arena');
   const reachFight = async (): Promise<void> => {
     await page.locator('#new-game').click();
-    await page.locator('#skip-intro').click();
+    await skipIntro(page);
     const cutscene = page.locator('#game-scene');
     await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
     await expect(cutscene).toHaveAttribute('data-load', 'ready');
@@ -368,7 +369,7 @@ test('reduced motion keeps the stored camera preference visible but the fight on
 
   await page.locator('#new-game').click();
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await page.locator('#skip-intro').click();
+  await skipIntro(page);
   const cutscene = page.locator('#game-scene');
   await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');

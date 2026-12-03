@@ -131,18 +131,10 @@ export const game = {
     eyebrow: 'STORY COMPLETE',
     back: 'Main menu',
   },
-  intro: {
-    skip: 'Skip intro →',
-  },
   cutscene: {
-    next: 'Next ▸',
-    hold: 'Hold to skip the scene',
-    holdActive: 'Skipping scene',
-    holdActiveShort: 'Skip',
-    holdRelease: 'Release for next',
+    holdHint: 'Hold to skip the scene',
     holdStatus: 'Skipping the scene',
-    nextAria: 'Next. Hold to skip the scene.',
-    holdAria: 'Skipping the scene. Release to go to the next slide.',
+    help: 'A short press goes to the next part. Hold to skip the scene.',
     input: {
       space: 'Space',
       pad: 'A / ×',
