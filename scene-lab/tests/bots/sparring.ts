@@ -10,8 +10,8 @@
  * только допустимые решения и интервалы внутри объявленных границ.
  *
  * Обычный (natural) эпизод стартует из меню production-боя: countdown, полный
- * HP, живые позиции и AI. Отдельные fixture разрешены для стен, редких HP-фаз
- * и упражнения с блоком/ответом; их отчёт помечен категорией `fixture`.
+ * HP, production getup, живые позиции и AI. Отдельные fixture разрешены для стен,
+ * редких HP-фаз и упражнения с блоком/ответом; их отчёт помечен категорией `fixture`.
  */
 import type { Fighter, Fight, PressButton } from '../../src/fight/model.ts';
 import { NATURAL_DISTANCE, STEP, type FixtureSpec, type Scenario, type Technician } from './technician.ts';
@@ -20,6 +20,15 @@ export const OBSERVATION_DELAY_MS = 150;
 export const DECISION_INTERVAL_MS = 100;
 
 export type SparringPolicyId = 'idle' | 'jab-pressure' | 'guard' | 'mixed' | 'combo';
+
+/**
+ * Fast-set policies in report order. The soak reuses the same declaration and
+ * appends the finite combo series, so neither tool keeps a second policy list.
+ */
+export const SPARRING_POLICIES = ['idle', 'jab-pressure', 'guard', 'mixed'] as const satisfies readonly SparringPolicyId[];
+
+/** Soak matrix order: the four fast-set policies first, the combo series last. */
+export const SOAK_POLICIES = [...SPARRING_POLICIES, 'combo'] as const satisfies readonly SparringPolicyId[];
 
 export interface FighterObservation {
   x: number;
@@ -99,8 +108,19 @@ export interface SparringStats {
   observationDelayMs: number;
   decisionIntervalMs: number;
   category: 'natural' | 'fixture';
-  /** Исходное состояние до старта: свежий бой, HP и позиции без переписывания. */
-  start: { phase: string; playerHp: number; workerHp: number; playerX: number; workerX: number };
+  /**
+   * Исходное состояние до старта: свежий бой, полный каталог HP/maxHP,
+   * production getup, нужный профиль и режим без переписывания позиций.
+   */
+  start: {
+    phase: string;
+    playerHp: number; workerHp: number;
+    playerMaxHp: number; workerMaxHp: number;
+    playerX: number; workerX: number;
+    difficulty: 'street' | 'warmup';
+    training: boolean;
+    getup: { window: number; max: number; getup: number } | null;
+  };
   terminal: { phase: string; reason?: string; at: number } | null;
   countdownSeconds: number;
   activeFightingSeconds: number;
@@ -497,7 +517,11 @@ function buildStats(options: SparringOptions): SparringStats {
     start: {
       phase: '',
       playerHp: 0, workerHp: 0,
+      playerMaxHp: 0, workerMaxHp: 0,
       playerX: Number.NaN, workerX: Number.NaN,
+      difficulty: options.difficulty,
+      training: false,
+      getup: null,
     },
     terminal: null,
     countdownSeconds: 0,
@@ -541,7 +565,11 @@ export function driveSparring(t: Technician, options: SparringOptions): Sparring
   stats.start = {
     phase: t.fight.phase,
     playerHp: t.fight.player.hp, workerHp: t.fight.worker.hp,
+    playerMaxHp: t.fight.player.maxHp, workerMaxHp: t.fight.worker.maxHp,
     playerX: t.fight.player.x, workerX: t.fight.worker.x,
+    difficulty: t.fight.difficulty,
+    training: t.fight.training.enabled,
+    getup: t.fight.getup.policy ? { ...t.fight.getup.policy } : null,
   };
   const delaySteps = Math.max(0, Math.round(stats.observationDelayMs / 1000 / STEP));
   const decisionSteps = Math.max(1, Math.round(stats.decisionIntervalMs / 1000 / STEP));
@@ -638,7 +666,8 @@ export function sparringScenario(options: SparringOptions): Scenario {
     script: t => {
       if (options.expectResult !== false) t.expectTerminal('natural fight result', (options.timeoutSeconds ?? 100) - 3);
       options.declare?.(t);
-      const stats = driveSparring(t, options);
+      // The scenario category resolved above must reach the stats, not default to 'fixture'.
+      const stats = driveSparring(t, { ...options, category });
       options.check?.(t, stats);
     },
   };

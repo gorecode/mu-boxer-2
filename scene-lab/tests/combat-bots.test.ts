@@ -12,15 +12,23 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
+import { createFight } from '../src/fight/model.ts';
 import {
   buildReport, currentCommit, exitCode, validateReport, validateSparringReport,
 } from './bots/report.ts';
-import { replayTrace, runScenario, verifyTrace, type Scenario, type ScenarioResult, type Trace } from './bots/technician.ts';
+import {
+  buildFixture, LEGACY_GETUP_FIXTURES, NATURAL_DISTANCE, replayTrace, runScenario, verifyTrace,
+  type Scenario, type ScenarioResult, type Trace,
+} from './bots/technician.ts';
 import { scenarios } from './bots/scenarios.ts';
 import { sparringScenario } from './bots/sparring.ts';
 import { sparringExercises, sparringScenarios } from './bots/sparring-scenarios.ts';
 
 const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
+/** Independent catalog contract for a fresh ordinary fight. */
+const catalogGetup = combatData.getup.enabled
+  ? { window: combatData.getup.window, max: combatData.getup.max, getup: combatData.getup.getup }
+  : null;
 
 function saveArtifacts(run: ScenarioResult): void {
   mkdirSync(artifactDir, { recursive: true });
@@ -161,12 +169,21 @@ test('combat bots: the sparring fast set plays 16 natural episodes plus labelled
   }
   for (const run of natural) {
     const sparring = run.sparring!;
+    assert.equal(sparring.category, 'natural', `${run.id}: natural stats must be labelled ordinary/current`);
+    assert.equal(run.trace.category, 'natural', `${run.id}: natural traces must be labelled ordinary/current`);
     assert.equal(sparring.start.phase, 'menu', `${run.id}: a natural episode must start as a fresh fight`);
     assert.equal(sparring.start.playerHp, combatData.fighters.player.hp, `${run.id}: player HP must start full`);
+    assert.equal(sparring.start.playerMaxHp, combatData.fighters.player.hp, `${run.id}: player maxHP must be full`);
     assert.equal(sparring.start.workerHp, combatData.fighters.worker.hp, `${run.id}: worker HP must start full`);
+    assert.equal(sparring.start.workerMaxHp, combatData.fighters.worker.hp, `${run.id}: worker maxHP must be full`);
+    assert.equal(sparring.start.difficulty, run.fixture.difficulty, `${run.id}: difficulty must match the requested profile`);
+    assert.equal(sparring.start.training, false, `${run.id}: a natural episode is not a training drill`);
+    assert.deepEqual(sparring.start.getup, catalogGetup, `${run.id}: the production getup must be active`);
     assert.deepEqual(
       [sparring.start.playerX, sparring.start.workerX],
-      run.fixture.facing === 1 ? [430, 1170] : [1170, 430],
+      run.fixture.facing === 1
+        ? [combatData.fighters.player.x, combatData.fighters.worker.x]
+        : [combatData.fighters.worker.x, combatData.fighters.player.x],
       `${run.id}: natural positions must be the createFight pair, mirrored for the other side`,
     );
     assert.ok(sparring.terminal, `${run.id}: no natural result`);
@@ -194,6 +211,8 @@ test('combat bots: the sparring fast set plays 16 natural episodes plus labelled
   const fixtures = runs.filter(run => run.category === 'fixture');
   for (const stage of [1, 2, 3]) {
     const run = fixtures.find(item => item.id.includes(`worker-stage-${stage}`))!;
+    assert.equal(run.sparring!.category, 'fixture', `${run.id}: fixture stats must stay labelled`);
+    assert.equal(run.trace.category, 'fixture', `${run.id}: fixture traces must stay labelled`);
     assert.ok(run.sparring!.metrics.workerStages.includes(stage), `${run.id}: labelled phase ${stage} not observed`);
   }
   for (const wall of ['far', 'near']) {
@@ -204,6 +223,30 @@ test('combat bots: the sparring fast set plays 16 natural episodes plus labelled
   assert.ok(drill.sparring!.metrics.workerBlocks > 0, 'the jab drill must meet a real block');
   assert.ok(drill.sparring!.metrics.workerHits > 0, 'the jab drill must meet a lawful worker answer');
   assert.ok(drill.checked >= 3, 'the drill checks must count as real expectations');
+});
+
+test('combat bots: the natural duel fixture matches live createFight, legacy fixtures keep the old wake-up', () => {
+  const live = createFight('street');
+  const natural = buildFixture({ id: 'duel', distance: NATURAL_DISTANCE, facing: 1, difficulty: 'street' });
+  assert.equal(natural.phase, live.phase);
+  assert.equal(natural.training.enabled, live.training.enabled);
+  assert.deepEqual(
+    [natural.player.hp, natural.player.maxHp, natural.worker.hp, natural.worker.maxHp],
+    [live.player.hp, live.player.maxHp, live.worker.hp, live.worker.maxHp],
+    'the natural fixture must not rewrite HP or maxHP',
+  );
+  assert.deepEqual(natural.getup.policy, live.getup.policy, 'the natural fixture must keep the live getup policy');
+  assert.deepEqual([natural.player.x, natural.worker.x], [live.player.x, live.worker.x]);
+  assert.deepEqual([natural.player.facing, natural.worker.facing], [live.player.facing, live.worker.facing]);
+
+  for (const id of LEGACY_GETUP_FIXTURES) {
+    const fixture = id === 'worker-attack'
+      ? { id, attack: 'poke' as const, distance: 260, facing: 1 as const }
+      : { id, distance: 260, facing: 1 as const };
+    const fight = buildFixture(fixture);
+    assert.equal(fight.getup.policy, null, `${id} must stay explicitly legacy`);
+    assert.equal(fight.player.maxHp, combatData.fighters.player.hp, `${id}: legacy still starts from full catalog HP`);
+  }
 });
 
 test('combat bots: sparring traces replay on the same revision, including pause/resume', () => {
