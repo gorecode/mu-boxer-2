@@ -1,7 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CharacterId, Seat } from '../fight/types.ts';
-import { changeLocale, type Locale } from '../i18n/index.ts';
 import type { PairInputAdapter } from '../input/pair-input.ts';
 import { deviceKey } from '../input/pair-seats.ts';
 import { devPortraits } from './dev-tools.ts';
@@ -43,9 +42,10 @@ function sourceKey(sourceId: string | null): string {
 }
 
 export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectScreenProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [state, dispatch] = useReducer(step, undefined, createVersusSelectState);
   const [pointerSeat, setPointerSeat] = useState<Seat>('p1');
+  const [lost, setLost] = useState<Record<Seat, boolean>>({ p1: false, p2: false });
   const tokens = useRef<Record<Seat, number | null>>({ p1: null, p2: null });
   const launchSeen = useRef<number | null>(null);
   const stateRef = useRef(state);
@@ -84,6 +84,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
         if (token === null) continue;
         dispatch({ type: 'disconnect', seat, token });
         tokens.current[seat] = null;
+        setLost(current => ({ ...current, [seat]: true }));
       }
     };
     document.addEventListener('visibilitychange', onHide);
@@ -102,11 +103,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
           if (seatState.joined && seatState.sourceId === sourceId) continue;
           const token = (tokens.current[event.seat] ?? 0) + 1;
           tokens.current[event.seat] = token;
+          setLost(current => ({ ...current, [event.seat]: false }));
           dispatch({ type: 'join', seat: event.seat, token, sourceId });
         } else if (event.type === 'seatLost') {
           const token = tokens.current[event.seat];
           if (token !== null) dispatch({ type: 'disconnect', seat: event.seat, token });
           tokens.current[event.seat] = null;
+          setLost(current => ({ ...current, [event.seat]: true }));
         }
       }
       for (const pulse of adapter.drainMenu()) {
@@ -153,6 +156,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     const token = (tokens.current[seat] ?? 0) + 1;
     tokens.current[seat] = token;
     setPointerSeat(seat);
+    setLost(current => ({ ...current, [seat]: false }));
     dispatch({ type: 'join', seat, token, sourceId: seat === 'p1' ? 'keys-p1' : 'keys-p2' });
   };
 
@@ -191,37 +195,103 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     dispatch({ type: 'point', seat: pointerSeat, token, index });
   };
 
-  const locale = (i18n.language === 'en' ? 'en' : 'ru') as Locale;
+  const waiting = VERSUS_SEATS.some(seat => !state.seats[seat].joined);
+  const seatStatus = (seat: Seat): string => {
+    const cursor = state.seats[seat];
+    if (lost[seat] && !cursor.joined) return t('game:versus.lost');
+    if (!cursor.joined) return t('game:versus.join');
+    if (cursor.ready) return t('game:versus.ready');
+    return t('game:versus.choosing');
+  };
 
   return (
     <main className="versus-select" id="versus-select" data-exited={state.exited ? 'true' : 'false'} data-launch-id={state.launch?.id ?? ''} data-pointer={pointerSeat}>
       <header className="versus-select-head">
-        <div className="versus-select-titles">
+        <button type="button" id="versus-exit" className="versus-select-exit" data-pad-back onClick={exit}>
+          {t('game:versus.exit')}
+        </button>
+        <div className="versus-select-banner">
           <p className="versus-select-kicker">{t('game:settings.kicker')}</p>
           <h1 className="versus-select-title">{t('game:versus.title')}</h1>
         </div>
-        <div className="versus-select-tools">
-          <div className="versus-select-langs" role="group" aria-label={t('common:lang.label')}>
-            {(['ru', 'en'] as const).map(code => (
-              <button
-                key={code}
-                type="button"
-                id={`versus-lang-${code}`}
-                className="versus-select-lang"
-                aria-pressed={locale === code}
-                onClick={() => { void changeLocale(code); }}
-              >
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
-          <button type="button" id="versus-exit" className="versus-select-exit" data-pad-back onClick={exit}>
-            {t('game:versus.exit')}
-          </button>
-        </div>
       </header>
-      <p className="versus-select-help">{t('game:versus.help')}</p>
-      <div className="versus-select-body">
+      <div className="versus-select-stage">
+        {VERSUS_SEATS.map(seat => {
+          const character = versusCharacter(state, seat);
+          return (
+            <figure key={seat} className={`versus-select-portrait versus-select-portrait-${seat}`} data-character={character}>
+              <img className="versus-stage-art" data-character={character} src={portrait[character]} alt="" />
+              <figcaption className={`versus-select-plate versus-select-plate-${seat}`}>
+                <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
+                <span className="versus-select-plate-name">{t(`game:versus.characters.${character}`)}</span>
+              </figcaption>
+            </figure>
+          );
+        })}
+        <p className="versus-select-vs" aria-hidden="true">VS</p>
+      </div>
+      <div className="versus-select-dock">
+        {VERSUS_SEATS.map(seat => {
+          const cursor = state.seats[seat];
+          const name = t(`game:versus.characters.${versusCharacter(state, seat)}`);
+          return (
+            <section key={seat} className={`versus-select-seat versus-select-seat-${seat}`} data-status={lost[seat] && !cursor.joined ? 'lost' : cursor.ready ? 'ready' : cursor.joined ? 'choosing' : 'waiting'} aria-label={seat.toUpperCase()}>
+              <button
+                type="button"
+                id={`versus-seat-${seat}`}
+                className="versus-select-seat-button"
+                aria-pressed={pointerSeat === seat}
+                data-joined={cursor.joined ? 'true' : 'false'}
+                data-ready={cursor.ready ? 'true' : 'false'}
+                data-character={cursor.joined ? versusCharacter(state, seat) : ''}
+                data-source={cursor.sourceId ?? ''}
+                onClick={() => joinSeat(seat)}
+                onKeyDown={event => onSeatKeyDown(seat, event)}
+              >
+                <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
+                <span className="versus-select-seat-copy">
+                  <span className="versus-select-seat-name">{name}</span>
+                  <span className="versus-select-source">{t(sourceKey(cursor.sourceId))}</span>
+                </span>
+                <span className="versus-select-status">{seatStatus(seat)}</span>
+              </button>
+              <div className="versus-select-seat-actions">
+                <button
+                  type="button"
+                  id={`versus-ready-${seat}`}
+                  className="versus-select-ready"
+                  disabled={!cursor.joined || cursor.ready || state.exited || state.launch !== null}
+                  data-ready={cursor.ready ? 'true' : 'false'}
+                  onKeyDown={event => { if (event.repeat) event.preventDefault(); }}
+                  onClick={() => {
+                    const token = tokens.current[seat];
+                    if (token === null) return;
+                    dispatch({ type: 'confirm', seat, token });
+                  }}
+                >
+                  {cursor.ready ? `✓ ${t('game:versus.ready')}` : t('game:versus.confirm')}
+                </button>
+                <button
+                  type="button"
+                  id={`versus-cancel-${seat}`}
+                  className="versus-select-cancel"
+                  disabled={!cursor.joined || state.exited || state.launch !== null}
+                  onClick={() => {
+                    const token = tokens.current[seat];
+                    if (token === null) return;
+                    if (!cursor.ready) {
+                      adapter?.releaseSeat(seat);
+                      tokens.current[seat] = null;
+                    }
+                    dispatch({ type: 'cancel', seat, token });
+                  }}
+                >
+                  {t('game:versus.cancel')}
+                </button>
+              </div>
+            </section>
+          );
+        })}
         <div className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
           {VERSUS_ROSTER.map((character, index) => {
             const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
@@ -237,13 +307,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                 aria-label={t('game:versus.characters.' + character)}
                 onClick={() => pointAt(index)}
               >
-                <img src={portrait[character]} alt="" />
+                <img data-character={character} src={portrait[character]} alt="" />
                 <span className="versus-select-name">{t(`game:versus.characters.${character}`)}</span>
                 <span className="versus-select-marks">
                   {marked.map(seat => (
                     <span key={seat} className={`versus-select-mark versus-select-mark-${seat}`}>
                       {seat.toUpperCase()}
-                      {state.seats[seat].ready ? ` · ${t('game:versus.ready')}` : ''}
                     </span>
                   ))}
                 </span>
@@ -251,66 +320,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
             );
           })}
         </div>
-        <div className="versus-select-seats">
-          {VERSUS_SEATS.map(seat => {
-            const cursor = state.seats[seat];
-            const name = t(`game:versus.characters.${versusCharacter(state, seat)}`);
-            return (
-              <section key={seat} className={`versus-select-seat versus-select-seat-${seat}`} aria-label={seat.toUpperCase()}>
-                <button
-                  type="button"
-                  id={`versus-seat-${seat}`}
-                  className="versus-select-seat-button"
-                  aria-pressed={pointerSeat === seat}
-                  data-joined={cursor.joined ? 'true' : 'false'}
-                  data-ready={cursor.ready ? 'true' : 'false'}
-                  data-character={cursor.joined ? versusCharacter(state, seat) : ''}
-                  data-source={cursor.sourceId ?? ''}
-                  onClick={() => joinSeat(seat)}
-                  onKeyDown={event => onSeatKeyDown(seat, event)}
-                >
-                  <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
-                  <span>{cursor.joined ? name : t('game:versus.join', { seat: seat.toUpperCase() })}</span>
-                  <span className="versus-select-source">{t(sourceKey(cursor.sourceId))}</span>
-                </button>
-                <div className="versus-select-seat-actions">
-                  <button
-                    type="button"
-                    id={`versus-ready-${seat}`}
-                    className="versus-select-ready"
-                    disabled={!cursor.joined || cursor.ready || state.exited || state.launch !== null}
-                    onKeyDown={event => { if (event.repeat) event.preventDefault(); }}
-                    onClick={() => {
-                      const token = tokens.current[seat];
-                      if (token === null) return;
-                      dispatch({ type: 'confirm', seat, token });
-                    }}
-                  >
-                    {t('game:versus.confirm')}
-                  </button>
-                  <button
-                    type="button"
-                    id={`versus-cancel-${seat}`}
-                    className="versus-select-cancel"
-                    disabled={!cursor.joined || state.exited || state.launch !== null}
-                    onClick={() => {
-                      const token = tokens.current[seat];
-                      if (token === null) return;
-                      if (!cursor.ready) {
-                        adapter?.releaseSeat(seat);
-                        tokens.current[seat] = null;
-                      }
-                      dispatch({ type: 'cancel', seat, token });
-                    }}
-                  >
-                    {t('game:versus.cancel')}
-                  </button>
-                </div>
-              </section>
-            );
-          })}
-        </div>
       </div>
+      <p className="versus-select-help" hidden={!waiting || state.launch !== null}>{t('game:versus.help')}</p>
       <p id="versus-launch" className="versus-select-launch" role="status" data-count={state.launch ? '1' : '0'}>
         {state.launch
           ? t('game:versus.launch', {

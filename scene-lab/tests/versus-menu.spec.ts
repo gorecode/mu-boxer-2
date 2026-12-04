@@ -138,9 +138,9 @@ test('P2 worker fights from the numpad: relative thrust lands, buttons act, bloc
 
 test('P2 boxer drives from the numpad with English guide labels and walks into contact', async ({ page }) => {
   test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.locale', 'en'));
   await openMenu(page);
   await page.locator('#versus').click();
-  await page.locator('#versus-lang-en').click();
   await expect(page.locator('.versus-select-help')).toContainText('Each player picks');
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-worker').click(); // the pointer seat is p1: worker against boxer
