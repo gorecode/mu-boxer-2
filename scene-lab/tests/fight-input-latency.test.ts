@@ -62,24 +62,151 @@ test('input before or after a frame boundary uses the last completed draw as the
   assert.equal(episodes[1].visibleAt, 183);
 });
 
-test('several presses sampled in one step: the oldest gets the first action, the next one starts later', () => {
+test('two same-button presses in one step: the buffered one starts first and the queued one follows', () => {
   const { probe } = recorder();
   probe.draw(0, idle);
-  probe.press({ source: 'keyboard', request: 'light', at: 10 });
-  probe.press({ source: 'keyboard', request: 'light', at: 11 });
+  probe.press({ source: 'keyboard', request: 'light', at: 10, trace: 1 });
+  probe.press({ source: 'keyboard', request: 'light', at: 11, trace: 2 });
   probe.sample(20, 'ready');
-  probe.step(26, 'jab', true);
+  // The model buffered trace 1 and queued trace 2 (jab → cross); trace 1 starts jab this step.
+  probe.step(26, 'jab', true, { buffered: 1, queue: [2], started: 1, replaced: [], blocked: [], dropped: [] });
   probe.draw(30, jabActive);
-  probe.step(44, 'cross', true);
+  // The queued trace 2 starts cross later; the draw closes each episode with its own action.
+  probe.step(44, 'cross', true, { buffered: null, queue: [], started: 2, replaced: [], blocked: [], dropped: [] });
   probe.draw(48, { selection: 'cross:0', action: 'cross', pose: 0, x: 430, y: 0 });
   const episodes = probe.snapshot(100).episodes;
+  assert.equal(episodes[0].trace, 1);
   assert.equal(episodes[0].action, 'jab');
   assert.equal(episodes[0].outcome, 'visible');
+  assert.equal(episodes[1].trace, 2);
   assert.equal(episodes[1].action, 'cross');
   assert.equal(episodes[1].outcome, 'visible');
   assert.equal(episodes[1].receivedAt, 11);
   assert.equal(episodes[1].sampledAt, 20);
   assert.equal(episodes[1].actionAt, 44);
+  // Each receipt is confirmed by exactly one action: no shared action confirmation.
+  assert.notEqual(episodes[0].actionAt, episodes[1].actionAt);
+});
+
+test('a later buffered press replaces the buffered request instead of stealing its action', () => {
+  const { probe } = recorder();
+  probe.draw(0, idle);
+  probe.press({ source: 'keyboard', request: 'heavy', at: 10, trace: 1 });
+  probe.press({ source: 'keyboard', request: 'light', at: 12, trace: 2 });
+  probe.sample(20, 'stunned');
+  // The light press replaced the buffered heavy in the same step where heavy was reported replaced.
+  probe.step(26, 'jab', true, { buffered: 2, queue: [], started: 2, replaced: [1], blocked: [], dropped: [] });
+  probe.draw(40, { selection: 'jab:1', action: 'jab', pose: 1, x: 430, y: 0 });
+  const episodes = probe.snapshot(100).episodes;
+  assert.equal(episodes[0].request, 'heavy');
+  assert.equal(episodes[0].outcome, 'replaced');
+  assert.equal(episodes[0].reason, 'buffer-replaced');
+  assert.equal(episodes[0].condition, 'stunned');
+  assert.equal(episodes[0].totalMs, null);
+  assert.equal(episodes[1].request, 'light');
+  assert.equal(episodes[1].action, 'jab');
+  assert.equal(episodes[1].outcome, 'visible');
+});
+
+test('a press skipped by held block and a refused receipt never become visible actions', () => {
+  const { probe } = recorder();
+  probe.draw(0, idle);
+  probe.press({ source: 'keyboard', request: 'light', at: 10, trace: 1 });
+  probe.press({ source: 'pad', request: 'heavy', at: 11, trace: 2 });
+  probe.refuse(2, 'queue-full', 11);
+  probe.sample(20, 'ready');
+  probe.step(26, null, false, { buffered: null, queue: [], started: null, replaced: [], blocked: [1], dropped: [] });
+  const episodes = probe.snapshot(100).episodes;
+  assert.equal(episodes[0].outcome, 'blocked');
+  assert.equal(episodes[0].reason, 'blocked');
+  assert.equal(episodes[0].action, null);
+  assert.equal(episodes[1].outcome, 'refused');
+  assert.equal(episodes[1].reason, 'queue-full');
+  assert.equal(episodes[1].sampledAt, null);
+  assert.equal(episodes[1].condition, null);
+});
+
+test('device trace ids are matched independently of the recorder episode ids', () => {
+  const { probe } = recorder();
+  probe.draw(0, idle);
+  probe.press({ source: 'keyboard', request: 'light', at: 10, trace: 100 });
+  probe.sample(20, 'ready');
+  probe.step(26, 'jab', true, { buffered: null, queue: [], started: 100, replaced: [], blocked: [], dropped: [] });
+  probe.draw(30, jabActive);
+  const [episode] = probe.snapshot(100).episodes;
+  assert.equal(episode.id, 1);
+  assert.equal(episode.trace, 100);
+  assert.equal(episode.outcome, 'visible');
+  assert.equal(episode.action, 'jab');
+  assert.equal(episode.actionAt, 26);
+});
+
+test('a traced request discarded by the model is dropped, and one without a trace only expires', () => {
+  const { probe } = recorder();
+  probe.draw(0, idle);
+  probe.press({ source: 'keyboard', request: 'light', at: 10, trace: 1 });
+  probe.press({ source: 'keyboard', request: 'heavy', at: 11 });
+  probe.sample(20, 'ready');
+  // The trace 1 request vanished from the model without an explicit cause: input was cleared.
+  probe.step(26, null, false, { buffered: null, queue: [], started: null, replaced: [], blocked: [], dropped: [] });
+  const episodes = probe.snapshot(3000).episodes;
+  assert.equal(episodes[0].outcome, 'dropped');
+  assert.equal(episodes[0].reason, 'input-cleared');
+  assert.equal(episodes[0].totalMs, null);
+  // Without a trace the recorder cannot know: it stays pending until the explicit expiry.
+  assert.equal(episodes[1].outcome, 'no-action');
+  assert.equal(episodes[1].reason, 'expired');
+});
+
+test('without a consumption report a started action is attributed only to one unambiguous candidate', () => {
+  {
+    const { probe } = recorder();
+    probe.draw(0, idle);
+    probe.press({ source: 'keyboard', request: 'light', at: 10, trace: 1 });
+    probe.sample(20, 'ready');
+    probe.step(26, 'jab', true);
+    probe.draw(30, jabActive);
+    const [episode] = probe.snapshot(100).episodes;
+    assert.equal(episode.outcome, 'visible');
+    assert.equal(episode.action, 'jab');
+  }
+  {
+    const { probe } = recorder();
+    probe.draw(0, idle);
+    probe.press({ source: 'keyboard', request: 'light', at: 10, trace: 1 });
+    probe.press({ source: 'keyboard', request: 'light', at: 11, trace: 2 });
+    probe.sample(20, 'ready');
+    // Two candidates and no report: ambiguity is never turned into a confident latency.
+    probe.step(26, 'jab', true);
+    const episodes = probe.snapshot(3000).episodes;
+    assert.equal(episodes[0].outcome, 'no-action');
+    assert.equal(episodes[0].action, null);
+    assert.equal(episodes[1].outcome, 'no-action');
+  }
+});
+
+test('several model steps in one frame and several receipts between steps keep the order', () => {
+  const { probe } = recorder();
+  probe.draw(0, idle);
+  probe.press({ source: 'pad', request: 'leadKick', at: 5, trace: 1 });
+  probe.press({ source: 'keyboard', request: 'light', at: 6, trace: 2 });
+  probe.sample(10, 'ready');
+  // First model step: leadKick buffered and started; light stays buffered.
+  probe.step(12, 'leadKick', true, { buffered: 2, queue: [], started: 1, replaced: [], blocked: [], dropped: [] });
+  probe.sample(14, 'action');
+  probe.step(16, null, false, { buffered: 2, queue: [], started: null, replaced: [], blocked: [], dropped: [] });
+  probe.draw(24, { selection: 'boxer:16', action: 'leadKick', pose: 16, x: 430, y: 0 });
+  probe.sample(28, 'action');
+  probe.step(30, 'jab', true, { buffered: null, queue: [], started: 2, replaced: [], blocked: [], dropped: [] });
+  probe.draw(34, { selection: 'jab:0', action: 'jab', pose: 0, x: 430, y: 0 });
+  const episodes = probe.snapshot(100).episodes;
+  assert.equal(episodes[0].action, 'leadKick');
+  assert.equal(episodes[0].actionAt, 12);
+  assert.equal(episodes[0].outcome, 'visible');
+  assert.equal(episodes[1].action, 'jab');
+  assert.equal(episodes[1].actionAt, 30);
+  assert.equal(episodes[1].condition, 'ready');
+  assert.equal(episodes[1].outcome, 'visible');
 });
 
 test('one draw after several model steps still closes the episode at that draw', () => {

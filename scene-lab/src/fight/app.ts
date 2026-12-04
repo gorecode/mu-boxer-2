@@ -576,7 +576,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     latency?.sample(nowMs(), latencyCondition());
     session.stepFrame(input);
     const action = fight.player.action;
-    latency?.step(nowMs(), action?.kind ?? null, !!action && action !== previousAction);
+    latency?.step(nowMs(), action?.kind ?? null, !!action && action !== previousAction, session.inputTrace ?? undefined);
     previousAction = action;
     practice?.afterStep(session);
     renderer?.events(session.view().events, session.view());

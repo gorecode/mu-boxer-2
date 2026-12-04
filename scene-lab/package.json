@@ -20,6 +20,7 @@
     "release:smoke": "node scripts/ci/release-smoke.ts",
     "perf:fight": "node scripts/perf/measure.mjs",
     "perf:latency": "node scripts/perf/latency.mjs",
+    "perf:latency-smoke": "node scripts/perf/latency-smoke.mjs",
     "perf:reference": "node scripts/perf/reference.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "preview": "vite preview --host 0.0.0.0"

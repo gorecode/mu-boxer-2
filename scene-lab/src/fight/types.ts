@@ -6,11 +6,15 @@ export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Ou
 export interface Ending { result: Outcome; reason: 'ko' | 'time'; stage: 'fall' | 'ko' | 'fade'; elapsed: number }
 export type PressButton = 'light' | 'heavy' | 'leadKick' | 'rearKick';
 export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
-/** Ordered device input since the previous model step. Presses resolve through one command path. */
+/**
+ * Ordered device input since the previous model step. Presses resolve through one command path.
+ * The optional diagnostic `trace` id links a press to its latency episode; the model never reads it
+ * for behavior, it only echoes consumed traces back through the session's input trace report.
+ */
 export type InputEvent =
   | { type: 'directions'; frame: DirectionFrame }
-  | { type: 'press'; button: PressButton }
-  | { type: 'attack'; kind: Attack };
+  | { type: 'press'; button: PressButton; trace?: number }
+  | { type: 'attack'; kind: Attack; trace?: number };
 export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; events?: InputEvent[]; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
 export interface Fighter {
   x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
