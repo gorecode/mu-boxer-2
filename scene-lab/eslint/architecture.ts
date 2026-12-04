@@ -57,6 +57,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/profile.ts': 'core',
   'fight/replay.ts': 'core',
   'fight/result.ts': 'core',
+  'fight/rules-identity.ts': 'core',
   'fight/snapshot.ts': 'core',
   'game/flow.ts': 'core',
   'game/legacy.ts': 'core',
