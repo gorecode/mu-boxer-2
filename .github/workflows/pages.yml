@@ -53,7 +53,7 @@ jobs:
           shove = Path('assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png')
           assert shove.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'LFS reference not hydrated: {shove}'
           dirt = [Path(f'assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/{name}.png')
-                  for name in ('a-flick-0.png', 'a-flick-1.png', 'a-flick-2.png', 'dirt-clod.png')]
+                  for name in ('a-flick-0', 'a-flick-1', 'a-flick-2', 'dirt-clod')]
           for source in dirt:
               assert source.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'LFS reference not hydrated: {source}'
           print(f'Validated {len(images)} runtime WebP assets and nine animation reference PNGs')
