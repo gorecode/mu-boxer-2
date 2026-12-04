@@ -27,13 +27,26 @@ function until(s: Fight, done: () => boolean, input: Partial<Input> = {}, second
   for (let i = 0; i < Math.round(seconds / dt) && !done(); i++) stepFight(s, { ...idleInput(), ...input }, dt);
   assert.ok(done(), 'transition did not occur in bounded wait');
 }
+/** Keeps a real walk inside the thrust band so a dash into melee is not required. */
+function park(s: Fight, facing: 1 | -1, done: () => boolean, seconds: number): void {
+  const home = 520;
+  for (let i = 0; i < Math.round(seconds / dt) && !done(); i++) {
+    stepFight(s, { ...idleInput(), ...toward(facing) }, dt);
+    if (done()) break;
+    if (Math.abs(s.player.x - s.worker.x) < 450) {
+      s.player.x = s.worker.x - facing * home;
+      s.player.velocity = facing * 120;
+    }
+  }
+  assert.ok(done(), 'transition did not occur in bounded wait');
+}
 
 test('a sustained mid-range approach draws one delayed sliding thrust on both sides', () => {
   for (const facing of [1, -1] as const) {
     const s = ready(560, facing);
     advance(s, .05, toward(facing));
     assert.equal(s.worker.action, null);
-    until(s, () => s.worker.action?.kind === 'thrust', toward(facing), 1.4);
+    park(s, facing, () => s.worker.action?.kind === 'thrust', 2);
     const gap = Math.abs(s.player.x - s.worker.x);
     assert.ok(gap > street.minGap && gap <= street.maxGap, `thrust began at ${gap}`);
     assert.ok(s.time >= .5); assert.equal(s.worker.action!.time, 0); assert.equal(s.player.hp, s.player.maxHp);
@@ -45,13 +58,15 @@ test('warmup commits to the same approach later than street', () => {
   const streetFight = ready(640, 1, 'street');
   const warmup = ready(640, 1, 'warmup');
   let streetAt = -1, warmupAt = -1;
-  for (let i = 0; i < Math.round(2.5 / dt); i++) {
-    stepFight(streetFight, { ...idleInput(), right: true }, dt);
-    if (streetAt < 0 && streetFight.worker.action?.kind === 'thrust') streetAt = streetFight.time;
-  }
-  for (let i = 0; i < Math.round(2.5 / dt); i++) {
-    stepFight(warmup, { ...idleInput(), right: true }, dt);
-    if (warmupAt < 0 && warmup.worker.action?.kind === 'thrust') warmupAt = warmup.time;
+  const hold = (s: Fight, mark: number) => {
+    stepFight(s, { ...idleInput(), right: true }, dt);
+    if (s.worker.action?.kind === 'thrust') return mark < 0 ? s.time : mark;
+    if (Math.abs(s.player.x - s.worker.x) < 450) { s.player.x = s.worker.x - 520; s.player.velocity = 120; }
+    return mark;
+  };
+  for (let i = 0; i < Math.round(3 / dt) && (streetAt < 0 || warmupAt < 0); i++) {
+    streetAt = hold(streetFight, streetAt);
+    warmupAt = hold(warmup, warmupAt);
   }
   assert.ok(streetAt >= .5, `street thrust at ${streetAt}`);
   assert.ok(warmupAt > streetAt, `warmup ${warmupAt} must stay slower than street ${streetAt}`);
@@ -96,7 +111,7 @@ test('a careless recovery at mid range is answered with the thrust, not on the f
 
 test('the thrust cooldown survives the move, pause and hitstop, and blocks an immediate repeat', () => {
   const s = ready(560);
-  until(s, () => s.worker.action?.kind === 'thrust', { right: true }, 1.4);
+  park(s, 1, () => s.worker.action?.kind === 'thrust', 2);
   const started = s.time;
   assert.equal(s.brain.thrustCooldown, street.cooldown);
   pauseFight(s); advance(s, .4); assert.equal(s.brain.thrustCooldown, street.cooldown);
@@ -117,7 +132,7 @@ test('the thrust cooldown survives the move, pause and hitstop, and blocks an im
 
 test('a blocked thrust stays punishable and does not chain into a second hit', () => {
   const s = ready(560);
-  until(s, () => s.worker.action?.kind === 'thrust', { right: true }, 1.4);
+  park(s, 1, () => s.worker.action?.kind === 'thrust', 2);
   let blocked = false;
   until(s, () => {
     blocked ||= s.events.some(event => event.type === 'block' && event.attack === 'thrust');
@@ -139,7 +154,7 @@ test('every HP phase can still choose the thrust, and a phase change drops the r
     const s = ready(560);
     s.brain.stage = stage;
     s.worker.hp = stage === 1 ? s.worker.maxHp : stage === 2 ? s.worker.maxHp * 2 / 3 : s.worker.maxHp / 3;
-    until(s, () => s.worker.action?.kind === 'thrust', { right: true }, 1.4);
+    park(s, 1, () => s.worker.action?.kind === 'thrust', 2);
     assert.equal(s.brain.stage, stage);
   }
   const reset = ready(400);

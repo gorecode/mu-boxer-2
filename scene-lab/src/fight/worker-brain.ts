@@ -61,7 +61,12 @@ export class WorkerBrain {
       return;
     }
     if (brain.stageTime > 0) { brain.stageTime = Math.max(0, brain.stageTime - dt); return; }
-    if (w.stun > 0 || w.reaction || w.y > 0) return;
+    if (w.stun > 0 || w.reaction || w.y > 0) {
+      // A jab's knockback leaves the follow-up cross just past the shovel. Close that gap while the hit is still on the defend clock.
+      const gap = Math.abs(p.x - w.x);
+      if (s.time < brain.defendUntil && !w.action && gap > 280 && gap <= 380) this.context.fighter('worker').motion.move(Math.sign(p.x - w.x) * 200, dt);
+      return;
+    }
     // The AI seat's link pause ticks in its own control step, like the hero's does in act().
     const rt = seatRuntime(s, 'p2');
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
@@ -88,7 +93,9 @@ export class WorkerBrain {
     const response = brain.response, band = profile.thrust;
     const responseInRange = response === 'spin' ? distance > 320 && distance <= 800
       : response === 'thrust' ? distance > band.minGap && distance <= band.maxGap : response === 'sweep' && distance <= 345;
-    if (s.aiWait <= 0 && response && responseInRange && !(response === 'thrust' && brain.intent === 'guard')) {
+    // A dash that has already left the band, or a jab that is already out, must not spend the stored thrust.
+    if (response === 'thrust' && (!responseInRange || p.action?.kind === 'jab')) brain.response = null;
+    else if (s.aiWait <= 0 && response && responseInRange && !(response === 'thrust' && brain.intent === 'guard')) {
       this.context.fighter('worker').action.begin(response); brain.response = null; brain.pressure = 0; brain.crouching = 0; brain.waiting = 0; brain.retreatMemory = 0;
       if (response === 'thrust') brain.thrustCooldown = band.cooldown;
       s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];

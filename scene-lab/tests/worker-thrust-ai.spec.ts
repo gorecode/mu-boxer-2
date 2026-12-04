@@ -24,12 +24,26 @@ async function openCpu(page: Page): Promise<void> {
   await arena(page).focus();
 }
 
+async function drawThrust(page: Page): Promise<boolean> {
+  await page.keyboard.down('d');
+  const inBand = await runUntil(page, 2500, async () => {
+    const gap = Math.abs(await num(page, 'worker-x') - await num(page, 'player-x'));
+    return gap <= 470 && gap > 400;
+  });
+  await page.keyboard.up('d');
+  expect(inBand).toBe(true);
+  const away = await num(page, 'player-x') < await num(page, 'worker-x') ? 'a' : 'd';
+  await page.keyboard.down(away);
+  const started = await runUntil(page, 2000, async () => (await arena(page).getAttribute('data-worker-action')) === 'thrust');
+  await page.keyboard.up(away);
+  return started;
+}
+
 test('a real approach makes the CPU start the sliding thrust and connect', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   test.setTimeout(60_000);
   await openCpu(page);
-  await page.keyboard.down('d');
-  const started = await runUntil(page, 4000, async () => (await arena(page).getAttribute('data-worker-action')) === 'thrust');
+  const started = await drawThrust(page);
   expect(started).toBe(true);
   const gap = Math.abs(await num(page, 'player-x') - await num(page, 'worker-x'));
   expect(gap).toBeGreaterThan(320);
@@ -50,10 +64,8 @@ test('blocking the CPU thrust keeps full HP and the recovery can be punished', a
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   test.setTimeout(60_000);
   await openCpu(page);
-  await page.keyboard.down('d');
-  const started = await runUntil(page, 4000, async () => (await arena(page).getAttribute('data-worker-action')) === 'thrust');
+  const started = await drawThrust(page);
   expect(started).toBe(true);
-  await page.keyboard.up('d');
   await page.keyboard.down('l');
   const blocked = await runUntil(page, 2000, async () => await num(page, 'player-guard') < 100);
   expect(blocked).toBe(true);

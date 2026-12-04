@@ -12,6 +12,13 @@ function ready(distance = 600, facing: 1 | -1 = 1, cpu = true, difficulty: 'stre
 function advance(s: Fight, seconds: number, input: Partial<Input> = {}): void {
   for (let i = 0; i < Math.round(seconds / dt); i++) stepFight(s, { ...idleInput(), ...input }, dt);
 }
+function holdApproach(s: Fight, facing: 1 | -1, toward: Partial<Input>): void {
+  for (let i = 0; i < Math.round(2 / dt); i++) {
+    stepFight(s, { ...idleInput(), ...toward }, dt);
+    if (s.worker.action?.kind === 'thrust') return;
+    if (Math.abs(s.player.x - s.worker.x) < 480) { s.player.x = s.worker.x - facing * 560; s.player.velocity = facing * 120; }
+  }
+}
 function until(s: Fight, done: () => boolean, input: Partial<Input> = {}, seconds = 4): void {
   for (let i = 0; i < Math.round(seconds / dt) && !done(); i++) stepFight(s, { ...idleInput(), ...input }, dt);
   assert.ok(done(), 'transition did not occur in bounded wait');
@@ -19,8 +26,9 @@ function until(s: Fight, done: () => boolean, input: Partial<Input> = {}, second
 test('sustained approach and crouch provoke delayed responses; brief input does not', () => {
   for (const facing of [1, -1] as const) {
     const s = ready(600, facing), toward = facing === 1 ? { right: true } : { left: true };
-    advance(s, .05, toward); assert.equal(s.worker.action, null);
-    until(s, () => s.worker.action?.kind === 'thrust', toward, 1.3);
+    advance(s, .05, toward); assert.equal(s.worker.action === null, true);
+    holdApproach(s, facing, toward);
+    assert.equal(s.worker.action?.kind, 'thrust');
     assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.worker.action!.time, 0); assert.ok(s.time >= .5);
     const low = ready(330, facing); advance(low, .05, { down: true }); assert.equal(low.worker.action, null);
     until(low, () => low.worker.action?.kind === 'sweep', { down: true }, 1.6); assert.equal(low.player.hp, low.player.maxHp); assert.ok(low.time >= .6);
