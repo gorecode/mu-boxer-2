@@ -44,6 +44,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/player-controller.ts': 'core',
   'fight/round.ts': 'core',
   'fight/worker-brain.ts': 'core',
+  'fight/dirt-flick-policy.ts': 'core',
   'fight/math.ts': 'core',
   'fight/components/motion.ts': 'core',
   'fight/components/action.ts': 'core',
