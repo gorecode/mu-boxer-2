@@ -1,0 +1,32 @@
+{
+  "status": "UI direction selected by factory lead under the author's explicit design delegation; no new runtime character art approved",
+  "files": [
+    {
+      "path": "reference/fight-desktop.png",
+      "sha256": "a0d21bbd481b23c8785241fee024c0354df75ce73e3521843f744418d5aa03cc",
+      "size": [
+        1672,
+        940
+      ],
+      "bytes": 3346325
+    },
+    {
+      "path": "reference/pause-result-board.png",
+      "sha256": "6533aa72083ef4a0bd0db96966fc910618de19daaf7438a1c9bc35927c96c1d6",
+      "size": [
+        1182,
+        1330
+      ],
+      "bytes": 2318951
+    },
+    {
+      "path": "reference/select-desktop.png",
+      "sha256": "609c8ef025d594e849e5f7dbcb8e1d0e03a4e3c64a8aa7a6664b717840b50021",
+      "size": [
+        1672,
+        940
+      ],
+      "bytes": 3563994
+    }
+  ]
+}

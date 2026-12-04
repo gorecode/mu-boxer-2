@@ -354,7 +354,6 @@ export function GameApp({
   const systemVisible =
     screen.kind !== 'cutscene' &&
     screen.kind !== 'settings' &&
-    screen.kind !== 'versus' &&
     screen.kind !== 'versus-select' &&
     (screen.kind !== 'fight' || screen.paused || screen.load === 'error');
   return (

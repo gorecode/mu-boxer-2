@@ -1,6 +1,9 @@
+import { createElement, useRef } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
 import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
 import { attachPairKeyboard, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
-import { deviceKey, type PairDeviceId } from '../input/pair-seats.ts';
+import { deviceKey, keyboardAction, type PairDeviceId } from '../input/pair-seats.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import { FightCamera } from '../fight/camera.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
@@ -18,7 +21,20 @@ import {
   type VersusMatchState,
   type VersusRoundStage,
 } from './versus-match.ts';
+import { useGameFullscreen } from './fullscreen.ts';
+import { SettingsScreen } from './settings-screen.tsx';
 import { versusCommand, versusGuideEntries } from './versus-guide.ts';
+
+function VersusPauseSettings({ onBack }: { onBack: () => void }) {
+  const root = useRef<HTMLElement | null>(document.getElementById('game-root'));
+  const fullscreen = useGameFullscreen(root);
+  return createElement(I18nextProvider, { i18n }, createElement(SettingsScreen, {
+    dispatch: () => onBack(),
+    fullscreen,
+    onBack,
+    backLabel: i18n.t('game:versus.settingsBack'),
+  }));
+}
 
 export interface VersusFightOptions {
   root: HTMLElement;
@@ -92,6 +108,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let loadGeneration = 0;
   let guideSeat: Seat = 'p1';
   let guideOpen = false;
+  let panel: 'menu' | 'guide' | 'devices' | 'settings' = 'menu';
+  let dropKeyboardMenu = false;
+  let settingsRoot: Root | null = null;
   let tabHidden = document.hidden;
   let windowBlurred = !document.hasFocus();
   const inactive = (): boolean => tabHidden || windowBlurred;
@@ -109,7 +128,17 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   score.id = 'versus-score';
   const devices = document.createElement('span');
   devices.id = 'versus-devices';
-  clock?.append(score, devices);
+  const pips = document.createElement('div');
+  pips.className = 'versus-pips';
+  const pipsP1 = document.createElement('span');
+  pipsP1.id = 'versus-pips-p1';
+  pipsP1.className = 'versus-pips-p1';
+  const pipsP2 = document.createElement('span');
+  pipsP2.id = 'versus-pips-p2';
+  pipsP2.className = 'versus-pips-p2';
+  pips.append(pipsP1, pipsP2);
+  clock?.append(score, pips);
+  page.querySelector('.hud')?.append(query('pause')!);
   const notice = document.createElement('p');
   notice.id = 'versus-notice';
   notice.hidden = true;
@@ -127,15 +156,50 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     button.addEventListener('click', () => { guideSeat = seat; renderGuide(); }, { signal });
     guideSeats.append(button);
   }
+  const guideName = document.createElement('p');
+  guideName.id = 'versus-guide-name';
+  const guideBack = document.createElement('button');
+  guideBack.type = 'button';
+  guideBack.id = 'versus-guide-back';
+  guideBack.className = 'text-button';
   const guideList = document.createElement('ul');
   guideList.id = 'versus-guide-list';
-  moves.append(guideSeats, guideList);
-  query('pause-card')?.append(moves);
+  moves.append(guideSeats, guideName, guideList, guideBack);
+  page.append(devices);
+  const deviceLines = document.createElement('div');
+  deviceLines.id = 'versus-device-lines';
+  const devicePanel = document.createElement('div');
+  devicePanel.id = 'versus-device-panel';
+  devicePanel.hidden = true;
+  devicePanel.append(deviceLines);
+  const deviceBack = document.createElement('button');
+  deviceBack.type = 'button';
+  deviceBack.id = 'versus-devices-back';
+  deviceBack.className = 'text-button';
+  devicePanel.append(deviceBack);
+  const settingsHost = document.createElement('div');
+  settingsHost.id = 'versus-settings-host';
+  settingsHost.hidden = true;
+  const devicesButton = document.createElement('button');
+  devicesButton.type = 'button';
+  devicesButton.id = 'versus-devices-toggle';
+  devicesButton.className = 'text-button';
+  const settingsButton = document.createElement('button');
+  settingsButton.type = 'button';
+  settingsButton.id = 'versus-settings-toggle';
+  settingsButton.className = 'text-button';
+  const pauseCard = query('pause-card');
+  pauseCard?.setAttribute('data-panel', 'menu');
+  pauseCard?.append(devicesButton, settingsButton);
   const result = document.createElement('div');
   result.id = 'versus-result';
   result.hidden = true;
   const resultTitle = document.createElement('h2');
   resultTitle.id = 'versus-result-title';
+  const resultName = document.createElement('p');
+  resultName.id = 'versus-result-name';
+  const resultScore = document.createElement('p');
+  resultScore.id = 'versus-result-score';
   const rematch = document.createElement('button');
   rematch.type = 'button';
   rematch.id = 'versus-rematch';
@@ -148,13 +212,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   resultQuit.type = 'button';
   resultQuit.id = 'versus-result-quit';
   resultQuit.className = 'text-button';
-  result.append(resultTitle, rematch, reselect, resultQuit);
+  result.append(resultTitle, resultName, resultScore, rematch, reselect, resultQuit);
   query('overlay')?.append(result);
   const quit = document.createElement('button');
   quit.type = 'button';
   quit.id = 'versus-quit';
   quit.className = 'text-button';
-  query('pause-card')?.append(quit);
+  pauseCard?.append(quit, moves, devicePanel, settingsHost);
 
   const shared = !!options.pair;
   const pair: PairInputAdapter = options.pair ?? createPairInput({
@@ -184,22 +248,45 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       button.textContent = i18n.t(`game:versus.seat.${seat}`);
       button.setAttribute('aria-pressed', String(guideSeat === seat));
     }
+    guideName.textContent = seatName(character);
     const list = query('versus-guide-list');
     if (!list) return;
     list.replaceChildren();
     for (const entry of versusGuideEntries(character)) {
       const item = document.createElement('li');
       const name = entry.move ? i18n.t(`hud:moves.${entry.move}`) : i18n.t('hud:touch.block');
-      item.textContent = `${name} — ${versusCommand(entry, deviceOf(guideSeat), guideSeat, facing)}`;
+      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing);
+      const title = document.createElement('span');
+      title.textContent = name;
+      const command = document.createElement('span');
+      command.textContent = keys;
+      item.append(title, command);
       list.append(item);
     }
   }
 
+  function closeSettings(): void {
+    settingsRoot?.unmount();
+    settingsRoot = null;
+  }
+
+  function setPanel(next: 'menu' | 'guide' | 'devices' | 'settings'): void {
+    panel = next;
+    guideOpen = next === 'guide';
+    pauseCard?.setAttribute('data-panel', next);
+    moves.hidden = next !== 'guide';
+    devicePanel.hidden = next !== 'devices';
+    settingsHost.hidden = next !== 'settings';
+    if (next !== 'settings') closeSettings();
+    if (next === 'guide') renderGuide();
+    if (next === 'settings' && !settingsRoot) {
+      settingsRoot = createRoot(settingsHost);
+      settingsRoot.render(createElement(VersusPauseSettings, { onBack: () => setPanel('menu') }));
+    }
+  }
+
   function showGuide(open: boolean): void {
-    guideOpen = open;
-    const node = query('versus-moves');
-    if (node) node.hidden = !open;
-    if (open) renderGuide();
+    setPanel(open ? 'guide' : 'menu');
   }
 
   function canResume(): boolean {
@@ -210,14 +297,47 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   function paintChrome(): void {
     const view = round?.state;
     const lineup = view?.match ?? { p1: options.lineup.p1, p2: options.lineup.p2 };
-    const p1 = page.querySelector('.player-hud strong');
-    const p2 = page.querySelector('.worker-hud strong');
-    if (p1) p1.textContent = mark('p1', lineup.p1);
-    if (p2) p2.textContent = mark('p2', lineup.p2);
+    const paintName = (node: Element | null, seat: Seat, character: CharacterId): void => {
+      if (!node) return;
+      node.replaceChildren();
+      const badge = document.createElement('span');
+      badge.className = `versus-badge versus-badge-${seat}`;
+      badge.textContent = i18n.t(`game:versus.seat.${seat}`);
+      const name = document.createElement('span');
+      name.className = 'versus-fighter-name';
+      name.textContent = seatName(character);
+      node.append(badge, document.createTextNode(' '), name);
+    };
+    paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
+    paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
     score.textContent = `${match.score.p1}–${match.score.p2}`;
+    const paintPips = (holder: HTMLElement, wins: number): void => {
+      holder.replaceChildren();
+      for (let index = 0; index < 2; index += 1) {
+        const pip = document.createElement('i');
+        pip.dataset.won = String(index < wins);
+        holder.append(pip);
+      }
+    };
+    paintPips(pipsP1, match.score.p1);
+    paintPips(pipsP2, match.score.p2);
     score.dataset.p1 = String(match.score.p1);
     score.dataset.p2 = String(match.score.p2);
-    devices.textContent = `${deviceLabel('p1')} · ${deviceLabel('p2')}`;
+    const deviceText = `${deviceLabel('p1')} · ${deviceLabel('p2')}`;
+    if (devices.textContent !== deviceText) devices.textContent = deviceText;
+    const deviceRows = (['p1', 'p2'] as const).map(seat => {
+      const lostSeat = pair.seatStatus(seat).lost;
+      return `${i18n.t(`game:versus.seat.${seat}`)} · ${deviceLabel(seat)}${lostSeat ? ` · ${i18n.t('game:versus.lost')}` : ''}`;
+    }).join('\n');
+    if (deviceLines.dataset.rows !== deviceRows) {
+      deviceLines.dataset.rows = deviceRows;
+      deviceLines.replaceChildren();
+      for (const line of deviceRows.split('\n')) {
+        const row = document.createElement('p');
+        row.textContent = line;
+        deviceLines.append(row);
+      }
+    }
     page.dataset.p1Device = deviceOf('p1') ? deviceKey(deviceOf('p1')!) : '';
     page.dataset.p2Device = deviceOf('p2') ? deviceKey(deviceOf('p2')!) : '';
     page.dataset.p1Lost = String(pair.seatStatus('p1').lost);
@@ -225,7 +345,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     page.dataset.versusPhase = match.phase;
     page.dataset.launch = launchId === null ? '' : String(launchId);
     const note = page.querySelector('.round-clock small');
-    if (note) note.textContent = i18n.t('game:versus.round');
+    if (note) note.textContent = i18n.t('game:versus.roundN', { n: match.score.p1 + match.score.p2 + 1 });
     const resume = query<HTMLButtonElement>('resume');
     if (resume) {
       const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
@@ -238,7 +358,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     notice.textContent = lostSeat
       ? i18n.t('game:versus.deviceLost', { seat: i18n.t(`game:versus.seat.${lostSeat}`) })
       : i18n.t('game:versus.release');
-    quit.textContent = i18n.t('game:versus.toMenu');
+    quit.textContent = i18n.t('game:versus.mainMenu');
+    devicesButton.textContent = i18n.t('game:versus.devices');
+    settingsButton.textContent = i18n.t('game:versus.settings');
+    guideBack.textContent = i18n.t('game:versus.guideBack');
+    deviceBack.textContent = i18n.t('game:versus.guideBack');
     rematch.textContent = i18n.t('game:versus.rematch');
     reselect.textContent = i18n.t('game:versus.reselect');
     resultQuit.textContent = i18n.t('game:versus.toMenu');
@@ -280,9 +404,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     result.hidden = match.phase !== 'result';
     if (match.phase === 'result') {
       const leader = match.score.p1 === match.score.p2 ? null : match.score.p1 > match.score.p2 ? 'p1' : 'p2';
+      const leaderName = leader ? seatName(lineup[leader]) : '';
       resultTitle.textContent = leader
-        ? i18n.t('game:versus.winner', { name: mark(leader, lineup[leader]) })
-        : i18n.t('game:versus.drawMatch');
+        ? i18n.t('game:versus.victory', { seat: i18n.t(`game:versus.seat.${leader}`) })
+        : i18n.t('game:versus.drawStamp');
+      // The stamp already names the seat; the line under it is just the winner.
+      resultName.textContent = leader ? leaderName : i18n.t('game:versus.drawMatch');
+      resultScore.textContent = `${match.score.p1} : ${match.score.p2}`;
     }
     const ending = view.ending;
     const ko = query<HTMLElement>('ko-callout');
@@ -415,6 +543,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
 
   function applyMenu(pulses: readonly PairMenuPulse[]): void {
     const settled = settleMenuPulses(pulses);
+    const dropAttack = dropKeyboardMenu;
+    dropKeyboardMenu = false;
+    if (dropAttack && (settled.confirm || settled.cancel) && !settled.move) return;
     if (!settled.move && !settled.confirm && !settled.cancel) return;
     const owner = pulses.find(pulse => pulse.confirm);
     if (owner) guideSeat = owner.seat;
@@ -445,17 +576,26 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
 
   query('resume')?.addEventListener('click', () => resume(), { signal });
   query('pause')?.addEventListener('click', () => togglePause(), { signal });
-  query('pause-guide')?.addEventListener('click', () => showGuide(!guideOpen), { signal });
+  query('pause-guide')?.addEventListener('click', () => showGuide(panel !== 'guide'), { signal });
+  devicesButton.addEventListener('click', () => setPanel(panel === 'devices' ? 'menu' : 'devices'), { signal });
+  settingsButton.addEventListener('click', () => setPanel(panel === 'settings' ? 'menu' : 'settings'), { signal });
+  guideBack.addEventListener('click', () => setPanel('menu'), { signal });
+  deviceBack.addEventListener('click', () => setPanel('menu'), { signal });
   quit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
   rematch.addEventListener('click', () => apply({ type: 'rematch' }), { signal });
   reselect.addEventListener('click', () => apply({ type: 'reselect' }), { signal });
   resultQuit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
   query('load-quit')?.addEventListener('click', () => options.onQuit(), { signal });
+  window.addEventListener('keydown', event => {
+    if (!paused && match.phase !== 'result') return;
+    const binding = keyboardAction(event.code);
+    if (binding?.action === 'light' || binding?.action === 'leadKick') dropKeyboardMenu = true;
+  }, { signal, capture: true });
   document.addEventListener('keydown', event => {
     if (closed || typingTarget(event.target) || spaceOnControl(event)) return;
     if ((event.code === 'Escape' || event.code === 'KeyP') && !event.repeat) {
       event.preventDefault();
-      if (guideOpen) showGuide(false);
+      if (panel !== 'menu') setPanel('menu');
       else togglePause();
       return;
     }
@@ -508,6 +648,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     close() {
       if (closed) return;
       closed = true;
+      closeSettings();
       cancelAnimationFrame(raf);
       controller.abort();
       round?.dispose();

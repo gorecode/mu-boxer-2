@@ -12,6 +12,9 @@ const tabs: readonly SettingsTab[] = ['game', 'dev'];
 export interface SettingsScreenProps {
   dispatch: (action: FlowAction) => void;
   fullscreen: GameFullscreen;
+  /** Pause overlay returns to the fight instead of leaving for the title menu. */
+  onBack?: () => void;
+  backLabel?: string;
 }
 
 /**
@@ -20,7 +23,7 @@ export interface SettingsScreenProps {
  * cutscene adapters consume. The inactive tab is not rendered, so its controls
  * cannot take focus or input, and the menu behind this screen is unmounted.
  */
-export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
+export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel }: SettingsScreenProps) {
   const { t } = useTranslation();
   const settings = useGameSettings();
   const [tab, setTab] = useState<SettingsTab>('game');
@@ -39,11 +42,14 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      if (!event.repeat) dispatch({ type: 'settings-back' });
+      if (!event.repeat) {
+        if (onBack) onBack();
+        else dispatch({ type: 'settings-back' });
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [dispatch]);
+  }, [dispatch, onBack]);
 
   const onTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     const current = tabs.indexOf(tab);
@@ -226,9 +232,9 @@ export function SettingsScreen({ dispatch, fullscreen }: SettingsScreenProps) {
             type="button"
             className="game-settings-back"
             data-pad-back
-            onClick={() => dispatch({ type: 'settings-back' })}
+            onClick={() => { if (onBack) onBack(); else dispatch({ type: 'settings-back' }); }}
           >
-            {t('game:settings.back')}
+            {backLabel ?? t('game:settings.back')}
           </button>
         </div>
       </div>
