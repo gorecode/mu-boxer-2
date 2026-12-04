@@ -1,8 +1,8 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { configure } from 'mobx';
 import { compileScene, type CompiledScene } from '../src/scene.ts';
-import type { PlayerServices } from '../src/player/store.ts';
+import { PLAYER_ART_LOAD_TIMEOUT_MS, type PlayerServices } from '../src/player/store.ts';
 import { CutsceneAdapter, type CutsceneEvents } from '../src/game/cutscene-adapter.ts';
 import { createFlowState, currentStage, currentToken, reduceFlow, type FlowAction, type FlowState } from '../src/game/flow.ts';
 
@@ -190,6 +190,51 @@ test('an art failure is reported without finishing the scene, and a fresh launch
   await flush();
   assert.deepEqual(second.events, ['ready']);
   assert.equal(retry.store.timeline.playing, true);
+});
+
+test('an art load that never settles times out into the error event; a fresh launch retries with a new budget', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const h = launch(scene('prologue'), { autoplay: () => true });
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS - 1);
+    assert.deepEqual(h.events, []);
+    mock.timers.tick(1);
+    assert.deepEqual(h.events, ['error']);
+    assert.equal(h.store.loadState, 'error');
+    assert.equal(h.loads[0].signal.aborted, true);
+    assert.equal(h.store.timeline.playing, false);
+    // The failed attempt cannot start playback or the next cue after its deadline.
+    h.loads[0].resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.deepEqual(h.events, ['error']);
+    assert.equal(h.store.timeline.playing, false);
+    assert.equal(h.adapter.nextCue(), 'blocked');
+    h.adapter.resume();
+    assert.equal(h.store.timeline.playing, false);
+    assert.deepEqual(h.events, ['error']);
+    h.adapter.dispose();
+
+    // The retry is a new launch with its own deadline and a successful load.
+    const retry = launch(scene('prologue'), { autoplay: () => true });
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS - 1);
+    assert.deepEqual(retry.events, []);
+    retry.loads[0].resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.deepEqual(retry.events, ['ready']);
+    assert.equal(retry.store.timeline.playing, true);
+    // The successful load drops its deadline; the old attempt also cannot touch this launch.
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 2);
+    h.loads[0].resolve();
+    await Promise.resolve();
+    assert.deepEqual(retry.events, ['ready']);
+    assert.equal(retry.store.loadState, 'ready');
+    assert.deepEqual(h.events, ['error']);
+    retry.adapter.dispose();
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 test('the sound setting is applied before connecting and toggles live without restarting the scene', async () => {

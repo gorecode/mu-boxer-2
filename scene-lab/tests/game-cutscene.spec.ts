@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { sceneImages } from '../src/scene.ts';
 import { stageById } from '../src/game/route.ts';
+import { PLAYER_ART_LOAD_TIMEOUT_MS } from '../src/player/store.ts';
 import { harness } from '../browser-harness.ts';
 
 /** The fixture lives in the dev server only. */
@@ -215,6 +216,41 @@ test('a missing illustration reaches the shell without finishing the chapter; re
   await page.locator('#quit').click();
   await expect(body).toHaveAttribute('data-screen', 'menu');
   await expect(cutscene).toHaveCount(0);
+});
+
+test('art that never arrives hits the deadline into recovery; retry loads it and the scene plays on', async ({ page }) => {
+  const held: Parameters<Parameters<Page['route']>[1]>[0][] = [];
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.route('**/art/*.webp', (route) => { held.push(route); });
+  await page.goto(fixture);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await page.locator('#new-game').click();
+  await expect(page.locator('body')).toHaveAttribute('data-context', 'new-game');
+  await skipIntro(page);
+  const cutscene = page.locator('#game-scene');
+  const body = page.locator('body');
+  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene).toHaveAttribute('data-load', 'loading');
+  await expect(page.getByRole('status').filter({ hasText: 'Загрузка иллюстраций…' })).toBeVisible();
+  await page.clock.runFor(PLAYER_ART_LOAD_TIMEOUT_MS + 100);
+  await expect(cutscene).toHaveAttribute('data-load', 'error');
+  await expect(body).toHaveAttribute('data-load', 'error');
+  await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить иллюстрацию.');
+  await expect(page.locator('#retry')).toBeVisible();
+  await expect(page.locator('#quit')).toBeVisible();
+  await expect(cutscene).toHaveAttribute('data-playing', 'false');
+  // The failed attempt must not start later on its own.
+  await page.clock.runFor(5000);
+  await expect(cutscene).toHaveAttribute('data-load', 'error');
+  await expect(body).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body).toHaveAttribute('data-stage', 'prologue');
+  for (const route of held) await route.abort().catch(() => {});
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.locator('#retry').click();
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await expect(cutscene).toHaveAttribute('data-playing', 'true');
+  await page.clock.runFor(scene('prologue').duration + 500);
+  await expect(body).toHaveAttribute('data-stage', 'worker');
 });
 
 test('the epilogue keeps «За ВСЁ» → siren → fade → «КОНЕЦ» with its blackout, completes the run once and never loops', async ({ page }) => {
