@@ -137,7 +137,7 @@ test('LFS hydration, failure traces and shard reports are preserved', () => {
   assert.match(report.raw, /browser-test-results\.json/);
 });
 
-test('Pages publishes the main build of the same head from shard 1 only', () => {
+test('Pages publishes the packaged release bundle of the same head from shard 1 only', () => {
   const steps = jobSteps(jobBlock('check'));
   const pages = steps.filter(step => step.props.get('uses') === 'actions/upload-pages-artifact@v4');
   assert.equal(pages.length, 1);
@@ -147,7 +147,24 @@ test('Pages publishes the main build of the same head from shard 1 only', () => 
     upload.props.get('if'),
     "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.shard == 1",
   );
-  assert.match(upload.raw, /path: scene-lab\/dist/);
+  assert.match(upload.raw, /path: scene-lab\/release\/pages/);
+});
+
+test('shard 1 stages the release package and smokes it after the browser gate', () => {
+  const steps = jobSteps(jobBlock('check'));
+  const browser = singleStepByName(steps, 'Browser shard');
+  const pack = singleStepByName(steps, 'Package release Pages bundle');
+  const smoke = singleStepByName(steps, 'Release staging browser smoke');
+  const upload = steps.find(step => step.props.get('uses') === 'actions/upload-pages-artifact@v4');
+  assert.ok(upload, 'the pages upload exists');
+
+  assert.equal(pack.props.get('if'), 'matrix.shard == 1');
+  assert.equal(pack.props.get('run'), 'npm run package:pages');
+  assert.equal(smoke.props.get('if'), 'matrix.shard == 1');
+  assert.equal(smoke.props.get('run'), 'npm run release:smoke');
+  assert.ok(browser.index < pack.index, 'the full browser gate runs before staging');
+  assert.ok(pack.index < smoke.index, 'the smoke runs on the staged package');
+  assert.ok(smoke.index < upload.index, 'only the smoked package is uploaded');
 });
 
 test('a failed, cancelled or skipped check keeps deploy closed', () => {

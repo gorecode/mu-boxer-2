@@ -16,6 +16,8 @@
     "balance:sparring": "node tests/bots/sparring-balance-cli.ts",
     "test:browser": "playwright test",
     "build": "vite build",
+    "package:pages": "node scripts/release/package-pages.ts",
+    "release:smoke": "node scripts/ci/release-smoke.ts",
     "perf:fight": "node scripts/perf/measure.mjs",
     "perf:latency": "node scripts/perf/latency.mjs",
     "perf:reference": "node scripts/perf/reference.mjs",
