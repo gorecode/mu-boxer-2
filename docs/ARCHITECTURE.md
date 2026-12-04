@@ -28,6 +28,12 @@
   entry, тесты и Node built-ins и не использует runtime-globals (`document`,
   `window`, `navigator`, `requestAnimationFrame`, таймеры, `AudioContext`,
   `globalThis` и т.п.). Обратные type-only импорты из `presentation` тоже запрещены.
+- `core` не читает системные часы и не использует неинъектированную
+  случайность: `Date.now`, `new Date()` без аргумента, вызов `Date()`,
+  `Math.random`, включая `Math['random']` и деструктуризацию `{ now } = Date` /
+  `{ random } = Math`. Время и seeded-значения передаются явно; чистые операции
+  `Math.*`, `Date.parse`, `new Date(explicitValue)` и локальные одноимённые
+  объекты разрешены.
 - `presentation` не импортирует `dev`, `entry`, тесты, `node-tool` и `perf`.
 - Никто не импортирует `entry` как библиотеку, в том числе через re-export.
 - Production-код не импортирует `tests/`, `.perf`, Node-harness и `perf`.
@@ -85,10 +91,14 @@ flat-config-правило: оно резолвит импорт в файл и 
 - static `import`, `export … from`, `export * from` (re-export);
 - `import()` с литералом; динамический импорт без статического литерала
   запрещён везде, кроме `node-tool`/`perf`;
+- inline type imports `import('./x.ts').Type` — те же границы, что у runtime
+  импортов, включая внутренние модули ядра;
 - относительные пути с расширением и без, `index.ts`, `/src/...`;
 - ассеты и `?raw`/`?url`;
 - bare-пакеты и Node built-ins;
-- обращения к runtime-globals в `core`.
+- обращения к runtime-globals в `core`;
+- системные часы и неинъектированная случайность в `core` (прямые ссылки,
+  `Math['random']`, статическая деструктуризация, `new Date()`, `Date()`).
 
 Настроенных alias в `vite.config.ts`/`tsconfig.json` нет. Если alias появится,
 его нужно добавить в резолвер правила и покрыть fixture-тестом; production alias
@@ -169,9 +179,9 @@ Blanket `eslint-disable`/`ignore` для `core` или новых файлов �
 
 Контракт правила проверяется на изолированных модулях в
 `tests/architecture.test.ts`: разрешённые и запрещённые импорты, re-export,
-литеральный и нелитеральный dynamic import, расширение/`/src/`, ассеты,
-неизвестный файл и неизвестная цель. Fixture-модули не попадают в production
-bundle.
+литеральный и нелитеральный dynamic import, inline type imports, расширение/`/src/`,
+ассеты, неизвестный файл, неизвестная цель, а также часы и случайность в `core`.
+Fixture-модули не попадают в production bundle.
 
 ## Оставшиеся ограничения
 
@@ -182,3 +192,7 @@ bundle.
 - `import.meta.glob` не анализируется (сейчас не используется). Перед введением
   такого сценария нужно добавить конкретное правило и тест.
 - Тесты не подчиняются границам: они могут импортировать любые слои.
+- Запрет часов/случайности в `core` разбирает прямые ссылки и статические формы
+  (member, строковый computed-литерал, статические ключи деструктуризации,
+  `new Date()`, `Date()`); произвольная рефлексия вроде `Reflect.get(Date, 'now')`
+  или вычисляемые нелитеральные ключи не анализируются.

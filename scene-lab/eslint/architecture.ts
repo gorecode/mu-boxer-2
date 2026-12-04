@@ -255,7 +255,24 @@ interface ArchitectureOptions {
 }
 
 interface CheckedNode {
+  type?: string;
+  parent?: CheckedNode | null;
+  name?: string;
+  value?: unknown;
+  computed?: boolean;
+  object?: CheckedNode;
+  property?: CheckedNode;
+  key?: CheckedNode;
+  id?: CheckedNode;
+  init?: CheckedNode;
+  left?: CheckedNode;
+  right?: CheckedNode;
+  callee?: CheckedNode;
+  arguments?: unknown[];
+  properties?: CheckedNode[];
+  literal?: CheckedNode;
   source?: { value?: unknown; type?: string; quasis?: Array<{ value: { cooked?: string | null } }>; expressions?: unknown[] };
+  argument?: { value?: unknown; type?: string; literal?: { type?: string; value?: unknown } };
 }
 
 export const architecturePlugin = {
@@ -282,6 +299,9 @@ export const architecturePlugin = {
           dynamicUnresolved: "Dynamic import in '{{importerLayer}}' must be a static literal so its boundary can be checked.",
           externalSource: "Import '{{specifier}}' resolves outside src to unregistered source '{{target}}'.",
           browserGlobal: "Pure '{{importerLayer}}' module must not use browser/runtime global '{{name}}'.",
+          coreClock: "Pure '{{importerLayer}}' module '{{file}}' must not read the system clock via '{{operation}}'. Pass time explicitly from the host or as an argument; new Date(explicitValue) is allowed.",
+          coreRandom: "Pure '{{importerLayer}}' module '{{file}}' must not use unmanaged randomness via '{{operation}}'. Pass a seeded value or an explicit random source.",
+          typeImportUnresolved: "Type import in '{{importerLayer}}' must use a string literal so its boundary can be checked.",
           coreInternal: "'{{target}}' is internal to the simulation. Use FightSession, its readonly view and explicit operations.",
         },
       },
@@ -407,17 +427,98 @@ export const architecturePlugin = {
           return null;
         }
 
+        function typeImportSpecifier(node: CheckedNode): string | null {
+          const source = node.source;
+          if (source?.type === 'Literal' && typeof source.value === 'string') return source.value;
+          const argument = node.argument;
+          if (argument?.type === 'Literal' && typeof argument.value === 'string') return argument.value;
+          if (argument?.type === 'TSLiteralType' && argument.literal?.type === 'Literal' && typeof argument.literal.value === 'string') {
+            return argument.literal.value;
+          }
+          return null;
+        }
+
+        const CLOCK_RANDOM: Readonly<Record<string, { property: string; messageId: 'coreClock' | 'coreRandom' }>> = {
+          Math: { property: 'random', messageId: 'coreRandom' },
+          Date: { property: 'now', messageId: 'coreClock' },
+        };
+
+        function staticPropertyName(node: CheckedNode): string | null {
+          const property = node.property;
+          if (!property) return null;
+          if (node.computed) return property.type === 'Literal' && typeof property.value === 'string' ? property.value : null;
+          return property.type === 'Identifier' ? property.name ?? null : null;
+        }
+
+        function destructuredClockProperty(pattern: CheckedNode | undefined, propertyName: string): CheckedNode | null {
+          if (pattern?.type !== 'ObjectPattern') return null;
+          for (const property of pattern.properties ?? []) {
+            if (property.type !== 'Property') continue;
+            const key = property.key;
+            if (!key) continue;
+            let name: string | null = null;
+            if (property.computed) {
+              if (key.type === 'Literal' && typeof key.value === 'string') name = key.value;
+            } else if (key.type === 'Identifier') {
+              name = key.name ?? null;
+            } else if (key.type === 'Literal' && typeof key.value === 'string') {
+              name = key.value;
+            }
+            if (name === propertyName) return property;
+          }
+          return null;
+        }
+
+        function checkClockOrRandom(identifier: CheckedNode, objectName: string): void {
+          const forbidden = CLOCK_RANDOM[objectName];
+          if (!forbidden) return;
+          const parent = identifier.parent;
+          if (!parent) return;
+          if (parent.type === 'MemberExpression' && parent.object === identifier) {
+            if (staticPropertyName(parent) === forbidden.property) {
+              report(identifier, forbidden.messageId, {
+                importerLayer: importer!, file: sourceFile, operation: `${objectName}.${forbidden.property}`,
+              });
+            }
+            return;
+          }
+          if (objectName === 'Date' && parent.type === 'CallExpression' && parent.callee === identifier) {
+            report(identifier, 'coreClock', { importerLayer: importer!, file: sourceFile, operation: 'Date()' });
+            return;
+          }
+          if (objectName === 'Date' && parent.type === 'NewExpression' && parent.callee === identifier
+            && (parent.arguments?.length ?? 0) === 0) {
+            report(identifier, 'coreClock', { importerLayer: importer!, file: sourceFile, operation: 'new Date()' });
+            return;
+          }
+          const pattern = parent.type === 'VariableDeclarator' && parent.init === identifier
+            ? parent.id
+            : parent.type === 'AssignmentExpression' && parent.right === identifier ? parent.left : undefined;
+          const extracted = destructuredClockProperty(pattern, forbidden.property);
+          if (extracted) {
+            report(extracted, forbidden.messageId, {
+              importerLayer: importer!, file: sourceFile, operation: `${objectName}.${forbidden.property}`,
+            });
+          }
+        }
+
         return {
-          Program() {
-            if (!NO_HOST_GLOBALS.has(importer!)) return;
+          'Program:exit'() {
+            const checkGlobals = NO_HOST_GLOBALS.has(importer!);
+            const checkClock = importer === 'core';
+            if (!checkGlobals && !checkClock) return;
             const scopeManager = context.sourceCode.scopeManager;
             for (const scope of scopeManager.scopes) {
               for (const reference of scope.references) {
                 const name = reference.identifier.name;
-                if (!BROWSER_GLOBALS.has(name)) continue;
                 const resolved = reference.resolved;
                 const isGlobal = !resolved || (resolved.scope.type === 'global' && resolved.defs.length === 0);
-                if (isGlobal) report(reference.identifier, 'browserGlobal', { importerLayer: importer!, name });
+                if (!isGlobal) continue;
+                if (checkGlobals && BROWSER_GLOBALS.has(name)) {
+                  report(reference.identifier, 'browserGlobal', { importerLayer: importer!, name });
+                  continue;
+                }
+                if (checkClock) checkClockOrRandom(reference.identifier as unknown as CheckedNode, name);
               }
             }
           },
@@ -432,6 +533,11 @@ export const architecturePlugin = {
           ExportAllDeclaration(node: CheckedNode) {
             const specifier = literalSpecifier(node);
             if (specifier !== null) checkSpecifier(node, specifier);
+          },
+          TSImportType(node: CheckedNode) {
+            const specifier = typeImportSpecifier(node);
+            if (specifier !== null) checkSpecifier(node, specifier);
+            else if (!EXEMPT_DYNAMIC_LAYERS.has(importer!)) report(node, 'typeImportUnresolved', { importerLayer: importer! });
           },
           ImportExpression(node: CheckedNode) {
             const specifier = literalSpecifier(node);
