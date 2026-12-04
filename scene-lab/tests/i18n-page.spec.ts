@@ -164,9 +164,12 @@ test('standalone fight.html localizes hud and touch labels and keeps no static e
   await openFight(page, 'START THE FIGHT →');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card h2')).toHaveText('Paused');
+  // The live toolbar label follows the locale even though no number changed.
+  await expect(page.locator('#pause')).toHaveText('RESUME ESC');
 
   await page.locator('#fight-lang-ru').click();
   await expect(page.locator('#pause-card h2')).toHaveText('Пауза');
+  await expect(page.locator('#pause')).toHaveText('ПРОДОЛЖИТЬ ESC');
   expect(errors).toEqual([]);
 });
 
