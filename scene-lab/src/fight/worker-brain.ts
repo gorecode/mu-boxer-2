@@ -35,7 +35,11 @@ export class WorkerBrain {
         brain.recoverStreak = brain.recovering ? Math.min(brain.recoverStreak + 1, 99) : 0;
         brain.observedCrouch = p.crouch;
         brain.observedClosing = !p.reaction && p.stun <= 0 && p.velocity * Math.sign(w.x - p.x) > 50;
-        brain.observedIdle = Math.abs(p.velocity) < 20 && !p.action && !p.crouch && !p.reaction && p.stun <= 0;
+        // Passivity is stationary waiting at range whatever the guard pose is:
+        // alternating stand/crouch blocks must not erase the waiting memory.
+        // Real movement, an attack or a hurt reaction still reset it.
+        brain.observedIdle = Math.abs(p.velocity) < 20 && !p.action && !p.reaction && p.stun <= 0
+          && (profile.passivePoseWaiting || !p.crouch);
       }
     }
     if (w.action) {

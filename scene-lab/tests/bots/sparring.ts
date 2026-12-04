@@ -100,6 +100,8 @@ export interface SparringMetrics {
   contactsByWorkerStage: Record<string, number>;
   workerStages: number[];
   longestRepeat: { kind: string; length: number } | null;
+  /** Active model seconds of the first legal hit/block contact; null while the episode had none. */
+  firstContactSeconds: number | null;
 }
 
 export interface SparringStats {
@@ -486,6 +488,9 @@ function countContact(stats: SparringStats, fight: Fight, event: Fight['events']
   } else if (event.type === 'break') {
     if (event.target === 'worker') m.workerBreaks++; else m.playerBreaks++;
   }
+  if ((event.type === 'hit' || event.type === 'block') && m.firstContactSeconds === null) {
+    m.firstContactSeconds = fight.time;
+  }
 }
 
 function applyInput(t: Technician, out: SparringInput, held: SparringDirections, lastFacing: 1 | -1): { held: SparringDirections; lastFacing: 1 | -1 } {
@@ -538,7 +543,7 @@ function buildStats(options: SparringOptions): SparringStats {
       wallSamples: 0, maxCombo: 0, idleSeconds: 0,
       playerGuardMin: 100, playerGuardMaxAfterBreak: 0,
       actionsByKind: {}, actionsByWorkerStage: {}, contactsByWorkerStage: {}, workerStages: [1],
-      longestRepeat: null,
+      longestRepeat: null, firstContactSeconds: null,
     },
   };
 }

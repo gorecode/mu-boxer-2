@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { createFight, copyTraining, idleInput, moves, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 const dt = 1/120;
-function ready(distance = 600, facing: 1 | -1 = 1, cpu = true): Fight {
-  const s = createFight('street', true); s.phase = 'fighting'; s.training.dummy = cpu ? 'cpu' : 'idle';
+function ready(distance = 600, facing: 1 | -1 = 1, cpu = true, difficulty: 'street' | 'warmup' = 'street'): Fight {
+  const s = createFight(difficulty, true); s.phase = 'fighting'; s.training.dummy = cpu ? 'cpu' : 'idle';
   s.worker.x = facing === 1 ? 1100 : 500; s.player.x = s.worker.x - facing * distance;
   s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
   s.brain.observedDistance = distance; s.aiWait = 0; return s;
@@ -135,4 +135,116 @@ test('worker closes every idle boundary near shovel range and finishes an undefe
   }
   const natural = createFight(); natural.phase = 'fighting'; advance(natural, 60);
   assert.ok(['ending', 'loss'].includes(natural.phase)); assert.equal(natural.player.hp, 0);
+});
+
+/** Удерживаемый блок с переключением высоты защиты раз в ~0.5 с, как guard-политика спарринга. */
+const guardPose = (seconds: number): Partial<Input> => ({ block: true, down: Math.floor(seconds / .5) % 2 === 1 });
+
+function runUntil(s: Fight, done: (s: Fight) => boolean, seconds: number, input: (elapsed: number) => Partial<Input> = () => ({})): number {
+  const steps = Math.round(seconds / dt);
+  for (let i = 0; i < steps && !done(s); i++) stepFight(s, { ...idleInput(), ...input(i * dt) }, dt);
+  assert.ok(done(s), 'condition did not occur within the bounded run');
+  return s.time;
+}
+
+function firstGuardContact(s: Fight, seconds: number): number {
+  const steps = Math.round(seconds / dt);
+  for (let i = 0; i < steps; i++) {
+    stepFight(s, { ...idleInput(), ...guardPose(i * dt) }, dt);
+    if (s.events.some(event => event.type === 'hit' || event.type === 'block')) return s.time;
+  }
+  assert.fail('no legal hit/block contact within the budget');
+}
+
+test('alternating guard poses at range no longer erase the passivity memory', () => {
+  for (const facing of [1, -1] as const) {
+    const s = ready(740, facing, true, 'warmup');
+    const spinAt = runUntil(s, fight => fight.worker.action?.kind === 'spin', 6, guardPose);
+    assert.ok(spinAt >= 1, `the answer must stay delayed, spin at ${spinAt}`);
+    const contactAt = firstGuardContact(s, 10 - spinAt);
+    assert.ok(contactAt <= 10, `first legal contact at ${contactAt} must stay in the 10 s budget`);
+    assert.ok(s.player.hp === s.player.maxHp || s.player.guard < 100, 'the contact was a real hit or a real block');
+  }
+});
+
+test('stationary waiting at range provokes spin from every defensive pose on warmup', () => {
+  for (const [label, pose] of [['stand', {}], ['crouch', { down: true }], ['block', { block: true }]] as const) {
+    for (const facing of [1, -1] as const) {
+      const s = ready(740, facing, true, 'warmup');
+      const spinAt = runUntil(s, fight => fight.worker.action?.kind === 'spin', 5, () => pose);
+      assert.ok(spinAt >= 1, `${label}: the reaction must stay delayed (spin at ${spinAt})`);
+    }
+  }
+});
+
+test('real movement erases the passivity memory and it rebuilds only after waiting resumes', () => {
+  const s = ready(700, 1, true, 'warmup');
+  runUntil(s, fight => fight.brain.waiting > .5, 2);
+  const built = s.brain.waiting;
+  advance(s, .6, { left: true });
+  assert.ok(s.brain.waiting < built, `a real retreat must decay the memory: ${built} -> ${s.brain.waiting}`);
+  assert.equal(s.worker.action, null);
+  s.player.x = s.worker.x - 700;
+  const spinAt = runUntil(s, fight => fight.worker.action?.kind === 'spin', 5);
+  assert.ok(spinAt >= 1, `the rebuilt answer must stay delayed (spin at ${spinAt})`);
+});
+
+test('a real attack erases the passivity memory; brief waits do not spin', () => {
+  const s = ready(600, 1, true, 'warmup');
+  runUntil(s, fight => fight.brain.waiting > .5, 2);
+  const built = s.brain.waiting;
+  stepFight(s, { ...idleInput(), attackPressed: 'jab' }, dt);
+  advance(s, .3);
+  stepFight(s, { ...idleInput(), attackPressed: 'jab' }, dt);
+  advance(s, .3);
+  assert.ok(s.brain.waiting < .6, `attacking must decay the memory: ${built} -> ${s.brain.waiting}`);
+  assert.equal(s.worker.action, null);
+});
+
+test('the passivity answer respects the live spin radius on both sides', () => {
+  for (const facing of [1, -1] as const) {
+    const s = ready(700, facing, true, 'warmup');
+    runUntil(s, fight => fight.brain.waiting > .8, 2);
+    s.player.x = s.worker.x - facing * 900;
+    advance(s, 1.2);
+    assert.equal(s.worker.action, null, 'no attack outside the allowed spin radius');
+    s.player.x = s.worker.x - facing * 700;
+    runUntil(s, fight => fight.worker.action?.kind === 'spin', 2);
+    const close = ready(310, facing, true, 'warmup');
+    let spun = false;
+    runUntil(close, fight => {
+      spun ||= fight.worker.action?.kind === 'spin';
+      return fight.worker.action !== null;
+    }, 3);
+    assert.ok(!spun, 'spin must never begin at contact distance');
+    assert.notEqual(close.worker.action?.kind, 'spin');
+  }
+});
+
+test('an HP-phase change and a restart discard the accumulated passivity memory', () => {
+  const s = ready(700, 1, true, 'warmup');
+  runUntil(s, fight => fight.brain.waiting > .5, 2);
+  s.worker.hp = s.worker.maxHp * 2 / 3;
+  stepFight(s, idleInput(), dt);
+  assert.equal(s.brain.stage, 2);
+  assert.equal(s.brain.waiting, 0);
+  assert.ok(s.brain.stageTime > 0);
+  assert.equal(createFight('warmup').brain.waiting, 0);
+});
+
+test('street keeps pose-switch passivity off: crouching waiting decays while Street closes the distance itself', () => {
+  for (const facing of [1, -1] as const) {
+    const s = ready(740, facing, true, 'street');
+    runUntil(s, fight => fight.brain.decisions >= 8, 2, () => ({ down: true }));
+    assert.equal(s.brain.waiting, 0, 'crouching passivity must not accumulate on street');
+    assert.equal(s.brain.response, null);
+  }
+});
+
+test('warmup answers passive waiting later than street with the same input', () => {
+  const street = ready(740, 1, true, 'street');
+  const warmup = ready(740, 1, true, 'warmup');
+  const streetAt = runUntil(street, fight => fight.worker.action?.kind === 'spin', 4);
+  const warmupAt = runUntil(warmup, fight => fight.worker.action?.kind === 'spin', 4);
+  assert.ok(warmupAt > streetAt, `warmup spin at ${warmupAt} must stay slower than street ${streetAt}`);
 });

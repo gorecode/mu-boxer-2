@@ -137,11 +137,12 @@ export function validateCombatData(value: unknown): CombatData {
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {
-    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale'], id);
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting'], id);
     return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
       actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
-      approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10) };
+      approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting') };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk'], 'geometry');

@@ -29,6 +29,12 @@ export interface DifficultyProfile {
   approachSpeed: number;
   /** Multiplier of the Worker's outgoing damage. */
   damageScale: number;
+  /**
+   * Whether an alternating defensive pose counts as observed passivity at range.
+   * Profiles that cannot close the distance themselves (approachSpeed 0) need it,
+   * so a distant high/low blocker cannot stall the waiting response forever.
+   */
+  passivePoseWaiting: boolean;
 }
 
 export const difficultyProfiles = combatData.difficulties;

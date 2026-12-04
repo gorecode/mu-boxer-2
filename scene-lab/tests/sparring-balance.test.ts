@@ -33,7 +33,7 @@ function metrics(overrides: Partial<SparringMetrics> = {}): SparringMetrics {
     wallSamples: 0, maxCombo: 3, idleSeconds: 2,
     playerGuardMin: 30, playerGuardMaxAfterBreak: 80,
     actionsByKind: { jab: 6, heavy: 2 }, actionsByWorkerStage: { 'stage-1': 8 }, contactsByWorkerStage: { 'stage-1': 8 },
-    workerStages: [1], longestRepeat: { kind: 'jab', length: 2 },
+    workerStages: [1], longestRepeat: { kind: 'jab', length: 2 }, firstContactSeconds: null,
     ...overrides,
   };
 }
