@@ -1,0 +1,209 @@
+import { CHARACTER_IDS } from '../fight/character.ts';
+import type { RoundOutcome } from '../fight/pvp.ts';
+import type { CharacterId, Seat } from '../fight/types.ts';
+
+/** MK3-style match length for the first local versus. */
+export const VERSUS_TARGET_WINS = 2;
+
+export interface VersusLineup {
+  p1: CharacterId;
+  p2: CharacterId;
+}
+
+/** Device labels remembered across a fighter change; the reducer never reads them as input. */
+export interface VersusDevices {
+  p1: string | null;
+  p2: string | null;
+}
+
+export type VersusMatchPhase = 'between' | 'round' | 'result' | 'select' | 'exited';
+
+export interface VersusMatchState {
+  lineup: VersusLineup;
+  score: Record<Seat, number>;
+  targetWins: number;
+  phase: VersusMatchPhase;
+  /** Token of the round allowed to report. Null when no round is live. */
+  launchId: number | null;
+  nextLaunchId: number;
+  ready: boolean;
+  devices: VersusDevices;
+  /** Pause, focus loss or a dropped pad. Blocks scoring and the next launch. */
+  suspended: null | 'pause' | 'focus' | 'disconnect';
+  disconnected: Seat | null;
+}
+
+export type VersusRoundStage = 'fall' | 'ko' | 'fade';
+
+export type VersusMatchEvent =
+  | { type: 'start' }
+  | { type: 'presented'; launchId: number; stage: VersusRoundStage; outcome: RoundOutcome }
+  | { type: 'pause' }
+  | { type: 'focus' }
+  | { type: 'disconnect'; seat: Seat }
+  | { type: 'resume' }
+  | { type: 'quit' }
+  | { type: 'rematch' }
+  | { type: 'reselect' }
+  | { type: 'confirm'; lineup: VersusLineup };
+
+export type VersusMatchIntent =
+  | { type: 'launch'; launchId: number; lineup: VersusLineup; releaseHeld: true }
+  | { type: 'exit' }
+  | { type: 'select' };
+
+export interface VersusMatchStep {
+  state: VersusMatchState;
+  intent: VersusMatchIntent | null;
+}
+
+export interface VersusMatchConfig {
+  lineup: VersusLineup;
+  devices?: Partial<VersusDevices>;
+}
+
+const SEATS: readonly Seat[] = ['p1', 'p2'];
+const REASONS = new Set(['ko', 'time']);
+const STAGES = new Set<VersusRoundStage>(['fall', 'ko', 'fade']);
+
+function lineupError(lineup: VersusLineup | undefined): string | null {
+  if (!lineup || !CHARACTER_IDS.includes(lineup.p1) || !CHARACTER_IDS.includes(lineup.p2)) {
+    return `Unknown versus lineup: ${JSON.stringify(lineup)}`;
+  }
+  return null;
+}
+
+function assertLineup(lineup: VersusLineup | undefined): VersusLineup {
+  const error = lineupError(lineup);
+  if (error) throw new RangeError(error);
+  return { p1: lineup!.p1, p2: lineup!.p2 };
+}
+
+function emptyScore(): Record<Seat, number> {
+  return { p1: 0, p2: 0 };
+}
+
+function devicesOf(devices: Partial<VersusDevices> | undefined): VersusDevices {
+  return { p1: devices?.p1 ?? null, p2: devices?.p2 ?? null };
+}
+
+export function createVersusMatch(config: VersusMatchConfig): VersusMatchState {
+  return {
+    lineup: assertLineup(config.lineup),
+    score: emptyScore(),
+    targetWins: VERSUS_TARGET_WINS,
+    phase: 'between',
+    launchId: null,
+    nextLaunchId: 1,
+    ready: true,
+    devices: devicesOf(config.devices),
+    suspended: null,
+    disconnected: null,
+  };
+}
+
+function idle(state: VersusMatchState): VersusMatchStep {
+  return { state, intent: null };
+}
+
+function launch(state: VersusMatchState, lineup: VersusLineup, score: Record<Seat, number>): VersusMatchStep {
+  const launchId = state.nextLaunchId;
+  return {
+    state: {
+      ...state,
+      lineup,
+      score,
+      phase: 'round',
+      launchId,
+      nextLaunchId: launchId + 1,
+      ready: true,
+      suspended: null,
+      disconnected: null,
+    },
+    intent: { type: 'launch', launchId, lineup, releaseHeld: true },
+  };
+}
+
+function outcomeError(outcome: RoundOutcome | undefined): string | null {
+  if (!outcome || !REASONS.has(outcome.reason) || outcome.winner !== null && !SEATS.includes(outcome.winner)) {
+    return `Invalid round outcome: ${JSON.stringify(outcome)}`;
+  }
+  return null;
+}
+
+function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent, { type: 'presented' }>): VersusMatchStep {
+  if (state.phase !== 'round' || state.suspended || event.launchId !== state.launchId) return idle(state);
+  if (!STAGES.has(event.stage)) throw new RangeError(`Invalid ending stage: ${JSON.stringify(event.stage)}`);
+  // Raw KO and the fall/KO poses are not a match point. The host reports fade
+  // only after fall → KO → fade, matching the round that actually finished.
+  if (event.stage !== 'fade') return idle(state);
+  const error = outcomeError(event.outcome);
+  if (error) throw new RangeError(error);
+  const { winner } = event.outcome;
+  if (winner === null) return launch(state, state.lineup, state.score);
+  const score = { ...state.score, [winner]: state.score[winner] + 1 };
+  if (score[winner] < state.targetWins) return launch(state, state.lineup, score);
+  return {
+    state: { ...state, score, phase: 'result', launchId: null },
+    intent: null,
+  };
+}
+
+function suspend(state: VersusMatchState, kind: 'pause' | 'focus' | 'disconnect', seat: Seat | null): VersusMatchStep {
+  if (state.phase === 'exited') return idle(state);
+  return {
+    state: { ...state, suspended: kind, disconnected: kind === 'disconnect' ? seat : state.disconnected },
+    intent: null,
+  };
+}
+
+export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEvent): VersusMatchStep {
+  switch (event.type) {
+    case 'start':
+      if (state.phase !== 'between' || !state.ready || state.suspended) return idle(state);
+      return launch(state, state.lineup, state.score);
+    case 'presented':
+      return applyPresented(state, event);
+    case 'pause':
+      return suspend(state, 'pause', null);
+    case 'focus':
+      return suspend(state, 'focus', null);
+    case 'disconnect':
+      if (!SEATS.includes(event.seat)) throw new RangeError(`Invalid seat: ${JSON.stringify(event.seat)}`);
+      return suspend(state, 'disconnect', event.seat);
+    case 'resume':
+      if (state.phase === 'exited' || !state.suspended) return idle(state);
+      return { state: { ...state, suspended: null, disconnected: null }, intent: null };
+    case 'quit':
+      if (state.phase === 'exited') return idle(state);
+      return {
+        state: {
+          ...state,
+          phase: 'exited',
+          launchId: null,
+          ready: false,
+          suspended: null,
+          disconnected: null,
+          devices: { p1: null, p2: null },
+        },
+        intent: { type: 'exit' },
+      };
+    case 'rematch':
+      if (state.phase !== 'result') return idle(state);
+      return launch(state, state.lineup, emptyScore());
+    case 'reselect':
+      if (state.phase !== 'result') return idle(state);
+      return {
+        state: { ...state, phase: 'select', launchId: null, ready: false, suspended: null, disconnected: null },
+        intent: { type: 'select' },
+      };
+    case 'confirm': {
+      if (state.phase !== 'select' || state.suspended) return idle(state);
+      return launch(state, assertLineup(event.lineup), emptyScore());
+    }
+    default: {
+      const unexpected: never = event;
+      throw new RangeError(`Unknown versus match event: ${JSON.stringify(unexpected)}`);
+    }
+  }
+}
