@@ -6,7 +6,7 @@ import { createFightState } from './state.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { FightInput } from './control-input.ts';
 import type { Difficulty } from './difficulty.ts';
-import type { DirectionFrame, FightView, InputEvent, Phase, PressButton } from './types.ts';
+import type { DirectionFrame, FightEvent, FightView, InputEvent, Phase, PressButton } from './types.ts';
 
 /**
  * Ordinary-fight recording: the exact ordered device input handed to the model,
@@ -173,7 +173,10 @@ export function fightReplayFinal(fight: FightView): ReplayFinalState {
   };
 }
 function eventRecords(fight: FightView, step: number): ReplayContact[] {
-  return fight.events.map(event => ({
+  // Dirt-clod events (#259) stay out of the melee contact trace; the replay format evolves in #107.
+  const isContact = (event: FightEvent): event is FightEvent & { type: ReplayContact['type'] } =>
+    EVENT_TYPES.includes(event.type as ReplayContact['type']);
+  return fight.events.filter(isContact).map(event => ({
     step, time: fight.time, type: event.type, target: event.target,
     ...(event.attack ? { attack: event.attack } : {}), power: event.power,
     ...(event.strike !== undefined ? { strike: event.strike } : {}),

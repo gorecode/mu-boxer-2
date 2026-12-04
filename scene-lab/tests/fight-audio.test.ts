@@ -7,6 +7,15 @@ import { baselinePreset, fightNoiseInto, renderVoice, resolveEventSound } from '
 const fightEvent = (type: FightEvent['type'], target: 'player' | 'worker', power = 0, attack?: FightEvent['attack']): FightEvent =>
   ({ type, target, power, x: 0, y: 0, ...(attack ? { attack, direction: 1 as const } : {}) });
 
+test('dirt clod events route as a defined thud and quiet phase sounds, not accidental impacts', () => {
+  assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'player', projectile: { phase: 'contact', id: 1, owner: 'worker', outcome: 'face' } }),
+    { kind: 'impact', material: 'body', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'spawn', id: 1, owner: 'player' } }),
+    { kind: 'whiff', material: 'body', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'expire', id: 1, owner: 'player', reason: 'ttl' } }),
+    { kind: 'whiff', material: 'body', heavy: false });
+});
+
 test('event routing keeps fist and shovel apart and reads target semantics correctly', () => {
   // Hit: target is the victim, the attacker is the opposite fighter.
   assert.deepEqual(resolveEventSound({ type: 'hit', target: 'worker', power: 8, attack: 'jab' }), { kind: 'impact', material: 'fist', heavy: false });

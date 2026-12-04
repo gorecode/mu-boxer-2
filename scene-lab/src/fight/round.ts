@@ -20,6 +20,8 @@ export class RoundLifecycle {
     }
     s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0; s.getup.state = null;
     s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0; s.p2.getup.state = null;
+    // Round end is explicit: no further clod contacts or damage, no surviving stun confirmation.
+    this.context.projectiles.clearForRound();
   }
   stepEnding(dt: number): void {
     const s = this.context.state;

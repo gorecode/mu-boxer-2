@@ -6,7 +6,7 @@ import { copyTraining, createFight, idleInput, stepFight, type Fight, type Input
 import { applyCels, editCel, resetCels, snapshotCels, strikeMove } from '../src/fight/moves.ts';
 import { ProfileError } from '../src/fight/profile.ts';
 import { combatData } from '../src/fight/combat-data.ts';
-import { currentRulesIdentity, rulesDigest } from '../src/fight/rules-identity.ts';
+import { currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import {
   MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
   serializeTrainingSnapshot, trainingSnapshotFileName,
@@ -352,7 +352,7 @@ test('the stored rules identity matches the current build and rejects other rule
     ['other getup policy', file => {
       const data = catalog(); (data.getup as { window: number }).window = 0.4; file.rules.digest = rulesDigest(data);
     }],
-    ['other mechanics version', file => { file.rules.version = 2; }],
+    ['other mechanics version', file => { file.rules.version = RULES_IDENTITY_VERSION + 1; }],
     ['missing identity', file => { delete (file as { rules?: unknown }).rules; }],
     ['malformed identity', file => { file.rules = 1 as unknown as typeof file.rules; }],
     ['identity without digest', file => { file.rules = { version: 1 } as unknown as typeof file.rules; }],

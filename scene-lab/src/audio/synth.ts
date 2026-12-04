@@ -39,6 +39,7 @@ export function resolveEventSound(event: FightSoundEvent, cast: SoundCast = lega
   if (type === 'finish') return { kind: 'ko', material: 'body', heavy: true };
   if (type === 'jump') return { kind: 'whiff', material: 'body', heavy: false };
   if (type === 'land') return event.down ? { kind: 'fall', material: 'body', heavy: true } : { kind: 'land', material: 'body', heavy: false };
+  if (type === 'projectile') return event.projectile?.phase === 'contact' ? { kind: 'impact', material: 'body', heavy: false } : { kind: 'whiff', material: 'body', heavy: false };
   const attackerSlot: 'player' | 'worker' = type === 'miss' ? target : target === 'player' ? 'worker' : 'player';
   const heavy = (event.power ?? 0) >= 17;
   if (type === 'miss') return { kind: 'whiff', material: attackMaterial(cast[attackerSlot], event.attack), heavy };
