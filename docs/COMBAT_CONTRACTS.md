@@ -61,6 +61,73 @@ DTO API сценариев и существующих лабораторий. �
 старую историю относительных направлений. Удержание блока поглощает нажатие
 удара; отпускание блока не воспроизводит его заново.
 
+### Раунд с двумя местами (PvP-ядро)
+
+Словарь: `Seat = p1 | p2` — место игрока; `CharacterId = boxer | worker` —
+набор приёмов, поз и параметров из каталога; `controller` — человек или AI.
+Seat определяет, кто играет; character — какими правилами; controller — кто
+управляет. Имена слотов DTO (`player`, `worker`) остаются контейнерами мест
+p1/p2 — легаси-наименования, не признак персонажа.
+
+Состав задаётся при создании раунда и не меняется посреди шага:
+`Fight.match = { p1, p2, controllers: { p1, p2 } }`. У каждого места свои
+команды, буфер, очередь/series, очередная рука, счётчики combo, getup/reaction,
+удержания и источник управления: место p1 хранит их в прежних полях `Fight`,
+место p2 — в зеркальном `Fight.p2`; доступ через `seatRuntime()` из
+`state.ts`. Getup следует за персонажем (у Боксёра принятое правило подъёма,
+у Рабочего прежний подъём) в любом слоте.
+
+Новый headless API одного раунда — `PvPRound` из `fight/pvp.ts`:
+
+```ts
+import { createPvPRound } from './fight/pvp.ts';
+
+const round = createPvPRound({ p1: 'boxer', p2: 'worker' });
+round.start();
+round.stepFrame({
+  p1: { // Боксёр идёт вперёд и жмёт лёгкий удар
+    held: { left: false, right: true, down: false, up: false, block: false },
+    events: [
+      { type: 'directions', frame: { left: false, right: true, down: false, up: false, block: false } },
+      { type: 'press', button: 'light' },
+    ],
+    jump: false, dodge: false,
+  },
+  p2: { // Рабочий отходит и держит блок
+    held: { left: true, right: false, down: false, up: false, block: true },
+    events: [{ type: 'directions', frame: { left: true, right: false, down: false, up: false, block: true } }],
+    jump: false, dodge: false,
+  },
+});
+const outcome = round.outcome(); // null или { winner: 'p1' | 'p2' | null, reason: 'ko' | 'time' }
+```
+
+Гарантии шага: оба образца полностью валидируются и копируются до изменения
+мира — ошибочный образец p2 бросает `RangeError` и не оставляет исполненный
+p1; одновременные действия обоих мест собираются как два контакта до применения
+урона, поэтому размен и double KO работают; приоритета p1 нет. Результат
+`Ending.result` остаётся относительно места p1 (`win` = p1), `outcome()`
+переводит его на Seat: double KO и равный тайм-аут при разном maxHP сравниваются
+долями HP и дают `winner: null`. После результата новый ввод не исполняется,
+fall → KO → fade доигрывается.
+
+Человеческий Рабочий получает отдельный профиль команд на существующих
+движениях: light→poke, heavy→shove, attack3 (leadKick)→sweep, attack4
+(rearKick)→overhead, ↓+heavy→lowHigh, вперёд-вперёд+light→thrust,
+вперёд-вперёд+heavy→spin. Окна, сбросы, нажатие против удержания и
+относительные направления — общие с Боксёром. Прыжок и уклонение Рабочего не
+поддерживаются: запрос безопасно отвергается без скрытого действия. Сближение
+thrust/spin работает без `WorkerBrain`; у human seat нет автопреследования,
+защиты, контрудара, пауз AI-фаз, difficulty damageScale и AI-кулдаунов; HP
+берутся из каталога по персонажу (Боксёр 200, Рабочий 240). Устройство не
+исполняет чужие приёмы из чужого профиля; явная сценарная инъекция
+`{ type: 'attack', kind }` остаётся диагностикой.
+
+Старый API одного ввода сохранён: `session.stepFrame(input)` и
+`createFight`/`stepFight` означают «место p1 под человеческим вводом, p2 под
+AI». `session.stepRound({ p1, p2 })` требует человеческого p2. Прогон legacy
+PvE не менялся: эталонные component traces и трассы ботов совпадают.
+
 ## Часы
 
 `fight/time.ts` задаёт `SIMULATION_HZ`, `STEP_SECONDS` и чистый `FixedStepDriver`.
@@ -169,6 +236,11 @@ TypeScript-кодом. Каталог не является универсаль
 - `fight-input-contract.test.ts`: новый формат и старый путь событий дают
   одинаковые состояния/контакты, кроме служебного legacy-удержания; проверяются
   обе стороны, таран, серия, блок, pause/facing и некорректный ввод.
+- `pvp-round.test.ts`: headless раунд двух human-мест — четыре состава, каждый
+  профиль команд в обеих относительных сторонах, одновременные нажатия,
+  trade/doubleKO, block/whiff/guard break, серии, углы, перенос в обе стороны,
+  pause/clear/dispose, ошибка второго кадра без частичного шага, симметрия
+  слотов и изоляция сессий.
 - `fight-time.test.ts`: остаток шага, slowdown, pause, ограничение догоняния,
   ручной шаг, завершение и разделение часов hitstop.
 - `combat-data.test.ts`: runtime использует каталог, проверки схемы,

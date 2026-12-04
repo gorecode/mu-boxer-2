@@ -7,7 +7,7 @@ import { STEP_SECONDS, validateStep } from './time.ts';
 import { copyFightInput, heldInput, type FightInput } from './control-input.ts';
 import { createFightState, idleInput } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
-import type { Fight, FightEvent, Input, FightView } from './types.ts';
+import type { Fight, FightEvent, Input, FightView, Seat } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { InputTraceReport } from './input-latency.ts';
 import { FighterEntity } from './fighter.ts';
@@ -28,7 +28,9 @@ export class FightSession {
   private readonly player: FighterEntity;
   private readonly worker: FighterEntity;
   private readonly commands: PlayerCommandSource;
-  private readonly brain: WorkerBrain;
+  /** The second human command path; null while the legacy AI drives seat p2. */
+  private readonly commandsP2: PlayerCommandSource | null;
+  private readonly brain: WorkerBrain | null;
   private readonly contacts: ContactResolver;
   private readonly round: RoundLifecycle;
   private disposed = false;
@@ -43,7 +45,9 @@ export class FightSession {
     };
     this.player = new FighterEntity('player', this.mutable.player, context);
     this.worker = new FighterEntity('worker', this.mutable.worker, context);
-    this.commands = new PlayerCommandSource(context); this.brain = new WorkerBrain(context);
+    this.commands = new PlayerCommandSource(context, 'p1');
+    this.commandsP2 = this.mutable.match.controllers.p2 === 'human' ? new PlayerCommandSource(context, 'p2') : null;
+    this.brain = this.commandsP2 ? null : new WorkerBrain(context);
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
@@ -58,6 +62,7 @@ export class FightSession {
     this.alive();
     const s = this.mutable;
     s.commands = commandState(); s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0;
+    s.p2.commands = commandState(); s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0;
   }
   pause(): void {
     this.alive(); const s = this.mutable;
@@ -81,16 +86,32 @@ export class FightSession {
   view(): FightView { return this.mutable; }
   /** Diagnostic: how the last consumed sample disposed every traced press; null before the first traced sample. */
   get inputTrace(): InputTraceReport | null { return this.commands.lastTrace; }
+  /** The same report for a specific seat; null while an AI drives that seat. */
+  inputTraceOf(seat: Seat): InputTraceReport | null {
+    this.alive();
+    if (seat === 'p1') return this.commands.lastTrace;
+    return this.commandsP2 ? this.commandsP2.lastTrace : null;
+  }
   dispose(): void { if (this.disposed) return; this.clearInput(); this.mutable.events = []; this.disposed = true; }
   stepFrame(frame: FightInput): void {
     this.alive();
     const input = copyFightInput(frame);
     this.advance(heldInput(input), STEP_SECONDS, () => this.commands.sample(input, STEP_SECONDS));
   }
+  /**
+   * One step of a two-seat round. Both samples are validated and copied before the world
+   * changes: an invalid p2 sample never leaves p1's press executed. Requires a human p2.
+   */
+  stepRound(frames: { p1: FightInput; p2: FightInput }): void {
+    this.alive();
+    if (!this.commandsP2) throw new Error('stepRound requires a human seat p2');
+    const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
+    this.advance(heldInput(i1), STEP_SECONDS, () => { this.commands.sample(i1, STEP_SECONDS); this.commandsP2!.sample(i2, STEP_SECONDS); }, heldInput(i2));
+  }
   step(input: Input, dt: number): void {
     this.advance(input, dt, () => this.commands.sampleLegacy(input, dt));
   }
-  private advance(input: Input, dt: number, sample: () => void): void {
+  private advance(held: Input, dt: number, sample: () => void, heldP2: Input = idleInput()): void {
     this.alive();
     const s = this.mutable;
     validateStep(dt);
@@ -103,23 +124,38 @@ export class FightSession {
       return;
     }
     sample();
-    const beforeWalk = s.player.x, frozen = s.hitstop > 0;
+    // Walk cycles belong to boxer seats; the Worker has no approved walk.
+    const walkers: FighterId[] = [];
+    if (s.match.p1 === 'boxer') walkers.push('player');
+    if (s.match.p2 === 'boxer') walkers.push('worker');
+    const beforeWalk = new Map(walkers.map(id => [id, s[id].x]));
+    const frozen = s.hitstop > 0;
     s.hitstop = Math.max(0, s.hitstop - dt);
-    if (!frozen) { s.time += dt; if (!s.training.enabled) s.remaining = Math.max(0, s.remaining - dt); s.comboTime = Math.max(0, s.comboTime - dt); }
+    if (!frozen) {
+      s.time += dt; if (!s.training.enabled) s.remaining = Math.max(0, s.remaining - dt); s.comboTime = Math.max(0, s.comboTime - dt);
+      s.p2.comboTime = Math.max(0, s.p2.comboTime - dt);
+    }
     const playerReady = this.player.step(dt), workerReady = this.worker.step(dt);
     if (s.worker.stun <= 0 && s.worker.stop <= 0) s.comboActive = false;
-    if (playerReady) this.commands.act(input, dt);
-    if (workerReady) this.brain.step(dt);
-    this.contacts.separate();
-    if (playerReady) {
-      const p = s.player, delta = p.x - beforeWalk;
-      p.walk = canWalk(p) && Math.abs(p.velocity) > 1 && Math.abs(delta) > 1e-9
-        ? (((p.walk ?? 0) + delta * p.facing) % walkStride + walkStride) % walkStride : null;
+    if (s.player.stun <= 0 && s.player.stop <= 0) s.p2.comboActive = false;
+    if (playerReady) this.commands.act(held, dt);
+    if (workerReady) {
+      if (this.commandsP2) this.commandsP2.act(heldP2, dt);
+      else this.brain!.step(dt);
     }
+    this.contacts.separate();
+    if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);
+    if (workerReady && s.match.p2 === 'boxer') this.updateWalk(s, 'worker', beforeWalk.get('worker')!);
     this.contacts.resolve();
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
     this.contacts.separate(); this.round.finish();
-    if (!canWalk(s.player) || s.ending) s.player.walk = null;
+    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
+  }
+  /** Advances one seat's walk cycle from the resolved displacement of this step. */
+  private updateWalk(s: Fight, id: FighterId, before: number): void {
+    const f = s[id], delta = f.x - before;
+    f.walk = canWalk(f) && Math.abs(f.velocity) > 1 && Math.abs(delta) > 1e-9
+      ? (((f.walk ?? 0) + delta * f.facing) % walkStride + walkStride) % walkStride : null;
   }
 }
 

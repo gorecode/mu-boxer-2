@@ -8,6 +8,7 @@ export class RoundLifecycle {
     const p = s.player, w = s.worker;
     if (s.training.enabled || p.hp > 0 && w.hp > 0 && s.remaining > 0) return;
     const delta = p.hp / p.maxHp - w.hp / w.maxHp;
+    // `result` stays relative to seat p1 ('win' = p1); hosts map it onto seats.
     s.ending = { result: delta > 0 ? 'win' : delta < 0 ? 'loss' : 'draw', reason: p.hp === 0 || w.hp === 0 ? 'ko' : 'time', stage: 'fall', elapsed: 0 };
     s.phase = 'ending';
     for (const [name, f] of [['player', p], ['worker', w]] as const) {
@@ -18,6 +19,7 @@ export class RoundLifecycle {
       }
     }
     s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0; s.getup.state = null;
+    s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0; s.p2.getup.state = null;
   }
   stepEnding(dt: number): void {
     const s = this.context.state;

@@ -1,6 +1,6 @@
 import { combatData } from './combat-data.ts';
 import type { Attack } from './moves.ts';
-import type { Input } from './model.ts';
+import type { Input, PressButton } from './model.ts';
 export const maxChain = combatData.commands.maxChain;
 /**
  * Finite ground series: a continuation is accepted only when the landed kinds
@@ -87,4 +87,24 @@ export function kickCommand(state: CommandState, input: Input, facing: number, n
   if (!kind) return 'leadKick';
   state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
   return kind;
+}
+/**
+ * Human Worker profile on the existing worker moves: a weapon-strike layout on the same four
+ * buttons, reusing the shared windows, taps and relative directions. No new strikes and no
+ * Boxer kinds: light→poke, heavy→shove, leadKick→sweep, rearKick→overhead, ↓+heavy→lowHigh,
+ * forward-forward+light→thrust, forward-forward+heavy→spin.
+ */
+export function workerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  const doubleForward = !back && now - state.forwardDouble <= combatData.commands.specialWindow;
+  if (button === 'light') {
+    if (grounded && doubleForward) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; return 'thrust'; }
+    return 'poke';
+  }
+  if (button === 'heavy') {
+    if (grounded && input.down) return 'lowHigh';
+    if (grounded && doubleForward) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; return 'spin'; }
+    return 'shove';
+  }
+  return button === 'leadKick' ? 'sweep' : 'overhead';
 }

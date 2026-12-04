@@ -59,7 +59,11 @@ export interface SnapshotState {
   lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean; series: Attack[];
   training: { dummy: Fight['training']['dummy']; firstHit: boolean; gap: boolean };
   brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null; getup: Getup;
+  /** Seat-p2 landed-hit bookkeeping (the AI worker); a file written before #249 carries no field and loads it zeroed. */
+  p2?: SnapshotSeatRuntime;
 }
+/** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
+export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
 /** A parsed and fully validated snapshot; nothing is applied until the caller does it. */
 export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot; rules: RulesIdentity }
 
@@ -81,7 +85,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
   'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'jabStreak', 'recoverStreak'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -272,12 +276,24 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     lightHand: s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'), heavyHand: s.oneOf(v.heavyHand, HANDS.heavyHand, 'heavyHand'), comboActive: s.bool(v.comboActive, 'comboActive'),
     // Files written before #52 carry no getup field: they load as the pre-#143 wake-up.
     training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, s.num(v.time, 0, 1e7, 'time')),
+    // Files written before #249 carry no seat-p2 field: the AI worker's bookkeeping loads zeroed.
+    p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
   };
 }
 function parseOptions(raw: unknown): SnapshotOptions {
   const s = scope('Снимок'), v = s.object(raw, 'options'), inner = scope('Снимок: настройки');
   inner.keys(v, ['speed', 'hitboxes']);
   return { speed: inner.oneOf(v.speed, [1, 0.25] as const, 'speed'), hitboxes: inner.bool(v.hitboxes, 'hitboxes') };
+}
+/** Seat-p2 landed-hit bookkeeping; the fields mirror the hero's own ranges. */
+function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
+  const s = scope('Снимок: место p2');
+  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay']);
+  return {
+    combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
+    comboDamage: s.num(v.comboDamage, 0, maxHp, 'comboDamage'), comboActive: s.bool(v.comboActive, 'comboActive'),
+    hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'), linkDelay: s.num(v.linkDelay, 0, 2, 'linkDelay'),
+  };
 }
 /** The stored identity must name the rules the current build runs; a file without it predates the check. */
 function parseRulesIdentity(raw: unknown): RulesIdentity {
@@ -304,12 +320,14 @@ const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
 export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
   const copy = copyTraining(s);
+  const p2: SnapshotSeatRuntime = { combo: copy.p2.combo, comboTime: copy.p2.comboTime, comboDamage: copy.p2.comboDamage,
+    comboActive: copy.p2.comboActive, hits: copy.p2.hits, blocked: copy.p2.blocked, linkDelay: copy.p2.linkDelay };
   const state: SnapshotState = {
     difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup),
+    getup: copyGetup(copy.getup), p2,
   };
   const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
   return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, rules: currentRulesIdentity(), options: { ...options }, profile, state }, null, 2);
@@ -343,6 +361,8 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup),
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };
+  // The AI seat's landed-hit bookkeeping rides in the file; its input artifacts stay freshly empty.
+  if (state.p2) Object.assign(restored.p2, state.p2);
   new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile));
   return restored;
 }

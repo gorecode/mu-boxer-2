@@ -20,14 +20,17 @@ export const DEFAULT_SOURCE_ROOT = path.join(SCENE_ROOT, 'src');
 const FILES: Readonly<Record<string, Layer>> = {
   // Pure simulation, data and codecs: no React, DOM, browser adapters, DEV or tests.
   'fight/boxer-animation.ts': 'core',
+  'fight/character.ts': 'core',
   'fight/commands.ts': 'core',
   'fight/difficulty.ts': 'core',
   'fight/geometry.ts': 'core',
   'fight/history.ts': 'core',
   'fight/lessons.ts': 'core',
   'fight/model.ts': 'core',
+  'fight/pvp.ts': 'core',
   'fight/session.ts': 'core',
   'fight/time.ts': 'core',
+  'fight/worker-motion.ts': 'core',
   'fight/control-input.ts': 'core',
   'fight/combat-data.ts': 'core',
   'fight/combat-data.json': 'core',
@@ -186,7 +189,7 @@ const ASSET_LAYERS: ReadonlySet<Layer> = new Set(['presentation', 'dev', 'entry'
 const NODE_LAYERS: ReadonlySet<Layer> = new Set(['node-tool', 'perf']);
 const EXEMPT_DYNAMIC_LAYERS: ReadonlySet<Layer> = new Set(['node-tool', 'perf']);
 const CORE_INTERNAL = new Set(['fight/context.ts', 'fight/fighter.ts', 'fight/contacts.ts', 'fight/player-controller.ts',
-  'fight/worker-brain.ts', 'fight/round.ts', 'fight/training-controls.ts', 'fight/legacy-input.ts',
+  'fight/worker-brain.ts', 'fight/worker-motion.ts', 'fight/round.ts', 'fight/training-controls.ts', 'fight/legacy-input.ts',
   'fight/components/motion.ts', 'fight/components/action.ts', 'fight/components/defense.ts',
   'fight/components/reaction.ts', 'fight/components/vitality.ts']);
 
