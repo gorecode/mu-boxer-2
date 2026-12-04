@@ -1,12 +1,11 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
-import { boxerPose, spriteSelection, workerPose, type SpriteCategory } from './boxer-animation.ts';
+import { boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
+import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { FighterView as Fighter, FightView as Fight } from './types.ts';
 
-export type { SpriteCategory } from './boxer-animation.ts';
-export interface SpriteFrame { width: number; height: number; anchorX: number; anchorY: number; scale: number }
-export type SpriteManifest = Record<SpriteCategory, SpriteFrame[]>;
+export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 
 /** One fighter sprite in arena pixels. The transform ops apply in the listed order, exactly as `FightRenderer` does with Canvas 2D. */
 export interface SpriteDraw {

@@ -1,6 +1,6 @@
 import type { Trainer, TrainingHost } from './app.ts';
 import { copyTraining, type Attack, type Fight, type FightView } from './model.ts';
-import { celAt, workerAttacks, type Box, type CelsSnapshot } from './moves.ts';
+import { celAt, poseLimit, workerAttacks, type Box, type CelsSnapshot } from './moves.ts';
 import { CelsHistory } from './history.ts';
 import { MAX_PROFILE_BYTES, parseMovesProfile, serializeMovesProfile } from './profile.ts';
 import { fighterGeometry } from './geometry.ts';
@@ -49,7 +49,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     phase.value = String(selected);
     const cel = catalog()[kind()].cels[index()];
     duration.value = String(Math.round(cel.duration * 1000)); pose.value = String(cel.pose);
-    pose.max = actor() === host.fight().worker ? '12' : '27';
+    pose.max = String(poseLimit(kind()));
     inputs.forEach((input, i) => { input.disabled = !cel.hit.length; input.value = String(cel.hit[0]?.[edges[i]] ?? 0); });
   }
   function refresh(): void {

@@ -1,0 +1,54 @@
+/**
+ * The approved fighter art composition. Each set draws consecutive files from index 0,
+ * so adding an approved frame means bumping `count` here; the loader, pose validation
+ * and manifest metadata check all read this registry. Resource paths and browser images
+ * stay in the loader adapter (`render.ts`).
+ */
+export const spriteSets = {
+  boxer: { count: 28 },
+  worker: { count: 13 },
+  jab: { count: 2 },
+  cross: { count: 1 },
+  walk: { count: 4 },
+} as const;
+
+export type SpriteCategory = keyof typeof spriteSets;
+export const spriteCategories = Object.keys(spriteSets) as SpriteCategory[];
+/** The base set that owns pose indices and pose-indexed hurt geometry of a fighter. */
+export const fighterSet = (worker: boolean): 'boxer' | 'worker' => worker ? 'worker' : 'boxer';
+/** Highest pose index a fighter set draws: its drawings are exactly `0 .. count - 1`. */
+export const poseLimit = (worker: boolean): number => spriteSets[fighterSet(worker)].count - 1;
+
+export interface SpriteFrame { width: number; height: number; anchorX: number; anchorY: number; scale: number }
+export type SpriteManifest = { [K in SpriteCategory]: SpriteFrame[] };
+
+export class SpriteManifestError extends Error {}
+
+const FRAME_FIELDS = ['width', 'height', 'anchorX', 'anchorY', 'scale'] as const;
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const invalid = (where: string): never => { throw new SpriteManifestError(`Invalid sprite manifest: ${where}`); };
+
+function frame(value: unknown, where: string): SpriteFrame {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid(where);
+  const raw = value as Record<string, unknown>;
+  if (Object.keys(raw).length !== FRAME_FIELDS.length || !FRAME_FIELDS.every(field => Object.hasOwn(raw, field))) return invalid(where);
+  const { width, height, anchorX, anchorY, scale } = raw;
+  if (!finite(width) || width <= 0 || !finite(height) || height <= 0) return invalid(`${where}: size`);
+  if (!finite(anchorX) || !finite(anchorY)) return invalid(`${where}: anchor`);
+  if (!finite(scale) || scale <= 0 || scale > 3) return invalid(`${where}: scale`);
+  return { width, height, anchorX, anchorY, scale };
+}
+
+/** Parses untrusted manifest JSON: every registered set, frame count and field is required and finite. */
+export function validateSpriteManifest(value: unknown): SpriteManifest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid('root');
+  const raw = value as Record<string, unknown>;
+  if (Object.keys(raw).length !== spriteCategories.length || !spriteCategories.every(category => Object.hasOwn(raw, category))) {
+    return invalid('sets');
+  }
+  return Object.fromEntries(spriteCategories.map(category => {
+    const frames = raw[category];
+    if (!Array.isArray(frames) || frames.length !== spriteSets[category].count) return invalid(`${category}: frames`);
+    return [category, frames.map((entry, index) => frame(entry, `${category}[${index}]`))];
+  })) as SpriteManifest;
+}
