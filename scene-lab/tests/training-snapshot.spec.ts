@@ -117,7 +117,7 @@ test('a moment file survives a reload: corrupt files change nothing, the valid o
   await pick(page, forgedRules); await expect(page.locator('#training-status')).toContainText('изменились после записи');
   const stale = await source(); stale.rules.version += 1;
   const staleRules = info.outputPath('stale-rules.json'); await writeFile(staleRules, JSON.stringify(stale));
-  await pick(page, staleRules); await expect(page.locator('#training-status')).toContainText('версия механики 2 вместо 1');
+  await pick(page, staleRules); await expect(page.locator('#training-status')).toContainText('версия механики 3 вместо 2');
   const legacy = await source() as { rules?: unknown }; delete legacy.rules;
   const legacyMoment = info.outputPath('legacy-moment.json'); await writeFile(legacyMoment, JSON.stringify(legacy));
   await pick(page, legacyMoment); await expect(page.locator('#training-status')).toContainText('нет идентификатора правил');

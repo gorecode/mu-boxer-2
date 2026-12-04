@@ -134,7 +134,8 @@ test('a real command starts the slide in a regular fight without duplicated dama
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await begin(page, false);
   const arena = page.locator('#arena');
-  await walkRight(page, 850);
+  // The sliding thrust reaches a closer approach; start the command before it connects.
+  await walkRight(page, 650);
   await keyboardCommand(page, 'left', 'right');
   await expect(arena).toHaveAttribute('data-player-action', 'heelSlide');
   await page.clock.runFor(1800);

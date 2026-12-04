@@ -392,11 +392,12 @@ test('combat bots: real keyboard jab pressure meets a block and a lawful worker 
       }
     }
     if (blocked) {
+      const before = await health(page, 'player');
       for (let i = 0; i < 36 && !answered; i++) {
         await page.clock.runFor(50);
         const action = await data(page, 'worker-action');
-        if (action === 'poke' || action === 'shove') answerAction = action;
-        answered = await health(page, 'player') < 200;
+        if (action === 'poke' || action === 'shove' || action === 'thrust') answerAction = action;
+        answered = answerAction !== '' && await health(page, 'player') < before;
       }
       if (answered) {
         await page.locator('.arena-shell').screenshot({ path: info.outputPath('sparring-jab-answer.png') });
@@ -405,7 +406,7 @@ test('combat bots: real keyboard jab pressure meets a block and a lawful worker 
   }
   expect(blocked, 'repeated real jabs must meet a real shovel block').toBe(true);
   expect(answered, 'a blocked jab must allow the worker a real lawful answer').toBe(true);
-  expect(['poke', 'shove']).toContain(answerAction);
+  expect(['poke', 'shove', 'thrust']).toContain(answerAction);
   saveSamples('browser-sparring-jab.json', [
     { id: 'jab-block', attempts, recognized: blocked },
     { id: 'worker-answer', attempts, recognized: answered },
