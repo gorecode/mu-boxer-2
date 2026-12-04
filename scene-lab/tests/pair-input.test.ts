@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPairInput, type PairEvent, type PairInputAdapter } from '../src/input/pair-input.ts';
+import { createPairInput, settleMenuPulses, type PairEvent, type PairInputAdapter } from '../src/input/pair-input.ts';
 import { devicesEqual, freeSeat, keyboardAction, KEY_GROUPS, P1_KEYS, P2_KEYS, SEATS } from '../src/input/pair-seats.ts';
 
 type ButtonPatch = { pressed?: boolean; value?: number };
@@ -416,6 +416,113 @@ test('a paused rebind claims a free keyboard seat without turning the press into
   assert.equal(adapter.handsReleased(), true);
   assert.equal(adapter.armClaim('KeyJ'), false, 'the seated group is not claimed again');
   assert.equal(adapter.seatStatus('p2').device, null);
+});
+
+test('the p2 keyboard group joins p2 even when it presses first', () => {
+  const { adapter, input } = fixture();
+  adapter.keyDown('Digit1');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p2']);
+  assert.equal(adapter.seatStatus('p1').device, null);
+  assert.equal(adapter.seatStatus('p2').device?.kind, 'keys');
+  assert.deepEqual(input('p2').events, [], 'the join key is not a strike');
+  adapter.keyUp('Digit1');
+  adapter.keyDown('KeyJ');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p1']);
+  adapter.keyUp('KeyJ');
+});
+
+test('a keyboard group does not take a seat a pad already owns', () => {
+  const pad = gamepad({ index: 0 });
+  const { adapter, poll } = fixture(pad);
+  adapter.keyDown('KeyJ');
+  adapter.drainEvents();
+  adapter.keyUp('KeyJ');
+  poll();
+  setButton(pad, 0, true);
+  assert.deepEqual(joins(poll()), ['p2'], 'the pad takes the free seat');
+  setButton(pad, 0, false);
+  poll();
+  adapter.releaseSeat('p1');
+  adapter.keyDown('Digit1');
+  const declined = adapter.drainEvents();
+  assert.equal(declined[0]?.type, 'declined');
+  assert.equal(declined[0] && declined[0].type === 'declined' ? declined[0].reason : '', 'taken');
+  assert.equal(adapter.seatStatus('p1').device, null, 'p2 keys never become p1');
+  assert.equal(adapter.seatStatus('p2').device?.kind, 'pad');
+  adapter.keyUp('Digit1');
+});
+
+test('menu mode joins and confirms without sampling combat, and pause still reports while inactive', () => {
+  const pad = gamepad({ index: 0 });
+  let list = [pad];
+  const adapter = createPairInput({ source: () => list, active: () => false });
+  adapter.setMenu(true);
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  assert.deepEqual(poll(), [], 'seeing the pad does not join it');
+  setButton(pad, 0, true);
+  assert.deepEqual(joins(poll()), ['p1']);
+  assert.deepEqual(adapter.drainMenu(), [], 'the join press is not a confirm');
+  assert.deepEqual(adapter.input('p1').events, []);
+  setButton(pad, 0, false);
+  poll();
+  setButton(pad, 9, true);
+  assert.equal(poll().filter(event => event.type === 'pauseRequest').length, 1);
+  setButton(pad, 9, false);
+  poll();
+  setButton(pad, 0, true);
+  poll();
+  assert.equal(adapter.drainMenu()[0]?.confirm, true);
+  assert.deepEqual(adapter.input('p1').events, [], 'menu confirm is not a strike');
+  setButton(pad, 0, false);
+  poll();
+  list = [];
+  assert.equal(poll()[0]?.type, 'seatLost');
+});
+
+test('a duplicate-id pad that leaves its index loses the seat instead of following the id', () => {
+  const left = gamepad({ id: 'HJZ-045 Gamepad', index: 0 });
+  const right = gamepad({ id: 'HJZ-045 Gamepad', index: 1 });
+  const { set, poll, adapter } = fixture(left, right);
+  poll();
+  setButton(left, 0, true); poll();
+  setButton(left, 0, false); poll();
+  setButton(right, 2, true); poll();
+  setButton(right, 2, false); poll();
+  const p1 = adapter.seatStatus('p1').device;
+  set([{ ...left, index: 0 }, { ...right, index: 2 }]);
+  const events = poll();
+  assert.equal(events.some(event => event.type === 'seatLost' && event.seat === 'p2'), true);
+  assert.deepEqual(adapter.seatStatus('p1').device, p1);
+  assert.equal(adapter.seatStatus('p2').lost, true);
+  assert.equal(adapter.seatStatus('p2').device, null);
+  setButton(right, 2, true);
+  assert.deepEqual(joins(poll()), ['p2'], 'a fresh press reclaims the lost seat');
+});
+
+test('a menu d-pad down is one move edge', () => {
+  const pad = gamepad({ index: 0 });
+  const adapter = createPairInput({ source: () => [pad], active: () => false });
+  adapter.setMenu(true);
+  const poll = (): void => { adapter.pollPads(); };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+  adapter.drainEvents();
+  adapter.drainMenu();
+  setButton(pad, 13, true);
+  poll();
+  assert.equal(adapter.drainMenu()[0]?.down, true);
+  setButton(pad, 13, false);
+});
+
+test('two menu confirms in one poll are one transition', () => {
+  assert.deepEqual(settleMenuPulses([
+    { seat: 'p1', confirm: true, cancel: false, left: false, right: true, up: false, down: false },
+    { seat: 'p2', confirm: true, cancel: false, left: true, right: false, up: false, down: false },
+  ]), { move: 0, confirm: true, cancel: false });
 });
 
 test('an abort frees both seats and stops the adapter', () => {

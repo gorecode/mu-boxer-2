@@ -10,9 +10,13 @@
  * frees its seat, and a reconnected or new device must press again. Screen
  * left/right are reported as-is; the model decides relative direction.
  *
- * Tested against the API surface, not physical hardware: identical `Gamepad.id`
- * strings are distinct devices, but two same-model pads that swap indexes are
- * indistinguishable through the public API.
+ * Keyboard groups are seats: `keys-p1` is always P1 and `keys-p2` is always P2,
+ * even when P2 presses first. A pad takes a lost seat, then the first free one.
+ *
+ * Tested against the API surface, not physical hardware. Identical `Gamepad.id`
+ * strings are distinct devices. A reorder of different ids keeps each owner.
+ * Duplicate ids match only `index+id`: a pure index swap is not observable, and
+ * a duplicate that leaves its index is dropped so the seat must press again.
  */
 import type { FightInput } from '../fight/control-input.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
@@ -27,7 +31,7 @@ import {
 export type PairEvent =
   | { type: 'join'; seat: Seat; device: PairDeviceId }
   /** A deliberate press found no seat for the device. */
-  | { type: 'declined'; device: PairDeviceId; reason: 'full' }
+  | { type: 'declined'; device: PairDeviceId; reason: 'full' | 'taken' }
   /** The seat's pad disappeared; the host pauses and shows the lost seat. */
   | { type: 'seatLost'; seat: Seat; device: PairDeviceId }
   /** One common request regardless of which seat pressed pause. */
@@ -38,6 +42,27 @@ export interface PairSeatStatus {
   device: PairDeviceId | null;
   /** True from the pad disconnect until a device joins the seat again. */
   lost: boolean;
+}
+
+/** One menu edge while combat sampling is off. Both seats can fire in one poll. */
+export interface PairMenuPulse {
+  seat: Seat;
+  confirm: boolean;
+  cancel: boolean;
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+}
+
+/** Two seats confirming or stepping in one poll are one transition. */
+export function settleMenuPulses(pulses: readonly PairMenuPulse[]): { move: -1 | 0 | 1; confirm: boolean; cancel: boolean } {
+  const confirm = pulses.some(pulse => pulse.confirm);
+  const cancel = pulses.some(pulse => pulse.cancel);
+  const forward = pulses.some(pulse => pulse.right || pulse.down);
+  const back = pulses.some(pulse => pulse.left || pulse.up);
+  const move: -1 | 0 | 1 = forward && !back ? 1 : back && !forward ? -1 : 0;
+  return { move, confirm, cancel };
 }
 
 interface SeatState {
@@ -52,6 +77,7 @@ interface SeatState {
   lastNoted: DirectionFrame;
   padHeld: Set<PairAction>;
   padDirections: PadDirections;
+  menuDirections: PadDirections;
 }
 
 interface PadEntry {
@@ -89,9 +115,14 @@ export class PairInputAdapter {
   private readonly heldKeys = new Map<string, PairAction>();
   private nextUid = 1;
   private events: PairEvent[] = [];
+  private menuPulses: PairMenuPulse[] = [];
   private disposed = false;
   /** While set, an unassigned pad may take a free seat even though combat sampling is off. */
   private rebind = false;
+  /** Select, pause and result read edges here and do not sample combat. */
+  private menu = false;
+  /** Set by the versus host. `null` keeps the constructor `active` callback. */
+  private combat: boolean | null = null;
 
   constructor(options: PairInputOptions = {}) {
     this.source = options.source ?? defaultPads;
@@ -101,9 +132,25 @@ export class PairInputAdapter {
     this.signal?.addEventListener('abort', () => this.dispose(), { once: true });
   }
 
-  /** True while the host accepts input; joins and presses stop when it is not. */
+  /** True while the host accepts combat input; joins and presses stop when it is not. */
   isActiveNow(): boolean {
-    return !this.disposed && this.active();
+    if (this.disposed) return false;
+    return this.combat !== null ? this.combat : this.active();
+  }
+
+  /** The versus host turns combat sampling on for the round and off for menus. */
+  setCombat(open: boolean): void {
+    this.combat = open;
+  }
+
+  /** Pause, result and the character select read menu edges instead of strikes. */
+  setMenu(open: boolean): void {
+    this.menu = open;
+  }
+
+  /** Keyboard listener gate: combat, the menu, or a paused rebind. */
+  wantsKeyboard(): boolean {
+    return !this.disposed && (this.isActiveNow() || this.menu || this.rebind);
   }
 
   /**
@@ -132,8 +179,27 @@ export class PairInputAdapter {
   handsReleased(): boolean {
     return SEATS.every(seat => {
       const state = this.seats[seat];
-      if (state.suppressedKeys.size > 0 || state.padHeld.size > 0) return false;
+      if (state.keys.size > 0 || state.suppressedKeys.size > 0 || state.padHeld.size > 0) return false;
       return DIRECTION_KEYS.every(key => !state.padDirections[key]);
+    });
+  }
+
+  /**
+   * Resume gate. Directions and strikes still block; South/East may be down
+   * because that press is the explicit resume and is swallowed on the way in.
+   */
+  resumeSafe(): boolean {
+    return SEATS.every(seat => {
+      const state = this.seats[seat];
+      if (state.suppressedKeys.size > 0) return false;
+      if (DIRECTION_KEYS.some(key => state.padDirections[key])) return false;
+      for (const action of state.keys.values()) {
+        if (action !== 'light' && action !== 'leadKick') return false;
+      }
+      for (const action of state.padHeld) {
+        if (action !== 'light' && action !== 'leadKick') return false;
+      }
+      return true;
     });
   }
 
@@ -142,6 +208,37 @@ export class PairInputAdapter {
     const drained = this.events;
     this.events = [];
     return drained;
+  }
+
+  /** Menu edges since the previous call. Combat sampling does not fill this. */
+  drainMenu(): PairMenuPulse[] {
+    const drained = this.menuPulses;
+    this.menuPulses = [];
+    return drained;
+  }
+
+  /**
+   * Binds that seat's keyboard group. The group never takes the other seat.
+   * A pad already sitting there declines the claim.
+   */
+  claimKeyboard(seat: Seat): boolean {
+    const device: PairDeviceId = { kind: 'keys', group: seat === 'p1' ? 'keys-p1' : 'keys-p2' };
+    if (this.seatOf(device) === seat) return true;
+    return this.join(device) === seat;
+  }
+
+  /** Drops a voluntary leave. A disconnect uses `seatLost` instead. */
+  releaseSeat(seat: Seat): void {
+    if (this.disposed) return;
+    const state = this.seats[seat];
+    const device = state.device;
+    state.device = null;
+    state.lost = false;
+    resetSeatInput(state);
+    if (device?.kind !== 'keys') return;
+    for (const code of [...this.heldKeys.keys()]) {
+      if (keyboardAction(code)?.group === device.group) this.heldKeys.delete(code);
+    }
   }
 
   seatStatus(seat: Seat): PairSeatStatus {
@@ -169,15 +266,20 @@ export class PairInputAdapter {
   /** Joins via keyboard. Auto-repeat holds never act; releases always clean up. */
   keyDown(code: string, repeat = false): void {
     const binding = keyboardAction(code);
-    if (!binding || repeat || !this.isActiveNow()) return;
+    if (!binding || repeat || this.disposed) return;
+    const device: PairDeviceId = { kind: 'keys', group: binding.group };
+    const seated = this.seatOf(device);
+    if (!seated && !this.acceptsJoin()) return;
     this.heldKeys.set(code, binding.action);
-    const seat = this.seatOf({ kind: 'keys', group: binding.group });
-    if (seat) {
-      this.seats[seat].keys.set(code, binding.action);
-      this.noteButton(seat, binding.action);
+    if (!seated) {
+      this.join(device);
       return;
     }
-    this.join({ kind: 'keys', group: binding.group });
+    const state = this.seats[seated];
+    state.keys.set(code, binding.action);
+    if (state.suppressedKeys.has(code)) return;
+    if (this.isActiveNow()) this.noteButton(seated, binding.action);
+    else if (this.menu) this.noteMenuAction(seated, binding.action);
   }
 
   keyUp(code: string): void {
@@ -203,13 +305,16 @@ export class PairInputAdapter {
     try { raw = this.source(); } catch { raw = null; }
     const pads = (raw ?? []).filter((pad): pad is Gamepad => !!pad && pad.connected !== false);
 
+    const standard = pads.filter(candidate => candidate.mapping === 'standard');
+    const known = [...this.pads.values()];
     const claimed = new Set<number>();
-    for (const pad of pads.filter(candidate => candidate.mapping === 'standard')) {
-      // A device keeps its identity by exact position and id, then by id across a reorder.
-      let entry = [...this.pads.values()].find(candidate =>
-        !claimed.has(candidate.uid) && candidate.index === pad.index && candidate.id === pad.id);
-      if (!entry) entry = [...this.pads.values()].find(candidate =>
-        !claimed.has(candidate.uid) && candidate.id === pad.id);
+    for (const pad of standard) {
+      const duplicate = standard.filter(candidate => candidate.id === pad.id).length > 1
+        || known.filter(entry => entry.id === pad.id).length > 1;
+      const sameId = known.filter(entry => entry.id === pad.id && !claimed.has(entry.uid));
+      // Different ids follow their id across a reorder. Duplicate ids stay on index:
+      // a swap is invisible, and leaving the index drops the seat instead of guessing.
+      const entry = duplicate ? sameId.find(candidate => candidate.index === pad.index) : sameId[0];
       if (entry) {
         entry.index = pad.index;
         entry.reader.poll(pad);
@@ -244,7 +349,7 @@ export class PairInputAdapter {
       const device: PairDeviceId = { kind: 'pad', uid };
       const seat = this.seatOf(device);
       if (seat) pauseSeen = this.readSeatPad(seat, snapshot) || pauseSeen;
-      else if ((this.isActiveNow() || this.rebind) && snapshot.pressed.length) this.join(device);
+      else if (this.acceptsJoin() && snapshot.pressed.length) this.join(device);
     }
     if (pauseSeen) this.emit({ type: 'pauseRequest' });
   }
@@ -254,28 +359,79 @@ export class PairInputAdapter {
     const state = this.seats[seat];
     state.padHeld = new Set(snapshot.actions.filter(action => action !== 'pause'));
     state.padDirections = { ...snapshot.directions };
-    if (!this.isActiveNow()) return false;
-    let pause = false;
-    for (const action of snapshot.pressed) {
-      if (action === 'pause') { pause = true; continue; }
-      if (action === 'jump') { state.pendingJump = true; continue; }
-      if (action === 'dodge') { state.pendingDodge = true; continue; }
-      this.notePress(seat, action as PressButton);
+    const pause = snapshot.pressed.includes('pause');
+    if (this.isActiveNow()) {
+      for (const action of snapshot.pressed) {
+        if (action === 'pause') continue;
+        if (action === 'jump') { state.pendingJump = true; continue; }
+        if (action === 'dodge') { state.pendingDodge = true; continue; }
+        this.notePress(seat, action as PressButton);
+      }
+      this.noteDirections(seat);
+      state.menuDirections = { ...snapshot.directions };
+      return pause;
     }
-    this.noteDirections(seat);
-    return pause;
+    if (this.menu) this.noteMenuPad(seat, snapshot);
+    else state.menuDirections = { ...snapshot.directions };
+    return this.menu && pause;
   }
 
-  /** Joins the first free slot or records the rejection. */
+  /** Keyboard groups own a fixed seat. Pads fill a lost seat, then the first free one. */
   private join(device: PairDeviceId): Seat | null {
-    const seat = freeSeat(SEATS.filter(occupied => this.seats[occupied].device !== null));
-    if (!seat) {
-      this.emit({ type: 'declined', device, reason: 'full' });
+    if (this.disposed) return null;
+    const existing = this.seatOf(device);
+    if (existing) return existing;
+    const seat = device.kind === 'keys'
+      ? (device.group === 'keys-p1' ? 'p1' : 'p2')
+      : this.padSeat();
+    if (!seat || this.seats[seat].device) {
+      const full = SEATS.every(occupied => this.seats[occupied].device !== null);
+      this.emit({ type: 'declined', device, reason: full ? 'full' : 'taken' });
       return null;
     }
     this.assign(seat, device);
     this.emit({ type: 'join', seat, device });
     return seat;
+  }
+
+  private padSeat(): Seat | null {
+    const lost = SEATS.find(seat => this.seats[seat].lost && this.seats[seat].device === null);
+    if (lost) return lost;
+    return freeSeat(SEATS.filter(occupied => this.seats[occupied].device !== null));
+  }
+
+  private acceptsJoin(): boolean {
+    return this.isActiveNow() || this.menu || this.rebind;
+  }
+
+  private pulse(seat: Seat): PairMenuPulse {
+    const existing = this.menuPulses.find(item => item.seat === seat);
+    if (existing) return existing;
+    const created: PairMenuPulse = {
+      seat, confirm: false, cancel: false, left: false, right: false, up: false, down: false,
+    };
+    this.menuPulses.push(created);
+    return created;
+  }
+
+  private noteMenuAction(seat: Seat, action: PairAction): void {
+    const pulse = this.pulse(seat);
+    if (action === 'light') pulse.confirm = true;
+    else if (action === 'leadKick') pulse.cancel = true;
+    else if (action === 'left' || action === 'right' || action === 'up' || action === 'down') pulse[action] = true;
+  }
+
+  private noteMenuPad(seat: Seat, snapshot: ReturnType<FixedPadReader['poll']>): void {
+    const state = this.seats[seat];
+    const confirm = snapshot.pressed.includes('light');
+    const cancel = snapshot.pressed.includes('leadKick');
+    const rising = DIRECTION_KEYS.filter(key => snapshot.directions[key] && !state.menuDirections[key]);
+    state.menuDirections = { ...snapshot.directions };
+    if (!confirm && !cancel && rising.length === 0) return;
+    const pulse = this.pulse(seat);
+    if (confirm) pulse.confirm = true;
+    if (cancel) pulse.cancel = true;
+    for (const key of rising) pulse[key] = true;
   }
 
   private assign(seat: Seat, device: PairDeviceId): void {
@@ -345,6 +501,7 @@ export class PairInputAdapter {
   /** Drops held keys, pads and both histories; every held button needs a fresh press. */
   clear(): void {
     this.events = [];
+    this.menuPulses = [];
     this.heldKeys.clear();
     for (const seat of SEATS) resetSeatInput(this.seats[seat]);
     for (const entry of this.pads.values()) entry.reader.suppressHeld();
@@ -367,7 +524,7 @@ function blankSeat(): SeatState {
   return {
     device: null, lost: false, keys: new Map(), suppressedKeys: new Set(),
     pendingJump: false, pendingDodge: false, pending: [], lastNoted: neutralFrame(),
-    padHeld: new Set(), padDirections: neutralDirections(),
+    padHeld: new Set(), padDirections: neutralDirections(), menuDirections: neutralDirections(),
   };
 }
 
@@ -380,6 +537,7 @@ function resetSeatInput(state: SeatState): void {
   state.lastNoted = neutralFrame();
   state.padHeld = new Set();
   state.padDirections = neutralDirections();
+  state.menuDirections = neutralDirections();
 }
 
 function defaultPads(): readonly (Gamepad | null)[] | null {
@@ -399,10 +557,11 @@ export function createPairInput(options: PairInputOptions = {}): PairInputAdapte
 export function attachPairKeyboard(target: Document, adapter: PairInputAdapter, signal: AbortSignal): void {
   target.addEventListener('keydown', event => {
     if (typingTarget(event.target) || spaceOnControl(event)) return;
-    if (!adapter.handles(event.code) || !adapter.isActiveNow()) return;
+    if (!adapter.handles(event.code) || !adapter.wantsKeyboard()) return;
     event.preventDefault();
+    event.stopPropagation();
     adapter.keyDown(event.code, event.repeat);
-  }, { signal });
+  }, { signal, capture: true });
   target.addEventListener('keyup', event => {
     if (!adapter.handles(event.code)) return;
     adapter.keyUp(event.code);

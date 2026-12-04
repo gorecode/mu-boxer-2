@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlowAction, VersusScreen as VersusState } from './flow.ts';
+import type { PairInputAdapter } from '../input/pair-input.ts';
 import { createVersusFight, type VersusFight } from './versus-fight.ts';
 import '../fight/style.css';
 
@@ -11,6 +12,7 @@ export interface VersusScreenProps {
   cameraEnabled: boolean;
   renderScale?: number;
   dispatch: (action: FlowAction) => void;
+  adapter?: PairInputAdapter;
 }
 
 /**
@@ -18,7 +20,7 @@ export interface VersusScreenProps {
  * score. A load error stays an error: retry starts the same lineup, the menu
  * is the other way out.
  */
-export function VersusScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, renderScale, dispatch }: VersusScreenProps) {
+export function VersusScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, renderScale, dispatch, adapter }: VersusScreenProps) {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const fight = useRef<VersusFight | undefined>(undefined);
@@ -44,13 +46,14 @@ export function VersusScreen({ screen, soundEnabled, showHitboxes, cameraEnabled
       onError: () => dispatchRef.current({ type: 'versus-error', token }),
       onQuit: () => dispatchRef.current({ type: 'versus-quit', token }),
       onReselect: () => dispatchRef.current({ type: 'versus-reselect', token }),
+      pair: adapter,
     });
     fight.current = app;
     return () => {
       fight.current = undefined;
       app.close();
     };
-  }, [token, lineup]);
+  }, [token, lineup, adapter]);
   useEffect(() => { fight.current?.setSound(soundEnabled); }, [soundEnabled]);
   useEffect(() => { if (screen.load === 'error') fight.current?.close(); }, [screen.load]);
   return (

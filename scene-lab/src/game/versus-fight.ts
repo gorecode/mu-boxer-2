@@ -1,6 +1,7 @@
 import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
-import { attachPairKeyboard, createPairInput, type PairInputAdapter } from '../input/pair-input.ts';
-import type { PairDeviceId } from '../input/pair-seats.ts';
+import { attachPairKeyboard, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
+import { deviceKey, type PairDeviceId } from '../input/pair-seats.ts';
+import { visibleFocusables } from '../input/pad-nav.ts';
 import { FightCamera } from '../fight/camera.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { FightAudio } from '../fight/fight-audio.ts';
@@ -30,6 +31,8 @@ export interface VersusFightOptions {
   onError: () => void;
   onQuit: () => void;
   onReselect: () => void;
+  /** Select-screen owner. Omitted, the fight creates and disposes its own adapter. */
+  pair?: PairInputAdapter;
 }
 
 export interface VersusFight {
@@ -104,7 +107,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   const clock = page.querySelector('.round-clock');
   const score = document.createElement('span');
   score.id = 'versus-score';
-  clock?.append(score);
+  const devices = document.createElement('span');
+  devices.id = 'versus-devices';
+  clock?.append(score, devices);
   const notice = document.createElement('p');
   notice.id = 'versus-notice';
   notice.hidden = true;
@@ -151,14 +156,22 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   quit.className = 'text-button';
   query('pause-card')?.append(quit);
 
-  const pair: PairInputAdapter = createPairInput({
+  const shared = !!options.pair;
+  const pair: PairInputAdapter = options.pair ?? createPairInput({
     signal,
     active: () => !closed && !paused && !!round && (round.state.phase === 'countdown' || round.state.phase === 'fighting'),
   });
-  attachPairKeyboard(document, pair, signal);
+  if (!shared) attachPairKeyboard(document, pair, signal);
 
   function deviceOf(seat: Seat): PairDeviceId | null {
     return pair.seatStatus(seat).device;
+  }
+
+  function deviceLabel(seat: Seat): string {
+    const device = deviceOf(seat);
+    if (!device) return i18n.t('game:versus.source.waiting');
+    if (device.kind === 'pad') return i18n.t('game:versus.source.pad');
+    return i18n.t(device.group === 'keys-p1' ? 'game:versus.source.keysP1' : 'game:versus.source.keysP2');
   }
 
   function renderGuide(): void {
@@ -191,7 +204,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
 
   function canResume(): boolean {
     const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
-    return !lost && pair.handsReleased();
+    return !lost && pair.resumeSafe();
   }
 
   function paintChrome(): void {
@@ -204,12 +217,22 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     score.textContent = `${match.score.p1}–${match.score.p2}`;
     score.dataset.p1 = String(match.score.p1);
     score.dataset.p2 = String(match.score.p2);
+    devices.textContent = `${deviceLabel('p1')} · ${deviceLabel('p2')}`;
+    page.dataset.p1Device = deviceOf('p1') ? deviceKey(deviceOf('p1')!) : '';
+    page.dataset.p2Device = deviceOf('p2') ? deviceKey(deviceOf('p2')!) : '';
+    page.dataset.p1Lost = String(pair.seatStatus('p1').lost);
+    page.dataset.p2Lost = String(pair.seatStatus('p2').lost);
     page.dataset.versusPhase = match.phase;
     page.dataset.launch = launchId === null ? '' : String(launchId);
     const note = page.querySelector('.round-clock small');
     if (note) note.textContent = i18n.t('game:versus.round');
     const resume = query<HTMLButtonElement>('resume');
-    if (resume) resume.disabled = !canResume();
+    if (resume) {
+      const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
+      // `disabled` drops focus. Directions still block resume(); only a lost device removes the button.
+      resume.disabled = lost;
+      resume.setAttribute('aria-disabled', String(!canResume()));
+    }
     notice.hidden = canResume();
     const lostSeat = (['p1', 'p2'] as const).find(seat => pair.seatStatus(seat).lost);
     notice.textContent = lostSeat
@@ -361,12 +384,20 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (closed) return;
     const dt = frameSeconds(now, lastFrame);
     lastFrame = now;
-    pair.setRebind(paused);
+    const sampling = !closed && !paused && !!round && !inactive()
+      && (round.state.phase === 'countdown' || round.state.phase === 'fighting');
+    if (shared) pair.setCombat(sampling);
+    pair.setMenu(!closed && (paused || match.phase === 'result'));
+    pair.setRebind(paused && !inactive());
     pair.pollPads();
+    const pulses = pair.drainMenu();
+    let pauseRequested = false;
     for (const event of pair.drainEvents()) {
       if (event.type === 'seatLost') hold('disconnect', event.seat);
-      else if (event.type === 'pauseRequest' && !eventPausedToggle(event)) togglePause();
+      else if (event.type === 'pauseRequest') pauseRequested = true;
     }
+    if (pauseRequested && !inactive() && !(paused && !canResume())) togglePause();
+    else if (!pauseRequested && !inactive() && (paused || match.phase === 'result')) applyMenu(pulses);
     if (!paused && match.phase === 'round' && round) {
       driver.advance(dt, () => {
         const keep = tick();
@@ -382,8 +413,29 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     raf = requestAnimationFrame(frame);
   }
 
-  function eventPausedToggle(event: { type: string }): boolean {
-    return event.type === 'pauseRequest' && paused && !canResume();
+  function applyMenu(pulses: readonly PairMenuPulse[]): void {
+    const settled = settleMenuPulses(pulses);
+    if (!settled.move && !settled.confirm && !settled.cancel) return;
+    const owner = pulses.find(pulse => pulse.confirm);
+    if (owner) guideSeat = owner.seat;
+    const root = match.phase === 'result' ? result : query('pause-card');
+    if (!root) return;
+    const items = visibleFocusables(root);
+    if (settled.move && items.length) {
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const index = active ? items.indexOf(active) : -1;
+      const fallback = items.find(item => item.hasAttribute('data-pad-default')) ?? items[0];
+      const next = index < 0 ? fallback : items[(index + settled.move + items.length) % items.length];
+      next?.focus({ preventScroll: true });
+    }
+    if (settled.confirm && items.length) {
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const item = active && items.includes(active) ? active : items.find(entry => entry.hasAttribute('data-pad-default')) ?? items[0];
+      item?.click();
+    }
+    if (settled.cancel) {
+      if (guideOpen) showGuide(false);
+    }
   }
 
   function togglePause(): void {
@@ -407,10 +459,6 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       else togglePause();
       return;
     }
-    if (!paused || event.repeat || !pair.handles(event.code)) return;
-    if (event.target instanceof HTMLElement && event.target.closest('button, a[href], input, textarea, select')) return;
-    event.preventDefault();
-    pair.armClaim(event.code);
   }, { signal });
   window.addEventListener('blur', () => { windowBlurred = true; hold('focus'); }, { signal });
   document.addEventListener('visibilitychange', () => {
@@ -464,7 +512,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       controller.abort();
       round?.dispose();
       round = undefined;
-      pair.dispose();
+      if (shared) {
+        pair.setCombat(false);
+        pair.setMenu(false);
+        pair.setRebind(false);
+        pair.clear();
+      } else pair.dispose();
       audio.dispose();
     },
   };
