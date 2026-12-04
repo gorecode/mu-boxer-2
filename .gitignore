@@ -1,5 +1,6 @@
 **/node_modules/
 **/dist/
+scene-lab/release/
 **/playwright-report/
 **/test-results/
 **/.perf/

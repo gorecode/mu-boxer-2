@@ -75,6 +75,12 @@ jobs:
           fi
       - name: Browser shard
         run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 4 --workers 2
+      - name: Package release Pages bundle
+        if: matrix.shard == 1
+        run: npm run package:pages
+      - name: Release staging browser smoke
+        if: matrix.shard == 1
+        run: npm run release:smoke
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -91,7 +97,7 @@ jobs:
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.shard == 1
         uses: actions/upload-pages-artifact@v4
         with:
-          path: scene-lab/dist
+          path: scene-lab/release/pages
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
