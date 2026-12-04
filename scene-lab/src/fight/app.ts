@@ -633,7 +633,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     previousAction = action;
     practice?.afterStep(session);
     renderer?.events(session.view().events, session.view());
-    for (const event of fight.events) audio.event(event);
+    for (const event of fight.events) audio.event(event, { player: fight.match.p1, worker: fight.match.p2 });
     renderer?.update(dt);
     camera.update(fight, dt);
     return fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending';

@@ -291,7 +291,7 @@ test('the corner fullscreen control stays a 44px target clear of menu, intro and
   // The menu keyboard registry reaches the corner control after the five items.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#new-game').focus();
-  for (let index = 0; index < 5; index++) await page.keyboard.press('Tab');
+  for (let index = 0; index < 6; index++) await page.keyboard.press('Tab');
   await expect(page.locator('#game-fullscreen')).toBeFocused();
   const focusRing = await page.locator('#game-fullscreen').evaluate((element) => {
     const style = getComputedStyle(element);
@@ -424,7 +424,7 @@ test('the gamepad reaches and toggles the corner fullscreen control', async ({ p
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await press(page, 0); // selects the controller; the press is consumed
   await expect(page.locator('#new-game')).toBeFocused();
-  for (let index = 0; index < 5; index++) await press(page, 13);
+  for (let index = 0; index < 6; index++) await press(page, 13);
   await expect(page.locator('#game-fullscreen')).toBeFocused();
 
   await press(page, 0);
@@ -435,7 +435,7 @@ test('the gamepad reaches and toggles the corner fullscreen control', async ({ p
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
 
   await press(page, 12); // up: the menu selection continues from the corner control
-  await expect(page.locator('#settings')).toBeFocused();
+  await expect(page.locator('#versus')).toBeFocused();
 });
 
 test('a pending fullscreen request is never duplicated', async ({ page }, info) => {

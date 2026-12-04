@@ -90,6 +90,8 @@ export class PairInputAdapter {
   private nextUid = 1;
   private events: PairEvent[] = [];
   private disposed = false;
+  /** While set, an unassigned pad may take a free seat even though combat sampling is off. */
+  private rebind = false;
 
   constructor(options: PairInputOptions = {}) {
     this.source = options.source ?? defaultPads;
@@ -102,6 +104,37 @@ export class PairInputAdapter {
   /** True while the host accepts input; joins and presses stop when it is not. */
   isActiveNow(): boolean {
     return !this.disposed && this.active();
+  }
+
+  /**
+   * Pause rebinding. Combat sampling stays off; a new pad may still fill a free
+   * seat. The host confirms with an explicit resume after every held control is up.
+   */
+  setRebind(open: boolean): void {
+    this.rebind = open;
+  }
+
+  /**
+   * Claims the first free seat for a keyboard group while combat sampling is off.
+   * The key that claimed the seat stays suppressed until keyup, and it is not a press.
+   * A group that already owns a seat is left alone.
+   */
+  armClaim(code: string): boolean {
+    const binding = keyboardAction(code);
+    if (!binding || this.disposed) return false;
+    this.heldKeys.set(code, binding.action);
+    const device: PairDeviceId = { kind: 'keys', group: binding.group };
+    if (this.seatOf(device)) return false;
+    return this.join(device) !== null;
+  }
+
+  /** True when no seat is still holding the control that joined it or a combat button. */
+  handsReleased(): boolean {
+    return SEATS.every(seat => {
+      const state = this.seats[seat];
+      if (state.suppressedKeys.size > 0 || state.padHeld.size > 0) return false;
+      return DIRECTION_KEYS.every(key => !state.padDirections[key]);
+    });
   }
 
   /** Drained since the previous call. */
@@ -211,7 +244,7 @@ export class PairInputAdapter {
       const device: PairDeviceId = { kind: 'pad', uid };
       const seat = this.seatOf(device);
       if (seat) pauseSeen = this.readSeatPad(seat, snapshot) || pauseSeen;
-      else if (this.isActiveNow() && snapshot.pressed.length) this.join(device);
+      else if ((this.isActiveNow() || this.rebind) && snapshot.pressed.length) this.join(device);
     }
     if (pauseSeen) this.emit({ type: 'pauseRequest' });
   }

@@ -1,3 +1,4 @@
+import type { VersusLineup } from './versus-match.ts';
 import { firstStageId, stageById, type StageId } from './route.ts';
 
 export type Outcome = 'win' | 'loss' | 'draw';
@@ -14,7 +15,7 @@ export interface IntroScreen {
   load: LoadState;
 }
 
-export type MenuFocus = 'dev' | 'settings' | 'practice' | 'backstory';
+export type MenuFocus = 'dev' | 'settings' | 'practice' | 'backstory' | 'versus';
 
 export interface MenuScreen {
   kind: 'menu';
@@ -57,6 +58,18 @@ export interface SettingsScreen {
   kind: 'settings';
 }
 
+export interface VersusSelectScreen {
+  kind: 'versus-select';
+}
+
+/** One local-versus launch. The match reducer inside the host owns rounds and the score. */
+export interface VersusScreen {
+  kind: 'versus';
+  token: number;
+  load: LoadState;
+  lineup: VersusLineup;
+}
+
 export type Screen =
   | IntroScreen
   | MenuScreen
@@ -65,6 +78,8 @@ export type Screen =
   | StubScreen
   | DevScreen
   | SettingsScreen
+  | VersusSelectScreen
+  | VersusScreen
   | CompletedScreen;
 
 export interface FlowState {
@@ -97,7 +112,15 @@ export type FlowAction =
   | { type: 'open-dev-tools' }
   | { type: 'dev-back' }
   | { type: 'open-settings' }
-  | { type: 'settings-back' };
+  | { type: 'settings-back' }
+  | { type: 'open-versus' }
+  | { type: 'versus-exit' }
+  | { type: 'versus-launch'; lineup: VersusLineup }
+  | { type: 'versus-ready'; token: number }
+  | { type: 'versus-error'; token: number }
+  | { type: 'versus-retry' }
+  | { type: 'versus-quit'; token: number }
+  | { type: 'versus-reselect'; token: number };
 
 export function createFlowState(focus?: MenuFocus): FlowState {
   return {
@@ -108,7 +131,7 @@ export function createFlowState(focus?: MenuFocus): FlowState {
 
 export function currentToken(state: FlowState): number | undefined {
   const { screen } = state;
-  return screen.kind === 'intro' || screen.kind === 'cutscene' || screen.kind === 'fight'
+  return screen.kind === 'intro' || screen.kind === 'cutscene' || screen.kind === 'fight' || screen.kind === 'versus'
     ? screen.token
     : undefined;
 }
@@ -120,7 +143,7 @@ export function currentStage(state: FlowState): StageId | undefined {
     : undefined;
 }
 
-function launched<T extends IntroScreen | CutsceneScreen | FightScreen>(
+function launched<T extends IntroScreen | CutsceneScreen | FightScreen | VersusScreen>(
   state: FlowState,
   create: (token: number) => T,
 ): FlowState {
@@ -145,8 +168,12 @@ function fight(stage: StageId, token: number): FightScreen {
   return { kind: 'fight', stage, token, load: 'loading', paused: false, result: null };
 }
 
-function toMenu(state: FlowState): FlowState {
-  return { ...state, screen: { kind: 'menu' } };
+function toMenu(state: FlowState, focus?: MenuFocus): FlowState {
+  return { ...state, screen: focus ? { kind: 'menu', focus } : { kind: 'menu' } };
+}
+
+function versusFight(lineup: VersusLineup, token: number): VersusScreen {
+  return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 } };
 }
 
 function advance(state: FlowState, stage: StageId): FlowState {
@@ -304,6 +331,48 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
     case 'settings-back': {
       if (screen.kind !== 'settings') return state;
       return { ...state, screen: { kind: 'menu', focus: 'settings' } };
+    }
+
+    case 'open-versus': {
+      if (screen.kind !== 'menu') return state;
+      return { ...state, screen: { kind: 'versus-select' } };
+    }
+
+    case 'versus-exit': {
+      if (screen.kind !== 'versus-select') return state;
+      return toMenu(state, 'versus');
+    }
+
+    case 'versus-launch': {
+      if (screen.kind !== 'versus-select') return state;
+      if (action.lineup.p1 !== 'boxer' && action.lineup.p1 !== 'worker') return state;
+      if (action.lineup.p2 !== 'boxer' && action.lineup.p2 !== 'worker') return state;
+      return launched(state, (token) => versusFight(action.lineup, token));
+    }
+
+    case 'versus-ready': {
+      if (screen.kind !== 'versus' || screen.token !== action.token || screen.load !== 'loading') return state;
+      return { ...state, screen: { ...screen, load: 'ready' } };
+    }
+
+    case 'versus-error': {
+      if (screen.kind !== 'versus' || screen.token !== action.token || screen.load === 'error') return state;
+      return { ...state, screen: { ...screen, load: 'error' } };
+    }
+
+    case 'versus-retry': {
+      if (screen.kind !== 'versus' || screen.load !== 'error') return state;
+      return launched(state, (token) => versusFight(screen.lineup, token));
+    }
+
+    case 'versus-quit': {
+      if (screen.kind !== 'versus' || screen.token !== action.token) return state;
+      return toMenu(state, 'versus');
+    }
+
+    case 'versus-reselect': {
+      if (screen.kind !== 'versus' || screen.token !== action.token || screen.load !== 'ready') return state;
+      return { ...state, screen: { kind: 'versus-select' } };
     }
   }
 }

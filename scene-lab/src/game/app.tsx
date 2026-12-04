@@ -8,6 +8,8 @@ import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
 import { createMenuKeyboard } from './menu-nav.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
+import { VersusScreen } from './versus-screen.tsx';
+import { VersusSelectScreen } from './versus-select-screen.tsx';
 import { SettingsScreen } from './settings-screen.tsx';
 import { useGameSettings } from './settings-react.ts';
 import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
@@ -82,6 +84,7 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
     body.context = screen.kind === 'intro' ? screen.context : '';
     body.paused = 'paused' in screen ? String(screen.paused) : '';
     body.result = screen.kind === 'fight' ? (screen.result ?? '') : '';
+    body.lineup = screen.kind === 'versus' ? `${screen.lineup.p1}-${screen.lineup.p2}` : '';
   }, [state]);
 }
 
@@ -149,7 +152,9 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           ? items.find(item => item.id === 'practice')
           : screen.focus === 'backstory'
             ? items.find(item => item.id === 'backstory')
-            : items[0];
+            : screen.focus === 'versus'
+              ? items.find(item => item.id === 'versus')
+              : items[0];
     initial?.focus({ preventScroll: true });
     return () => keyboard.reset();
   }, [screen.focus, keyboard]);
@@ -183,6 +188,9 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           </button>
           <button className="game-menu-item" id="settings" onClick={() => dispatch({ type: 'open-settings' })}>
             {t('game:menu.settings')}
+          </button>
+          <button className="game-menu-item" id="versus" onClick={() => dispatch({ type: 'open-versus' })}>
+            {t('game:menu.versus')}
           </button>
         </nav>
       </div>
@@ -335,18 +343,34 @@ export function GameApp({
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useGameFullscreen(root);
   useFlowDiagnostics(state);
-  const padActive = screen.kind !== 'fight' || screen.load === 'error';
+  const padActive = (screen.kind !== 'fight' && screen.kind !== 'versus' && screen.kind !== 'versus-select') || ('load' in screen && screen.load === 'error');
   const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
   const padLayer = screen.kind === 'menu' ? 'menu' : screen.kind === 'dev' ? 'dev' : 'page';
   usePadNavigation(padActive, padKey, padLayer);
   const systemVisible =
     screen.kind !== 'cutscene' &&
     screen.kind !== 'settings' &&
+    screen.kind !== 'versus' &&
+    screen.kind !== 'versus-select' &&
     (screen.kind !== 'fight' || screen.paused || screen.load === 'error');
   return (
     <div className="game-root" id="game-root" ref={root}>
       {screen.kind === 'intro' || screen.kind === 'cutscene' ? (
         <CutsceneScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />
+      ) : screen.kind === 'versus' ? (
+        <VersusScreen
+          screen={screen}
+          soundEnabled={soundEnabled}
+          showHitboxes={settings.dev.showHitboxes}
+          cameraEnabled={settings.dev.combatCameraEnabled}
+          renderScale={renderScale}
+          dispatch={dispatch}
+        />
+      ) : screen.kind === 'versus-select' ? (
+        <VersusSelectScreen
+          onLaunch={launch => dispatch({ type: 'versus-launch', lineup: launch.lineup })}
+          onExit={() => dispatch({ type: 'versus-exit' })}
+        />
       ) : screen.kind === 'fight' ? (
         <FightScreen
           screen={screen}
