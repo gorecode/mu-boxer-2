@@ -4,10 +4,10 @@ import { fighterGeometry } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
 import { fighterSprites, type SpriteManifest } from './sprite.ts';
-import { baselinePreset, renderVoice, resolveEventSound } from '../audio/synth.ts';
 import { i18n } from '../i18n/index.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
+export { FightAudio } from './fight-audio.ts';
 export interface ViewTransform { scale: number; x: number; y: number }
 export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 /** Raster scales of the arena backing store; drawing always uses the 1600 × 900 logical coordinates. */
@@ -265,34 +265,5 @@ export class FightRenderer {
       this.boxes(s); c.restore();
     }
     c.restore();
-  }
-}
-
-export class FightAudio {
-  private context: AudioContext | undefined;
-  private enabled = false;
-  async toggle(): Promise<boolean> {
-    if (!this.context) this.context = new AudioContext();
-    await this.context.resume(); this.enabled = !this.enabled; return this.enabled;
-  }
-  /** Applies the shared sound setting without waiting for a user gesture. */
-  setEnabled(enabled: boolean): void {
-    this.enabled = enabled;
-    if (!enabled) { this.stop(); return; }
-    if (!this.context) this.context = new AudioContext();
-    void this.context.resume().catch(() => undefined);
-  }
-  stop(): void { void this.context?.suspend().catch(() => undefined); }
-  resume(): void { if (this.enabled) void this.context?.resume().catch(() => undefined); }
-  dispose(): void {
-    const context = this.context;
-    this.context = undefined;
-    this.enabled = false;
-    if (context) void context.close().catch(() => undefined);
-  }
-  event(event: FightEvent): void {
-    if (!this.enabled || !this.context || this.context.state !== 'running') return;
-    const baseline = baselinePreset.voice(resolveEventSound(event));
-    renderVoice(this.context, this.context.destination, baseline, this.context.currentTime);
   }
 }

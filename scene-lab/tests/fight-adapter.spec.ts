@@ -496,6 +496,16 @@ test('shared sound setting is applied on start and survives a remount', async ({
   expect(await audioEnabled()).toBe(true);
 });
 
+test('closing the embedded fight closes its single audio context', async ({ page }) => {
+  test.setTimeout(60_000);
+  await trackAudio(page);
+  await open(page, REDUCED);
+  await expect.poll(() => audioStates(page)).toEqual(['running']);
+  await closeHost(page);
+  await expect.poll(() => audioStates(page)).toEqual(['closed']);
+  expect(await audioStates(page)).toHaveLength(1);
+});
+
 test('touch cancel and closing release captured pointers without stuck movement', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'touch controls');
   test.setTimeout(60_000);

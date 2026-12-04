@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FightEvent } from '../src/fight/model.ts';
+import { FightAudio } from '../src/fight/fight-audio.ts';
 import { baselinePreset, fightNoiseInto, renderVoice, resolveEventSound } from '../src/audio/synth.ts';
 
 const fightEvent = (type: FightEvent['type'], target: 'player' | 'worker', power = 0, attack?: FightEvent['attack']): FightEvent =>
@@ -99,4 +100,188 @@ test('renderVoice builds the graph from parameters', () => {
   const osc = sources[1] as unknown as StubSource;
   assert.deepEqual(osc.startArgs, [3.05]);
   assert.ok(context.created.length >= 5);
+});
+
+// --- FightAudio adapter: a missing or failing device never reaches the fight lifecycle. ---
+class FightAudioContext extends StubContext {
+  override state: AudioContextState = 'suspended';
+  resumeCalls = 0;
+  suspendCalls = 0;
+  closeCalls = 0;
+  failOscillators = 0;
+  resumeImpl: () => Promise<void> = async () => { this.state = 'running'; };
+  suspendImpl: () => Promise<void> = async () => { this.state = 'suspended'; };
+  closeImpl: () => Promise<void> = async () => { this.state = 'closed'; };
+  resume(): Promise<void> { this.resumeCalls++; return this.resumeImpl(); }
+  suspend(): Promise<void> { this.suspendCalls++; return this.suspendImpl(); }
+  close(): Promise<void> { this.closeCalls++; return this.closeImpl(); }
+  override createOscillator(): StubNode {
+    if (this.failOscillators > 0) { this.failOscillators--; throw new Error('Synthesis failed'); }
+    return super.createOscillator();
+  }
+}
+
+interface AudioStub { contexts: FightAudioContext[]; attempts: number; restore: () => void }
+
+/** Replaces the global constructor; a throwing factory mimics a refusing browser. */
+function installAudioContext(factory: () => FightAudioContext): AudioStub {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext');
+  const contexts: FightAudioContext[] = [];
+  let attempts = 0;
+  Object.defineProperty(globalThis, 'AudioContext', {
+    configurable: true,
+    writable: true,
+    value: function AudioContextStub() {
+      attempts++;
+      const context = factory();
+      contexts.push(context);
+      return context;
+    },
+  });
+  return {
+    contexts,
+    get attempts() { return attempts; },
+    restore() {
+      if (previous) Object.defineProperty(globalThis, 'AudioContext', previous);
+      else Reflect.deleteProperty(globalThis, 'AudioContext');
+    },
+  };
+}
+
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+test('a failing AudioContext constructor cannot escape the fight audio adapter', async t => {
+  const stub = installAudioContext(() => { throw new Error('Audio unavailable'); });
+  t.after(stub.restore);
+  const audio = new FightAudio();
+  assert.doesNotThrow(() => audio.setEnabled(true));
+  assert.doesNotThrow(() => audio.resume());
+  assert.doesNotThrow(() => audio.event(fightEvent('start', 'player')));
+  assert.doesNotThrow(() => audio.stop());
+  assert.doesNotThrow(() => audio.dispose());
+  assert.doesNotThrow(() => audio.dispose());
+  assert.equal(stub.contexts.length, 0);
+
+  // An explicit user attempt still reports the failure once, without keeping half a context.
+  const explicit = new FightAudio();
+  await assert.rejects(explicit.toggle(), /Audio unavailable/);
+  explicit.dispose();
+  assert.equal(stub.contexts.length, 0);
+});
+
+test('a rejected resume stays contained and a later gesture reuses the same context', async t => {
+  let rejectResume = true;
+  const stub = installAudioContext(() => {
+    const context = new FightAudioContext();
+    context.resumeImpl = async () => {
+      if (rejectResume) { rejectResume = false; throw new Error('Autoplay blocked'); }
+      context.state = 'running';
+    };
+    return context;
+  });
+  t.after(stub.restore);
+  const audio = new FightAudio();
+  audio.setEnabled(true);
+  const context = stub.contexts[0]!;
+  assert.equal(stub.contexts.length, 1);
+  assert.equal(context.resumeCalls, 1);
+
+  // The blocked start leaves the fight usable and the same context present.
+  assert.equal(context.state, 'suspended');
+  assert.doesNotThrow(() => audio.event(fightEvent('start', 'player')));
+  assert.equal(context.created.length, 0);
+
+  // The next allowed gesture resumes that context instead of making a second one.
+  audio.resume();
+  await Promise.resolve();
+  assert.equal(context.resumeCalls, 2);
+  assert.equal(context.state, 'running');
+  assert.equal(stub.contexts.length, 1);
+  audio.event(fightEvent('start', 'player'));
+  assert.ok(context.created.length > 0);
+  audio.dispose();
+});
+
+test('repeated enabling, muting and a fresh gesture keep one context', async t => {
+  const stub = installAudioContext(() => new FightAudioContext());
+  t.after(stub.restore);
+  const audio = new FightAudio();
+  audio.setEnabled(true);
+  audio.setEnabled(true);
+  assert.equal(stub.contexts.length, 1);
+  const context = stub.contexts[0]!;
+
+  audio.stop();
+  assert.equal(context.suspendCalls, 1);
+  audio.setEnabled(false);
+  audio.setEnabled(true);
+  assert.equal(stub.contexts.length, 1);
+
+  assert.equal(await audio.toggle(), false);
+  assert.equal(await audio.toggle(), true);
+  assert.equal(stub.contexts.length, 1);
+  assert.equal(context.closeCalls, 0);
+  audio.dispose();
+});
+
+test('a late synthesis failure on a fight event leaves the context and later frames usable', async t => {
+  const stub = installAudioContext(() => new FightAudioContext());
+  t.after(stub.restore);
+  const audio = new FightAudio();
+  audio.setEnabled(true);
+  const context = stub.contexts[0]!;
+  context.state = 'running';
+  context.failOscillators = 1;
+
+  assert.doesNotThrow(() => audio.event(fightEvent('start', 'player')));
+  assert.equal(context.created.length, 0);
+  assert.doesNotThrow(() => audio.event(fightEvent('start', 'player')));
+  assert.ok(context.created.length > 0);
+  assert.equal(context.closeCalls, 0);
+  audio.dispose();
+});
+
+test('dispose during a pending start closes once and late completion revives nothing', async t => {
+  const first = deferred();
+  const second = deferred();
+  const pending: Array<ReturnType<typeof deferred>> = [first, second];
+  const stub = installAudioContext(() => {
+    const context = new FightAudioContext();
+    const index = stub.contexts.length;
+    context.resumeImpl = () => pending[index]!.promise;
+    return context;
+  });
+  t.after(stub.restore);
+  const audio = new FightAudio();
+  audio.setEnabled(true);
+  const context = stub.contexts[0]!;
+  audio.dispose();
+  assert.equal(context.closeCalls, 1);
+  first.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  audio.resume();
+  audio.setEnabled(true);
+  audio.event(fightEvent('start', 'player'));
+  assert.equal(stub.contexts.length, 1);
+  assert.equal(context.resumeCalls, 1);
+  assert.equal(context.closeCalls, 1);
+
+  // A toggle waiting on resume resolves false after dispose and cannot re-enable sound.
+  const toggling = new FightAudio();
+  const result = toggling.toggle();
+  await Promise.resolve();
+  const secondContext = stub.contexts[1]!;
+  toggling.dispose();
+  second.resolve();
+  assert.equal(await result, false);
+  assert.equal(secondContext.closeCalls, 1);
+  toggling.resume();
+  toggling.event(fightEvent('start', 'player'));
+  assert.equal(stub.contexts.length, 2);
+  assert.equal(secondContext.resumeCalls, 1);
 });

@@ -117,3 +117,113 @@ test('game fight keeps the muted Settings choice through pause and resume', asyn
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   expect(await states(page)).toEqual([]);
 });
+
+test('game fight starts and keeps pause and input when AudioContext is unavailable', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    (window as unknown as { __rejections: string[] }).__rejections = [];
+    window.addEventListener('unhandledrejection', event => {
+      (window as unknown as { __rejections: string[] }).__rejections.push(String(event.reason));
+    });
+    Object.defineProperty(window, 'AudioContext', { value: class { constructor() { throw new Error('Audio unavailable'); } } });
+  });
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto('./game.html');
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await page.locator('#new-game').click();
+  await skipIntro(page);
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'prologue');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('prologue') + 500);
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'worker');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('worker') + 500);
+  await expect(page.locator('#arena')).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  // A refused audio device never becomes a graphics-load error or the recovery screen.
+  await expect(page.locator('.game-fight-recovery')).toHaveCount(0);
+
+  await page.keyboard.press('j');
+  await page.clock.runFor(100);
+  await expect(arena).not.toHaveAttribute('data-player-action', '');
+  await page.keyboard.press('Escape');
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await page.clock.runFor(500);
+  expect(Number(await arena.getAttribute('data-time'))).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { __rejections: string[] }).__rejections)).toEqual([]);
+});
+
+test('standalone fight starts, retries and pauses when AudioContext throws', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    (window as unknown as { __rejections: string[] }).__rejections = [];
+    window.addEventListener('unhandledrejection', event => {
+      (window as unknown as { __rejections: string[] }).__rejections.push(String(event.reason));
+    });
+    Object.defineProperty(window, 'AudioContext', { value: class { constructor() { throw new Error('Audio unavailable'); } } });
+  });
+  await page.goto('./fight.html?renderScale=0.25');
+  const arena = page.locator('#arena');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.locator('#start').click();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  // The art loader still owns its status line; a refused device is not a failed load.
+  await expect(page.locator('#load-status')).toBeHidden();
+
+  await page.keyboard.press('j');
+  await expect.poll(async () => Number(await arena.getAttribute('data-time'))).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#pause-restart').click();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await page.keyboard.press('Escape');
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { __rejections: string[] }).__rejections)).toEqual([]);
+});
+
+test('a late synthesis failure on a fight event does not stop the standalone fight', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const browser = window as unknown as { __synthFailures: number; __oscillators: number };
+    browser.__synthFailures = 0;
+    browser.__oscillators = 0;
+    const Native = window.AudioContext;
+    window.AudioContext = class extends Native {
+      createOscillator(): OscillatorNode {
+        if (browser.__synthFailures === 0) {
+          browser.__synthFailures = 1;
+          throw new Error('Synthesis failed');
+        }
+        browser.__oscillators += 1;
+        return super.createOscillator();
+      }
+    };
+  });
+  await page.goto('./fight.html?renderScale=0.25');
+  const arena = page.locator('#arena');
+  await page.locator('#start').click();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect.poll(async () => Number(await arena.getAttribute('data-time'))).toBeGreaterThan(.2);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __synthFailures: number }).__synthFailures)).toBe(1);
+
+  // The failed opening voice is behind the fight: later events still reach the audio graph.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('j');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __oscillators: number }).__oscillators)).toBeGreaterThan(0);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  expect(errors).toEqual([]);
+});

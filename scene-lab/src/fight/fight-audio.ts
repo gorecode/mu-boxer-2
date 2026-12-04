@@ -1,0 +1,109 @@
+import type { FightEvent } from './model.ts';
+import { baselinePreset, renderVoice, resolveEventSound } from '../audio/synth.ts';
+
+/**
+ * Fight sound with an optional device. The user's sound choice is kept apart
+ * from context availability: no audio failure may reach the art loader, the
+ * model, the frame loop or navigation.
+ */
+export class FightAudio {
+  private context: AudioContext | undefined;
+  /** The user wants fight sound; a device failure must not clear that preference. */
+  private requested = false;
+  private disposed = false;
+  /** Invalidates late async completions after a disable, toggle or dispose. */
+  private generation = 0;
+
+  private ensureContext(): AudioContext | undefined {
+    if (this.context) return this.context;
+    if (this.disposed) return undefined;
+    try {
+      this.context = new AudioContext();
+    } catch {
+      this.context = undefined;
+    }
+    return this.context;
+  }
+
+  private wake(context: AudioContext | undefined): void {
+    if (!context) return;
+    try {
+      void context.resume().catch(() => undefined);
+    } catch {
+      /* A context that refuses to resume stays silent until the next gesture. */
+    }
+  }
+
+  async toggle(): Promise<boolean> {
+    if (this.disposed) return false;
+    this.generation++;
+    if (this.requested) {
+      this.requested = false;
+      this.stop();
+      return false;
+    }
+    const context = this.ensureContext();
+    if (!context) throw new Error('Audio unavailable');
+    this.requested = true;
+    const generation = this.generation;
+    try {
+      await context.resume();
+    } catch (error) {
+      this.requested = false;
+      throw error;
+    }
+    // A close or a newer sound choice during the wait wins; the old one does not revive audio.
+    if (this.disposed || generation !== this.generation || this.context !== context) return false;
+    return true;
+  }
+
+  /** Applies the shared sound setting without waiting for a user gesture. */
+  setEnabled(enabled: boolean): void {
+    if (this.disposed) return;
+    this.generation++;
+    this.requested = enabled;
+    if (!enabled) { this.stop(); return; }
+    this.wake(this.ensureContext());
+  }
+
+  stop(): void {
+    const context = this.context;
+    if (!context) return;
+    try {
+      void context.suspend().catch(() => undefined);
+    } catch {
+      /* A closed or failed context has nothing to suspend. */
+    }
+  }
+
+  resume(): void {
+    if (this.disposed || !this.requested) return;
+    this.wake(this.ensureContext());
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.generation++;
+    this.requested = false;
+    const context = this.context;
+    this.context = undefined;
+    if (!context) return;
+    try {
+      void context.close().catch(() => undefined);
+    } catch {
+      /* Disposing twice or after a device failure stays silent. */
+    }
+  }
+
+  event(event: FightEvent): void {
+    const context = this.context;
+    if (this.disposed || !this.requested || !context || context.state !== 'running') return;
+    try {
+      const baseline = baselinePreset.voice(resolveEventSound(event));
+      renderVoice(context, context.destination, baseline, context.currentTime);
+    } catch {
+      /* A failed voice must not break the fight frame; later events may still play. */
+    }
+  }
+}
