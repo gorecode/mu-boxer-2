@@ -52,20 +52,108 @@ const joins = (events: readonly PairEvent[]): ('p1' | 'p2')[] =>
 const presses = (result: ReturnType<Rig['input']>): string[] =>
   result.events.filter(event => event.type === 'press').map(event => event.type === 'press' ? event.button : '');
 
-test('keyboard groups are disjoint, digits mirror the pad action order and arrows belong to P2 only', () => {
+test('keyboard groups are disjoint, the P2 numpad is primary and the digit row stays the fallback', () => {
   const p1 = Object.keys(P1_KEYS), p2 = Object.keys(P2_KEYS);
   assert.ok(p1.every(code => !p2.includes(code)), 'groups never share a code');
   for (const code of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
     assert.ok(!(code in P1_KEYS), 'P1 keeps no arrow aliases');
     assert.ok(code in P2_KEYS);
   }
-  const p2Actions = Object.values(P2_KEYS);
-  assert.deepEqual(p2Actions.slice(4), ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge']);
+  const p2Actions = Object.values(P2_KEYS).slice(4);
+  assert.deepEqual(p2Actions.slice(0, 7), ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge'], 'the numpad mirrors the pad action order');
+  assert.deepEqual(p2Actions.slice(7), ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge'], 'the digit row keeps the old fallback order');
   for (const [group, bindings] of Object.entries(KEY_GROUPS)) {
     for (const [code, action] of Object.entries(bindings)) assert.deepEqual(keyboardAction(code), { group, action });
   }
-  assert.equal(keyboardAction('Numpad1'), null, 'no numpad requirement');
+  assert.deepEqual(keyboardAction('Numpad1'), { group: 'keys-p2', action: 'leadKick' }, 'the physical numpad key is its own action');
   assert.equal(keyboardAction('KeyZ'), null);
+});
+
+test('every P2 numpad code binds by physical key and unused numpad codes stay free', () => {
+  const numpad = Object.fromEntries(Object.entries(P2_KEYS).filter(([code]) => code.startsWith('Numpad')));
+  assert.deepEqual(numpad, {
+    Numpad7: 'light', Numpad9: 'heavy', Numpad1: 'leadKick', Numpad3: 'rearKick',
+    Numpad5: 'block', Numpad0: 'jump', NumpadDecimal: 'dodge',
+  }, 'hands on the top corners, feet on the bottom corners, block in the middle');
+  // Unbound numpad codes keep no aliases: their key values with NumLock off
+  // (ArrowLeft on 4/6, ArrowDown on 2/8, Clear on 5) can never turn into movement.
+  for (const code of ['Numpad2', 'Numpad4', 'Numpad6', 'Numpad8', 'NumpadAdd', 'NumpadSubtract', 'NumpadMultiply', 'NumpadDivide', 'NumpadEnter', 'NumpadEqual']) {
+    assert.equal(keyboardAction(code), null, `${code} stays unbound`);
+  }
+  for (const code of ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7']) {
+    assert.ok(keyboardAction(code), `the ${code} fallback survives`);
+  }
+});
+
+test('two physical aliases of one held control release independently and autorepeat adds nothing', () => {
+  const { adapter, input } = fixture();
+  adapter.keyDown('KeyJ');
+  adapter.drainEvents();
+  adapter.keyUp('KeyJ');
+  adapter.keyDown('Digit1');
+  adapter.drainEvents();
+  adapter.keyUp('Digit1');
+
+  adapter.keyDown('Digit5');
+  adapter.keyDown('Numpad5');
+  assert.equal(input('p2').held.block, true, 'both aliases hold one block');
+  adapter.keyDown('Numpad5', true);
+  assert.equal(input('p2').held.block, true);
+  assert.deepEqual(presses(input('p2')), [], 'a browser auto-repeat of a held alias adds no press');
+  adapter.keyUp('Digit5');
+  assert.equal(input('p2').held.block, true, 'releasing one alias keeps the block held');
+  adapter.keyUp('Numpad5');
+  assert.equal(input('p2').held.block, false, 'the block drops after the last alias releases');
+
+  adapter.keyDown('Numpad1');
+  adapter.keyDown('Numpad9');
+  adapter.keyDown('Numpad3');
+  assert.deepEqual(presses(input('p2')), ['leadKick', 'heavy', 'rearKick'], 'each numpad code maps to its own raw action in press order');
+  adapter.keyUp('Numpad1');
+  adapter.keyUp('Numpad9');
+  adapter.keyUp('Numpad3');
+
+  adapter.keyDown('Numpad0');
+  adapter.keyDown('NumpadDecimal');
+  const sample = input('p2');
+  assert.equal(sample.jump, true, 'the numpad jump is a one-shot request');
+  assert.equal(sample.dodge, true, 'the numpad dodge is a one-shot request');
+  assert.equal(input('p2').jump, false, 'one-shot requests are consumed');
+  adapter.keyUp('Numpad0');
+  adapter.keyUp('NumpadDecimal');
+});
+
+test('unbound numpad codes join nothing, and clear drops held numpad aliases until a real release', () => {
+  const { adapter, input } = fixture();
+  adapter.keyDown('KeyJ');
+  adapter.drainEvents();
+  adapter.keyUp('KeyJ');
+  adapter.keyDown('Digit1');
+  adapter.drainEvents();
+  adapter.keyUp('Digit1');
+
+  for (const code of ['Numpad2', 'Numpad4', 'Numpad6', 'Numpad8', 'NumpadAdd', 'NumpadEnter']) {
+    adapter.keyDown(code);
+    assert.deepEqual(adapter.drainEvents(), [], `${code} joins nothing`);
+    const sample = input('p2');
+    assert.deepEqual(sample.events, [], `${code} presses nothing`);
+    assert.deepEqual(sample.held, { left: false, right: false, down: false, up: false, block: false }, `${code} holds nothing`);
+    assert.equal(input('p1').held.block, false, `${code} never reaches the other seat`);
+    adapter.keyUp(code);
+  }
+
+  adapter.keyDown('Numpad5');
+  adapter.keyDown('Digit5');
+  assert.equal(input('p2').held.block, true);
+  adapter.clear();
+  assert.equal(input('p2').held.block, false, 'blur/pause drops every held alias at once');
+  adapter.keyDown('Numpad5', true);
+  assert.equal(input('p2').held.block, false, 'an auto-repeat of the still-held key does not re-arm');
+  adapter.keyUp('Numpad5');
+  adapter.keyUp('Digit5');
+  adapter.keyDown('Numpad5');
+  assert.equal(input('p2').held.block, true, 'a fresh press re-arms after clear');
+  adapter.keyUp('Numpad5');
 });
 
 test('pure allocation helpers take the first free slot and treat equal ids as different devices', () => {

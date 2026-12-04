@@ -23,9 +23,18 @@ export const P1_KEYS: Readonly<Record<string, PairAction>> = {
   KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', KeyU: 'dodge', KeyN: 'leadKick', KeyM: 'rearKick',
 };
 
-/** P2 keyboard group: arrows plus the top digit row, no numpad requirement. */
+/**
+ * P2 keyboard group: arrows plus the physical numpad cluster as the primary
+ * layout — hands on the top corners, feet on the bottom corners, block in the
+ * middle. Bindings are `KeyboardEvent.code`, so `Numpad7` stays light whatever
+ * NumLock prints for its `key` (W3C UI Events code §3.4); the top digit row
+ * keeps the old order as a fallback for keyboards without a numpad, and
+ * `Numpad1` is deliberately a different action from `Digit1`.
+ */
 export const P2_KEYS: Readonly<Record<string, PairAction>> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'up',
+  Numpad7: 'light', Numpad9: 'heavy', Numpad1: 'leadKick', Numpad3: 'rearKick',
+  Numpad5: 'block', Numpad0: 'jump', NumpadDecimal: 'dodge',
   Digit1: 'light', Digit2: 'heavy', Digit3: 'leadKick', Digit4: 'rearKick',
   Digit5: 'block', Digit6: 'jump', Digit7: 'dodge',
 };
