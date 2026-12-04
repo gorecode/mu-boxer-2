@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="UTF-8" /><link rel="icon" href="data:," /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Pair input host</title></head>
+  <body>
+    <header id="host-bar">
+      <button id="host-poll">Poll</button>
+      <button id="host-clear">Clear</button>
+      <button id="host-active">Active</button>
+      <button id="host-dispose">Dispose</button>
+    </header>
+    <output id="host-log" role="status"></output>
+    <section id="seats">
+      <output id="seat-p1" data-seat="p1" data-device="" data-lost="false"></output>
+      <output id="seat-p2" data-seat="p2" data-device="" data-lost="false"></output>
+    </section>
+    <script type="module" src="./pair-host.ts"></script>
+  </body>
+</html>
