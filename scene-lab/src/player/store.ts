@@ -35,6 +35,9 @@ export function readCompactView(search: string): boolean {
   return new URLSearchParams(search).get('view') === 'compact';
 }
 
+/** One art load attempt is bounded by the same accepted limit as the fight art load. */
+export const PLAYER_ART_LOAD_TIMEOUT_MS = 20_000;
+
 export class PlayerStore {
   readonly scenes: CompiledScene[];
   readonly film: ReturnType<typeof compileFilm>;
@@ -55,6 +58,7 @@ export class PlayerStore {
   private connected = false;
   private sessionGeneration = 0;
   private loadController?: AbortController;
+  private loadTimer?: ReturnType<typeof setTimeout>;
   private audioGeneration = 0;
   private speechKey = '';
   private previous = 0;
@@ -177,6 +181,7 @@ export class PlayerStore {
     this.connected = false;
     this.sessionGeneration++;
     this.loadController?.abort();
+    this.clearLoadTimer();
     this.audio?.dispose();
     this.audio = undefined;
     for (const animation of this.animations.values()) animation.dispose();
@@ -185,20 +190,44 @@ export class PlayerStore {
 
   private load(): void {
     this.loadController?.abort();
+    this.clearLoadTimer();
     const controller = new AbortController();
     this.loadController = controller;
     this.notice = '';
     this.loadState = 'loading';
+    const deadline = setTimeout(() => {
+      if (this.loadController !== controller) return;
+      controller.abort(new DOMException('Player art load timed out', 'TimeoutError'));
+      this.imageFailed();
+    }, PLAYER_ART_LOAD_TIMEOUT_MS);
+    this.loadTimer = deadline;
+    /** Claims the result for this attempt and drops its deadline; a superseded attempt is ignored. */
+    const settle = (): boolean => {
+      if (this.loadController !== controller) return false;
+      clearTimeout(deadline);
+      if (this.loadTimer === deadline) this.loadTimer = undefined;
+      return true;
+    };
     void this.services
       .loadImages(sceneImages(this.scene), controller.signal)
-      .then(() =>
+      .then(() => {
+        if (!settle()) return;
         runInAction(() => {
           if (!controller.signal.aborted) this.loadState = 'ready';
-        }),
-      )
+        });
+      })
       .catch(() => {
-        if (!controller.signal.aborted) this.imageFailed();
+        if (!settle()) return;
+        // An aborted attempt is a closed screen, a newer attempt or the deadline that already
+        // recorded the error; only a live failure of this attempt reaches the recovery state.
+        if (controller.signal.aborted) return;
+        this.imageFailed();
       });
+  }
+
+  private clearLoadTimer(): void {
+    if (this.loadTimer !== undefined) clearTimeout(this.loadTimer);
+    this.loadTimer = undefined;
   }
 
   private refreshAnimation(): void {
@@ -351,6 +380,7 @@ export class PlayerStore {
   }
   imageFailed(): void {
     this.loadController?.abort();
+    this.clearLoadTimer();
     this.pause();
     this.loadState = 'error';
   }

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
+import { PLAYER_ART_LOAD_TIMEOUT_MS } from '../src/player/store.ts';
 import { harness } from '../browser-harness.ts';
 
 interface AudioWindow extends Window { audioContexts: (AudioContext & { meter: AnalyserNode })[] }
@@ -106,6 +107,59 @@ test('keyboard navigation and layout work without external runtime requests', as
   expect(width.scroll).toBeLessThanOrEqual(width.viewport);
   expect(external).toEqual([]);
   expect(await page.locator('#art').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('an illustration that never arrives hits the deadline and the existing recovery message', async ({ page }) => {
+  const held: Route[] = [];
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.route('**/art/*.webp', (route) => { held.push(route); });
+  await page.goto('./scenes.html#scene=precinct&t=0', { waitUntil: 'domcontentloaded' });
+  const start = page.locator('#start');
+  await expect(start).toHaveText('Загрузка иллюстраций…');
+  await expect(start).toBeDisabled();
+  await page.clock.runFor(PLAYER_ART_LOAD_TIMEOUT_MS + 100);
+  await expect(page.locator('#status')).toContainText('Не удалось загрузить иллюстрацию');
+  await expect(start).toHaveText('Иллюстрация не загрузилась');
+  await expect(start).toBeDisabled();
+  await expect(page.locator('#play')).toBeDisabled();
+  for (const route of held) await route.abort().catch(() => {});
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.reload();
+  await expect(start).toBeEnabled();
+  await expect(page.locator('#status')).not.toContainText('Не удалось');
+});
+
+test('one missing illustration releases the rest of the attempt long before the deadline', async ({ page }) => {
+  await page.addInitScript(() => {
+    const browser = window as unknown as { artImages: number; artRemovals: number };
+    browser.artImages = 0;
+    browser.artRemovals = 0;
+    const Native = window.Image;
+    window.Image = class extends Native {
+      constructor() {
+        super();
+        browser.artImages++;
+      }
+      removeAttribute(name: string): void {
+        if (name === 'src') browser.artRemovals++;
+        super.removeAttribute(name);
+      }
+    };
+  });
+  const held: Route[] = [];
+  await page.route('**/art/*.webp', (route) => { held.push(route); });
+  await page.route('**/art/precinct-idle.webp', (route) => route.abort());
+  await page.goto('./scenes.html#scene=precinct&t=0', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#status')).toContainText('Не удалось загрузить иллюстрацию');
+  // The failure released every other preload of this attempt; nothing waits for the deadline.
+  const art = await page.evaluate(() => {
+    const browser = window as unknown as { artImages: number; artRemovals: number };
+    return { images: browser.artImages, removals: browser.artRemovals };
+  });
+  expect(art.images).toBeGreaterThan(1);
+  expect(art.removals).toBeGreaterThanOrEqual(art.images - 1);
+  for (const route of held) await route.abort().catch(() => {});
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('image failure blocks playback with a visible explanation', async ({ page }) => {

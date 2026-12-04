@@ -1,8 +1,13 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autorun, configure } from 'mobx';
 import { compileScene } from '../src/scene.ts';
-import { PlayerStore, readCompactView, type PlayerServices } from '../src/player/store.ts';
+import {
+  PLAYER_ART_LOAD_TIMEOUT_MS,
+  PlayerStore,
+  readCompactView,
+  type PlayerServices,
+} from '../src/player/store.ts';
 
 configure({ enforceActions: 'always' });
 const scenes = ['one', 'two'].map((id) =>
@@ -112,6 +117,77 @@ const flush = async () => {
   await Promise.resolve();
   await Promise.resolve();
 };
+
+test('a hung art load hits the deadline, aborts the attempt and a late success cannot revive it', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const h = setup();
+    h.store.connect();
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS - 1);
+    assert.equal(h.store.loadState, 'loading');
+    assert.equal(h.store.error, undefined);
+    mock.timers.tick(1);
+    assert.equal(h.store.loadState, 'error');
+    assert.equal(h.store.error, 'image');
+    assert.equal(h.loads[0].signal.aborted, true);
+    h.loads[0].resolve();
+    await flush();
+    assert.equal(h.store.loadState, 'error');
+    assert.equal(h.store.timeline.playing, false);
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 2);
+    assert.equal(h.store.loadState, 'error');
+    h.store.disconnect();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('a new attempt gets a fresh deadline; the previous attempt cannot fail or ready it', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const h = setup();
+    h.store.connect();
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS - 5);
+    h.store.switchScene(scenes[1]);
+    assert.equal(h.store.loadState, 'loading');
+    // The first attempt would have hit its deadline here; the new attempt owns its own budget.
+    mock.timers.tick(10);
+    assert.equal(h.store.loadState, 'loading');
+    assert.equal(h.store.error, undefined);
+    h.loads[0].resolve();
+    await flush();
+    assert.equal(h.store.loadState, 'loading');
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS - 11);
+    h.loads[1].resolve();
+    await flush();
+    assert.equal(h.store.loadState, 'ready');
+    // A successful attempt drops its deadline for good.
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 2);
+    assert.equal(h.store.loadState, 'ready');
+    assert.equal(h.store.error, undefined);
+    h.store.disconnect();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('closing the screen during a load is not an error and drops its deadline', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const h = setup();
+    h.store.connect();
+    h.store.disconnect();
+    assert.equal(h.loads[0].signal.aborted, true);
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 2);
+    assert.equal(h.store.error, undefined);
+    assert.equal(h.store.loadState, 'loading');
+    h.loads[0].reject(new Error('late'));
+    await flush();
+    assert.equal(h.store.error, undefined);
+  } finally {
+    mock.timers.reset();
+  }
+});
 
 test('construction is inert; loading gates playback and reconnect disposes resources and ignores stale results', async () => {
   const h = setup('#scene=two&t=0.5');
