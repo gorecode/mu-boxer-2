@@ -30,11 +30,11 @@ test('shove editor shows exact selected pose and real hit, pause and snapshot do
   await begin(page); const arena = page.locator('#arena');
   await page.locator('#edit-attack').selectOption('shove'); await page.locator('#edit-phase').selectOption('1');
   await expect(arena).toHaveAttribute('data-worker-action', 'shove'); await expect(arena).toHaveAttribute('data-player-action', '');
-  await expect(page.locator('#edit-pose')).toHaveValue('12'); await expect(page.locator('#edit-pose')).toHaveAttribute('max', '12');
+  await expect(page.locator('#edit-pose')).toHaveValue('12'); await expect(page.locator('#edit-pose')).toHaveAttribute('max', '15');
   const selected = (await draws(page)).filter(d => d.pose === 12);
   expect(selected.length).toBeGreaterThan(0);
   for (const d of selected) { expect(d.dx).toBe(-228); expect(d.dy).toBe(-525); expect(d.scale).toBeCloseTo(1.22, 6); }
-  await page.locator('#edit-pose').fill('13'); await page.locator('#edit-pose').press('Tab');
+  await page.locator('#edit-pose').fill('16'); await page.locator('#edit-pose').press('Tab');
   await expect(page.locator('#training-status')).toContainText('Недопустимые'); await expect(page.locator('#edit-pose')).toHaveValue('12');
   await page.locator('#edit-phase').selectOption('0'); await page.locator('#training-freeze').click();
   await page.clock.runFor(260); await expect(page.locator('#player-hp')).toHaveText('191 / 200');

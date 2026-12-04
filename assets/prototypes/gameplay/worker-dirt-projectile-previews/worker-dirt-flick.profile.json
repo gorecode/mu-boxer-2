@@ -1,0 +1,56 @@
+{
+  "name": "worker-dirt-flick",
+  "character": "worker",
+  "variant": "dirt-flick-a",
+  "note": "The author-approved short underhand dirt flick (variant A), approved in gorecode/mu-boxer-2 issue #258. The three selected drawings a-flick-0/1/2 and the dirt clod are exported lossless; the 0.75 generator-sheet scale is already applied to the source PNGs and is never applied here, the single runtime scale 1.22 lives in the manifest and is applied once in the renderer. Timeline mirrors the approved schedule cycle 0-1040 ms: idle 320 (existing worker-0, unchanged), dig 160, load 120, release key at 600 ms held 160, quick visual return on idle 280. worker 13/14/15 extend the base set without touching 0..12; the clod is a standalone VFX sprite with a centered anchor, not a fighter pose. No move, command or AI uses these entries yet.",
+  "preview": { "width": 800, "height": 700, "origin": [400, 640] },
+  "frames": [
+    {
+      "id": "dig",
+      "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-0.png",
+      "size": [600, 650],
+      "anchor": [300, 620],
+      "scale": 1.22
+    },
+    {
+      "id": "load",
+      "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-1.png",
+      "size": [600, 650],
+      "anchor": [300, 620],
+      "scale": 1.22
+    },
+    {
+      "id": "release",
+      "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-2.png",
+      "size": [600, 650],
+      "anchor": [300, 620],
+      "scale": 1.22
+    },
+    {
+      "id": "clod",
+      "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/dirt-clod.png",
+      "size": [78, 66],
+      "anchor": [39, 33],
+      "scale": 1.22
+    }
+  ],
+  "assets": [
+    { "id": "idle", "webp": "scene-lab/public/art/fight/worker-0.webp", "entry": ["worker", 0] }
+  ],
+  "timeline": [
+    { "asset": "idle", "ms": 320 },
+    { "frame": "dig", "ms": 160 },
+    { "frame": "load", "ms": 120 },
+    { "frame": "release", "ms": 160 },
+    { "asset": "idle", "ms": 280 }
+  ],
+  "apply": {
+    "manifest": "scene-lab/public/art/fight/manifest.json",
+    "frames": {
+      "dig": { "webp": "scene-lab/public/art/fight/worker-13.webp", "entry": ["worker", 13] },
+      "load": { "webp": "scene-lab/public/art/fight/worker-14.webp", "entry": ["worker", 14] },
+      "release": { "webp": "scene-lab/public/art/fight/worker-15.webp", "entry": ["worker", 15] },
+      "clod": { "webp": "scene-lab/public/art/fight/vfx/dirt-clod.webp", "entry": ["dirtClod", 0] }
+    }
+  }
+}

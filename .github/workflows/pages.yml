@@ -39,7 +39,7 @@ jobs:
           git config --add credential.helper '!f() { printf "username=%s\npassword=%s\n" "$LFS_USERNAME" "$LFS_PASSWORD"; }; f'
           git config credential.useHttpPath true
           git config lfs.https://lfs.77-42-113-122.nip.io/api/gorecode/mu-boxer-2.locksverify false
-          git lfs pull --include="*.webp,assets/prototypes/gameplay/walk-keypose-preview/frames/*.png,assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png" --exclude=""
+          git lfs pull --include="*.webp,assets/prototypes/gameplay/walk-keypose-preview/frames/*.png,assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png,assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/*.png" --exclude=""
           python3 - <<'PYTHON'
           from pathlib import Path
           images = list(Path('scene-lab/public').rglob('*.webp'))
@@ -52,7 +52,11 @@ jobs:
               assert source.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'LFS reference not hydrated: {source}'
           shove = Path('assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png')
           assert shove.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'LFS reference not hydrated: {shove}'
-          print(f'Validated {len(images)} runtime WebP assets and five animation reference PNGs')
+          dirt = [Path(f'assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/{name}.png')
+                  for name in ('a-flick-0.png', 'a-flick-1.png', 'a-flick-2.png', 'dirt-clod.png')]
+          for source in dirt:
+              assert source.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'LFS reference not hydrated: {source}'
+          print(f'Validated {len(images)} runtime WebP assets and nine animation reference PNGs')
           PYTHON
       - uses: actions/setup-node@v4
         with:

@@ -1,0 +1,72 @@
+{
+  "scope": "approved package A of worker-dirt-projectile-previews; approval recorded in gorecode/mu-boxer-2 issue #258",
+  "note": "Crops come from the 1536x1024 generated sheet; the 0.75 sheet scale is already applied to these PNGs and must not be applied again. Runtime scale 1.22 is applied once in the renderer.",
+  "a-flick": [
+    {
+      "crop": [
+        0,
+        280,
+        535,
+        950
+      ],
+      "uniform_scale": 0.75,
+      "source_anchor": [
+        368.33333333333337,
+        638
+      ],
+      "normalized_anchor": [
+        300,
+        620
+      ],
+      "offset": [
+        24,
+        142
+      ],
+      "sha256": "903a92660181230985b1bd1739c7d292b9fffce7088506a02e999d3bd4d4d3e5"
+    },
+    {
+      "crop": [
+        535,
+        250,
+        1015,
+        950
+      ],
+      "uniform_scale": 0.75,
+      "source_anchor": [
+        283.33333333333337,
+        669
+      ],
+      "normalized_anchor": [
+        300,
+        620
+      ],
+      "offset": [
+        87,
+        118
+      ],
+      "sha256": "c5367f29c05bccc19d7be14b868409935d261f270490ac1939482e87854edabf"
+    },
+    {
+      "crop": [
+        1015,
+        250,
+        1536,
+        950
+      ],
+      "uniform_scale": 0.75,
+      "source_anchor": [
+        326.33333333333326,
+        669
+      ],
+      "normalized_anchor": [
+        300,
+        620
+      ],
+      "offset": [
+        55,
+        118
+      ],
+      "sha256": "9d8d2b6a3b5a4302ea09566ea9536c3e830e58d9f5fabcdd63f7be6f89cae5ed"
+    }
+  ]
+}
