@@ -34,11 +34,12 @@ export function versusGuideEntries(character: CharacterId): readonly GuideEntry[
   return character === 'worker' ? workerEntries : guideEntries;
 }
 
+/** P2 labels: the primary numpad cluster; the digit-row fallback stays in the adapter only. */
 const p2Keys = (facing: 1 | -1): RecipeLabels => {
   const base = keyboardLabels(facing);
   return {
     directions: base.directions,
-    buttons: { light: '1', heavy: '2', leadKick: '3', rearKick: '4', block: '5' },
+    buttons: { light: 'Num 7', heavy: 'Num 9', leadKick: 'Num 1', rearKick: 'Num 3', block: 'Num 5' },
   };
 };
 

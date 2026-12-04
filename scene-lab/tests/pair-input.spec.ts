@@ -35,6 +35,9 @@ interface PairWindow extends Window {
 
 type PadSlot = 0 | 1;
 
+const pressList = (result: FightInput): (string | undefined)[] =>
+  result.events.filter(event => event.type === 'press').map(event => event.type === 'press' ? event.button : undefined);
+
 const setButton = (page: Page, slot: PadSlot, index: number, pressed: boolean): Promise<void> =>
   page.evaluate(({ slot, index, pressed }) => (window as unknown as PadsWindow).__pads.setButton(slot, index, pressed), { slot, index, pressed });
 const connect = (page: Page, slot: PadSlot, connected: boolean): Promise<void> =>
@@ -123,6 +126,94 @@ test('two keyboard seats join with real keys and play simultaneously without mix
   expect(both.p1.held.up).toBeFalsy();
   expect(both.p2.held.up).toBe(true);
   await page.keyboard.up('ArrowUp');
+});
+
+test('P2 joins and fights on the physical numpad while the key values say Home, Clear or Delete', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'device-independent adapter contract on the dev fixture');
+  await open(page);
+
+  // Journal what the browser actually sends for these presses. Playwright's
+  // synthetic numpad keys carry the NumLock-off key values (`Home`, `Clear`,
+  // `Delete`, location 3); a physical NumLock toggle stays outside browser
+  // automation, and recognition by `code` alone is what keeps both flavors equal.
+  await page.evaluate(() => {
+    const seen: { code: string; key: string; location: number }[] = [];
+    (window as unknown as { __pairKeys: typeof seen }).__pairKeys = seen;
+    document.addEventListener('keydown', event => {
+      seen.push({ code: event.code, key: event.key, location: event.location });
+    }, { capture: true });
+  });
+
+  await page.keyboard.press('j'); // the P1 group joins
+  await page.waitForFunction(() => (window as unknown as PairWindow).pairHost.state.joins.length === 1);
+  await page.keyboard.press('Numpad7'); // P2 joins although Chromium reports key='Home'
+  await page.waitForFunction(() => (window as unknown as PairWindow).pairHost.state.joins.length === 2);
+  expect((await stateOf(page)).joins[1]).toBe('p2:keys-p2');
+  const numpadEvents = await page.evaluate(() =>
+    (window as unknown as { __pairKeys: { code: string; key: string; location: number }[] }).__pairKeys
+      .filter(event => event.code.startsWith('Numpad')));
+  expect(numpadEvents).toEqual([{ code: 'Numpad7', key: 'Home', location: 3 }]);
+
+  // Both seats play at once: P1 letters against P2 arrows and numpad.
+  await page.keyboard.down('d');
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('Numpad7');
+  await drain(page);
+  let both = await inputs(page);
+  expect(both.p1.held.right).toBe(true);
+  expect(pressList(both.p1)).toEqual([]); // numpad presses never reach P1
+  expect(both.p2.held.right).toBe(true);
+  expect(pressList(both.p2)).toEqual(['light']);
+  await page.keyboard.up('d');
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('Numpad7');
+
+  for (const [code, button] of [['Numpad9', 'heavy'], ['Numpad1', 'leadKick'], ['Numpad3', 'rearKick']] as const) {
+    await page.keyboard.press(code);
+    await drain(page);
+    expect(pressList((await inputs(page)).p2)).toEqual([button]);
+  }
+
+  // Block holds through both physical aliases until the last one releases.
+  await page.keyboard.down('Numpad5');
+  await drain(page);
+  expect((await inputs(page)).p2.held.block).toBe(true);
+  await page.keyboard.down('Digit5');
+  await page.keyboard.up('Numpad5');
+  await drain(page);
+  expect((await inputs(page)).p2.held.block).toBe(true); // releasing one alias keeps the block held
+  await page.keyboard.up('Digit5');
+  await drain(page);
+  expect((await inputs(page)).p2.held.block).toBeFalsy();
+
+  await page.keyboard.press('Numpad0');
+  await page.keyboard.press('NumpadDecimal'); // key='Delete' must not act as a page shortcut
+  await drain(page);
+  both = await inputs(page);
+  expect(both.p2.jump).toBe(true);
+  expect(both.p2.dodge).toBe(true);
+
+  // Unbound numpad keys move and press nothing, whatever their key value is
+  // (Chromium reports ArrowLeft for Numpad4, Clear for Numpad5 and so on).
+  for (const code of ['Numpad2', 'Numpad4', 'Numpad6', 'Numpad8']) {
+    await page.keyboard.down(code);
+    await page.keyboard.up(code);
+  }
+  await drain(page);
+  both = await inputs(page);
+  expect(both.p2.held.left).toBeFalsy();
+  expect(both.p2.held.right).toBeFalsy();
+  expect(both.p2.held.up).toBeFalsy();
+  expect(both.p2.held.down).toBeFalsy();
+  expect(both.p2.events).toEqual([]);
+
+  // Blur clears a held numpad alias like any other held input.
+  await page.keyboard.down('Numpad5');
+  await drain(page);
+  expect((await inputs(page)).p2.held.block).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  expect((await inputs(page)).p2.held.block).toBeFalsy();
+  await page.keyboard.up('Numpad5');
 });
 
 test('two identical pads are two devices, each drives only its own seat and a reorder moves nobody', async ({ page }, info) => {
