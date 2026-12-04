@@ -4,8 +4,11 @@ import { risingHop, thrustPlan, type Attack, type MoveCatalog } from '../moves.t
 export class ActionComponent {
   private readonly state: Fighter;
   private readonly catalog: () => MoveCatalog;
+  private readonly armDirt: (startedAt: number) => void;
   private get moves(): MoveCatalog { return this.catalog(); }
-  constructor(state: Fighter, catalog: () => MoveCatalog) { this.state = state; this.catalog = catalog; }
+  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void = () => undefined) {
+    this.state = state; this.catalog = catalog; this.armDirt = armDirt;
+  }
   begin(kind: Attack, time = 0): void {
     const f = this.state;
     if (!f.action && f.stun <= 0 && !f.reaction) this.play(kind, { time });
@@ -13,6 +16,8 @@ export class ActionComponent {
   play(kind: Attack, options: Partial<Pick<NonNullable<Fighter['action']>, 'time' | 'chain' | 'lunge' | 'hand'>> = {}): void {
     const f = this.state;
     f.action = { kind, time: 0, connected: false, ...options }; f.blocking = false; f.velocity = 0;
+    // The ranged launch rides the action: the window opens with the move, so a clod never spawns from a bare pose change.
+    if (kind === 'dirtFlick') this.armDirt(options.time ?? 0);
   }
   advance(dt: number, emit: (type: FightEvent['type']) => void): void {
     const f = this.state;

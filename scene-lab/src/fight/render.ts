@@ -1,6 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
-import { fighterGeometry } from './geometry.ts';
+import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
 import { arenaSlotPlan } from './slot-draw.ts';
@@ -136,7 +136,37 @@ export class FightRenderer {
       if (event.type === 'hit') this.tags.push({ text: `−${event.power}`, x, y: y - 65, life: .65, color: '#ffb18a' });
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
+      if (event.type === 'projectile' && event.projectile) this.dirtEvent(event, s[event.target].facing);
     }
+  }
+  /**
+   * Restrained dirt VFX of the clod (#261): a small brown burst on contact, a lighter puff on the
+   * release. Never a fireball, blood or glow; reduced motion keeps the outcome readable without
+   * the extra particles, and the flying clod itself is drawn from state, not from these events.
+   */
+  private dirtEvent(event: FightEvent, facing: number): void {
+    if (this.reducedMotion) return;
+    const clod = event.projectile!;
+    const y = combatData.arena.ground - event.y, x = event.x;
+    if (clod.phase === 'spawn') {
+      for (let i = 0; i < 5; i++) {
+        const seed = ++this.serial;
+        this.particles.push({ x, y, vx: -facing * (40 + seed % 60), vy: 40 + seed % 70, life: .3, max: .3, color: '#b2967d', size: 2 });
+      }
+      return;
+    }
+    if (clod.phase !== 'contact') return;
+    const face = clod.outcome === 'face';
+    const color = clod.outcome === 'blocked' ? '#c2c4e0' : '#a98b6f';
+    const count = face ? 10 : 7;
+    for (let i = 0; i < count; i++) {
+      const seed = ++this.serial;
+      const angle = seed * 2.399963;
+      const speed = 90 + seed % 110;
+      this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 40, life: .3 + (seed % 5) * .03, max: .45, color, size: 2 });
+    }
+    if (clod.outcome === 'face' || clod.outcome === 'body') this.tags.push({ text: `−${event.power}`, x, y: y - 55, life: .6, color: face ? '#d8b28a' : '#ffb18a' });
+    if (clod.outcome === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .5, color: '#d3d4ed' });
   }
   update(dt: number): void {
     this.visualTime += dt;
@@ -171,11 +201,12 @@ export class FightRenderer {
     }
     if (f.action && !this.reducedMotion) {
       const m = this.catalog()[f.action.kind], t = f.action.time;
-      if (strikeAt(f.action.kind, t, this.catalog()) >= 0) {
+      const hit = celAt(f.action.kind, t, this.catalog()).cel.hit[0];
+      // A ranged active cel owns no strike zone (#261): its effect is the flying clod, not a melee swing arc.
+      if (hit && strikeAt(f.action.kind, t, this.catalog()) >= 0) {
         c.save(); c.globalAlpha = .28 * (1 - (t - m.windup) / m.active);
         c.strokeStyle = '#ffd1aa'; c.lineWidth = worker ? 5 : 8;
         const kick = f.action.kind === 'leadKick' || f.action.kind === 'rearKick' || f.action.kind === 'doublePiston' || f.action.kind === 'heelSlide' || f.action.kind === 'crouchKick' || f.action.kind === 'crouchSweep';
-        const hit = celAt(f.action.kind, t, this.catalog()).cel.hit[0];
         const level = strikeMove(f.action.kind, strikeAt(f.action.kind, t, this.catalog()), this.catalog()).level;
         const y = ground - f.y - (kick ? (hit.bottom + hit.top) / 2 : level === 'low' ? 115 : 405);
         c.beginPath(); c.moveTo(f.x + f.facing * 90, y - 15);
@@ -214,6 +245,21 @@ export class FightRenderer {
     c.beginPath(); c.ellipse(70, -height, 65, f.crouch ? 75 : 110, 0, -Math.PI / 2, Math.PI / 2);
     c.closePath(); c.fill(); c.stroke(); c.restore();
   }
+  /**
+   * The flying dirt clod (#261): the approved standalone VFX sprite at its world position, mirrored
+   * by the launch facing and tilted along the current velocity. Drawn from the readonly state, so
+   * pause and mid-flight moments show it exactly where the model keeps it.
+   */
+  private clod(d: DeepReadonly<Fight['dirtFlick']['active'][number]>): void {
+    const c = this.ctx, frame = this.assets.manifest.dirtClod[0];
+    c.save();
+    c.translate(d.x, combatData.arena.ground - d.y);
+    c.scale(d.facing, 1);
+    c.rotate(Math.atan2(-d.vy, d.vx * d.facing));
+    c.scale(frame.scale, frame.scale);
+    c.drawImage(this.assets.dirtClod[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+    c.restore();
+  }
   private boxes(s: Fight): void {
     const c = this.ctx;
     c.save(); c.lineWidth = 2;
@@ -227,10 +273,25 @@ export class FightRenderer {
           c.strokeRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
         }
       }
+      // The clod's real target zones (#261): the same face boxes the contact check reads, mirrored with the fighter.
+      c.strokeStyle = '#ffd166'; c.fillStyle = '#ffd16622';
+      for (const b of fighterFaceZones(f, this.catalog())) {
+        c.fillRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
+        c.strokeRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
+      }
+    }
+    // The projectile itself as one circle, mirrored or not: its radius is the contact radius of the model.
+    c.strokeStyle = '#e0a370'; c.fillStyle = '#e0a37033';
+    for (const clod of s.dirtFlick.active) {
+      c.beginPath();
+      c.arc(clod.x, combatData.arena.ground - clod.y, combatData.projectile.dirtFlick.radius, 0, Math.PI * 2);
+      c.fill(); c.stroke();
     }
     c.font = 'bold 18px Arial'; c.textAlign = 'left';
     c.fillStyle = '#42e8ef'; c.fillText('ГОЛУБОЙ — УЯЗВИМОСТЬ', 48, 150);
     c.fillStyle = '#ff4264'; c.fillText('КРАСНЫЙ — УДАР', 48, 176);
+    c.fillStyle = '#ffd166'; c.fillText('ЯНТАРНЫЙ — ЛИЦО', 48, 202);
+    c.fillStyle = '#e0a370'; c.fillText('КОРИЧНЕВЫЙ — КОМОК', 48, 228);
     c.restore();
   }
   draw(s: Fight, showBoxes = false, view: ViewTransform = identityView()): void {
@@ -257,6 +318,7 @@ export class FightRenderer {
       this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise);
     }
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
+    for (const clod of s.dirtFlick.active) this.clod(clod);
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
     glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');
     c.fillStyle = glow; c.fillRect(1120, 0, 350, 330);

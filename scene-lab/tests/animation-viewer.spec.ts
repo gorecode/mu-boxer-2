@@ -46,7 +46,7 @@ test('the static playback note, reference intro and service footer stay off the 
   await expect(page.locator('#viewer-play')).toBeVisible();
   await page.locator('#viewer-reference summary').click();
   await expect(page.locator('#viewer-moves .move-card')).toHaveCount(18);
-  await expect(page.locator('#worker-reference .move-card')).toHaveCount(7);
+  await expect(page.locator('#worker-reference .move-card')).toHaveCount(8);
 });
 
 test('scrub, mark stepping, speed, loop and restart control the timeline', async ({ page }) => {
@@ -255,7 +255,7 @@ test('reference section loops real previews for every fighter move and lists wor
   const painted = await cards.first().locator('canvas').evaluate((canvas: HTMLCanvasElement) =>
     canvas.getContext('2d')!.getImageData(0, 0, 480, 270).data.some(channel => channel !== 0));
   expect(painted).toBe(true);
-  await expect(page.locator('#worker-reference .move-card')).toHaveCount(7);
+  await expect(page.locator('#worker-reference .move-card')).toHaveCount(8);
 });
 
 test('workspace keeps frame, transport, seek and selection inside the viewport', async ({ page }) => {

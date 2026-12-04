@@ -1,5 +1,6 @@
 import type { CommandState } from './commands.ts';
 import type { Difficulty } from './difficulty.ts';
+import type { DirtFlickIntent, DirtFlickMemory } from './dirt-flick-policy.ts';
 import type { Attack, Move } from './moves.ts';
 export type Outcome = 'win' | 'loss' | 'draw';
 export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Outcome;
@@ -68,6 +69,17 @@ export interface DirtFlickState {
   active: DirtFlick[];
   faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
 }
+/**
+ * Dirt-flick policy state of the Worker brain (#260): the decision memory rides in the DTO
+ * (snapshot and replay), while `intent`/`approachSpeed`/`pendingAction` only carry the current
+ * decision interval over to the acting part of the same step.
+ */
+export interface BrainDirt {
+  memory: DirtFlickMemory;
+  intent: DirtFlickIntent;
+  approachSpeed: number;
+  pendingAction: 'dirtFlick' | 'strike' | null;
+}
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
   victim: 'player' | 'worker'; time: number; duration: number;
@@ -99,7 +111,9 @@ export interface Fight {
     defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
     observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; observedRetreat: boolean;
     response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
-    jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number
+    jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number;
+    /** Dirt-flick policy state (#260): the stored decision memory plus the intent of the current decision interval. */
+    dirt: BrainDirt;
   };
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
   /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */

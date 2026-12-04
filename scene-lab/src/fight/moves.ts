@@ -1,4 +1,4 @@
-import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
+import { combatData, freeze, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
 import { poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import type { DeepReadonly } from './types.ts';
@@ -111,9 +111,11 @@ export function resetCels(catalog: EditableMoveCatalog): void {
 }
 export function editCel(kind: Attack, index: number, patch: Partial<Pick<Cel, 'duration' | 'pose' | 'hit'>>, catalog: EditableMoveCatalog): void {
   const cel = catalog[kind]?.cels[index];
+  // A strike zone may only be patched on the active cel: melee keeps exactly one, a ranged move (#261) keeps none.
+  const hitAllowed = (length: number): boolean => cel.phase === 'active' && (RANGED_ATTACK_IDS.includes(kind) ? length === 0 : length === 1);
   if (!cel || (patch.duration !== undefined && !durationValid(patch.duration)) ||
     (patch.pose !== undefined && !poseValid(kind, patch.pose)) ||
-    (patch.hit !== undefined && (cel.phase !== 'active' || patch.hit.length !== 1 || !patch.hit.every(boxValid)))) {
+    (patch.hit !== undefined && (!hitAllowed(patch.hit.length) || !patch.hit.every(boxValid)))) {
     throw new RangeError('Недопустимые параметры фазы.');
   }
   Object.assign(cel, structuredClone(patch));

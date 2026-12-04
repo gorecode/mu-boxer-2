@@ -1,6 +1,8 @@
 import type { CombatContext } from './context.ts';
 import type { Attack } from './moves.ts';
-import { difficultyProfiles } from './difficulty.ts';
+import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
+import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
+import { combatData } from './combat-data.ts';
 import { clamp } from './math.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { seatRuntime } from './state.ts';
@@ -19,6 +21,9 @@ export class WorkerBrain {
       if (brain.timer <= 0) {
         const interval = profile.decideEvery, thrust = profile.thrust;
         brain.timer = interval; brain.decisions++;
+        // The prepared dirt-flick policy (#260) runs first, on the same previous-only observations,
+        // and its non-defer intents override this interval's legacy answer below.
+        this.decideDirt(profile);
         const distance = brain.observedDistance, recovering = brain.recovering;
         const mid = distance > thrust.minGap && distance <= thrust.maxGap;
         const accumulate = (value: number, condition: boolean) => clamp(value + (condition ? interval : -interval * 2), 0, 2);
@@ -83,6 +88,7 @@ export class WorkerBrain {
       s.aiWait = .35; return;
     }
     const distance = Math.abs(p.x - w.x), sign = Math.sign(p.x - w.x);
+    if (this.dirtAct(profile, distance, sign, dt)) return;
     if (s.time >= brain.defendUntil) brain.counter = false;
     if (brain.counter && distance <= 320) {
       const kind = distance <= moves.shove.range ? 'shove' : 'poke';
@@ -117,5 +123,81 @@ export class WorkerBrain {
         s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
       }
     }
+  }
+  /**
+   * One dirt-flick decision per brain decision, built only from the previous observation step
+   * plus the face-stun source in state (#259) — never from the player's current input or future
+   * state. The returned memory is stored on the DTO, so moments and replays keep the cooldown
+   * and the consumed outcome marker.
+   */
+  private decideDirt(profile: DifficultyProfile): void {
+    const s = this.context.state, brain = s.brain, p = s.player, w = s.worker, moves = this.context.moves;
+    const sign = Math.sign(p.x - w.x) || 1;
+    const stage = w.hp <= w.maxHp / 3 ? 3 : w.hp <= w.maxHp * 2 / 3 ? 2 : 1;
+    const selfStun = s.dirtFlick.faceStun.player;
+    const otherStun = s.dirtFlick.faceStun.worker;
+    const outcome = selfStun && selfStun.owner === 'worker' && selfStun.remaining > 0
+      ? { id: String(selfStun.projectileId), owner: 'self' as const, kind: 'face' as const, remaining: selfStun.remaining }
+      : otherStun && otherStun.remaining > 0
+        ? { id: String(otherStun.projectileId), owner: 'other' as const, kind: 'face' as const, remaining: otherStun.remaining }
+        : null;
+    const observation: DirtFlickObservation = {
+      time: s.time,
+      distance: brain.observedDistance,
+      facingSign: sign as 1 | -1,
+      opponentWaiting: brain.observedIdle,
+      opponentRetreating: !p.action && !p.reaction && p.stun <= 0 && p.velocity * sign > 50,
+      selfCanAct: w.hp > 0 && w.stun <= 0 && !w.reaction && !w.action && w.y === 0,
+      ownProjectileAlive: s.dirtFlick.pending?.owner === 'worker' || s.dirtFlick.active.some(clod => clod.owner === 'worker'),
+      phase: s.phase === 'countdown' ? 'countdown' : s.phase === 'fighting' ? 'fight'
+        : s.phase === 'paused' ? 'pause' : s.phase === 'ending' || s.phase === 'win' || s.phase === 'loss' || s.phase === 'draw' ? 'ending' : 'transition',
+      hpPhase: stage as 1 | 2 | 3,
+      threatened: !!brain.observedAttack && brain.observedDistance <= moves[brain.observedAttack].range + 60,
+      wallBlocksApproach: (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4),
+      targetVisible: p.hp > 0 && s.phase === 'fighting',
+      outcome,
+    };
+    const decision = decideDirtFlick(profile.dirtFlick, observation, brain.dirt.memory);
+    brain.dirt = {
+      memory: decision.memory,
+      intent: decision.intent,
+      approachSpeed: decision.approachSpeed,
+      pendingAction: decision.intent === 'throw' ? 'dirtFlick' : decision.intent === 'attack' ? 'strike' : null,
+    };
+  }
+  /**
+   * The acting half of the dirt-flick policy: a throw opens the real `dirtFlick` action (whose
+   * release window rides the action itself), an awaited clod keeps the brain quiet, and a
+   * confirmed face outcome turns into approach with one attempt of an existing strike.
+   * True means this step belongs to the policy; `defer` hands the brain back to its legacy answers.
+   */
+  private dirtAct(profile: DifficultyProfile, distance: number, sign: number, dt: number): boolean {
+    const s = this.context.state, brain = s.brain, w = s.worker;
+    const dirt = brain.dirt, params = profile.dirtFlick;
+    const wallBlocked = (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4);
+    if (dirt.memory.mode === 'awaiting') {
+      if (dirt.pendingAction === 'dirtFlick') {
+        dirt.pendingAction = null;
+        this.context.fighter('worker').action.begin('dirtFlick');
+        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      }
+      return true;
+    }
+    if (dirt.memory.mode === 'pursue') {
+      const stun = s.dirtFlick.faceStun.player;
+      if (!stun || stun.owner !== 'worker' || stun.remaining <= 0) return false;
+      if (distance > params.engageRange) {
+        if (!wallBlocked) this.context.fighter('worker').motion.move(sign * dirt.approachSpeed, dt);
+        return true;
+      }
+      if (dirt.pendingAction === 'strike') {
+        dirt.pendingAction = null;
+        const kind = distance <= this.context.moves.shove.range ? 'shove' : 'poke';
+        this.context.fighter('worker').action.begin(kind);
+        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      }
+      return true;
+    }
+    return false;
   }
 }

@@ -89,10 +89,25 @@ export class Projectiles {
   /** Narrow scenario/training entry: starts the release window; an interrupted owner spawns nothing. */
   launch(owner: FighterId): void {
     if (!OWNERS.includes(owner)) throw new RangeError(`Unknown dirt flick owner: ${String(owner)}`);
-    const s = this.context.state, d = s.dirtFlick;
-    if (d.pending || d.active.some(clod => clod.owner === owner)) throw new RangeError(`Dirt flick already in flight for ${owner}`);
-    if (s[owner].hp <= 0) throw new RangeError(`${owner} cannot launch a dirt flick`);
-    d.pending = { owner, remaining: combatData.projectile.dirtFlick.startup };
+    if (!this.canLaunch(owner)) throw new RangeError(`Dirt flick already in flight for ${owner}`);
+    if (this.context.state[owner].hp <= 0) throw new RangeError(`${owner} cannot launch a dirt flick`);
+    this.context.state.dirtFlick.pending = { owner, remaining: combatData.projectile.dirtFlick.startup };
+  }
+  /** Whether a new release window may open for this owner right now. */
+  canLaunch(owner: FighterId): boolean {
+    const d = this.context.state.dirtFlick;
+    return OWNERS.includes(owner) && !d.pending && !d.active.some(clod => clod.owner === owner) && this.context.state[owner].hp > 0;
+  }
+  /**
+   * Action hook (#261): a started `dirtFlick` action arms the same window, offset by the time the
+   * action already spent, so the clod leaves exactly once at the release-key boundary. Impossible
+   * windows (a clod or a pending window already in flight) fail safely without a throw: the action
+   * stays a visible dig while `launch` keeps its strict scenario contract.
+   */
+  launchForAction(owner: FighterId, startedAt: number): void {
+    if (!this.canLaunch(owner)) return;
+    const remaining = Math.max(0, combatData.projectile.dirtFlick.startup - Math.max(0, startedAt));
+    this.context.state.dirtFlick.pending = { owner, remaining };
   }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the world, so the

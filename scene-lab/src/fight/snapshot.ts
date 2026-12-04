@@ -5,6 +5,7 @@ import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
 import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickState, type DirtFlickStun } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
+import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
@@ -85,7 +86,9 @@ const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'gu
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
-  'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory'] as const;
+  'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt'] as const;
+const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
+const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
   'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
@@ -271,6 +274,8 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     // Files written before the sliding-thrust policy carry no repeat clock.
     thrustCooldown: b.thrustCooldown === undefined ? 0 : s.num(b.thrustCooldown, 0, 30, 'thrustCooldown'),
     retreatMemory: b.retreatMemory === undefined ? 0 : s.num(b.retreatMemory, 0, 2, 'retreatMemory'),
+    // Files written before #261 carry no dirt-flick policy state: it loads fresh.
+    dirt: parseDirtMemory(b.dirt, s),
   };
   return {
     difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
@@ -303,6 +308,37 @@ function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
     comboDamage: s.num(v.comboDamage, 0, maxHp, 'comboDamage'), comboActive: s.bool(v.comboActive, 'comboActive'),
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'), linkDelay: s.num(v.linkDelay, 0, 2, 'linkDelay'),
+  };
+}
+/**
+ * The dirt-flick policy state (#261): decision memory plus the current decision interval's intent.
+ * A file written before #261 carries no field and loads fresh. The memory's cooldown and pursue
+ * deadlines are fight-time values, so a restored moment keeps its throw cooldown without a new
+ * launch; the pending action marker survives only inside one step, and a restored `throw` intent
+ * re-fires at most once against the strict single-window rule of `Projectiles`.
+ */
+function parseDirtMemory(raw: unknown, s: Scope): Fight['brain']['dirt'] {
+  if (raw === undefined) return { memory: initialDirtFlickMemory(), intent: 'defer', approachSpeed: 0, pendingAction: null };
+  const d = s.object(raw, 'dirt'), inner = scope('Снимок: память подброса');
+  inner.keys(d, ['memory', 'intent', 'approachSpeed', 'pendingAction']);
+  const m = inner.object(d.memory, 'memory'), mem = scope('Снимок: память подброса: решение');
+  mem.keys(m, ['cooldownUntil', 'consumedOutcomeId', 'mode', 'pursueUntil', 'opportunities', 'confirms', 'windowLatched', 'facingSign', 'hpPhase']);
+  return {
+    memory: {
+      cooldownUntil: mem.num(m.cooldownUntil, 0, 1e7, 'cooldownUntil'),
+      consumedOutcomeId: m.consumedOutcomeId === null ? null
+        : typeof m.consumedOutcomeId === 'string' && m.consumedOutcomeId.length <= 32 ? m.consumedOutcomeId : mem.bad('consumedOutcomeId'),
+      mode: mem.oneOf(m.mode, DIRT_MODES, 'mode'),
+      pursueUntil: mem.num(m.pursueUntil, 0, 1e7, 'pursueUntil'),
+      opportunities: mem.int(m.opportunities, 0, 1e9, 'opportunities'),
+      confirms: mem.int(m.confirms, 0, 8, 'confirms'),
+      windowLatched: mem.bool(m.windowLatched, 'windowLatched'),
+      facingSign: mem.oneOf(m.facingSign, [1, -1] as const, 'facingSign'),
+      hpPhase: mem.oneOf(m.hpPhase, [1, 2, 3] as const, 'hpPhase'),
+    },
+    intent: inner.oneOf(d.intent, DIRT_INTENTS, 'intent'),
+    approachSpeed: inner.num(d.approachSpeed, 0, 2000, 'approachSpeed'),
+    pendingAction: inner.nullable(d.pendingAction, value => inner.oneOf(value, ['dirtFlick', 'strike'] as const, 'pendingAction')),
   };
 }
 /**

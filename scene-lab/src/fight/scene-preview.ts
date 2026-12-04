@@ -1,5 +1,6 @@
 import { stepFight, type Fight, type Input } from './model.ts';
 import { moves, type Attack } from './moves.ts';
+import { combatData } from './combat-data.ts';
 import { STEP_SECONDS } from './time.ts';
 
 /**
@@ -23,8 +24,18 @@ export const PREVIEW_TAIL_SECONDS = .55;
 
 /** Contact distance like the viewer's hit outcome: every active zone of the move reaches the target. */
 export function contactDistance(move: Attack): number {
-  const reach = Math.min(...moves[move].cels.filter(cel => cel.hit.length).map(cel => cel.hit[0].right + 65));
-  return Math.max(160, reach - 15);
+  const zones = moves[move].cels.filter(cel => cel.hit.length);
+  // A ranged move (#261) has no strike zone: the preview pair stands inside the clod's flight instead.
+  return zones.length ? Math.max(160, Math.min(...zones.map(cel => cel.hit[0].right + 65)) - 15) : RANGED_PREVIEW_DISTANCE;
+}
+
+/** Where the ranged preview pair stands so the clod meets the target mid-flight (#261). */
+export const RANGED_PREVIEW_DISTANCE = 700;
+
+/** Seconds the clod needs from its spawn point to the ranged preview distance (#261). */
+export function clodFlightSeconds(distance: number): number {
+  const tuning = combatData.projectile.dirtFlick;
+  return (distance - tuning.launchAhead) / tuning.forwardSpeed;
 }
 
 /** Steps a scene duration occupies at the fixed simulation rate. */

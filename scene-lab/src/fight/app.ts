@@ -474,6 +474,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Guard`, String(fighter.guard));
       hud.dataset(`${name}Dodge`, String(fighter.dodge));
     }
+    // The dirt clod's diagnostic contract (#261): the flying projectile and the confirmed face effect.
+    const clod = fight.dirtFlick.active[0];
+    hud.dataset('clods', String(fight.dirtFlick.active.length));
+    hud.dataset('clodX', clod ? clod.x.toFixed(1) : '');
+    hud.dataset('clodY', clod ? clod.y.toFixed(1) : '');
+    hud.dataset('faceStun', fight.dirtFlick.faceStun.player ? fight.dirtFlick.faceStun.player.remaining.toFixed(2) : '');
     const p = fight.player;
     let guardState = 'idle', guardText = '';
     if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }
@@ -499,6 +505,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.text('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
     hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
     hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
+    hud.dataset('aiWait', fight.aiWait.toFixed(2)); hud.dataset('aiResponse', fight.brain.response ?? '');
     hud.dataset('combo', String(fight.combo));
     hud.dataset('buffered', fight.buffered?.kind ?? ''); hud.dataset('comboQueue', fight.comboQueue.join(','));
     hud.dataset('transfer', fight.transfer?.victim ?? ''); hud.dataset('transferTime', String(fight.transfer?.time ?? 0));

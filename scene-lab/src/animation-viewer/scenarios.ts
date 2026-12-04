@@ -1,8 +1,9 @@
 import { createFight, idleInput, stepFight, type Fight, type Fighter, type Input } from '../fight/model.ts';
 import { celAt, moves, strikeAt, type Attack } from '../fight/moves.ts';
 import { spriteSelection } from '../fight/boxer-animation.ts';
-import { contactDistance, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps } from '../fight/scene-preview.ts';
+import { contactDistance, clodFlightSeconds, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps } from '../fight/scene-preview.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
+import { combatData } from '../fight/combat-data.ts';
 import { characterById, type CharacterId, type OutcomeId, type SceneMeta } from './catalog.ts';
 
 /** Public step name of the viewer scripts; the value is the catalog's simulation step. */
@@ -48,7 +49,9 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const standUpStep = kind.strikes && lastActive > 0
     ? Math.ceil(kind.cels.slice(0, lastActive).reduce((sum, cel) => sum + cel.duration, 0) / STEP) : Number.POSITIVE_INFINITY;
   const simpleLow = !kind.strikes && kind.level === 'low';
-  const steps = previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS + (outcome === 'block' ? .35 : 0));
+  // Дальняя атака (#261): сцена живёт дольше приёма — до реального исхода летящего комка.
+  const dirtFlight = kind.cels.every(cel => !cel.hit.length) ? clodFlightSeconds(distance) : 0;
+  const steps = previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
   return {
     character, meta, outcome, steps,
     note: `${meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : ''}`,
@@ -59,6 +62,10 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       const actor = actorOf(fight, character);
       actor.action = { kind: move, time: 0, connected: false };
       if (meta.hand) actor.action.hand = meta.hand;
+      if (dirtFlight) {
+        // Фикстура готовит то же окно выпуска, что открывает настоящий приём: комок отделяется на ключе release.
+        fight.dirtFlick.pending = { owner: character === 'worker' ? 'worker' : 'player', remaining: combatData.projectile.dirtFlick.startup };
+      }
       return fight;
     },
     input(step: number): Input {
