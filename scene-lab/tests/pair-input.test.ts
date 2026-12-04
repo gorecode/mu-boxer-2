@@ -404,6 +404,20 @@ test('an inactive adapter records nothing and joins nothing, but still loses a d
   assert.equal(adapter.seatStatus('p1').lost, true);
 });
 
+test('a paused rebind claims a free keyboard seat without turning the press into an attack', () => {
+  const adapter = createPairInput({ active: () => false });
+  adapter.setRebind(true);
+  assert.equal(adapter.armClaim('KeyJ'), true);
+  assert.equal(adapter.seatStatus('p1').device?.kind, 'keys');
+  const sample = adapter.input('p1');
+  assert.equal(sample.events.some(event => event.type === 'press'), false);
+  assert.equal(adapter.handsReleased(), false);
+  adapter.keyUp('KeyJ');
+  assert.equal(adapter.handsReleased(), true);
+  assert.equal(adapter.armClaim('KeyJ'), false, 'the seated group is not claimed again');
+  assert.equal(adapter.seatStatus('p2').device, null);
+});
+
 test('an abort frees both seats and stops the adapter', () => {
   const controller = new AbortController();
   const pad = gamepad({ index: 0 });

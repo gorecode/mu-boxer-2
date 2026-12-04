@@ -1,5 +1,5 @@
 import type { FightEvent } from './model.ts';
-import { baselinePreset, renderVoice, resolveEventSound } from '../audio/synth.ts';
+import { baselinePreset, renderVoice, resolveEventSound, type SoundCast } from '../audio/synth.ts';
 
 /**
  * Fight sound with an optional device. The user's sound choice is kept apart
@@ -96,11 +96,11 @@ export class FightAudio {
     }
   }
 
-  event(event: FightEvent): void {
+  event(event: FightEvent, cast?: SoundCast): void {
     const context = this.context;
     if (this.disposed || !this.requested || !context || context.state !== 'running') return;
     try {
-      const baseline = baselinePreset.voice(resolveEventSound(event));
+      const baseline = baselinePreset.voice(resolveEventSound(event, cast));
       renderVoice(context, context.destination, baseline, context.currentTime);
     } catch {
       /* A failed voice must not break the fight frame; later events may still play. */

@@ -1,0 +1,471 @@
+import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
+import { attachPairKeyboard, createPairInput, type PairInputAdapter } from '../input/pair-input.ts';
+import type { PairDeviceId } from '../input/pair-seats.ts';
+import { FightCamera } from '../fight/camera.ts';
+import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
+import { FightAudio } from '../fight/fight-audio.ts';
+import { endingTiming, type FightView } from '../fight/model.ts';
+import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
+import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
+import { fightHost, fightShell } from '../fight/shell.ts';
+import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
+import type { CharacterId, Seat } from '../fight/types.ts';
+import {
+  createVersusMatch,
+  reduceVersusMatch,
+  type VersusLineup,
+  type VersusMatchState,
+  type VersusRoundStage,
+} from './versus-match.ts';
+import { versusCommand, versusGuideEntries } from './versus-guide.ts';
+
+export interface VersusFightOptions {
+  root: HTMLElement;
+  lineup: VersusLineup;
+  soundEnabled: boolean;
+  showHitboxes: boolean;
+  cameraEnabled: boolean;
+  renderScale?: number;
+  onReady: () => void;
+  onError: () => void;
+  onQuit: () => void;
+  onReselect: () => void;
+}
+
+export interface VersusFight {
+  close(): void;
+  setSound(enabled: boolean): void;
+}
+
+const artLoadTimeoutMs = 20_000;
+const STAGES: readonly VersusRoundStage[] = ['fall', 'ko', 'fade'];
+
+function shell(): HTMLElement {
+  const view = document.createElement('main');
+  view.className = 'fight-page versus-fight';
+  view.innerHTML = fightShell({ ...fightHost(), intro: '' });
+  return view;
+}
+
+function seatName(character: CharacterId): string {
+  return i18n.t(`game:versus.characters.${character}`);
+}
+
+function mark(seat: Seat, character: CharacterId): string {
+  return i18n.t('game:versus.sameMark', { seat: i18n.t(`game:versus.seat.${seat}`), name: seatName(character) });
+}
+
+/**
+ * Local versus on the shared arena: one driver, one round session, two human
+ * seats. The story fight host is untouched. Touch strips stay hidden so a
+ * single-seat boxer panel cannot fire into one chair.
+ */
+export function createVersusFight(options: VersusFightOptions): VersusFight {
+  const page = shell();
+  options.root.replaceChildren(page);
+  const query = <T extends HTMLElement>(id: string): T | null => page.querySelector<T>(`#${id}`);
+  const required = <T extends HTMLElement>(id: string): T => {
+    const node = query<T>(id);
+    if (!node) throw new Error(`Missing versus element: ${id}`);
+    return node;
+  };
+  const canvas = required<HTMLCanvasElement>('arena');
+  const audio = new FightAudio();
+  const controller = new AbortController();
+  const signal = controller.signal;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const camera = new FightCamera({ enabled: options.cameraEnabled, reducedMotion });
+  const driver = new FixedStepDriver();
+  let soundEnabled = options.soundEnabled;
+  let match: VersusMatchState = createVersusMatch({ lineup: options.lineup });
+  let round: PvPRound | undefined;
+  let renderer: FightRenderer | undefined;
+  let launchId: number | null = null;
+  const reported = new Set<VersusRoundStage>();
+  let paused = false;
+  let closed = false;
+  let raf = 0;
+  let lastFrame = 0;
+  let loadGeneration = 0;
+  let guideSeat: Seat = 'p1';
+  let guideOpen = false;
+  let tabHidden = document.hidden;
+  let windowBlurred = !document.hasFocus();
+  const inactive = (): boolean => tabHidden || windowBlurred;
+
+  page.classList.add('fight-embedded');
+  query('sound')?.setAttribute('hidden', '');
+  query('training-mode')?.closest('label')?.setAttribute('hidden', '');
+  query('hitboxes')?.closest('label')?.setAttribute('hidden', '');
+  query('pause-restart')?.setAttribute('hidden', '');
+  query('result-card')?.setAttribute('hidden', '');
+  query('guide-card')?.setAttribute('hidden', '');
+  page.querySelector('.touch-controls')?.setAttribute('hidden', '');
+  const clock = page.querySelector('.round-clock');
+  const score = document.createElement('span');
+  score.id = 'versus-score';
+  clock?.append(score);
+  const notice = document.createElement('p');
+  notice.id = 'versus-notice';
+  notice.hidden = true;
+  query('pause-card')?.append(notice);
+  const moves = document.createElement('div');
+  moves.id = 'versus-moves';
+  moves.hidden = true;
+  const guideSeats = document.createElement('div');
+  guideSeats.className = 'versus-guide-seats';
+  for (const seat of ['p1', 'p2'] as const) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'text-button';
+    button.id = `versus-guide-${seat}`;
+    button.addEventListener('click', () => { guideSeat = seat; renderGuide(); }, { signal });
+    guideSeats.append(button);
+  }
+  const guideList = document.createElement('ul');
+  guideList.id = 'versus-guide-list';
+  moves.append(guideSeats, guideList);
+  query('pause-card')?.append(moves);
+  const result = document.createElement('div');
+  result.id = 'versus-result';
+  result.hidden = true;
+  const resultTitle = document.createElement('h2');
+  resultTitle.id = 'versus-result-title';
+  const rematch = document.createElement('button');
+  rematch.type = 'button';
+  rematch.id = 'versus-rematch';
+  rematch.className = 'primary';
+  const reselect = document.createElement('button');
+  reselect.type = 'button';
+  reselect.id = 'versus-reselect';
+  reselect.className = 'text-button';
+  const resultQuit = document.createElement('button');
+  resultQuit.type = 'button';
+  resultQuit.id = 'versus-result-quit';
+  resultQuit.className = 'text-button';
+  result.append(resultTitle, rematch, reselect, resultQuit);
+  query('overlay')?.append(result);
+  const quit = document.createElement('button');
+  quit.type = 'button';
+  quit.id = 'versus-quit';
+  quit.className = 'text-button';
+  query('pause-card')?.append(quit);
+
+  const pair: PairInputAdapter = createPairInput({
+    signal,
+    active: () => !closed && !paused && !!round && (round.state.phase === 'countdown' || round.state.phase === 'fighting'),
+  });
+  attachPairKeyboard(document, pair, signal);
+
+  function deviceOf(seat: Seat): PairDeviceId | null {
+    return pair.seatStatus(seat).device;
+  }
+
+  function renderGuide(): void {
+    const lineup = round?.state.match ?? { ...options.lineup, controllers: { p1: 'human' as const, p2: 'human' as const } };
+    const character = guideSeat === 'p1' ? lineup.p1 : lineup.p2;
+    const facing = guideSeat === 'p1' ? round?.state.player.facing ?? 1 : round?.state.worker.facing ?? -1;
+    for (const seat of ['p1', 'p2'] as const) {
+      const button = query(`versus-guide-${seat}`);
+      if (!button) continue;
+      button.textContent = i18n.t(`game:versus.seat.${seat}`);
+      button.setAttribute('aria-pressed', String(guideSeat === seat));
+    }
+    const list = query('versus-guide-list');
+    if (!list) return;
+    list.replaceChildren();
+    for (const entry of versusGuideEntries(character)) {
+      const item = document.createElement('li');
+      const name = entry.move ? i18n.t(`hud:moves.${entry.move}`) : i18n.t('hud:touch.block');
+      item.textContent = `${name} — ${versusCommand(entry, deviceOf(guideSeat), guideSeat, facing)}`;
+      list.append(item);
+    }
+  }
+
+  function showGuide(open: boolean): void {
+    guideOpen = open;
+    const node = query('versus-moves');
+    if (node) node.hidden = !open;
+    if (open) renderGuide();
+  }
+
+  function canResume(): boolean {
+    const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
+    return !lost && pair.handsReleased();
+  }
+
+  function paintChrome(): void {
+    const view = round?.state;
+    const lineup = view?.match ?? { p1: options.lineup.p1, p2: options.lineup.p2 };
+    const p1 = page.querySelector('.player-hud strong');
+    const p2 = page.querySelector('.worker-hud strong');
+    if (p1) p1.textContent = mark('p1', lineup.p1);
+    if (p2) p2.textContent = mark('p2', lineup.p2);
+    score.textContent = `${match.score.p1}–${match.score.p2}`;
+    score.dataset.p1 = String(match.score.p1);
+    score.dataset.p2 = String(match.score.p2);
+    page.dataset.versusPhase = match.phase;
+    page.dataset.launch = launchId === null ? '' : String(launchId);
+    const note = page.querySelector('.round-clock small');
+    if (note) note.textContent = i18n.t('game:versus.round');
+    const resume = query<HTMLButtonElement>('resume');
+    if (resume) resume.disabled = !canResume();
+    notice.hidden = canResume();
+    const lostSeat = (['p1', 'p2'] as const).find(seat => pair.seatStatus(seat).lost);
+    notice.textContent = lostSeat
+      ? i18n.t('game:versus.deviceLost', { seat: i18n.t(`game:versus.seat.${lostSeat}`) })
+      : i18n.t('game:versus.release');
+    quit.textContent = i18n.t('game:versus.toMenu');
+    rematch.textContent = i18n.t('game:versus.rematch');
+    reselect.textContent = i18n.t('game:versus.reselect');
+    resultQuit.textContent = i18n.t('game:versus.toMenu');
+    query('pause-guide')!.textContent = i18n.t('game:versus.guide');
+    if (guideOpen) renderGuide();
+    if (!view) return;
+    canvas.dataset.phase = view.phase;
+    for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
+      const hp = query(`${name}-hp`);
+      if (hp) hp.textContent = `${fighter.hp} / ${fighter.maxHp}`;
+      const health = query<HTMLElement>(`${name}-health`);
+      if (health) health.style.width = `${fighter.hp / fighter.maxHp * 100}%`;
+      const guard = query<HTMLElement>(`${name}-guard`);
+      if (guard) guard.style.width = `${fighter.guard}%`;
+    }
+    const timer = query('timer');
+    if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
+    const callout = query('callout');
+    if (callout) {
+      const names = i18n.t('game:versus.fightCallout', { p1: seatName(lineup.p1), p2: seatName(lineup.p2) });
+      callout.textContent = view.phase === 'countdown' && view.countdown > .55 ? names : view.phase === 'countdown' ? i18n.t('hud:callout.fight') : '';
+    }
+    const technique = (seat: Seat, fighter: FightView['player'], combo: number): string => {
+      if (!fighter.action && combo <= 1) return '';
+      const name = fighter.action ? i18n.t(`hud:moves.${fighter.action.kind}`) : '';
+      const series = combo > 1 ? i18n.t('hud:callout.combo', { count: combo }) : '';
+      return [mark(seat, seat === 'p1' ? lineup.p1 : lineup.p2), name, series].filter(Boolean).join(' · ');
+    };
+    const tech = query('player-technique');
+    const shown = [technique('p1', view.player, view.combo), technique('p2', view.worker, view.p2.combo)].filter(Boolean).join('  ');
+    if (tech) { tech.hidden = !shown; tech.textContent = shown; }
+    const hint = query('fight-hint');
+    if (hint) hint.textContent = '';
+    const overlay = query('overlay');
+    const live = view.phase === 'fighting' || view.phase === 'countdown' || view.phase === 'ending';
+    if (overlay) overlay.hidden = live && !paused && match.phase !== 'result';
+    query('intro-card')?.toggleAttribute('hidden', view.phase !== 'menu');
+    query('pause-card')?.toggleAttribute('hidden', !paused || match.phase === 'result');
+    result.hidden = match.phase !== 'result';
+    if (match.phase === 'result') {
+      const leader = match.score.p1 === match.score.p2 ? null : match.score.p1 > match.score.p2 ? 'p1' : 'p2';
+      resultTitle.textContent = leader
+        ? i18n.t('game:versus.winner', { name: mark(leader, lineup[leader]) })
+        : i18n.t('game:versus.drawMatch');
+    }
+    const ending = view.ending;
+    const ko = query<HTMLElement>('ko-callout');
+    const fade = query<HTMLElement>('finish-fade');
+    if (ko) {
+      ko.hidden = !ending || ending.stage === 'fall';
+      ko.textContent = ending?.reason === 'time' ? i18n.t('hud:result.koTime') : ending?.result === 'draw' ? i18n.t('hud:result.koDouble') : i18n.t('hud:result.ko');
+    }
+    if (fade && ending) fade.style.opacity = String(ending.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0);
+  }
+
+  function begin(nextLaunch: number, lineup: VersusLineup): void {
+    round?.dispose();
+    reported.clear();
+    launchId = nextLaunch;
+    round = createPvPRound(lineup);
+    round.start();
+    pair.clear();
+    camera.reset(round.state);
+    driver.reset();
+    paused = false;
+    pair.setRebind(false);
+    showGuide(false);
+    if (inactive()) hold('focus');
+    else {
+      audio.setEnabled(soundEnabled);
+      audio.resume();
+      canvas.focus({ preventScroll: true });
+    }
+    paintChrome();
+    renderer?.draw(round.state, options.showHitboxes, camera.view());
+  }
+
+  function apply(event: Parameters<typeof reduceVersusMatch>[1]): void {
+    const step = reduceVersusMatch(match, event);
+    match = step.state;
+    if (step.intent?.type === 'launch') begin(step.intent.launchId, step.intent.lineup);
+    else if (step.intent?.type === 'exit') options.onQuit();
+    else if (step.intent?.type === 'select') options.onReselect();
+    else paintChrome();
+  }
+
+  function hold(kind: 'pause' | 'focus' | 'disconnect', seat?: Seat): void {
+    if (!round || match.phase === 'result' || match.phase === 'exited') return;
+    if (round.state.phase === 'menu' || round.state.phase === 'win' || round.state.phase === 'loss' || round.state.phase === 'draw') return;
+    if (!paused) {
+      round.pause();
+      round.clearInput();
+      pair.clear();
+      audio.stop();
+      driver.reset();
+    }
+    paused = true;
+    pair.setRebind(true);
+    if (match.suspended !== kind) apply(kind === 'disconnect' && seat ? { type: 'disconnect', seat } : kind === 'focus' ? { type: 'focus' } : { type: 'pause' });
+    else paintChrome();
+  }
+
+  function resume(): void {
+    if (!paused || !round || !canResume()) return;
+    apply({ type: 'resume' });
+    round.resume();
+    round.clearInput();
+    pair.clear();
+    pair.setRebind(false);
+    paused = false;
+    showGuide(false);
+    audio.setEnabled(soundEnabled);
+    audio.resume();
+    driver.reset();
+    canvas.focus({ preventScroll: true });
+    paintChrome();
+  }
+
+  function tick(): boolean {
+    if (!round || paused || match.phase !== 'round') return false;
+    const viewBefore = round.state.phase;
+    round.stepFrame({ p1: pair.input('p1'), p2: pair.input('p2') });
+    const view = round.state;
+    if (viewBefore !== 'ending' && view.phase === 'ending') {
+      pair.clear();
+      round.clearInput();
+    }
+    for (const event of view.events) audio.event(event, { player: view.match.p1, worker: view.match.p2 });
+    const ending = view.ending;
+    if (ending && launchId !== null && !reported.has(ending.stage)) {
+      const fadeDone = ending.stage !== 'fade' || view.phase === 'win' || view.phase === 'loss' || view.phase === 'draw';
+      if (fadeDone && STAGES.includes(ending.stage)) {
+        reported.add(ending.stage);
+        const outcome = round.outcome();
+        if (outcome) apply({ type: 'presented', launchId, stage: ending.stage, outcome });
+      }
+    }
+    const current = round?.state;
+    return !!current && (current.phase === 'fighting' || current.phase === 'countdown' || current.phase === 'ending');
+  }
+
+  function frame(now: number): void {
+    if (closed) return;
+    const dt = frameSeconds(now, lastFrame);
+    lastFrame = now;
+    pair.setRebind(paused);
+    pair.pollPads();
+    for (const event of pair.drainEvents()) {
+      if (event.type === 'seatLost') hold('disconnect', event.seat);
+      else if (event.type === 'pauseRequest' && !eventPausedToggle(event)) togglePause();
+    }
+    if (!paused && match.phase === 'round' && round) {
+      driver.advance(dt, () => {
+        const keep = tick();
+        return keep;
+      });
+      if (round && !paused) camera.update(round.state, dt);
+    }
+    if (renderer && round) {
+      renderer.update(dt);
+      renderer.draw(round.state, options.showHitboxes, camera.view());
+    }
+    paintChrome();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function eventPausedToggle(event: { type: string }): boolean {
+    return event.type === 'pauseRequest' && paused && !canResume();
+  }
+
+  function togglePause(): void {
+    if (paused) resume();
+    else hold('pause');
+  }
+
+  query('resume')?.addEventListener('click', () => resume(), { signal });
+  query('pause')?.addEventListener('click', () => togglePause(), { signal });
+  query('pause-guide')?.addEventListener('click', () => showGuide(!guideOpen), { signal });
+  quit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
+  rematch.addEventListener('click', () => apply({ type: 'rematch' }), { signal });
+  reselect.addEventListener('click', () => apply({ type: 'reselect' }), { signal });
+  resultQuit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
+  query('load-quit')?.addEventListener('click', () => options.onQuit(), { signal });
+  document.addEventListener('keydown', event => {
+    if (closed || typingTarget(event.target) || spaceOnControl(event)) return;
+    if ((event.code === 'Escape' || event.code === 'KeyP') && !event.repeat) {
+      event.preventDefault();
+      if (guideOpen) showGuide(false);
+      else togglePause();
+      return;
+    }
+    if (!paused || event.repeat || !pair.handles(event.code)) return;
+    if (event.target instanceof HTMLElement && event.target.closest('button, a[href], input, textarea, select')) return;
+    event.preventDefault();
+    pair.armClaim(event.code);
+  }, { signal });
+  window.addEventListener('blur', () => { windowBlurred = true; hold('focus'); }, { signal });
+  document.addEventListener('visibilitychange', () => {
+    tabHidden = document.hidden;
+    if (document.hidden) hold('focus');
+  }, { signal });
+  const offLocale = onLocaleChange(() => { applyDomTranslations(page); paintChrome(); });
+  signal.addEventListener('abort', () => offLocale(), { once: true });
+
+  async function load(): Promise<void> {
+    const generation = ++loadGeneration;
+    const loadAbort = new AbortController();
+    const timedOut = (): boolean => loadAbort.signal.reason instanceof DOMException && loadAbort.signal.reason.name === 'TimeoutError';
+    const timeout = setTimeout(() => loadAbort.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    const status = query('load-status');
+    if (status) status.textContent = i18n.t('hud:load.prepare');
+    try {
+      const assets = await loadAssets({ signal: loadAbort.signal });
+      if (closed || generation !== loadGeneration) return;
+      renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale));
+      canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
+      if (status) status.hidden = true;
+      applyDomTranslations(page);
+      options.onReady();
+      apply({ type: 'start' });
+      lastFrame = performance.now();
+      raf = requestAnimationFrame(frame);
+    } catch (error) {
+      if (closed || generation !== loadGeneration) return;
+      if (status) {
+        status.hidden = false;
+        status.textContent = timedOut() ? i18n.t('hud:load.timeout', { seconds: artLoadTimeoutMs / 1000 })
+          : error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
+      }
+      options.onError();
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  void load();
+  return {
+    setSound(enabled: boolean) {
+      soundEnabled = enabled;
+      audio.setEnabled(enabled);
+    },
+    close() {
+      if (closed) return;
+      closed = true;
+      cancelAnimationFrame(raf);
+      controller.abort();
+      round?.dispose();
+      round = undefined;
+      pair.dispose();
+      audio.dispose();
+    },
+  };
+}

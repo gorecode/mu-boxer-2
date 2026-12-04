@@ -43,6 +43,8 @@ export function VersusSelectScreen({ onLaunch, onExit }: VersusSelectScreenProps
   const launchSeen = useRef<number | null>(null);
 
   useEffect(() => {
+    // The game flow owns body.screen. The standalone fixture has no host callbacks.
+    if (onLaunch || onExit) return;
     const body = document.body.dataset;
     body.screen = 'versus-select';
     body.exited = String(state.exited);
@@ -52,7 +54,7 @@ export function VersusSelectScreen({ onLaunch, onExit }: VersusSelectScreenProps
       delete body.exited;
       delete body.launch;
     };
-  }, [state.exited, state.launch]);
+  }, [state.exited, state.launch, onLaunch, onExit]);
 
   useEffect(() => {
     if (!state.launch || launchSeen.current === state.launch.id) return;

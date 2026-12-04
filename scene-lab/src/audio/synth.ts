@@ -1,4 +1,5 @@
 import type { Attack, FightEvent } from '../fight/model.ts';
+import type { CharacterId } from '../fight/types.ts';
 
 /** A fight event as the sound router needs it: no coordinates, optional power and a knockdown flag. */
 export type FightSoundEvent = Omit<FightEvent, 'x' | 'y' | 'power'> & { power?: number; down?: boolean };
@@ -11,33 +12,38 @@ export type SoundKind = 'impact' | 'whiff' | 'block' | 'break' | 'land' | 'fall'
 
 export interface EventSound { kind: SoundKind; material: SoundMaterial; heavy: boolean }
 
-/** Player attacks performed with a fist (every other player attack is a kick). */
+/** Boxer attacks performed with a fist (every other boxer attack is a kick). */
 const fistAttacks: Attack[] = ['jab', 'cross', 'heavy', 'low', 'upper', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter'];
 /** Worker attacks performed with the shaft: poke and shove (the rest use the shovel blade). */
 const shaftAttacks: Attack[] = ['poke', 'shove'];
 
-export function attackMaterial(attacker: 'player' | 'worker', attack?: Attack): SoundMaterial {
-  if (attacker === 'player') return attack && !fistAttacks.includes(attack) ? 'boot' : 'fist';
+/** Which character occupies each simulation slot. The legacy story cast is the default. */
+export interface SoundCast { player: CharacterId; worker: CharacterId }
+export const legacySoundCast: SoundCast = { player: 'boxer', worker: 'worker' };
+
+export function attackMaterial(attacker: CharacterId, attack?: Attack): SoundMaterial {
+  if (attacker === 'boxer') return attack && !fistAttacks.includes(attack) ? 'boot' : 'fist';
   return attack && shaftAttacks.includes(attack) ? 'shaft' : 'shovel';
 }
 
 /**
  * Routes a fight event to its sound. For hits and blocks `target` is the victim or
- * blocker, so the attacker is the opposite fighter: the boxer's fist and the
- * worker's shovel never swap. For miss/jump/land `target` is the fighter itself;
- * start/finish have their own meaning. The power threshold 17 is the fight sound's.
+ * blocker, so the attacker is the opposite slot. Materials follow the character
+ * in that slot (`cast`); the default cast is the story Boxer versus Worker.
+ * For miss/jump/land `target` is the fighter itself; start/finish have their own
+ * meaning. The power threshold 17 is the fight sound's.
  */
-export function resolveEventSound(event: FightSoundEvent): EventSound {
+export function resolveEventSound(event: FightSoundEvent, cast: SoundCast = legacySoundCast): EventSound {
   const { type, target } = event;
   if (type === 'start') return { kind: 'start', material: 'bell', heavy: false };
   if (type === 'finish') return { kind: 'ko', material: 'body', heavy: true };
   if (type === 'jump') return { kind: 'whiff', material: 'body', heavy: false };
   if (type === 'land') return event.down ? { kind: 'fall', material: 'body', heavy: true } : { kind: 'land', material: 'body', heavy: false };
-  const attacker: 'player' | 'worker' = type === 'miss' ? target : target === 'player' ? 'worker' : 'player';
+  const attackerSlot: 'player' | 'worker' = type === 'miss' ? target : target === 'player' ? 'worker' : 'player';
   const heavy = (event.power ?? 0) >= 17;
-  if (type === 'miss') return { kind: 'whiff', material: attackMaterial(attacker, event.attack), heavy };
-  if (type === 'block' || type === 'break') return { kind: type, material: target === 'player' ? 'glove' : 'wood', heavy };
-  return { kind: 'impact', material: attackMaterial(attacker, event.attack), heavy };
+  if (type === 'miss') return { kind: 'whiff', material: attackMaterial(cast[attackerSlot], event.attack), heavy };
+  if (type === 'block' || type === 'break') return { kind: type, material: cast[target] === 'boxer' ? 'glove' : 'wood', heavy };
+  return { kind: 'impact', material: attackMaterial(cast[attackerSlot], event.attack), heavy };
 }
 
 export interface NoiseLayer { type: BiquadFilterType; frequency: number; q: number; duration: number; gain: number }

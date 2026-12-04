@@ -3,6 +3,7 @@ import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
+import { arenaSlotPlan } from './slot-draw.ts';
 import { fighterSprites } from './sprite.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
@@ -15,6 +16,8 @@ export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 export type RasterScale = 1 | 0.25;
 export const supportedRasterScale = (value: number | undefined): RasterScale => value === 0.25 ? 0.25 : 1;
 export const logicalArena = { width: combatData.arena.width, height: combatData.arena.height } as const;
+export type { ArenaSlot, ArenaSlotDraw, ArenaSlotPlan } from './slot-draw.ts';
+export { arenaSlotPlan } from './slot-draw.ts';
 export type SpriteImages = { [K in SpriteCategory]: HTMLImageElement[] };
 export interface Assets extends SpriteImages { arena: HTMLImageElement; manifest: SpriteManifest }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
@@ -183,8 +186,8 @@ export class FightRenderer {
       }
     }
   }
-  private workerCue(s: Fight): void {
-    const f = s.worker, a = f.action, c = this.ctx;
+  private workerCue(f: Fighter): void {
+    const a = f.action, c = this.ctx;
     if (!a || f.hp <= 0 || f.reaction) return;
     const { cel, index } = celAt(a.kind, a.time, this.catalog()), winding = cel.phase === 'windup';
     if (!['thrust', 'sweep', 'spin', 'overhead', 'shove', 'lowHigh'].includes(a.kind)) return;
@@ -245,13 +248,12 @@ export class FightRenderer {
       shadow.addColorStop(0, '#160e22b8'); shadow.addColorStop(1, '#160e2200');
       c.fillStyle = shadow; c.globalAlpha = Math.max(.3, 1 - f.y / 300); c.beginPath(); c.arc(0, 0, 145, 0, Math.PI * 2); c.fill(); c.restore();
     }
-    if (s.phase === 'fighting') this.workerCue(s);
+    const plan = arenaSlotPlan(s);
     const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
-    const rise = s.getup.state?.phase === 'getup' ? s.getup.state.progress : undefined;
-    const pair: [Fighter, boolean][] = flight?.victim === 'worker' ? [[s.player, false], [s.worker, true]] : [[s.worker, true], [s.player, false]];
-    for (const [f, worker] of pair) {
-      const progress = flight && flight.victim === (worker ? 'worker' : 'player') ? flight.progress : undefined;
-      this.fighter(f, worker, s.time, s.ending, worker && s.brain.stageTime > 0, progress, worker ? undefined : rise);
+    if (s.phase === 'fighting') for (const slot of plan.cues) this.workerCue(s[slot]);
+    for (const drawn of plan.order) {
+      const progress = flight && flight.victim === drawn.slot ? flight.progress : undefined;
+      this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise);
     }
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
