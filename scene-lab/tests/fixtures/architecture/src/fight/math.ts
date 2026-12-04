@@ -4,5 +4,8 @@ export const fresh = () => new Date();
 export const clock = () => Date();
 export const { random } = Math;
 export const { now: readNow } = Date;
+export const { ['now']: computedNow } = Date;
 export const picked = Math['random'];
 export const bound = Date.now;
+let assigned = 0;
+({ now: assigned } = Date);

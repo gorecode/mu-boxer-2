@@ -111,7 +111,7 @@ test('core cannot use browser or runtime globals, including globalThis', () => {
 test('core cannot read the system clock or use unmanaged randomness', () => {
   const messages = lint('fight/math.ts');
   assert.deepEqual(messageIds(messages), [
-    'coreClock', 'coreClock', 'coreClock', 'coreClock', 'coreClock',
+    'coreClock', 'coreClock', 'coreClock', 'coreClock', 'coreClock', 'coreClock', 'coreClock',
     'coreRandom', 'coreRandom', 'coreRandom',
   ]);
   const text = messageText(messages);
@@ -128,8 +128,9 @@ test('core clock and randomness rule allows explicit dates, pure Math and shadow
 
 test('inline type imports obey the same boundaries as runtime imports', () => {
   const presentation = lint('fight/camera.ts');
-  assert.deepEqual(messageIds(presentation), ['coreInternal']);
+  assert.deepEqual(messageIds(presentation), ['coreInternal', 'coreInternal']);
   assert.match(messageText(presentation), /fight\/context\.ts/);
+  assert.match(messageText(presentation), /fight\/components\/action\.ts/);
   const core = lint('fight/lesson-guide.ts');
   assert.deepEqual(messageIds(core), ['layer']);
   assert.match(messageText(core), /fight\/render\.ts/);
