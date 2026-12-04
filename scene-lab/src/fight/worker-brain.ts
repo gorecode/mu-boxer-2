@@ -13,30 +13,42 @@ export class WorkerBrain {
     const profile = difficultyProfiles[s.difficulty];
     if (w.reaction !== 'guard' || w.stun <= 0) { w.blocking = false; w.crouch = false; }
     w.velocity = 0;
+    if (brain.thrustCooldown > 0) brain.thrustCooldown = Math.max(0, brain.thrustCooldown - dt);
     if (!s.training.enabled || s.training.dummy === 'cpu') {
       brain.timer -= dt;
       if (brain.timer <= 0) {
-        const interval = profile.decideEvery;
+        const interval = profile.decideEvery, thrust = profile.thrust;
         brain.timer = interval; brain.decisions++;
         const distance = brain.observedDistance, recovering = brain.recovering;
+        const mid = distance > thrust.minGap && distance <= thrust.maxGap;
         const accumulate = (value: number, condition: boolean) => clamp(value + (condition ? interval : -interval * 2), 0, 2);
-        brain.pressure = accumulate(brain.pressure, brain.observedClosing && distance > 250 && distance < 650);
+        brain.pressure = accumulate(brain.pressure, brain.observedClosing && distance > thrust.closeMin && distance <= thrust.closeMax);
         brain.crouching = accumulate(brain.crouching, brain.observedCrouch && distance <= 430);
         brain.waiting = accumulate(brain.waiting, brain.observedIdle && distance > 320);
-        brain.response = brain.crouching >= .5 ? 'sweep' : brain.pressure >= .35 ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
+        brain.retreatMemory = accumulate(brain.retreatMemory, brain.observedRetreat && mid);
         const mistake = brain.decisions % profile.mistakeEvery === 0;
-        const threatened = brain.observedAttack && distance <= moves[brain.observedAttack].range + 60;
+        const threatened = !!(brain.observedAttack && distance <= moves[brain.observedAttack].range + 60);
+        // A jab string keeps the existing anti-jab answer; the thrust does not replace it.
+        const thrustDue = brain.thrustCooldown <= 0 && mid && brain.jabStreak === 0 && brain.observedAttack !== 'jab'
+          && !(threatened && !recovering) && (
+          brain.pressure >= thrust.pressure
+          || (recovering && brain.recoverStreak >= thrust.recoverAfter)
+          || brain.retreatMemory >= thrust.retreat
+        );
+        brain.response = brain.crouching >= .5 ? 'sweep' : thrustDue ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
         brain.intent = threatened && !recovering && !mistake ? 'guard'
           : recovering && !mistake && brain.recoverStreak >= profile.punishAfter ? 'punish' : distance < 210 ? 'retreat' : distance > 320 ? 'wait' : 'attack';
         brain.low = !!brain.observedAttack && moves[brain.observedAttack].level === 'low';
         const action = p.action;
+        const away = Math.sign(w.x - p.x);
         brain.observedDistance = Math.abs(p.x - w.x);
         brain.observedAttack = action && action.time >= .06 ? action.kind : null;
         brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
         brain.jabStreak = brain.observedAttack === 'jab' ? Math.min(brain.jabStreak + 1, 99) : 0;
         brain.recoverStreak = brain.recovering ? Math.min(brain.recoverStreak + 1, 99) : 0;
         brain.observedCrouch = p.crouch;
-        brain.observedClosing = !p.reaction && p.stun <= 0 && p.velocity * Math.sign(w.x - p.x) > 50;
+        brain.observedClosing = !p.reaction && p.stun <= 0 && p.velocity * away > 50;
+        brain.observedRetreat = !p.reaction && p.stun <= 0 && p.velocity * away < -thrust.retreatSpeed;
         // Passivity is stationary waiting at range whatever the guard pose is:
         // alternating stand/crouch blocks must not erase the waiting memory.
         // Real movement, an attack or a hurt reaction still reset it.
@@ -62,7 +74,7 @@ export class WorkerBrain {
     const stage = w.hp <= w.maxHp / 3 ? 3 : w.hp <= w.maxHp * 2 / 3 ? 2 : 1;
     if (stage > brain.stage) {
       brain.stage = stage; brain.stageTime = 1; brain.response = null;
-      brain.pressure = 0; brain.crouching = 0; brain.waiting = 0;
+      brain.pressure = 0; brain.crouching = 0; brain.waiting = 0; brain.retreatMemory = 0;
       s.aiWait = .35; return;
     }
     const distance = Math.abs(p.x - w.x), sign = Math.sign(p.x - w.x);
@@ -73,11 +85,12 @@ export class WorkerBrain {
       brain.counter = false; s.aiWait = profile.counterDelay; return;
     }
     if (s.time < brain.defendUntil) brain.intent = 'guard';
-    const response = brain.response;
+    const response = brain.response, band = profile.thrust;
     const responseInRange = response === 'spin' ? distance > 320 && distance <= 800
-      : response === 'thrust' ? distance > 240 && distance <= 520 : response === 'sweep' && distance <= 345;
-    if (s.aiWait <= 0 && response && responseInRange) {
-      this.context.fighter('worker').action.begin(response); brain.response = null; brain.pressure = 0; brain.crouching = 0; brain.waiting = 0;
+      : response === 'thrust' ? distance > band.minGap && distance <= band.maxGap : response === 'sweep' && distance <= 345;
+    if (s.aiWait <= 0 && response && responseInRange && !(response === 'thrust' && brain.intent === 'guard')) {
+      this.context.fighter('worker').action.begin(response); brain.response = null; brain.pressure = 0; brain.crouching = 0; brain.waiting = 0; brain.retreatMemory = 0;
+      if (response === 'thrust') brain.thrustCooldown = band.cooldown;
       s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
       return;
     }

@@ -97,8 +97,9 @@ export interface Fight {
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';
     defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
-    observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
-    jabStreak: number; recoverStreak: number
+    observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; observedRetreat: boolean;
+    response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
+    jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number
   };
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
   /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */

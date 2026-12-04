@@ -34,12 +34,14 @@ function jabScenario(difficulty: Difficulty, facing: 1 | -1): { kind: string | u
 
 test('difficulty profiles pin the behavior table and a fresh fight starts with empty memory', () => {
   const flick = { minRange: 520, maxRange: 950, cooldown: 3, approachSpeed: 540, engageRange: 320 };
-  assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65, passivePoseWaiting: true, dirtFlick: { ...flick, throwEvery: 4, confirmObservations: 2 } });
-  assert.deepEqual(difficultyProfiles.street, { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1, passivePoseWaiting: false, dirtFlick: { ...flick, throwEvery: 2, confirmObservations: 1 } });
+  const band = { minGap: 320, maxGap: 600, closeMin: 320, closeMax: 600, retreatSpeed: 80 };
+  assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65, passivePoseWaiting: true, dirtFlick: { ...flick, throwEvery: 4, confirmObservations: 2 }, thrust: { ...band, pressure: .48, recoverAfter: 2, retreat: 1.44, cooldown: 3.6 } });
+  assert.deepEqual(difficultyProfiles.street, { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1, passivePoseWaiting: false, dirtFlick: { ...flick, throwEvery: 2, confirmObservations: 1 }, thrust: { ...band, pressure: .35, recoverAfter: 1, retreat: .4, cooldown: 2.2 } });
   for (const difficulty of ['warmup', 'street'] as const) {
     const s = createFight(difficulty);
     assert.equal(s.brain.timer, difficultyProfiles[difficulty].decideEvery);
     assert.equal(s.brain.jabStreak, 0); assert.equal(s.brain.recoverStreak, 0); assert.equal(s.brain.decisions, 0);
+    assert.equal(s.brain.thrustCooldown, 0); assert.equal(s.brain.retreatMemory, 0); assert.equal(s.brain.observedRetreat, false);
   }
 });
 
@@ -148,7 +150,8 @@ test('profile matrix on shared inputs: street answers jabs and punishes baits, w
     return { hits, hp: s.player.hp };
   };
   assert.equal(punish('street').hits, 4);
-  assert.equal(punish('warmup').hits, 1);
+  // Warmup still misses most baits; one of the two hits is the slower sliding thrust.
+  assert.equal(punish('warmup').hits, 2);
   assert.equal(jabScenario('street', 1).delay < .5, true);
   assert.equal(jabScenario('warmup', 1).delay > 2, true);
   const passive = (difficulty: Difficulty) => {
