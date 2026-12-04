@@ -32,9 +32,12 @@ export class TrainingControls {
     this.context.state.commands = commandState(); this.context.state.comboQueue = []; this.context.state.buffered = null; this.context.state.held = idleInput();
     const time = m.cels.slice(0, index).reduce((sum, c) => sum + c.duration, 0);
     for (const [i, f] of [s.player, s.worker].entries()) {
-      Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, blocking: false, crouch: false });
+      Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : kind === 'dirtFlick' ? 250 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, blocking: false, crouch: false });
     }
     const actor = workerAttacks.includes(kind) ? s.worker : s.player;
+    // The preview owns the whole stage: a leftover clod must not block the ranged launch or keep flying from an old scene.
+    const dirt = s.dirtFlick;
+    dirt.pending = null; dirt.active.length = 0; dirt.faceStun.player = null; dirt.faceStun.worker = null;
     this.context.fighter(workerAttacks.includes(kind) ? 'worker' : 'player').action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(STEP_SECONDS, m.cels[index].duration / 2)) });
     if (kind === 'rising') actor.y = risingHop(actor.action!.time, this.context.moves);
     if (kind === 'ram' && index >= 2) Object.assign(actor.action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });

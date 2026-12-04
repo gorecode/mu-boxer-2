@@ -18,7 +18,8 @@ export class FighterEntity {
   private readonly context: CombatContext;
   constructor(id: FighterId, state: Fighter, context: CombatContext) {
     this.id = id; this.state = state; this.context = context;
-    this.motion = new MotionComponent(state, () => context.moves); this.action = new ActionComponent(state, () => context.moves);
+    this.motion = new MotionComponent(state, () => context.moves);
+    this.action = new ActionComponent(state, () => context.moves, startedAt => context.projectiles.launchForAction(this.id, startedAt));
     this.defense = new DefenseComponent(state); this.reaction = new ReactionComponent(state); this.vitality = new VitalityComponent(state);
   }
   private get seatGetup() { return seatRuntime(this.context.state, this.id === 'player' ? 'p1' : 'p2').getup; }

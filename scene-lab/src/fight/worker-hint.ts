@@ -11,5 +11,6 @@ export function workerAttackHint(kind: Attack, time: number, catalog: MoveCatalo
   if (kind === 'overhead') return i18n.t('hud:hints.overhead');
   if (kind === 'spin') return i18n.t('hud:hints.spin');
   if (kind === 'thrust') return i18n.t('hud:hints.thrust');
+  if (kind === 'dirtFlick') return i18n.t('hud:hints.dirtFlick');
   return i18n.t('hud:hints.poke');
 }

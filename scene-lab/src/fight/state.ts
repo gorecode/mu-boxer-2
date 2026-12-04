@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { commandState } from './commands.ts';
 import { difficultyProfiles, type Difficulty } from './difficulty.ts';
+import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { characterGetupPolicy, characterHp } from './character.ts';
 import type { Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
 export const endingTiming = combatData.round.ending;
@@ -29,6 +30,11 @@ export function seatRuntimeState(): Omit<SeatRuntime, 'getup'> {
   };
 }
 export const legacyMatch = (): MatchConfig => ({ p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
+/** Fresh dirt-flick policy state facing the opponent from the opening positions. */
+function brainDirt(): Fight['brain']['dirt'] {
+  const sign = Math.sign(combatData.fighters.player.x - combatData.fighters.worker.x) || 1;
+  return { memory: initialDirtFlickMemory(sign as 1 | -1, 1), intent: 'defer', approachSpeed: 0, pendingAction: null };
+}
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch()): Fight {
   return {
     phase: 'menu', resume: 'countdown', difficulty, ending: null, match,
@@ -36,7 +42,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     time: 0, remaining: combatData.round.seconds, countdown: combatData.round.countdown, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, comboDamage: 0, linkDelay: 0, series: [],
     hits: 0, blocked: 0, events: [], transfer: null, getup: { policy: characterGetupPolicy(match.p1), state: null },
     dirtFlick: { pending: null, active: [], faceStun: { player: null, worker: null } },
-    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, jabStreak: 0, recoverStreak: 0 }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false,
+    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, jabStreak: 0, recoverStreak: 0, dirt: brainDirt() }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false,
     p2: { ...seatRuntimeState(), getup: { policy: characterGetupPolicy(match.p2), state: null } },
   };
 }

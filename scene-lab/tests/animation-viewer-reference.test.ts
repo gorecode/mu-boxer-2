@@ -29,7 +29,7 @@ test('every attack scene becomes one card with its own character, scene and heav
 
 test('worker cards select the existing worker move, not the boxer scene with the same id', () => {
   const worker = referenceEntries(characters[1]);
-  assert.equal(worker.length, 7);
+  assert.equal(worker.length, 8);
   for (const entry of worker) assert.equal(entry.character, 'worker');
   const target = referenceTarget('worker', 'sweep');
   assert.equal(target?.character, 'worker');
