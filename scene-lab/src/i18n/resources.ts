@@ -100,6 +100,12 @@ export const game = {
     drawMatch: 'Ничья матча',
     deviceLost: '{{seat}}: нажмите кнопку нового устройства и отпустите её',
     release: 'Отпустите кнопки, затем подтвердите продолжение',
+    source: {
+      waiting: 'Ожидание',
+      keysP1: 'Клавиатура 1',
+      keysP2: 'Клавиатура 2',
+      pad: 'Геймпад',
+    },
     sameMark: '{{seat}} · {{name}}',
   },
   system: {

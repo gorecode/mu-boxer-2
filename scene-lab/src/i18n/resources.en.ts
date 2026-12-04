@@ -100,6 +100,12 @@ export const game = {
     drawMatch: 'Match draw',
     deviceLost: '{{seat}}: press a button on the new device, then release it',
     release: 'Release the buttons, then confirm',
+    source: {
+      waiting: 'Waiting',
+      keysP1: 'Keyboard 1',
+      keysP2: 'Keyboard 2',
+      pad: 'Gamepad',
+    },
     sameMark: '{{seat}} · {{name}}',
   },
   system: {

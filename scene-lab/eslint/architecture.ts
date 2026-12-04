@@ -98,6 +98,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/menu-nav.ts': 'presentation',
   'game/settings-screen.tsx': 'presentation',
   'game/versus-select-screen.tsx': 'presentation',
+  'game/versus-session.ts': 'presentation',
   'game/versus-fight.ts': 'presentation',
   'game/versus-guide.ts': 'presentation',
   'game/versus-screen.tsx': 'presentation',

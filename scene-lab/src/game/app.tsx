@@ -10,6 +10,7 @@ import { CutsceneScreen } from './cutscene-screen.tsx';
 import { FightScreen } from './fight-screen.tsx';
 import { VersusScreen } from './versus-screen.tsx';
 import { VersusSelectScreen } from './versus-select-screen.tsx';
+import { createVersusSession } from './versus-session.ts';
 import { SettingsScreen } from './settings-screen.tsx';
 import { useGameSettings } from './settings-react.ts';
 import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
@@ -342,6 +343,9 @@ export function GameApp({
   const soundEnabled = settings.soundEnabled;
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useGameFullscreen(root);
+  const versusLive = screen.kind === 'versus' || screen.kind === 'versus-select';
+  const versusSession = useMemo(() => (versusLive ? createVersusSession() : null), [versusLive]);
+  useEffect(() => () => { versusSession?.dispose(); }, [versusSession]);
   useFlowDiagnostics(state);
   const padActive = (screen.kind !== 'fight' && screen.kind !== 'versus' && screen.kind !== 'versus-select') || ('load' in screen && screen.load === 'error');
   const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
@@ -365,12 +369,16 @@ export function GameApp({
           cameraEnabled={settings.dev.combatCameraEnabled}
           renderScale={renderScale}
           dispatch={dispatch}
+          adapter={versusSession?.adapter}
         />
       ) : screen.kind === 'versus-select' ? (
-        <VersusSelectScreen
-          onLaunch={launch => dispatch({ type: 'versus-launch', lineup: launch.lineup })}
-          onExit={() => dispatch({ type: 'versus-exit' })}
-        />
+        versusSession && (
+          <VersusSelectScreen
+            adapter={versusSession.adapter}
+            onLaunch={launch => dispatch({ type: 'versus-launch', lineup: launch.lineup })}
+            onExit={() => dispatch({ type: 'versus-exit' })}
+          />
+        )
       ) : screen.kind === 'fight' ? (
         <FightScreen
           screen={screen}
