@@ -108,6 +108,34 @@ test('core cannot use browser or runtime globals, including globalThis', () => {
   for (const name of ['document', 'window', 'requestAnimationFrame', 'globalThis', 'setTimeout']) assert.match(text, new RegExp(`'${name}'`));
 });
 
+test('core cannot read the system clock or use unmanaged randomness', () => {
+  const messages = lint('fight/math.ts');
+  assert.deepEqual(messageIds(messages), [
+    'coreClock', 'coreClock', 'coreClock', 'coreClock', 'coreClock', 'coreClock', 'coreClock',
+    'coreRandom', 'coreRandom', 'coreRandom',
+  ]);
+  const text = messageText(messages);
+  for (const operation of ['Math.random', 'Date.now', 'new Date()', 'Date()']) {
+    assert.ok(text.includes(operation), `${operation} is named in the error`);
+  }
+  assert.match(text, /Pass time explicitly/);
+  assert.match(text, /seeded value or an explicit random source/);
+});
+
+test('core clock and randomness rule allows explicit dates, pure Math and shadowed locals', () => {
+  assert.deepEqual(lint('fight/time.ts'), []);
+});
+
+test('inline type imports obey the same boundaries as runtime imports', () => {
+  const presentation = lint('fight/camera.ts');
+  assert.deepEqual(messageIds(presentation), ['coreInternal', 'coreInternal']);
+  assert.match(messageText(presentation), /fight\/context\.ts/);
+  assert.match(messageText(presentation), /fight\/components\/action\.ts/);
+  const core = lint('fight/lesson-guide.ts');
+  assert.deepEqual(messageIds(core), ['layer']);
+  assert.match(messageText(core), /fight\/render\.ts/);
+});
+
 test('core checks literal and non-literal dynamic imports', () => {
   const messages = lint('fight/commands.ts');
   assert.deepEqual(messageIds(messages), ['dynamicUnresolved', 'layer']);
