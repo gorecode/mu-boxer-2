@@ -71,6 +71,22 @@ export const game = {
       cameraNote: 'Follow and zoom in fights. The editor, practice and reduced motion keep the full frame.',
     },
   },
+  versus: {
+    title: 'CHOOSE FIGHTERS',
+    help: 'Each player picks a fighter and confirms. Both may pick the same one.',
+    exit: 'Exit',
+    roster: 'Fighters',
+    join: 'Join {{seat}}',
+    ready: 'Ready',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    waiting: 'Not joined',
+    launch: 'Lineup: {{p1}} versus {{p2}}',
+    characters: {
+      boxer: 'Boxer',
+      worker: 'Worker',
+    },
+  },
   system: {
     fullscreenAria: 'Fullscreen',
     exitFullscreenAria: 'Exit fullscreen',

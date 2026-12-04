@@ -67,6 +67,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/navigation.ts': 'core',
   'game/route.ts': 'core',
   'game/settings.ts': 'core',
+  'game/versus-select.ts': 'core',
 
   // Browser presentation: rendering, UI, input, audio adapters and story.
   'fight/app.ts': 'presentation',
@@ -92,6 +93,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/fullscreen.ts': 'presentation',
   'game/menu-nav.ts': 'presentation',
   'game/settings-screen.tsx': 'presentation',
+  'game/versus-select-screen.tsx': 'presentation',
   'game/settings-react.ts': 'presentation',
   'game/settings-store.ts': 'presentation',
   'animator-scene.ts': 'presentation',

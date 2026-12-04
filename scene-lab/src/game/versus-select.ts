@@ -1,0 +1,163 @@
+import type { CharacterId, Seat } from '../fight/types.ts';
+
+/** Playable roster for the first local versus. Same order on both seats. */
+export const VERSUS_ROSTER: readonly CharacterId[] = ['boxer', 'worker'];
+
+export const VERSUS_SEATS: readonly Seat[] = ['p1', 'p2'];
+
+export interface VersusLineup {
+  p1: CharacterId;
+  p2: CharacterId;
+}
+
+/** One-shot request produced when both joined seats confirm. */
+export interface VersusLaunch {
+  id: number;
+  lineup: VersusLineup;
+}
+
+export interface VersusSeat {
+  joined: boolean;
+  token: number | null;
+  sourceId: string | null;
+  index: number;
+  ready: boolean;
+}
+
+export interface VersusSelectState {
+  seats: Record<Seat, VersusSeat>;
+  launch: VersusLaunch | null;
+  nextLaunchId: number;
+  exited: boolean;
+}
+
+export type VersusSelectEvent =
+  | { type: 'join'; seat: Seat; token: number; sourceId: string }
+  | { type: 'move'; seat: Seat; token: number; delta: -1 | 1 }
+  | { type: 'point'; seat: Seat; token: number; index: number }
+  | { type: 'confirm'; seat: Seat; token: number }
+  | { type: 'cancel'; seat: Seat; token: number }
+  | { type: 'disconnect'; seat: Seat; token: number }
+  | { type: 'reset' }
+  | { type: 'exit' };
+
+export interface VersusSelectStep {
+  state: VersusSelectState;
+  /** Set only on the transition that arms a launch. Repeats stay null. */
+  launched: VersusLaunch | null;
+}
+
+const emptySeat = (): VersusSeat => ({ joined: false, token: null, sourceId: null, index: 0, ready: false });
+
+export function createVersusSelectState(): VersusSelectState {
+  return {
+    seats: { p1: emptySeat(), p2: emptySeat() },
+    launch: null,
+    nextLaunchId: 1,
+    exited: false,
+  };
+}
+
+export function versusCharacter(state: VersusSelectState, seat: Seat): CharacterId {
+  return VERSUS_ROSTER[state.seats[seat].index] ?? VERSUS_ROSTER[0];
+}
+
+function liveToken(seat: VersusSeat, token: number): boolean {
+  return seat.joined && seat.token === token && seat.sourceId !== null;
+}
+
+function replaceSeat(state: VersusSelectState, seat: Seat, next: VersusSeat): VersusSelectState {
+  return { ...state, seats: { ...state.seats, [seat]: next } };
+}
+
+function lineupOf(state: VersusSelectState): VersusLineup {
+  return { p1: versusCharacter(state, 'p1'), p2: versusCharacter(state, 'p2') };
+}
+
+function tryLaunch(state: VersusSelectState): VersusSelectStep {
+  if (state.launch || state.exited) return { state, launched: null };
+  const ready = VERSUS_SEATS.every(seat => {
+    const cursor = state.seats[seat];
+    return cursor.joined && cursor.ready && cursor.token !== null && cursor.sourceId !== null;
+  });
+  if (!ready) return { state, launched: null };
+  const launched: VersusLaunch = { id: state.nextLaunchId, lineup: lineupOf(state) };
+  return {
+    state: { ...state, launch: launched, nextLaunchId: state.nextLaunchId + 1 },
+    launched,
+  };
+}
+
+/**
+ * Pure local-versus character select. Join never confirms, a held confirm does
+ * not emit a second launch, and a stale token cannot act for a seat that has
+ * already left. Seat changes stop after exit or the single launch; exit itself
+ * still applies, and `reset` opens a new selection.
+ */
+export function reduceVersusSelect(state: VersusSelectState, event: VersusSelectEvent): VersusSelectStep {
+  if (event.type === 'reset') {
+    const fresh = createVersusSelectState();
+    fresh.nextLaunchId = state.nextLaunchId;
+    return { state: fresh, launched: null };
+  }
+  if (event.type === 'exit') {
+    if (state.exited) return { state, launched: null };
+    return { state: { ...state, exited: true }, launched: null };
+  }
+  if (state.exited || state.launch) return { state, launched: null };
+
+  const seat = state.seats[event.seat];
+  if (event.type === 'join') {
+    const sourceId = event.sourceId.trim();
+    if (!Number.isSafeInteger(event.token) || sourceId === '') return { state, launched: null };
+    if (seat.joined && seat.token === event.token) return { state, launched: null };
+    return {
+      state: replaceSeat(state, event.seat, {
+        joined: true,
+        token: event.token,
+        sourceId,
+        index: seat.index,
+        ready: false,
+      }),
+      launched: null,
+    };
+  }
+
+  if (!liveToken(seat, event.token)) return { state, launched: null };
+
+  if (event.type === 'disconnect') {
+    return {
+      state: replaceSeat(state, event.seat, { ...seat, joined: false, token: null, sourceId: null, ready: false }),
+      launched: null,
+    };
+  }
+
+  if (event.type === 'cancel') {
+    if (seat.ready) {
+      return { state: replaceSeat(state, event.seat, { ...seat, ready: false }), launched: null };
+    }
+    return {
+      state: replaceSeat(state, event.seat, { ...seat, joined: false, token: null, sourceId: null, ready: false }),
+      launched: null,
+    };
+  }
+
+  if (seat.ready) return { state, launched: null };
+
+  if (event.type === 'move') {
+    if (event.delta !== -1 && event.delta !== 1) return { state, launched: null };
+    const index = (seat.index + event.delta + VERSUS_ROSTER.length) % VERSUS_ROSTER.length;
+    return { state: replaceSeat(state, event.seat, { ...seat, index }), launched: null };
+  }
+
+  if (event.type === 'point') {
+    if (!Number.isInteger(event.index) || event.index < 0 || event.index >= VERSUS_ROSTER.length) {
+      return { state, launched: null };
+    }
+    if (event.index === seat.index) return { state, launched: null };
+    return { state: replaceSeat(state, event.seat, { ...seat, index: event.index }), launched: null };
+  }
+
+  const confirmed = replaceSeat(state, event.seat, { ...seat, ready: true });
+  return tryLaunch(confirmed);
+}
