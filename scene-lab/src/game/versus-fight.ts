@@ -365,7 +365,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     deviceBack.textContent = i18n.t('game:versus.guideBack');
     rematch.textContent = i18n.t('game:versus.rematch');
     reselect.textContent = i18n.t('game:versus.reselect');
-    resultQuit.textContent = i18n.t('game:versus.mainMenu');
+    resultQuit.textContent = i18n.t('game:versus.toMenu');
     query('pause-guide')!.textContent = i18n.t('game:versus.guide');
     if (guideOpen) renderGuide();
     if (!view) return;
@@ -408,7 +408,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       resultTitle.textContent = leader
         ? i18n.t('game:versus.victory', { seat: i18n.t(`game:versus.seat.${leader}`) })
         : i18n.t('game:versus.drawStamp');
-      resultName.textContent = leader ? `${leaderName} · ${mark(leader, lineup[leader])}` : i18n.t('game:versus.drawMatch');
+      // The stamp already names the seat; the line under it is just the winner.
+      resultName.textContent = leader ? leaderName : i18n.t('game:versus.drawMatch');
       resultScore.textContent = `${match.score.p1} : ${match.score.p2}`;
     }
     const ending = view.ending;

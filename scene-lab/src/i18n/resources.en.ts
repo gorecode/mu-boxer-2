@@ -104,7 +104,7 @@ export const game = {
     guideFor: 'Moves · {{seat}}',
     wins: '{{count}}',
     rematch: 'Rematch',
-    reselect: 'Change fighters',
+    reselect: 'Select fighters',
     toMenu: 'Menu',
     winner: 'Winner: {{name}}',
     drawMatch: 'Match draw',

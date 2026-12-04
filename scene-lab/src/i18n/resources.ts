@@ -104,7 +104,7 @@ export const game = {
     guideFor: 'Приёмы · {{seat}}',
     wins: '{{count}}',
     rematch: 'Реванш',
-    reselect: 'Сменить бойцов',
+    reselect: 'Выбор бойцов',
     toMenu: 'В меню',
     winner: 'Победитель: {{name}}',
     drawMatch: 'Ничья матча',

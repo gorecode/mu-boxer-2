@@ -103,7 +103,7 @@ test('english copy and the roster stay reachable across the acceptance viewports
     });
     expect(hit).toBe(true);
     await page.locator('#versus-card-boxer').scrollIntoViewIfNeeded();
-    const visiblePortrait = await page.locator('#versus-card-boxer img').evaluate(element => {
+    const visiblePortrait = await page.locator('#versus-card-boxer .versus-select-card-art').evaluate(element => {
       const rect = element.getBoundingClientRect();
       const top = Math.max(rect.top, 0);
       const bottom = Math.min(rect.bottom, window.innerHeight);

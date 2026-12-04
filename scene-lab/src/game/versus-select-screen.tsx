@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CharacterId, Seat } from '../fight/types.ts';
+import type { Seat } from '../fight/types.ts';
 import type { PairInputAdapter } from '../input/pair-input.ts';
 import { deviceKey } from '../input/pair-seats.ts';
 import { devPortraits } from './dev-tools.ts';
@@ -17,10 +17,13 @@ import {
 
 const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
 
-const portrait: Record<CharacterId, string> = {
-  boxer: publicAsset(devPortraits.boxer),
-  worker: publicAsset(devPortraits.worker),
-};
+/**
+ * Both stage portraits crop one fighter out of the shared approved courtyard
+ * frame (`worker-ready-v2.webp`), so the two big pictures match in framing and
+ * rendering style like the reference board. `boxer-angry.webp` stays for the
+ * menu; no new or redrawn art is introduced here.
+ */
+const stagePortrait = publicAsset(devPortraits.worker);
 
 export interface VersusSelectScreenProps {
   onLaunch?: (launch: VersusLaunch) => void;
@@ -220,7 +223,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
           const character = versusCharacter(state, seat);
           return (
             <figure key={seat} className={`versus-select-portrait versus-select-portrait-${seat}`} data-character={character}>
-              <img className="versus-stage-art" data-character={character} src={portrait[character]} alt="" />
+              <div className="versus-select-art">
+                <img data-character={character} src={stagePortrait} alt="" />
+              </div>
               <figcaption className={`versus-select-plate versus-select-plate-${seat}`}>
                 <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
                 <span className="versus-select-plate-name">{t(`game:versus.characters.${character}`)}</span>
@@ -307,7 +312,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                 aria-label={t('game:versus.characters.' + character)}
                 onClick={() => pointAt(index)}
               >
-                <img data-character={character} src={portrait[character]} alt="" />
+                <div className="versus-select-art versus-select-card-art">
+                  <img data-character={character} src={stagePortrait} alt="" />
+                </div>
                 <span className="versus-select-name">{t(`game:versus.characters.${character}`)}</span>
                 <span className="versus-select-marks">
                   {marked.map(seat => (
