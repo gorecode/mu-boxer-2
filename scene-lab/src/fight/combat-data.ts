@@ -4,9 +4,11 @@ import { poseLimit, spriteSets } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
-export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh'] as const;
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'] as const;
 export type Attack = typeof ATTACK_IDS[number];
-export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh'];
+export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
+/** Ranged narrow metadata: the launch resolves through the projectile, so an active cel carries no strike zone. */
+export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick'];
 
 export const COMBAT_DATA_KIND = 'mu-boxer-combat';
 export const COMBAT_DATA_VERSION = 1;
@@ -34,7 +36,7 @@ export interface CombatData {
   getup: { enabled: boolean; window: number; max: number; getup: number };
   commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; combo: ComboData };
   difficulties: Record<Difficulty, DifficultyProfile>;
-  /** Ballistic tuning of the scenario-launched dirt clod (#259); the fight catalog gains the action itself in #261. */
+  /** Ballistic tuning of the dirt clod; the `dirtFlick` action in `moves` releases it through this section. */
   projectile: { dirtFlick: ProjectileTuning };
   geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
@@ -92,7 +94,7 @@ function box(value: unknown): Box {
   if (parsed.left >= parsed.right || parsed.bottom >= parsed.top) return fail('box bounds');
   return parsed;
 }
-function cel(value: unknown, worker: boolean): Cel {
+function cel(value: unknown, worker: boolean, ranged = false): Cel {
   const v = object(value, ['phase', 'duration', 'pose', 'hit', 'hurt'], 'cel');
   const boxes = (value: unknown, field: string): Box[] => {
     if (!Array.isArray(value) || value.length > 32) return fail(field);
@@ -101,7 +103,7 @@ function cel(value: unknown, worker: boolean): Cel {
   const result: Cel = { phase: choice(v.phase, ['windup', 'active', 'settle', 'recovery'], 'phase'),
     duration: num(v.duration, 'duration', 1 / 120, 2), pose: integer(v.pose, 'pose', 0, poseLimit(worker)),
     hit: boxes(v.hit, 'hit'), hurt: boxes(v.hurt, 'hurt') };
-  if (!result.hurt.length || result.hit.length !== (result.phase === 'active' ? 1 : 0)) return fail('cel contacts');
+  if (!result.hurt.length || result.hit.length !== (result.phase === 'active' ? (ranged ? 0 : 1) : 0)) return fail('cel contacts');
   return result;
 }
 const STATS = ['damage', 'level', 'push', 'hitstun', 'stop', 'reaction', 'lift'] as const;
@@ -215,7 +217,7 @@ export function validateCombatData(value: unknown): CombatData {
   const moves = Object.fromEntries(kinds.map(id => {
     const m = object(rawMoves[id], [...STATS, 'cels', 'strikes'], id), data = stats(m);
     if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
-    const cels = m.cels.map(c => cel(c, WORKER_ATTACK_IDS.includes(id)));
+    const cels = m.cels.map(c => cel(c, WORKER_ATTACK_IDS.includes(id), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
     let strikes: MoveData['strikes'];
     if (m.strikes !== undefined) {
