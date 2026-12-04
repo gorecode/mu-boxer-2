@@ -99,11 +99,11 @@ flat-config-правило: оно резолвит импорт в файл и 
 
 - `audio/synth.ts` — `shared`-модуль звука боя: маршрутизация `FightEvent` в
   категорию и материал, детерминированный шум и параметры baseline-голоса.
-  Его используют `fight/render.ts` (`FightAudio`), `fight.html`, игровой хост и
-  animation-viewer; DEV-страниц и A/B-кандидатов здесь нет. Параметры звука
-  закреплены `tests/fight-audio.test.ts`. Настройки включения, пауза, продолжение
-  и dispose остаются у боевого приложения (`fight/app.ts`), а не у аудиомодуля.
-  Озвучка кат-сцен (`audio.ts` и `speech.ts`) остаётся отдельной.
+  Его используют `fight/fight-audio.ts` (`FightAudio`), `fight.html`, игровой
+  хост и animation-viewer; DEV-страниц и A/B-кандидатов здесь нет. Параметры
+  звука закреплены `tests/fight-audio.test.ts`. Настройки включения, пауза,
+  продолжение и dispose остаются у боевого приложения (`fight/app.ts`), а не у
+  аудиомодуля. Озвучка кат-сцен (`audio.ts` и `speech.ts`) остаётся отдельной.
 - `scripts/perf/stats.ts` — `perf`; импортировать его может только `dev`
   (сейчас `lighting-lab/lab.ts`).
 - `player/app.tsx` и `player/store.ts` — единственная страница стенда сцен
