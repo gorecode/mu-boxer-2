@@ -5,6 +5,7 @@ import { ActionComponent } from './components/action.ts';
 import { DefenseComponent } from './components/defense.ts';
 import { ReactionComponent } from './components/reaction.ts';
 import { VitalityComponent } from './components/vitality.ts';
+import { seatRuntime } from './state.ts';
 
 export class FighterEntity {
   readonly id: FighterId;
@@ -20,6 +21,7 @@ export class FighterEntity {
     this.motion = new MotionComponent(state, () => context.moves); this.action = new ActionComponent(state, () => context.moves);
     this.defense = new DefenseComponent(state); this.reaction = new ReactionComponent(state); this.vitality = new VitalityComponent(state);
   }
+  private get seatGetup() { return seatRuntime(this.context.state, this.id === 'player' ? 'p1' : 'p2').getup; }
   step(dt: number): boolean {
     const s = this.context.state;
     if (this.reaction.frozen(dt)) return false;
@@ -27,11 +29,11 @@ export class FighterEntity {
     this.reaction.advance(dt); this.defense.advance(dt); this.reaction.dodge(dt);
     if (this.motion.flight(dt)) {
       this.context.emit('land', this.id);
-      const getup = s.getup.state;
-      if (this.id === 'player' && getup?.phase === 'airborne') { getup.phase = 'down'; getup.landing = s.time; }
+      const getup = this.seatGetup.state;
+      if (getup?.phase === 'airborne') { getup.phase = 'down'; getup.landing = s.time; }
     }
     this.motion.knockback(dt);
-    this.reaction.settle(this.id === 'player' && !!s.getup.state);
+    this.reaction.settle(!!this.seatGetup.state);
     this.action.advance(dt, type => this.context.emit(type, this.id));
     return true;
   }

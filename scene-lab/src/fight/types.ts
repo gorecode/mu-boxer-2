@@ -5,6 +5,28 @@ export type Outcome = 'win' | 'loss' | 'draw';
 export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Outcome;
 export interface Ending { result: Outcome; reason: 'ko' | 'time'; stage: 'fall' | 'ko' | 'fade'; elapsed: number }
 export type PressButton = 'light' | 'heavy' | 'leadKick' | 'rearKick';
+/** One player place in a round; a seat owns a controller, not a character. */
+export type Seat = 'p1' | 'p2';
+/** Which drawn fighter's moves, poses and catalog parameters a seat runs. */
+export type CharacterId = 'boxer' | 'worker';
+/** Who drives a seat this round; the pair is fixed when the round is created. */
+export type ControllerKind = 'human' | 'ai';
+export interface MatchConfig {
+  p1: CharacterId; p2: CharacterId;
+  controllers: { p1: ControllerKind; p2: ControllerKind };
+}
+/**
+ * Command, series, combo and getup runtime of one seat. The p1 runtime stays in the
+ * legacy top-level fields of `Fight`; the p2 runtime mirrors them in `Fight.p2`.
+ * `seatRuntime()` from `state.ts` is the single accessor: core code never picks fields by seat by hand.
+ */
+export interface SeatRuntime {
+  commands: CommandState; comboQueue: Attack[]; series: Attack[];
+  lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input;
+  buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null;
+  linkDelay: number; combo: number; comboTime: number; comboDamage: number; comboActive: boolean;
+  hits: number; blocked: number; getup: Getup;
+}
 export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
 /**
  * Ordered device input since the previous model step. Presses resolve through one command path.
@@ -39,6 +61,8 @@ export interface GetupState { phase: 'airborne' | 'down' | 'delay' | 'getup'; ar
 export interface Getup { policy: GetupPolicy | null; state: GetupState | null }
 export interface Fight {
   phase: Phase; resume: 'countdown' | 'fighting' | 'ending'; difficulty: Difficulty; ending: Ending | null;
+  /** Seat composition and controllers; fixed at creation, never changed mid-step. */
+  match: MatchConfig;
   player: Fighter; worker: Fighter; time: number; remaining: number; countdown: number;
   hitstop: number; aiWait: number; aiTurn: number; combo: number; comboTime: number; comboDamage: number; linkDelay: number;
   /** Kinds landed by the hero in the current hash-confirmed series; the next link must extend a recipe prefix. */
@@ -52,6 +76,8 @@ export interface Fight {
     jabStreak: number; recoverStreak: number
   };
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
+  /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */
+  p2: SeatRuntime;
 }
 
 export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;

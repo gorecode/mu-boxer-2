@@ -2,6 +2,8 @@ import type { CombatContext } from './context.ts';
 import type { Attack } from './moves.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { clamp } from './math.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
+import { seatRuntime } from './state.ts';
 export class WorkerBrain {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -43,20 +45,14 @@ export class WorkerBrain {
       }
     }
     if (w.action) {
-      if (w.action.kind === 'thrust') {
-        const t = w.action.time, end = moves.thrust.windup;
-        const travelTime = Math.max(0, Math.min(t, end) - Math.max(t - dt, end - .22));
-        if (travelTime > 0) this.context.fighter('worker').motion.move(w.facing * 500, travelTime);
-      }
-      if (w.action.kind === 'spin') {
-        const t = w.action.time, m = moves.spin;
-        const travelTime = Math.max(0, Math.min(t, m.windup + m.active) - Math.max(t - dt, m.windup));
-        if (travelTime > 0) this.context.fighter('worker').motion.move(w.facing * 720, travelTime);
-      }
+      advanceWorkerTravel(this.context, 'worker', dt);
       return;
     }
     if (brain.stageTime > 0) { brain.stageTime = Math.max(0, brain.stageTime - dt); return; }
     if (w.stun > 0 || w.reaction || w.y > 0) return;
+    // The AI seat's link pause ticks in its own control step, like the hero's does in act().
+    const rt = seatRuntime(s, 'p2');
+    rt.linkDelay = Math.max(0, rt.linkDelay - dt);
     if (s.training.enabled && s.training.dummy !== 'cpu') {
       w.blocking = s.training.dummy === 'guard' || s.training.dummy === 'after-hit' && s.training.firstHit;
       w.crouch = w.blocking && !!p.action && moves[p.action.kind].level === 'low';
