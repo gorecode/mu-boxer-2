@@ -64,12 +64,15 @@ export function padStatusText(snapshot: PadSnapshot): string {
   }
 }
 
-type PadSupplier = () => readonly (Gamepad | null)[] | null | undefined;
+export type PadSupplier = () => readonly (Gamepad | null)[] | null | undefined;
 type Sign = -1 | 0 | 1;
+type DirKey = (typeof DIRECTION_KEYS)[number];
 
 const EMPTY: PadSnapshot = {
   status: 'waiting', id: null, family: null, directions: neutralDirections(), actions: [], pressed: [], released: [],
 };
+
+const disconnectedSnapshot = (): PadSnapshot => ({ ...EMPTY, status: 'disconnected', directions: neutralDirections() });
 
 /** Signed hysteresis for one stick axis. Engage at 0.35, remain until 0.25 or less. */
 export function axisSign(previous: Sign, value: number): Sign {
@@ -101,55 +104,33 @@ function axis(pad: Gamepad, index: number): number {
 }
 
 /**
- * One reader owns the selected controller for the whole page. The first
- * deliberate button press selects it; stick drift never does. That first press
- * is consumed, and every button held at selection or suppression needs a
- * release before it can act again.
+ * Shared per-controller reading state: stick/trigger hysteresis, suppression
+ * and press/release edges. The page `PadReader` and the pair adapter's
+ * `FixedPadReader` both normalize through it, so a routed pad reads exactly
+ * like a selected one.
  */
-export class PadReader {
-  private readonly source: PadSupplier;
-  private activeIndex: number | null = null;
+class PadReading {
   private previous = new Set<PadAction>();
   private suppressed = new Set<PadAction>();
-  private suppressedDirections = new Set<(typeof DIRECTION_KEYS)[number]>();
+  private suppressedDirections = new Set<DirKey>();
   private stick = { x: 0 as Sign, y: 0 as Sign };
   private analogHeld: Record<'jump' | 'dodge', boolean> = { jump: false, dodge: false };
   private last: PadSnapshot = { ...EMPTY, directions: neutralDirections() };
 
-  constructor(source: PadSupplier = navigatorPads) {
-    this.source = source;
-  }
-
   get snapshot(): PadSnapshot { return this.last; }
 
-  poll(): PadSnapshot {
-    let raw: readonly (Gamepad | null)[] | null | undefined;
-    try { raw = this.source(); } catch { return this.save({ ...EMPTY, status: 'unavailable', directions: neutralDirections() }); }
-    if (!raw) return this.save({ ...EMPTY, status: 'unavailable', directions: neutralDirections() });
-    const pads = raw.filter((pad): pad is Gamepad => !!pad && pad.connected !== false);
-    if (this.activeIndex !== null) {
-      const active = pads.find(pad => pad.index === this.activeIndex);
-      if (!active || active.mapping !== 'standard') {
-        this.resetSelection();
-        return this.save({
-          ...EMPTY,
-          status: active ? 'unsupported' : 'disconnected',
-          directions: neutralDirections(),
-        });
-      }
-      return this.read(active);
-    }
-    const standard = pads.filter(pad => pad.mapping === 'standard');
-    if (!standard.length) {
-      return this.save({
-        ...EMPTY,
-        status: pads.length ? 'unsupported' : this.last.status === 'disconnected' ? 'disconnected' : 'waiting',
-        directions: neutralDirections(),
-      });
-    }
-    const chosen = standard.find(pad => this.deliberate(pad));
-    if (chosen) return this.select(chosen);
-    return this.save({ ...EMPTY, status: 'waiting', directions: neutralDirections() });
+  save(snapshot: PadSnapshot): PadSnapshot {
+    this.last = snapshot;
+    return snapshot;
+  }
+
+  /** Forgets hysteresis and suppression; used when the pad leaves or a new one appears. */
+  reset(): void {
+    this.previous.clear();
+    this.suppressed.clear();
+    this.suppressedDirections.clear();
+    this.stick = { x: 0, y: 0 };
+    this.analogHeld = { jump: false, dodge: false };
   }
 
   /** The next poll reports nothing for anything currently held; each needs a release. */
@@ -159,43 +140,19 @@ export class PadReader {
     this.previous.clear();
   }
 
-  private deliberate(pad: Gamepad): boolean {
-    for (const [action, indexes] of Object.entries(ACTION_BUTTONS) as [PadAction, readonly number[]][]) {
-      if (indexes.some(index => {
-        if (!TRIGGER_ACTIONS.has(action)) return digital(pad, index);
-        const state = button(pad, index);
-        return state.pressed || state.value >= PAD_ENGAGE;
-      })) return true;
-    }
-    return BLOCK_BUTTONS.some(index => digital(pad, index));
-  }
-
-  private select(pad: Gamepad): PadSnapshot {
-    this.activeIndex = pad.index;
-    this.previous.clear();
-    this.suppressed.clear();
-    this.suppressedDirections.clear();
-    this.stick = { x: 0, y: 0 };
-    this.analogHeld = { jump: false, dodge: false };
+  /** First read of a chosen controller: everything it already holds waits for a release. */
+  adopt(pad: Gamepad): PadSnapshot {
+    this.reset();
     for (const action of this.rawActions(pad)) this.suppressed.add(action);
-    const directions = this.rawDirections(pad, this.stick);
+    const directions = this.rawDirections(pad);
     for (const key of DIRECTION_KEYS) if (directions[key]) this.suppressedDirections.add(key);
     return this.save({
       status: 'ready', id: pad.id, family: padFamily(pad.id), directions: neutralDirections(), actions: [], pressed: [], released: [],
     });
   }
 
-  private resetSelection(): void {
-    this.activeIndex = null;
-    this.previous.clear();
-    this.suppressed.clear();
-    this.suppressedDirections.clear();
-    this.stick = { x: 0, y: 0 };
-    this.analogHeld = { jump: false, dodge: false };
-  }
-
-  private read(pad: Gamepad): PadSnapshot {
-    const directions = this.rawDirections(pad, this.stick);
+  read(pad: Gamepad): PadSnapshot {
+    const directions = this.rawDirections(pad);
     for (const key of DIRECTION_KEYS) {
       if (directions[key] && this.suppressedDirections.has(key)) directions[key] = false;
       if (!directions[key]) this.suppressedDirections.delete(key);
@@ -212,14 +169,14 @@ export class PadReader {
     return this.save({ status: 'ready', id: pad.id, family: padFamily(pad.id), directions, actions: held, pressed, released });
   }
 
-  private rawDirections(pad: Gamepad, stick: { x: Sign; y: Sign }): PadDirections {
+  private rawDirections(pad: Gamepad): PadDirections {
     const up = digital(pad, 12), down = digital(pad, 13), left = digital(pad, 14), right = digital(pad, 15);
     let horizontal: Sign;
     if (left || right) horizontal = left && right ? 0 : right ? 1 : -1;
-    else { stick.x = axisSign(stick.x, axis(pad, 0)); horizontal = stick.x; }
+    else { this.stick.x = axisSign(this.stick.x, axis(pad, 0)); horizontal = this.stick.x; }
     let vertical: Sign;
     if (up || down) vertical = up && down ? 0 : down ? 1 : -1;
-    else { stick.y = axisSign(stick.y, axis(pad, 1)); vertical = stick.y; }
+    else { this.stick.y = axisSign(this.stick.y, axis(pad, 1)); vertical = this.stick.y; }
     return { left: horizontal < 0, right: horizontal > 0, up: vertical < 0, down: vertical > 0 };
   }
 
@@ -239,10 +196,107 @@ export class PadReader {
     }
     return held;
   }
+}
 
-  private save(snapshot: PadSnapshot): PadSnapshot {
-    this.last = snapshot;
-    return snapshot;
+export class FixedPadReader {
+  private readonly reading = new PadReading();
+
+  get snapshot(): PadSnapshot { return this.reading.snapshot; }
+
+  poll(pad: Gamepad | null | undefined): PadSnapshot {
+    if (!pad || pad.connected === false) {
+      this.reading.reset();
+      return this.reading.save(disconnectedSnapshot());
+    }
+    if (pad.mapping !== 'standard') {
+      this.reading.reset();
+      return this.reading.save({ ...EMPTY, status: 'unsupported', directions: neutralDirections() });
+    }
+    return this.reading.read(pad);
+  }
+
+  /** First sight of a routed controller: everything it already holds waits for a release. */
+  adopt(pad: Gamepad): PadSnapshot { return this.reading.adopt(pad); }
+
+  /** The next poll reports nothing for anything currently held; each needs a release. */
+  suppressHeld(): void { this.reading.suppressHeld(); }
+}
+
+/**
+ * One reader owns the selected controller for the whole page. The first
+ * deliberate button press selects it; stick drift never does. That first press
+ * is consumed, and every button held at selection or suppression needs a
+ * release before it can act again.
+ */
+export class PadReader {
+  private readonly reading = new PadReading();
+  private readonly source: PadSupplier;
+  private activeIndex: number | null = null;
+
+  constructor(source: PadSupplier = navigatorPads) {
+    this.source = source;
+  }
+
+  get snapshot(): PadSnapshot { return this.reading.snapshot; }
+
+  poll(): PadSnapshot {
+    let raw: readonly (Gamepad | null)[] | null | undefined;
+    try { raw = this.source(); } catch { return this.unavailable(); }
+    if (!raw) return this.unavailable();
+    const pads = raw.filter((pad): pad is Gamepad => !!pad && pad.connected !== false);
+    if (this.activeIndex !== null) {
+      const active = pads.find(pad => pad.index === this.activeIndex);
+      if (!active || active.mapping !== 'standard') {
+        this.resetSelection();
+        return this.reading.save({
+          ...EMPTY,
+          status: active ? 'unsupported' : 'disconnected',
+          directions: neutralDirections(),
+        });
+      }
+      return this.reading.read(active);
+    }
+    const standard = pads.filter(pad => pad.mapping === 'standard');
+    if (!standard.length) {
+      return this.reading.save({
+        ...EMPTY,
+        status: pads.length ? 'unsupported' : this.reading.snapshot.status === 'disconnected' ? 'disconnected' : 'waiting',
+        directions: neutralDirections(),
+      });
+    }
+    const chosen = standard.find(pad => this.deliberate(pad));
+    if (chosen) return this.select(chosen);
+    return this.reading.save({ ...EMPTY, status: 'waiting', directions: neutralDirections() });
+  }
+
+  private unavailable(): PadSnapshot {
+    return this.reading.save({ ...EMPTY, status: 'unavailable', directions: neutralDirections() });
+  }
+
+  /** The next poll reports nothing for anything currently held; each needs a release. */
+  suppressHeld(): void {
+    this.reading.suppressHeld();
+  }
+
+  private deliberate(pad: Gamepad): boolean {
+    for (const [action, indexes] of Object.entries(ACTION_BUTTONS) as [PadAction, readonly number[]][]) {
+      if (indexes.some(index => {
+        if (!TRIGGER_ACTIONS.has(action)) return digital(pad, index);
+        const state = button(pad, index);
+        return state.pressed || state.value >= PAD_ENGAGE;
+      })) return true;
+    }
+    return BLOCK_BUTTONS.some(index => digital(pad, index));
+  }
+
+  private select(pad: Gamepad): PadSnapshot {
+    this.activeIndex = pad.index;
+    return this.reading.adopt(pad);
+  }
+
+  private resetSelection(): void {
+    this.activeIndex = null;
+    this.reading.reset();
   }
 }
 
