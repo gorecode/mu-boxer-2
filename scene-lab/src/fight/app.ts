@@ -151,6 +151,81 @@ function latencyGlobal(): LatencyGlobal | null {
   return candidate as LatencyGlobal;
 }
 
+/**
+ * Per-mount HUD patcher: resolves every node once and writes text, attributes,
+ * styles, booleans and dataset entries only when the displayed value changes.
+ * All memo state lives in the instance, so each mount caches its own tree and a
+ * reset (locale switch) rewrites without touching another mount's nodes.
+ */
+function createHudWriter(root: ParentNode, canvas: HTMLCanvasElement) {
+  const nodes = new Map<string, HTMLElement | null>();
+  const applied = new Map<string, string>();
+  const node = (id: string): HTMLElement | null => {
+    let found = nodes.get(id);
+    if (found === undefined) {
+      found = root.querySelector<HTMLElement>(`#${id}`);
+      nodes.set(id, found);
+    }
+    return found;
+  };
+  const changed = (key: string, value: string): boolean => {
+    if (applied.get(key) === value) return false;
+    applied.set(key, value);
+    return true;
+  };
+  return {
+    /** Drops node and value memos; the next writes re-resolve and rewrite. */
+    reset(): void {
+      nodes.clear();
+      applied.clear();
+    },
+    node,
+    text(id: string, value: string): void {
+      if (!changed(`#${id}`, value)) return;
+      const target = node(id);
+      if (target) target.textContent = value;
+    },
+    /** Text of the first child node (the pause button label before its key hint). */
+    firstText(id: string, value: string): void {
+      if (!changed(`#${id}!first`, value)) return;
+      const target = node(id);
+      if (target?.firstChild) target.firstChild.textContent = value;
+    },
+    attr(id: string, attr: string, value: string): void {
+      if (!changed(`#${id}@${attr}`, value)) return;
+      node(id)?.setAttribute(attr, value);
+    },
+    style(id: string, prop: 'width' | 'opacity' | 'transform', value: string): void {
+      if (!changed(`#${id}:${prop}`, value)) return;
+      const target = node(id);
+      if (target) target.style[prop] = value;
+    },
+    /** data-* entry on the arena canvas (the diagnostic contract of tests and CLI tools). */
+    dataset(prop: string, value: string): void {
+      if (!changed(`arena.${prop}`, value)) return;
+      canvas.dataset[prop] = value;
+    },
+    /** data-* entry on a named element. */
+    data(id: string, prop: string, value: string): void {
+      if (!changed(`#${id}.${prop}`, value)) return;
+      const target = node(id);
+      if (target) target.dataset[prop] = value;
+    },
+    bool(id: string, prop: 'hidden' | 'disabled', value: boolean): void {
+      if (!changed(`#${id}!${prop}`, String(value))) return;
+      const target = node(id);
+      if (!target) return;
+      if (prop === 'hidden') target.hidden = value;
+      else (target as HTMLButtonElement).disabled = value;
+    },
+    /** Toggles a class on the element's parent (the guard track wrapper). */
+    parentClass(id: string, cls: string, on: boolean): void {
+      if (!changed(`#${id}.${cls}`, String(on))) return;
+      node(id)?.parentElement?.classList.toggle(cls, on);
+    },
+  };
+}
+
 export function createFightApp(options: FightAppOptions = {}): FightApp {
   const root = options.root ?? document;
   const page = options.page ?? false;
@@ -166,10 +241,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   };
 
   const canvas = required<HTMLCanvasElement>('arena');
+  const hud = createHudWriter(root, canvas);
   const startButton = query<HTMLButtonElement>('start');
   const pauseButton = query<HTMLButtonElement>('pause');
   const difficulty = query<HTMLSelectElement>('difficulty');
-  const overlay = query('overlay');
   const hitboxes = query<HTMLInputElement>('hitboxes');
   if (hitboxes && options.showHitboxes !== undefined) hitboxes.checked = options.showHitboxes;
   const soundButton = query<HTMLButtonElement>('sound');
@@ -261,13 +336,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   });
   let overlayOpen = false;
   function overlayCard(): HTMLElement | null {
-    if (guide.open) return query('guide-card');
+    if (guide.open) return hud.node('guide-card');
     // A practice dialog owns the pad while it is open, even over the pause card.
     const practiceCard = practice?.overlayCard() ?? null;
     if (practiceCard) return practiceCard;
-    if (fight.phase === 'paused') return query('pause-card');
-    if (fight.phase === 'menu') return query('intro-card');
-    if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') return query('result-card');
+    if (fight.phase === 'paused') return hud.node('pause-card');
+    if (fight.phase === 'menu') return hud.node('intro-card');
+    if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') return hud.node('result-card');
     return null;
   }
   function pollPad(now: number): void {
@@ -285,19 +360,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (open) overlayNav.handle(snapshot, now);
   }
   function updatePadPanel(snapshot: PadSnapshot): void {
-    canvas.dataset.pad = snapshot.status;
-    canvas.dataset.padFamily = snapshot.family ?? '';
-    canvas.dataset.padHeld = snapshot.actions.join(',');
-    canvas.dataset.padDirections = (['left', 'right', 'up', 'down'] as const)
-      .filter(key => snapshot.directions[key]).join(',');
+    hud.dataset('pad', snapshot.status);
+    hud.dataset('padFamily', snapshot.family ?? '');
+    hud.dataset('padHeld', snapshot.actions.join(','));
+    hud.dataset('padDirections', (['left', 'right', 'up', 'down'] as const)
+      .filter(key => snapshot.directions[key]).join(','));
     // Only a real controller state is shown: a waiting pad and its full layout stay silent.
-    const status = query('gamepad-state');
-    if (!status) return;
     const show = snapshot.status !== 'waiting';
-    const text = show ? padStatusText(snapshot) : '';
-    if (status.textContent !== text) status.textContent = text;
-    status.hidden = !show;
-    if (status.dataset.state !== snapshot.status) status.dataset.state = snapshot.status;
+    hud.text('gamepad-state', show ? padStatusText(snapshot) : '');
+    hud.bool('gamepad-state', 'hidden', !show);
+    hud.data('gamepad-state', 'state', snapshot.status);
   }
   function chosenDifficulty(): Difficulty {
     if (page && difficulty) return difficulty.value === 'warmup' ? 'warmup' : 'street';
@@ -381,34 +453,28 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function update(): void {
     const phase = fight.phase;
     for (const [name, fighter] of [['player', fight.player], ['worker', fight.worker]] as const) {
-      setText(`${name}-hp`, `${fighter.hp} / ${fighter.maxHp}`);
-      const health = query(`${name}-health`);
-      if (health) {
-        health.style.width = `${fighter.hp / fighter.maxHp * 100}%`;
-        health.setAttribute('aria-valuenow', String(fighter.hp));
-      }
-      const guard = query(`${name}-guard`);
-      if (guard) {
-        guard.style.width = `${fighter.guard}%`;
-        guard.setAttribute('aria-valuenow', String(Math.round(fighter.guard)));
-        guard.setAttribute('aria-valuetext', `${Math.round(fighter.guard)}%${fighter.guard < 30 ? i18n.t('hud:guardLowSuffix') : ''}`);
-        guard.parentElement?.classList.toggle('low-guard', fighter.guard < 30);
-      }
-      setText(`${name}-guard-value`, `${Math.round(fighter.guard)}%`);
-      canvas.dataset[`${name}X`] = fighter.x.toFixed(1);
-      canvas.dataset[`${name}Y`] = fighter.y.toFixed(1);
-      canvas.dataset[`${name}Action`] = fighter.action?.kind ?? '';
-      canvas.dataset[`${name}Reaction`] = fighter.reaction ?? '';
-      canvas.dataset[`${name}Stop`] = fighter.stop.toFixed(3);
-      canvas.dataset[`${name}ActionTime`] = String(fighter.action?.time ?? 0);
-      canvas.dataset[`${name}Hand`] = fighter.action?.hand ?? '';
-      canvas.dataset[`${name}Facing`] = String(fighter.facing);
-      canvas.dataset[`${name}Contacts`] = fighter.action?.contacts?.join(',') ?? '';
-      canvas.dataset[`${name}Cel`] = fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '';
-      canvas.dataset[`${name}Guard`] = String(fighter.guard);
-      canvas.dataset[`${name}Dodge`] = String(fighter.dodge);
+      hud.text(`${name}-hp`, `${fighter.hp} / ${fighter.maxHp}`);
+      hud.style(`${name}-health`, 'width', `${fighter.hp / fighter.maxHp * 100}%`);
+      hud.attr(`${name}-health`, 'aria-valuenow', String(fighter.hp));
+      hud.style(`${name}-guard`, 'width', `${fighter.guard}%`);
+      hud.attr(`${name}-guard`, 'aria-valuenow', String(Math.round(fighter.guard)));
+      hud.attr(`${name}-guard`, 'aria-valuetext', `${Math.round(fighter.guard)}%${fighter.guard < 30 ? i18n.t('hud:guardLowSuffix') : ''}`);
+      hud.parentClass(`${name}-guard`, 'low-guard', fighter.guard < 30);
+      hud.text(`${name}-guard-value`, `${Math.round(fighter.guard)}%`);
+      hud.dataset(`${name}X`, fighter.x.toFixed(1));
+      hud.dataset(`${name}Y`, fighter.y.toFixed(1));
+      hud.dataset(`${name}Action`, fighter.action?.kind ?? '');
+      hud.dataset(`${name}Reaction`, fighter.reaction ?? '');
+      hud.dataset(`${name}Stop`, fighter.stop.toFixed(3));
+      hud.dataset(`${name}ActionTime`, String(fighter.action?.time ?? 0));
+      hud.dataset(`${name}Hand`, fighter.action?.hand ?? '');
+      hud.dataset(`${name}Facing`, String(fighter.facing));
+      hud.dataset(`${name}Contacts`, fighter.action?.contacts?.join(',') ?? '');
+      hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
+      hud.dataset(`${name}Guard`, String(fighter.guard));
+      hud.dataset(`${name}Dodge`, String(fighter.dodge));
     }
-    const p = fight.player, guardStatus = query('guard-state');
+    const p = fight.player;
     let guardState = 'idle', guardText = '';
     if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }
     else if (phase === 'fighting' && p.reaction === 'guard') { guardState = 'impact'; guardText = p.crouch ? i18n.t('hud:guardText.impactLow') : i18n.t('hud:guardText.impactHigh'); }
@@ -418,80 +484,67 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       guardText = p.action ? i18n.t('hud:guardText.afterAttack') : p.y > 0 ? i18n.t('hud:guardText.airborne')
         : p.dodge > 0 ? i18n.t('hud:guardText.afterDodge') : i18n.t('hud:guardText.stunned');
     }
-    if (guardStatus) {
-      guardStatus.dataset.state = guardState;
-      if (guardStatus.textContent !== guardText) guardStatus.textContent = guardText;
-      guardStatus.hidden = !guardText;
-    }
+    hud.data('guard-state', 'state', guardState);
+    hud.text('guard-state', guardText);
+    hud.bool('guard-state', 'hidden', !guardText);
     const technique = fight.player.action?.kind === 'heavy' ? fight.player.action.hand === 'right' ? i18n.t('hud:technique.heavyRight') : i18n.t('hud:technique.heavyLeft')
       : fight.player.action ? i18n.t(`hud:moves.${fight.player.action.kind}`) : '';
-    const techniqueNode = query('player-technique');
-    if (techniqueNode) {
-      // The idle stance label is gone; the live move and queued series stay as feedback.
-      const shown = technique || fight.comboQueue.length
-        ? i18n.t('hud:technique.template', { name: technique + (fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : '') })
-        : '';
-      if (techniqueNode.textContent !== shown) techniqueNode.textContent = shown;
-      techniqueNode.hidden = !shown;
-    }
-    canvas.dataset.playerBlock = guardState; canvas.dataset.workerBlock = String(fight.worker.blocking);
-    setText('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
-    canvas.dataset.training = String(fight.training.enabled); canvas.dataset.frozen = String(training.frozen());
-    canvas.dataset.time = String(fight.time); canvas.dataset.aiIntent = fight.brain.intent; canvas.dataset.gap = String(fight.training.gap);
-    canvas.dataset.combo = String(fight.combo);
-    canvas.dataset.buffered = fight.buffered?.kind ?? ''; canvas.dataset.comboQueue = fight.comboQueue.join(',');
-    canvas.dataset.transfer = fight.transfer?.victim ?? ''; canvas.dataset.transferTime = String(fight.transfer?.time ?? 0);
+    // The idle stance label is gone; the live move and queued series stay as feedback.
+    const shown = technique || fight.comboQueue.length
+      ? i18n.t('hud:technique.template', { name: technique + (fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : '') })
+      : '';
+    hud.text('player-technique', shown);
+    hud.bool('player-technique', 'hidden', !shown);
+    hud.dataset('playerBlock', guardState); hud.dataset('workerBlock', String(fight.worker.blocking));
+    hud.text('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
+    hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
+    hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
+    hud.dataset('combo', String(fight.combo));
+    hud.dataset('buffered', fight.buffered?.kind ?? ''); hud.dataset('comboQueue', fight.comboQueue.join(','));
+    hud.dataset('transfer', fight.transfer?.victim ?? ''); hud.dataset('transferTime', String(fight.transfer?.time ?? 0));
     const getup = fight.getup;
-    canvas.dataset.getupPolicy = getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off';
-    canvas.dataset.playerGetup = getup.state?.phase ?? '';
-    canvas.dataset.getupProgress = getup.state?.phase === 'getup' ? getup.state.progress.toFixed(3) : '';
-    canvas.dataset.getupDeadline = getup.state?.deadline != null ? Math.max(0, getup.state.deadline - fight.time).toFixed(3) : '';
-    canvas.dataset.phase = phase;
-    canvas.dataset.loaded = renderer ? 'true' : 'false';
+    hud.dataset('getupPolicy', getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off');
+    hud.dataset('playerGetup', getup.state?.phase ?? '');
+    hud.dataset('getupProgress', getup.state?.phase === 'getup' ? getup.state.progress.toFixed(3) : '');
+    hud.dataset('getupDeadline', getup.state?.deadline != null ? Math.max(0, getup.state.deadline - fight.time).toFixed(3) : '');
+    hud.dataset('phase', phase);
+    hud.dataset('loaded', renderer ? 'true' : 'false');
     const view = camera.view();
-    canvas.dataset.camera = camera.active ? 'on' : 'off';
-    canvas.dataset.cameraScale = view.scale.toFixed(4);
-    canvas.dataset.cameraLeft = (-view.x / view.scale).toFixed(2);
-    canvas.dataset.cameraTop = (-view.y / view.scale).toFixed(2);
+    hud.dataset('camera', camera.active ? 'on' : 'off');
+    hud.dataset('cameraScale', view.scale.toFixed(4));
+    hud.dataset('cameraLeft', (-view.x / view.scale).toFixed(2));
+    hud.dataset('cameraTop', (-view.y / view.scale).toFixed(2));
     const ended = phase === 'win' || phase === 'loss' || phase === 'draw';
     training.refresh();
-    if (overlay) overlay.hidden = phase === 'fighting' || phase === 'countdown' || phase === 'ending';
-    const ending = fight.ending, title = query('ko-callout');
-    if (title) {
-      const progress = ending ? Math.min(1, ending.elapsed / endingTiming[ending.stage]) : 0;
-      title.hidden = !ending || ending.stage === 'fall';
-      title.textContent = ending?.reason === 'time' ? i18n.t('hud:result.koTime') : ending?.result === 'draw' ? i18n.t('hud:result.koDouble') : i18n.t('hud:result.ko');
-      title.style.transform = `translate(-50%, -50%) scale(${reducedMotion || ending?.stage !== 'ko' ? 1 : 1 + .7 * Math.max(0, 1 - ending.elapsed / .25) ** 3})`;
-      title.style.opacity = String(ending?.stage === 'fade' ? 1 - progress : 1);
-    }
-    const fade = query('finish-fade');
-    if (fade) fade.style.opacity = String(ending?.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0);
-    canvas.dataset.ending = ending?.stage ?? ''; canvas.dataset.endingTime = String(ending?.elapsed ?? 0);
-    canvas.dataset.endingReason = ending?.reason ?? '';
-    const introCard = query('intro-card');
-    if (introCard) introCard.hidden = phase !== 'menu';
-    const pauseCard = query('pause-card');
-    if (pauseCard) pauseCard.hidden = phase !== 'paused' || guide.open;
+    hud.bool('overlay', 'hidden', phase === 'fighting' || phase === 'countdown' || phase === 'ending');
+    const ending = fight.ending;
+    const koProgress = ending ? Math.min(1, ending.elapsed / endingTiming[ending.stage]) : 0;
+    hud.bool('ko-callout', 'hidden', !ending || ending.stage === 'fall');
+    hud.text('ko-callout', ending?.reason === 'time' ? i18n.t('hud:result.koTime') : ending?.result === 'draw' ? i18n.t('hud:result.koDouble') : i18n.t('hud:result.ko'));
+    hud.style('ko-callout', 'transform', `translate(-50%, -50%) scale(${reducedMotion || ending?.stage !== 'ko' ? 1 : 1 + .7 * Math.max(0, 1 - ending.elapsed / .25) ** 3})`);
+    hud.style('ko-callout', 'opacity', String(ending?.stage === 'fade' ? 1 - koProgress : 1));
+    hud.style('finish-fade', 'opacity', String(ending?.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0));
+    hud.dataset('ending', ending?.stage ?? ''); hud.dataset('endingTime', String(ending?.elapsed ?? 0));
+    hud.dataset('endingReason', ending?.reason ?? '');
+    hud.bool('intro-card', 'hidden', phase !== 'menu');
+    hud.bool('pause-card', 'hidden', phase !== 'paused' || guide.open);
     if (guide.open && phase !== 'paused') guide.hide();
-    const resultCard = query('result-card');
-    if (resultCard) resultCard.hidden = !ended;
-    if (pauseButton) {
-      pauseButton.disabled = !['fighting', 'countdown', 'ending', 'paused'].includes(phase);
-      if (pauseButton.firstChild) pauseButton.firstChild.textContent = phase === 'paused' ? i18n.t('hud:toolbar.resume') : i18n.t('hud:toolbar.pause');
-    }
+    hud.bool('result-card', 'hidden', !ended);
+    hud.bool('pause', 'disabled', !['fighting', 'countdown', 'ending', 'paused'].includes(phase));
+    hud.firstText('pause', phase === 'paused' ? i18n.t('hud:toolbar.resume') : i18n.t('hud:toolbar.pause'));
     let callout = '';
     if (phase === 'countdown') callout = fight.countdown > .55 ? i18n.t('hud:callout.versus') : i18n.t('hud:callout.fight');
     else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
       const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
       callout = `${i18n.t('hud:callout.combo', { count: fight.combo })} · ${i18n.t('hud:callout.comboDamage', { damage: fight.comboDamage, percent })}`;
     }
-    setText('callout', callout);
+    hud.text('callout', callout);
     const attack = fight.worker.action, brain = fight.brain;
-    canvas.dataset.workerStage = String(brain.stage); canvas.dataset.workerStageTime = String(brain.stageTime);
+    hud.dataset('workerStage', String(brain.stage)); hud.dataset('workerStageTime', String(brain.stageTime));
     // Only an actual threat or a real opening is worth a line; idle advice is gone.
     const hint = attack ? workerAttackHint(attack.kind, attack.time, session.moves)
       : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : '';
-    setText('fight-hint', phase === 'ending' ? '' : hint);
+    hud.text('fight-hint', phase === 'ending' ? '' : hint);
     if (lastPhase !== phase) {
       const previous = lastPhase;
       lastPhase = phase;
@@ -649,6 +702,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   syncLangButtons();
   const offLocaleChange = onLocaleChange(() => {
     applyDomTranslations(rootElement);
+    // Locale-dependent text must rewrite even when the numbers did not change.
+    hud.reset();
     showSound();
     syncLangButtons();
     update();
