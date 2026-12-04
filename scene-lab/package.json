@@ -15,6 +15,7 @@
     "soak:combat-bots": "node tests/combat-bots-soak.ts",
     "balance:sparring": "node tests/bots/sparring-balance-cli.ts",
     "test:browser": "playwright test",
+    "soak:game-lifecycle": "node tests/lifecycle-soak-cli.ts",
     "build": "vite build",
     "package:pages": "node scripts/release/package-pages.ts",
     "release:smoke": "node scripts/ci/release-smoke.ts",

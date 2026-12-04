@@ -59,3 +59,17 @@ const app = createFightApp({
     if (app.phase === 'menu') app.start();
   },
 });
+
+// The pause layer covers the whole page, so the pause card keeps the same exit
+// the masthead and the lesson card offer: picker, resume and exit stay
+// reachable inside it on every viewport, by pointer and touch alike.
+const pauseCard = page.querySelector<HTMLElement>('#pause-card');
+if (pauseCard && !pauseCard.querySelector('[data-practice-exit]')) {
+  const exit = document.createElement('a');
+  exit.className = 'text-button';
+  exit.href = exitHref;
+  exit.dataset.practiceExit = '';
+  exit.setAttribute('data-i18n', exitKey);
+  exit.textContent = i18n.t(exitKey);
+  pauseCard.append(exit);
+}
