@@ -112,7 +112,32 @@
     "worker": {"2":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570},{"left":55,"bottom":335,"right":165,"top":400}],"4":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-60,"bottom":180,"right":85,"top":405},{"left":-40,"bottom":405,"right":65,"top":480}],"7":[{"left":-70,"bottom":0,"right":80,"top":150},{"left":-35,"bottom":140,"right":70,"top":340},{"left":45,"bottom":340,"right":110,"top":425}],"8":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":80,"bottom":0,"right":170,"top":180},{"left":-40,"bottom":180,"right":140,"top":380},{"left":105,"bottom":380,"right":175,"top":455}],"9":[{"left":-140,"bottom":0,"right":120,"top":135},{"left":-20,"bottom":135,"right":185,"top":270},{"left":175,"bottom":270,"right":245,"top":335}],"12":[{"left":-105,"bottom":0,"right":100,"top":165},{"left":-70,"bottom":160,"right":65,"top":385},{"left":-10,"bottom":385,"right":65,"top":520},{"left":45,"bottom":285,"right":130,"top":420}]},
     "jab": [[{"left":-175,"bottom":0,"right":-25,"top":220},{"left":15,"bottom":0,"right":120,"top":225},{"left":-100,"bottom":220,"right":45,"top":450},{"left":-30,"bottom":470,"right":52,"top":575},{"left":35,"bottom":385,"right":95,"top":465},{"left":36.802700000000016,"bottom":393.3981,"right":119.6347,"top":453.1798},{"left":99.6347,"bottom":393.3981,"right":172.45,"top":479.3256999999999}],[{"left":-175,"bottom":0,"right":-25,"top":220},{"left":15,"bottom":0,"right":120,"top":225},{"left":-100,"bottom":220,"right":45,"top":450},{"left":-30,"bottom":470,"right":52,"top":575},{"left":35,"bottom":385,"right":95,"top":465},{"left":34.74399999999999,"bottom":386.4842,"right":113.6371,"top":450.59749999999997},{"left":93.6371,"bottom":386.4842,"right":152.22,"top":476.02939999999995}]],
     "cross": [{"left":-175,"bottom":0,"right":-25,"top":220},{"left":15,"bottom":0,"right":120,"top":225},{"left":-110,"bottom":220,"right":40,"top":450},{"left":-35,"bottom":465,"right":65,"top":585},{"left":20,"bottom":345,"right":85,"top":405},{"left":-80,"bottom":385,"right":5,"top":460},{"left":-35,"bottom":390,"right":125,"top":470}],
-    "walk": [[{"left":-175,"bottom":0,"right":-25,"top":220},{"left":15,"bottom":0,"right":120,"top":225},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}],[{"left":-208.5,"bottom":0,"right":-41.75,"top":217.62},{"left":31.75,"bottom":7.14,"right":153.5,"top":222.62},{"left":-65,"bottom":175.24,"right":65,"top":445.24},{"left":-45,"bottom":445.24,"right":50,"top":565.24}],[{"left":-242,"bottom":0,"right":-58.5,"top":215.24},{"left":48.5,"bottom":0,"right":187,"top":220.24},{"left":-65,"bottom":170.48,"right":65,"top":440.48},{"left":-45,"bottom":440.48,"right":50,"top":560.48}],[{"left":-208.5,"bottom":5.95,"right":-41.75,"top":217.62},{"left":31.75,"bottom":0,"right":153.5,"top":222.62},{"left":-65,"bottom":175.24,"right":65,"top":445.24},{"left":-45,"bottom":445.24,"right":50,"top":565.24}]]
+    "walk": [[{"left":-175,"bottom":0,"right":-25,"top":220},{"left":15,"bottom":0,"right":120,"top":225},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}],[{"left":-208.5,"bottom":0,"right":-41.75,"top":217.62},{"left":31.75,"bottom":7.14,"right":153.5,"top":222.62},{"left":-65,"bottom":175.24,"right":65,"top":445.24},{"left":-45,"bottom":445.24,"right":50,"top":565.24}],[{"left":-242,"bottom":0,"right":-58.5,"top":215.24},{"left":48.5,"bottom":0,"right":187,"top":220.24},{"left":-65,"bottom":170.48,"right":65,"top":440.48},{"left":-45,"bottom":440.48,"right":50,"top":560.48}],[{"left":-208.5,"bottom":5.95,"right":-41.75,"top":217.62},{"left":31.75,"bottom":0,"right":153.5,"top":222.62},{"left":-65,"bottom":175.24,"right":65,"top":445.24},{"left":-45,"bottom":445.24,"right":50,"top":565.24}]],
+    "face": {
+      "standing": [{"left":10,"bottom":500,"right":50,"top":555}],
+      "crouching": [{"left":35,"bottom":195,"right":75,"top":250}],
+      "boxer": {"12":[{"left":-30,"bottom":515,"right":10,"top":570}],"13":[{"left":-30,"bottom":515,"right":10,"top":570}]},
+      "worker": {"2":[{"left":10,"bottom":500,"right":50,"top":555}],"4":[{"left":25,"bottom":410,"right":65,"top":465}],"7":[{"left":30,"bottom":270,"right":70,"top":325}],"12":[{"left":25,"bottom":450,"right":65,"top":505}]},
+      "jab": [[{"left":12,"bottom":505,"right":52,"top":560}],[{"left":12,"bottom":505,"right":52,"top":560}]],
+      "cross": [{"left":25,"bottom":510,"right":65,"top":565}],
+      "walk": [[{"left":10,"bottom":500,"right":50,"top":555}],[{"left":10,"bottom":500,"right":50,"top":555}],[{"left":10,"bottom":500,"right":50,"top":555}],[{"left":10,"bottom":500,"right":50,"top":555}]]
+    }
+  },
+  "projectile": {
+    "dirtFlick": {
+      "radius": 14,
+      "forwardSpeed": 800,
+      "upSpeed": 580,
+      "gravity": 2790,
+      "launchAhead": 268,
+      "launchHeight": 525,
+      "startup": 0.28,
+      "ttl": 2,
+      "damage": 4,
+      "faceStun": 0.6,
+      "level": "high",
+      "maxActivePerOwner": 1
+    }
   },
   "moves": {
     "jab": {

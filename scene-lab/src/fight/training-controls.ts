@@ -1,4 +1,4 @@
-import type { CombatContext } from './context.ts';
+import type { CombatContext, FighterId } from './context.ts';
 import type { Fight } from './types.ts';
 import { risingHop, workerAttacks, type Attack } from './moves.ts';
 import { commandState } from './commands.ts';
@@ -46,6 +46,16 @@ export class TrainingControls {
     if (!this.context.state.training.enabled || this.context.state.phase !== 'fighting') throw new Error('Requires active training');
     for (const f of [this.context.fighter('player'), this.context.fighter('worker')]) { f.vitality.restore(); f.defense.restore(); }
     const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
+  }
+  /**
+   * Narrow scenario entry for the dirt clod (#259): the release window starts for the given fighter.
+   * Works in any fighting-phase session — headless fixtures verify ending behavior on real HP —
+   * while the fight catalog gains the action itself in #261.
+   */
+  launchDirtFlick(owner: FighterId): void {
+    this.requireAlive();
+    if (this.context.state.phase !== 'fighting') throw new Error('Requires an active fight');
+    this.context.projectiles.launch(owner);
   }
   /** Puts both fighters back on the exercise marks without rebuilding the session. */
   stageExchange(gap: number): void {

@@ -34,8 +34,22 @@ export interface CombatData {
   getup: { enabled: boolean; window: number; max: number; getup: number };
   commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; combo: ComboData };
   difficulties: Record<Difficulty, DifficultyProfile>;
-  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; jab: Box[][]; cross: Box[]; walk: Box[][] };
+  /** Ballistic tuning of the scenario-launched dirt clod (#259); the fight catalog gains the action itself in #261. */
+  projectile: { dirtFlick: ProjectileTuning };
+  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
+}
+/** Ballistic and outcome parameters of one projectile; all values are validated catalog data, not code constants. */
+export interface ProjectileTuning {
+  radius: number; forwardSpeed: number; upSpeed: number; gravity: number;
+  launchAhead: number; launchHeight: number; startup: number; ttl: number;
+  damage: number; faceStun: number; level: Move['level']; maxActivePerOwner: number;
+}
+/** Small semantic face zones keyed exactly like the hurt geometry they refine; an unlisted pose has no face. */
+export interface FaceGeometry {
+  standing: Box[]; crouching: Box[];
+  boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>;
+  jab: Box[][]; cross: Box[]; walk: Box[][];
 }
 
 export function freeze<T>(value: T): T {
@@ -97,7 +111,7 @@ function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
     reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
 }
 export function validateCombatData(value: unknown): CombatData {
-  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'commands', 'difficulties', 'geometry', 'moves'], 'root');
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'commands', 'difficulties', 'geometry', 'projectile', 'moves'], 'root');
   if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
   const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
   if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
@@ -146,7 +160,7 @@ export function validateCombatData(value: unknown): CombatData {
       passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting') };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
-  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk'], 'geometry');
+  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk', 'face'], 'geometry');
   const boxes = (value: unknown): Box[] => {
     if (!Array.isArray(value) || !value.length || value.length > 32) return fail('hurt boxes');
     return value.map(box);
@@ -159,9 +173,31 @@ export function validateCombatData(value: unknown): CombatData {
     if (!Array.isArray(value) || value.length !== count) return fail('hurt frames');
     return value.map(boxes);
   };
+  const faceRaw = object(geometryRaw.face, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk'], 'face');
+  const face = {
+    standing: boxes(faceRaw.standing), crouching: boxes(faceRaw.crouching),
+    boxer: poses(faceRaw.boxer, poseLimit(false)), worker: poses(faceRaw.worker, poseLimit(true)),
+    jab: frames(faceRaw.jab, spriteSets.jab.count), cross: boxes(faceRaw.cross), walk: frames(faceRaw.walk, spriteSets.walk.count),
+  };
   const geometry = { standing: boxes(geometryRaw.standing), crouching: boxes(geometryRaw.crouching),
     boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)),
-    jab: frames(geometryRaw.jab, spriteSets.jab.count), cross: boxes(geometryRaw.cross), walk: frames(geometryRaw.walk, spriteSets.walk.count) };
+    jab: frames(geometryRaw.jab, spriteSets.jab.count), cross: boxes(geometryRaw.cross), walk: frames(geometryRaw.walk, spriteSets.walk.count), face };
+  const projectileRaw = object(v.projectile, ['dirtFlick'], 'projectile');
+  const dirtRaw = object(projectileRaw.dirtFlick, ['radius', 'forwardSpeed', 'upSpeed', 'gravity', 'launchAhead', 'launchHeight', 'startup', 'ttl', 'damage', 'faceStun', 'level', 'maxActivePerOwner'], 'dirtFlick');
+  const projectile = { dirtFlick: {
+    radius: num(dirtRaw.radius, 'radius', 1, 100),
+    forwardSpeed: num(dirtRaw.forwardSpeed, 'forwardSpeed', 1, 5000),
+    upSpeed: num(dirtRaw.upSpeed, 'upSpeed', 0, 5000),
+    gravity: num(dirtRaw.gravity, 'gravity', 1, 10000),
+    launchAhead: num(dirtRaw.launchAhead, 'launchAhead', 0, 2000),
+    launchHeight: num(dirtRaw.launchHeight, 'launchHeight', 0, 2000),
+    startup: num(dirtRaw.startup, 'startup', 1 / simulationHz, 10),
+    ttl: num(dirtRaw.ttl, 'ttl', 1 / simulationHz, 30),
+    damage: integer(dirtRaw.damage, 'damage', 0, 100),
+    faceStun: num(dirtRaw.faceStun, 'faceStun', 0, 10),
+    level: choice(dirtRaw.level, ['high', 'mid', 'low', 'overhead'], 'level'),
+    maxActivePerOwner: integer(dirtRaw.maxActivePerOwner, 'maxActivePerOwner', 1, 4),
+  } };
   const kinds = ATTACK_IDS;
   const rawMoves = object(v.moves, kinds, 'moves');
   const moves = Object.fromEntries(kinds.map(id => {
@@ -179,7 +215,7 @@ export function validateCombatData(value: unknown): CombatData {
     }
     return [id, { ...data, cels, ...(strikes ? { strikes } : {}) }];
   })) as CombatData['moves'];
-  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, commands, difficulties, geometry, moves };
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, commands, difficulties, geometry, projectile, moves };
 }
 
 export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

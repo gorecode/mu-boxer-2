@@ -44,7 +44,30 @@ export interface Fighter {
   guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right' } | null;
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
 }
-export interface FightEvent { type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish'; target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number }
+export interface FightEvent {
+  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile';
+  target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
+  /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
+  projectile?: ProjectileEvent;
+}
+export type DirtFlickOutcome = 'face' | 'body' | 'blocked';
+/** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
+export interface ProjectileEvent {
+  phase: 'spawn' | 'contact' | 'expire'; id: number; owner: 'player' | 'worker';
+  outcome?: DirtFlickOutcome; reason?: 'ground' | 'arena' | 'ttl'; stunRemaining?: number;
+}
+/** One flying dirt clod: a stable per-session id, the launch-time facing and the ballistic state. */
+export interface DirtFlick { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; y: number; vx: number; vy: number; age: number }
+/** A startup window before the release; interrupted owners spawn nothing. */
+export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
+/** Confirmed face-stun source, readable by AI after the ephemeral events are cleared. */
+export interface DirtFlickStun { owner: 'player' | 'worker'; projectileId: number; remaining: number }
+/** Session-owned dirt clod state: one startup plus at most one flying clod per owner. */
+export interface DirtFlickState {
+  pending: DirtFlickPending | null;
+  active: DirtFlick[];
+  faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
+}
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
   victim: 'player' | 'worker'; time: number; duration: number;
@@ -68,6 +91,8 @@ export interface Fight {
   /** Kinds landed by the hero in the current hash-confirmed series; the next link must extend a recipe prefix. */
   series: Attack[];
   hits: number; blocked: number; events: FightEvent[]; transfer: Transfer | null; getup: Getup;
+  /** Scenario-launched dirt clods (#259); empty and inert until a training/scenario operation starts one. */
+  dirtFlick: DirtFlickState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';

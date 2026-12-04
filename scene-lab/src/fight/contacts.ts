@@ -18,9 +18,13 @@ export class ContactResolver {
   constructor(context: CombatContext) { this.context = context; }
   resolve(): void {
     const s = this.context.state;
+    // Clod contacts join the melee list before anything is applied: a simultaneous hit and clod land as one trade.
+    const clods = this.context.projectiles.collect();
     const contacts = [this.contact(s, 'player', 'worker'), this.contact(s, 'worker', 'player')];
     // Both contacts exist before any damage: a trade lands for both seats or for neither.
     for (const contact of contacts) if (contact) this.applyContact(s, contact);
+    for (const clod of clods) this.context.projectiles.apply(clod);
+    this.context.projectiles.expire();
   }
   private contact(s: Fight, from: Contact['from'], to: Contact['to']): Contact | null {
     const a = s[from], b = s[to], attack = a.action;
@@ -45,6 +49,8 @@ export class ContactResolver {
     const a = s[c.from], b = s[c.to], m = strikeMove(c.kind, c.strike, this.context.moves);
     const fromSeat = seatOf(c.from), toSeat = seatOf(c.to);
     const attacker = seatRuntime(s, fromSeat), victim = seatRuntime(s, toSeat);
+    // A fresh hit supersedes a confirmed dirt-clod stun: no stale face source survives another contact.
+    s.dirtFlick.faceStun[c.to] = null;
     this.context.fighter(c.from).action.connect(c.strike, c.defended);
     const event = (type: FightEvent['type'], power: number) => s.events.push({
       type, target: c.to, x: c.x, y: c.y, power, attack: c.kind, direction: c.direction, strike: c.strike,
