@@ -128,7 +128,8 @@ export class FightSession {
       return;
     }
     sample();
-    // Walk cycles belong to boxer seats; the Worker has no approved walk.
+    // Walk cycles belong to boxer seats. A worker seat walks too, but its pose reads
+    // velocity/travel directly (`workerPose`), so it keeps no walk-cycle bookkeeping.
     const walkers: FighterId[] = [];
     if (s.match.p1 === 'boxer') walkers.push('player');
     if (s.match.p2 === 'boxer') walkers.push('worker');

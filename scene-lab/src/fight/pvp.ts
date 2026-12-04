@@ -1,6 +1,6 @@
 import { FightSession } from './session.ts';
 import { createFightState, legacyMatch } from './state.ts';
-import { CHARACTER_IDS } from './character.ts';
+import { CHARACTER_IDS, humanProfile } from './character.ts';
 import type { FightInput } from './control-input.ts';
 import type { CharacterId, Seat } from './types.ts';
 
@@ -22,6 +22,9 @@ export class PvPRound {
     if (!CHARACTER_IDS.includes(matchup.p1) || !CHARACTER_IDS.includes(matchup.p2)) {
       throw new RangeError(`Unknown round composition: ${JSON.stringify(matchup)}`);
     }
+    // An incomplete human profile never enters a match: the error names the character, not the seat.
+    humanProfile(matchup.p1);
+    humanProfile(matchup.p2);
     const match = legacyMatch();
     match.p1 = matchup.p1;
     match.p2 = matchup.p2;

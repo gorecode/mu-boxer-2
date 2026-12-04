@@ -18,12 +18,14 @@
     "player": {
       "x": 430,
       "hp": 200,
-      "facing": 1
+      "facing": 1,
+      "walk": 355
     },
     "worker": {
       "x": 1170,
       "hp": 240,
-      "facing": -1
+      "facing": -1,
+      "walk": 320
     }
   },
   "round": {
