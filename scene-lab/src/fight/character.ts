@@ -1,11 +1,55 @@
 import { combatData } from './combat-data.ts';
-import type { CharacterId, GetupPolicy } from './types.ts';
+import type { CharacterId, GetupPolicy, PressButton } from './types.ts';
 
 export const CHARACTER_IDS: readonly CharacterId[] = ['boxer', 'worker'];
 
 /** Catalog starting vitals of a character; identical rules in either seat. */
 export function characterHp(character: CharacterId): number {
   return combatData.fighters[character === 'boxer' ? 'player' : 'worker'].hp;
+}
+
+/** Catalog walk speed of a character in arena px/s; identical rule in either seat and for every controller. */
+export function characterWalkSpeed(character: CharacterId): number {
+  return combatData.fighters[character === 'boxer' ? 'player' : 'worker'].walk;
+}
+
+/**
+ * The human control contract of one playable character. Ground movement, defense and the
+ * answered buttons are mandatory; jump and dodge are optional capabilities that may differ.
+ * "Any non-boxer behaves like the worker" is not a profile: every roster character declares its own.
+ */
+export interface HumanControlProfile {
+  /** Mandatory ground locomotion speed in arena px/s; positive finite catalog data, independent of AI approach. */
+  walkSpeed: number;
+  /** Mandatory defense: holding block guards with the character's own defense. */
+  block: boolean;
+  /** Press buttons the seat's command recognizer answers to. */
+  buttons: readonly PressButton[];
+  /** Optional one-shot moves; `false` means the request fails safely without a hidden action. */
+  jump: boolean;
+  dodge: boolean;
+}
+
+/** One entry per playable character; the exhaustive key set makes a roster addition demand a profile. */
+const HUMAN_PROFILES: Record<CharacterId, HumanControlProfile> = {
+  boxer: { walkSpeed: characterWalkSpeed('boxer'), block: true, buttons: ['light', 'heavy', 'leadKick', 'rearKick'], jump: true, dodge: true },
+  worker: { walkSpeed: characterWalkSpeed('worker'), block: true, buttons: ['light', 'heavy', 'leadKick', 'rearKick'], jump: false, dodge: false },
+};
+
+/** Clear rejection of an absent or incomplete profile instead of a silently unplayable fighter. */
+export function assertHumanProfile(character: string, profile?: Partial<HumanControlProfile>): HumanControlProfile {
+  const complete = !!profile && Number.isFinite(profile.walkSpeed) && (profile.walkSpeed ?? 0) > 0 &&
+    profile.block === true && !!profile.buttons?.length &&
+    typeof profile.jump === 'boolean' && typeof profile.dodge === 'boolean';
+  if (!complete) {
+    throw new RangeError(`No complete human control profile for character "${character}": ground movement, defense and the answered buttons must be declared`);
+  }
+  return profile as HumanControlProfile;
+}
+
+/** The declared human control contract of a character; throws when the profile is missing or incomplete. */
+export function humanProfile(character: CharacterId): HumanControlProfile {
+  return assertHumanProfile(character, HUMAN_PROFILES[character]);
 }
 
 /**

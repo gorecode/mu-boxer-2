@@ -8,6 +8,7 @@ import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot } from './state.ts';
 import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { humanProfile } from './character.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 const BUFFER_TIME = combatData.commands.buffer;
 
@@ -297,8 +298,11 @@ export class PlayerCommandSource {
       return;
     }
     if (!this.boxer(s)) {
-      // Human Worker: thrust/spin carry the approach themselves; held directions never walk it.
-      this.entity().motion.move(0, dt);
+      // Human Worker: held directions walk at the character's catalog speed; thrust/spin keep their own travel.
+      const direction = Number(input.right) - Number(input.left);
+      const walk = !p.action && !p.blocking && !p.crouch && p.y === 0
+        ? direction * humanProfile(s.match[this.seat]).walkSpeed : 0;
+      this.entity().motion.move(walk, dt);
       if (p.action) advanceWorkerTravel(this.context, seatSlot[this.seat], dt);
       return;
     }
@@ -309,7 +313,7 @@ export class PlayerCommandSource {
     const lead = p.action && (p.action.chain ?? 0) > 0 ? comboWindup(p.action.kind) : undefined;
     const elapsed = p.action ? p.action.time - (lead === undefined ? 0 : Math.max(0, windup - lead)) : 0;
     const follow = p.action && (p.action.lunge ?? 0) > 0 && elapsed < stepTime;
-    this.entity().motion.move(follow ? p.facing * p.action!.lunge! / stepTime : p.action || p.blocking || p.crouch ? 0 : direction * (p.y > 0 ? 245 : 355),
+    this.entity().motion.move(follow ? p.facing * p.action!.lunge! / stepTime : p.action || p.blocking || p.crouch ? 0 : direction * (p.y > 0 ? 245 : humanProfile(s.match[this.seat]).walkSpeed),
       follow ? Math.min(dt, stepTime - elapsed) : dt);
   }
 }

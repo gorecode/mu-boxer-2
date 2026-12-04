@@ -20,7 +20,7 @@ import { combatData } from './combat-data.ts';
  * recognition, the worker brain or getup logic — must bump `RULES_IDENTITY_VERSION`
  * here in the same change; there is no automatic check that compares code to code.
  */
-export const RULES_IDENTITY_VERSION = 4;
+export const RULES_IDENTITY_VERSION = 5;
 
 export interface RulesIdentity { version: number; digest: string }
 
