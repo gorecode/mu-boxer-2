@@ -2,21 +2,83 @@ import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { Fight, Input, InputEvent, DeepReadonly, PressButton, DirectionFrame } from './types.ts';
 import type { Attack } from './moves.ts';
+import type { InputTraceReport } from './input-latency.ts';
 import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame } from './state.ts';
 import { observeDirections, heavyCommand, lightCommand, kickCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 const BUFFER_TIME = combatData.commands.buffer;
+
+/** Mutable per-step trace bookkeeping; the readonly report is computed from it on read. */
+interface TraceState {
+  started: number | null;
+  replaced: number[];
+  blocked: number[];
+  dropped: { trace: number; reason: string }[];
+}
+
 export class PlayerCommandSource {
   private readonly context: CombatContext;
+  /** Diagnostic shadow: which latency receipt rode the buffered request and each queued link. */
+  private bufferedTrace: number | null = null;
+  private queueTraces: Array<number | null> = [];
+  private sampleFacing: number | null = null;
+  private trace: TraceState = { started: null, replaced: [], blocked: [], dropped: [] };
   constructor(context: CombatContext) { this.context = context; }
-  private acceptAttack(s: Fight, requested: Attack | 'light' | 'jump' | 'dodge'): void {
-    if (requested === 'jump' || requested === 'dodge') s.comboQueue = [];
+
+  /** How the last consumed sample disposed every traced press; null before the first sample. */
+  get lastTrace(): InputTraceReport | null {
+    if (this.trace.started === null && !this.trace.replaced.length && !this.trace.blocked.length && !this.trace.dropped.length &&
+      this.bufferedTrace === null && !this.queueTraces.length) return null;
+    return {
+      buffered: this.bufferedTrace,
+      queue: this.queueTraces.filter((entry): entry is number => entry !== null),
+      started: this.trace.started,
+      replaced: [...this.trace.replaced],
+      blocked: [...this.trace.blocked],
+      dropped: this.trace.dropped.map(drop => ({ ...drop })),
+    };
+  }
+
+  private dropTrace(trace: number | null, reason: string): void {
+    if (trace !== null) this.trace.dropped.push({ trace, reason });
+  }
+
+  private replaceTrace(trace: number | null): void {
+    if (trace !== null) this.trace.replaced.push(trace);
+  }
+
+  /** Begins one consumed sample: fresh trace bookkeeping, stale shadow entries are discarded requests. */
+  private beginSample(s: Fight): void {
+    this.trace = { started: null, replaced: [], blocked: [], dropped: [] };
+    const reason = this.sampleFacing !== null && s.player.facing !== this.sampleFacing ? 'facing' : 'input-cleared';
+    if (this.queueTraces.length !== s.comboQueue.length) {
+      for (const entry of this.queueTraces) this.dropTrace(entry, reason);
+      this.queueTraces = s.comboQueue.map(() => null);
+    }
+    if ((this.bufferedTrace === null) !== (s.buffered === null)) {
+      this.dropTrace(this.bufferedTrace, reason);
+      this.bufferedTrace = null;
+    }
+    this.sampleFacing = s.player.facing;
+  }
+
+  private acceptAttack(s: Fight, requested: Attack | 'light' | 'jump' | 'dodge', trace: number | null = null): void {
+    if (requested === 'jump' || requested === 'dodge') {
+      for (const entry of this.queueTraces) this.dropTrace(entry, 'queue-cleared');
+      this.queueTraces = [];
+      s.comboQueue = [];
+    }
     const a = s.player.action;
     const planned = s.comboQueue.at(-1) ?? (a ? undefined : s.buffered?.kind);
     const kind = requested === 'light' ? planned === 'jab' ? 'cross' : planned === 'cross' ? 'jab' : s.lightHand : requested;
-    if (kind === 'jump' || kind === 'dodge') { s.buffered = { kind, remaining: BUFFER_TIME }; return; }
+    if (kind === 'jump' || kind === 'dodge') {
+      if (s.buffered) this.replaceTrace(this.bufferedTrace);
+      s.buffered = { kind, remaining: BUFFER_TIME };
+      this.bufferedTrace = trace;
+      return;
+    }
     // The landed prefix plus the still-planned links; a continuation must extend one recipe.
     const pending: Attack[] = s.buffered && s.buffered.kind !== 'jump' && s.buffered.kind !== 'dodge' ? [s.buffered.kind] : [];
     const prefix: Attack[] = a ? [...s.series, ...s.comboQueue] : [...pending, ...s.comboQueue];
@@ -24,8 +86,11 @@ export class PlayerCommandSource {
     if (prefix.length > 0 && s.comboQueue.length < slots && continuesRecipe(prefix, kind) &&
       (!a || a.result !== 'block' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow)) {
       s.comboQueue.push(kind);
+      this.queueTraces.push(trace);
     } else {
+      if (s.buffered) this.replaceTrace(this.bufferedTrace);
       s.buffered = { kind, remaining: BUFFER_TIME };
+      this.bufferedTrace = trace;
     }
   }
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
@@ -49,8 +114,11 @@ export class PlayerCommandSource {
         sampled = true;
         continue;
       }
-      if (frame.block) continue;
-      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(frame)) : event.kind);
+      if (frame.block) {
+        if (event.trace !== undefined) this.trace.blocked.push(event.trace);
+        continue;
+      }
+      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(frame)) : event.kind, event.trace ?? null);
       accepted++;
     }
     if (sampled && (frame.left !== input.left || frame.right !== input.right || frame.down !== input.down ||
@@ -64,16 +132,25 @@ export class PlayerCommandSource {
     rebaseDirections(s.commands, input, s.player.facing);
     if (s.buffered && s.player.stop <= 0) {
       s.buffered.remaining -= dt;
-      if (s.buffered.remaining <= 0) s.buffered = null;
+      if (s.buffered.remaining <= 0) {
+        this.dropTrace(this.bufferedTrace, 'buffer-expired');
+        this.bufferedTrace = null;
+        s.buffered = null;
+      }
     }
     const a = s.player.action;
     if (!a) s.series = [];
     if (input.block || s.player.stun > 0 || s.player.reaction ||
       a && (a.result === 'block' || a.time > this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow) ||
-      !a && !s.buffered) s.comboQueue = [];
+      !a && !s.buffered) {
+      if (s.comboQueue.length) for (const entry of this.queueTraces) this.dropTrace(entry, 'queue-cleared');
+      this.queueTraces = [];
+      s.comboQueue = [];
+    }
   }
   sample(frame: FightInput, dt: number): void {
     const input = heldInput(frame), s = this.context.state;
+    this.beginSample(s);
     this.prepare(input, dt);
     this.consume(frame, input);
     s.held = input;
@@ -86,6 +163,7 @@ export class PlayerCommandSource {
   }
   sampleLegacy(input: Input, dt: number): void {
     const s = this.context.state;
+    this.beginSample(s);
     this.prepare(input, dt);
     if (input.events) {
       this.consume({ held: directionFrame(input), events: input.events,
@@ -165,7 +243,17 @@ export class PlayerCommandSource {
           const lead = chain > 0 ? comboWindup(requested) : undefined;
           const time = lead === undefined ? 0 : Math.max(0, this.context.moves[requested].windup - lead);
           this.context.fighter('player').action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
-          if (queued) s.comboQueue.shift();
+          const startedTrace = queued ? this.queueTraces[0] ?? null : this.bufferedTrace;
+          if (queued) {
+            s.comboQueue.shift();
+            this.queueTraces.shift();
+          }
+          if (this.bufferedTrace !== null) {
+            // The buffered slot is consumed by this start or taken over by the queued link.
+            if (queued) this.dropTrace(this.bufferedTrace, 'queued-start');
+            this.bufferedTrace = null;
+          }
+          if (startedTrace !== null) this.trace.started = startedTrace;
           s.buffered = null;
         }
       }

@@ -135,8 +135,10 @@ function attackOf(actor: 'player' | 'worker', value: unknown): Attack {
   return value as Attack;
 }
 
+/** Clones one input event for the file; the diagnostic latency trace stays out of the replay format. */
 function cloneEvent(event: InputEvent): InputEvent {
-  return event.type === 'directions' ? { type: 'directions', frame: { ...event.frame } } : { ...event };
+  if (event.type === 'directions') return { type: 'directions', frame: { ...event.frame } };
+  return event.type === 'press' ? { type: 'press', button: event.button } : { type: 'attack', kind: event.kind };
 }
 
 const idleHeld = (): DirectionFrame => ({ left: false, right: false, down: false, up: false, block: false });

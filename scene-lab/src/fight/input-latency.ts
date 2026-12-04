@@ -10,11 +10,20 @@ import type { FighterView } from './types.ts';
  * after `FightSession.stepFrame`, and the end of the first renderer draw whose
  * drawn boxer selection differs from the last draw before the receipt. The last
  * point is JavaScript draw completion, not a physical photon.
+ *
+ * Attribution (report schema v2): the input hook stamps every attack receipt
+ * with a stable diagnostic `trace` id that rides the `FightInput` event into
+ * the command source. Each model step reports which traced requests it
+ * buffered, queued, replaced, blocked or dropped and which trace started the
+ * action, so `visible` latency is measured only for the press that actually
+ * produced the action. Without a consumption report the recorder attributes a
+ * started action only when exactly one sampled episode is pending; ambiguous
+ * cases stay pending and expire explicitly instead of becoming a latency.
  */
 
 export type LatencySource = 'keyboard' | 'touch' | 'pad';
 /** Why a press did or did not produce a visible, attributable draw. */
-export type LatencyOutcome = 'pending' | 'visible' | 'no-action' | 'no-draw' | 'cancelled' | 'invalid';
+export type LatencyOutcome = 'pending' | 'visible' | 'refused' | 'replaced' | 'blocked' | 'dropped' | 'no-action' | 'no-draw' | 'cancelled' | 'invalid';
 /** Fight state at the model sample; expected waits are recorded instead of being mixed into input loss. */
 export type LatencyCondition = 'ready' | 'action' | 'stunned' | 'hitstop' | 'reaction';
 
@@ -26,6 +35,8 @@ export interface LatencyPress {
   at: number;
   /** Browser event time stamp for time-origin validation; only keyboard and pointer events have one. */
   eventAt?: number;
+  /** Diagnostic id assigned by the input hook; the model echoes it back in the consumption report. */
+  trace?: number;
 }
 
 /** The boxer drawing of one completed renderer draw. */
@@ -38,8 +49,26 @@ export interface DrawnPlayer {
   y: number;
 }
 
+/** How one model step disposed every traced press; produced by the command source, read by the recorder. */
+export interface InputTraceReport {
+  /** Trace held in the input buffer after the step; null when the buffer is empty or untraced. */
+  buffered: number | null;
+  /** Traces queued for the chain after the step, oldest first. */
+  queue: readonly number[];
+  /** Trace whose request started the player action in this step; null when no traced request started. */
+  started: number | null;
+  /** Traces whose buffered request a newer request replaced in this step. */
+  replaced: readonly number[];
+  /** Traces skipped because block was held. */
+  blocked: readonly number[];
+  /** Traces discarded before starting, with the concrete cause. */
+  dropped: readonly { trace: number; reason: string }[];
+}
+
 export interface LatencyEpisode {
   id: number;
+  /** Diagnostic trace id echoed by the model; null for recorder-only samples without an input hook. */
+  trace: number | null;
   label: string;
   source: LatencySource;
   request: string;
@@ -98,8 +127,11 @@ export interface LatencyRecorderOptions {
 export interface LatencyRecorder {
   enabled(): boolean;
   press(press: LatencyPress): void;
+  /** Closes a receipt the device input queue refused; it never reached the model. */
+  refuse(trace: number | undefined, reason: string, at: number): void;
   sample(at: number, condition: LatencyCondition): void;
-  step(at: number, action: string | null, started: boolean): void;
+  /** `consumption` is the command source report for this step; without it attribution falls back to a single pending candidate. */
+  step(at: number, action: string | null, started: boolean, consumption?: InputTraceReport): void;
   draw(at: number, player: DrawnPlayer): void;
   cancel(reason: string, at: number): void;
   snapshot(at: number): LatencySnapshot;
@@ -107,7 +139,7 @@ export interface LatencyRecorder {
 
 interface Episode extends LatencyEpisode { closed: boolean; lastAt: number }
 
-const OUTCOMES: readonly LatencyOutcome[] = ['pending', 'visible', 'no-action', 'no-draw', 'cancelled', 'invalid'];
+const OUTCOMES: readonly LatencyOutcome[] = ['pending', 'visible', 'refused', 'replaced', 'blocked', 'dropped', 'no-action', 'no-draw', 'cancelled', 'invalid'];
 const EVENT_TIME_ORIGIN_TOLERANCE_MS = 1000;
 
 function counts(): Record<LatencyOutcome, number> {
@@ -135,7 +167,7 @@ function finalize(episode: Episode, outcome: LatencyOutcome, reason: string | nu
 
 function copy(episode: Episode): LatencyEpisode {
   return {
-    id: episode.id, label: episode.label, source: episode.source, request: episode.request,
+    id: episode.id, trace: episode.trace, label: episode.label, source: episode.source, request: episode.request,
     condition: episode.condition, receivedAt: episode.receivedAt, eventAt: episode.eventAt,
     sampledAt: episode.sampledAt, actionAt: episode.actionAt, visibleAt: episode.visibleAt,
     action: episode.action, reference: episode.reference, drawn: episode.drawn,
@@ -164,9 +196,16 @@ export function createLatencyRecorder(options: LatencyRecorderOptions): LatencyR
 
   function pending(): Episode[] { return episodes.filter(episode => !episode.closed); }
   function invalidAtStart(at: number): boolean { return !Number.isFinite(at) || at < 0; }
+  /** Device trace ids are independent of episode ids: match the stored receipt trace. */
+  function byTrace(trace: number): Episode | undefined { return episodes.find(episode => episode.trace === trace && !episode.closed); }
 
   function invalidateOpen(reason: string): void {
     for (const episode of pending()) if (!episode.closed) finalize(episode, 'invalid', reason);
+  }
+
+  function startAction(episode: Episode, action: string | null, at: number): void {
+    if (episode.sampledAt !== null && at < episode.sampledAt) { finalize(episode, 'invalid', 'action-before-sample'); return; }
+    episode.action = action; episode.actionAt = at; episode.lastAt = at;
   }
 
   return {
@@ -174,10 +213,11 @@ export function createLatencyRecorder(options: LatencyRecorderOptions): LatencyR
 
     press(press: LatencyPress): void {
       if (!options.active()) return;
+      const trace = press.trace !== undefined && Number.isInteger(press.trace) && press.trace > 0 ? press.trace : null;
       const eventAt = press.eventAt !== undefined && Number.isFinite(press.eventAt) && press.eventAt! >= 0 ? press.eventAt! : null;
       const eventDelta = eventAt !== null && Number.isFinite(press.at) ? eventAt - press.at : null;
       const episode: Episode = {
-        id: nextId++, label: options.label(), source: press.source, request: press.request,
+        id: nextId++, trace, label: options.label(), source: press.source, request: press.request,
         condition: null, receivedAt: press.at, eventAt, sampledAt: null, actionAt: null, visibleAt: null,
         action: null, reference: lastDraw?.selection ?? null, drawn: null,
         outcome: 'pending', reason: null, queueMs: null, recognitionMs: null, drawMs: null, totalMs: null,
@@ -190,6 +230,14 @@ export function createLatencyRecorder(options: LatencyRecorderOptions): LatencyR
       if (invalidAtStart(press.at)) finalize(episode, 'invalid', 'receipt-time');
     },
 
+    refuse(trace: number | undefined, reason: string, at: number): void {
+      if (trace === undefined) return;
+      const episode = byTrace(trace);
+      if (!episode) return;
+      episode.lastAt = Math.max(episode.lastAt, Number.isFinite(at) ? at : episode.lastAt);
+      finalize(episode, 'refused', reason);
+    },
+
     sample(at: number, condition: LatencyCondition): void {
       if (invalidAtStart(at)) { invalidateOpen('sample-time'); return; }
       for (const episode of pending()) {
@@ -199,16 +247,46 @@ export function createLatencyRecorder(options: LatencyRecorderOptions): LatencyR
       }
     },
 
-    step(at: number, action: string | null, started: boolean): void {
-      if (invalidAtStart(at) || !started || !action) return;
-      for (const episode of pending()) {
-        if (episode.actionAt === null) continue;
-        finalize(episode, 'no-draw', 'next-action');
+    step(at: number, action: string | null, started: boolean, consumption?: InputTraceReport): void {
+      if (invalidAtStart(at)) return;
+      const report = consumption ?? null;
+      if (report) {
+        for (const trace of report.blocked) {
+          const episode = byTrace(trace);
+          if (episode) finalize(episode, 'blocked', 'blocked');
+        }
+        for (const trace of report.replaced) {
+          const episode = byTrace(trace);
+          if (episode) finalize(episode, 'replaced', 'buffer-replaced');
+        }
+        for (const drop of report.dropped) {
+          const episode = byTrace(drop.trace);
+          if (episode) finalize(episode, drop.reason === 'buffer-expired' ? 'no-action' : 'dropped', drop.reason);
+        }
       }
-      const episode = pending().find(entry => entry.sampledAt !== null && entry.actionAt === null);
-      if (!episode) return;
-      if (episode.sampledAt !== null && at < episode.sampledAt) { finalize(episode, 'invalid', 'action-before-sample'); return; }
-      episode.action = action; episode.actionAt = at; episode.lastAt = at;
+      const starting = report && report.started !== null ? report.started : null;
+      if (starting !== null || started && !!action) {
+        // A newer action start ends the previous startup before any changed drawing.
+        for (const episode of pending()) if (episode.actionAt !== null) finalize(episode, 'no-draw', 'next-action');
+      }
+      if (report) {
+        if (starting !== null) {
+          const episode = byTrace(starting);
+          if (episode && episode.actionAt === null && episode.sampledAt !== null) startAction(episode, action, at);
+        }
+        // A traced request absent from the report can never start anymore.
+        const live = new Set<number>(report.queue);
+        if (report.buffered !== null) live.add(report.buffered);
+        if (report.started !== null) live.add(report.started);
+        for (const episode of pending()) {
+          if (episode.actionAt !== null || episode.trace === null || live.has(episode.trace)) continue;
+          finalize(episode, 'dropped', 'input-cleared');
+        }
+      } else if (started && !!action) {
+        // Without a consumption report only one unambiguous candidate may receive the action.
+        const candidates = pending().filter(entry => entry.sampledAt !== null && entry.actionAt === null);
+        if (candidates.length === 1) startAction(candidates[0]!, action, at);
+      }
     },
 
     draw(at: number, player: DrawnPlayer): void {

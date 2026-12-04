@@ -75,8 +75,27 @@ test('input data round-trips through JSON, owns nested values and rejects invali
   for (const invalid of [null, {}, { ...frame(), jump: 1 }, { ...frame(), held: { ...neutral(), left: NaN } },
     { ...frame(), events: [{ type: 'press', button: 'unknown' }] }, { ...frame(), events: [{ type: 'press', button: { toString: () => 'light' } }] },
     { ...frame(), events: [{ type: 'attack', kind: '__proto__' }] },
-    { ...frame(), events: [{ type: 'directions', frame: {} }] }, { ...frame(), extra: true }]) {
+    { ...frame(), events: [{ type: 'directions', frame: {} }] }, { ...frame(), extra: true },
+    { ...frame(), events: [{ type: 'press', button: 'light', trace: 0 }] }, { ...frame(), events: [{ type: 'press', button: 'light', trace: 1.5 }] },
+    { ...frame(), events: [{ type: 'attack', kind: 'upper', trace: 'x' }] }]) {
     assert.throws(() => session.stepFrame(invalid as FightInput), RangeError); assert.deepEqual(s, before);
   }
   session.dispose(); assert.throws(() => session.stepFrame(frame()), /disposed/);
+});
+
+test('a diagnostic trace id round-trips through copied input without changing behavior', () => {
+  const traced = frame(neutral(), [
+    { type: 'press', button: 'light', trace: 7 },
+    { type: 'attack', kind: 'upper', trace: 9 },
+  ]);
+  const owned = copyFightInput(JSON.parse(JSON.stringify(traced)));
+  assert.deepEqual(owned.events, traced.events);
+  const s = ready(1);
+  sessionOf(s).stepFrame(traced);
+  assert.equal(s.player.action?.kind, 'upper');
+  // The same input without traces must produce the same result: the trace never changes behavior.
+  const plain = ready(1);
+  sessionOf(plain).stepFrame(frame(neutral(), [{ type: 'press', button: 'light' }, { type: 'attack', kind: 'upper' }]));
+  assert.equal(plain.player.action?.kind, s.player.action?.kind);
+  assert.deepEqual(structuredClone(plain), structuredClone(s));
 });

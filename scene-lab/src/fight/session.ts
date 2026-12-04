@@ -9,6 +9,7 @@ import { createFightState, idleInput } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { Fight, FightEvent, Input, FightView } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
+import type { InputTraceReport } from './input-latency.ts';
 import { FighterEntity } from './fighter.ts';
 import { PlayerCommandSource } from './player-controller.ts';
 import { WorkerBrain } from './worker-brain.ts';
@@ -78,6 +79,8 @@ export class FightSession {
   }
   resetProfile(): void { this.alive(); this.applyProfile(snapshotCels(baselineMoves)); }
   view(): FightView { return this.mutable; }
+  /** Diagnostic: how the last consumed sample disposed every traced press; null before the first traced sample. */
+  get inputTrace(): InputTraceReport | null { return this.commands.lastTrace; }
   dispose(): void { if (this.disposed) return; this.clearInput(); this.mutable.events = []; this.disposed = true; }
   stepFrame(frame: FightInput): void {
     this.alive();

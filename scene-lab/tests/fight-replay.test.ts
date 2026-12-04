@@ -74,6 +74,24 @@ test('a normal fight recording replays commands, contacts and the paused checkpo
   assert.deepEqual(check.final, replay.final);
 });
 
+test('the diagnostic latency trace stays out of the replay file format', () => {
+  const recorded = started();
+  const traced: InputEvent[] = [
+    { type: 'directions', frame: frame() },
+    { type: 'press', button: 'light', trace: 42 },
+    { type: 'attack', kind: 'upper', trace: 43 },
+  ];
+  advance(recorded, 1, frameInput({}, traced));
+  for (let index = 0; index < 30; index++) advance(recorded, 1);
+  const replay = exportReplay(recorded);
+  const events = replay.inputs.flatMap(entry => entry.events ?? []);
+  assert.ok(events.length >= 2);
+  for (const event of events) assert.equal('trace' in event, false);
+  assert.equal(serializeFightReplay(replay).includes('"trace"'), false);
+  const check = checkFightReplay(replay, { build: BUILD });
+  assert.deepEqual(check.mismatches, []);
+});
+
 test('an ordinary fight with the adopted getup records and replays the chosen delay', () => {
   const recorded = started(), down = frameInput({ down: true });
   for (let index = 0; index < 120 * 12 && recorded.session.state.player.reaction !== 'down'; index++) advance(recorded, 1, down);

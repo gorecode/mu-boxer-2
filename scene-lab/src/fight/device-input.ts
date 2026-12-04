@@ -38,6 +38,8 @@ export interface DeviceInput {
 /** Optional read-only latency sink; it sees the receipt of attack presses, not the model or the DOM. */
 export interface DeviceInputLatency {
   press(receipt: LatencyPress): void;
+  /** Marks a receipt the device input queue refused; it never reaches the model. */
+  refuse(trace: number | undefined, reason: string, at: number): void;
 }
 
 /**
@@ -105,23 +107,31 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
   function noteDirections(): void {
     pendingEvents.push({ type: 'directions', frame: directionFrame(heldInput()) });
   }
-  function notePress(button: PressButton): void {
-    if (pressLimitReached()) return;
+  /** True when the event entered the queue; false means the queue refused it and it never reaches the model. */
+  function notePress(button: PressButton, trace?: number): boolean {
+    if (pressLimitReached()) return false;
     noteDirections();
-    pendingEvents.push({ type: 'press', button });
+    pendingEvents.push(trace === undefined ? { type: 'press', button } : { type: 'press', button, trace });
+    return true;
   }
-  function noteAttack(kind: Attack): void {
-    if (pressLimitReached()) return;
+  function noteAttack(kind: Attack, trace?: number): boolean {
+    if (pressLimitReached()) return false;
     noteDirections();
-    pendingEvents.push({ type: 'attack', kind });
+    pendingEvents.push(trace === undefined ? { type: 'attack', kind } : { type: 'attack', kind, trace });
+    return true;
   }
-  function noteBinding(action: Button, duplicate = false): void {
+  /** Records the button; `false` reports an attack receipt the queue refused. */
+  function noteBinding(action: Button, duplicate = false, trace?: number): boolean {
     if (action === 'jump') { if (!duplicate) pendingJump = true; }
     else if (action === 'dodge') { if (!duplicate) pendingDodge = true; }
     else if (directionButtons.has(action)) noteDirections();
-    else if (attackButtons.has(action)) { if (!duplicate) notePress(action as PressButton); }
-    else if (directButtons.has(action)) noteAttack(action as Attack);
+    else if (attackButtons.has(action)) return !duplicate && notePress(action as PressButton, trace);
+    else if (directButtons.has(action)) return noteAttack(action as Attack, trace);
+    return true;
   }
+  /** Diagnostic id stamped onto the recorded receipt and its input event; absent without a latency sink. */
+  let nextTrace = 1;
+  const traceId = (): number | undefined => latency === undefined ? undefined : nextTrace++;
   const padDuplicate = (action: Button): boolean => padHeld.has(action as PadFightButton);
   /** Only an attack that the model will actually consume starts a latency sample. */
   const latencyRecords = (action: Button, duplicate: boolean): boolean =>
@@ -137,8 +147,9 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
     if (event.repeat) return;
     const duplicate = padDuplicate(action);
     keys.set(event.code, action);
-    noteBinding(action, duplicate);
-    if (latencyRecords(action, duplicate)) latency?.press({ source: 'keyboard', request: action, at: performance.now(), eventAt: event.timeStamp });
+    const trace = latencyRecords(action, duplicate) ? traceId() : undefined;
+    if (trace !== undefined) latency?.press({ source: 'keyboard', request: action, at: performance.now(), eventAt: event.timeStamp, trace });
+    if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
   }, { signal });
   document.addEventListener('keyup', event => {
     keys.delete(event.code);
@@ -153,8 +164,10 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
       event.preventDefault(); event.stopPropagation();
       if (event.repeat) return;
       const duplicate = padDuplicate(action);
-      keys.set(key, action); noteBinding(action, duplicate); button.classList.add('active');
-      if (latencyRecords(action, duplicate)) latency?.press({ source: 'keyboard', request: action, at: performance.now(), eventAt: event.timeStamp });
+      keys.set(key, action); button.classList.add('active');
+      const trace = latencyRecords(action, duplicate) ? traceId() : undefined;
+      if (trace !== undefined) latency?.press({ source: 'keyboard', request: action, at: performance.now(), eventAt: event.timeStamp, trace });
+      if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
     }, { signal });
     button.addEventListener('keyup', event => {
       if (!['Space', 'Enter'].includes(event.code)) return;
@@ -167,8 +180,9 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       pointers.set(event.pointerId, { action, button });
       const duplicate = padDuplicate(action);
-      noteBinding(action, duplicate);
-      if (latencyRecords(action, duplicate)) latency?.press({ source: 'touch', request: action, at: performance.now(), eventAt: event.timeStamp });
+      const trace = latencyRecords(action, duplicate) ? traceId() : undefined;
+      if (trace !== undefined) latency?.press({ source: 'touch', request: action, at: performance.now(), eventAt: event.timeStamp, trace });
+      if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
       button.classList.add('active');
     }, { signal });
     const release = (event: PointerEvent) => {
@@ -188,8 +202,9 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
         if (result.jump) pendingJump = true;
         if (result.dodge) pendingDodge = true;
         for (const press of result.presses) {
-          notePress(press as PressButton);
-          latency?.press({ source: 'pad', request: press, at: performance.now() });
+          const trace = traceId();
+          if (trace !== undefined) latency?.press({ source: 'pad', request: press, at: performance.now(), trace });
+          if (!notePress(press as PressButton, trace)) latency?.refuse(trace, 'queue-full', performance.now());
         }
       }
       return result;

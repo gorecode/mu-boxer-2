@@ -5,7 +5,7 @@ import { harness } from '../browser-harness.ts';
 const pageUrl = `${harness.previewBase}/fight.html`;
 
 interface Episode {
-  id: number; label: string; source: string; request: string; condition: string | null;
+  id: number; trace: number | null; label: string; source: string; request: string; condition: string | null;
   receivedAt: number; eventAt: number | null; sampledAt: number | null; actionAt: number | null; visibleAt: number | null;
   action: string | null; reference: string | null; drawn: string | null; outcome: string; reason: string | null;
   queueMs: number | null; recognitionMs: number | null; drawMs: number | null; totalMs: number | null; eventDeltaMs: number | null;
@@ -109,6 +109,56 @@ test('disabled opt-in records nothing and a keyboard repeat never creates a seco
   expect(episode.outcome).toBe('visible');
   await page.waitForTimeout(200);
   expect((await snapshot(page)).episodes.length).toBe(before + 1);
+});
+
+test('real rapid presses attribute each action to the receipt that produced it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard input is the measured device');
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    (window as LatencyWindow).__fightLatency = { active: false, label: '', expireMs: 2500 };
+  });
+  await ready(page);
+  await optIn(page, true, 'browser|facing-1|heavy-then-light');
+  await page.waitForTimeout(100);
+  const before = (await snapshot(page)).episodes.length;
+  await page.keyboard.down('KeyK');
+  await page.waitForTimeout(30);
+  await page.keyboard.up('KeyK');
+  await page.keyboard.down('KeyJ');
+  await page.waitForTimeout(30);
+  await page.keyboard.up('KeyJ');
+  // Both receipts resolve on their own: heavy plays out (or is replaced), the light jab follows.
+  await expect.poll(async () => (await snapshot(page)).episodes.slice(before), { timeout: 15_000, intervals: [50, 100] })
+    .toMatchObject([
+      expect.objectContaining({ request: 'heavy' }),
+      expect.objectContaining({ request: 'light' }),
+    ]);
+  await expect.poll(async () => (await snapshot(page)).episodes.slice(before).every(episode => episode.outcome !== 'pending'), { timeout: 15_000, intervals: [50, 100] })
+    .toBe(true);
+  const [heavy, light] = (await snapshot(page)).episodes.slice(before);
+  await optIn(page, false, 'browser|facing-1|heavy-then-light');
+
+  // Exactly one episode per receipt, each with its own trace id and confirmation.
+  expect(heavy.trace).not.toBeNull();
+  expect(light.trace).not.toBeNull();
+  expect(heavy.trace).not.toBe(light.trace);
+  // The heavy press is never credited with the light action: it either played heavy or was replaced.
+  if (heavy.outcome === 'visible') expect(heavy.action).toBe('heavy');
+  else expect(heavy.outcome).toBe('replaced');
+  // A light 30 ms into the heavy windup cannot chain and may honestly expire with the buffer;
+  // when it does produce an action, that action belongs to the light receipt alone.
+  if (light.outcome === 'visible') {
+    expect(['jab', 'cross']).toContain(light.action);
+    expect(light.totalMs!).toBeGreaterThan(0);
+    expect(light.queueMs! + light.recognitionMs! + light.drawMs!).toBeCloseTo(light.totalMs!, 6);
+  } else {
+    expect(['no-action', 'replaced']).toContain(light.outcome);
+    expect(light.action).toBeNull();
+    expect(light.totalMs).toBeNull();
+  }
+  expect(await snapshot(page)).toMatchObject({ episodes: expect.arrayContaining([expect.objectContaining({ label: 'browser|facing-1|heavy-then-light' })]) });
+  await page.waitForTimeout(250);
+  expect((await snapshot(page)).episodes.length).toBe(before + 2);
 });
 
 test('a page without the diagnostic object stays on the ordinary production path', async ({ page }, info) => {

@@ -3,6 +3,9 @@
 //   npm run perf:latency -- [--port 4382] [--repeats 3] [--cpu-throttle 6] [--hosts standalone,game]
 // Writes raw episodes and a summary under scene-lab/.perf/<run>/latency/, prints markdown, and exits
 // non-zero when a required host/facing/move cell has no visible sample or the page failed.
+// Report schema v2 (issue #246): episodes carry a trace id, and `visible` latency is attributed
+// through the model's consumption report; v1 (issue #224) attributed the oldest pending sample.
+export const LATENCY_SCHEMA_VERSION = 2;
 import { chromium } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -288,6 +291,7 @@ function groupedSummary(records) {
 function formatMarkdown(summary) {
   const lines = [];
   lines.push(`### Input → first visibly changed draw (${summary.environment.revision.slice(0, 12)}${summary.environment.dirty ? ', dirty' : ''})`, '');
+  lines.push(`Report schema v${LATENCY_SCHEMA_VERSION}: action attribution follows the model's per-step consumption report (trace ids); new outcomes since v1: refused, replaced, blocked, dropped.`, '');
   lines.push(`Chrome ${summary.environment.chrome ?? 'unknown'}; ${summary.environment.os}; ${summary.environment.cpu}; load average ${summary.environment.loadAverage.join(' / ')}; viewport ${VIEWPORT.width}×${VIEWPORT.height}; real wall clock, no fake clock.`, '');
   lines.push('| host / facing / move | n visible | outcomes | actions | total p50 / p95 / max, ms | queue p50, ms | recognition p50 / p95, ms | draw p50 / p95, ms | frame offset p50 / max, ms |');
   lines.push('| --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |');
@@ -444,13 +448,14 @@ async function main() {
     const groups = groupedSummary(records);
     const summary = {
       revision, dirty, runId, options,
+      schemaVersion: LATENCY_SCHEMA_VERSION,
       environment: { ...environment, platform: `${platform()} ${release()}`, viewport: VIEWPORT, webglRenderer: suites.find(suite => suite.gpu)?.gpu ?? null },
       frames, overhead, groups,
       suites: suites.map(suite => ({ host: suite.host, hostLabel: suite.hostLabel, url: suite.url, throttle: suite.throttle, synthetic: suite.synthetic, rAF: suite.rAF, records: suite.records })),
       failures,
     };
-    await writeFile(join(outDir, 'raw.json'), JSON.stringify({ environment: summary.environment, suites, overhead }, null, 2));
-    await writeFile(join(outDir, 'summary.json'), JSON.stringify({ environment: summary.environment, frames, overhead, groups, failures }, null, 2));
+    await writeFile(join(outDir, 'raw.json'), JSON.stringify({ environment: summary.environment, schemaVersion: LATENCY_SCHEMA_VERSION, suites, overhead }, null, 2));
+    await writeFile(join(outDir, 'summary.json'), JSON.stringify({ environment: summary.environment, schemaVersion: LATENCY_SCHEMA_VERSION, frames, overhead, groups, failures }, null, 2));
     const markdown = formatMarkdown(summary);
     await writeFile(join(outDir, 'summary.md'), markdown);
     console.log('\n' + markdown);
