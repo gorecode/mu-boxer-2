@@ -35,6 +35,24 @@ export interface DifficultyProfile {
    * so a distant high/low blocker cannot stall the waiting response forever.
    */
   passivePoseWaiting: boolean;
+  /** Validated dirt-flick choice. The live brain does not read it until the integration task. */
+  dirtFlick: DirtFlickPolicyParams;
+}
+
+/** Ranges and weights for the prepared dirt-flick policy. Damage and stun are not here. */
+export interface DirtFlickPolicyParams {
+  minRange: number;
+  maxRange: number;
+  /** Seconds before another throw window may open. */
+  cooldown: number;
+  /** Confirmed open windows per throw. 2 throws on the 2nd, 4th, 6th… window. */
+  throwEvery: number;
+  /** Consecutive open observations required before a window counts. */
+  confirmObservations: number;
+  /** Pursuit speed in px/s. It does not replace `approachSpeed`. */
+  approachSpeed: number;
+  /** Stop and request an existing strike at or inside this distance. */
+  engageRange: number;
 }
 
 export const difficultyProfiles = combatData.difficulties;

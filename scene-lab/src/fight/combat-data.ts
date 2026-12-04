@@ -1,7 +1,7 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move } from './moves.ts';
 import { poseLimit, spriteSets } from './sprite-sets.ts';
-import type { Difficulty, DifficultyProfile } from './difficulty.ts';
+import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
 export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh'] as const;
@@ -152,12 +152,24 @@ export function validateCombatData(value: unknown): CombatData {
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {
-    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting'], id);
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dirtFlick'], id);
+    const flickRaw = object(d.dirtFlick, ['minRange', 'maxRange', 'cooldown', 'throwEvery', 'confirmObservations', 'approachSpeed', 'engageRange'], `${id}.dirtFlick`);
+    const minRange = num(flickRaw.minRange, `${id}.dirtFlick.minRange`, 0, 5000);
+    const maxRange = num(flickRaw.maxRange, `${id}.dirtFlick.maxRange`, 0, 5000);
+    if (maxRange <= minRange) return fail(`${id}.dirtFlick.maxRange`);
+    const engageRange = num(flickRaw.engageRange, `${id}.dirtFlick.engageRange`, 1, 5000);
+    if (engageRange > minRange) return fail(`${id}.dirtFlick.engageRange`);
+    const dirtFlick: DirtFlickPolicyParams = {
+      minRange, maxRange, cooldown: num(flickRaw.cooldown, `${id}.dirtFlick.cooldown`, 1 / simulationHz, 30),
+      throwEvery: integer(flickRaw.throwEvery, `${id}.dirtFlick.throwEvery`, 1, 20),
+      confirmObservations: integer(flickRaw.confirmObservations, `${id}.dirtFlick.confirmObservations`, 1, 8),
+      approachSpeed: num(flickRaw.approachSpeed, `${id}.dirtFlick.approachSpeed`, 1, 2000), engageRange,
+    };
     return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
       actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
       approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
-      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting') };
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), dirtFlick };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk', 'face'], 'geometry');

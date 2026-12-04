@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { resolveEventSound } from '../src/audio/synth.ts';
+import { arenaSlotPlan } from '../src/fight/slot-draw.ts';
+import { legacyMatch } from '../src/fight/state.ts';
+import { createFlowState, reduceFlow } from '../src/game/flow.ts';
+import { versusGuideEntries } from '../src/game/versus-guide.ts';
+import type { Getup } from '../src/fight/types.ts';
+
+const getup = (): Getup => ({ policy: null, state: null });
+
+test('story drawing stays boxer-left and worker-right', () => {
+  const plan = arenaSlotPlan({
+    match: legacyMatch(),
+    brain: { stageTime: 0.2 },
+    getup: { policy: { window: 1, max: 1, getup: 1 }, state: { phase: 'getup', armed: false, landing: 0, deadline: 0, progress: 0.4 } },
+    p2: { getup: getup() },
+    transfer: null,
+  });
+  assert.deepEqual(plan.order.map(slot => [slot.slot, slot.worker, slot.changing, slot.rise]), [
+    ['worker', true, true, undefined],
+    ['player', false, false, 0.4],
+  ]);
+  assert.deepEqual(plan.cues, ['worker']);
+});
+
+test('a mirrored versus lineup draws each character in its seat', () => {
+  const plan = arenaSlotPlan({
+    match: { p1: 'worker', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } },
+    brain: { stageTime: 3 },
+    getup: getup(),
+    p2: { getup: { policy: { window: 1, max: 1, getup: 1 }, state: { phase: 'getup', armed: false, landing: 0, deadline: 0, progress: 0.25 } } },
+    transfer: { victim: 'player' },
+  });
+  assert.deepEqual(plan.order.map(slot => slot.slot), ['worker', 'player'], 'the thrown p1 slot stays in front');
+  assert.equal(plan.order[1].worker, true);
+  assert.equal(plan.order[1].changing, false, 'a human worker does not use the AI pose timer');
+  assert.equal(plan.order[0].worker, false);
+  assert.equal(plan.order[0].rise, 0.25);
+  assert.deepEqual(plan.cues, ['player']);
+});
+
+test('swapped characters swap fist and shovel sounds', () => {
+  const swapped = { player: 'worker' as const, worker: 'boxer' as const };
+  assert.equal(resolveEventSound({ type: 'hit', target: 'worker', attack: 'poke', power: 8 }, swapped).material, 'shaft');
+  assert.equal(resolveEventSound({ type: 'hit', target: 'player', attack: 'sweep', power: 8 }, swapped).material, 'boot');
+  assert.equal(resolveEventSound({ type: 'block', target: 'worker', attack: 'poke', power: 8 }, swapped).material, 'glove');
+  assert.equal(resolveEventSound({ type: 'block', target: 'player', attack: 'jab', power: 8 }, swapped).material, 'wood');
+  assert.equal(resolveEventSound({ type: 'hit', target: 'worker', attack: 'jab', power: 8 }).material, 'fist');
+});
+
+test('the worker pause guide does not promise boxer kicks', () => {
+  const worker = versusGuideEntries('worker').map(entry => entry.move ?? entry.id);
+  assert.deepEqual(worker, ['poke', 'shove', 'lowHigh', 'thrust', 'spin', 'sweep', 'overhead', 'block']);
+  const boxer = versusGuideEntries('boxer').map(entry => entry.move ?? entry.id);
+  assert.ok(boxer.includes('leadKick'));
+  assert.ok(boxer.includes('heelSlide'));
+});
+
+test('versus leaves the menu on its own item and does not start the story', () => {
+  const select = reduceFlow(createFlowState(), { type: 'open-versus' });
+  assert.equal(select.screen.kind, 'versus-select');
+  const launched = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' } });
+  assert.equal(launched.screen.kind, 'versus');
+  if (launched.screen.kind !== 'versus') return;
+  assert.deepEqual(launched.screen.lineup, { p1: 'boxer', p2: 'worker' });
+  const ready = reduceFlow(launched, { type: 'versus-ready', token: launched.screen.token });
+  const back = reduceFlow(ready, { type: 'versus-quit', token: launched.screen.token });
+  assert.deepEqual(back.screen, { kind: 'menu', focus: 'versus' });
+  const again = reduceFlow(back, { type: 'open-versus' });
+  assert.equal(reduceFlow(again, { type: 'versus-exit' }).screen.kind === 'menu' && reduceFlow(again, { type: 'versus-exit' }).screen.kind, 'menu');
+  assert.equal(reduceFlow(createFlowState(), { type: 'new-game' }).screen.kind, 'intro');
+});

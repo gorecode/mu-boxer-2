@@ -66,11 +66,15 @@ test('the title screen opens with «Начать игру» selected and arrows 
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#settings')).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#versus')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#game-fullscreen')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#new-game')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#game-fullscreen')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#versus')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#settings')).toBeFocused();
   await page.keyboard.press('ArrowUp');
@@ -157,9 +161,10 @@ test('the title screen keeps the wordmark and every item visible in both languag
     await expect(page.locator('#practice')).toBeVisible();
     await expect(page.locator('#dev-tools')).toBeVisible();
     await expect(page.locator('#settings')).toBeVisible();
+    await expect(page.locator('#versus')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-    const last = await page.locator('#settings').boundingBox();
+    const last = await page.locator('#versus').boundingBox();
     expect(last).not.toBeNull();
     expect(last!.y + last!.height).toBeLessThanOrEqual(height);
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-ru-${width}x${height}.png`) });
@@ -190,7 +195,7 @@ test('the menu crop keeps the hero in frame and the layers stay apart', async ({
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const quick = await page.locator('#game-fullscreen').boundingBox();
     expect(quick).not.toBeNull();
-    const layers = [page.locator('.game-menu-title'), ...['new-game', 'backstory', 'dev-tools'].map(id => page.locator(`#${id}`))];
+    const layers = [page.locator('.game-menu-title'), ...['new-game', 'backstory', 'dev-tools', 'versus'].map(id => page.locator(`#${id}`))];
     for (const layer of layers) {
       const box = await layer.boundingBox();
       expect(box, `${where}: ${layer}`).not.toBeNull();

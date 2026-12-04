@@ -1020,3 +1020,18 @@
 @media (max-width: 700px) {
   .versus-select-body { grid-template-columns: minmax(0, 1fr); }
 }
+
+.versus-score { display: block; font-size: 16px; letter-spacing: .08em; text-align: center; }
+#versus-notice { margin: 8px 0 0; font-size: 16px; line-height: 1.35; }
+#versus-moves { max-height: min(42dvh, 320px); overflow: auto; font-size: 16px; text-align: left; }
+#versus-guide-list { margin: 8px 0 0; padding-left: 1.1em; }
+.versus-guide-seats { display: flex; gap: 8px; }
+.versus-guide-seats button,
+#versus-quit,
+#versus-rematch,
+#versus-reselect,
+#versus-result-quit,
+#versus-retry,
+#versus-error-quit { min-height: 44px; min-width: 44px; font-size: 16px; }
+#versus-result:not([hidden]) { display: grid; gap: 8px; justify-items: center; }
+
