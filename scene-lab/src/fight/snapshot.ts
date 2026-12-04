@@ -3,7 +3,7 @@ import { createMoveCatalog } from './moves.ts';
 import { walkStride } from './boxer-animation.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
-import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer } from './model.ts';
+import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickState, type DirtFlickStun } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
@@ -61,6 +61,8 @@ export interface SnapshotState {
   brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null; getup: Getup;
   /** Seat-p2 landed-hit bookkeeping (the AI worker); a file written before #249 carries no field and loads it zeroed. */
   p2?: SnapshotSeatRuntime;
+  /** Flying dirt clods and the confirmed face stun (#259); a file written before #259 carries no field and loads them empty. */
+  dirtFlick: DirtFlickState;
 }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
 export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
@@ -85,7 +87,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
   'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'jabStreak', 'recoverStreak'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -279,6 +281,8 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, s.num(v.time, 0, 1e7, 'time')),
     // Files written before #249 carry no seat-p2 field: the AI worker's bookkeeping loads zeroed.
     p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
+    // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
+    dirtFlick: parseDirtFlick(v.dirtFlick),
   };
 }
 function parseOptions(raw: unknown): SnapshotOptions {
@@ -296,6 +300,56 @@ function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'), linkDelay: s.num(v.linkDelay, 0, 2, 'linkDelay'),
   };
 }
+/**
+ * The dirt clod state (#259): one release window, at most one flying clod per owner and one face-stun
+ * confirmation per fighter. Files written before #259 carry no field and load them empty. Bad data —
+ * unknown fields, non-finite numbers, duplicate or per-owner excess clods, a pending window above the
+ * owner's own clod, a stun naming the victim as its source — rejects the whole file.
+ */
+function parseDirtFlick(raw: unknown): DirtFlickState {
+  if (raw === undefined) return { pending: null, active: [], faceStun: { player: null, worker: null } };
+  const s = scope('Снимок: комок'), d = s.object(raw, 'dirtFlick');
+  s.keys(d, ['pending', 'active', 'faceStun']);
+  const tuning = combatData.projectile.dirtFlick;
+  let pending: DirtFlickState['pending'] = null;
+  if (d.pending !== null) {
+    const p = s.object(d.pending, 'pending'), inner = scope('Снимок: комок: окно выпуска');
+    inner.keys(p, ['owner', 'remaining']);
+    pending = { owner: inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner'), remaining: inner.num(p.remaining, 0, tuning.startup, 'remaining') };
+  }
+  if (!Array.isArray(d.active) || d.active.length > tuning.maxActivePerOwner * 2) s.bad('active');
+  const active = (d.active as unknown[]).map(entry => {
+    const p = s.object(entry, 'active'), inner = scope('Снимок: комок: полёт');
+    inner.keys(p, ['id', 'owner', 'facing', 'x', 'y', 'vx', 'vy', 'age']);
+    return {
+      id: inner.int(p.id, 1, 1e9, 'id'), owner: inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner'),
+      facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'),
+      x: inner.num(p.x, combatData.arena.minX - 200, combatData.arena.maxX + 200, 'x'), y: inner.num(p.y, 0, 2000, 'y'),
+      vx: inner.num(p.vx, -5000, 5000, 'vx'), vy: inner.num(p.vy, -5000, 5000, 'vy'),
+      age: inner.num(p.age, 0, tuning.ttl, 'age'),
+    } satisfies DirtFlick;
+  });
+  const ids = active.map(clod => clod.id);
+  if (new Set(ids).size !== ids.length) s.bad('active');
+  const perOwner = (owner: 'player' | 'worker') => active.filter(clod => clod.owner === owner).length;
+  if (pending && perOwner(pending.owner) > 0 || (['player', 'worker'] as const).some(owner => perOwner(owner) > tuning.maxActivePerOwner)) s.bad('active');
+  const stunRaw = s.object(d.faceStun, 'faceStun'), stunScope = scope('Снимок: комок: оглушение');
+  stunScope.keys(stunRaw, ['player', 'worker']);
+  const slot = (value: unknown, victim: 'player' | 'worker'): DirtFlickStun | null => {
+    if (value === null) return null;
+    const p = stunScope.object(value, victim), inner = scope(`Снимок: комок: оглушение ${victim}`);
+    inner.keys(p, ['owner', 'projectileId', 'remaining']);
+    const owner = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (owner === victim) inner.bad('owner');
+    return { owner, projectileId: inner.int(p.projectileId, 1, 1e9, 'projectileId'), remaining: inner.num(p.remaining, 0, tuning.faceStun, 'remaining') };
+  };
+  return { pending, active, faceStun: { player: slot(stunRaw.player, 'player'), worker: slot(stunRaw.worker, 'worker') } };
+}
+const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
+  pending: d.pending ? { ...d.pending } : null,
+  active: d.active.map(clod => ({ ...clod })),
+  faceStun: { player: d.faceStun.player ? { ...d.faceStun.player } : null, worker: d.faceStun.worker ? { ...d.faceStun.worker } : null },
+});
 /** The stored identity must name the rules the current build runs; a file without it predates the check. */
 function parseRulesIdentity(raw: unknown): RulesIdentity {
   if (raw === undefined) {
@@ -328,7 +382,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick),
   };
   const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
   return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, rules: currentRulesIdentity(), options: { ...options }, profile, state }, null, 2);
@@ -359,7 +413,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     time: state.time, remaining: state.remaining, hitstop: state.hitstop, aiWait: state.aiWait, aiTurn: state.aiTurn, combo: state.combo,
     comboTime: state.comboTime, comboDamage: state.comboDamage, linkDelay: state.linkDelay, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
     training: { enabled: true, ...state.training }, brain: { ...state.brain }, player: fighter(state.player), worker: fighter(state.worker),
-    transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup),
+    transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };
   // The AI seat's landed-hit bookkeeping rides in the file; its input artifacts stay freshly empty.

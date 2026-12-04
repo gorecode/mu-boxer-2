@@ -14,6 +14,7 @@ import { FighterEntity } from './fighter.ts';
 import { PlayerCommandSource } from './player-controller.ts';
 import { WorkerBrain } from './worker-brain.ts';
 import { ContactResolver } from './contacts.ts';
+import { Projectiles } from './projectiles.ts';
 import { RoundLifecycle } from './round.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
@@ -32,15 +33,17 @@ export class FightSession {
   private readonly commandsP2: PlayerCommandSource | null;
   private readonly brain: WorkerBrain | null;
   private readonly contacts: ContactResolver;
+  private readonly projectiles: Projectiles;
   private readonly round: RoundLifecycle;
   private disposed = false;
   constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog) {
     this.mutable = state ?? createFightState(difficulty, training);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
-    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
       fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
+      get projectiles() { return projectilesOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
     this.player = new FighterEntity('player', this.mutable.player, context);
@@ -49,6 +52,7 @@ export class FightSession {
     this.commandsP2 = this.mutable.match.controllers.p2 === 'human' ? new PlayerCommandSource(context, 'p2') : null;
     this.brain = this.commandsP2 ? null : new WorkerBrain(context);
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
+    this.projectiles = new Projectiles(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
   }
@@ -138,6 +142,8 @@ export class FightSession {
     const playerReady = this.player.step(dt), workerReady = this.worker.step(dt);
     if (s.worker.stun <= 0 && s.worker.stop <= 0) s.comboActive = false;
     if (s.player.stun <= 0 && s.player.stop <= 0) s.p2.comboActive = false;
+    // The clod shares the fight clock: hitstop passes 0, so flight, age and the release window freeze with the world.
+    this.projectiles.step(frozen ? 0 : dt);
     if (playerReady) this.commands.act(held, dt);
     if (workerReady) {
       if (this.commandsP2) this.commandsP2.act(heldP2, dt);
@@ -148,8 +154,7 @@ export class FightSession {
     if (workerReady && s.match.p2 === 'boxer') this.updateWalk(s, 'worker', beforeWalk.get('worker')!);
     this.contacts.resolve();
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
-    this.contacts.separate(); this.round.finish();
-    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
+    this.contacts.separate(); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
   }
   /** Advances one seat's walk cycle from the resolved displacement of this step. */
   private updateWalk(s: Fight, id: FighterId, before: number): void {

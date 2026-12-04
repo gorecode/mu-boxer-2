@@ -35,6 +35,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     player: fighter(combatData.fighters.player.x, characterHp(match.p1), combatData.fighters.player.facing), worker: fighter(combatData.fighters.worker.x, characterHp(match.p2), combatData.fighters.worker.facing),
     time: 0, remaining: combatData.round.seconds, countdown: combatData.round.countdown, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, comboDamage: 0, linkDelay: 0, series: [],
     hits: 0, blocked: 0, events: [], transfer: null, getup: { policy: characterGetupPolicy(match.p1), state: null },
+    dirtFlick: { pending: null, active: [], faceStun: { player: null, worker: null } },
     training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, jabStreak: 0, recoverStreak: 0 }, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false,
     p2: { ...seatRuntimeState(), getup: { policy: characterGetupPolicy(match.p2), state: null } },
   };
