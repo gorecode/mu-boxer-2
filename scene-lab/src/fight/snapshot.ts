@@ -6,6 +6,7 @@ import { combatData } from './combat-data.ts';
 import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
+import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
 /**
  * Training snapshot codec: one training moment as a portable JSON file.
@@ -19,6 +20,13 @@ import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from '
  * match the current move topology (profile codec rules) and every state enum, number
  * range and action/contact/transfer relation must match the current model. A file of
  * another schema is rejected as a whole, never loaded partially.
+ *
+ * The moment also carries the identity of the simulation rules it was captured with
+ * (`rules-identity.ts`): the mechanics version plus a canonical digest of the rule-bearing
+ * catalog. Import refuses a file whose identity names other rules — other damage,
+ * strikes, commands, difficulty, geometry, a different mechanics version — or an old
+ * file without the identity: its balance is unconfirmed and no silent migration is
+ * attempted. Re-export such a moment on the current build.
  *
  * Never stored: held/pressed input, command history, the input buffer, the queued chain
  * and events. They are reset on restore, so the restored moment has no ghost press,
@@ -53,7 +61,7 @@ export interface SnapshotState {
   brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null; getup: Getup;
 }
 /** A parsed and fully validated snapshot; nothing is applied until the caller does it. */
-export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot }
+export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot; rules: RulesIdentity }
 
 export class SnapshotError extends Error {}
 
@@ -271,6 +279,24 @@ function parseOptions(raw: unknown): SnapshotOptions {
   inner.keys(v, ['speed', 'hitboxes']);
   return { speed: inner.oneOf(v.speed, [1, 0.25] as const, 'speed'), hitboxes: inner.bool(v.hitboxes, 'hitboxes') };
 }
+/** The stored identity must name the rules the current build runs; a file without it predates the check. */
+function parseRulesIdentity(raw: unknown): RulesIdentity {
+  if (raw === undefined) {
+    throw new SnapshotError('Снимок: в файле нет идентификатора правил; файл создан до проверки совместимости, его баланс не подтверждён. Экспортируйте момент заново на текущей сборке.');
+  }
+  const s = scope('Снимок: правила'), v = s.object(raw, 'идентификатор');
+  s.keys(v, ['version', 'digest']);
+  const version = s.int(v.version, 1, 1e9, 'version');
+  if (typeof v.digest !== 'string' || !/^[0-9a-f]{16}$/.test(v.digest)) s.bad('digest');
+  const current = currentRulesIdentity();
+  if (version !== current.version) {
+    throw new SnapshotError(`Снимок: момент записан другими правилами боя — версия механики ${version} вместо ${current.version}.`);
+  }
+  if (v.digest !== current.digest) {
+    throw new SnapshotError('Снимок: момент записан другими правилами боя — урон, приёмы, команды, сложность или геометрия изменились после записи.');
+  }
+  return { version, digest: v.digest };
+}
 
 const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}) });
 const fighterData = (f: Fighter): SnapshotFighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
@@ -286,7 +312,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     getup: copyGetup(copy.getup),
   };
   const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
-  return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, options: { ...options }, profile, state }, null, 2);
+  return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, rules: currentRulesIdentity(), options: { ...options }, profile, state }, null, 2);
 }
 /** File name with the moment context (difficulty, dummy, fight time) and no paths. */
 export function trainingSnapshotFileName(s: FightView): string {
@@ -298,11 +324,12 @@ export function parseTrainingSnapshot(text: string): TrainingSnapshot {
   let root: unknown;
   try { root = JSON.parse(text); } catch { throw new SnapshotError('Файл не содержит корректный JSON.'); }
   const s = scope('Снимок'), v = s.object(root, 'Снимок');
-  s.keys(v, ['kind', 'version', 'options', 'profile', 'state']);
+  s.keys(v, ['kind', 'version', 'rules', 'options', 'profile', 'state']);
   if (v.kind !== SNAPSHOT_KIND) throw new SnapshotError('Это не файл момента тренировки.');
   if (v.version !== SNAPSHOT_VERSION) throw new SnapshotError(`Неподдерживаемая версия снимка: ${String(v.version)}.`);
+  const rules = parseRulesIdentity(v.rules);
   const profile = validateMovesProfile(v.profile);
-  return { options: parseOptions(v.options), state: parseState(v.state, profile), profile };
+  return { options: parseOptions(v.options), state: parseState(v.state, profile), profile, rules };
 }
 /** Builds a training fight in the fighting phase from a validated snapshot; input, buffer, chain queue, commands and events start empty. */
 export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {

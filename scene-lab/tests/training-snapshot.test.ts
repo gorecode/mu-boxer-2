@@ -5,6 +5,8 @@ import { commandState } from '../src/fight/commands.ts';
 import { copyTraining, createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { applyCels, editCel, resetCels, snapshotCels, strikeMove } from '../src/fight/moves.ts';
 import { ProfileError } from '../src/fight/profile.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { currentRulesIdentity, rulesDigest } from '../src/fight/rules-identity.ts';
 import {
   MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
   serializeTrainingSnapshot, trainingSnapshotFileName,
@@ -314,4 +316,74 @@ test('copies are independent, export does not change the fight and the name carr
   for (const fight of [createFight(undefined, undefined, moves), createFight('street', true, moves), { ...training(), phase: 'win' as const }, { ...training(), phase: 'ending' as const }]) {
     assert.throws(() => serializeTrainingSnapshot(fight, options), /активной тренировке/);
   }
+});
+
+test('the stored rules identity matches the current build and rejects other rules before anything is applied', () => {
+  const s = training('after-hit');
+  advance(s, .12, { light: true });
+  const text = serializeTrainingSnapshot(s, options);
+  const data = JSON.parse(text) as SnapshotData & { rules: { version: number; digest: string } };
+  assert.deepEqual(data.rules, currentRulesIdentity());
+  assert.deepEqual(parseTrainingSnapshot(text).rules, currentRulesIdentity());
+  const before = JSON.stringify(snapshotCels(moves));
+  const catalog = () => JSON.parse(JSON.stringify(combatData)) as Record<string, unknown>;
+  const cases: Array<[string, (file: typeof data) => void]> = [
+    ['other jab damage with the same topology', file => {
+      const data = catalog(); (data.moves as Record<string, { damage: number }>).jab.damage = 16; file.rules.digest = rulesDigest(data);
+    }],
+    ['other strike damage with the same topology', file => {
+      const data = catalog(); ((data.moves as Record<string, { strikes: { damage: number }[] }>).ram).strikes[1]!.damage = 30; file.rules.digest = rulesDigest(data);
+    }],
+    ['other commands', file => {
+      const data = catalog(); (data.commands as { maxChain: number }).maxChain = 4; file.rules.digest = rulesDigest(data);
+    }],
+    ['other combo recipes', file => {
+      const data = catalog(); ((data.commands as { combo: { recipes: { moves: string[] }[] } }).combo).recipes[0]!.moves[0] = 'heavy'; file.rules.digest = rulesDigest(data);
+    }],
+    ['other difficulty', file => {
+      const data = catalog(); ((data.difficulties as Record<string, { damageScale: number }>).street).damageScale = 2; file.rules.digest = rulesDigest(data);
+    }],
+    ['other geometry', file => {
+      const data = catalog(); ((data.geometry as { standing: { top: number }[] }).standing)[0]!.top = 100; file.rules.digest = rulesDigest(data);
+    }],
+    ['other movement', file => {
+      const data = catalog(); data.simulationHz = 60; file.rules.digest = rulesDigest(data);
+    }],
+    ['other getup policy', file => {
+      const data = catalog(); (data.getup as { window: number }).window = 0.4; file.rules.digest = rulesDigest(data);
+    }],
+    ['other mechanics version', file => { file.rules.version = 2; }],
+    ['missing identity', file => { delete (file as { rules?: unknown }).rules; }],
+    ['malformed identity', file => { file.rules = 1 as unknown as typeof file.rules; }],
+    ['identity without digest', file => { file.rules = { version: 1 } as unknown as typeof file.rules; }],
+    ['identity with a broken digest', file => { file.rules = { version: 1, digest: 'nothex' } as unknown as typeof file.rules; }],
+    ['identity with an extra field', file => { file.rules = { ...file.rules, extra: 1 } as unknown as typeof file.rules; }],
+  ];
+  for (const [name, mutate] of cases) {
+    const file = JSON.parse(text) as typeof data;
+    mutate(file);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), SnapshotError, name);
+  }
+  assert.equal(JSON.stringify(snapshotCels(moves)), before, 'the profile is untouched by the rejected imports');
+  assert.deepEqual(roundtrip(s), reference(s), 'a correct file still loads after the failures');
+});
+
+test('edited cels travel with the moment while the rules identity stays the current one', () => {
+  try {
+    editCel('jab', 0, { duration: .2, pose: 12 }, moves);
+    const s = training();
+    advance(s, .35, { light: true });
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage, 'the long jab has landed');
+    const text = serializeTrainingSnapshot(s, options);
+    const parsed = parseTrainingSnapshot(text);
+    assert.deepEqual(parsed.rules, currentRulesIdentity());
+    assert.equal(parsed.profile.jab[0].duration, .2);
+    assert.deepEqual(roundtrip(s), reference(s));
+    resetCels(moves);
+    const again = parseTrainingSnapshot(text);
+    assert.deepEqual(again.rules, currentRulesIdentity(), 'cel edits do not change the rules identity');
+    applyCels(again.profile, moves);
+    assert.equal(moves.jab.cels[0].duration, .2);
+    assert.equal(moves.jab.windup, .2);
+  } finally { resetCels(moves); }
 });

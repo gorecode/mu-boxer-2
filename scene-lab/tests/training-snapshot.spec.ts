@@ -81,6 +81,7 @@ test('a moment file survives a reload: corrupt files change nothing, the valid o
   const data = JSON.parse(await readFile(path, 'utf8'));
   await copyFile(path, info.outputPath('example-moment.json'));
   expect(data.kind).toBe('mu-boxer-training-snapshot'); expect(data.version).toBe(1);
+  expect(data.rules).toEqual({ version: 1, digest: expect.stringMatching(/^[0-9a-f]{16}$/) });
   expect(data.state.transfer.victim).toBe('worker'); expect(data.state.training.dummy).toBe('after-hit');
   expect(data.options).toEqual({ speed: 0.25, hitboxes: true }); expect(data.profile.kind).toBe('mu-boxer-moves'); expect(data.profile.moves.overhand.cels[0].duration).toBe(.3);
   for (const field of ['held', 'commands', 'buffered', 'comboQueue', 'events']) expect(field in data.state).toBe(false);
@@ -110,6 +111,18 @@ test('a moment file survives a reload: corrupt files change nothing, the valid o
   expect(await moment(page)).toEqual(before); await expect(page.locator('#training-dummy')).toHaveValue('idle'); await expect(page.locator('#training-speed')).toHaveValue('1');
   await expect(page.locator('#edit-undo')).toBeDisabled(); await expect(page.locator('#edit-attack')).toHaveValue('overhand'); await expect(page.locator('#edit-duration')).toHaveValue('380');
   await expect(page.locator('#hitboxes')).not.toBeChecked();
+  const source = async () => JSON.parse(await readFile(path, 'utf8')) as { rules: { version: number; digest: string } };
+  const forged = await source(); forged.rules.digest = 'f'.repeat(16);
+  const forgedRules = info.outputPath('forged-rules.json'); await writeFile(forgedRules, JSON.stringify(forged));
+  await pick(page, forgedRules); await expect(page.locator('#training-status')).toContainText('изменились после записи');
+  const stale = await source(); stale.rules.version += 1;
+  const staleRules = info.outputPath('stale-rules.json'); await writeFile(staleRules, JSON.stringify(stale));
+  await pick(page, staleRules); await expect(page.locator('#training-status')).toContainText('версия механики 2 вместо 1');
+  const legacy = await source() as { rules?: unknown }; delete legacy.rules;
+  const legacyMoment = info.outputPath('legacy-moment.json'); await writeFile(legacyMoment, JSON.stringify(legacy));
+  await pick(page, legacyMoment); await expect(page.locator('#training-status')).toContainText('нет идентификатора правил');
+  await page.clock.runFor(500);
+  expect(await moment(page)).toEqual(before); await expect(page.locator('#edit-undo')).toBeDisabled();
 
   await pick(page, path);
   await expect(page.locator('#training-status')).toHaveText('Момент восстановлен из файла, профиль приёмов применён. Выполните шаг или пустите бой.');
