@@ -1,5 +1,6 @@
 import type { Assets } from '../fight/render.ts';
 import { spriteMatrix, type SpriteCategory, type SpriteDraw } from '../fight/sprite.ts';
+import { spriteCategories } from '../fight/sprite-sets.ts';
 import type { NormalMap } from './normal-map.ts';
 import { MAX_POINT_LIGHTS, SPRITE_WRAP, type ResolvedLights } from './lights.ts';
 import { ARENA, BLEND, DEPTH_PER_PX, FIGHTER_DEPTH } from './world.ts';
@@ -143,7 +144,6 @@ void main() {
 }`,
 };
 
-const categories: SpriteCategory[] = ['boxer', 'worker', 'jab', 'cross', 'walk'];
 /** `.frame` background of the pages: the strip left bare by the camera shake shows the same colour as the Canvas 2D baseline. */
 const FRAME_BACKGROUND = [46, 32, 41] as const;
 export type NormalMaps = Record<string, NormalMap>;
@@ -243,7 +243,7 @@ export class LitRenderer {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     this.arenaTexture = this.texture(gl, this.assets.arena, true);
     this.flat = this.texture(gl, { width: 1, height: 1, data: new Uint8Array([128, 128]) });
-    for (const category of categories) {
+    for (const category of spriteCategories) {
       this.assets[category].forEach((image, index) => {
         const key = spriteKey(category, index);
         this.albedo.set(key, this.texture(gl, image, true));

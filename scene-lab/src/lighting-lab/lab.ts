@@ -1,6 +1,7 @@
 import { stepFight, type Fight } from '../fight/model.ts';
 import { FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
-import { fighterSprites, type SpriteCategory } from '../fight/sprite.ts';
+import { fighterSprites } from '../fight/sprite.ts';
+import { spriteCategories } from '../fight/sprite-sets.ts';
 import { LitRenderer, spriteKey, type DebugView, type GlStats, type LitFrame, type NormalMaps, type ShaderSources } from './gl.ts';
 import { ContactLight, lightPresets, movingPoint, resolveLights, withLightChange, type LightPreset, type LightSettings } from './lights.ts';
 import { normalMap } from './normal-map.ts';
@@ -11,7 +12,6 @@ import { summarize, type Summary } from '../../scripts/perf/stats.ts';
 
 /** World px of the inflated rim: torso and limbs read as volumes, thin props stay flat. */
 export const NORMAL_RADIUS = 70;
-const categories: SpriteCategory[] = ['boxer', 'worker', 'jab', 'cross', 'walk'];
 /** Verified 1 × 1 fully transparent PNG; a placeholder with any colour would tint the lit view. */
 const BLANK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==';
 
@@ -80,15 +80,16 @@ async function loadBlank(): Promise<HTMLImageElement> {
 }
 /** The effects-only renderer: same code path as the baseline with an invisible arena and fighters. */
 function effectAssets(assets: Assets, blank: HTMLImageElement): Assets {
-  return { ...assets, arena: blank, boxer: Array(assets.boxer.length).fill(blank), worker: Array(assets.worker.length).fill(blank),
-    jab: Array(assets.jab.length).fill(blank), walk: Array(assets.walk.length).fill(blank), cross: Array(assets.cross.length).fill(blank) };
+  const effect = { ...assets, arena: blank };
+  for (const category of spriteCategories) effect[category] = assets[category].map(() => blank);
+  return effect;
 }
 async function buildNormalMaps(assets: Assets): Promise<{ maps: NormalMaps; ms: number }> {
   const started = performance.now();
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const maps: NormalMaps = {};
-  for (const [count, category] of categories.entries()) {
+  for (const [count, category] of spriteCategories.entries()) {
     assets[category].forEach((image, index) => {
       const frame = assets.manifest[category][index];
       canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;

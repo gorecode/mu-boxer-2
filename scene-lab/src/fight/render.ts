@@ -3,7 +3,8 @@ import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
-import { fighterSprites, type SpriteManifest } from './sprite.ts';
+import { fighterSprites } from './sprite.ts';
+import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
@@ -14,7 +15,8 @@ export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 export type RasterScale = 1 | 0.25;
 export const supportedRasterScale = (value: number | undefined): RasterScale => value === 0.25 ? 0.25 : 1;
 export const logicalArena = { width: combatData.arena.width, height: combatData.arena.height } as const;
-export interface Assets { arena: HTMLImageElement; boxer: HTMLImageElement[]; worker: HTMLImageElement[]; jab: HTMLImageElement[]; cross: HTMLImageElement[]; walk: HTMLImageElement[]; manifest: SpriteManifest }
+export type SpriteImages = { [K in SpriteCategory]: HTMLImageElement[] };
+export interface Assets extends SpriteImages { arena: HTMLImageElement; manifest: SpriteManifest }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
 /** A cancelled load rejects with the caller's abort reason so the UI can tell timeout from error. */
@@ -37,6 +39,15 @@ export interface AssetLoadOptions {
   /** Cancels the manifest request and every unfinished image, releasing their handlers. */
   signal?: AbortSignal;
 }
+/** Resource layout of the approved sets; the composition itself comes from `spriteSets`. */
+const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
+  boxer: index => `boxer-${index}.webp`,
+  worker: index => `worker-${index}.webp`,
+  jab: index => `jab-hybrid/jab-${index}.webp`,
+  cross: index => `cross-hybrid/cross-${index}.webp`,
+  walk: index => `walk/walk-${index}.webp`,
+};
+interface LoadRequest { category: SpriteCategory; index: number; url: string }
 export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {
   const { signal } = options;
   if (signal?.aborted) throw abortReason(signal);
@@ -48,18 +59,22 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
   try {
     const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: controller.signal });
     if (!response.ok) throw new Error(i18n.t('hud:load.manifest'));
-    const manifest = await response.json() as Assets['manifest'];
-    for (const name of ['boxer', 'worker', 'jab', 'walk', 'cross'] as const) {
-      if (!Array.isArray(manifest[name]) || manifest[name].length !== ({ boxer: 28, worker: 13, jab: 2, walk: 4, cross: 1 }[name]) || manifest[name].some(f =>
-        ![f.width, f.height, f.anchorX, f.anchorY, f.scale].every(Number.isFinite) || f.width <= 0 || f.height <= 0 || f.scale <= 0 || f.scale > 3)) {
-        throw new Error(i18n.t('hud:load.poses'));
-      }
-    }
-    const images = await Promise.all(['arena.webp', ...Array.from({ length: 28 }, (_, i) => `boxer-${i}.webp`),
-      ...Array.from({ length: 13 }, (_, i) => `worker-${i}.webp`), ...Array.from({ length: 2 }, (_, i) => `jab-hybrid/jab-${i}.webp`),
-      ...Array.from({ length: 4 }, (_, i) => `walk/walk-${i}.webp`), 'cross-hybrid/cross-0.webp'].map(path => loadImage(assetBase + path, controller.signal)
-      .catch((error: unknown) => { controller.abort(error); throw error; })));
-    return { arena: images[0], boxer: images.slice(1, 29), worker: images.slice(29, 42), jab: images.slice(42, 44), walk: images.slice(44, 48), cross: images.slice(48), manifest };
+    let manifest: SpriteManifest;
+    try { manifest = validateSpriteManifest(await response.json()); }
+    catch { throw new Error(i18n.t('hud:load.poses')); }
+    const requests: LoadRequest[] = spriteCategories.flatMap(category => Array.from({ length: spriteSets[category].count },
+      (_, index) => ({ category, index, url: assetBase + spriteFiles[category](index) })));
+    const load = (url: string): Promise<HTMLImageElement> => loadImage(url, controller.signal)
+      .catch((error: unknown) => { controller.abort(error); throw error; });
+    const [arena, ...loaded] = await Promise.all([load(`${assetBase}arena.webp`), ...requests.map(request => load(request.url))]);
+    const images = Object.fromEntries(spriteCategories.map(category => [category, [] as HTMLImageElement[]])) as SpriteImages;
+    requests.forEach((request, position) => {
+      const image = loaded[position], frame = manifest[request.category][request.index];
+      // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
+      if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new Error(i18n.t('hud:load.poses'));
+      images[request.category][request.index] = image;
+    });
+    return { arena, ...images, manifest };
   } finally {
     signal?.removeEventListener('abort', forwardAbort);
   }

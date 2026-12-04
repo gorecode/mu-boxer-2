@@ -1,6 +1,8 @@
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt } from './moves.ts';
+import type { SpriteCategory } from './sprite-sets.ts';
 import type { FighterView as Fighter } from './types.ts';
+export type { SpriteCategory } from './sprite-sets.ts';
 
 export const walkStride = 134;
 
@@ -83,7 +85,6 @@ export function workerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): nu
   return 0;
 }
 
-export type SpriteCategory = 'boxer' | 'worker' | 'jab' | 'cross' | 'walk';
 export interface SpriteSelection { category: SpriteCategory; index: number }
 /** Тот же рисунок, что выбирает рендер боя; общий с просмотрщиком анимаций. */
 export function spriteSelection(f: Fighter, worker: boolean, changing = false, catalog: MoveCatalog = baselineMoves): SpriteSelection {

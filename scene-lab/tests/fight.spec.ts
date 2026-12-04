@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // Tests whose contract is input, commands, HP or phase transitions opt into the reduced 400×225 raster;
 // the layout check, the ending draw frames and the hitbox pixel checks stay on the full raster.
@@ -162,6 +163,35 @@ test('invalid pose metadata explains the error and allows a clean retry', async 
   await expect(page.locator('#load-status')).toHaveText('Повреждён список поз бойцов.');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
   await page.unroute('**/art/fight/manifest.json'); await page.locator('#start').click();
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+});
+
+test('manifest composition and metadata must match the approved sets before the fight starts', async ({ page }) => {
+  for (const patch of ['width', 'extra set'] as const) {
+    await page.route('**/art/fight/manifest.json', async route => {
+      const response = await route.fetch(), manifest = await response.json();
+      if (patch === 'width') manifest.boxer[0].width += 100; else manifest.hat = [];
+      await route.fulfill({ response, json: manifest });
+    });
+    await page.goto(`./fight.html${REDUCED}`);
+    await expect(page.locator('#load-status')).toHaveText('Повреждён список поз бойцов.');
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
+    await page.unroute('**/art/fight/manifest.json');
+    await page.locator('#start').click();
+    await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  }
+});
+
+test('a decoded drawing of another size does not silently replace the approved registration', async ({ page }) => {
+  await page.route('**/art/fight/boxer-0.webp', route => route.fulfill({ body: readFileSync(new URL('../public/art/fight/boxer-5.webp', import.meta.url)), contentType: 'image/webp', headers: { 'cache-control': 'no-store' } }));
+  await page.goto(`./fight.html${REDUCED}`);
+  await expect(page.locator('#load-status')).toHaveText('Повреждён список поз бойцов.');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
+  await page.unroute('**/art/fight/boxer-0.webp');
+  // The wrong drawing was already resolved once, so the retry must go back to the network.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await page.locator('#start').click();
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
 });
 

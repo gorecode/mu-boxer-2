@@ -1,5 +1,6 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move } from './moves.ts';
+import { poseLimit, spriteSets } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
@@ -84,7 +85,7 @@ function cel(value: unknown, worker: boolean): Cel {
     return value.map(box);
   };
   const result: Cel = { phase: choice(v.phase, ['windup', 'active', 'settle', 'recovery'], 'phase'),
-    duration: num(v.duration, 'duration', 1 / 120, 2), pose: integer(v.pose, 'pose', 0, worker ? 12 : 27),
+    duration: num(v.duration, 'duration', 1 / 120, 2), pose: integer(v.pose, 'pose', 0, poseLimit(worker)),
     hit: boxes(v.hit, 'hit'), hurt: boxes(v.hurt, 'hurt') };
   if (!result.hurt.length || result.hit.length !== (result.phase === 'active' ? 1 : 0)) return fail('cel contacts');
   return result;
@@ -159,8 +160,8 @@ export function validateCombatData(value: unknown): CombatData {
     return value.map(boxes);
   };
   const geometry = { standing: boxes(geometryRaw.standing), crouching: boxes(geometryRaw.crouching),
-    boxer: poses(geometryRaw.boxer, 27), worker: poses(geometryRaw.worker, 12),
-    jab: frames(geometryRaw.jab, 2), cross: boxes(geometryRaw.cross), walk: frames(geometryRaw.walk, 4) };
+    boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)),
+    jab: frames(geometryRaw.jab, spriteSets.jab.count), cross: boxes(geometryRaw.cross), walk: frames(geometryRaw.walk, spriteSets.walk.count) };
   const kinds = ATTACK_IDS;
   const rawMoves = object(v.moves, kinds, 'moves');
   const moves = Object.fromEntries(kinds.map(id => {

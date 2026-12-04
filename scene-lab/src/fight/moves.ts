@@ -1,5 +1,6 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
+import { poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -14,7 +15,7 @@ export type CelsSnapshot = Record<Attack, Cel[]>;
 /** Limits shared by the cel editor and the move profile codec. */
 export const celLimits = { minDuration: 1 / combatData.simulationHz, maxDuration: 2, minX: -600, maxX: 600, minY: 0, maxY: 800 } as const;
 export function poseLimit(kind: Attack): number {
-  return workerAttacks.includes(kind) ? 12 : 27;
+  return fighterPoseLimit(workerAttacks.includes(kind));
 }
 export function boxValid(b: Box): boolean {
   return [b.left, b.right, b.bottom, b.top].every(Number.isFinite) &&
