@@ -1,19 +1,43 @@
 import type { CombatContext, FighterId } from './context.ts';
+import { thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
+
+/** Same body gap `ContactResolver.separate` keeps between standing fighters. */
+const BODY_GAP = 140;
 
 /**
  * Physical approach of the Worker's thrust and spin, shared by every controller of a
- * worker seat. It moves the attacker during the travel window of the running action;
- * without it a human Worker could never close the distance. The velocities and windows
- * are the brain's approved numbers, not new ones.
+ * worker seat. Thrust distance comes from combat data: the slide budget is spent only
+ * while the slide cel is playing and the strike has not connected; a hit may add the
+ * follow budget afterwards. A step never replays distance the body or the wall refused.
  */
 export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: number): void {
   const s: Fight = context.state, moves = context.moves;
   const w = s[id];
   if (w.action?.kind === 'thrust') {
-    const t = w.action.time, end = moves.thrust.windup;
-    const travelTime = Math.max(0, Math.min(t, end) - Math.max(t - dt, end - .22));
-    if (travelTime > 0) context.fighter(id).motion.move(w.facing * 500, travelTime);
+    const plan = thrustPlan(moves.thrust), action = w.action;
+    if (plan && dt > 0 && s.phase === 'fighting') {
+      const t = action.time;
+      const overlap = (from: number, to: number) => Math.max(0, Math.min(t, to) - Math.max(t - dt, from));
+      const used = action.slide ?? 0;
+      let delta = 0;
+      if (action.result === undefined && plan.slideSpan > 0) {
+        delta = Math.min(Math.max(0, plan.slide - used), plan.slide / plan.slideSpan * overlap(plan.slideStart, plan.slideEnd));
+      } else if (action.result === 'hit' && plan.followSpan > 0) {
+        delta = Math.min(Math.max(0, plan.follow - used), plan.follow / plan.followSpan * overlap(plan.followStart, plan.followEnd));
+      }
+      const other = s[id === 'player' ? 'worker' : 'player'];
+      const gap = (other.x - w.x) * w.facing;
+      delta = Math.min(delta, Math.max(0, gap - BODY_GAP));
+      if (Number.isFinite(delta) && delta > 0) {
+        const before = w.x;
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+        const applied = (w.x - before) * w.facing;
+        if (applied > 0) action.slide = used + applied;
+      }
+      // Skip the post-hit follow after this step's slide, so a whiff or block gains no extra reach.
+      if (action.result !== 'hit' && t >= plan.followStart - 1e-9) action.time = Math.max(action.time, plan.followEnd);
+    }
   }
   if (w.action?.kind === 'spin') {
     const t = w.action.time, m = moves.spin;

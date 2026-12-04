@@ -81,7 +81,7 @@ test('a moment file survives a reload: corrupt files change nothing, the valid o
   const data = JSON.parse(await readFile(path, 'utf8'));
   await copyFile(path, info.outputPath('example-moment.json'));
   expect(data.kind).toBe('mu-boxer-training-snapshot'); expect(data.version).toBe(1);
-  expect(data.rules).toEqual({ version: 1, digest: expect.stringMatching(/^[0-9a-f]{16}$/) });
+  expect(data.rules).toEqual({ version: 2, digest: expect.stringMatching(/^[0-9a-f]{16}$/) });
   expect(data.state.transfer.victim).toBe('worker'); expect(data.state.training.dummy).toBe('after-hit');
   expect(data.options).toEqual({ speed: 0.25, hitboxes: true }); expect(data.profile.kind).toBe('mu-boxer-moves'); expect(data.profile.moves.overhand.cels[0].duration).toBe(.3);
   for (const field of ['held', 'commands', 'buffered', 'comboQueue', 'events']) expect(field in data.state).toBe(false);

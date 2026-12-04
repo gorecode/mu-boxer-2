@@ -7,7 +7,9 @@ export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
 export interface Box { left: number; bottom: number; right: number; top: number }
 export type CelPhase = 'windup' | 'active' | 'settle' | 'recovery';
 export interface Cel { phase: CelPhase; duration: number; pose: number; hurt: Box[]; hit: Box[] }
-export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[] }
+/** Ground slide of the worker thrust. Distances are arena pixels; the cel indices are the slide and the post-hit follow. */
+export interface ThrustTravel { slide: number; follow: number; slideCel: number; followCel: number }
+export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel }
 export type EditableMoveCatalog = Record<Attack, Move>;
 export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
@@ -45,6 +47,27 @@ export function risingHop(time: number, catalog: MoveCatalog = moves): number {
   if (time <= start || time >= end - 1e-9) return 0;
   const u = (time - start) / (end - start);
   return 48 * 4 * u * (1 - u);
+}
+export interface ThrustPlan {
+  slide: number; follow: number;
+  slideStart: number; slideEnd: number; followStart: number; followEnd: number;
+  slideSpan: number; followSpan: number;
+}
+/** Windows of the worker thrust slide. A non-positive span yields no speed, never NaN. */
+export function thrustPlan(move: DeepReadonly<Move> | Move): ThrustPlan | null {
+  const travel = move.travel;
+  if (!travel) return null;
+  const cels = move.cels;
+  const slideCel = cels[travel.slideCel], followCel = cels[travel.followCel];
+  if (!slideCel || !followCel) return null;
+  const start = (index: number) => cels.slice(0, index).reduce((sum, cel) => sum + cel.duration, 0);
+  const slideStart = start(travel.slideCel), followStart = start(travel.followCel);
+  const slideSpan = slideCel.duration, followSpan = followCel.duration;
+  return {
+    slide: travel.slide, follow: travel.follow,
+    slideStart, slideEnd: slideStart + slideSpan, followStart, followEnd: followStart + followSpan,
+    slideSpan, followSpan,
+  };
 }
 export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): number {
   const cels = catalog.heelSlide.cels, start = cels[0].duration, end = start + cels[1].duration;
@@ -117,7 +140,8 @@ export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMo
     return [kind, sequence(structuredClone(snapshot[kind]), {
       damage: data.damage, level: data.level, push: data.push, hitstun: data.hitstun,
       stop: [...data.stop], reaction: data.reaction, lift: data.lift,
-      ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}), range: data.range,
+      ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}),
+      ...(data.travel ? { travel: { ...data.travel } } : {}), range: data.range,
     })];
   })) as EditableMoveCatalog;
 }

@@ -76,7 +76,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   }
   let offsetX = 0, rotation = 0;
   if (!reducedMotion) {
-    if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh') {
+    if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh' && f.action.kind !== 'thrust') {
       const m = catalog[f.action.kind], t = f.action.time;
       offsetX = t < m.windup ? -8 * Math.sin(t / m.windup * Math.PI / 2) : 10 * Math.max(0, 1 - (t - m.windup) / (m.active + m.recovery));
       rotation = offsetX * .002;
@@ -84,7 +84,8 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       rotation = f.reaction === 'heavy' ? -.13 : f.reaction === 'launch' ? -.22 : f.reaction === 'guard' ? -.035 : -.06;
       offsetX = -Math.min(10, f.stun * 24);
     }
-    offsetX *= worker ? -1 : 1; rotation *= worker ? -1 : 1;
+    if (offsetX) offsetX *= worker ? -1 : 1;
+    if (rotation) rotation *= worker ? -1 : 1;
   }
   return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, facing, hurt), squash, offsetX, rotation, breath }];
 }

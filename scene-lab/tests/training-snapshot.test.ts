@@ -352,7 +352,7 @@ test('the stored rules identity matches the current build and rejects other rule
     ['other getup policy', file => {
       const data = catalog(); (data.getup as { window: number }).window = 0.4; file.rules.digest = rulesDigest(data);
     }],
-    ['other mechanics version', file => { file.rules.version = 2; }],
+    ['other mechanics version', file => { file.rules.version = currentRulesIdentity().version + 1; }],
     ['missing identity', file => { delete (file as { rules?: unknown }).rules; }],
     ['malformed identity', file => { file.rules = 1 as unknown as typeof file.rules; }],
     ['identity without digest', file => { file.rules = { version: 1 } as unknown as typeof file.rules; }],
