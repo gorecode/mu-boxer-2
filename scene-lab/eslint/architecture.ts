@@ -68,6 +68,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/route.ts': 'core',
   'game/settings.ts': 'core',
   'game/versus-select.ts': 'core',
+  'game/versus-match.ts': 'core',
 
   // Browser presentation: rendering, UI, input, audio adapters and story.
   'fight/app.ts': 'presentation',
