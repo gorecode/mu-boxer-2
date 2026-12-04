@@ -85,8 +85,8 @@ const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'gu
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
-  'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
-  'jabStreak', 'recoverStreak', 'dirt'] as const;
+  'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
+  'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt'] as const;
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
@@ -263,12 +263,17 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     defendUntil: s.num(b.defendUntil, 0, 1e8, 'defendUntil'), counter: s.bool(b.counter, 'counter'), stage: s.oneOf(b.stage, [1, 2, 3] as const, 'stage'),
     stageTime: s.num(b.stageTime, 0, 1, 'stageTime'), pressure: s.num(b.pressure, 0, 2, 'pressure'), crouching: s.num(b.crouching, 0, 2, 'crouching'),
     waiting: s.num(b.waiting, 0, 2, 'waiting'), observedCrouch: s.bool(b.observedCrouch, 'observedCrouch'), observedClosing: s.bool(b.observedClosing, 'observedClosing'),
-    observedIdle: s.bool(b.observedIdle, 'observedIdle'), response: s.nullable(b.response, value => s.oneOf(value, RESPONSES, 'response')),
+    observedIdle: s.bool(b.observedIdle, 'observedIdle'),
+    observedRetreat: b.observedRetreat === undefined ? false : s.bool(b.observedRetreat, 'observedRetreat'),
+    response: s.nullable(b.response, value => s.oneOf(value, RESPONSES, 'response')),
     low: s.bool(b.low, 'low'), observedAttack: s.nullable(b.observedAttack, value => parseAttack(s, value, boxerAttacks)),
     observedDistance: s.num(b.observedDistance, 0, 1170, 'observedDistance'), recovering: s.bool(b.recovering, 'recovering'),
     // Files written before #53 carry no adaptation memory: they load with both streaks empty.
     jabStreak: b.jabStreak === undefined ? 0 : s.int(b.jabStreak, 0, 99, 'jabStreak'),
     recoverStreak: b.recoverStreak === undefined ? 0 : s.int(b.recoverStreak, 0, 99, 'recoverStreak'),
+    // Files written before the sliding-thrust policy carry no repeat clock.
+    thrustCooldown: b.thrustCooldown === undefined ? 0 : s.num(b.thrustCooldown, 0, 30, 'thrustCooldown'),
+    retreatMemory: b.retreatMemory === undefined ? 0 : s.num(b.retreatMemory, 0, 2, 'retreatMemory'),
     // Files written before #261 carry no dirt-flick policy state: it loads fresh.
     dirt: parseDirtMemory(b.dirt, s),
   };

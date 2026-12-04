@@ -37,6 +37,33 @@ export interface DifficultyProfile {
   passivePoseWaiting: boolean;
   /** Validated dirt-flick choice. The live brain does not read it until the integration task. */
   dirtFlick: DirtFlickPolicyParams;
+  /**
+   * When the sliding thrust is a fair mid-range answer.
+   * Gaps are arena pixels and must stay inside the live poke reach and the thrust's
+   * static reach plus slide; both difficulties share those gaps and differ only in timing.
+   */
+  thrust: ThrustPolicyParams;
+}
+
+/** Mid-range sliding thrust. Reach limits are shared; the timers are per difficulty. */
+export interface ThrustPolicyParams {
+  /** Exclusive lower bound. At or inside it the melee arsenal stays in charge. */
+  minGap: number;
+  /** Inclusive upper bound of a start the current slide can still reach. */
+  maxGap: number;
+  /** Closing observations build pressure only inside this band. */
+  closeMin: number;
+  closeMax: number;
+  /** Pressure memory required before a closing thrust. */
+  pressure: number;
+  /** Previous recovery observations required before a punish thrust. */
+  recoverAfter: number;
+  /** Opponent speed away from the Worker, in px/s, that counts as a retreat. */
+  retreatSpeed: number;
+  /** Retreat memory required before an occasional retreat thrust. */
+  retreat: number;
+  /** Sim-clock seconds before another thrust may start. Pause and hitstop do not spend it. */
+  cooldown: number;
 }
 
 /** Ranges and weights for the prepared dirt-flick policy. Damage and stun are not here. */

@@ -109,8 +109,9 @@ export interface Fight {
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';
     defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
-    observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
-    jabStreak: number; recoverStreak: number;
+    observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; observedRetreat: boolean;
+    response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
+    jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number;
     /** Dirt-flick policy state (#260): the stored decision memory plus the intent of the current decision interval. */
     dirt: BrainDirt;
   };
