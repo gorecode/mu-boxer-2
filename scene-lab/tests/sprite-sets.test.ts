@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'jab', 'cross', 'walk']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -37,6 +37,11 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   for (const [category, count] of [['boxer', spriteSets.boxer.count], ['worker', spriteSets.worker.count]] as const) {
     for (const pose of Object.keys(combatData.geometry[category])) assert.ok(Number(pose) < count, `${category}.${pose}`);
   }
+  // VFX sets are not fighter poses: no pose geometry may reach them, and the fighter
+  // limits stay tied to the boxer/worker sets alone (worker now ends at the release pose).
+  assert.ok(!('dirtClod' in combatData.geometry));
+  assert.equal(setPoseLimit(false), 27);
+  assert.equal(setPoseLimit(true), 15);
   assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
   assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);
 });

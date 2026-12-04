@@ -288,6 +288,27 @@
       "anchorX": 228,
       "anchorY": 525,
       "scale": 1.22
+    },
+    {
+      "width": 600,
+      "height": 650,
+      "anchorX": 300,
+      "anchorY": 620,
+      "scale": 1.22
+    },
+    {
+      "width": 600,
+      "height": 650,
+      "anchorX": 300,
+      "anchorY": 620,
+      "scale": 1.22
+    },
+    {
+      "width": 600,
+      "height": 650,
+      "anchorX": 300,
+      "anchorY": 620,
+      "scale": 1.22
     }
   ],
   "jab": [
@@ -343,6 +364,15 @@
       "anchorX": 228,
       "anchorY": 495,
       "scale": 1.19
+    }
+  ],
+  "dirtClod": [
+    {
+      "width": 78,
+      "height": 66,
+      "anchorX": 39,
+      "anchorY": 33,
+      "scale": 1.22
     }
   ]
 }

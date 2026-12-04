@@ -46,6 +46,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   jab: index => `jab-hybrid/jab-${index}.webp`,
   cross: index => `cross-hybrid/cross-${index}.webp`,
   walk: index => `walk/walk-${index}.webp`,
+  dirtClod: () => 'vfx/dirt-clod.webp',
 };
 interface LoadRequest { category: SpriteCategory; index: number; url: string }
 export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {

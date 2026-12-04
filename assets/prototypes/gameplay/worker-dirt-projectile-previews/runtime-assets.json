@@ -1,0 +1,66 @@
+[
+  {
+    "key": "worker",
+    "index": 13,
+    "id": "dig",
+    "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-0.png",
+    "source_sha256": "903a92660181230985b1bd1739c7d292b9fffce7088506a02e999d3bd4d4d3e5",
+    "runtime": "scene-lab/public/art/fight/worker-13.webp",
+    "registration": {
+      "width": 600,
+      "height": 650,
+      "anchorX": 300,
+      "anchorY": 620,
+      "scale": 1.22
+    },
+    "runtime_sha256": "bf89106203a1e4b0a3084ed94b6ca74b614ec7a5097d6391478b328ed2fe4c54"
+  },
+  {
+    "key": "worker",
+    "index": 14,
+    "id": "load",
+    "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-1.png",
+    "source_sha256": "c5367f29c05bccc19d7be14b868409935d261f270490ac1939482e87854edabf",
+    "runtime": "scene-lab/public/art/fight/worker-14.webp",
+    "registration": {
+      "width": 600,
+      "height": 650,
+      "anchorX": 300,
+      "anchorY": 620,
+      "scale": 1.22
+    },
+    "runtime_sha256": "f7b0a323cc6c34a75e8b6e5d37822c7ac60dd38f69c7aa4d3408650a7815da2a"
+  },
+  {
+    "key": "worker",
+    "index": 15,
+    "id": "release",
+    "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-2.png",
+    "source_sha256": "9d8d2b6a3b5a4302ea09566ea9536c3e830e58d9f5fabcdd63f7be6f89cae5ed",
+    "runtime": "scene-lab/public/art/fight/worker-15.webp",
+    "registration": {
+      "width": 600,
+      "height": 650,
+      "anchorX": 300,
+      "anchorY": 620,
+      "scale": 1.22
+    },
+    "runtime_sha256": "5c90ca580bad0e2740bf85ad53acafe44f08e9a07ba4f2ee8858fea935f64bf3"
+  },
+  {
+    "key": "dirtClod",
+    "index": 0,
+    "id": "clod",
+    "source": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/dirt-clod.png",
+    "source_sha256": "f49ce29cb3938795d8f328521b8d017cdc0be62123f8e3bceff6456d9e9ce719",
+    "runtime": "scene-lab/public/art/fight/vfx/dirt-clod.webp",
+    "registration": {
+      "width": 78,
+      "height": 66,
+      "anchorX": 39,
+      "anchorY": 33,
+      "scale": 1.22
+    },
+    "runtime_sha256": "6a394275ce22eaa191845b01af33458009f851808e465812bddc22fa42df3b08"
+  }
+]

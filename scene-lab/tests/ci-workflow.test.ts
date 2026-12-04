@@ -120,7 +120,7 @@ test('LFS hydration, failure traces and shard reports are preserved', () => {
   const steps = jobSteps(jobBlock('check'));
   const lfs = steps.find(step => step.props.get('name')?.startsWith('Download runtime assets'));
   assert.ok(lfs);
-  assert.match(lfs.raw, /git lfs pull --include="\*\.webp,assets\/prototypes\/gameplay\/walk-keypose-preview\/frames\/\*\.png,assets\/prototypes\/gameplay\/worker-move-previews\/frames\/shove-contact\.png" --exclude=""/);
+  assert.match(lfs.raw, /git lfs pull --include="\*\.webp,assets\/prototypes\/gameplay\/walk-keypose-preview\/frames\/\*\.png,assets\/prototypes\/gameplay\/worker-move-previews\/frames\/shove-contact\.png,assets\/prototypes\/gameplay\/worker-dirt-projectile-previews\/frames\/\*\.png" --exclude=""/);
   assert.match(lfs.raw, /LFS asset not hydrated/);
   assert.match(lfs.raw, /LFS reference not hydrated/);
 
