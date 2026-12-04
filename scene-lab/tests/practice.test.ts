@@ -149,10 +149,10 @@ test('low-high also reports a Worker that never reached the player and rejects a
 
 test('punish only accepts a hit inside the real recovery window of the whiffed thrust', () => {
   const s = session('punish');
-  advance(s, 1.85);
+  advance(s, 1.7);
   assert.equal(s.fight.worker.action?.kind, 'thrust');
   assert.ok(s.fight.worker.action!.time > moves.thrust.windup + moves.thrust.active);
-  advance(s, .1, { right: true });
+  advance(s, .4, { right: true });
   step(s, { light: true }); advance(s, .4);
   assert.equal(s.lesson.progress.state, 'success'); assert.equal(s.fight.worker.hp, s.fight.worker.maxHp - moves.jab.damage);
   assert.equal(s.lesson.progress.step, 1);
@@ -170,9 +170,9 @@ test('punish counterexamples: the thrust reaching the player, an early hit and a
   assert.equal(blocked.lesson.progress.reason, 'block'); assert.equal(blocked.lesson.progress.code, 'blocked-thrust');
 
   const early = session('punish');
-  advance(early, 1.3);
-  early.fight.player.x = early.fight.worker.x - 250;
-  step(early, { light: true }); advance(early, .3);
+  advance(early, 142 * dt);
+  early.fight.player.x = early.fight.worker.x - 300;
+  step(early, { light: true }); advance(early, 10 * dt);
   assert.equal(early.lesson.progress.reason, 'time'); assert.equal(early.lesson.progress.code, 'early-window');
 
   // An unanswered whiff is not a miss: only an action after the window reports "late".

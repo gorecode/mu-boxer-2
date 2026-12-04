@@ -465,16 +465,19 @@
     "thrust": {
       "damage": 15,
       "level": "mid",
-      "push": 55,
+      "push": 150,
       "hitstun": 0.38,
-      "stop": [0.05,0.075],
+      "stop": [0.08,0.08],
       "reaction": "heavy",
       "lift": 0,
+      "travel": {"slide": 256, "follow": 60, "slideCel": 2, "followCel": 3},
       "cels": [
-        {"phase":"windup","duration":0.42,"pose":1,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}],"hit":[]},
-        {"phase":"active","duration":0.13,"pose":2,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570},{"left":55,"bottom":335,"right":165,"top":400}],"hit":[{"left":55,"bottom":290,"right":275,"top":420}]},
-        {"phase":"settle","duration":0.12,"pose":2,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570},{"left":55,"bottom":335,"right":165,"top":400}],"hit":[]},
-        {"phase":"recovery","duration":0.65,"pose":7,"hurt":[{"left":-70,"bottom":0,"right":80,"top":150},{"left":-35,"bottom":140,"right":70,"top":340},{"left":45,"bottom":340,"right":110,"top":425}],"hit":[]}
+        {"phase":"windup","duration":0.08,"pose":1,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}],"hit":[]},
+        {"phase":"active","duration":0.04,"pose":2,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570},{"left":55,"bottom":335,"right":165,"top":400}],"hit":[{"left":186,"bottom":328,"right":295,"top":408}]},
+        {"phase":"active","duration":0.32,"pose":2,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570},{"left":55,"bottom":335,"right":165,"top":400}],"hit":[{"left":186,"bottom":328,"right":295,"top":408}]},
+        {"phase":"active","duration":0.18,"pose":2,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570},{"left":55,"bottom":335,"right":165,"top":400}],"hit":[{"left":186,"bottom":328,"right":295,"top":408}]},
+        {"phase":"settle","duration":0.08,"pose":1,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}],"hit":[]},
+        {"phase":"recovery","duration":0.65,"pose":0,"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}],"hit":[]}
       ]
     },
     "spin": {

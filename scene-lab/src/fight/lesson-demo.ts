@@ -54,8 +54,8 @@ const plans: Record<LessonId, DemoPlan> = {
     tail: .25,
   },
   punish: {
-    holds: [{ from: 222, to: 234, key: 'right' }],
-    presses: [{ at: 234, key: 'light' }],
+    holds: [{ from: 200, to: 258, key: 'right' }],
+    presses: [{ at: 258, key: 'light' }],
     tail: .5,
   },
   heelSwap: {

@@ -1,5 +1,5 @@
 import type { Fighter, FightEvent } from '../types.ts';
-import { risingHop, type Attack, type MoveCatalog } from '../moves.ts';
+import { risingHop, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -40,6 +40,13 @@ export class ActionComponent {
     if ((a.kind === 'ram' || a.kind === 'counter') && strike === 0) {
       a.opening = a.result;
       if (a.kind === 'ram') a.time = this.moves.ram.cels[0].duration + this.moves.ram.cels[1].duration;
+    }
+    if (a.kind === 'thrust') {
+      const plan = thrustPlan(this.moves.thrust);
+      if (plan) {
+        a.time = Math.max(a.time, plan.followStart);
+        if (!defended) a.slide = 0;
+      }
     }
   }
 }

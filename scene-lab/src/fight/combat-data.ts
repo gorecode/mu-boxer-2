@@ -213,10 +213,18 @@ export function validateCombatData(value: unknown): CombatData {
   const kinds = ATTACK_IDS;
   const rawMoves = object(v.moves, kinds, 'moves');
   const moves = Object.fromEntries(kinds.map(id => {
-    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes'], id), data = stats(m);
+    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
     if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
     const cels = m.cels.map(c => cel(c, WORKER_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
+    let travel: Move['travel'];
+    if (id === 'thrust') {
+      const raw = object(m.travel, ['slide', 'follow', 'slideCel', 'followCel'], 'thrust.travel');
+      const slideCel = integer(raw.slideCel, 'thrust.travel.slideCel', 0, cels.length - 1);
+      const followCel = integer(raw.followCel, 'thrust.travel.followCel', 0, cels.length - 1);
+      if (cels[slideCel]?.phase !== 'active' || cels[followCel]?.phase !== 'active' || followCel <= slideCel) return fail('thrust.travel cel');
+      travel = { slide: num(raw.slide, 'thrust.travel.slide', 1, 600), follow: num(raw.follow, 'thrust.travel.follow', 0, 60), slideCel, followCel };
+    }
     let strikes: MoveData['strikes'];
     if (m.strikes !== undefined) {
       if (!Array.isArray(m.strikes) || m.strikes.length !== cels.filter(c => c.phase === 'active').length) return fail('strikes');
@@ -225,7 +233,7 @@ export function validateCombatData(value: unknown): CombatData {
         return Object.fromEntries(Object.keys(patch).map(key => [key, validated[key as keyof typeof validated]]));
       });
     }
-    return [id, { ...data, cels, ...(strikes ? { strikes } : {}) }];
+    return [id, { ...data, cels, ...(strikes ? { strikes } : {}), ...(travel ? { travel } : {}) }];
   })) as CombatData['moves'];
   return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, commands, difficulties, geometry, projectile, moves };
 }

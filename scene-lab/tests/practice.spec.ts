@@ -250,9 +250,9 @@ test('punish: the whiff repeats, the recovery hit scores, and an idle unanswered
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await open(page, 'punish');
-  await page.clock.runFor(1800);
+  await page.clock.runFor(1700);
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-  await page.keyboard.down('d'); await page.clock.runFor(120); await page.keyboard.up('d');
+  await page.keyboard.down('d'); await page.clock.runFor(480); await page.keyboard.up('d');
   await page.keyboard.press('j'); await page.clock.runFor(500);
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
   await expect(page.locator('#practice-reason')).toContainText('снято HP:');
@@ -262,7 +262,7 @@ test('punish: the whiff repeats, the recovery hit scores, and an idle unanswered
   for (let i = 0; i < 300 && await attr(page, 'worker-action') !== 'thrust'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-worker-action', 'thrust');
   await page.clock.runFor(500);
-  await page.keyboard.down('d'); await page.clock.runFor(120); await page.keyboard.up('d');
+  await page.keyboard.down('d'); await page.clock.runFor(480); await page.keyboard.up('d');
   await page.keyboard.press('j'); await page.clock.runFor(500);
   await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 2 · ОШИБОК 0');
 

@@ -73,8 +73,8 @@ test('spin travel is bounded, mirrored, wall-clamped, hitstop-frozen and interru
 test('thrust has real long reach and whiff punish; sweep respects low guard', () => {
   for (const facing of [1, -1] as const) {
     const s = ready(420, facing, false); s.worker.action = { kind: 'thrust', time: 0, connected: false };
-    advance(s, moves.thrust.windup - .02); assert.equal(s.player.hp, s.player.maxHp); advance(s, .1); assert.equal(s.player.hp, s.player.maxHp - moves.thrust.damage);
-    const miss = ready(moves.thrust.range + 130, facing, false); miss.worker.action = { kind: 'thrust', time: 0, connected: false };
+    advance(s, moves.thrust.windup - .02); assert.equal(s.player.hp, s.player.maxHp); advance(s, .16); assert.equal(s.player.hp, s.player.maxHp - moves.thrust.damage);
+    const miss = ready(moves.thrust.range + moves.thrust.travel!.slide + 80, facing, false); miss.worker.action = { kind: 'thrust', time: 0, connected: false };
     advance(miss, moves.thrust.windup + moves.thrust.active + .02); assert.equal(miss.player.hp, miss.player.maxHp);
     until(miss, () => Math.abs(miss.player.x - miss.worker.x) <= 300, facing === 1 ? { right: true } : { left: true });
     stepFight(miss, { ...idleInput(), attackPressed: 'jab' }, dt); advance(miss, .15);

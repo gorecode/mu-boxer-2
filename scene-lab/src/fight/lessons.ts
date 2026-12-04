@@ -59,7 +59,7 @@ export const lessons: Record<LessonId, LessonDefinition> = {
   mixed: { id: 'mixed', gap: 230 },
   ram: { id: 'ram', gap: 450 },
   lowHigh: { id: 'lowHigh', gap: 300, worker: { at: 1.2, kind: 'lowHigh' } },
-  punish: { id: 'punish', gap: 470, worker: { at: 1.2, kind: 'thrust' } },
+  punish: { id: 'punish', gap: 720, worker: { at: 1.2, kind: 'thrust' } },
   heelSwap: { id: 'heelSwap', gap: 350 },
 };
 /** Fresh deterministic setup: safe distance and HP, ordinary model, no AI decisions. */

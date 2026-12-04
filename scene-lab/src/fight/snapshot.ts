@@ -82,7 +82,7 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action'] as const;
-const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'jabStreak', 'recoverStreak'] as const;
@@ -149,6 +149,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(v.lunge === undefined ? {} : { lunge: s.num(v.lunge, 0, 120, 'lunge') }),
     ...(v.hand === undefined ? {} : { hand: s.oneOf(v.hand, HANDS.hand, 'hand') }),
     ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
+    ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
   };
 }
 function parseFighter(where: string, v: Data, boxer: boolean, maxHp: number, profile: CelsSnapshot): SnapshotFighter {
