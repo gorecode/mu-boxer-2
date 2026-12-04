@@ -1,0 +1,420 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createPairInput, type PairEvent, type PairInputAdapter } from '../src/input/pair-input.ts';
+import { devicesEqual, freeSeat, keyboardAction, KEY_GROUPS, P1_KEYS, P2_KEYS, SEATS } from '../src/input/pair-seats.ts';
+
+type ButtonPatch = { pressed?: boolean; value?: number };
+
+function gamepad(patch: { id?: string; index?: number; mapping?: string; buttons?: ButtonPatch[] } = {}): Gamepad {
+  const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+  for (const [index, value] of (patch.buttons ?? []).entries()) buttons[index] = { pressed: false, touched: false, value: 0, ...value };
+  return {
+    id: patch.id ?? 'Xbox Wireless Controller',
+    index: patch.index ?? 0,
+    connected: true,
+    mapping: patch.mapping ?? 'standard',
+    timestamp: 0,
+    axes: [0, 0, 0, 0],
+    buttons,
+  } as unknown as Gamepad;
+}
+
+function setButton(pad: Gamepad, index: number, pressed: boolean): void {
+  const state = pad.buttons[index] as { pressed: boolean; value: number };
+  state.pressed = pressed;
+  state.value = pressed ? 1 : 0;
+}
+
+interface Rig {
+  adapter: PairInputAdapter;
+  set: (next: Gamepad[]) => void;
+  /** One adapter frame: poll the pad list once, then drain the device events. */
+  poll: () => PairEvent[];
+  input: (seat: 'p1' | 'p2') => ReturnType<PairInputAdapter['input']>;
+}
+
+function fixture(...pads: Gamepad[]): Rig {
+  let list = pads;
+  const adapter = createPairInput({ source: () => list });
+  return {
+    adapter,
+    set: next => { list = next; },
+    poll: () => {
+      adapter.pollPads();
+      return adapter.drainEvents();
+    },
+    input: seat => adapter.input(seat),
+  };
+}
+
+const joins = (events: readonly PairEvent[]): ('p1' | 'p2')[] =>
+  events.filter(event => event.type === 'join').map(event => event.seat);
+const presses = (result: ReturnType<Rig['input']>): string[] =>
+  result.events.filter(event => event.type === 'press').map(event => event.type === 'press' ? event.button : '');
+
+test('keyboard groups are disjoint, digits mirror the pad action order and arrows belong to P2 only', () => {
+  const p1 = Object.keys(P1_KEYS), p2 = Object.keys(P2_KEYS);
+  assert.ok(p1.every(code => !p2.includes(code)), 'groups never share a code');
+  for (const code of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+    assert.ok(!(code in P1_KEYS), 'P1 keeps no arrow aliases');
+    assert.ok(code in P2_KEYS);
+  }
+  const p2Actions = Object.values(P2_KEYS);
+  assert.deepEqual(p2Actions.slice(4), ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge']);
+  for (const [group, bindings] of Object.entries(KEY_GROUPS)) {
+    for (const [code, action] of Object.entries(bindings)) assert.deepEqual(keyboardAction(code), { group, action });
+  }
+  assert.equal(keyboardAction('Numpad1'), null, 'no numpad requirement');
+  assert.equal(keyboardAction('KeyZ'), null);
+});
+
+test('pure allocation helpers take the first free slot and treat equal ids as different devices', () => {
+  assert.equal(freeSeat([]), 'p1');
+  assert.equal(freeSeat(['p1']), 'p2');
+  assert.equal(freeSeat(['p1', 'p2']), null);
+  assert.equal(freeSeat(['p2']), 'p1');
+  assert.deepEqual(SEATS, ['p1', 'p2']);
+  assert.equal(devicesEqual({ kind: 'pad', uid: 3 }, { kind: 'pad', uid: 3 }), true);
+  assert.equal(devicesEqual({ kind: 'pad', uid: 1 }, { kind: 'pad', uid: 2 }), false);
+  assert.equal(devicesEqual({ kind: 'keys', group: 'keys-p1' }, { kind: 'keys', group: 'keys-p1' }), true);
+  assert.equal(devicesEqual({ kind: 'keys', group: 'keys-p1' }, { kind: 'pad', uid: 0 }), false);
+  assert.equal(devicesEqual(null, { kind: 'pad', uid: 0 }), false);
+  assert.equal(devicesEqual(null, null), false);
+});
+
+test('two keyboard seats join independently, join keys are absorbed and simultaneous input never mixes', () => {
+  const { adapter, input } = fixture();
+
+  adapter.keyDown('KeyJ');
+  assert.deepEqual(adapter.drainEvents().length, 1, 'a deliberate press joins immediately');
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device?.kind ?? null), ['keys', null]);
+  assert.deepEqual(input('p1').events, [], 'the join key never strikes');
+  adapter.keyUp('KeyJ');
+
+  adapter.keyDown('Digit1');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p2'], 'the second group joins at its keydown');
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device?.kind), ['keys', 'keys']);
+  assert.deepEqual(input('p2').events, []);
+  adapter.keyUp('Digit1');
+
+  // Held directions and presses of both seats run at once, each on its own side.
+  adapter.keyDown('KeyD');
+  adapter.keyDown('ArrowRight');
+  adapter.keyDown('KeyJ');
+  adapter.keyDown('Digit2');
+  const p1 = input('p1'), p2 = input('p2');
+  assert.equal(p1.held.right, true);
+  assert.equal(p1.held.left, false);
+  assert.deepEqual(presses(p1), ['light'], 'P1 attacks come from the P1 group only');
+  assert.equal(p2.held.right, true, 'P2 arrows move P2');
+  assert.deepEqual(presses(p2), ['heavy'], 'P2 attacks come from the P2 group only');
+  assert.equal(p1.held.block, false);
+  assert.equal(p2.held.block, false);
+
+  // Holding block on both seats at once keeps the frames separate.
+  adapter.keyDown('KeyL');
+  adapter.keyDown('Digit5');
+  assert.equal(input('p1').held.block, true);
+  assert.equal(input('p2').held.block, true);
+  adapter.keyUp('KeyL');
+  adapter.keyUp('Digit5');
+  adapter.keyUp('KeyD');
+  adapter.keyUp('ArrowRight');
+  adapter.keyUp('KeyJ');
+  adapter.keyUp('Digit2');
+});
+
+test('jump and dodge stay per-seat one-shot requests', () => {
+  const { adapter, input } = fixture();
+  adapter.keyDown('KeyW'); // joins p1; W itself is up/join — swallowed
+  adapter.drainEvents();
+  adapter.keyDown('Digit6'); // joins p2 with jump
+  adapter.drainEvents();
+  adapter.keyUp('Digit6');
+  adapter.keyUp('KeyW');
+
+  adapter.keyDown('Space');
+  adapter.keyDown('Digit7');
+  assert.equal(input('p1').jump, true);
+  assert.equal(input('p2').dodge, true);
+  assert.equal(input('p1').dodge, false);
+  assert.equal(input('p2').jump, false);
+  assert.equal(input('p1').jump, false, 'one-shot requests are consumed');
+  adapter.keyUp('Space');
+  adapter.keyUp('Digit7');
+});
+
+test('pads join by deliberate press, one pad never owns two seats and identical ids are distinct devices', () => {
+  const left = gamepad({ id: 'HJZ-045 Gamepad', index: 0 });
+  const right = gamepad({ id: 'HJZ-045 Gamepad', index: 1 });
+  const { adapter, poll, input } = fixture(left, right);
+  assert.deepEqual(poll(), [], 'a connected pad holding nothing joins nobody');
+
+  setButton(left, 0, true);
+  assert.deepEqual(joins(poll()), ['p1'], 'the first deliberate press takes the first slot');
+  assert.deepEqual(input('p1').events, [], 'the join press is consumed until release');
+  setButton(left, 0, false);
+  poll();
+
+  setButton(right, 2, true);
+  assert.deepEqual(joins(poll()), ['p2'], 'an identical model is still its own device');
+  setButton(right, 2, false);
+  poll();
+  const devices = adapter.seatStatuses().map(status => status.device);
+  assert.equal(devices[0]?.kind, 'pad');
+  assert.equal(devices[1]?.kind, 'pad');
+  assert.notDeepEqual(devices[0], devices[1], 'identical id strings are two uids');
+
+  // Both pads act in the same frame; each routes to its own seat only.
+  setButton(left, 0, true);
+  setButton(right, 14, true);
+  assert.deepEqual(poll(), [], 'assigned devices never emit join events again');
+  assert.deepEqual(presses(input('p1')), ['light']);
+  assert.equal(input('p1').held.left, false, 'the p2 pad does not move p1');
+  assert.equal(input('p2').held.left, true);
+  assert.deepEqual(presses(input('p2')), []);
+  setButton(left, 0, false);
+  setButton(right, 14, false);
+  poll();
+});
+
+test('a third device is declined once both seats are taken', () => {
+  const keysPad = gamepad({ index: 0 });
+  const extra = gamepad({ id: 'DualSense Wireless Controller', index: 2 });
+  const { adapter, set, poll } = fixture(keysPad);
+  adapter.keyDown('KeyJ');
+  adapter.drainEvents();
+  poll(); // the pad is seen holding nothing
+  setButton(keysPad, 0, true);
+  const events = poll();
+  assert.deepEqual(joins(events), ['p2'], 'the pad takes the last free seat');
+  setButton(keysPad, 0, false);
+  poll();
+
+  set([keysPad, extra]);
+  poll(); // the extra pad is seen holding nothing
+  adapter.keyDown('KeyA'); // an already-assigned source: plain input, no join attempt
+  adapter.keyUp('KeyA');
+  setButton(extra, 0, true);
+  const decline = poll();
+  assert.equal(decline.length, 1);
+  assert.equal(decline[0].type, 'declined');
+  assert.equal((decline[0] as { reason: string }).reason, 'full');
+  assert.equal((decline[0] as { device: { kind: string } }).device.kind, 'pad');
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device?.kind ?? null), ['keys', 'pad'], 'the extra device stays unassigned');
+  setButton(keysPad, 0, false);
+  setButton(extra, 0, false);
+  poll();
+});
+
+test('a reorder keeps every assignment on its device and no seat changes hands by index', () => {
+  const xbox = gamepad({ id: 'Xbox Wireless Controller', index: 0 });
+  const dual = gamepad({ id: 'DualSense Wireless Controller', index: 1 });
+  const { set, poll, input, adapter } = fixture(xbox, dual);
+  poll(); // both pads are seen holding nothing
+  setButton(xbox, 0, true); poll();
+  setButton(xbox, 0, false); poll();
+  setButton(dual, 2, true); poll();
+  setButton(dual, 2, false); poll();
+  const p1Before = adapter.seatStatus('p1').device, p2Before = adapter.seatStatus('p2').device;
+
+  set([{ ...dual, index: 0 }, { ...xbox, index: 1 }]);
+  assert.deepEqual(poll(), [], 'a reorder emits nothing and reassigns nobody');
+  assert.deepEqual(adapter.seatStatus('p1').device, p1Before, 'p1 follows its device, not the index');
+  assert.deepEqual(adapter.seatStatus('p2').device, p2Before);
+
+  setButton(dual, 0, true); // the DualSense sits at index 0 now and still owns p2
+  setButton(xbox, 2, true); // the Xbox sits at index 1 now and still owns p1
+  poll();
+  assert.deepEqual(presses(input('p1')), ['heavy']);
+  assert.deepEqual(presses(input('p2')), ['light']);
+  setButton(dual, 0, false);
+  setButton(xbox, 2, false);
+  poll();
+});
+
+test('disconnect loses only that seat; a reconnected pad needs an explicit press and held buttons stay swallowed', () => {
+  const xbox = gamepad({ id: 'Xbox Wireless Controller', index: 0 });
+  const dual = gamepad({ id: 'DualSense Wireless Controller', index: 1 });
+  const { set, poll, input, adapter } = fixture(xbox, dual);
+  poll(); // both pads are seen holding nothing
+  setButton(xbox, 0, true); poll();
+  setButton(xbox, 0, false); poll();
+  setButton(dual, 2, true); poll();
+  setButton(dual, 2, false); poll();
+
+  setButton(dual, 3, true); // held while the pad vanishes
+  set([xbox]);
+  const events = poll();
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'seatLost');
+  assert.equal((events[0] as { seat: string }).seat, 'p2', 'only the disconnected seat is reported lost');
+  assert.equal((events[0] as { device: { kind: string } }).device.kind, 'pad');
+  assert.deepEqual(adapter.seatStatus('p2'), { seat: 'p2', device: null, lost: true });
+  assert.deepEqual(input('p2').events, []);
+  assert.deepEqual(input('p2').held, { left: false, right: false, down: false, up: false, block: false }, 'the lost seat reads neutral');
+  assert.equal(adapter.seatStatus('p1').lost, false);
+  assert.deepEqual(input('p1').held, { left: false, right: false, down: false, up: false, block: false });
+
+  // The pad comes back at the same slot still holding the button: no takeover, no phantom press.
+  set([xbox, { ...dual, index: 1 }]);
+  assert.deepEqual(poll(), []);
+  assert.equal(adapter.seatStatus('p2').device, null, 'reconnect alone never assigns');
+  assert.deepEqual(input('p2').events, [], 'a button held at reconnect stays suppressed');
+
+  setButton(dual, 3, false);
+  poll();
+  setButton(dual, 3, true);
+  assert.deepEqual(joins(poll()), ['p2'], 'an explicit fresh press joins again');
+  assert.deepEqual(input('p2').events, [], 'the rejoin press is absorbed');
+  setButton(dual, 3, false);
+  poll();
+  setButton(dual, 3, true);
+  const after = poll();
+  assert.deepEqual(after, []);
+  assert.deepEqual(presses(input('p2')), ['rearKick'], 'after release the button acts');
+  assert.equal(adapter.seatStatus('p2').lost, false);
+  setButton(dual, 3, false);
+  poll();
+});
+
+test('clear drops both seats and suppresses held keys until a real release', () => {
+  const pad = gamepad({ index: 0 });
+  const { adapter, poll, input } = fixture(pad);
+
+  adapter.keyDown('KeyD'); // joins p1; the held direction is swallowed at join
+  assert.ok(adapter.drainEvents().some(event => event.type === 'join'));
+  assert.equal(input('p1').held.right, false, 'the direction held at join waits for a release');
+  adapter.keyDown('KeyJ');
+  poll();
+  assert.deepEqual(presses(input('p1')), ['light']);
+  adapter.keyUp('KeyJ');
+
+  adapter.clear();
+  assert.equal(input('p1').held.right, false, 'blur/pause drops held keys');
+  adapter.keyDown('KeyD', true); // a browser auto-repeat of a still-held key is not a new press
+  poll();
+  assert.equal(input('p1').held.right, false);
+  adapter.keyUp('KeyD');
+  adapter.keyDown('KeyD');
+  poll();
+  assert.equal(input('p1').held.right, true, 'a real release re-arms the key');
+  adapter.keyUp('KeyD');
+
+  // A pad held through clear() waits for a release too.
+  setButton(pad, 0, true); poll(); setButton(pad, 0, false); poll(); // joins p2
+  setButton(pad, 14, true);
+  poll();
+  assert.equal(input('p2').held.left, true);
+  adapter.clear();
+  assert.equal(input('p2').held.left, false);
+  setButton(pad, 14, false);
+  poll();
+  setButton(pad, 14, true);
+  poll();
+  assert.equal(input('p2').held.left, true, 'the pad direction needs release-then-press');
+  setButton(pad, 14, false);
+  poll();
+});
+
+test('a pad pause from either seat becomes one common request per frame', () => {
+  const a = gamepad({ index: 0 });
+  const b = gamepad({ id: 'DualSense Wireless Controller', index: 1 });
+  const { poll, input } = fixture(a, b);
+  poll(); // both pads are seen holding nothing
+  setButton(a, 0, true); poll();
+  setButton(a, 0, false); poll();
+  setButton(b, 2, true); poll();
+  setButton(b, 2, false); poll();
+
+  setButton(a, 9, true);
+  const events = poll();
+  assert.deepEqual(events.filter(event => event.type === 'pauseRequest'), [{ type: 'pauseRequest' }]);
+  assert.deepEqual(events.filter(event => event.type === 'join'), [], 'pause on an assigned pad joins nothing');
+  setButton(a, 9, false);
+  poll();
+
+  setButton(a, 9, true);
+  setButton(b, 9, true);
+  assert.equal(poll().filter(event => event.type === 'pauseRequest').length, 1, 'two seats pausing together still make one request');
+  setButton(a, 9, false);
+  setButton(b, 9, false);
+  assert.deepEqual(input('p1').events, []);
+  assert.deepEqual(input('p2').events, []);
+});
+
+test('mixed devices work: keyboard p1 against a pad p2', () => {
+  const pad = gamepad({ index: 0 });
+  const { adapter, poll, input } = fixture(pad);
+  adapter.keyDown('KeyJ');
+  poll();
+  adapter.keyUp('KeyJ');
+  poll(); // the pad is seen holding nothing
+  setButton(pad, 0, true);
+  assert.deepEqual(joins(poll()), ['p2']);
+  setButton(pad, 0, false);
+  poll();
+
+  adapter.keyDown('KeyD');
+  setButton(pad, 14, true);
+  setButton(pad, 0, true);
+  poll();
+  const p1 = input('p1'), p2 = input('p2');
+  assert.equal(p1.held.right, true);
+  assert.deepEqual(presses(p1), [], 'the keyboard never leaks into the pad seat');
+  assert.equal(p2.held.left, true);
+  assert.deepEqual(presses(p2), ['light']);
+  adapter.keyUp('KeyD');
+  setButton(pad, 14, false);
+  setButton(pad, 0, false);
+  poll();
+});
+
+test('an inactive adapter records nothing and joins nothing, but still loses a disconnected seat', () => {
+  const pad = gamepad({ index: 0 });
+  let list: Gamepad[] = [pad];
+  let active = true;
+  const adapter = createPairInput({ source: () => list, active: () => active });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  assert.equal(adapter.isActiveNow(), true);
+
+  setButton(pad, 0, true);
+  active = false;
+  assert.deepEqual(poll(), [], 'no join while the host is inactive');
+  adapter.keyDown('KeyJ');
+  assert.deepEqual(adapter.drainEvents(), [], 'no keyboard join while inactive');
+  adapter.keyUp('KeyJ');
+  setButton(pad, 0, false);
+  poll();
+  active = true;
+  setButton(pad, 0, true);
+  assert.deepEqual(joins(poll()), ['p1']);
+  setButton(pad, 0, false);
+  poll();
+
+  active = false;
+  list = [];
+  const events = poll();
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'seatLost', 'disconnects are still detected while inactive');
+  assert.equal((events[0] as { seat: string }).seat, 'p1');
+  assert.equal(adapter.seatStatus('p1').lost, true);
+});
+
+test('an abort frees both seats and stops the adapter', () => {
+  const controller = new AbortController();
+  const pad = gamepad({ index: 0 });
+  const adapter = createPairInput({ source: () => [pad], signal: controller.signal });
+  adapter.keyDown('KeyJ');
+  adapter.pollPads();
+  assert.ok(adapter.seatStatus('p1').device !== null);
+  controller.abort();
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device), [null, null]);
+  adapter.keyDown('KeyJ');
+  adapter.pollPads();
+  assert.equal(adapter.seatStatus('p1').device, null, 'an aborted adapter records nothing');
+  assert.deepEqual(adapter.drainEvents(), []);
+});
