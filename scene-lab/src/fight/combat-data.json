@@ -86,7 +86,8 @@
       ],
       "counterDelay": 0.65,
       "approachSpeed": 0,
-      "damageScale": 0.65
+      "damageScale": 0.65,
+      "passivePoseWaiting": true
     },
     "street": {
       "decideEvery": 0.1,
@@ -100,7 +101,8 @@
       ],
       "counterDelay": 0.3,
       "approachSpeed": 170,
-      "damageScale": 1
+      "damageScale": 1,
+      "passivePoseWaiting": false
     }
   },
   "geometry": {

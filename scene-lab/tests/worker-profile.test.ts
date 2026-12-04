@@ -33,8 +33,8 @@ function jabScenario(difficulty: Difficulty, facing: 1 | -1): { kind: string | u
 }
 
 test('difficulty profiles pin the behavior table and a fresh fight starts with empty memory', () => {
-  assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65 });
-  assert.deepEqual(difficultyProfiles.street, { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1 });
+  assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65, passivePoseWaiting: true });
+  assert.deepEqual(difficultyProfiles.street, { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1, passivePoseWaiting: false });
   for (const difficulty of ['warmup', 'street'] as const) {
     const s = createFight(difficulty);
     assert.equal(s.brain.timer, difficultyProfiles[difficulty].decideEvery);

@@ -54,6 +54,11 @@ function natural(policy: SparringPolicyId, difficulty: 'street' | 'warmup', faci
           stats.metrics.playerBreaks > 0);
         t.expectState(`exhausted guard recovers after a break: ${stats.metrics.playerGuardMaxAfterBreak.toFixed(1)}`, () =>
           stats.metrics.playerGuardMaxAfterBreak > 0);
+        if (!street) {
+          // A stationary high/low blocker must meet a real worker answer in the budget (#232).
+          t.expectState(`sustained guard meets a legal contact in the budget: ${stats.metrics.firstContactSeconds?.toFixed(2) ?? 'none'}`, () =>
+            stats.metrics.firstContactSeconds !== null && stats.metrics.firstContactSeconds <= 10);
+        }
       }
       if (policy === 'mixed') {
         const kinds = Object.keys(stats.metrics.actionsByKind);
