@@ -1,15 +1,19 @@
 /**
- * The approved fighter art composition. Each set draws consecutive files from index 0,
+ * The approved art composition. Each set draws consecutive files from index 0,
  * so adding an approved frame means bumping `count` here; the loader, pose validation
  * and manifest metadata check all read this registry. Resource paths and browser images
- * stay in the loader adapter (`render.ts`).
+ * stay in the loader adapter (`render.ts`). Only the `boxer` and `worker` sets own
+ * fighter pose indices; the remaining sets are extra fighter drawings or standalone
+ * VFX sprites that no pose geometry follows.
  */
 export const spriteSets = {
   boxer: { count: 28 },
-  worker: { count: 13 },
+  worker: { count: 16 },
   jab: { count: 2 },
   cross: { count: 1 },
   walk: { count: 4 },
+  /** Dirt clod projectile sprite of the approved worker dirt flick (not a fighter pose). */
+  dirtClod: { count: 1 },
 } as const;
 
 export type SpriteCategory = keyof typeof spriteSets;

@@ -13,10 +13,11 @@ import { ARENA, FIGHTER_DEPTH, MAX_DEPTH, arenaSurface, fighterSurface, floorDep
 
 const manifest: SpriteManifest = {
   boxer: Array.from({ length: 28 }, (_, i) => ({ width: 100 + i, height: 200 + i, anchorX: 40 + i, anchorY: 190 + i, scale: 1 + i / 100 })),
-  worker: Array.from({ length: 13 }, () => ({ width: 90, height: 180, anchorX: 45, anchorY: 178, scale: 1.2 })),
+  worker: Array.from({ length: 16 }, () => ({ width: 90, height: 180, anchorX: 45, anchorY: 178, scale: 1.2 })),
   jab: Array.from({ length: 2 }, () => ({ width: 500, height: 530, anchorX: 164, anchorY: 495, scale: 1.19 })),
   cross: [{ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 }],
   walk: Array.from({ length: 4 }, () => ({ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 })),
+  dirtClod: [{ width: 78, height: 66, anchorX: 39, anchorY: 33, scale: 1.22 }],
 };
 function standing(worker = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting'; s.countdown = 0; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;

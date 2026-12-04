@@ -1,0 +1,348 @@
+{
+  "tool": {
+    "name": "prepare.py",
+    "version": "1.0.0",
+    "python": "3.12.3",
+    "pillow": "10.2.0"
+  },
+  "profile": {
+    "name": "worker-dirt-flick",
+    "path": "assets/prototypes/gameplay/worker-dirt-projectile-previews/worker-dirt-flick.profile.json",
+    "sha256": "68a9b2fa40980c5be93dd98e5c7783ee17fb5f60d5c0c566ec30d3ad313182db"
+  },
+  "character": "worker",
+  "variant": "dirt-flick-a",
+  "note": "The author-approved short underhand dirt flick (variant A), approved in gorecode/mu-boxer-2 issue #258. The three selected drawings a-flick-0/1/2 and the dirt clod are exported lossless; the 0.75 generator-sheet scale is already applied to the source PNGs and is never applied here, the single runtime scale 1.22 lives in the manifest and is applied once in the renderer. Timeline mirrors the approved schedule cycle 0-1040 ms: idle 320 (existing worker-0, unchanged), dig 160, load 120, release key at 600 ms held 160, quick visual return on idle 280. worker 13/14/15 extend the base set without touching 0..12; the clod is a standalone VFX sprite with a centered anchor, not a fighter pose. No move, command or AI uses these entries yet.",
+  "allowed_operations": [
+    "crop",
+    "pad"
+  ],
+  "not_performed": [
+    "scaling",
+    "retouch",
+    "filters",
+    "generated or in-between pixels",
+    "project writes without --apply"
+  ],
+  "frames": [
+    {
+      "id": "dig",
+      "source": {
+        "path": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-0.png",
+        "sha256": "903a92660181230985b1bd1739c7d292b9fffce7088506a02e999d3bd4d4d3e5",
+        "size": [
+          600,
+          650
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 600,
+        "height": 650,
+        "anchorX": 300,
+        "anchorY": 620,
+        "scale": 1.22
+      },
+      "alpha_bounds": [
+        42,
+        242,
+        417,
+        623
+      ],
+      "opaque_bounds": [
+        45,
+        245,
+        414,
+        620
+      ],
+      "webp": {
+        "path": "webp/dig.webp",
+        "sha256": "bf89106203a1e4b0a3084ed94b6ca74b614ec7a5097d6391478b328ed2fe4c54",
+        "lossless_roundtrip": true
+      }
+    },
+    {
+      "id": "load",
+      "source": {
+        "path": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-1.png",
+        "sha256": "c5367f29c05bccc19d7be14b868409935d261f270490ac1939482e87854edabf",
+        "size": [
+          600,
+          650
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 600,
+        "height": 650,
+        "anchorX": 300,
+        "anchorY": 620,
+        "scale": 1.22
+      },
+      "alpha_bounds": [
+        92,
+        168,
+        444,
+        622
+      ],
+      "opaque_bounds": [
+        95,
+        170,
+        441,
+        619
+      ],
+      "webp": {
+        "path": "webp/load.webp",
+        "sha256": "f7b0a323cc6c34a75e8b6e5d37822c7ac60dd38f69c7aa4d3408650a7815da2a",
+        "lossless_roundtrip": true
+      }
+    },
+    {
+      "id": "release",
+      "source": {
+        "path": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/a-flick-2.png",
+        "sha256": "9d8d2b6a3b5a4302ea09566ea9536c3e830e58d9f5fabcdd63f7be6f89cae5ed",
+        "size": [
+          600,
+          650
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 600,
+        "height": 650,
+        "anchorX": 300,
+        "anchorY": 620,
+        "scale": 1.22
+      },
+      "alpha_bounds": [
+        86,
+        149,
+        420,
+        622
+      ],
+      "opaque_bounds": [
+        88,
+        152,
+        417,
+        619
+      ],
+      "webp": {
+        "path": "webp/release.webp",
+        "sha256": "5c90ca580bad0e2740bf85ad53acafe44f08e9a07ba4f2ee8858fea935f64bf3",
+        "lossless_roundtrip": true
+      }
+    },
+    {
+      "id": "clod",
+      "source": {
+        "path": "assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/dirt-clod.png",
+        "sha256": "f49ce29cb3938795d8f328521b8d017cdc0be62123f8e3bceff6456d9e9ce719",
+        "size": [
+          78,
+          66
+        ]
+      },
+      "operations": [],
+      "registration": {
+        "width": 78,
+        "height": 66,
+        "anchorX": 39,
+        "anchorY": 33,
+        "scale": 1.22
+      },
+      "alpha_bounds": [
+        4,
+        4,
+        78,
+        66
+      ],
+      "opaque_bounds": [
+        4,
+        5,
+        78,
+        66
+      ],
+      "webp": {
+        "path": "webp/clod.webp",
+        "sha256": "6a394275ce22eaa191845b01af33458009f851808e465812bddc22fa42df3b08",
+        "lossless_roundtrip": true
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "idle",
+      "webp": "scene-lab/public/art/fight/worker-0.webp",
+      "sha256": "b0db4eb58a12047833da6b58cc68325b88c4a805f729aea2f86b93733bedf05f",
+      "entry": [
+        "worker",
+        0
+      ],
+      "registration": {
+        "width": 272,
+        "height": 465,
+        "anchorX": 140,
+        "anchorY": 466,
+        "scale": 1.22
+      },
+      "reused_unchanged": true
+    }
+  ],
+  "runtime_scale": 1.22,
+  "timeline": {
+    "entries": [
+      {
+        "asset": "idle",
+        "ms": 320
+      },
+      {
+        "frame": "dig",
+        "ms": 160
+      },
+      {
+        "frame": "load",
+        "ms": 120
+      },
+      {
+        "frame": "release",
+        "ms": 160
+      },
+      {
+        "asset": "idle",
+        "ms": 280
+      }
+    ],
+    "total_ms": 1040,
+    "unique_drawings": 4,
+    "records": [
+      {
+        "frame": "idle",
+        "start": 0,
+        "end": 320,
+        "ms": 320,
+        "entries": [
+          "idle"
+        ]
+      },
+      {
+        "frame": "dig",
+        "start": 320,
+        "end": 480,
+        "ms": 160,
+        "entries": [
+          "dig"
+        ]
+      },
+      {
+        "frame": "load",
+        "start": 480,
+        "end": 600,
+        "ms": 120,
+        "entries": [
+          "load"
+        ]
+      },
+      {
+        "frame": "release",
+        "start": 600,
+        "end": 760,
+        "ms": 160,
+        "entries": [
+          "release"
+        ]
+      },
+      {
+        "frame": "idle",
+        "start": 760,
+        "end": 1040,
+        "ms": 280,
+        "entries": [
+          "idle"
+        ]
+      }
+    ]
+  },
+  "visual_approval": "not assessed; this report is geometric only",
+  "registration": {
+    "preview": {
+      "width": 800,
+      "height": 700,
+      "origin": [
+        400,
+        640
+      ]
+    },
+    "paste": {
+      "dig": [
+        100,
+        20
+      ],
+      "load": [
+        100,
+        20
+      ],
+      "release": [
+        100,
+        20
+      ],
+      "clod": [
+        361,
+        607
+      ],
+      "idle": [
+        260,
+        174
+      ]
+    }
+  },
+  "gifs": {
+    "worker-dirt-flick.gif": {
+      "records": 5,
+      "duration_ms": 1040,
+      "loop": 0,
+      "size": [
+        800,
+        700
+      ],
+      "sha256": "fb54ae3bbaedd8eab5a1faf5f3bf37e63c7d6f257a6e8efa0166a3f8d397813a",
+      "speed": "1x",
+      "palette": "shared, 256 colors, no dither"
+    },
+    "worker-dirt-flick-slow.gif": {
+      "records": 5,
+      "duration_ms": 4160,
+      "loop": 0,
+      "size": [
+        800,
+        700
+      ],
+      "sha256": "9252d62efaec825a1577247723c30ad290ccc887217b125331307dff24f1565a",
+      "speed": "1/4x",
+      "palette": "shared, 256 colors, no dither"
+    }
+  },
+  "contact_sheets": {
+    "contact-sheet-dark.png": {
+      "size": [
+        4006,
+        794
+      ],
+      "sha256": "82a3b3cc0b957bbbdbd955238140794946c590b9e56a86b6ea16f7e1a6d426f0"
+    },
+    "contact-sheet-light.png": {
+      "size": [
+        4006,
+        794
+      ],
+      "sha256": "6795fd954b8444c1db33b5cdc67e59133eda4e0d0e2cedd59be2f8616dfde86f"
+    }
+  },
+  "applied": [
+    "scene-lab/public/art/fight/worker-13.webp",
+    "scene-lab/public/art/fight/worker-14.webp",
+    "scene-lab/public/art/fight/worker-15.webp",
+    "scene-lab/public/art/fight/vfx/dirt-clod.webp",
+    "scene-lab/public/art/fight/manifest.json"
+  ]
+}
