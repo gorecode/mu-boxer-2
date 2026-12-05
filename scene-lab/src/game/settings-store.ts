@@ -42,7 +42,17 @@ let current: GameSettings = freeze(load());
 const listeners = new Set<() => void>();
 
 function freeze(settings: GameSettings): GameSettings {
-  return Object.freeze({ ...settings, dev: Object.freeze({ ...settings.dev }) });
+  return Object.freeze({
+    ...settings,
+    dev: Object.freeze({ ...settings.dev }),
+    controls: Object.freeze({
+      ...settings.controls,
+      keyboard: Object.freeze({
+        p1: Object.freeze({ ...settings.controls.keyboard.p1 }),
+        p2: Object.freeze({ ...settings.controls.keyboard.p2 }),
+      }),
+    }),
+  });
 }
 
 function commit(next: GameSettings): void {

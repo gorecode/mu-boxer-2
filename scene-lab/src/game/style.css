@@ -796,6 +796,9 @@
 }
 .game-settings-panel {
   display: grid;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   gap: 2px;
   padding: 10px 16px 8px;
   border: 3px solid #14080c;
@@ -893,6 +896,52 @@
 }
 .game-settings-reset:hover { background: #7d2620; }
 .game-settings-reset:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
+/* Keyboard profiles: a responsive grid of action rows. The panel itself is the
+   scroll area, so a long list never pushes the sheet over its own height. */
+.game-settings-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 2px 10px;
+  align-content: start;
+  justify-items: stretch;
+}
+.game-settings-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+  border-bottom: 1px solid #f6eadf26;
+}
+.game-settings-key-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #f2dcc2;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-settings-keycap {
+  flex: 0 0 auto;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid #24151a;
+  background: #fbf2e4;
+  color: #24151a;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+.game-settings-keycap:hover { background: #fffaf1; }
+.game-settings-keycap[aria-pressed="true"] { background: #ffd76a; box-shadow: 0 0 0 3px #ffd76a; }
+.game-settings-keycap:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
+.game-settings-keys-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .game-settings-status { margin: 0; min-height: 18px; color: #2f5d46; font-size: 12px; font-weight: 800; }
 .game-settings-error { margin: 0; color: #7d2620; font-size: 12px; font-weight: 800; }
 .game-settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -918,7 +967,9 @@
   .game-settings { border-width: 6px; }
   .game-settings-scroll { gap: 6px; padding: 8px 12px 10px; }
   .game-settings-title { -webkit-text-stroke-width: 1px; }
-  .game-settings-tab { min-height: 44px; min-width: 88px; padding: 7px 20px; }
+  .game-settings-tabs { gap: 6px; }
+  /* Three tabs share the phone width: content-sized caps instead of fixed minimums. */
+  .game-settings-tab { min-height: 44px; min-width: 0; padding: 7px 12px; }
   .game-settings-panel { padding: 8px 12px 6px; box-shadow: 4px 4px 0 #0b0706a8; }
   .game-settings-row { min-height: 50px; gap: 8px 12px; }
 }
@@ -933,6 +984,9 @@
   .game-settings-label { font-size: 15px; }
   .game-settings-switch, .game-settings-lang { min-height: 40px; }
   .game-settings-reset { min-height: 40px; margin-top: 2px; }
+  .game-settings-keycap { min-height: 40px; }
+  .game-settings-key { min-height: 42px; }
+  #settings-controls-hint { display: none; }
   .game-settings-status { min-height: 0; }
   .game-settings-back { min-height: 40px; }
 }

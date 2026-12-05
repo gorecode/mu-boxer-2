@@ -2,12 +2,14 @@ import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'r
 import { useTranslation } from 'react-i18next';
 import type { FlowAction } from './flow.ts';
 import type { GameFullscreen } from './fullscreen.ts';
+import type { KeyboardSeat } from './controls.ts';
 import type { SettingsLocale } from './settings.ts';
+import { SettingsControlsPanel } from './settings-controls.tsx';
 import { useGameSettings } from './settings-react.ts';
 import { resetSettings, updateSettings } from './settings-store.ts';
 
-type SettingsTab = 'game' | 'dev';
-const tabs: readonly SettingsTab[] = ['game', 'dev'];
+type SettingsTab = 'game' | 'controls' | 'dev';
+const tabs: readonly SettingsTab[] = ['game', 'controls', 'dev'];
 
 export interface SettingsScreenProps {
   dispatch: (action: FlowAction) => void;
@@ -28,6 +30,7 @@ export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel }: Sett
   const settings = useGameSettings();
   const [tab, setTab] = useState<SettingsTab>('game');
   const [notice, setNotice] = useState('');
+  const [controlsSeat, setControlsSeat] = useState<KeyboardSeat>('p1');
 
   const selectTab = (next: SettingsTab): void => {
     setTab(next);
@@ -182,6 +185,8 @@ export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel }: Sett
             </button>
             <p className="game-settings-status" id="settings-status" role="status" aria-live="polite">{notice}</p>
           </section>
+        ) : tab === 'controls' ? (
+          <SettingsControlsPanel seat={controlsSeat} onSeatChange={setControlsSeat} />
         ) : (
           <section
             className="game-settings-panel"

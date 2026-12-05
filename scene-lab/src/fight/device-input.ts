@@ -6,7 +6,7 @@ import type { LatencyPress } from './input-latency.ts';
 import { directionFrame, idleInput, type Attack, type Input, type InputEvent, type PressButton } from './model.ts';
 
 export type Button = Exclude<keyof Input, 'attackPressed' | 'attackPresses' | 'events'>;
-export const bindings: Record<string, Button> = {
+const DEFAULT_BINDINGS: Record<string, Button> = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyS: 'down', ArrowDown: 'down',
   KeyW: 'up', ArrowUp: 'up', Space: 'jump', KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', KeyU: 'dodge',
   KeyN: 'leadKick', KeyM: 'rearKick',
@@ -46,8 +46,17 @@ export interface DeviceInputLatency {
  * Keyboard, touch buttons (`[data-input]` under `root`) and gamepad → one `FightInput` of raw presses and ordered
  * direction frames. The model recognizes the commands; this only merges devices and drops a press that would
  * duplicate an action another device already holds. Outside `active()` nothing is recorded.
+ *
+ * `keyboard` supplies the physical `code → action` table; the fight host passes the saved P1 profile so a rebind
+ * acts on the very next key, and the default keeps the standard WASD layout.
  */
-export function createDeviceInput(root: ParentNode, signal: AbortSignal, active: () => boolean, latency?: DeviceInputLatency): DeviceInput {
+export function createDeviceInput(
+  root: ParentNode,
+  signal: AbortSignal,
+  active: () => boolean,
+  latency?: DeviceInputLatency,
+  keyboard: () => Record<string, Button> = () => DEFAULT_BINDINGS,
+): DeviceInput {
   const keys = new Map<string, Button>();
   const pointers = new Map<number, { action: Button; button: HTMLButtonElement }>();
   const padInput = new PadFightInput(pad);
@@ -141,7 +150,7 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
     if (typingTarget(event.target) || spaceOnControl(event)) return;
     // A Space hold that already skipped a cutscene is not a jump.
     if (event.code === 'Space' && cutsceneSpaceLatched()) return;
-    const action = bindings[event.code];
+    const action = keyboard()[event.code];
     if (!action || !active()) return;
     event.preventDefault();
     if (event.repeat) return;
@@ -153,7 +162,7 @@ export function createDeviceInput(root: ParentNode, signal: AbortSignal, active:
   }, { signal });
   document.addEventListener('keyup', event => {
     keys.delete(event.code);
-    const action = bindings[event.code];
+    const action = keyboard()[event.code];
     if (action && directionButtons.has(action) && active()) noteDirections();
   }, { signal });
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-input]')) {

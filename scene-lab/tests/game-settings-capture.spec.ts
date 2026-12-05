@@ -29,25 +29,28 @@ async function openSettings(page: Page, width: number, height: number): Promise<
   await page.waitForTimeout(100);
 }
 
-async function capture(page: Page, name: string, tab: 'game' | 'dev'): Promise<void> {
+async function capture(page: Page, name: string, tab: 'game' | 'controls' | 'dev'): Promise<void> {
   await page.locator(`#settings-tab-${tab}`).click();
   await expect(page.locator(`#settings-panel-${tab}`)).toBeVisible();
   await page.screenshot({ path: path.join(outDir, `${name}.jpg`), type: 'jpeg', quality: 82 });
 }
 
-test('capture both settings tabs at the acceptance sizes', async ({ page }) => {
+test('capture the settings tabs at the acceptance sizes', async ({ page }) => {
   test.setTimeout(120_000);
   mkdirSync(outDir, { recursive: true });
 
   await openSettings(page, 1600, 900);
   await capture(page, 'wide-game-ru', 'game');
+  await capture(page, 'wide-controls-ru', 'controls');
   await capture(page, 'wide-dev-ru', 'dev');
 
   await openSettings(page, 390, 844);
   await capture(page, 'phone-390x844-game-ru', 'game');
+  await capture(page, 'phone-390x844-controls-ru', 'controls');
   await capture(page, 'phone-390x844-dev-ru', 'dev');
 
   await openSettings(page, 844, 390);
   await capture(page, 'phone-844x390-game-ru', 'game');
+  await capture(page, 'phone-844x390-controls-ru', 'controls');
   await capture(page, 'phone-844x390-dev-ru', 'dev');
 });

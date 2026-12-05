@@ -71,6 +71,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/navigation.ts': 'core',
   'game/route.ts': 'core',
   'game/settings.ts': 'core',
+  'game/controls.ts': 'core',
   'game/versus-select.ts': 'core',
   'game/versus-match.ts': 'core',
 
@@ -98,6 +99,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'game/fullscreen.ts': 'presentation',
   'game/menu-nav.ts': 'presentation',
   'game/settings-screen.tsx': 'presentation',
+  'game/settings-controls.tsx': 'presentation',
   'game/versus-select-screen.tsx': 'presentation',
   'game/versus-session.ts': 'presentation',
   'game/versus-fight.ts': 'presentation',
