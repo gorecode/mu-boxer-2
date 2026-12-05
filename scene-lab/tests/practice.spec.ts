@@ -654,6 +654,25 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
   await expect(arena(page)).toHaveAttribute('data-lesson-scenario', 'combo');
   await expect(page.locator('#practice-lesson')).toHaveValue('combo');
+  // Returning to the lesson restores its guidance and hides the whole free setup.
+  await expect(page.locator('#practice-hint')).toContainText('НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР');
+  expect(await page.locator('#practice-hint').textContent()).not.toContain('манекена');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#practice-free-setup')).toBeHidden();
+  await page.locator('#resume').click();
+
+  // The same return through the select: guidance comes back after a free visit.
+  await page.locator('#practice-lesson').selectOption('free');
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(page.locator('#practice-hint')).toContainText('манекена');
+  await page.locator('#practice-lesson').selectOption('combo');
+  await runTo(() => attr(page, 'practice-mode'), 'lesson');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
+  await expect(page.locator('#practice-hint')).toContainText('НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР');
+  expect(await page.locator('#practice-hint').textContent()).not.toContain('манекена');
   await expect(page.locator('#practice-free-actions')).toBeHidden();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(errors).toEqual([]);

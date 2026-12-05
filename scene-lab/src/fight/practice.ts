@@ -395,10 +395,12 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     const choice = chosen();
     const free = choice === 'free';
     const progress = trainer?.progress;
+    // The setup block follows the mode in both branches: leaving free must
+    // hide it, not just entering free must show it.
+    syncFreeSetup();
     if (free) {
       // Free practice: the setup summary replaces the exercise guidance; the
       // pause keeps the composition and the chosen fighter's command catalog.
-      syncFreeSetup();
       renderFreeGuide(fight);
       text(hint, i18n.t('practice:free.hint', { player: characterName(freePlayer), dummy: characterName(freeDummy) }));
       if (stepsList) stepsList.hidden = true;
@@ -643,6 +645,9 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       if (choice === 'free') {
         freeTrainer = new FreePracticeTrainer();
         freeGuideToken = '';
+        // The lesson guidance re-renders after a free visit: its cache key
+        // cannot know the mode changed underneath it.
+        guidanceToken = '';
         fight = prepareFreePractice({ player: freePlayer, dummy: freeDummy }, freeDummyMode);
       } else {
         freeTrainer = undefined;
