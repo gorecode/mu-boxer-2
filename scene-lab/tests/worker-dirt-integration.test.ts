@@ -62,7 +62,7 @@ test('a scenario throw releases one clod exactly at the release key even across 
   steps(session, Math.round(1.75 / dt));
   const release = moves.dirtFlick.cels.findIndex(cel => cel.phase === 'active');
   session.training.previewAction('dirtFlick', release);
-  assert.ok(session.state.dirtFlick.pending, 'the action arms the release window');
+  assert.ok(session.state.dirtFlick.pending.worker, 'the action arms the release window');
   let spawns = 0, activeTicks = 0;
   for (let i = 0; i < Math.round(.5 / dt); i++) {
     session.stepFrame(idleFrame());
@@ -71,7 +71,7 @@ test('a scenario throw releases one clod exactly at the release key even across 
     if (view.worker.action?.kind === 'dirtFlick' && view.worker.action.time >= moves.dirtFlick.windup) activeTicks++;
     if (view.dirtFlick.active.length) {
       assert.equal(spawns, 1, 'exactly one spawn');
-      assert.equal(view.dirtFlick.pending, null);
+      assert.equal(view.dirtFlick.pending.worker, null);
       assert.equal(view.dirtFlick.active[0].owner, 'worker');
       assert.equal(view.dirtFlick.active[0].facing, view.worker.facing);
     }
@@ -92,7 +92,7 @@ test('an interruption before the release spawns nothing', () => {
   Object.assign(worker, { reaction: 'light', stun: .3, action: null });
   for (let i = 0; i < Math.round(.4 / dt); i++) session.stepFrame(idleFrame());
   assert.equal(session.state.dirtFlick.active.length, 0, 'interrupted dig never spawns');
-  assert.equal(session.state.dirtFlick.pending, null);
+  assert.equal(session.state.dirtFlick.pending.worker, null);
   session.dispose();
 });
 
@@ -148,7 +148,8 @@ test('no throw against an attacking or a too-close player', () => {
   for (const [name, distance, input] of [['attacking', 700, jab], ['too close', 400, idleFrame()]] as const) {
     const session = streetFight(distance);
     for (let i = 0; i < Math.round(2.5 / dt); i++) session.stepFrame(name === 'attacking' && i % 6 === 0 ? input : idleFrame());
-    assert.equal(session.state.dirtFlick.active.length + (session.state.dirtFlick.pending ? 1 : 0), 0, `${name}: no throw`);
+    const pending = session.state.dirtFlick.pending;
+    assert.equal(session.state.dirtFlick.active.length + (pending.player || pending.worker ? 1 : 0), 0, `${name}: no throw`);
     assert.equal(session.state.brain.dirt.memory.mode, 'idle');
     session.dispose();
   }

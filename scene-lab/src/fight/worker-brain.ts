@@ -148,7 +148,7 @@ export class WorkerBrain {
       opponentWaiting: brain.observedIdle,
       opponentRetreating: !p.action && !p.reaction && p.stun <= 0 && p.velocity * sign > 50,
       selfCanAct: w.hp > 0 && w.stun <= 0 && !w.reaction && !w.action && w.y === 0,
-      ownProjectileAlive: s.dirtFlick.pending?.owner === 'worker' || s.dirtFlick.active.some(clod => clod.owner === 'worker'),
+      ownProjectileAlive: s.dirtFlick.pending.worker !== null || s.dirtFlick.active.some(clod => clod.owner === 'worker'),
       phase: s.phase === 'countdown' ? 'countdown' : s.phase === 'fighting' ? 'fight'
         : s.phase === 'paused' ? 'pause' : s.phase === 'ending' || s.phase === 'win' || s.phase === 'loss' || s.phase === 'draw' ? 'ending' : 'transition',
       hpPhase: stage as 1 | 2 | 3,

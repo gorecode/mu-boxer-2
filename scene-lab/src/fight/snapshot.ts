@@ -3,7 +3,7 @@ import { createMoveCatalog } from './moves.ts';
 import { walkStride } from './boxer-animation.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
-import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickState, type DirtFlickStun } from './model.ts';
+import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
@@ -342,22 +342,29 @@ function parseDirtMemory(raw: unknown, s: Scope): Fight['brain']['dirt'] {
   };
 }
 /**
- * The dirt clod state (#259): one release window, at most one flying clod per owner and one face-stun
- * confirmation per fighter. Files written before #259 carry no field and load them empty. Bad data —
- * unknown fields, non-finite numbers, duplicate or per-owner excess clods, a pending window above the
- * owner's own clod, a stun naming the victim as its source — rejects the whole file.
+ * The dirt clod state (#259): one release window per owner (#284), at most one flying clod per owner
+ * and one face-stun confirmation per fighter. Files written before #259 carry no field and load them
+ * empty; files of the old single shared window are rejected whole by the rules identity, because its
+ * mechanics version predates per-owner windows (#284). Bad data — unknown fields, non-finite numbers,
+ * duplicate or per-owner excess clods, a pending window above the owner's own clod, a window whose
+ * owner disagrees with its slot, a stun naming the victim as its source — rejects the whole file.
  */
 function parseDirtFlick(raw: unknown): DirtFlickState {
-  if (raw === undefined) return { pending: null, active: [], faceStun: { player: null, worker: null } };
+  if (raw === undefined) return { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } };
   const s = scope('Снимок: комок'), d = s.object(raw, 'dirtFlick');
   s.keys(d, ['pending', 'active', 'faceStun']);
   const tuning = combatData.projectile.dirtFlick;
-  let pending: DirtFlickState['pending'] = null;
-  if (d.pending !== null) {
-    const p = s.object(d.pending, 'pending'), inner = scope('Снимок: комок: окно выпуска');
+  const windows = s.object(d.pending, 'pending'), windowScope = scope('Снимок: комок: окно выпуска');
+  windowScope.keys(windows, ['player', 'worker']);
+  const window = (value: unknown, owner: 'player' | 'worker'): DirtFlickPending | null => {
+    if (value === null) return null;
+    const p = windowScope.object(value, owner), inner = scope(`Снимок: комок: окно выпуска ${owner}`);
     inner.keys(p, ['owner', 'remaining']);
-    pending = { owner: inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner'), remaining: inner.num(p.remaining, 0, tuning.startup, 'remaining') };
-  }
+    const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (named !== owner) inner.bad('owner');
+    return { owner: named, remaining: inner.num(p.remaining, 0, tuning.startup, 'remaining') };
+  };
+  const pending = { player: window(windows.player, 'player'), worker: window(windows.worker, 'worker') };
   if (!Array.isArray(d.active) || d.active.length > tuning.maxActivePerOwner * 2) s.bad('active');
   const active = (d.active as unknown[]).map(entry => {
     const p = s.object(entry, 'active'), inner = scope('Снимок: комок: полёт');
@@ -373,7 +380,7 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
   const ids = active.map(clod => clod.id);
   if (new Set(ids).size !== ids.length) s.bad('active');
   const perOwner = (owner: 'player' | 'worker') => active.filter(clod => clod.owner === owner).length;
-  if (pending && perOwner(pending.owner) > 0 || (['player', 'worker'] as const).some(owner => perOwner(owner) > tuning.maxActivePerOwner)) s.bad('active');
+  if ((['player', 'worker'] as const).some(owner => pending[owner] && perOwner(owner) > 0 || perOwner(owner) > tuning.maxActivePerOwner)) s.bad('active');
   const stunRaw = s.object(d.faceStun, 'faceStun'), stunScope = scope('Снимок: комок: оглушение');
   stunScope.keys(stunRaw, ['player', 'worker']);
   const slot = (value: unknown, victim: 'player' | 'worker'): DirtFlickStun | null => {
@@ -387,7 +394,10 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
   return { pending, active, faceStun: { player: slot(stunRaw.player, 'player'), worker: slot(stunRaw.worker, 'worker') } };
 }
 const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
-  pending: d.pending ? { ...d.pending } : null,
+  pending: {
+    player: d.pending.player ? { ...d.pending.player } : null,
+    worker: d.pending.worker ? { ...d.pending.worker } : null,
+  },
   active: d.active.map(clod => ({ ...clod })),
   faceStun: { player: d.faceStun.player ? { ...d.faceStun.player } : null, worker: d.faceStun.worker ? { ...d.faceStun.worker } : null },
 });

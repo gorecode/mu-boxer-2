@@ -341,6 +341,7 @@ export const hud = {
     spin: 'SPIN',
     shove: 'SHAFT PUSH',
     lowHigh: 'SWEEP → OVERHEAD',
+    dirtFlick: 'DIRT FLICK',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

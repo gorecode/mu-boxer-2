@@ -64,7 +64,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       if (meta.hand) actor.action.hand = meta.hand;
       if (dirtFlight) {
         // Фикстура готовит то же окно выпуска, что открывает настоящий приём: комок отделяется на ключе release.
-        fight.dirtFlick.pending = { owner: character === 'worker' ? 'worker' : 'player', remaining: combatData.projectile.dirtFlick.startup };
+        const owner = character === 'worker' ? 'worker' : 'player';
+        fight.dirtFlick.pending[owner] = { owner, remaining: combatData.projectile.dirtFlick.startup };
       }
       return fight;
     },

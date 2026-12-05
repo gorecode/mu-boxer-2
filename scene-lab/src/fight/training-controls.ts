@@ -37,7 +37,8 @@ export class TrainingControls {
     const actor = workerAttacks.includes(kind) ? s.worker : s.player;
     // The preview owns the whole stage: a leftover clod must not block the ranged launch or keep flying from an old scene.
     const dirt = s.dirtFlick;
-    dirt.pending = null; dirt.active.length = 0; dirt.faceStun.player = null; dirt.faceStun.worker = null;
+    dirt.pending.player = null; dirt.pending.worker = null;
+    dirt.active.length = 0; dirt.faceStun.player = null; dirt.faceStun.worker = null;
     this.context.fighter(workerAttacks.includes(kind) ? 'worker' : 'player').action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(STEP_SECONDS, m.cels[index].duration / 2)) });
     if (kind === 'rising') actor.y = risingHop(actor.action!.time, this.context.moves);
     if (kind === 'ram' && index >= 2) Object.assign(actor.action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });

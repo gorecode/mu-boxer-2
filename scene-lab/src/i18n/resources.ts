@@ -344,6 +344,7 @@ export const hud = {
     spin: 'ВЕРТУШКА',
     shove: 'ОТБОЙ ДРЕВКОМ',
     lowHigh: 'ПОДСЕЧКА → СВЕРХУ',
+    dirtFlick: 'ПОДБРОС ЗЕМЛИ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
