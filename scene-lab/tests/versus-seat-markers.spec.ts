@@ -81,6 +81,9 @@ async function openIdentical(page: Page, characters: 'boxer' | 'worker'): Promis
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-12-05T09:00:00Z') });
   await page.goto(`${harness.previewBase}/game.html${REDUCED}`);
+  // Hold the fake clock: without a pause it advances in real time and the
+  // dataset reads race the frames they scan. runFor still works while paused.
+  await page.clock.pauseAt(new Date('2026-12-05T10:00:00Z'));
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
@@ -121,8 +124,10 @@ async function heelSlide(page: Page): Promise<void> {
   await page.clock.runFor(20);
   await expect(page.locator('#arena')).toHaveAttribute('data-player-action', 'heelSlide');
   // Mid-flight: the thrown seat's plate rides its moving anchor.
-  await page.clock.runFor(150);
-  await expect.poll(async () => await num(page, 'worker-y'), { timeout: 15_000 }).toBeGreaterThan(60);
+  await expect.poll(async () => {
+    await page.clock.runFor(60);
+    return await num(page, 'worker-y');
+  }, { timeout: 15_000 }).toBeGreaterThan(60);
   await expectPlate(page, 'p2');
   await expectPlate(page, 'p1');
   // Let the flight, knockdown and wake-up finish; the sides stay swapped.
@@ -188,6 +193,7 @@ test('the solo fight host keeps the arena free of seat plates', async ({ page })
   await page.clock.install({ time: new Date('2026-12-05T09:00:00Z') });
   await page.goto(`${harness.previewBase}/fight.html${REDUCED}`);
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-12-05T10:00:00Z'));
   await page.locator('#start').click();
   await page.clock.runFor(3600);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
