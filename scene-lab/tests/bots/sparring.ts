@@ -255,7 +255,7 @@ class GuardPolicy implements SparringPolicy {
   }
 }
 
-interface MacroStep {
+export interface MacroStep {
   steps: number;
   directions: Partial<SparringDirections>;
   press?: PressButton;
@@ -279,7 +279,8 @@ function doubleForward(press: PressButton): MacroStep[] {
   ];
 }
 
-const MACROS: Record<string, MacroStep[]> = {
+/** Human command recipes; the PvP fixtures reuse the same table (exported read-only). */
+export const MACROS: Record<string, MacroStep[]> = {
   jab: [{ steps: 1, directions: {}, press: 'light' }],
   cross: [{ steps: 1, directions: {}, press: 'light' }],
   heavy: [{ steps: 1, directions: {}, press: 'heavy' }],
