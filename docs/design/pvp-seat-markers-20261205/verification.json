@@ -1,0 +1,68 @@
+{
+  "base": "0711f30d942dbb78100290ac4b73eaca8bd16ed0",
+  "branch": "feature/agent-issue-290",
+  "head": "7ea91c754e9438470fa7e07d1c222d760bce0497",
+  "issue": 290,
+  "sourceSha256": {
+    "scene-lab/src/fight/sprite.ts": "9ec8816cb30247a894f2657771f522a561ec9df58144f6b15bbdff48b8d5b642",
+    "scene-lab/src/fight/slot-draw.ts": "d4bacb316f9592880d887b668371664b3444dc516afd33e1ed379105f1a0dd4b",
+    "scene-lab/src/fight/render.ts": "0b8d89420069e94e81a50196dbdc39d0c090ebdc14768d30dae49570e430c3e5",
+    "scene-lab/src/game/versus-fight.ts": "aa7cfee04df5ec38e2f1bdf4a1f298183a95a66e85f336c96c795abf49ea5457"
+  },
+  "screenshots": {
+    "before/fight-1366x768-en.jpg": "e7ed2aa3caf2519cb1cb09285b404fc2545bcb5169ed751223477da39f6977fe",
+    "before/fight-1366x768-ru-camera-approach.jpg": "09e960bd516168e2b87a3256c3145b0cdce59417d66ca4e5606cb6751c91d507",
+    "before/fight-1366x768-ru-zoom200.jpg": "7dc99c3c8c30ab59663935418e772d090dc474e66210779c69a4275446417c9f",
+    "before/fight-1366x768-ru.jpg": "787c5831dc91679e61e60c4009998137da3bbd9a92e9467ff0b5c9802ba238b4",
+    "before/fight-1920x1080-ru.jpg": "244ea233bc2d201afa78a43ce9a29695d6bdf886354757786150008bcedf5342",
+    "before/fight-320x568-ru.jpg": "af8c8bd02f3ec5b7317d9e38e5950506e8187acb81d2a4a5dcac005526a6e1ad",
+    "before/fight-390x844-en.jpg": "e7198f63da7c6d2958f069e16b03c2752570e8cd517335331068faa971e5da5d",
+    "before/fight-390x844-ru.jpg": "1924d327e30b091dd6c499ebfdbf41947a189894a135dcced9cc62024f07d070",
+    "before/fight-768x1024-ru.jpg": "f129d9729b873ff2f63ddddfda790e43da829dc4d0e1e42c6833336f47b7540f",
+    "before/fight-844x390-ru.jpg": "68b16aaadd5f175db2982c7cb202bd93c0c9940be8ca165bea5b50f92831cce2",
+    "before/fight-rotated-844x390-ru.jpg": "752cd0b2f41c0e517880ffb02095d6bce10f5557e2af66fd16d7aff7014e7856",
+    "after/fight-1366x768-en.jpg": "0b1688cc9ad541466eb58b0a8c07e2b62567d01f8ca8dcc187219971396e0726",
+    "after/fight-1366x768-ru-camera-approach.jpg": "82719cfc682c3abe13117f157f3508af1d12f06bd1e0adbbc480f9b7b6c86c46",
+    "after/fight-1366x768-ru-zoom200-arena.jpg": "5e937d06d27b57e7096c7660a84afc1df532e6d6a4e9925125ef282471cdea2c",
+    "after/fight-1366x768-ru-zoom200.jpg": "506d85e0be3d027de29943c713875a56c792a6a5d3024a25f960b44c8b6605d8",
+    "after/fight-1366x768-ru.jpg": "f0cac3d26e1893b1609d2fc5950d7df57889c8d5b2521c19057558b86c418cf8",
+    "after/fight-1920x1080-ru.jpg": "d1a11cc6a2365d3a55a8a4beb193166cb97b1fb454d1849220659a21e1f07d62",
+    "after/fight-320x568-ru.jpg": "2a4e57f9e1b46684594d231e5727f60fe2447d8dbc95ed97484373601366cd5a",
+    "after/fight-390x844-en.jpg": "f0ec05a05c2bfecc8157d6f65e0da6332f29dbb93743959cc7d0299f3f0558f5",
+    "after/fight-390x844-ru.jpg": "b2164e670344ea9fd8d9a70223fbc5678070a5b5e290e50048f0968a84781bb5",
+    "after/fight-768x1024-ru.jpg": "9a1d36a1b5fdebe994802741f77a100c136529fdd7444d9e8f857c61cbdbf028",
+    "after/fight-844x390-ru.jpg": "095fc87ad10d0c20422ad1b5109d757c7975f2327832dadbcd480a46b32f212f",
+    "after/fight-rotated-844x390-ru.jpg": "90f4a62b7379b76c93a583d3c38b69d560536a995064174376f1974ef055ba39"
+  },
+  "unitTypecheckLintBuild": {
+    "command": "npm run check",
+    "status": "passed",
+    "unitTests": 1013
+  },
+  "browser": {
+    "specs": [
+      "scene-lab/tests/versus-seat-markers.spec.ts",
+      "scene-lab/tests/side-swap.spec.ts",
+      "scene-lab/tests/versus-menu.spec.ts",
+      "scene-lab/tests/versus-pads.spec.ts",
+      "scene-lab/tests/versus-select.spec.ts",
+      "scene-lab/tests/render-scale.spec.ts",
+      "scene-lab/tests/fight-layout.spec.ts",
+      "scene-lab/tests/camera-lab.spec.ts",
+      "scene-lab/tests/getup-lab.spec.ts",
+      "scene-lab/tests/worker-walk.spec.ts",
+      "scene-lab/tests/game-mobile-fight.spec.ts",
+      "scene-lab/tests/versus-comic.spec.ts"
+    ],
+    "status": "passed"
+  },
+  "captureCommand": "CAPTURE_SEAT_MARKERS=1 npx playwright test tests/seat-markers-capture.spec.ts --project=desktop",
+  "frameSizesAndStates": [
+    "countdown complete, start poses, camera off, viewport 320x568/390x844/844x390/768x1024/1366x768/1920x1080, ru",
+    "en at 1366x768 and 390x844",
+    "rotation of the open page 390x844 -> 844x390",
+    "page zoom 200% at 1366x768 (top and arena crops)",
+    "follow camera on, approach contact at 1366x768",
+    "before frames: same scenario at main@0711f30 (no plates)"
+  ]
+}
