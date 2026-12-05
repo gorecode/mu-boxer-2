@@ -218,7 +218,15 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   quit.type = 'button';
   quit.id = 'versus-quit';
   quit.className = 'text-button';
-  pauseCard?.append(quit, moves, devicePanel, settingsHost);
+  const pauseDevices = document.createElement('div');
+  pauseDevices.id = 'versus-pause-devices';
+  const pauseDeviceSeats = (['p1', 'p2'] as const).map(seat => {
+    const node = document.createElement('span');
+    node.dataset.seat = seat;
+    pauseDevices.append(node);
+    return node;
+  });
+  pauseCard?.append(quit, pauseDevices, moves, devicePanel, settingsHost);
 
   const shared = !!options.pair;
   const pair: PairInputAdapter = options.pair ?? createPairInput({
@@ -294,7 +302,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     return !lost && pair.resumeSafe();
   }
 
+  function updateInputMode(): void {
+    const sampling = !closed && !paused && !!round && !inactive()
+      && (round.state.phase === 'countdown' || round.state.phase === 'fighting');
+    if (shared) pair.setCombat(sampling);
+    pair.setMenu(!closed && (paused || match.phase === 'result'));
+    pair.setRebind(paused && !inactive());
+  }
+
   function paintChrome(): void {
+    updateInputMode();
     const view = round?.state;
     const lineup = view?.match ?? { p1: options.lineup.p1, p2: options.lineup.p2 };
     const paintName = (node: Element | null, seat: Seat, character: CharacterId): void => {
@@ -323,6 +340,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     paintPips(pipsP2, match.score.p2);
     score.dataset.p1 = String(match.score.p1);
     score.dataset.p2 = String(match.score.p2);
+    pauseDeviceSeats.forEach((node, index) => {
+      const seat = index === 0 ? 'p1' : 'p2';
+      const status = pair.seatStatus(seat);
+      node.textContent = `${seat.toUpperCase()} · ${deviceLabel(seat)}`;
+      node.dataset.lost = String(status.lost);
+      node.dataset.connected = String(!!status.device);
+    });
     const deviceText = `${deviceLabel('p1')} · ${deviceLabel('p2')}`;
     if (devices.textContent !== deviceText) devices.textContent = deviceText;
     const deviceRows = (['p1', 'p2'] as const).map(seat => {
@@ -346,6 +370,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     page.dataset.launch = launchId === null ? '' : String(launchId);
     const note = page.querySelector('.round-clock small');
     if (note) note.textContent = i18n.t('game:versus.roundN', { n: match.score.p1 + match.score.p2 + 1 });
+    const pauseButton = query<HTMLButtonElement>('pause');
+    if (pauseButton) pauseButton.disabled = !view || match.phase === 'result';
     const resume = query<HTMLButtonElement>('resume');
     if (resume) {
       const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
@@ -512,11 +538,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (closed) return;
     const dt = frameSeconds(now, lastFrame);
     lastFrame = now;
-    const sampling = !closed && !paused && !!round && !inactive()
-      && (round.state.phase === 'countdown' || round.state.phase === 'fighting');
-    if (shared) pair.setCombat(sampling);
-    pair.setMenu(!closed && (paused || match.phase === 'result'));
-    pair.setRebind(paused && !inactive());
+    updateInputMode();
     pair.pollPads();
     const pulses = pair.drainMenu();
     let pauseRequested = false;

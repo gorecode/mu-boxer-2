@@ -110,6 +110,9 @@ test('two emulated pads join, fight, pause and reclaim a lost seat without the m
   await expect(page.locator('#pause-card')).toBeVisible();
   await press(page, 1, 13);
   await press(page, 1, 13);
+  await expect(page.locator('#pause-guide')).toBeFocused();
+  const focusOutline = await page.locator('#pause-guide').evaluate(element => getComputedStyle(element).outlineStyle);
+  expect(focusOutline).toBe('solid');
   await press(page, 1, 0);
   await expect(page.locator('#versus-guide-list')).toBeVisible();
   await expect(page.locator('#versus-guide-list')).toContainText('ТЫЧОК');

@@ -44,6 +44,7 @@ test('the menu opens local versus, the pause guide follows the fighter, and quit
   await expect(page.locator('#versus-guide-list')).toContainText('Num 5');
   await expect(page.locator('#versus-guide-list')).not.toContainText('Num 4');
 
+  await page.locator('#versus-guide-back').click();
   await page.locator('#versus-quit').click();
   await expect(page.locator('#menu')).toBeVisible();
   await expect(page.locator('#versus')).toBeFocused();
@@ -63,11 +64,11 @@ test('P2 worker fights from the numpad: relative thrust lands, buttons act, bloc
 
   const technique = page.locator('#player-technique');
 
-  // The first press of each keyboard group claims the first free seat and stays
-  // absorbed: P1's group joins first, then P2's numpad group takes the seat left.
-  await page.keyboard.press('KeyA');
+  // The roster owns both groups already; finish the first light before entering a special.
   await page.keyboard.press('Numpad7');
-  await expect(page.locator('#player-technique')).toBeHidden();
+  await expect(technique).toContainText('P2');
+  await expect(technique).toContainText('ТЫЧОК');
+  await expect(technique).toBeHidden();
 
   // The worker faces left, so relative forward is ArrowLeft: forward ×2 + Num 7
   // is the long thrust. From the opening distance the first one whiffs and
@@ -173,7 +174,7 @@ test('P2 boxer drives from the numpad with English guide labels and walks into c
   await page.locator('#versus-guide-p2').click();
   await expect(page.locator('#versus-guide-list')).toContainText('Num 7');
   await expect(page.locator('#versus-guide-list')).toContainText('JAB');
-  await page.locator('#pause-guide').click();
+  await page.locator('#versus-guide-back').click();
   await page.locator('#resume').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
 
