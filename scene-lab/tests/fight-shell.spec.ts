@@ -64,7 +64,7 @@ test('practice mounts the same shell without the fight-only sections and keeps i
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(page.locator('#pause-guide')).toHaveCount(0);
   await expect(page.locator('#pause-restart')).toBeVisible();
-  await expect(page.locator('#practice-pause-picker button')).toHaveCount(6);
+  await expect(page.locator('#practice-pause-picker button')).toHaveCount(7);
   await page.locator('#resume').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   expect(errors).toEqual([]);
