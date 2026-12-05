@@ -44,6 +44,7 @@ test('the menu opens local versus, the pause guide follows the fighter, and quit
   await expect(page.locator('#versus-guide-list')).toContainText('Num 5');
   await expect(page.locator('#versus-guide-list')).not.toContainText('Num 4');
 
+  await page.locator('#versus-guide-back').click();
   await page.locator('#versus-quit').click();
   await expect(page.locator('#menu')).toBeVisible();
   await expect(page.locator('#versus')).toBeFocused();
@@ -72,14 +73,16 @@ test('P2 worker fights from the numpad: relative thrust lands, buttons act, bloc
   // The worker faces left, so relative forward is ArrowLeft: forward ×2 + Num 7
   // is the long thrust. From the opening distance the first one whiffs and
   // closes the gap on its own; the second connects for a real contact.
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft', { delay: 30 });
+  await page.waitForTimeout(30);
+  await page.keyboard.press('ArrowLeft', { delay: 30 });
   await page.keyboard.press('Numpad7'); // Chromium reports key='Home' for this press
   await expect(technique).toContainText('P2');
   await expect(technique).toContainText('ВЫПАД');
   await page.waitForTimeout(1_700);
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft', { delay: 30 });
+  await page.waitForTimeout(30);
+  await page.keyboard.press('ArrowLeft', { delay: 30 });
   await page.keyboard.press('Numpad7');
   const playerHp = page.locator('#player-hp');
   await expect.poll(() => playerHp.textContent(), { timeout: 10_000 }).not.toBe('200 / 200');
@@ -173,7 +176,7 @@ test('P2 boxer drives from the numpad with English guide labels and walks into c
   await page.locator('#versus-guide-p2').click();
   await expect(page.locator('#versus-guide-list')).toContainText('Num 7');
   await expect(page.locator('#versus-guide-list')).toContainText('JAB');
-  await page.locator('#pause-guide').click();
+  await page.locator('#versus-guide-back').click();
   await page.locator('#resume').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
 

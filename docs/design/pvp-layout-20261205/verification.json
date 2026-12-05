@@ -1,0 +1,761 @@
+{
+  "base": "49683ba22e356707cbe3ae473481d5af0da631eb",
+  "branch": "feature/pvp-reference-layout-20261205",
+  "sourceSha256": {
+    "scene-lab/src/game/style.css": "6e4614ef4dc79d697a047fcf3a84298aa81ac6d0f4fcc4fbc411318d06fac663",
+    "scene-lab/src/game/versus-fight.ts": "a6cdbc0ff0fb64abe7508881604b2ef0ea7ec2e09fc0b3d274cc882863e95d45",
+    "scene-lab/src/game/versus-select-screen.tsx": "2e5c065034becd6fcc16e8ac4427d37e8905c9efc0371e208d5e59f84bd12f53",
+    "scene-lab/tests/versus-comic.spec.ts": "439fd340c843a0dcfb18257a2b1017a46c9459b182afaa3077065f6a58951878",
+    "scene-lab/tests/versus-menu.spec.ts": "57a79a76fa653aa87fbc2eaebac18dc506c8ffac50b09435449459ea3fd139db"
+  },
+  "screenshots": {
+    "after/fight-1672x940-ru.jpg": "2179c46a2187a2f46d3e4cfdce10e3859ac6c7bda1309dab8567eb9fc71f3ba8",
+    "after/guide-320x568-ru.jpg": "d46e5cadd8a8bb3ce8871d5a3c9759f96594ec51c6a16e40af5109a3845f8bc2",
+    "after/pause-1182x665-ru.jpg": "c8934dd60dee7a378cf067004f7e2b8889d7e846354cfc4c688e53a46494332b",
+    "after/result-1182x665-ru.jpg": "638db4f0cc046cbaf4d8bea9d5a8a00f5dca89d6a26ada149424b21ea097d888",
+    "after/result-844x390-ru.jpg": "52405edbbd6c851d7ffb8a8da9bda96331b74289fc1a7a4b2b30e1a01f945ae5",
+    "after/select-1672x940-ru.jpg": "43258b736a68b597827471fb02b1d3661c1d58569306407e1914a3c28fad7835",
+    "after/select-320x568-ru.jpg": "cc3194b5051cfd8b4d87c35a2d9e8457271b4aca4b6b98adf90ec0c64b805802",
+    "after/select-844x390-ru.jpg": "ae3ab82dbac3eea0adff20ce1cb2f1e2c9e52be3c69d301b9c68faec44b86f41",
+    "after/settings-844x390-ru.jpg": "e5c6f9f0c400a30c778588885652957c315cd02828c70c0acd339670ba744acf",
+    "before/fight-1672x940-ru.jpg": "59d65f2e05435cd8bba7a21b3966d63f930fef146592fbd069771ce16086db91",
+    "before/pause-1182x665-ru.jpg": "4d5186086bf27588cc6b95c5087d6e9981d603f40d8fcb2fead4d598a8e83632",
+    "before/select-1672x940-ru.jpg": "0d4c89a101efda857f8fccd4363d0740b6d2bf41e91be71b1f31986efa48c5d8"
+  },
+  "unitTypecheckLintBuild": {
+    "command": "npm run check",
+    "log": "/tmp/mu-boxer-pvp-layout-20261205/check-reviewed.log",
+    "unitTests": 947,
+    "status": "passed"
+  },
+  "browser": {
+    "tests": [
+      "tests/versus-menu.spec.ts",
+      "tests/versus-comic.spec.ts",
+      "tests/versus-select.spec.ts",
+      "tests/versus-pads.spec.ts"
+    ],
+    "project": "desktop; additional manual browser viewport checks",
+    "status": "passed",
+    "count": 9,
+    "logs": [
+      "/tmp/mu-boxer-pvp-layout-20261205/menu-reviewed.log",
+      "/tmp/mu-boxer-pvp-layout-20261205/browser-reviewed.log"
+    ]
+  },
+  "manualViewportProbes": {
+    "selector": {
+      "errors": [],
+      "reports": [
+        {
+          "width": 320,
+          "height": 568,
+          "targets": [
+            {
+              "id": "versus-exit",
+              "x": 12,
+              "y": 16,
+              "w": 104.203125,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p1",
+              "x": 17,
+              "y": 447.5,
+              "w": 134,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p1",
+              "x": 17,
+              "y": 493.5,
+              "w": 78.671875,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p1",
+              "x": 95.671875,
+              "y": 493.5,
+              "w": 55.328125,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p2",
+              "x": 169,
+              "y": 447.5,
+              "w": 134,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p2",
+              "x": 169,
+              "y": 493.5,
+              "w": 78.671875,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p2",
+              "x": 247.671875,
+              "y": 493.5,
+              "w": 55.328125,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-boxer",
+              "x": 80,
+              "y": 321,
+              "w": 76,
+              "h": 100,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-worker",
+              "x": 164,
+              "y": 321,
+              "w": 76,
+              "h": 100,
+              "hit": true,
+              "inside": true
+            }
+          ]
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "targets": [
+            {
+              "id": "versus-exit",
+              "x": 12,
+              "y": 16,
+              "w": 98.90625,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p1",
+              "x": 17,
+              "y": 723.5,
+              "w": 169,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p1",
+              "x": 17,
+              "y": 769.5,
+              "w": 123.640625,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p1",
+              "x": 140.640625,
+              "y": 769.5,
+              "w": 45.359375,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p2",
+              "x": 204,
+              "y": 723.5,
+              "w": 169,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p2",
+              "x": 204,
+              "y": 769.5,
+              "w": 123.640625,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p2",
+              "x": 327.640625,
+              "y": 769.5,
+              "w": 45.359375,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-boxer",
+              "x": 115,
+              "y": 597,
+              "w": 76,
+              "h": 100,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-worker",
+              "x": 199,
+              "y": 597,
+              "w": 76,
+              "h": 100,
+              "hit": true,
+              "inside": true
+            }
+          ]
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "targets": [
+            {
+              "id": "versus-exit",
+              "x": 16,
+              "y": 14,
+              "w": 94.203125,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p1",
+              "x": 15.919172286987305,
+              "y": 308.7992858886719,
+              "w": 253.61753845214844,
+              "h": 45.326141357421875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p1",
+              "x": 269.1911315917969,
+              "y": 286.42987060546875,
+              "w": 70.83877563476562,
+              "h": 44.369110107421875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p1",
+              "x": 269.4215087890625,
+              "y": 330.42926025390625,
+              "w": 70.83880615234375,
+              "h": 44.369110107421875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p2",
+              "x": 503.9124755859375,
+              "y": 306.244140625,
+              "w": 253.6175537109375,
+              "h": 45.326141357421875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p2",
+              "x": 757.1844482421875,
+              "y": 283.8747253417969,
+              "w": 70.83880615234375,
+              "h": 44.369110107421875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p2",
+              "x": 757.414794921875,
+              "y": 327.8741149902344,
+              "w": 70.83880615234375,
+              "h": 44.369110107421875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-boxer",
+              "x": 351.7574768066406,
+              "y": 278.0215759277344,
+              "w": 66.54364013671875,
+              "h": 104.34414672851562,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-worker",
+              "x": 425.7564697265625,
+              "y": 277.6341247558594,
+              "w": 66.54364013671875,
+              "h": 104.34414672851562,
+              "hit": true,
+              "inside": true
+            }
+          ]
+        },
+        {
+          "width": 768,
+          "height": 1024,
+          "targets": [
+            {
+              "id": "versus-exit",
+              "x": 16,
+              "y": 16,
+              "w": 104.203125,
+              "h": 44,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p1",
+              "x": 29.934167861938477,
+              "y": 916.4982299804688,
+              "w": 163.6292266845703,
+              "h": 46.8548583984375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p1",
+              "x": 197.21253967285156,
+              "y": 895.0449829101562,
+              "w": 82.83863830566406,
+              "h": 44.43194580078125,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p1",
+              "x": 197.44293212890625,
+              "y": 939.04443359375,
+              "w": 82.838623046875,
+              "h": 44.431884765625,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p2",
+              "x": 487.9278869628906,
+              "y": 914.1001586914062,
+              "w": 163.62924194335938,
+              "h": 46.8548583984375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p2",
+              "x": 655.2062377929688,
+              "y": 892.6469116210938,
+              "w": 82.838623046875,
+              "h": 44.43194580078125,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p2",
+              "x": 655.4366455078125,
+              "y": 936.6463623046875,
+              "w": 82.838623046875,
+              "h": 44.431884765625,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-boxer",
+              "x": 303.6659851074219,
+              "y": 865.0218505859375,
+              "w": 76.76864624023438,
+              "h": 147.3958740234375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-worker",
+              "x": 387.66485595703125,
+              "y": 864.5819702148438,
+              "w": 76.76864624023438,
+              "h": 147.39593505859375,
+              "hit": true,
+              "inside": true
+            }
+          ]
+        },
+        {
+          "width": 1366,
+          "height": 768,
+          "targets": [
+            {
+              "id": "versus-exit",
+              "x": 16,
+              "y": 16,
+              "w": 153.84375,
+              "h": 45,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p1",
+              "x": 29.94346046447754,
+              "y": 679.9092407226562,
+              "w": 330.3977355957031,
+              "h": 45.7281494140625,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p1",
+              "x": 364.1107482910156,
+              "y": 679.3362426757812,
+              "w": 105.66644287109375,
+              "h": 44.55145263671875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p1",
+              "x": 473.5467529296875,
+              "y": 678.969482421875,
+              "w": 66.2763671875,
+              "h": 44.34521484375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p2",
+              "x": 826.2606811523438,
+              "y": 675.7396240234375,
+              "w": 330.41339111328125,
+              "h": 45.72821044921875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p2",
+              "x": 1160.443603515625,
+              "y": 675.1666259765625,
+              "w": 105.6663818359375,
+              "h": 44.55145263671875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p2",
+              "x": 1269.879638671875,
+              "y": 674.7998657226562,
+              "w": 66.2762451171875,
+              "h": 44.34521484375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-boxer",
+              "x": 563.4155883789062,
+              "y": 644.4747924804688,
+              "w": 115.91058349609375,
+              "h": 112.149169921875,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-worker",
+              "x": 686.7420043945312,
+              "y": 643.8289794921875,
+              "w": 115.92626953125,
+              "h": 112.1492919921875,
+              "hit": true,
+              "inside": true
+            }
+          ]
+        },
+        {
+          "width": 1920,
+          "height": 1080,
+          "targets": [
+            {
+              "id": "versus-exit",
+              "x": 16,
+              "y": 16,
+              "w": 161.234375,
+              "h": 47,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p1",
+              "x": 29.947298049926758,
+              "y": 974.4976196289062,
+              "w": 548.7384643554688,
+              "h": 46.87139892578125,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p1",
+              "x": 582.4448852539062,
+              "y": 971.8785400390625,
+              "w": 114.484130859375,
+              "h": 48.59747314453125,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p1",
+              "x": 700.6881103515625,
+              "y": 973.5117797851562,
+              "w": 66.2763671875,
+              "h": 44.34521484375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-seat-p2",
+              "x": 1153.119384765625,
+              "y": 968.6165771484375,
+              "w": 548.754150390625,
+              "h": 46.8714599609375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-ready-p2",
+              "x": 1705.632568359375,
+              "y": 965.9974975585938,
+              "w": 114.484130859375,
+              "h": 48.59747314453125,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-cancel-p2",
+              "x": 1823.8758544921875,
+              "y": 967.6307373046875,
+              "w": 66.2763671875,
+              "h": 44.34521484375,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-boxer",
+              "x": 790.464111328125,
+              "y": 921.0219116210938,
+              "w": 165.95489501953125,
+              "h": 147.86285400390625,
+              "hit": true,
+              "inside": true
+            },
+            {
+              "id": "versus-card-worker",
+              "x": 963.6492309570312,
+              "y": 920.114990234375,
+              "w": 165.97052001953125,
+              "h": 147.863037109375,
+              "hit": true,
+              "inside": true
+            }
+          ]
+        }
+      ]
+    },
+    "menus": {
+      "errors": [],
+      "reports": [
+        {
+          "name": "guide",
+          "width": 320,
+          "height": 568,
+          "w": 256,
+          "h": 52,
+          "y": 443.796875,
+          "bottom": 495.796875,
+          "hit": true
+        },
+        {
+          "name": "devices",
+          "width": 320,
+          "height": 568,
+          "w": 256,
+          "h": 52,
+          "y": 286,
+          "bottom": 338,
+          "hit": true
+        },
+        {
+          "name": "settings",
+          "width": 320,
+          "height": 568,
+          "w": 164,
+          "h": 44,
+          "y": 474,
+          "bottom": 518,
+          "hit": true
+        },
+        {
+          "name": "guide",
+          "width": 390,
+          "height": 844,
+          "w": 326,
+          "h": 52,
+          "y": 614,
+          "bottom": 666,
+          "hit": true
+        },
+        {
+          "name": "devices",
+          "width": 390,
+          "height": 844,
+          "w": 326,
+          "h": 52,
+          "y": 424,
+          "bottom": 476,
+          "hit": true
+        },
+        {
+          "name": "settings",
+          "width": 390,
+          "height": 844,
+          "w": 164,
+          "h": 44,
+          "y": 750,
+          "bottom": 794,
+          "hit": true
+        },
+        {
+          "name": "guide",
+          "width": 844,
+          "height": 390,
+          "w": 408,
+          "h": 44,
+          "y": 314.75,
+          "bottom": 358.75,
+          "hit": true
+        },
+        {
+          "name": "devices",
+          "width": 844,
+          "height": 390,
+          "w": 408,
+          "h": 44,
+          "y": 211,
+          "bottom": 255,
+          "hit": true
+        },
+        {
+          "name": "settings",
+          "width": 844,
+          "height": 390,
+          "w": 164,
+          "h": 44,
+          "y": 300,
+          "bottom": 344,
+          "hit": true
+        },
+        {
+          "name": "guide",
+          "width": 768,
+          "height": 1024,
+          "w": 408,
+          "h": 52,
+          "y": 704,
+          "bottom": 756,
+          "hit": true
+        },
+        {
+          "name": "devices",
+          "width": 768,
+          "height": 1024,
+          "w": 408,
+          "h": 52,
+          "y": 524,
+          "bottom": 576,
+          "hit": true
+        },
+        {
+          "name": "settings",
+          "width": 768,
+          "height": 1024,
+          "w": 164,
+          "h": 44,
+          "y": 924,
+          "bottom": 968,
+          "hit": true
+        },
+        {
+          "name": "guide",
+          "width": 1366,
+          "height": 768,
+          "w": 408,
+          "h": 52,
+          "y": 576,
+          "bottom": 628,
+          "hit": true
+        },
+        {
+          "name": "devices",
+          "width": 1366,
+          "height": 768,
+          "w": 408,
+          "h": 52,
+          "y": 404,
+          "bottom": 456,
+          "hit": true
+        },
+        {
+          "name": "settings",
+          "width": 1366,
+          "height": 768,
+          "w": 175.015625,
+          "h": 44,
+          "y": 668,
+          "bottom": 712,
+          "hit": true
+        },
+        {
+          "name": "guide",
+          "width": 1920,
+          "height": 1080,
+          "w": 408,
+          "h": 52,
+          "y": 732,
+          "bottom": 784,
+          "hit": true
+        },
+        {
+          "name": "devices",
+          "width": 1920,
+          "height": 1080,
+          "w": 408,
+          "h": 52,
+          "y": 560,
+          "bottom": 612,
+          "hit": true
+        },
+        {
+          "name": "settings",
+          "width": 1920,
+          "height": 1080,
+          "w": 196.015625,
+          "h": 45,
+          "y": 979,
+          "bottom": 1024,
+          "hit": true
+        }
+      ]
+    }
+  },
+  "scope": "Actual local Chrome, keyboard/pointer and emulated Gamepad API; no physical devices tested. Result reached through a real two-win match."
+}

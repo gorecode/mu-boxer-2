@@ -20,17 +20,19 @@ test('the comic roster keeps both seats, a distinct ready state and a reachable 
   await page.locator('#versus-card-boxer').click(); // pointer seat is p1
   await page.locator('#versus-seat-p2').click(); // pointer seat becomes p2
   await page.locator('#versus-card-worker').click();
-  // One shared courtyard frame, two different single-fighter crop windows.
-  const windowFraction = (seat: string): Promise<number> =>
-    page.locator(`.versus-select-portrait-${seat} .versus-select-art img`).evaluate(img => {
-      const wrapper = img.parentElement!;
-      // Percentage offsets resolve against the padding box, not the bordered rect.
-      return Math.abs(parseFloat(getComputedStyle(img).left)) / wrapper.clientWidth;
+  const titleSize = await page.locator('.versus-select-title').evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+  expect(titleSize).toBeGreaterThanOrEqual(70);
+  for (const [seat, character] of [['p1', 'boxer'], ['p2', 'worker']]) {
+    const art = page.locator(`.versus-select-portrait-${seat} img`);
+    await expect(art).toHaveAttribute('src', new RegExp(`/fight/${character}-0\\.webp$`));
+    const composition = await art.evaluate(img => {
+      const image = img.getBoundingClientRect();
+      const stage = img.closest('.versus-select-stage')!.getBoundingClientRect();
+      return { relativeHeight: image.height / stage.height, relativeWidth: image.width / stage.width };
     });
-  const p1Window = await windowFraction('p1');
-  const p2Window = await windowFraction('p2');
-  expect(p1Window).toBeCloseTo(0.191, 2);
-  expect(p2Window).toBeCloseTo(1.619, 2);
+    expect(composition.relativeHeight).toBeGreaterThan(1.4);
+    expect(composition.relativeWidth).toBeGreaterThan(.3);
+  }
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'choosing');
@@ -75,8 +77,12 @@ test('pause keeps the round, opens the real settings store and scrolls the move 
   await expect(page.locator('.versus-pips-p1 i[data-won="true"]')).toHaveCount(0);
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   const before = await page.locator('#timer').textContent();
-  await page.keyboard.press('Escape');
+  await page.locator('#pause').click();
   await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#versus-pause-devices [data-seat="p1"]')).toHaveAttribute('data-connected', 'true');
+  await expect(page.locator('#versus-pause-devices [data-seat="p2"]')).toHaveText('P2 · Клавиатура 2');
+  const menuBorder = await page.locator('#pause-card').evaluate(element => getComputedStyle(element).borderTopWidth);
+  expect(menuBorder).toBe('0px');
   await page.waitForTimeout(1200);
   await expect(page.locator('#timer')).toHaveText(before ?? '');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
@@ -84,15 +90,27 @@ test('pause keeps the round, opens the real settings store and scrolls the move 
   const resumeColor = await page.locator('#resume').evaluate(element => getComputedStyle(element).backgroundColor);
   expect(resumeColor).toBe('rgb(228, 166, 76)');
 
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.locator('#versus-settings-toggle').click();
   await expect(page.locator('#settings-sound')).toBeVisible();
+  const settingsBack = await page.locator('#settings-back').boundingBox();
+  expect(settingsBack!.height).toBeGreaterThanOrEqual(44);
+  expect(settingsBack!.y + settingsBack!.height).toBeLessThanOrEqual(390);
   await page.locator('#settings-sound').click();
   await page.locator('#settings-back').click();
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
   await expect(page.locator('#versus-score')).toHaveAttribute('data-p1', '0');
-
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.locator('#pause-guide').click();
+  for (const selector of ['#versus-guide-p1', '#versus-guide-p2', '#versus-guide-back']) {
+    const reachable = await page.locator(selector).evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight &&
+        element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+    expect(reachable, selector).toBe(true);
+  }
   await expect(page.locator('#versus-guide-name')).toBeVisible();
   await expect(page.locator('#versus-guide-back')).toBeVisible();
   const scroll = await page.locator('#versus-guide-list').evaluate(element => element.scrollHeight > element.clientHeight);
@@ -133,6 +151,8 @@ test('the result board keeps rematch, reselect and menu reachable at low landsca
     }
   }
   await expect(page.locator('#versus-result')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#finish-fade')).toBeHidden();
+  await expect(page.locator('#ko-callout')).toBeHidden();
   for (const selector of ['#versus-rematch', '#versus-reselect', '#versus-result-quit']) {
     const box = await page.locator(selector).boundingBox();
     expect(box, selector).not.toBeNull();
