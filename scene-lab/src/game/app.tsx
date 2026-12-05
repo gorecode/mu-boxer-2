@@ -15,8 +15,10 @@ import { SettingsScreen } from './settings-screen.tsx';
 import { useGameSettings } from './settings-react.ts';
 import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
+import { padCaptureActive } from '../input/pad-capture.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { cutscenePadBound, feedCutscenePad } from './cutscene-hold.ts';
+import { settings } from './settings-store.ts';
 import './style.css';
 
 type Dispatch = (action: FlowAction) => void;
@@ -50,6 +52,9 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
     });
     let frame = 0;
     const loop = (now: number): void => {
+      // The saved P1 pad layout feeds every poll; a settings capture pauses the
+      // menu handling so nothing behind the settings clicks or pages.
+      pad.mapping = settings().controls.gamepad.p1;
       const snapshot = pad.poll();
       const status = document.getElementById('game-pad-status');
       if (status) {
@@ -62,6 +67,7 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
       const onControl =
         focused instanceof HTMLElement &&
         !!focused.closest('button, a[href], input, textarea, select, [contenteditable="true"]');
+      if (padCaptureActive()) { frame = requestAnimationFrame(loop); return; }
       if (cutscenePadBound() && !onControl) {
         feedCutscenePad(snapshot, now);
         navigation.handle({ ...snapshot, pressed: snapshot.pressed.filter((action) => action !== 'light') }, now);

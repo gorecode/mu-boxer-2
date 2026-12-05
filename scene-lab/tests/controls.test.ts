@@ -2,17 +2,28 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   applyKeyboardAssignment,
+  applyPadAssignment,
   assignmentConflict,
   DEFAULT_KEYBOARD_P1,
   DEFAULT_KEYBOARD_P2,
+  DEFAULT_PAD_PROFILE,
+  isAssignablePadButton,
   isReservedCode,
   KEYBOARD_ACTIONS,
   keyboardButtonLabels,
   keyboardCodeMap,
   keyLabel,
   normalizeKeyboardProfile,
+  normalizePadProfile,
+  padAssignmentConflict,
+  padButtonLabel,
+  padButtonLabels,
+  padButtonMap,
+  padProfilesEqual,
   soloKeyBindings,
   type KeyboardProfile,
+  type PadCombatAction,
+  type PadProfile,
 } from '../src/game/controls.ts';
 
 const profile = (entries: Partial<Record<string, unknown>>): unknown => entries;
@@ -174,5 +185,88 @@ describe('key labels', () => {
     });
     const moved = normalizeKeyboardProfile(profile({ light: ['KeyO'], block: ['Semicolon'] }), DEFAULT_KEYBOARD_P1);
     assert.deepEqual(keyboardButtonLabels(moved), { light: 'O', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'Semicolon' });
+  });
+});
+
+const padWith = (rebound: Partial<Record<PadCombatAction, number[]>>): PadProfile => {
+  const profile = { ...DEFAULT_PAD_PROFILE } as Record<PadCombatAction, number[]>;
+  for (const [action, buttons] of Object.entries(rebound)) profile[action as PadCombatAction] = buttons;
+  return profile;
+};
+
+describe('pad profiles', () => {
+  it('defaults keep the shipped MK-like layout, block on both bumpers', () => {
+    assert.deepEqual(padButtonMap(DEFAULT_PAD_PROFILE), {
+      0: 'light', 1: 'leadKick', 2: 'heavy', 3: 'rearKick', 4: 'block', 5: 'block', 6: 'jump', 7: 'dodge',
+    });
+    for (const action of ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge'] as const) {
+      assert.ok(DEFAULT_PAD_PROFILE[action].length >= 1, `${action} keeps a button`);
+    }
+    assert.ok(padProfilesEqual(DEFAULT_PAD_PROFILE, normalizePadProfile(undefined, DEFAULT_PAD_PROFILE)));
+  });
+
+  it('every assignable button stays claimable and system buttons do not', () => {
+    for (const button of [0, 1, 2, 3, 4, 5, 6, 7]) assert.ok(isAssignablePadButton(button));
+    for (const value of [8, 9, 12, -1, 0.5, '0', NaN, null]) assert.equal(isAssignablePadButton(value), false);
+  });
+
+  it('normalizes full, partial and corrupt payloads per action', () => {
+    const full = normalizePadProfile(padWith({ light: [4], heavy: [5], block: [0], dodge: [1] }), DEFAULT_PAD_PROFILE);
+    assert.deepEqual(full.light, [4]);
+    assert.deepEqual(full.block, [0]);
+
+    const partial = normalizePadProfile(padWith({ light: [6] }), DEFAULT_PAD_PROFILE);
+    assert.deepEqual(partial.light, [6]);
+    assert.deepEqual(partial.heavy, DEFAULT_PAD_PROFILE.heavy, 'missing actions keep their defaults');
+
+    const corrupt = normalizePadProfile({ light: [9, 12, 99, NaN], heavy: [3.5], leadKick: 'zero' }, DEFAULT_PAD_PROFILE);
+    assert.deepEqual(corrupt.light, DEFAULT_PAD_PROFILE.light, 'system and unknown buttons fall back');
+    assert.deepEqual(corrupt.heavy, DEFAULT_PAD_PROFILE.heavy);
+    assert.deepEqual(corrupt.leadKick, DEFAULT_PAD_PROFILE.leadKick);
+    assert.deepEqual(normalizePadProfile('junk', DEFAULT_PAD_PROFILE), DEFAULT_PAD_PROFILE);
+  });
+
+  it('duplicate buttons resolve first-wins and emptied actions take an unused default', () => {
+    const mixed = normalizePadProfile(padWith({ light: [2], heavy: [2, 6] }), DEFAULT_PAD_PROFILE);
+    assert.deepEqual(mixed.light, [2], 'the first action keeps the button');
+    assert.deepEqual(mixed.heavy, [6], 'the duplicate is dropped, the stored alias survives');
+    const stolen = normalizePadProfile(padWith({ light: [0], heavy: [2], leadKick: [1], rearKick: [3], block: [4, 5], jump: [6] }), DEFAULT_PAD_PROFILE);
+    assert.deepEqual(stolen.dodge, [7], 'the untouched default survives');
+  });
+
+  it('conflicts live inside one profile; seats never fight over a button', () => {
+    const profile = normalizePadProfile(padWith({}), DEFAULT_PAD_PROFILE);
+    assert.deepEqual(padAssignmentConflict(profile, 'light', 4), { action: 'block', empties: false });
+    const lone = normalizePadProfile(padWith({ block: [4] }), DEFAULT_PAD_PROFILE);
+    assert.deepEqual(padAssignmentConflict(lone, 'heavy', 4), { action: 'block', empties: true });
+    assert.deepEqual(padAssignmentConflict(lone, 'heavy', 5), null, 'a freed button is free for every action');
+    assert.equal(padAssignmentConflict(profile, 'light', 0), null, 'recapturing the own primary is no conflict');
+  });
+
+  it('applying an assignment rebinds the primary, frees the old button and keeps aliases sane', () => {
+    const moved = applyPadAssignment(DEFAULT_PAD_PROFILE, 'light', 6);
+    assert.deepEqual(moved.light, [6]);
+    assert.deepEqual(moved.jump, [], 'the stolen action empties under an explicit override');
+    assert.deepEqual(
+      normalizePadProfile(moved, DEFAULT_PAD_PROFILE).jump,
+      [0],
+      'normalization restores a button the emptied action can own',
+    );
+
+    const within = applyPadAssignment(DEFAULT_PAD_PROFILE, 'block', 5);
+    assert.deepEqual(within.block, [5], 'recapturing the alias makes it primary');
+  });
+
+  it('buttons print standard-position names from the profile', () => {
+    assert.equal(padButtonLabel(0), 'A/×');
+    assert.equal(padButtonLabel(6), 'LT');
+    assert.equal(padButtonLabel(9), 'Menu');
+    assert.equal(padButtonLabel(42), '#42');
+    assert.deepEqual(padButtonLabels(DEFAULT_PAD_PROFILE), {
+      light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'LB/RB',
+    });
+    assert.deepEqual(padButtonLabels(normalizePadProfile(padWith({ light: [6], block: [5] }), DEFAULT_PAD_PROFILE)), {
+      light: 'LT', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'RB',
+    });
   });
 });

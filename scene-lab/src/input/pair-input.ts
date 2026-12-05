@@ -22,10 +22,12 @@ import type { FightInput } from '../fight/control-input.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { directionFrame, idleInput } from '../fight/model.ts';
 import type { DirectionFrame, InputEvent, PressButton, Seat } from '../fight/types.ts';
-import { FixedPadReader, neutralDirections, type PadDirections, type PadSupplier } from './gamepad.ts';
+import { DEFAULT_PAD_PROFILE } from '../game/controls.ts';
+import { FixedPadReader, neutralDirections, type PadDirections, type PadSnapshot, type PadSupplier } from './gamepad.ts';
+import { padCaptureSink } from './pad-capture.ts';
 import {
-  defaultKeyGroups, devicesEqual, freeSeat, keyboardActionOf, SEATS,
-  type KeyBinding, type PairAction, type PairDeviceId, type PairKeyGroups,
+  defaultKeyGroups, defaultPadProfiles, devicesEqual, freeSeat, keyboardActionOf, SEATS,
+  type KeyBinding, type PairAction, type PairDeviceId, type PairKeyGroups, type PairPadProfiles,
 } from './pair-seats.ts';
 
 export type PairEvent =
@@ -94,6 +96,8 @@ export interface PairInputOptions {
   active?: () => boolean;
   /** Keyboard group tables; hosts hand the saved seat profiles so a rebind acts at once. */
   keys?: () => PairKeyGroups;
+  /** Per-seat pad layouts; hosts hand the saved profiles so a rebind acts at once. */
+  pads?: () => PairPadProfiles;
   /** Aborting clears both seats, frees every device and stops the adapter. */
   signal?: AbortSignal;
 }
@@ -112,6 +116,7 @@ export class PairInputAdapter {
   private readonly source: PadSupplier;
   private readonly active: () => boolean;
   private readonly keys: () => PairKeyGroups;
+  private readonly padLayouts: () => PairPadProfiles;
   private readonly signal: AbortSignal | undefined;
   private readonly seats: Record<Seat, SeatState>;
   private readonly pads = new Map<number, PadEntry>();
@@ -131,6 +136,7 @@ export class PairInputAdapter {
     this.source = options.source ?? defaultPads;
     this.active = options.active ?? (() => true);
     this.keys = options.keys ?? defaultKeyGroups;
+    this.padLayouts = options.pads ?? defaultPadProfiles;
     this.signal = options.signal;
     this.seats = { p1: blankSeat(), p2: blankSeat() };
     this.signal?.addEventListener('abort', () => this.dispose(), { once: true });
@@ -255,6 +261,17 @@ export class PairInputAdapter {
     return { seat, device: state.device, lost: state.lost };
   }
 
+  /**
+   * The latest normalized snapshot of the seat's routed pad, or `null` while
+   * the seat has no pad. Settings screens read it for capture status.
+   */
+  padSnapshotOf(seat: Seat): PadSnapshot | null {
+    const device = this.seats[seat].device;
+    if (device?.kind !== 'pad') return null;
+    const entry = this.pads.get(device.uid);
+    return entry && entry.reader.snapshot.status === 'ready' ? entry.reader.snapshot : null;
+  }
+
   seatStatuses(): PairSeatStatus[] {
     return SEATS.map(seat => this.seatStatus(seat));
   }
@@ -306,7 +323,9 @@ export class PairInputAdapter {
   /**
    * One pad-list read per call. New pads swallow everything they already hold,
    * an unassigned pad joins on a deliberate press, a vanished pad loses its
-   * seat, and a reorder keeps every assignment on its device.
+   * seat, and a reorder keeps every assignment on its device. A seated pad
+   * reads through its seat's saved layout, so a rebind acts at once; the seat
+   * also owns any armed settings capture.
    */
   pollPads(): void {
     if (this.disposed) return;
@@ -326,6 +345,9 @@ export class PairInputAdapter {
       const entry = duplicate ? sameId.find(candidate => candidate.index === pad.index) : sameId[0];
       if (entry) {
         entry.index = pad.index;
+        const owner = this.seatOf({ kind: 'pad', uid: entry.uid });
+        entry.reader.mapping = owner ? this.padLayouts()[owner] : DEFAULT_PAD_PROFILE;
+        entry.reader.capture = owner ? padCaptureSink(owner) : null;
         entry.reader.poll(pad);
         claimed.add(entry.uid);
         continue;

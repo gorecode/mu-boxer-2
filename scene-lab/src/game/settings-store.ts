@@ -51,6 +51,10 @@ function freeze(settings: GameSettings): GameSettings {
         p1: Object.freeze({ ...settings.controls.keyboard.p1 }),
         p2: Object.freeze({ ...settings.controls.keyboard.p2 }),
       }),
+      gamepad: Object.freeze({
+        p1: Object.freeze({ ...settings.controls.gamepad.p1 }),
+        p2: Object.freeze({ ...settings.controls.gamepad.p2 }),
+      }),
     }),
   });
 }

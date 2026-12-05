@@ -1,12 +1,15 @@
 /**
- * Keyboard control profiles of the versioned settings snapshot: defaults,
- * validation, conflict checks and display labels. Pure data and strings —
- * no DOM and no storage, so `settings.ts` stays the only snapshot owner and
- * the browser adapters read these helpers through their hosts.
+ * Control profiles of the versioned settings snapshot: keyboard and gamepad
+ * defaults, validation, conflict checks and display labels. Pure data,
+ * numbers and strings — no DOM and no storage, so `settings.ts` stays the
+ * only snapshot owner and the browser adapters read these helpers through
+ * their hosts.
  *
- * Codes are physical `KeyboardEvent.code` values: RU/EN layouts and NumLock
- * never change an assignment. Special moves stay semantic in the fight model;
- * a profile assigns directions and the shared combat actions only.
+ * Keyboard codes are physical `KeyboardEvent.code` values: RU/EN layouts and
+ * NumLock never change an assignment. Pad profiles address Standard-mapping
+ * button indexes: the seat owns the profile, so reconnecting or reordering
+ * devices never moves an assignment. Special moves stay semantic in the
+ * fight model; a profile assigns directions and the shared combat actions only.
  */
 import type { GuideButton } from '../fight/move-guide.ts';
 
@@ -65,14 +68,16 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * Accepts only well-formed codes and only known actions: an entry that fails
  * falls to the same seat's default for that action, duplicate codes resolve
  * first-wins so one code never drives two actions, and every action keeps at
- * least one code.
+ * least one code. Explicit entries claim their codes first; the defaults are
+ * restored only after, so a patch that moves a code between actions survives
+ * normalization.
  */
 export function normalizeKeyboardProfile(value: unknown, fallback: KeyboardProfile): KeyboardProfile {
-  const result = {} as Record<KeyboardAction, string[]>;
+  const raw = isRecord(value) ? value : {};
   const used = new Set<string>();
+  const explicit = new Map<KeyboardAction, string[]>();
   for (const action of KEYBOARD_ACTIONS) {
-    const raw = isRecord(value) ? value[action] : undefined;
-    const codes = Array.isArray(raw) ? raw : [];
+    const codes = Array.isArray(raw[action]) ? raw[action] : [];
     const clean: string[] = [];
     for (const code of codes) {
       if (typeof code !== 'string' || !CODE_PATTERN.test(code) || isReservedCode(code)) continue;
@@ -80,22 +85,29 @@ export function normalizeKeyboardProfile(value: unknown, fallback: KeyboardProfi
       used.add(code);
       clean.push(code);
     }
+    explicit.set(action, clean);
+  }
+  const result = {} as Record<KeyboardAction, string[]>;
+  for (const action of KEYBOARD_ACTIONS) {
+    let clean = explicit.get(action)!;
     if (clean.length === 0) {
       // The action stores nothing usable: restore the seat's full default list,
       // skipping codes an explicit entry already claimed, and keep at least one.
+      clean = [];
       for (const candidate of fallback[action]) {
         if (used.has(candidate) || clean.includes(candidate)) continue;
+        used.add(candidate);
         clean.push(candidate);
       }
       if (clean.length === 0) {
         for (const candidate of KEYBOARD_ACTIONS.flatMap(id => fallback[id])) {
           if (used.has(candidate)) continue;
+          used.add(candidate);
           clean.push(candidate);
           break;
         }
       }
     }
-    for (const code of clean) used.add(code);
     result[action] = clean;
   }
   return result;
@@ -244,5 +256,163 @@ export function keyboardButtonLabels(profile: KeyboardProfile): Record<GuideButt
 export function keyboardProfilesEqual(a: KeyboardProfile, b: KeyboardProfile): boolean {
   return KEYBOARD_ACTIONS.every(action =>
     a[action].length === b[action].length && a[action].every((code, index) => code === b[action][index]),
+  );
+}
+
+/**
+ * Combat actions one pad profile assigns. Stick/D-pad directions and the
+ * system buttons (Back, Menu/pause) keep their physical places and are not
+ * part of a profile; the Standard button indexes below are the only ones a
+ * capture can claim.
+ */
+export type PadCombatAction =
+  | 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block' | 'jump' | 'dodge';
+
+export const PAD_COMBAT_ACTIONS: readonly PadCombatAction[] = [
+  'light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge',
+];
+
+/** One seat profile: the primary physical button of every action first, aliases after. */
+export type PadProfile = Readonly<Record<PadCombatAction, readonly number[]>>;
+
+/**
+ * The shipped MK-like layout both seats start with: face buttons for the
+ * hands, bumpers for block, triggers for the feet. Block keeps both bumpers —
+ * the second is an alias, exactly like a second keyboard code.
+ */
+export const DEFAULT_PAD_PROFILE: PadProfile = {
+  light: [0], heavy: [2], leadKick: [1], rearKick: [3], block: [4, 5], jump: [6], dodge: [7],
+};
+
+/** Standard buttons a combat action may claim; 8 (Back) and 9 (Menu) stay system. */
+export const PAD_ASSIGNABLE_BUTTONS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
+
+export const isAssignablePadButton = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 7;
+
+/**
+ * Accepts only known actions and assignable buttons: an entry that fails
+ * falls to the same seat's default for that action, duplicate buttons resolve
+ * first-wins so one button never drives two actions, and every action keeps
+ * at least one button. Explicit entries claim their buttons first; the
+ * defaults are restored only after, so a patch that moves a button between
+ * actions survives normalization.
+ */
+export function normalizePadProfile(value: unknown, fallback: PadProfile): PadProfile {
+  const raw = isRecord(value) ? value : {};
+  const used = new Set<number>();
+  const explicit = new Map<PadCombatAction, number[]>();
+  for (const action of PAD_COMBAT_ACTIONS) {
+    const buttons = Array.isArray(raw[action]) ? raw[action] : [];
+    const clean: number[] = [];
+    for (const button of buttons) {
+      if (!isAssignablePadButton(button)) continue;
+      if (used.has(button) || clean.includes(button)) continue;
+      used.add(button);
+      clean.push(button);
+    }
+    explicit.set(action, clean);
+  }
+  const result = {} as Record<PadCombatAction, number[]>;
+  for (const action of PAD_COMBAT_ACTIONS) {
+    let clean = explicit.get(action)!;
+    if (clean.length === 0) {
+      // The action stores nothing usable: restore the seat's full default list,
+      // skipping buttons an explicit entry already claimed, and keep at least one.
+      clean = [];
+      for (const candidate of fallback[action]) {
+        if (used.has(candidate) || clean.includes(candidate)) continue;
+        used.add(candidate);
+        clean.push(candidate);
+      }
+      if (clean.length === 0) {
+        for (const candidate of PAD_ASSIGNABLE_BUTTONS) {
+          if (used.has(candidate)) continue;
+          used.add(candidate);
+          clean.push(candidate);
+          break;
+        }
+      }
+    }
+    result[action] = clean;
+  }
+  return result;
+}
+
+/** Flat `button → action` lookup of one profile; the map is unambiguous by construction. */
+export function padButtonMap(profile: PadProfile): Record<number, PadCombatAction> {
+  const map: Record<number, PadCombatAction> = {};
+  for (const action of PAD_COMBAT_ACTIONS) {
+    for (const button of profile[action]) map[button] = action;
+  }
+  return map;
+}
+
+export interface PadAssignmentConflict {
+  /** The action of the same profile that already holds the button. */
+  action: PadCombatAction;
+  /** True when that action would lose its last button. */
+  empties: boolean;
+}
+
+const padActionOf = (profile: PadProfile, button: number): PadCombatAction | undefined =>
+  PAD_COMBAT_ACTIONS.find(action => profile[action].includes(button));
+
+const loneButton = (profile: PadProfile, action: PadCombatAction, button: number): boolean =>
+  profile[action].length === 1 && profile[action][0] === button;
+
+/**
+ * What the requested assignment would run into inside this profile. Pads are
+ * separate devices, so seats never conflict: the same physical button can sit
+ * on both pads without stealing anything.
+ */
+export function padAssignmentConflict(
+  profile: PadProfile,
+  action: PadCombatAction,
+  button: number,
+): PadAssignmentConflict | null {
+  if (profile[action][0] === button) return null;
+  const holder = padActionOf(profile, button);
+  if (holder && holder !== action) return { action: holder, empties: loneButton(profile, holder, button) };
+  return null;
+}
+
+/**
+ * The new profile that gives `button` to `action`: the button leaves every
+ * other action of the same profile. The caller decides about a conflict
+ * beforehand, exactly like the keyboard override.
+ */
+export function applyPadAssignment(profile: PadProfile, action: PadCombatAction, button: number): PadProfile {
+  const next = { ...profile } as Record<PadCombatAction, readonly number[]>;
+  for (const other of PAD_COMBAT_ACTIONS) {
+    if (other !== action && next[other].includes(button)) {
+      next[other] = next[other].filter(candidate => candidate !== button);
+    }
+  }
+  next[action] = [button];
+  return next;
+}
+
+/** Standard-position names, printed like the layout hint for both families. */
+const PAD_BUTTON_NAMES: Readonly<Record<number, string>> = {
+  0: 'A/×', 1: 'B/○', 2: 'X/□', 3: 'Y/△', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'Back', 9: 'Menu',
+};
+
+/** Physical label of one Standard button; unknown indexes stay honest. */
+export const padButtonLabel = (button: number): string => PAD_BUTTON_NAMES[button] ?? `#${button}`;
+
+/** Button keycaps of one profile: every button of each guide action, primary first. */
+export function padButtonLabels(profile: PadProfile): Record<GuideButton, string> {
+  const buttons: GuideButton[] = ['light', 'heavy', 'leadKick', 'rearKick', 'block'];
+  return Object.fromEntries(buttons.map(button => [
+    button,
+    profile[button].map(padButtonLabel).join('/') || DEFAULT_PAD_PROFILE[button].map(padButtonLabel).join('/'),
+  ])) as Record<GuideButton, string>;
+}
+
+/** Profiles are equal when every action holds the same buttons in the same order. */
+export function padProfilesEqual(a: PadProfile, b: PadProfile): boolean {
+  return PAD_COMBAT_ACTIONS.every(action =>
+    a[action].length === b[action].length && a[action].every((button, index) => button === b[action][index]),
   );
 }

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createPairInput, settleMenuPulses, type PairEvent, type PairInputAdapter } from '../src/input/pair-input.ts';
 import { devicesEqual, freeSeat, keyboardAction, KEY_GROUPS, P1_KEYS, P2_KEYS, SEATS } from '../src/input/pair-seats.ts';
-import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, KEYBOARD_ACTIONS, keyboardCodeMap } from '../src/game/controls.ts';
+import { armPadCapture, padCaptureActive } from '../src/input/pad-capture.ts';
+import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, KEYBOARD_ACTIONS, keyboardCodeMap, normalizePadProfile } from '../src/game/controls.ts';
 
 type ButtonPatch = { pressed?: boolean; value?: number };
 
@@ -659,4 +660,78 @@ test('a saved profile remaps the live seats: the new key strikes and the old key
   adapter.keyDown('Numpad5');
   assert.equal(adapter.input('p2').held.block, false, 'the replaced key is gone');
   adapter.keyUp('Numpad5');
+});
+
+test('a saved pad layout drives each seat: the rebound P2 button strikes and P1 keeps its own', () => {
+  const xbox = gamepad({ id: 'Xbox Wireless Controller', index: 0 });
+  const dual = gamepad({ id: 'DualSense Wireless Controller', index: 1 });
+  let profiles = { p1: DEFAULT_PAD_PROFILE, p2: DEFAULT_PAD_PROFILE };
+  const list = [xbox, dual];
+  const adapter = createPairInput({ source: () => list, pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+
+  poll();
+  setButton(xbox, 0, true); poll();
+  setButton(xbox, 0, false); poll();
+  setButton(dual, 0, true); poll();
+  setButton(dual, 0, false); poll();
+  assert.deepEqual(adapter.seatStatus('p1').device, { kind: 'pad', uid: adapter.seatStatus('p1').device ? (adapter.seatStatus('p1').device as { uid: number }).uid : 0 });
+  assert.equal(adapter.seatStatus('p2').device?.kind, 'pad');
+  assert.ok(adapter.padSnapshotOf('p1'), 'the seated pad exposes its snapshot');
+  assert.equal(adapter.padSnapshotOf('p1')!.status, 'ready');
+
+  // The P2 seat remaps light onto LT; the provider change reaches the next poll.
+  setButton(dual, 6, true); poll();
+  assert.equal(adapter.input('p2').jump, true, 'the trigger holds a jump under the old layout');
+  profiles = { p1: DEFAULT_PAD_PROFILE, p2: normalizePadProfile({ light: [6] }, DEFAULT_PAD_PROFILE) };
+  poll();
+  assert.deepEqual(presses(adapter.input('p2')), [], 'the layout change swallows the held button');
+  poll();
+  assert.equal(adapter.input('p2').jump, false, 'the old action stops holding under the new layout');
+  setButton(dual, 6, false); poll();
+  setButton(dual, 6, true); poll();
+  assert.deepEqual(presses(adapter.input('p2')), ['light'], 'light now lives on the P2 trigger');
+  setButton(dual, 6, false); poll();
+  setButton(dual, 0, true); poll();
+  assert.deepEqual(presses(adapter.input('p2')), [], 'the old P2 button drives nothing');
+  setButton(dual, 0, false); poll();
+
+  setButton(xbox, 6, true); poll();
+  assert.equal(adapter.input('p1').jump, true, 'P1 keeps the default trigger jump');
+  setButton(xbox, 6, false); poll();
+  setButton(xbox, 0, true); poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'P1 keeps its own layout');
+  setButton(xbox, 0, false); poll();
+});
+
+test('a seat-scoped capture records only that seat pad and the other seat keeps fighting', () => {
+  const xbox = gamepad({ id: 'Xbox Wireless Controller', index: 0 });
+  const dual = gamepad({ id: 'DualSense Wireless Controller', index: 1 });
+  const list = [xbox, dual];
+  const adapter = createPairInput({ source: () => list, active: () => true });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+
+  poll();
+  setButton(xbox, 0, true); poll();
+  setButton(xbox, 0, false); poll();
+  setButton(dual, 0, true); poll();
+  setButton(dual, 0, false); poll();
+
+  const seen: number[] = [];
+  assert.ok(armPadCapture('p2', button => seen.push(button)));
+  poll(); // the arming baseline: nothing held
+  setButton(dual, 5, true); poll();
+  assert.deepEqual(seen, [5], 'the P2 pad front records');
+  setButton(dual, 5, false); poll();
+  setButton(xbox, 2, true); poll();
+  assert.deepEqual(seen, [5], 'the P1 pad never feeds a P2 capture');
+  assert.deepEqual(presses(adapter.input('p1')), ['heavy'], 'the other seat keeps fighting during the capture');
+  setButton(xbox, 2, false); poll();
+  assert.equal(padCaptureActive(), false, 'the capture resolved with one button');
 });

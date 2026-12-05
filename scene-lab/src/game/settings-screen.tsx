@@ -4,7 +4,7 @@ import type { FlowAction } from './flow.ts';
 import type { GameFullscreen } from './fullscreen.ts';
 import type { KeyboardSeat } from './controls.ts';
 import type { SettingsLocale } from './settings.ts';
-import { SettingsControlsPanel } from './settings-controls.tsx';
+import { SettingsControlsPanel, type SettingsPadCapture } from './settings-controls.tsx';
 import { useGameSettings } from './settings-react.ts';
 import { resetSettings, updateSettings } from './settings-store.ts';
 
@@ -17,6 +17,12 @@ export interface SettingsScreenProps {
   /** Pause overlay returns to the fight instead of leaving for the title menu. */
   onBack?: () => void;
   backLabel?: string;
+  /**
+   * Where a pad-button capture listens: the page pad on the title screen or
+   * the chosen seat's routed pad in the versus pause. Without it the pad
+   * section still edits stored profiles but cannot record a capture.
+   */
+  padCapture?: SettingsPadCapture;
 }
 
 /**
@@ -25,7 +31,7 @@ export interface SettingsScreenProps {
  * cutscene adapters consume. The inactive tab is not rendered, so its controls
  * cannot take focus or input, and the menu behind this screen is unmounted.
  */
-export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel }: SettingsScreenProps) {
+export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel, padCapture }: SettingsScreenProps) {
   const { t } = useTranslation();
   const settings = useGameSettings();
   const [tab, setTab] = useState<SettingsTab>('game');
@@ -186,7 +192,7 @@ export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel }: Sett
             <p className="game-settings-status" id="settings-status" role="status" aria-live="polite">{notice}</p>
           </section>
         ) : tab === 'controls' ? (
-          <SettingsControlsPanel seat={controlsSeat} onSeatChange={setControlsSeat} />
+          <SettingsControlsPanel seat={controlsSeat} onSeatChange={setControlsSeat} padCapture={padCapture} />
         ) : (
           <section
             className="game-settings-panel"
