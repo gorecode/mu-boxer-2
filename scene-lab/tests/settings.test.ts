@@ -12,7 +12,7 @@ import {
   SETTINGS_VERSION,
   type GameSettings,
 } from '../src/game/settings.ts';
-import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, keyboardCodeMap, keyboardProfilesEqual } from '../src/game/controls.ts';
+import { applyKeyboardAssignment, applyPadAssignment, DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, keyboardCodeMap, keyboardProfilesEqual } from '../src/game/controls.ts';
 
 const stored = (overrides: Record<string, unknown> = {}): string => JSON.stringify({
   version: SETTINGS_VERSION,
@@ -31,7 +31,8 @@ describe('settings model', () => {
     );
     assert.deepEqual(defaults.controls.keyboard.p1, DEFAULT_KEYBOARD_P1);
     assert.deepEqual(defaults.controls.keyboard.p2, DEFAULT_KEYBOARD_P2);
-    assert.equal(defaults.controls.gamepad, undefined);
+    assert.deepEqual(defaults.controls.gamepad.p1, DEFAULT_PAD_PROFILE);
+    assert.deepEqual(defaults.controls.gamepad.p2, DEFAULT_PAD_PROFILE);
     assert.deepEqual(defaultSettings('en').dev, { showHitboxes: false, combatCameraEnabled: true });
   });
 
@@ -96,24 +97,46 @@ describe('settings model', () => {
     assert.deepEqual(parsed.controls.keyboard.p2, DEFAULT_KEYBOARD_P2);
   });
 
-  it('sibling device sections pass through narrow updates untouched', () => {
-    const gamepad = { p1: { south: 'light' }, p2: { south: 'light' } };
-    const parsed = decodeSettings(stored({ difficulty: 'warmup', controls: { keyboard: { p1: { light: ['KeyO'] } }, gamepad } }))!;
-    assert.deepEqual(parsed.controls.keyboard.p1.light, ['KeyO']);
-    assert.deepEqual(parsed.controls.keyboard.p2, DEFAULT_KEYBOARD_P2);
-    assert.deepEqual(parsed.controls.gamepad, gamepad);
-    assert.equal(parsed.difficulty, 'warmup');
+  it('a snapshot from before the pad section receives the standard pad profiles', () => {
+    const parsed = decodeSettings(stored())!;
+    assert.deepEqual(parsed.controls.gamepad.p1, DEFAULT_PAD_PROFILE);
+    assert.deepEqual(parsed.controls.gamepad.p2, DEFAULT_PAD_PROFILE);
+  });
 
-    const louder = mergeSettings(parsed, { soundEnabled: true });
-    assert.equal(louder.controls.gamepad, parsed.controls.gamepad, 'the sibling section keeps its reference');
-    assert.deepEqual(louder.controls.keyboard.p1.light, ['KeyO']);
-    assert.equal(louder.difficulty, 'warmup');
+  it('a corrupt pad section falls back per seat and never leaks into the keyboard', () => {
+    const payload = stored({ controls: {
+      keyboard: { p1: { light: ['KeyO'] } },
+      gamepad: { p1: { light: [42, 'south', 9], heavy: [] }, p2: 'junk' },
+    } });
+    const parsed = decodeSettings(payload)!;
+    assert.deepEqual(parsed.controls.gamepad.p1, DEFAULT_PAD_PROFILE, 'unassignable entries fall back');
+    assert.deepEqual(parsed.controls.gamepad.p2, DEFAULT_PAD_PROFILE);
+    assert.deepEqual(parsed.controls.keyboard.p1.light, ['KeyO'], 'the keyboard seat survives a corrupt pad seat');
+    assert.deepEqual(parsed.controls.keyboard.p2, DEFAULT_KEYBOARD_P2);
+  });
+
+  it('narrow updates keep the sibling device section, both directions', () => {
+    const parsed = decodeSettings(stored({
+      difficulty: 'warmup',
+      controls: {
+        keyboard: { p1: { light: ['KeyO'] } },
+        gamepad: { p2: { ...DEFAULT_PAD_PROFILE, light: [6] } },
+      },
+    }))!;
+    assert.deepEqual(parsed.controls.gamepad.p2.light, [6]);
+    assert.equal(parsed.difficulty, 'warmup');
 
     const keyed = mergeSettings(parsed, { controls: { keyboard: { p2: { ...DEFAULT_KEYBOARD_P2, light: ['Numpad8'] } } } });
     assert.deepEqual(keyed.controls.keyboard.p2.light, ['Numpad8']);
     assert.deepEqual(keyed.controls.keyboard.p1.light, ['KeyO']);
-    assert.deepEqual(keyed.controls.gamepad, gamepad);
+    assert.deepEqual(keyed.controls.gamepad.p2.light, [6], 'a keyboard update leaves the pad layout alone');
     assert.equal(keyed.difficulty, 'warmup');
+
+    const padded = mergeSettings(parsed, { controls: { gamepad: { p1: { ...DEFAULT_PAD_PROFILE, block: [5] } } } });
+    assert.deepEqual(padded.controls.gamepad.p1.block, [5]);
+    assert.deepEqual(padded.controls.gamepad.p2.light, [6]);
+    assert.deepEqual(padded.controls.keyboard.p1.light, ['KeyO'], 'a pad update leaves the keyboard alone');
+    assert.equal(padded.difficulty, 'warmup');
   });
 
   it('merges one narrow change and preserves every neighbour, camera included', () => {
@@ -160,6 +183,24 @@ describe('settings model', () => {
     // A partial patch entry keeps every other action of that seat intact.
     assert.deepEqual(keyboardCodeMap(moved.controls.keyboard.p1), keyboardCodeMap({ ...DEFAULT_KEYBOARD_P1, light: ['KeyO'] }));
     assert.ok(keyboardProfilesEqual(moved.controls.keyboard.p2, DEFAULT_KEYBOARD_P2));
+  });
+
+  it('a same-profile steal survives normalization even when the victim precedes the claim', () => {
+    const current = readSettings(stored());
+    // Block takes Left's A the way the override applies it: left must end up with a working key.
+    const moved = mergeSettings(current, {
+      controls: applyKeyboardAssignment(current.controls, 'p1', 'block', 'KeyA'),
+    });
+    assert.deepEqual(moved.controls.keyboard.p1.block, ['KeyA']);
+    assert.notDeepEqual(moved.controls.keyboard.p1.left, ['KeyA']);
+    assert.equal(moved.controls.keyboard.p1.left.length, 1, 'left keeps one working key');
+
+    // Rear kick takes Lead kick's B: the same ordering through the pad path.
+    const kicked = mergeSettings(current, {
+      controls: { gamepad: { p1: applyPadAssignment(DEFAULT_PAD_PROFILE, 'rearKick', 1) } },
+    });
+    assert.deepEqual(kicked.controls.gamepad.p1.rearKick, [1]);
+    assert.deepEqual(kicked.controls.gamepad.p1.leadKick, [3], 'lead kick keeps a working button');
   });
 
   it('returns independent snapshots', () => {

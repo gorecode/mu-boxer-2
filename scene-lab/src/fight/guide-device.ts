@@ -1,6 +1,6 @@
 import { i18n } from '../i18n/index.ts';
 import { pad } from '../input/gamepad.ts';
-import { keyboardButtonLabels } from '../game/controls.ts';
+import { keyboardButtonLabels, padButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { keyboardLabels, padLabels, type GuideDevice, type RecipeLabels } from './move-guide.ts';
 
@@ -17,9 +17,14 @@ export function keyboardRecipeLabels(facing: 1 | -1): RecipeLabels {
   return keyboardLabels(facing, keyboardButtonLabels(settings().controls.keyboard.p1));
 }
 
+/** Pad labels of the solo seat: the saved P1 pad profile, read fresh on every render. */
+export function padRecipeLabels(facing: 1 | -1): RecipeLabels {
+  return padLabels(facing, padButtonLabels(settings().controls.gamepad.p1));
+}
+
 /** Button and direction names of one device; arrows follow the current side. */
 export function guideDeviceLabels(device: GuideDevice, facing: 1 | -1): RecipeLabels {
-  if (device === 'pad') return padLabels(facing);
+  if (device === 'pad') return padRecipeLabels(facing);
   if (device === 'keyboard') return keyboardRecipeLabels(facing);
   return {
     directions: keyboardRecipeLabels(facing).directions,

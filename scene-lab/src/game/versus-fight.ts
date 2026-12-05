@@ -3,7 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
 import { attachPairKeyboard, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
-import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, type PairDeviceId } from '../input/pair-seats.ts';
+import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type PairDeviceId } from '../input/pair-seats.ts';
+import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import { FightCamera } from '../fight/camera.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
@@ -13,6 +14,7 @@ import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { fightHost, fightShell } from '../fight/shell.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
+import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
 import {
   createVersusMatch,
@@ -26,7 +28,11 @@ import { settings } from './settings-store.ts';
 import { SettingsScreen } from './settings-screen.tsx';
 import { versusCommand, versusGuideEntries } from './versus-guide.ts';
 
-function VersusPauseSettings({ onBack }: { onBack: () => void }) {
+function VersusPauseSettings({ onBack, padSnapshotOf }: {
+  onBack: () => void;
+  /** The routed pad snapshot of a seat, or `null` while the seat has no pad. */
+  padSnapshotOf: (seat: 'p1' | 'p2') => PadSnapshot | null;
+}) {
   const root = useRef<HTMLElement | null>(document.getElementById('game-root'));
   const fullscreen = useGameFullscreen(root);
   return createElement(I18nextProvider, { i18n }, createElement(SettingsScreen, {
@@ -34,6 +40,7 @@ function VersusPauseSettings({ onBack }: { onBack: () => void }) {
     fullscreen,
     onBack,
     backLabel: i18n.t('game:versus.settingsBack'),
+    padCapture: { scope: 'seat', snapshotOf: padSnapshotOf },
   }));
 }
 
@@ -233,9 +240,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   const pair: PairInputAdapter = options.pair ?? createPairInput({
     signal,
     active: () => !closed && !paused && !!round && (round.state.phase === 'countdown' || round.state.phase === 'fighting'),
-    // The saved keyboard profiles feed every binding lookup, so a rebind from
-    // the pause settings reaches the live seats without losing the match.
+    // The saved seat profiles feed every binding lookup, so a rebind from the
+    // pause settings reaches the live pads and keys without losing the match.
     keys: () => keyGroupsOfProfiles(settings().controls.keyboard),
+    pads: () => padProfilesOf(settings().controls.gamepad),
   });
   if (!shared) attachPairKeyboard(document, pair, signal);
 
@@ -293,7 +301,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (next === 'guide') renderGuide();
     if (next === 'settings' && !settingsRoot) {
       settingsRoot = createRoot(settingsHost);
-      settingsRoot.render(createElement(VersusPauseSettings, { onBack: () => setPanel('menu') }));
+      settingsRoot.render(createElement(VersusPauseSettings, {
+        onBack: () => setPanel('menu'),
+        padSnapshotOf: seat => pair.padSnapshotOf(seat),
+      }));
     }
   }
 
@@ -559,8 +570,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       if (event.type === 'seatLost') hold('disconnect', event.seat);
       else if (event.type === 'pauseRequest') pauseRequested = true;
     }
-    if (pauseRequested && !inactive() && !(paused && !canResume())) togglePause();
-    else if (!pauseRequested && !inactive() && (paused || match.phase === 'result')) applyMenu(pulses);
+    // A settings capture holds the pad menus: no pause edge and no click may
+    // interrupt the capture or resume the fight behind it.
+    if (!padCaptureActive()) {
+      if (pauseRequested && !inactive() && !(paused && !canResume())) togglePause();
+      else if (!pauseRequested && !inactive() && (paused || match.phase === 'result')) applyMenu(pulses);
+    }
     if (!paused && match.phase === 'round' && round) {
       driver.advance(dt, () => {
         const keep = tick();

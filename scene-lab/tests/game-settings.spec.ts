@@ -79,7 +79,10 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
     soundEnabled: false,
     difficulty: 'street',
     dev: { showHitboxes: false, combatCameraEnabled: true },
-    controls: { keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 } },
+    controls: {
+      keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 },
+      gamepad: { p1: stored.controls.gamepad.p1, p2: stored.controls.gamepad.p2 },
+    },
   });
 
   await setTab(page, 'dev');
@@ -236,7 +239,10 @@ test('restore defaults resets sound, hitboxes and the hidden camera value', asyn
     soundEnabled: true,
     difficulty: 'street',
     dev: { showHitboxes: false, combatCameraEnabled: true },
-    controls: { keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 } },
+    controls: {
+      keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 },
+      gamepad: { p1: stored.controls.gamepad.p1, p2: stored.controls.gamepad.p2 },
+    },
   });
   await setTab(page, 'dev');
   await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'false');
@@ -594,33 +600,45 @@ test('fight.html reads and writes the same sound and hitbox snapshot', async ({ 
 });
 
 test('settings fit the acceptance viewports without clipping', async ({ page }) => {
+  const checkFits = (page: Page, width: number, tab: string): Promise<void> => page.evaluate(() => {
+    const viewport = { width: innerWidth, height: innerHeight };
+    const scroll = document.querySelector('.game-settings-scroll') as HTMLElement;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('#settings-screen button')).map((button) => {
+      const box = button.getBoundingClientRect();
+      return { id: button.id, left: box.left, right: box.right, width: box.width, height: box.height };
+    });
+    return Promise.resolve({
+      overflowX: scroll.scrollWidth <= scroll.clientWidth + 1,
+      documentOverflowX: document.documentElement.scrollWidth <= viewport.width,
+      contentFits: scroll.scrollHeight <= scroll.clientHeight + 1,
+      targets,
+    });
+  }).then((metrics: {
+    overflowX: boolean; documentOverflowX: boolean; contentFits: boolean;
+    targets: { id: string; left: number; right: number; height: number }[];
+  }) => {
+    expect(metrics.overflowX, `${width}x ${tab}: no horizontal overflow`).toBe(true);
+    expect(metrics.documentOverflowX, `${width}x ${tab}: no page overflow`).toBe(true);
+    expect(metrics.contentFits, `${width}x ${tab}: controls fit without clipping`).toBe(true);
+    for (const target of metrics.targets) {
+      expect(target.left, `${target.id} left edge`).toBeGreaterThanOrEqual(0);
+      expect(target.right, `${target.id} right edge`).toBeLessThanOrEqual(width + 1);
+      expect(target.height, `${target.id} touch height`).toBeGreaterThanOrEqual(40);
+    }
+  });
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(gameUrl);
     await openSettings(page);
     for (const tab of ['game', 'controls', 'dev'] as const) {
       await setTab(page, tab);
-      const metrics = await page.evaluate(() => {
-        const viewport = { width: innerWidth, height: innerHeight };
-        const scroll = document.querySelector('.game-settings-scroll') as HTMLElement;
-        const targets = Array.from(document.querySelectorAll<HTMLElement>('#settings-screen button')).map((button) => {
-          const box = button.getBoundingClientRect();
-          return { id: button.id, left: box.left, right: box.right, width: box.width, height: box.height };
-        });
-        return {
-          overflowX: scroll.scrollWidth <= scroll.clientWidth + 1,
-          documentOverflowX: document.documentElement.scrollWidth <= viewport.width,
-          contentFits: scroll.scrollHeight <= scroll.clientHeight + 1,
-          targets,
-        };
-      });
-      expect(metrics.overflowX, `${width}x${height} ${tab}: no horizontal overflow`).toBe(true);
-      expect(metrics.documentOverflowX, `${width}x${height} ${tab}: no page overflow`).toBe(true);
-      expect(metrics.contentFits, `${width}x${height} ${tab}: controls fit without clipping`).toBe(true);
-      for (const target of metrics.targets) {
-        expect(target.left, `${target.id} left edge`).toBeGreaterThanOrEqual(0);
-        expect(target.right, `${target.id} right edge`).toBeLessThanOrEqual(width + 1);
-        expect(target.height, `${target.id} touch height`).toBeGreaterThanOrEqual(40);
+      await checkFits(page, width, tab);
+      // The controls tab carries the pad section too: both devices must fit.
+      if (tab === 'controls') {
+        await page.locator('#settings-controls-device-gamepad').click();
+        await expect(page.locator('#settings-panel-controls')).toHaveAttribute('data-device', 'gamepad');
+        await checkFits(page, width, `${tab} gamepad`);
+        await page.locator('#settings-controls-device-keyboard').click();
       }
     }
   }
