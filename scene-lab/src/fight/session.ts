@@ -4,7 +4,7 @@ import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMove
 import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
 import { STEP_SECONDS, validateStep } from './time.ts';
-import { copyFightInput, heldInput, type FightInput } from './control-input.ts';
+import { copyFightInput, heldInput, idleFightInput, type FightInput } from './control-input.ts';
 import { createFightState, idleInput, stepSeatGetup } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { Fight, FightEvent, Input, FightView, Seat } from './types.ts';
@@ -22,6 +22,7 @@ export type { DeepReadonly, FightView } from './types.ts';
 /** Owns one simulation and its fixed phase order. State is the serializable DTO shared by its components. */
 export class FightSession {
   private readonly mutable: Fight;
+  private readonly context: CombatContext;
   get state(): FightView { return this.mutable; }
   readonly training: TrainingControls;
   private definitions: MoveCatalog;
@@ -31,6 +32,8 @@ export class FightSession {
   private readonly commands: PlayerCommandSource;
   /** The second human command path; null while the legacy AI drives seat p2. */
   private readonly commandsP2: PlayerCommandSource | null;
+  /** The dummy seat's temporary command path (#292); created on first directed step, kept for the session. */
+  private directedP2: PlayerCommandSource | null = null;
   private readonly brain: WorkerBrain | null;
   private readonly contacts: ContactResolver;
   private readonly projectiles: Projectiles;
@@ -46,6 +49,7 @@ export class FightSession {
       get projectiles() { return projectilesOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
+    this.context = context;
     this.player = new FighterEntity('player', this.mutable.player, context);
     this.worker = new FighterEntity('worker', this.mutable.worker, context);
     this.commands = new PlayerCommandSource(context, 'p1');
@@ -112,10 +116,50 @@ export class FightSession {
     const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
     this.advance(heldInput(i1), STEP_SECONDS, () => { this.commands.sample(i1, STEP_SECONDS); this.commandsP2!.sample(i2, STEP_SECONDS); }, heldInput(i2));
   }
+  /** The seat p2 command path of the directed training steps; an honest human seat keeps using stepRound. */
+  private dummyCommands(): PlayerCommandSource {
+    if (this.commandsP2) return this.commandsP2;
+    if (!this.directedP2) this.directedP2 = new PlayerCommandSource(this.context, 'p2');
+    return this.directedP2;
+  }
+  private dummyGate(): PlayerCommandSource {
+    this.alive();
+    if (!this.mutable.training.enabled) throw new Error('Dummy direction requires training');
+    if (this.commandsP2) throw new Error('The dummy seat is human: step both seats through stepRound');
+    return this.dummyCommands();
+  }
+  /**
+   * One training step where the human input temporarily drives only the dummy seat while
+   * the controlled seat stays neutral (#292 recording). Requires training and an AI dummy
+   * seat; the seat's own recognizer resolves the presses, so ordinary combat tolerances
+   * apply. The permanent seating never changes, and the brain simply sleeps for this step.
+   */
+  stepDummyRecording(frame: FightInput): void {
+    const source = this.dummyGate();
+    const idle = idleFightInput(), dummy = copyFightInput(frame);
+    this.advance(idleInput(), STEP_SECONDS, () => {
+      this.commands.sample(idle, STEP_SECONDS);
+      source.sample(dummy, STEP_SECONDS);
+    }, heldInput(dummy), (held, dt) => source.act(held, dt));
+  }
+  /**
+   * One training step of ordinary control with a given frame fed to the dummy seat
+   * (#292 playback). Requires training and an AI dummy seat; both samples are validated
+   * and copied before the world changes, like stepRound.
+   */
+  stepDummyPlayback(frames: { p1: FightInput; p2: FightInput }): void {
+    const source = this.dummyGate();
+    const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
+    this.advance(heldInput(i1), STEP_SECONDS, () => {
+      this.commands.sample(i1, STEP_SECONDS);
+      source.sample(i2, STEP_SECONDS);
+    }, heldInput(i2), (held, dt) => source.act(held, dt));
+  }
   step(input: Input, dt: number): void {
     this.advance(input, dt, () => this.commands.sampleLegacy(input, dt));
   }
-  private advance(held: Input, dt: number, sample: () => void, heldP2: Input = idleInput()): void {
+  private advance(held: Input, dt: number, sample: () => void, heldP2: Input = idleInput(),
+    actP2: ((input: Input, dt: number) => void) | null = null): void {
     this.alive();
     const s = this.mutable;
     validateStep(dt);
@@ -147,7 +191,8 @@ export class FightSession {
     this.projectiles.step(frozen ? 0 : dt);
     if (playerReady) this.commands.act(held, dt);
     if (workerReady) {
-      if (this.commandsP2) this.commandsP2.act(heldP2, dt);
+      if (actP2) actP2(heldP2, dt);
+      else if (this.commandsP2) this.commandsP2.act(heldP2, dt);
       // An AI-driven seat still runs its own character's getup policy: a downed
       // boxer dummy rises naturally instead of lying forever (#285).
       else if (!stepSeatGetup(s, 'p2', false, dt)) this.brain!.step(dt);

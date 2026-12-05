@@ -30,6 +30,8 @@ export function practiceCard(exit: PracticeExit): string {
 }
 /** Example control over the arena corner; the practice page appends it to the arena shell. */
 export const practiceDemoToggle = `    <button id="practice-demo-toggle" class="practice-demo-fab" type="button" aria-expanded="false" aria-controls="practice-demo" aria-label="Показать пример" data-i18n-aria="practice:demo.showAria" data-i18n="practice:demo.show">ПРИМЕР</button>`;
+/** Compact recorder indicator over the arena corner (#292); the pause card owns every recorder control. */
+export const practiceRecIndicator = `    <p id="practice-rec-indicator" class="practice-rec-indicator" role="status" aria-live="polite" hidden></p>`;
 /** Modal example dialog; the practice page appends it after the shared shell. */
 export const practiceDemo = `  <section id="practice-demo" class="practice-demo" role="dialog" aria-modal="true" aria-labelledby="practice-demo-title" hidden>
     <h2 id="practice-demo-title" data-i18n="practice:demo.title">ПРИМЕР УПРАЖНЕНИЯ</h2>

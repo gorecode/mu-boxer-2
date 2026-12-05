@@ -255,6 +255,24 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 #practice-free-guide-name { margin: 0; min-height: 1.2em; font-size: 11px; letter-spacing: .14em; color: #f0cba7; text-align: center; }
 .practice-free-actions { display: flex; flex-direction: column; gap: 4px; }
 .practice-free-actions[hidden] { display: none; }
+/* Dummy recording (#292): the controls live in the existing pause card, the
+   fight keeps only the small corner indicator; both stay compact. */
+.practice-free-record-state { margin: 0; min-height: 1.2em; font-size: 11px; letter-spacing: .1em; color: #f0cba7; text-align: center; font-variant-numeric: tabular-nums; }
+.practice-free-record-grid button { grid-column: auto; }
+.practice-free-record-grid button[hidden] { display: none; }
+.practice-rec-indicator {
+  /* The example FAB's corner: it is hidden in free mode, so the recorder
+     indicator never shares the spot with anything. */
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  margin: 0; padding: 8px 12px; border: 1px solid #a04a45;
+  background: #221921d9; color: #ff9b80;
+  font-size: 11px; letter-spacing: .08em; pointer-events: none;
+}
+.practice-rec-indicator[data-rec="playing"] { border-color: #6f8a4a; color: #c7e29a; }
+.practice-rec-indicator[hidden] { display: none; }
+@media (pointer: coarse), (max-width: 900px) {
+  .practice-rec-indicator { font-size: 10px; padding: 6px 10px; }
+}
 /* Free practice keeps the whole arsenal visible: the touch block scrolls inside
    a bounded height, so it never pushes the arena or the card off the screen.
    The groups keep their natural row heights: stretched cells would leave the

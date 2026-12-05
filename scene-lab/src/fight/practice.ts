@@ -1,6 +1,8 @@
 import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
 import { CHARACTER_IDS, hasAiProfile } from './character.ts';
+import { type FightInput } from './control-input.ts';
+import { DummyRecorder, MAX_DUMMY_RECORDING_STEPS } from './dummy-recorder.ts';
 import { FreePracticeTrainer, prepareFreePractice } from './free-practice.ts';
 import { commandText } from './guide.ts';
 import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
@@ -11,11 +13,11 @@ import {
 } from './lessons.ts';
 import { lessonGuide, type LessonCopy } from './lesson-guide.ts';
 import { LessonDemo } from './lesson-demo.ts';
+import { sessionOf, type Fight, type FightView, type FightSession } from './model.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
 import { versusGuideEntries } from '../game/versus-guide.ts';
-import { practiceCard, practiceDemo, practiceDemoToggle } from './practice-markup.ts';
-import type { Fight, FightView, FightSession } from './model.ts';
+import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
 import type { CharacterId } from './types.ts';
 
 export { practiceCard, practiceDemo, practiceDemoToggle };
@@ -210,6 +212,74 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   freeAiNote.textContent = i18n.t('practice:free.aiUnavailable');
   freeAiNote.hidden = true;
   freeSetup.append(freeAiNote);
+  // Dummy recording (#292): one slot owned by the page host. The slot survives
+  // session rebuilds; an active take or run dies with the session it drove.
+  const recorder = new DummyRecorder();
+  let takeSteps = 0;
+  const recTitle = document.createElement('p');
+  recTitle.className = 'practice-pause-label';
+  recTitle.setAttribute('data-i18n', 'practice:free.record.title');
+  recTitle.textContent = i18n.t('practice:free.record.title');
+  const recState = document.createElement('p');
+  recState.id = 'practice-free-record-state';
+  recState.className = 'practice-free-record-state';
+  recState.setAttribute('role', 'status');
+  recState.setAttribute('aria-live', 'polite');
+  const recGrid = document.createElement('div');
+  recGrid.className = 'practice-pause-grid practice-free-record-grid';
+  const recButtons = new Map<string, HTMLButtonElement>();
+  for (const action of ['record', 'play', 'loop', 'clear', 'finish', 'cancel', 'stop'] as const) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.rec = action;
+    button.addEventListener('click', () => recAction(action), { signal });
+    recButtons.set(action, button);
+    recGrid.append(button);
+  }
+  const recNote = document.createElement('p');
+  recNote.id = 'practice-free-record-note';
+  recNote.className = 'practice-free-note';
+  recNote.hidden = true;
+  freeSetup.append(recTitle, recState, recGrid, recNote);
+  canvas.closest('.arena-shell')?.insertAdjacentHTML('beforeend', practiceRecIndicator);
+  const recIndicator = document.getElementById('practice-rec-indicator');
+  /** Every recorder action in the pause continues the fight; clearing the slot stays in the pause. */
+  function recAction(action: 'record' | 'play' | 'loop' | 'clear' | 'finish' | 'cancel' | 'stop'): void {
+    const info = recorder.info;
+    if (action === 'record') {
+      if (info.state !== 'idle') return;
+      takeSteps = 0;
+      recorder.startRecording(freeDummy);
+    } else if (action === 'finish') {
+      if (info.state !== 'recording') return;
+      recorder.finishRecording();
+      takeSteps = 0;
+      clearDummyTails();
+    } else if (action === 'cancel') {
+      if (info.state !== 'recording') return;
+      recorder.cancelRecording();
+      takeSteps = 0;
+      clearDummyTails();
+    } else if (action === 'play' || action === 'loop') {
+      if (info.state !== 'idle' || info.character === null || info.character !== freeDummy) return;
+      recorder.startPlayback(freeDummy, { loop: action === 'loop' });
+    } else if (action === 'stop') {
+      if (info.state !== 'playing') return;
+      recorder.stopPlayback();
+      clearDummyTails();
+    } else if (action === 'clear') {
+      if (info.state !== 'idle' || info.character === null) return;
+      recorder.clear();
+      syncRecord();
+      return; // Slot bookkeeping: the pause stays open.
+    }
+    syncRecord();
+    if (host.fight().phase === 'paused') host.resume();
+  }
+  /** Clears only the dummy seat's input tails; the controlled seat keeps its own commands. */
+  function clearDummyTails(): void {
+    sessionOf(host.fight()).training.clearDummyInput();
+  }
   const freeGuideToggle = document.createElement('button');
   freeGuideToggle.type = 'button';
   freeGuideToggle.id = 'practice-free-guide';
@@ -240,6 +310,73 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       if (button.getAttribute('aria-pressed') !== String(pressed)) button.setAttribute('aria-pressed', String(pressed));
       if (button.disabled !== disabled) button.disabled = disabled;
     }
+  }
+  /**
+   * Compact recorder state (#292): the pause line and buttons, the small arena
+   * indicator and the diagnostic dataset. Runs per executed step and on every
+   * pause entry, so the counts and the labels never fall behind the recorder.
+   */
+  function syncRecord(): void {
+    const info = recorder.info;
+    const free = chosen() === 'free';
+    if (recIndicator) {
+      recIndicator.hidden = !free || info.state === 'idle';
+      if (recIndicator.dataset.rec !== info.state) recIndicator.dataset.rec = info.state;
+      text(recIndicator, info.state === 'recording' ? i18n.t('practice:free.record.indicatorRec') : i18n.t('practice:free.record.indicatorPlay'));
+    }
+    if (!free) return;
+    const idle = info.state === 'idle';
+    const compatible = info.character === null || info.character === freeDummy;
+    const hasSlot = info.character !== null;
+    const labels: Record<string, string> = {
+      record: i18n.t('practice:free.record.start'),
+      play: i18n.t('practice:free.record.play'),
+      loop: i18n.t('practice:free.record.loop'),
+      clear: i18n.t('practice:free.record.clear'),
+      finish: i18n.t('practice:free.record.finish'),
+      cancel: i18n.t('practice:free.record.cancel'),
+      stop: i18n.t('practice:free.record.stop'),
+    };
+    const shown: Record<string, boolean> = {
+      record: idle, play: idle, loop: idle, clear: idle,
+      finish: !idle && info.state === 'recording', cancel: !idle && info.state === 'recording',
+      stop: info.state === 'playing',
+    };
+    const enabled: Record<string, boolean> = {
+      record: idle,
+      play: idle && hasSlot && compatible,
+      loop: idle && hasSlot && compatible,
+      clear: idle && hasSlot,
+      finish: info.state === 'recording', cancel: info.state === 'recording', stop: true,
+    };
+    for (const [action, button] of recButtons) {
+      if (button.hidden !== !shown[action]) button.hidden = !shown[action];
+      if (button.textContent !== labels[action]) button.textContent = labels[action];
+      if (button.disabled !== !enabled[action]) button.disabled = !enabled[action];
+    }
+    let stateLine: string;
+    if (info.state === 'recording') {
+      stateLine = i18n.t('practice:free.record.recording', { steps: takeSteps, limit: MAX_DUMMY_RECORDING_STEPS });
+    } else if (info.state === 'playing') {
+      stateLine = i18n.t('practice:free.record.playing', {
+        position: info.position, steps: info.steps,
+        mode: i18n.t(info.loop ? 'practice:free.record.loopOn' : 'practice:free.record.loopOff'),
+      });
+    } else if (info.character !== null) {
+      stateLine = i18n.t('practice:free.record.slot', { character: characterName(info.character), steps: info.steps, limit: MAX_DUMMY_RECORDING_STEPS });
+    } else {
+      stateLine = i18n.t('practice:free.record.empty');
+    }
+    text(recState, stateLine);
+    const mismatch = idle && info.character !== null && !compatible;
+    recNote.hidden = !mismatch;
+    if (mismatch && info.character !== null) text(recNote, i18n.t('practice:free.record.mismatch', { character: characterName(info.character) }));
+    // The diagnostic contract of the browser tests: recorder state on the arena canvas.
+    canvas.dataset.freeRecorder = info.state;
+    canvas.dataset.freeRecorderSlot = info.character ?? '';
+    canvas.dataset.freeRecorderSteps = String(info.state === 'recording' ? takeSteps : info.steps);
+    canvas.dataset.freeRecorderPosition = String(info.position);
+    canvas.dataset.freeRecorderLoop = String(info.loop);
   }
   /** Rebuilds the guide rows only when the fighter, locale, device or side changed. */
   function renderFreeGuide(fight: FightView): void {
@@ -402,10 +539,12 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       // Free practice: the setup summary replaces the exercise guidance; the
       // pause keeps the composition and the chosen fighter's command catalog.
       renderFreeGuide(fight);
+      syncRecord();
       text(hint, i18n.t('practice:free.hint', { player: characterName(freePlayer), dummy: characterName(freeDummy) }));
       if (stepsList) stepsList.hidden = true;
     } else {
       if (stepsList) stepsList.hidden = false;
+      if (recIndicator) recIndicator.hidden = true;
       renderGuidance(fight);
       markSteps(progress);
     }
@@ -444,8 +583,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       canvas.dataset.freeDummy = freeDummy;
       canvas.dataset.freeDummyMode = freeDummyMode;
       canvas.dataset.freeSide = freeTrainer?.swapped ? 'right' : 'left';
-      canvas.dataset.lesson = '';
-      canvas.dataset.lessonScenario = '';
+      canvas.dataset.lesson = '';      canvas.dataset.lessonScenario = '';
       canvas.dataset.lessonStage = '';
       canvas.dataset.lessonState = '';
       canvas.dataset.lessonReason = '';
@@ -460,6 +598,11 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       canvas.dataset.freeDummy = '';
       canvas.dataset.freeDummyMode = '';
       canvas.dataset.freeSide = '';
+      canvas.dataset.freeRecorder = '';
+      canvas.dataset.freeRecorderSlot = '';
+      canvas.dataset.freeRecorderSteps = '';
+      canvas.dataset.freeRecorderPosition = '';
+      canvas.dataset.freeRecorderLoop = '';
       canvas.dataset.lesson = choice;
       canvas.dataset.lessonScenario = trainer?.id ?? '';
       canvas.dataset.lessonStage = trainer ? 'training' : 'loading';
@@ -638,6 +781,10 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       closeDemo();
       pendingChoice = undefined;
       hintMessage = undefined;
+      // A rebuild ends an active take or run: the slot survives, the mode does
+      // not (#292). The fresh session owns no input tails to clear.
+      if (recorder.info.state === 'recording') { recorder.cancelRecording(); takeSteps = 0; }
+      if (recorder.info.state === 'playing') recorder.stopPlayback();
       const choice = chosen();
       syncPicker();
       activeChoice = choice;
@@ -661,6 +808,42 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       return fight;
     },
     beforeStep(session: FightSession): void { if (!pendingChoice) trainer?.beforeStep(session); },
+    /**
+     * Performs the session step when the recorder owns the routing (#292): recording
+     * directs the human input to the dummy seat only, playback feeds the recorded
+     * frames while the fighter stays controlled. False leaves the ordinary
+     * single-seat step to the host.
+     */
+    step(session: FightSession, input: FightInput): boolean {
+      const info = recorder.info;
+      if (activeChoice !== 'free' || info.state === 'idle') return false;
+      const fight = session.state;
+      if (fight.phase !== 'fighting') return false;
+      if (info.state === 'recording') {
+        session.stepDummyRecording(input);
+        takeSteps++;
+        try {
+          // The submitted frame is recorded with the dummy's post-step facing.
+          recorder.record(input, fight.worker.facing);
+        } catch {
+          // The take hit the model-minute limit: the mechanism cancelled it and
+          // the same input controls the fighter again from the next step.
+          takeSteps = 0;
+          session.training.clearDummyInput();
+        }
+        return true;
+      }
+      const before = info.position, steps = info.steps;
+      const frame = recorder.sample(fight.worker.facing);
+      session.stepDummyPlayback({ p1: input, p2: frame });
+      const after = recorder.info;
+      // A loop restart or a released one-shot clears only the dummy seat's
+      // tails; the controlled seat keeps its own commands, buffer and combo.
+      if (after.state !== 'playing' || (after.position === 0 && (before > 0 || steps === 1))) {
+        session.training.clearDummyInput();
+      }
+      return true;
+    },
     afterStep(session: FightSession): void {
       if (activeChoice === 'free') {
         // Free practice has no evaluator: the trainer only stages and restores at boundaries.
