@@ -1,7 +1,7 @@
 {
   "base": "0711f30d942dbb78100290ac4b73eaca8bd16ed0",
   "branch": "feature/agent-issue-290",
-  "head": "7ea91c754e9438470fa7e07d1c222d760bce0497",
+  "head": "7288b905f07b90a28c305727026b548488b13c85",
   "issue": 290,
   "sourceSha256": {
     "scene-lab/src/fight/sprite.ts": "9ec8816cb30247a894f2657771f522a561ec9df58144f6b15bbdff48b8d5b642",
@@ -64,5 +64,6 @@
     "page zoom 200% at 1366x768 (top and arena crops)",
     "follow camera on, approach contact at 1366x768",
     "before frames: same scenario at main@0711f30 (no plates)"
-  ]
+  ],
+  "note": "Frames captured at 7ea91c7; the head tracks the branch tip (test-only clock fix after the capture)."
 }
