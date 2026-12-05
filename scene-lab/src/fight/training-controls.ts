@@ -1,10 +1,16 @@
 import type { CombatContext, FighterId } from './context.ts';
-import type { Fight } from './types.ts';
+import type { Fighter, Fight } from './types.ts';
 import { risingHop, workerAttacks, type Attack } from './moves.ts';
 import { commandState } from './commands.ts';
-import { idleInput } from './state.ts';
+import { idleInput, seatCharacter } from './state.ts';
 import { STEP_SECONDS } from './time.ts';
+import { hasAiProfile } from './character.ts';
 import type { LessonAttempt } from './lessons.ts';
+
+/** Explicit staging parameters of free practice (#285); the code is their only home. */
+export const FREE_PRACTICE_MARK_X = 600;
+/** Matches the combo lesson's mark: basic strikes land from the marks without closing first. */
+export const FREE_PRACTICE_GAP = 230;
 
 /** Authoring operations over the owning session; UI never receives mutable fighters. */
 export class TrainingControls {
@@ -21,6 +27,10 @@ export class TrainingControls {
     if (!['idle', 'guard', 'after-hit', 'cpu'].includes(dummy)) throw new RangeError('Unknown training dummy');
     const s = this.context.state;
     if (!s.training.enabled) throw new Error('Requires training');
+    // The AI mode stays honest (#285): it needs the seat character's own real AI profile.
+    if (dummy === 'cpu' && !hasAiProfile(seatCharacter(s, 'p2'))) {
+      throw new RangeError(`No AI profile for the dummy character "${seatCharacter(s, 'p2')}"`);
+    }
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
   }
@@ -71,4 +81,47 @@ export class TrainingControls {
     Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
   }
+  /**
+   * Free practice (#285): re-stages both fighters on the marks and clears every
+   * exchange tail, vitals included. Only a safe boundary may call it.
+   */
+  stageFreePractice(swap: boolean): void {
+    this.requireAlive();
+    const s = this.context.state;
+    if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
+    stageFreePracticeMarks(s, swap);
+    this.restoreVitals();
+  }
+}
+
+/**
+ * Puts both fighters back on the free-practice marks without rebuilding the session.
+ * The controlled seat owns the left mark unless swapped. Every tail of the finished
+ * exchange dies here: buffers, command history, series, combo counters, knockdown
+ * and transfer, hitstop and the whole dirt-clod sky. Exported for the fresh free
+ * session factory, which stages the same marks before its first step.
+ */
+export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
+  const left: { x: number; facing: 1 | -1 } = { x: FREE_PRACTICE_MARK_X, facing: 1 };
+  const right: { x: number; facing: 1 | -1 } = { x: FREE_PRACTICE_MARK_X + FREE_PRACTICE_GAP, facing: -1 };
+  const marks: Array<[Fighter, typeof left]> = [
+    [s.player, swapped ? right : left],
+    [s.worker, swapped ? left : right],
+  ];
+  for (const [f, mark] of marks) {
+    Object.assign(f, { ...mark, y: 0, vy: 0, velocity: 0, walk: null, knockback: 0,
+      action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, guardDelay: 0,
+      blocking: false, crouch: false, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0 });
+  }
+  s.commands = commandState(); s.p2.commands = commandState();
+  s.held = idleInput(); s.p2.held = idleInput();
+  s.comboQueue = []; s.buffered = null; s.series = []; s.linkDelay = 0;
+  s.combo = 0; s.comboTime = 0; s.comboDamage = 0; s.comboActive = false;
+  s.p2.comboQueue = []; s.p2.buffered = null; s.p2.series = []; s.p2.linkDelay = 0;
+  s.p2.combo = 0; s.p2.comboTime = 0; s.p2.comboDamage = 0; s.p2.comboActive = false;
+  s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
+  s.dirtFlick.pending.player = null; s.dirtFlick.pending.worker = null;
+  s.dirtFlick.active.length = 0;
+  s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;
+  s.training.firstHit = false; s.training.gap = false;
 }

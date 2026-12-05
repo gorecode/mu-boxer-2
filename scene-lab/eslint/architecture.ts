@@ -26,6 +26,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/geometry.ts': 'core',
   'fight/history.ts': 'core',
   'fight/lessons.ts': 'core',
+  'fight/free-practice.ts': 'core',
   'fight/model.ts': 'core',
   'fight/pvp.ts': 'core',
   'fight/session.ts': 'core',

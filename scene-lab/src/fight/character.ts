@@ -53,6 +53,18 @@ export function humanProfile(character: CharacterId): HumanControlProfile {
 }
 
 /**
+ * Roster characters that own a real AI profile today. The exhaustive list keeps
+ * the "no AI" answer honest: a dummy seat never borrows another character's
+ * brain, and a new character stays AI-free until its own brain exists (#285).
+ */
+const AI_PROFILES: readonly CharacterId[] = ['worker'];
+
+/** Whether the character has a real AI profile; the free-practice dummy refuses the AI mode otherwise. */
+export function hasAiProfile(character: CharacterId): boolean {
+  return AI_PROFILES.includes(character);
+}
+
+/**
  * Delayed wake-up policy of a character after a non-lethal knockdown: the Boxer keeps the
  * adopted getup, the Worker keeps the earlier wake-up. The rule follows the character,
  * so a seat swap never changes it.

@@ -6,7 +6,7 @@ import type { InputTraceReport } from './input-latency.ts';
 import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
-import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot } from './state.ts';
+import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
 import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { humanProfile } from './character.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -194,31 +194,9 @@ export class PlayerCommandSource {
     }
     this.rt(s).held = { ...input, events: undefined };
   }
-  /** Starts the rise of this seat: hittable with a crouching profile, without control. */
-  private beginRise(s: Fight): void {
-    const state = this.rt(s).getup.state!;
-    state.phase = 'getup'; state.progress = 0; this.me(s).reaction = 'getup';
-  }
-  /** Advances the knockdown → delay/getup → ready sequence of this seat; true while the seat has no control. */
+  /** Advances this seat's knockdown → delay/getup → ready sequence; true while the seat has no control. */
   private stepGetup(s: Fight, input: Input, dt: number): boolean {
-    const p = this.me(s), getup = this.rt(s).getup, policy = getup.policy, state = getup.state;
-    if (!state) return false;
-    if (!policy || p.hp <= 0 || s.ending || p.reaction !== 'down' && p.reaction !== 'getup') { getup.state = null; return false; }
-    if (state.phase === 'airborne') return true;
-    if (state.phase === 'down') {
-      if (state.landing !== null && s.time - state.landing <= policy.window && input.down) state.armed = true;
-      if (p.stun > 0 || p.y > 0) return true;
-      if (state.armed && input.down) { state.phase = 'delay'; state.deadline = s.time + policy.max; return true; }
-      this.beginRise(s); return true;
-    }
-    if (state.phase === 'delay') {
-      if (input.down && (state.deadline === null || s.time < state.deadline)) return true;
-      this.beginRise(s); return true;
-    }
-    state.progress = Math.min(1, state.progress + dt / policy.getup);
-    if (state.progress < 1 - 1e-9) return true;
-    getup.state = null; p.reaction = null;
-    return false;
+    return stepSeatGetup(s, this.seat, input.down, dt);
   }
   act(input: Input, dt: number): void {
     const s = this.context.state;

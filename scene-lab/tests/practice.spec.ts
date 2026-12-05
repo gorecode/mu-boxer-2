@@ -123,7 +123,7 @@ test('keyboard: the exercise is live at once, a miss explains itself, and succes
   // Pause keeps the session, blur pauses it and neither restarts the exchange.
   await page.keyboard.press('Escape');
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
-  await expect(page.locator('#practice-pause-picker button')).toHaveCount(6);
+  await expect(page.locator('#practice-pause-picker button')).toHaveCount(7);
   await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -336,7 +336,7 @@ test('the practice page fits every required viewport, rotation and 200% text, wi
 
   await page.locator('#fight-lang-en').click();
   await expect(page.locator('#practice-state')).toHaveText('TRAINING');
-  await expect(page.locator('.practice-pause-label')).toHaveText('CHANGE THE EXERCISE');
+  await expect(page.locator('#practice-pause-picker .practice-pause-label')).toHaveText('CHANGE THE EXERCISE');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -551,5 +551,223 @@ test('the lesson example dialog fits desktop, phone portrait and landscape viewp
   await openExample(page);
   await expect(page.locator('#practice-demo-title')).toHaveText('THE EXERCISE EXAMPLE');
   await page.screenshot({ path: info.outputPath('practice-example-desktop-en-1366x768.png') });
+  expect(errors).toEqual([]);
+});
+
+test('free practice: the dummy session lives on the same page, pauses into setup, guide, marks and back', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const freeAttr = async (key: string) => attr(page, `free-${key}`);
+  const runTo = async (read: () => Promise<string>, want: string): Promise<void> => {
+    for (let i = 0; i < 400 && await read() !== want; i++) await page.clock.runFor(20);
+  };
+  await open(page);
+  const workerHpBefore = await page.locator('#worker-hp').textContent();
+
+  // The free session is one pause-picker action away and starts fighting at once.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  // The mode flag is written inside prepare(); one more frame writes the phase.
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(arena(page)).toHaveAttribute('data-free-player', 'boxer');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy', 'worker');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'idle');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#practice-state')).toHaveText('СВОБОДНАЯ ПРАКТИКА');
+  await expect(page.locator('#practice-hint')).toContainText('БОКСЁР');
+  await expect(page.locator('#practice-free-actions')).toBeVisible();
+  await expect(page.locator('#practice-demo-toggle')).toBeHidden();
+
+  // The picker highlight follows the live selection in the pause.
+  await expect(page.locator('#practice-pause-picker button[data-practice-mode=free]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#practice-pause-picker button[data-practice-lesson=combo]')).toHaveAttribute('aria-pressed', 'false');
+
+  // The idle dummy really takes the jab, and the vitals come back between exchanges.
+  await page.keyboard.press('j'); await page.clock.runFor(400);
+  await expect(page.locator('#worker-hp')).not.toHaveText(workerHpBefore!);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.clock.runFor(2000);
+  await expect(page.locator('#worker-hp')).toHaveText(workerHpBefore!);
+
+  // The pause keeps the setup: composition, behavior and the honest AI refusal.
+  // Every applied change rebuilds the session and resumes, like a lesson switch.
+  const setup = page.locator('#practice-free-setup');
+  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
+  await setup.locator('[data-mode=cpu]').click();
+  await runTo(() => freeAttr('dummy-mode'), 'cpu');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'cpu');
+  await page.keyboard.press('Escape');
+  await expect(setup.locator('[data-mode=cpu]')).toBeEnabled();
+  await expect(page.locator('#practice-free-ai-note')).toBeHidden();
+  await setup.locator('[data-dummy=boxer]').click();
+  await runTo(() => freeAttr('dummy'), 'boxer');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy', 'boxer');
+  // The boxer dummy has no AI profile: the mode falls back and stays honestly refused.
+  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'idle');
+  await page.keyboard.press('Escape');
+  await expect(setup.locator('[data-mode=cpu]')).toBeDisabled();
+  await expect(page.locator('#practice-free-ai-note')).toBeVisible();
+  await setup.locator('[data-mode=guard]').click();
+  await runTo(() => freeAttr('dummy-mode'), 'guard');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'guard');
+
+  // The guide shows the controlled fighter's real commands with the live device labels,
+  // and re-localizes on reopen after the page language changes.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-free-guide').click();
+  const guideList = page.locator('#practice-free-guide-list');
+  await expect(guideList).toBeVisible();
+  await expect(guideList).toContainText('ДЖЕБ');
+  await expect(guideList).toContainText('J');
+  await page.locator('#practice-free-guide').click();
+  await expect(guideList).toBeHidden();
+  await page.locator('#resume').click();
+  await page.locator('#fight-lang-en').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-free-guide').click();
+  await expect(guideList).toContainText('JAB');
+  await page.locator('#practice-free-guide').click();
+  await page.locator('#resume').click();
+  await page.locator('#fight-lang-ru').click();
+
+  // The raised guard keeps the dummy's hp whole: two jabs, zero damage.
+  await page.keyboard.press('j'); await page.clock.runFor(700);
+  const guardHp = await page.locator('#worker-hp').textContent();
+  await page.keyboard.press('j'); await page.clock.runFor(700);
+  await expect(page.locator('#worker-hp')).toHaveText(guardHp!);
+
+  // The marks return on demand, then the sides swap; the exercise list comes back.
+  await page.locator('#practice-free-reset').click();
+  await runTo(() => attr(page, 'player-x'), '600.0');
+  await expect(arena(page)).toHaveAttribute('data-free-side', 'left');
+  await page.locator('#practice-free-swap').click();
+  await runTo(() => attr(page, 'player-x'), '900.0');
+  await expect(arena(page)).toHaveAttribute('data-free-side', 'right');
+  await expect(arena(page)).toHaveAttribute('data-player-facing', '-1');
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-lesson=combo]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'lesson');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
+  await expect(arena(page)).toHaveAttribute('data-lesson-scenario', 'combo');
+  await expect(page.locator('#practice-lesson')).toHaveValue('combo');
+  // Returning to the lesson restores its guidance and hides the whole free setup.
+  await expect(page.locator('#practice-hint')).toContainText('НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР');
+  expect(await page.locator('#practice-hint').textContent()).not.toContain('манекена');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#practice-free-setup')).toBeHidden();
+  await page.locator('#resume').click();
+
+  // The same return through the select: guidance comes back after a free visit.
+  await page.locator('#practice-lesson').selectOption('free');
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(page.locator('#practice-hint')).toContainText('манекена');
+  await page.locator('#practice-lesson').selectOption('combo');
+  await runTo(() => attr(page, 'practice-mode'), 'lesson');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
+  await expect(page.locator('#practice-hint')).toContainText('НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР');
+  expect(await page.locator('#practice-hint').textContent()).not.toContain('манекена');
+  await expect(page.locator('#practice-free-actions')).toBeHidden();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(errors).toEqual([]);
+});
+
+test('free practice: the setup stays reachable at phone portrait and low landscape', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'viewport matrix for the free setup');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await open(page);
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(60);
+    await page.keyboard.press('Escape');
+    await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+    for (let i = 0; i < 400 && await attr(page, 'practice-mode') !== 'free'; i++) await page.clock.runFor(20);
+    await page.clock.runFor(50);
+    await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    // The arena keeps a real first-screen share in free mode on short screens.
+    const arenaBox = await box(page, '#arena');
+    expect(arenaBox.height, `${width}x${height} arena height in free`).toBeGreaterThanOrEqual(140);
+    await page.keyboard.press('Escape');
+    const setup = page.locator('#practice-free-setup');
+    await expect(setup).toBeVisible();
+    for (const selector of ['#practice-free-setup [data-player=boxer]', '#practice-free-setup [data-dummy=worker]',
+      '#practice-free-setup [data-mode=guard]', '#practice-free-guide', '#resume']) {
+      await page.locator(selector).scrollIntoViewIfNeeded();
+      await expectReachable(page, selector);
+    }
+    const metrics = await box(page, '.practice-page');
+    expect(metrics.pageWidth, `${width}x${height} horizontal overflow`).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath(`free-pause-${width}x${height}-ru.png`) });
+    // Back to the exercise: the same pause route works on every size.
+    await page.locator('#practice-pause-picker button[data-practice-lesson=combo]').click();
+    for (let i = 0; i < 400 && await attr(page, 'practice-mode') !== 'lesson'; i++) await page.clock.runFor(20);
+    await page.clock.runFor(50);
+    await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('free practice: the bounded touch block keeps the arena on low landscape and phone portrait', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'touch layout matrix for free mode');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await open(page);
+  for (const [width, height, minArena, maxTouch] of [[844, 390, 150, 130], [320, 568, 140, 180]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(60);
+    await page.keyboard.press('Escape');
+    // Already free from a previous size: the pause resumes instead of a no-op re-select.
+    if (await attr(page, 'practice-mode') !== 'free') {
+      await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+      for (let i = 0; i < 400 && await attr(page, 'practice-mode') !== 'free'; i++) await page.clock.runFor(20);
+      await page.clock.runFor(50);
+    } else {
+      await page.locator('#resume').click();
+    }
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+    const arenaBox = await box(page, '#arena');
+    expect(arenaBox.height, `${width}x${height} arena keeps its share`).toBeGreaterThanOrEqual(minArena);
+    const touch = await box(page, '.touch-controls');
+    expect(touch.height, `${width}x${height} touch block stays bounded`).toBeLessThanOrEqual(maxTouch);
+    const scrollable = await page.evaluate(() => {
+      const el = document.querySelector('.touch-controls');
+      return !!el && el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY === 'auto';
+    });
+    expect(scrollable, `${width}x${height} the arsenal scrolls inside the touch block`).toBe(true);
+    // Vertical-only scroll must reach every technique: the groups never wrap
+    // into a second, horizontally clipped column.
+    const reached = await page.evaluate(() => {
+      const el = document.querySelector('.touch-controls');
+      if (!el) return false;
+      el.scrollLeft = 0;
+      el.scrollTop = el.scrollHeight;
+      const buttons = [...document.querySelectorAll('.technique-controls button')];
+      return buttons.length > 0 && buttons.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.left >= -1 && r.right <= innerWidth + 1 && r.height >= 44;
+      });
+    });
+    expect(reached, `${width}x${height} vertical scroll reaches the whole arsenal`).toBe(true);
+    // The whole arsenal stays tap-reachable: scrolling the block reaches the last macro.
+    await page.locator('.technique-controls button[data-lesson-needed=true]').last().scrollIntoViewIfNeeded();
+    await expectReachable(page, '.technique-controls button[data-lesson-needed=true]:last-of-type');
+    // The quick marks stay on the card, 44px and reachable without closing anything.
+    for (const selector of ['#practice-free-reset', '#practice-free-swap']) {
+      const b = await box(page, selector);
+      expect(b.height, `${selector} height at ${width}x${height}`).toBeGreaterThanOrEqual(44);
+      await expectReachable(page, selector);
+    }
+    const metrics = await box(page, '.practice-page');
+    expect(metrics.pageWidth, `${width}x${height} horizontal overflow`).toBeLessThanOrEqual(width);
+    expect(metrics.pageHeight, `${width}x${height} page height`).toBeLessThanOrEqual(height);
+    await page.screenshot({ path: info.outputPath(`free-fight-${width}x${height}-ru.png`) });
+  }
   expect(errors).toEqual([]);
 });
