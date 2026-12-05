@@ -65,10 +65,15 @@ export const keyboardLabels = (
   buttons,
 });
 
-/** Standard gamepad mapping, printed like the arena layout hint (both families). */
-export const padLabels = (facing: 1 | -1): RecipeLabels => ({
+/** The standard pad mapping, printed when no profile is handed in. */
+export const DEFAULT_PAD_BUTTONS: Record<GuideButton, string> = {
+  light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'LB/RB',
+};
+
+/** Pad command labels; button names come from the current seat profile. */
+export const padLabels = (facing: 1 | -1, buttons: Record<GuideButton, string> = DEFAULT_PAD_BUTTONS): RecipeLabels => ({
   directions: labelDirections(facing),
-  buttons: { light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'RB' },
+  buttons,
 });
 
 /** Recipe rendered as one line, e.g. `↓ + ← + N` or `→ ×2 + K`. */

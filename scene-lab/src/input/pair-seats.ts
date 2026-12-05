@@ -13,11 +13,14 @@ import type { Seat } from '../fight/types.ts';
 import {
   DEFAULT_KEYBOARD_P1,
   DEFAULT_KEYBOARD_P2,
+  DEFAULT_PAD_PROFILE,
   KEYBOARD_ACTIONS,
   keyboardCodeMap,
   normalizeKeyboardProfile,
+  normalizePadProfile,
   type KeyboardAction,
   type KeyboardProfile,
+  type PadProfile,
 } from '../game/controls.ts';
 
 /** Keyboard actions both seats use; special moves stay in the model. */
@@ -61,6 +64,16 @@ export const defaultKeyGroups = (): PairKeyGroups => KEY_GROUPS;
 export const keyGroupsOfProfiles = (profiles: { p1: KeyboardProfile; p2: KeyboardProfile }): PairKeyGroups => ({
   'keys-p1': keyboardCodeMap(normalizeKeyboardProfile(profiles.p1, DEFAULT_KEYBOARD_P1)),
   'keys-p2': keyboardCodeMap(normalizeKeyboardProfile(profiles.p2, DEFAULT_KEYBOARD_P2)),
+});
+
+/** The saved pad layouts as the adapter's per-seat mapping tables. */
+export type PairPadProfiles = Readonly<Record<Seat, PadProfile>>;
+
+export const defaultPadProfiles = (): PairPadProfiles => ({ p1: DEFAULT_PAD_PROFILE, p2: DEFAULT_PAD_PROFILE });
+
+export const padProfilesOf = (profiles: { p1: PadProfile; p2: PadProfile }): PairPadProfiles => ({
+  p1: normalizePadProfile(profiles.p1, DEFAULT_PAD_PROFILE),
+  p2: normalizePadProfile(profiles.p2, DEFAULT_PAD_PROFILE),
 });
 
 /** One input source: a keyboard group of the shared keyboard or an individual pad. */

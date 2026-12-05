@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PadReader, axisSign, padFamily, type PadAction } from '../src/input/gamepad.ts';
+import {
+  DEFAULT_PAD_PROFILE,
+  applyPadAssignment,
+  normalizePadProfile,
+  padProfilesEqual,
+} from '../src/game/controls.ts';
+import { armPadCapture, cancelPadCapture, padCaptureActive } from '../src/input/pad-capture.ts';
 
 type ButtonPatch = { pressed?: boolean; value?: number };
 
@@ -260,4 +267,141 @@ test('suppression needs a release before held buttons and directions act again',
   snapshot = reader.poll();
   assert.deepEqual(snapshot.pressed, ['light']);
   assert.equal(snapshot.directions.right, true);
+});
+
+test('the seat mapping drives the reading: a rebound button acts, the old one goes dead', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+
+  // Light moves onto LB: block keeps RB, and the old face button stays unbound.
+  const moved = normalizePadProfile(applyPadAssignment(DEFAULT_PAD_PROFILE, 'light', 4), DEFAULT_PAD_PROFILE);
+  assert.ok(!padProfilesEqual(reader.mapping, moved), 'the fixture starts on the default layout');
+  reader.mapping = moved;
+  setButton(pad, 4, true);
+  let snapshot = reader.poll();
+  assert.deepEqual(snapshot.pressed, [], 'a layout change swallows the button the pad already holds');
+  setButton(pad, 4, false);
+  reader.poll();
+  setButton(pad, 4, true);
+  snapshot = reader.poll();
+  assert.deepEqual(snapshot.pressed, ['light'], 'light now lives on the bumper');
+  setButton(pad, 4, false);
+  reader.poll();
+
+  setButton(pad, 0, true);
+  snapshot = reader.poll();
+  assert.deepEqual(snapshot.actions, [], 'the old button drives nothing');
+  assert.deepEqual(snapshot.pressed, []);
+  setButton(pad, 0, false);
+  reader.poll();
+
+  // Block keeps its remaining bumper and the system buttons keep their places.
+  reader.mapping = DEFAULT_PAD_PROFILE;
+  reader.poll();
+  setButton(pad, 5, true);
+  assert.ok(reader.poll().actions.includes('block'));
+  setButton(pad, 5, false);
+  reader.poll();
+  setButton(pad, 9, true);
+  assert.ok(reader.poll().pressed.includes('pause'));
+  setButton(pad, 9, false);
+  reader.poll();
+  setButton(pad, 12, true);
+  assert.ok(reader.poll().directions.up, 'D-pad directions never remap');
+  setButton(pad, 12, false);
+  reader.poll();
+});
+
+test('an identical layout assignment does not rearm the reader', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  reader.mapping = { ...DEFAULT_PAD_PROFILE };
+  setButton(pad, 0, true);
+  assert.deepEqual(reader.poll().pressed, ['light'], 'a copied layout keeps the live press');
+  setButton(pad, 0, false);
+  reader.poll();
+});
+
+test('the capture probe records one rising button and suppresses the tail', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+
+  // An already-held button waits for a release: the opening press records nothing.
+  setButton(pad, 2, true);
+  reader.poll();
+  const seen: number[] = [];
+  assert.ok(armPadCapture('page', button => seen.push(button)));
+  assert.ok(padCaptureActive());
+  assert.equal(reader.poll().actions.length, 0, 'nothing acts while the capture is armed');
+  reader.poll();
+  assert.deepEqual(seen, [], 'the held button is not a capture');
+  setButton(pad, 2, false);
+  reader.poll();
+
+  setButton(pad, 5, true);
+  reader.poll();
+  assert.deepEqual(seen, [5], 'one fresh front records exactly once');
+  assert.equal(padCaptureActive(), false, 'the request resolved itself');
+  assert.deepEqual(reader.poll().actions, [], 'the captured button never strikes after the arming');
+  setButton(pad, 5, false);
+  reader.poll();
+
+  setButton(pad, 0, true);
+  assert.deepEqual(reader.poll().pressed, ['light'], 'a normal press acts again after the capture');
+  setButton(pad, 0, false);
+  reader.poll();
+});
+
+test('simultaneous fronts stay ambiguous, a repeat needs a release and cancel clears the probe', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+
+  const seen: number[] = [];
+  armPadCapture('page', button => seen.push(button));
+  setButton(pad, 0, true);
+  setButton(pad, 3, true);
+  reader.poll();
+  assert.deepEqual(seen, [], 'two fronts in one poll record nothing');
+  reader.poll();
+  assert.deepEqual(seen, [], 'and never record while both stay held');
+  setButton(pad, 0, false);
+  reader.poll();
+  assert.deepEqual(seen, [], 'the surviving hold is still not a fresh front');
+  setButton(pad, 3, false);
+  reader.poll();
+  setButton(pad, 1, true);
+  reader.poll();
+  assert.deepEqual(seen, [1], 'a fresh front after a release records');
+
+  setButton(pad, 1, false);
+  reader.poll();
+
+  // An analog trigger front records like a button.
+  const triggerSeen: number[] = [];
+  armPadCapture('page', button => triggerSeen.push(button));
+  setButton(pad, 7, false, 0.6);
+  reader.poll();
+  setButton(pad, 7, false, 0);
+  reader.poll();
+  setButton(pad, 7, false, 0.6);
+  reader.poll();
+  assert.deepEqual(triggerSeen, [7], 'an analog trigger front records like a button');
+
+  // Cancel clears the armed request: a later front stays uncaptured.
+  const cancelSeen: number[] = [];
+  armPadCapture('page', button => cancelSeen.push(button));
+  assert.ok(padCaptureActive());
+  cancelPadCapture();
+  assert.equal(padCaptureActive(), false);
+  setButton(pad, 7, false, 0);
+  reader.poll();
+  setButton(pad, 7, false, 0.6);
+  reader.poll();
+  assert.deepEqual(cancelSeen, [], 'cancel never records');
+  setButton(pad, 7, false, 0);
+  reader.poll();
 });

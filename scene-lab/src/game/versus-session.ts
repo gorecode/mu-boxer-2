@@ -1,5 +1,5 @@
 import { attachPairKeyboard, createPairInput, type PairInputAdapter } from '../input/pair-input.ts';
-import { keyGroupsOfProfiles } from '../input/pair-seats.ts';
+import { keyGroupsOfProfiles, padProfilesOf } from '../input/pair-seats.ts';
 import { settings } from './settings-store.ts';
 
 /**
@@ -17,8 +17,9 @@ export function createVersusSession(): VersusSession {
   const adapter = createPairInput({
     signal: controller.signal,
     active: () => false,
-    // The select screen reads the saved keyboard profiles on every event.
+    // The select screen reads the saved profiles on every event.
     keys: () => keyGroupsOfProfiles(settings().controls.keyboard),
+    pads: () => padProfilesOf(settings().controls.gamepad),
   });
   attachPairKeyboard(document, adapter, controller.signal);
   return {

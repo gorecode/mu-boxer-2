@@ -2,9 +2,13 @@
  * Gamepad polling and normalization for the fight and the game shell.
  *
  * Standard mapping positions follow the W3C layout; button names are never
- * treated as universal ("index 0" is South, not necessarily Xbox A).
+ * treated as universal ("index 0" is South, not necessarily Xbox A). Combat
+ * actions read through the seat's saved pad profile (`game/controls.ts`),
+ * while stick/D-pad directions and the system buttons stay physical.
  */
 import { i18n } from '../i18n/index.ts';
+import { DEFAULT_PAD_PROFILE, PAD_ASSIGNABLE_BUTTONS, padProfilesEqual, type PadProfile } from '../game/controls.ts';
+import { padCaptureSink } from './pad-capture.ts';
 
 export type PadAction = 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block' | 'jump' | 'dodge' | 'pause';
 export type PadFamily = 'playstation' | 'xbox' | 'nintendo' | 'generic';
@@ -30,12 +34,11 @@ export const PAD_ENGAGE = 0.35;
 export const PAD_RELEASE = 0.25;
 /** Action order is stable for snapshots, HUD and tests. */
 export const PAD_ORDER: readonly PadAction[] = ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge', 'pause'];
-const ACTION_BUTTONS: Readonly<Record<Exclude<PadAction, 'block'>, readonly number[]>> = {
-  light: [0], heavy: [2], leadKick: [1], rearKick: [3], jump: [6], dodge: [7], pause: [9],
-};
-const BLOCK_BUTTONS = [4, 5];
+/** Menu/pause keeps its physical button; the profile never reassigns it. */
+const PAUSE_BUTTON = 9;
+/** LT/RT engage like the stick, face buttons and bumpers stay digital. */
+const TRIGGER_BUTTONS = new Set([6, 7]);
 const DIRECTION_KEYS = ['left', 'right', 'up', 'down'] as const;
-const TRIGGER_ACTIONS = new Set<PadAction>(['jump', 'dodge']);
 
 export const neutralDirections = (): PadDirections => ({ left: false, right: false, up: false, down: false });
 
@@ -107,7 +110,10 @@ function axis(pad: Gamepad, index: number): number {
  * Shared per-controller reading state: stick/trigger hysteresis, suppression
  * and press/release edges. The page `PadReader` and the pair adapter's
  * `FixedPadReader` both normalize through it, so a routed pad reads exactly
- * like a selected one.
+ * like a selected one. Combat actions resolve through the seat profile set
+ * as `mapping`; a layout change rearms the reader so nothing held fires until
+ * a fresh release. While a capture sink is armed, the probe reports button
+ * fronts to it instead of acting.
  */
 class PadReading {
   private previous = new Set<PadAction>();
@@ -116,21 +122,48 @@ class PadReading {
   private stick = { x: 0 as Sign, y: 0 as Sign };
   private analogHeld: Record<'jump' | 'dodge', boolean> = { jump: false, dodge: false };
   private last: PadSnapshot = { ...EMPTY, directions: neutralDirections() };
+  private mappingProfile: PadProfile = DEFAULT_PAD_PROFILE;
+  /** A changed layout waits for the next read to swallow what the pad holds. */
+  private remapped = false;
+  private captureSink: ((button: number) => void) | null = null;
+  private captureHeld = new Set<number>();
+  private captureFresh = false;
 
   get snapshot(): PadSnapshot { return this.last; }
+
+  get mapping(): PadProfile { return this.mappingProfile; }
+
+  set mapping(profile: PadProfile) {
+    if (padProfilesEqual(this.mappingProfile, profile)) return;
+    this.mappingProfile = profile;
+    this.remapped = true;
+  }
+
+  get capture(): ((button: number) => void) | null { return this.captureSink; }
+
+  set capture(sink: ((button: number) => void) | null) {
+    // Pollers hand the same armed request in every frame; only a change rearms the probe.
+    if (sink === this.captureSink) return;
+    this.captureSink = sink;
+    this.captureHeld.clear();
+    this.captureFresh = sink !== null;
+  }
 
   save(snapshot: PadSnapshot): PadSnapshot {
     this.last = snapshot;
     return snapshot;
   }
 
-  /** Forgets hysteresis and suppression; used when the pad leaves or a new one appears. */
+  /** Forgets hysteresis, suppression and probe memory; used when the pad leaves or a new one appears. */
   reset(): void {
     this.previous.clear();
     this.suppressed.clear();
     this.suppressedDirections.clear();
     this.stick = { x: 0, y: 0 };
     this.analogHeld = { jump: false, dodge: false };
+    this.remapped = false;
+    this.captureHeld.clear();
+    this.captureFresh = true;
   }
 
   /** The next poll reports nothing for anything currently held; each needs a release. */
@@ -143,15 +176,19 @@ class PadReading {
   /** First read of a chosen controller: everything it already holds waits for a release. */
   adopt(pad: Gamepad): PadSnapshot {
     this.reset();
-    for (const action of this.rawActions(pad)) this.suppressed.add(action);
-    const directions = this.rawDirections(pad);
-    for (const key of DIRECTION_KEYS) if (directions[key]) this.suppressedDirections.add(key);
+    this.swallowHeld(pad);
     return this.save({
       status: 'ready', id: pad.id, family: padFamily(pad.id), directions: neutralDirections(), actions: [], pressed: [], released: [],
     });
   }
 
   read(pad: Gamepad): PadSnapshot {
+    if (this.remapped) {
+      this.remapped = false;
+      this.reset();
+      this.swallowHeld(pad);
+    }
+    if (this.captureSink) return this.captureProbe(pad);
     const directions = this.rawDirections(pad);
     for (const key of DIRECTION_KEYS) {
       if (directions[key] && this.suppressedDirections.has(key)) directions[key] = false;
@@ -169,6 +206,50 @@ class PadReading {
     return this.save({ status: 'ready', id: pad.id, family: padFamily(pad.id), directions, actions: held, pressed, released });
   }
 
+  /** Everything the pad already holds waits for a release under the new layout. */
+  private swallowHeld(pad: Gamepad): void {
+    for (const action of this.rawActions(pad)) this.suppressed.add(action);
+    const directions = this.rawDirections(pad);
+    for (const key of DIRECTION_KEYS) if (directions[key]) this.suppressedDirections.add(key);
+  }
+
+  /**
+   * While armed, the reader reports one rising assignable button to the sink
+   * instead of acting. The press that opened the capture and everything held
+   * at arming waits for a release; two fronts in one poll stay ambiguous and
+   * need a fresh release each; the sink fires exactly once.
+   */
+  private captureProbe(pad: Gamepad): PadSnapshot {
+    const held = new Set<number>();
+    for (const index of PAD_ASSIGNABLE_BUTTONS) {
+      const state = button(pad, index);
+      const down = TRIGGER_BUTTONS.has(index) ? state.pressed || state.value >= PAD_ENGAGE : digital(pad, index);
+      if (down) held.add(index);
+    }
+    if (this.captureFresh) {
+      this.captureFresh = false;
+    } else {
+      const fronts = [...held].filter(index => !this.captureHeld.has(index));
+      if (fronts.length === 1) {
+        const sink = this.captureSink;
+        this.captureSink = null;
+        this.reset();
+        this.swallowHeld(pad);
+        const clean = this.save({
+          status: 'ready', id: pad.id, family: padFamily(pad.id),
+          directions: this.rawDirections(pad), actions: [], pressed: [], released: [],
+        });
+        sink?.(fronts[0]!);
+        return clean;
+      }
+    }
+    this.captureHeld = held;
+    return this.save({
+      status: 'ready', id: pad.id, family: padFamily(pad.id),
+      directions: this.rawDirections(pad), actions: [], pressed: [], released: [],
+    });
+  }
+
   private rawDirections(pad: Gamepad): PadDirections {
     const up = digital(pad, 12), down = digital(pad, 13), left = digital(pad, 14), right = digital(pad, 15);
     let horizontal: Sign;
@@ -181,10 +262,10 @@ class PadReading {
   }
 
   private rawAction(pad: Gamepad, action: PadAction): boolean {
-    if (action === 'block') return BLOCK_BUTTONS.some(index => digital(pad, index));
-    const index = ACTION_BUTTONS[action][0];
-    if (action === 'jump' || action === 'dodge') return analog(this.analogHeld[action], pad, index);
-    return digital(pad, index);
+    if (action === 'pause') return digital(pad, PAUSE_BUTTON);
+    const buttons = this.mappingProfile[action];
+    if (action === 'jump' || action === 'dodge') return analog(this.analogHeld[action], pad, buttons[0]!);
+    return buttons.some(index => digital(pad, index));
   }
 
   private rawActions(pad: Gamepad): PadAction[] {
@@ -202,6 +283,14 @@ export class FixedPadReader {
   private readonly reading = new PadReading();
 
   get snapshot(): PadSnapshot { return this.reading.snapshot; }
+
+  /** The seat's saved layout; a change rearms the reader so held buttons wait. */
+  get mapping(): PadProfile { return this.reading.mapping; }
+  set mapping(profile: PadProfile) { this.reading.mapping = profile; }
+
+  /** The armed settings capture for this reader's scope, or `null`. */
+  get capture(): ((button: number) => void) | null { return this.reading.capture; }
+  set capture(sink: ((button: number) => void) | null) { this.reading.capture = sink; }
 
   poll(pad: Gamepad | null | undefined): PadSnapshot {
     if (!pad || pad.connected === false) {
@@ -239,7 +328,17 @@ export class PadReader {
 
   get snapshot(): PadSnapshot { return this.reading.snapshot; }
 
+  /** The solo seat's saved layout; a change rearms the reader so held buttons wait. */
+  get mapping(): PadProfile { return this.reading.mapping; }
+  set mapping(profile: PadProfile) { this.reading.mapping = profile; }
+
+  /** The armed settings capture for the page pad, or `null`. */
+  get capture(): ((button: number) => void) | null { return this.reading.capture; }
+  set capture(sink: ((button: number) => void) | null) { this.reading.capture = sink; }
+
   poll(): PadSnapshot {
+    // A settings capture for the page pad rides on every poll; `null` is the normal read.
+    this.reading.capture = padCaptureSink('page');
     let raw: readonly (Gamepad | null)[] | null | undefined;
     try { raw = this.source(); } catch { return this.unavailable(); }
     if (!raw) return this.unavailable();
@@ -278,15 +377,15 @@ export class PadReader {
     this.reading.suppressHeld();
   }
 
+  /** A deliberate press is any assignable button or Menu, whatever the profiles say. */
   private deliberate(pad: Gamepad): boolean {
-    for (const [action, indexes] of Object.entries(ACTION_BUTTONS) as [PadAction, readonly number[]][]) {
-      if (indexes.some(index => {
-        if (!TRIGGER_ACTIONS.has(action)) return digital(pad, index);
+    for (const index of PAD_ASSIGNABLE_BUTTONS) {
+      if (TRIGGER_BUTTONS.has(index)) {
         const state = button(pad, index);
-        return state.pressed || state.value >= PAD_ENGAGE;
-      })) return true;
+        if (state.pressed || state.value >= PAD_ENGAGE) return true;
+      } else if (digital(pad, index)) return true;
     }
-    return BLOCK_BUTTONS.some(index => digital(pad, index));
+    return digital(pad, PAUSE_BUTTON);
   }
 
   private select(pad: Gamepad): PadSnapshot {

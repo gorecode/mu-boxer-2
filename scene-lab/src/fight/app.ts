@@ -366,6 +366,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     return null;
   }
   function pollPad(now: number): void {
+    // The saved P1 pad layout feeds every poll; a rebind rearms the reader so
+    // held buttons never strike under the old mapping.
+    pad.mapping = settings().controls.gamepad.p1;
     const result = device.pollPad(fight.phase === 'fighting' || fight.phase === 'countdown');
     const snapshot = result.snapshot;
     updatePadPanel(snapshot);

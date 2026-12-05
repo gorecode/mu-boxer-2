@@ -125,7 +125,7 @@ test('the seat switcher, per-profile reset and the full reset keep their borders
   await page.locator('#settings-lang-en').click();
   await page.locator('#settings-tab-controls').click();
   await expect(page.locator('#settings-key-p2-light')).toHaveText('Num 7');
-  await expect(page.locator('#settings-tab-controls')).toHaveText('KEYS');
+  await expect(page.locator('#settings-tab-controls')).toHaveText('CONTROLS');
 });
 
 test('the saved P1 keys walk, strike and throw the crouch special while the old key goes dead', async ({ page }, info) => {

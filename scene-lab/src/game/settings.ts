@@ -6,18 +6,23 @@
  *
  * `dev.combatCameraEnabled` drives the DEV camera switch and the fight host's
  * `cameraEnabled`; the value survives unrelated edits and resets to `true`.
- * `controls.keyboard.p1/p2` are the keyboard seat profiles; a snapshot from
- * before that section keeps its defaults, and sibling device sections added by
- * parallel settings work pass through untouched.
+ * `controls.keyboard.p1/p2` and `controls.gamepad.p1/p2` are the seat
+ * profiles of the two devices; a snapshot from before a section keeps its
+ * defaults, and narrow updates never drop the sibling section.
  */
 import {
   DEFAULT_KEYBOARD_P1,
   DEFAULT_KEYBOARD_P2,
+  DEFAULT_PAD_PROFILE,
   KEYBOARD_ACTIONS,
+  PAD_COMBAT_ACTIONS,
   keyboardProfilesEqual,
   normalizeKeyboardProfile,
+  normalizePadProfile,
+  padProfilesEqual,
   type KeyboardProfile,
   type KeyboardSeat,
+  type PadProfile,
 } from './controls.ts';
 
 export const SETTINGS_VERSION = 1;
@@ -36,14 +41,15 @@ export interface SettingsControlsKeyboard {
   p2: KeyboardProfile;
 }
 
+/** Pad profiles belong to the seats, never to a device index or id string. */
+export interface SettingsControlsGamepad {
+  p1: PadProfile;
+  p2: PadProfile;
+}
+
 export interface SettingsControls {
   keyboard: SettingsControlsKeyboard;
-  /**
-   * Profiles of other devices (gamepad seats) belong to parallel settings
-   * work; until their own validation lands, a record here passes through
-   * narrow updates untouched instead of being dropped.
-   */
-  gamepad?: Record<string, unknown>;
+  gamepad: SettingsControlsGamepad;
 }
 
 export interface GameSettings {
@@ -60,12 +66,14 @@ export interface SettingsPatch {
   dev?: Partial<SettingsDev>;
   controls?: {
     keyboard?: { p1?: KeyboardProfile; p2?: KeyboardProfile };
+    gamepad?: { p1?: PadProfile; p2?: PadProfile };
   };
 }
 
 export function defaultControls(): SettingsControls {
   return {
     keyboard: { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 },
+    gamepad: { p1: DEFAULT_PAD_PROFILE, p2: DEFAULT_PAD_PROFILE },
   };
 }
 
@@ -99,12 +107,20 @@ function keyboardOr(value: unknown, base: SettingsControlsKeyboard): SettingsCon
   };
 }
 
+function gamepadOr(value: unknown, base: SettingsControlsGamepad): SettingsControlsGamepad {
+  const raw = isRecord(value) ? value : {};
+  return {
+    p1: normalizePadProfile(raw.p1, base.p1),
+    p2: normalizePadProfile(raw.p2, base.p2),
+  };
+}
+
 function controlsOr(value: unknown, base: SettingsControls): SettingsControls {
   const raw = isRecord(value) ? value : {};
-  const gamepad = isRecord(raw.gamepad) ? raw.gamepad : undefined;
   return {
     keyboard: keyboardOr(raw.keyboard, base.keyboard),
-    ...(gamepad ? { gamepad } : {}),
+    // A snapshot from before the pad section keeps both seat defaults.
+    gamepad: gamepadOr(raw.gamepad, base.gamepad),
   };
 }
 
@@ -158,10 +174,14 @@ const SEATS: readonly KeyboardSeat[] = ['p1', 'p2'];
 /** Copies the snapshot so callers can never mutate the stored one through an alias. */
 export function cloneSettings(settings: GameSettings): GameSettings {
   const profiles = {} as Record<KeyboardSeat, KeyboardProfile>;
+  const pads = {} as Record<KeyboardSeat, PadProfile>;
   for (const seat of SEATS) {
     const profile = {} as Record<string, readonly string[]>;
     for (const action of KEYBOARD_ACTIONS) profile[action] = [...settings.controls.keyboard[seat][action]];
     profiles[seat] = profile as KeyboardProfile;
+    const pad = {} as Record<string, readonly number[]>;
+    for (const action of PAD_COMBAT_ACTIONS) pad[action] = [...settings.controls.gamepad[seat][action]];
+    pads[seat] = pad as PadProfile;
   }
   return {
     version: SETTINGS_VERSION,
@@ -170,7 +190,7 @@ export function cloneSettings(settings: GameSettings): GameSettings {
     dev: { ...settings.dev },
     controls: {
       keyboard: { p1: profiles.p1!, p2: profiles.p2! },
-      ...(settings.controls.gamepad ? { gamepad: settings.controls.gamepad } : {}),
+      gamepad: { p1: pads.p1!, p2: pads.p2! },
     },
   };
 }
@@ -182,7 +202,9 @@ export function settingsEqual(a: GameSettings, b: GameSettings): boolean {
     a.dev.showHitboxes === b.dev.showHitboxes &&
     a.dev.combatCameraEnabled === b.dev.combatCameraEnabled &&
     keyboardProfilesEqual(a.controls.keyboard.p1, b.controls.keyboard.p1) &&
-    keyboardProfilesEqual(a.controls.keyboard.p2, b.controls.keyboard.p2);
+    keyboardProfilesEqual(a.controls.keyboard.p2, b.controls.keyboard.p2) &&
+    padProfilesEqual(a.controls.gamepad.p1, b.controls.gamepad.p1) &&
+    padProfilesEqual(a.controls.gamepad.p2, b.controls.gamepad.p2);
 }
 
 /** Merges one narrow patch, keeping every untouched field including the camera value. */
@@ -197,6 +219,7 @@ export function mergeSettings(current: GameSettings, patch: SettingsPatch): Game
     : { ...current.dev };
   const patchControls = patch.controls ?? {};
   const patchKeyboard = patchControls.keyboard ?? {};
+  const patchGamepad = patchControls.gamepad ?? {};
   return {
     version: SETTINGS_VERSION,
     locale: patch.locale ?? current.locale,
@@ -211,6 +234,14 @@ export function mergeSettings(current: GameSettings, patch: SettingsPatch): Game
         p2: patchKeyboard.p2
           ? normalizeKeyboardProfile(patchKeyboard.p2, current.controls.keyboard.p2)
           : current.controls.keyboard.p2,
+      },
+      gamepad: {
+        p1: patchGamepad.p1
+          ? normalizePadProfile(patchGamepad.p1, current.controls.gamepad.p1)
+          : current.controls.gamepad.p1,
+        p2: patchGamepad.p2
+          ? normalizePadProfile(patchGamepad.p2, current.controls.gamepad.p2)
+          : current.controls.gamepad.p2,
       },
     },
   };
