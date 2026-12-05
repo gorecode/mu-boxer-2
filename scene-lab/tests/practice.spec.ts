@@ -722,6 +722,20 @@ test('free practice: the bounded touch block keeps the arena on low landscape an
       return !!el && el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY === 'auto';
     });
     expect(scrollable, `${width}x${height} the arsenal scrolls inside the touch block`).toBe(true);
+    // Vertical-only scroll must reach every technique: the groups never wrap
+    // into a second, horizontally clipped column.
+    const reached = await page.evaluate(() => {
+      const el = document.querySelector('.touch-controls');
+      if (!el) return false;
+      el.scrollLeft = 0;
+      el.scrollTop = el.scrollHeight;
+      const buttons = [...document.querySelectorAll('.technique-controls button')];
+      return buttons.length > 0 && buttons.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.left >= -1 && r.right <= innerWidth + 1 && r.height >= 44;
+      });
+    });
+    expect(reached, `${width}x${height} vertical scroll reaches the whole arsenal`).toBe(true);
     // The whole arsenal stays tap-reachable: scrolling the block reaches the last macro.
     await page.locator('.technique-controls button[data-lesson-needed=true]').last().scrollIntoViewIfNeeded();
     await expectReachable(page, '.technique-controls button[data-lesson-needed=true]:last-of-type');

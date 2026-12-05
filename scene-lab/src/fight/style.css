@@ -352,8 +352,11 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .practice-page .practice-pick select { min-height: 44px; }
   .practice-page .practice-actions .text-button { min-height: 44px; font-size: 10px; }
   /* Free mode: the arsenal list scrolls inside a bounded touch block, the
-     card with the quick marks keeps its own share of the first screen. */
-  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 168px; }
+     card with the quick marks keeps its own share of the first screen.
+     Wrapping would move the tall technique group into a second, clipped
+     column: the column stays single and scrolls vertically instead. */
+  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 168px; flex-wrap: nowrap; }
+  .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
 }
 @media (max-height: 560px) and (min-width: 601px) {
   .practice-page {
