@@ -24,8 +24,8 @@ import { directionFrame, idleInput } from '../fight/model.ts';
 import type { DirectionFrame, InputEvent, PressButton, Seat } from '../fight/types.ts';
 import { FixedPadReader, neutralDirections, type PadDirections, type PadSupplier } from './gamepad.ts';
 import {
-  devicesEqual, freeSeat, keyboardAction, SEATS,
-  type PairAction, type PairDeviceId,
+  defaultKeyGroups, devicesEqual, freeSeat, keyboardActionOf, SEATS,
+  type KeyBinding, type PairAction, type PairDeviceId, type PairKeyGroups,
 } from './pair-seats.ts';
 
 export type PairEvent =
@@ -92,6 +92,8 @@ export interface PairInputOptions {
   source?: PadSupplier;
   /** Outside `active()` nothing joins and no presses are recorded; disconnects are still detected. */
   active?: () => boolean;
+  /** Keyboard group tables; hosts hand the saved seat profiles so a rebind acts at once. */
+  keys?: () => PairKeyGroups;
   /** Aborting clears both seats, frees every device and stops the adapter. */
   signal?: AbortSignal;
 }
@@ -109,6 +111,7 @@ const sameFrame = (a: DirectionFrame, b: DirectionFrame): boolean =>
 export class PairInputAdapter {
   private readonly source: PadSupplier;
   private readonly active: () => boolean;
+  private readonly keys: () => PairKeyGroups;
   private readonly signal: AbortSignal | undefined;
   private readonly seats: Record<Seat, SeatState>;
   private readonly pads = new Map<number, PadEntry>();
@@ -127,9 +130,15 @@ export class PairInputAdapter {
   constructor(options: PairInputOptions = {}) {
     this.source = options.source ?? defaultPads;
     this.active = options.active ?? (() => true);
+    this.keys = options.keys ?? defaultKeyGroups;
     this.signal = options.signal;
     this.seats = { p1: blankSeat(), p2: blankSeat() };
     this.signal?.addEventListener('abort', () => this.dispose(), { once: true });
+  }
+
+  /** The seat's keyboard binding under the current group tables. */
+  private binding(code: string): KeyBinding | null {
+    return keyboardActionOf(this.keys(), code);
   }
 
   /** True while the host accepts combat input; joins and presses stop when it is not. */
@@ -167,7 +176,7 @@ export class PairInputAdapter {
    * A group that already owns a seat is left alone.
    */
   armClaim(code: string): boolean {
-    const binding = keyboardAction(code);
+    const binding = this.binding(code);
     if (!binding || this.disposed) return false;
     this.heldKeys.set(code, binding.action);
     const device: PairDeviceId = { kind: 'keys', group: binding.group };
@@ -237,7 +246,7 @@ export class PairInputAdapter {
     resetSeatInput(state);
     if (device?.kind !== 'keys') return;
     for (const code of [...this.heldKeys.keys()]) {
-      if (keyboardAction(code)?.group === device.group) this.heldKeys.delete(code);
+      if (this.binding(code)?.group === device.group) this.heldKeys.delete(code);
     }
   }
 
@@ -252,7 +261,7 @@ export class PairInputAdapter {
 
   /** True when the key belongs to any keyboard seat group; the host suppresses page scrolling for it. */
   handles(code: string): boolean {
-    return keyboardAction(code) !== null;
+    return this.binding(code) !== null;
   }
 
   private emit(event: PairEvent): void {
@@ -265,7 +274,7 @@ export class PairInputAdapter {
 
   /** Joins via keyboard. Auto-repeat holds never act; releases always clean up. */
   keyDown(code: string, repeat = false): void {
-    const binding = keyboardAction(code);
+    const binding = this.binding(code);
     if (!binding || repeat || this.disposed) return;
     const device: PairDeviceId = { kind: 'keys', group: binding.group };
     const seated = this.seatOf(device);
@@ -283,7 +292,7 @@ export class PairInputAdapter {
   }
 
   keyUp(code: string): void {
-    const binding = keyboardAction(code);
+    const binding = this.binding(code);
     if (!binding) return;
     this.heldKeys.delete(code);
     const seat = this.seatOf({ kind: 'keys', group: binding.group });
@@ -445,7 +454,7 @@ export class PairInputAdapter {
     }
     // The whole group joins at once: every held key of the group waits for a release.
     for (const [code, action] of this.heldKeys) {
-      if (keyboardAction(code)?.group !== device.group) continue;
+      if (this.binding(code)?.group !== device.group) continue;
       state.keys.set(code, action);
       state.suppressedKeys.add(code);
     }

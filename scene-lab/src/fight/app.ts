@@ -7,6 +7,8 @@ import { workerAttackHint } from './worker-hint.ts';
 import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
+import { settings, subscribeSettings } from '../game/settings-store.ts';
+import { keyboardProfilesEqual, soloKeyBindings } from '../game/controls.ts';
 import type { FightInput } from './control-input.ts';
 import {
   FightSession, sessionOf, endingTiming,
@@ -298,7 +300,18 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let raf = 0;
   let lastPadStatus = pad.snapshot.status;
   let assets: Assets | undefined;
-  const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'), latency);
+  // The saved P1 profile feeds the keyboard lookup on every event, so a rebind
+  // made from the pause settings acts at once; a profile change also drops any
+  // held key so the old layout never keeps walking, blocking or striking.
+  let boundProfile = settings().controls.keyboard.p1;
+  const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'), latency, () => soloKeyBindings(boundProfile));
+  const offControls = subscribeSettings(() => {
+    const next = settings().controls.keyboard.p1;
+    if (next === boundProfile || keyboardProfilesEqual(boundProfile, next)) return;
+    boundProfile = next;
+    device.clear();
+  });
+  signal.addEventListener('abort', () => offControls(), { once: true });
   const guide = createGuide({
     root, signal, reducedMotion,
     assets: () => assets,

@@ -1,4 +1,6 @@
 import { attachPairKeyboard, createPairInput, type PairInputAdapter } from '../input/pair-input.ts';
+import { keyGroupsOfProfiles } from '../input/pair-seats.ts';
+import { settings } from './settings-store.ts';
 
 /**
  * One device owner for a versus visit: select, the rounds, rematch and reselect
@@ -12,7 +14,12 @@ export interface VersusSession {
 
 export function createVersusSession(): VersusSession {
   const controller = new AbortController();
-  const adapter = createPairInput({ signal: controller.signal, active: () => false });
+  const adapter = createPairInput({
+    signal: controller.signal,
+    active: () => false,
+    // The select screen reads the saved keyboard profiles on every event.
+    keys: () => keyGroupsOfProfiles(settings().controls.keyboard),
+  });
   attachPairKeyboard(document, adapter, controller.signal);
   return {
     adapter,

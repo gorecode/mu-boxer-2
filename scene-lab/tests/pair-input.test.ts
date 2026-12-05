@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createPairInput, settleMenuPulses, type PairEvent, type PairInputAdapter } from '../src/input/pair-input.ts';
 import { devicesEqual, freeSeat, keyboardAction, KEY_GROUPS, P1_KEYS, P2_KEYS, SEATS } from '../src/input/pair-seats.ts';
+import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, KEYBOARD_ACTIONS, keyboardCodeMap } from '../src/game/controls.ts';
 
 type ButtonPatch = { pressed?: boolean; value?: number };
 
@@ -59,9 +60,11 @@ test('keyboard groups are disjoint, the P2 numpad is primary and the digit row s
     assert.ok(!(code in P1_KEYS), 'P1 keeps no arrow aliases');
     assert.ok(code in P2_KEYS);
   }
-  const p2Actions = Object.values(P2_KEYS).slice(4);
-  assert.deepEqual(p2Actions.slice(0, 7), ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge'], 'the numpad mirrors the pad action order');
-  assert.deepEqual(p2Actions.slice(7), ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge'], 'the digit row keeps the old fallback order');
+  // The numpad cluster is every P2 action's primary; the digit row mirrors it as the fallback.
+  for (const action of ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge'] as const) {
+    assert.ok(DEFAULT_KEYBOARD_P2[action][0]!.startsWith('Numpad'), `${action} is primary on the numpad`);
+    assert.ok(DEFAULT_KEYBOARD_P2[action].some(code => code.startsWith('Digit')), `${action} keeps a digit-row fallback`);
+  }
   for (const [group, bindings] of Object.entries(KEY_GROUPS)) {
     for (const [code, action] of Object.entries(bindings)) assert.deepEqual(keyboardAction(code), { group, action });
   }
@@ -626,4 +629,34 @@ test('an abort frees both seats and stops the adapter', () => {
   adapter.pollPads();
   assert.equal(adapter.seatStatus('p1').device, null, 'an aborted adapter records nothing');
   assert.deepEqual(adapter.drainEvents(), []);
+});
+
+test('the static group tables are the flattened defaults', () => {
+  assert.deepEqual(P1_KEYS, keyboardCodeMap(DEFAULT_KEYBOARD_P1));
+  assert.deepEqual(P2_KEYS, keyboardCodeMap(DEFAULT_KEYBOARD_P2));
+  for (const action of KEYBOARD_ACTIONS) {
+    assert.ok(Object.values(P1_KEYS).includes(action), `P1 binds ${action}`);
+    assert.ok(Object.values(P2_KEYS).includes(action), `P2 binds ${action}`);
+  }
+});
+
+test('a saved profile remaps the live seats: the new key strikes and the old key goes silent', () => {
+  const p1 = { ...DEFAULT_KEYBOARD_P1, light: ['KeyO'] as readonly string[] };
+  const p2 = { ...DEFAULT_KEYBOARD_P2, block: ['NumpadEnter'] as readonly string[] };
+  const adapter = createPairInput({ keys: () => ({ 'keys-p1': keyboardCodeMap(p1), 'keys-p2': keyboardCodeMap(p2) }) });
+  adapter.setCombat(true);
+  adapter.claimKeyboard('p1');
+  adapter.claimKeyboard('p2');
+  adapter.keyDown('KeyO');
+  assert.ok(presses(adapter.input('p1')).includes('light'), 'the rebound light strikes');
+  adapter.keyUp('KeyO');
+  adapter.keyDown('KeyJ');
+  assert.deepEqual(adapter.input('p1').events, [], 'the old key no longer drives the seat');
+  adapter.keyUp('KeyJ');
+  adapter.keyDown('NumpadEnter');
+  assert.equal(adapter.input('p2').held.block, true, 'the rebound P2 block holds');
+  adapter.keyUp('NumpadEnter');
+  adapter.keyDown('Numpad5');
+  assert.equal(adapter.input('p2').held.block, false, 'the replaced key is gone');
+  adapter.keyUp('Numpad5');
 });

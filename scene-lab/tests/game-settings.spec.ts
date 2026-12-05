@@ -22,12 +22,13 @@ async function openSettings(page: Page): Promise<void> {
   await expect(page.locator('#settings-screen')).toBeVisible();
 }
 
-async function setTab(page: Page, tab: 'game' | 'dev'): Promise<void> {
+async function setTab(page: Page, tab: 'game' | 'controls' | 'dev'): Promise<void> {
   await page.locator(`#settings-tab-${tab}`).click();
   await expect(page.locator(`#settings-tab-${tab}`)).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(`#settings-panel-${tab}`)).toBeVisible();
-  const other = tab === 'game' ? 'dev' : 'game';
-  await expect(page.locator(`#settings-panel-${other}`)).toHaveCount(0);
+  for (const other of ['game', 'controls', 'dev'].filter(name => name !== tab)) {
+    await expect(page.locator(`#settings-panel-${other}`)).toHaveCount(0);
+  }
 }
 
 /** Cyan pixels of the hitbox legend drawn by the real renderer at the arena's top-left. */
@@ -77,6 +78,7 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
     locale: 'ru',
     soundEnabled: false,
     dev: { showHitboxes: false, combatCameraEnabled: true },
+    controls: { keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 } },
   });
 
   await setTab(page, 'dev');
@@ -92,6 +94,9 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
 
   // The tab strip owns arrow keys; Enter and Space never fall through to a game action.
   await page.locator('#settings-tab-dev').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#settings-tab-controls')).toBeFocused();
+  await expect(page.locator('#settings-tab-controls')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#settings-tab-game')).toBeFocused();
   await expect(page.locator('#settings-tab-game')).toHaveAttribute('aria-selected', 'true');
@@ -141,6 +146,8 @@ test('the gamepad reaches the tabs and controls and East returns to the menu', a
   await expect(body(page)).toHaveAttribute('data-screen', 'settings');
   await expect(page.locator('#settings-tab-game')).toBeFocused();
 
+  await press(page, 13);
+  await expect(page.locator('#settings-tab-controls')).toBeFocused();
   await press(page, 13);
   await expect(page.locator('#settings-tab-dev')).toBeFocused();
   await press(page, 0);
@@ -221,11 +228,13 @@ test('restore defaults resets sound, hitboxes and the hidden camera value', asyn
   await page.locator('#settings-reset').click();
   await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#settings-status')).toHaveText('Настройки сброшены.');
-  expect(JSON.parse((await settingsJson(page))!)).toEqual({
+  const stored = JSON.parse((await settingsJson(page))!);
+  expect(stored).toEqual({
     version: 1,
     locale: 'ru',
     soundEnabled: true,
     dev: { showHitboxes: false, combatCameraEnabled: true },
+    controls: { keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 } },
   });
   await setTab(page, 'dev');
   await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'false');
@@ -435,7 +444,7 @@ test('settings fit the acceptance viewports without clipping', async ({ page }) 
     await page.setViewportSize({ width, height });
     await page.goto(gameUrl);
     await openSettings(page);
-    for (const tab of ['game', 'dev'] as const) {
+    for (const tab of ['game', 'controls', 'dev'] as const) {
       await setTab(page, tab);
       const metrics = await page.evaluate(() => {
         const viewport = { width: innerWidth, height: innerHeight };

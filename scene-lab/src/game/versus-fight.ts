@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
 import { attachPairKeyboard, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
-import { deviceKey, keyboardAction, type PairDeviceId } from '../input/pair-seats.ts';
+import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, type PairDeviceId } from '../input/pair-seats.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import { FightCamera } from '../fight/camera.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
@@ -22,6 +22,7 @@ import {
   type VersusRoundStage,
 } from './versus-match.ts';
 import { useGameFullscreen } from './fullscreen.ts';
+import { settings } from './settings-store.ts';
 import { SettingsScreen } from './settings-screen.tsx';
 import { versusCommand, versusGuideEntries } from './versus-guide.ts';
 
@@ -232,6 +233,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   const pair: PairInputAdapter = options.pair ?? createPairInput({
     signal,
     active: () => !closed && !paused && !!round && (round.state.phase === 'countdown' || round.state.phase === 'fighting'),
+    // The saved keyboard profiles feed every binding lookup, so a rebind from
+    // the pause settings reaches the live seats without losing the match.
+    keys: () => keyGroupsOfProfiles(settings().controls.keyboard),
   });
   if (!shared) attachPairKeyboard(document, pair, signal);
 
@@ -610,7 +614,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   query('load-quit')?.addEventListener('click', () => options.onQuit(), { signal });
   window.addEventListener('keydown', event => {
     if (!paused && match.phase !== 'result') return;
-    const binding = keyboardAction(event.code);
+    const binding = keyboardActionOf(keyGroupsOfProfiles(settings().controls.keyboard), event.code);
     if (binding?.action === 'light' || binding?.action === 'leadKick') dropKeyboardMenu = true;
   }, { signal, capture: true });
   document.addEventListener('keydown', event => {
