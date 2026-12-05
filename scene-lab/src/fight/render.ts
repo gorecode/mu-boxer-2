@@ -3,8 +3,8 @@ import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
-import { arenaSlotPlan } from './slot-draw.ts';
-import { fighterSprites } from './sprite.ts';
+import { arenaSlotPlan, arenaSeatMarkers, seatMarkerViewport, type SeatMarkerBox } from './slot-draw.ts';
+import { fighterSprites, fighterAnchor } from './sprite.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 
@@ -96,6 +96,12 @@ export class FightRenderer {
   private raster: RasterScale;
   /** Blob shadows under the fighters; the lighting lab turns them off and draws them itself under the lit sprites. */
   shadows = true;
+  /**
+   * PvP host opt-in (#290): small P1/P2 plates that follow each seat's own
+   * fighter around the arena. Solo, story, practice and DEV hosts keep them
+   * off; identical mirrored lineups turn them on in the versus fight.
+   */
+  seatMarkers = false;
   private readonly catalog: () => MoveCatalog;
   constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, catalog: () => MoveCatalog = () => moves, rasterScale: RasterScale = 1) {
     this.catalog = catalog;
@@ -294,6 +300,36 @@ export class FightRenderer {
     c.fillStyle = '#e0a370'; c.fillText('КОРИЧНЕВЫЙ — КОМОК', 48, 228);
     c.restore();
   }
+  /**
+   * PvP seat plates (#290): world-anchored under each seat's own fighter, drawn
+   * inside the world transform so camera, shake and letterbox apply exactly as
+   * to the scene, clamped into the visible window, and always static (reduced
+   * motion adds nothing). Ink-bordered seat-color plates with the seat text —
+   * the small version of the versus HUD badges; P1/P2 are the same marks in
+   * every locale, so no i18n lookup joins the draw path.
+   */
+  private drawSeatMarkers(s: Fight, view: ViewTransform): void {
+    const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
+    const boxes = arenaSeatMarkers({
+      p1: fighterAnchor(s.player, s.ending, flight?.victim === 'player' ? flight.progress : undefined),
+      p2: fighterAnchor(s.worker, s.ending, flight?.victim === 'worker' ? flight.progress : undefined),
+    }, seatMarkerViewport(view, logicalArena));
+    const c = this.ctx, ink = '#171416', skew = -.21;
+    for (const seat of ['p1', 'p2'] as const) {
+      const box: SeatMarkerBox = boxes[seat];
+      c.save();
+      c.translate(box.left + box.width / 2, box.top + box.height / 2);
+      c.transform(1, 0, skew, 1, 0, 0);
+      c.fillStyle = seat === 'p1' ? '#e4a64c' : '#69a4ba';
+      c.strokeStyle = ink; c.lineWidth = 4;
+      c.fillRect(-box.width / 2 + 3, -box.height / 2 + 3, box.width - 6, box.height - 6);
+      c.strokeRect(-box.width / 2 + 3, -box.height / 2 + 3, box.width - 6, box.height - 6);
+      c.font = 'bold 30px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = ink;
+      c.fillText(seat.toUpperCase(), 0, 2);
+      c.restore();
+    }
+  }
   draw(s: Fight, showBoxes = false, view: ViewTransform = identityView()): void {
     const c = this.ctx;
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
@@ -336,6 +372,7 @@ export class FightRenderer {
     c.textAlign = 'center'; c.font = 'bold italic 24px Arial'; c.lineWidth = 4;
     for (const tag of this.tags) { c.globalAlpha = Math.min(1, tag.life * 4); c.strokeStyle = '#301c2a'; c.strokeText(tag.text, tag.x, tag.y); c.fillStyle = tag.color; c.fillText(tag.text, tag.x, tag.y); }
     c.globalAlpha = 1;
+    if (this.seatMarkers) this.drawSeatMarkers(s, view);
     c.restore();
     const vignette = c.createRadialGradient(800, 430, 340, 800, 430, 1000);
     vignette.addColorStop(0, '#100d1900'); vignette.addColorStop(1, '#160f2266'); c.fillStyle = vignette; c.fillRect(0, 0, logicalArena.width, logicalArena.height);

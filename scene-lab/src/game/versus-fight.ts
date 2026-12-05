@@ -396,6 +396,15 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (guideOpen) renderGuide();
     if (!view) return;
     canvas.dataset.phase = view.phase;
+    // The same diagnostic contract the solo fight host keeps; tests read seat positions and states.
+    canvas.dataset.playerX = view.player.x.toFixed(1);
+    canvas.dataset.playerY = view.player.y.toFixed(1);
+    canvas.dataset.playerAction = view.player.action?.kind ?? '';
+    canvas.dataset.playerReaction = view.player.reaction ?? '';
+    canvas.dataset.workerX = view.worker.x.toFixed(1);
+    canvas.dataset.workerY = view.worker.y.toFixed(1);
+    canvas.dataset.workerAction = view.worker.action?.kind ?? '';
+    canvas.dataset.workerReaction = view.worker.reaction ?? '';
     for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
       const hp = query(`${name}-hp`);
       if (hp) hp.textContent = `${fighter.hp} / ${fighter.maxHp}`;
@@ -641,6 +650,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const assets = await loadAssets({ signal: loadAbort.signal });
       if (closed || generation !== loadGeneration) return;
       renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale));
+      // Identical mirrored lineups only (#290): the plates answer «which one is mine».
+      renderer.seatMarkers = options.lineup.p1 === options.lineup.p2;
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       if (status) status.hidden = true;
       applyDomTranslations(page);

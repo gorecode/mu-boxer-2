@@ -37,7 +37,7 @@ function base(worker: boolean, category: SpriteCategory, index: number, pose: nu
 /** The rise after a knockdown (`rise` 0 → 1): the fall's own drawings in reverse — lying → hit pose untilting — dissolving into the stance. */
 function risingSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, facing: number, hurt: boolean, rise: number, reducedMotion: boolean): SpriteDraw[] {
   const key: SpriteCategory = worker ? 'worker' : 'boxer';
-  const x = f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * (1 - rise);
+  const x = fighterAnchor(f, null, undefined, rise).x;
   const tilt = reducedMotion ? 0 : 1.05 * (worker ? 1 : -1) * Math.max(0, 1 - 2 * rise);
   const hit = 1 - Math.abs(2 * rise - 1), stance = Math.max(0, 2 * rise - 1);
   const sprites: SpriteDraw[] = [];
@@ -47,6 +47,22 @@ function risingSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, fa
   return sprites;
 }
 
+/**
+ * World point under the drawn fighter: the fall and rise slides are part of the
+ * silhouette, so an under-foot overlay (the PvP seat markers #290) follows this
+ * anchor instead of the raw model position.
+ */
+export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: number, rise?: number): { x: number; y: number } {
+  const y = combatData.arena.ground - f.y;
+  if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
+    const progress = f.reaction === 'getup' ? 1 - Math.max(0, Math.min(1, rise ?? 0))
+      : flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
+        : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
+    return { x: flight !== undefined ? f.x : f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress, y };
+  }
+  return { x: f.x, y };
+}
+
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
 export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves): SpriteDraw[] {
   const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
@@ -54,7 +70,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     if (f.reaction === 'getup') return risingSprites(f, worker, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
     const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
       : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
-    const x = flight !== undefined ? f.x : f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress;
+    const x = fighterAnchor(f, ending, flight, rise).x;
     const blend = flight !== undefined ? Math.max(0, Math.min(1, (flight - .9) / .1))
       : f.y === 0 ? 1 : reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
     const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (worker ? 1 : -1);
