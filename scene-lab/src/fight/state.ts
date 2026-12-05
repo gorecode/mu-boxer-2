@@ -29,6 +29,34 @@ export function seatRuntimeState(): Omit<SeatRuntime, 'getup'> {
     buffered: null, linkDelay: 0, combo: 0, comboTime: 0, comboDamage: 0, comboActive: false, hits: 0, blocked: 0,
   };
 }
+/**
+ * Advances one seat's knockdown → delay/getup → ready sequence; true while the seat
+ * has no control. The human seat passes its held down-direction; an AI seat passes
+ * none, so a downed dummy takes the natural rise instead of lying forever (#285).
+ * Both control paths share this one progression.
+ */
+export function stepSeatGetup(s: Fight, seat: Seat, downHeld: boolean, dt: number): boolean {
+  const p = s[seatSlot[seat]];
+  const getup = seatRuntime(s, seat).getup, policy = getup.policy, state = getup.state;
+  if (!state) return false;
+  if (!policy || p.hp <= 0 || s.ending || p.reaction !== 'down' && p.reaction !== 'getup') { getup.state = null; return false; }
+  const beginRise = (): void => { state.phase = 'getup'; state.progress = 0; p.reaction = 'getup'; };
+  if (state.phase === 'airborne') return true;
+  if (state.phase === 'down') {
+    if (state.landing !== null && s.time - state.landing <= policy.window && downHeld) state.armed = true;
+    if (p.stun > 0 || p.y > 0) return true;
+    if (state.armed && downHeld) { state.phase = 'delay'; state.deadline = s.time + policy.max; return true; }
+    beginRise(); return true;
+  }
+  if (state.phase === 'delay') {
+    if (downHeld && (state.deadline === null || s.time < state.deadline)) return true;
+    beginRise(); return true;
+  }
+  state.progress = Math.min(1, state.progress + dt / policy.getup);
+  if (state.progress < 1 - 1e-9) return true;
+  getup.state = null; p.reaction = null;
+  return false;
+}
 export const legacyMatch = (): MatchConfig => ({ p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
 /** Fresh dirt-flick policy state facing the opponent from the opening positions. */
 function brainDirt(): Fight['brain']['dirt'] {

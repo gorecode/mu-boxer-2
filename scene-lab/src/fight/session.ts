@@ -5,7 +5,7 @@ import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
 import { STEP_SECONDS, validateStep } from './time.ts';
 import { copyFightInput, heldInput, type FightInput } from './control-input.ts';
-import { createFightState, idleInput } from './state.ts';
+import { createFightState, idleInput, stepSeatGetup } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { Fight, FightEvent, Input, FightView, Seat } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
@@ -148,7 +148,9 @@ export class FightSession {
     if (playerReady) this.commands.act(held, dt);
     if (workerReady) {
       if (this.commandsP2) this.commandsP2.act(heldP2, dt);
-      else this.brain!.step(dt);
+      // An AI-driven seat still runs its own character's getup policy: a downed
+      // boxer dummy rises naturally instead of lying forever (#285).
+      else if (!stepSeatGetup(s, 'p2', false, dt)) this.brain!.step(dt);
     }
     this.contacts.separate();
     if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);

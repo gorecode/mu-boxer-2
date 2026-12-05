@@ -242,6 +242,19 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 .practice-pause-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .practice-pause-grid button { min-height: 44px; padding: 4px 8px; border: 1px solid #79544d; background: #35232d; color: #edd1bb; font-size: 11px; line-height: 1.25; text-align: left; }
 .practice-pause-grid button[aria-pressed="true"] { border-color: #f9bf86; background: #4a2c32; color: #ffe6c9; }
+/* Free practice: the setup reuses the picker language; the guide is a compact command list. */
+.practice-free-setup { display: flex; flex-direction: column; gap: 6px; margin: 0 auto 16px; max-width: 420px; text-align: left; }
+.practice-free-setup[hidden] { display: none; }
+.practice-free-setup button:disabled { opacity: .45; }
+.practice-free-note { margin: 0; font-size: clamp(12px, .9vw, 14px); line-height: 1.35; color: #ff9b80; text-align: center; }
+.practice-free-guide { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.practice-free-guide[hidden] { display: none; }
+.practice-free-guide-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: clamp(14px, 1vw, 16px); line-height: 1.3; color: #edd1bb; }
+.practice-free-guide-item span:last-child { color: #c8a89c; text-align: right; }
+.practice-free-guide-item span:first-child { white-space: nowrap; }
+#practice-free-guide-name { margin: 0; min-height: 1.2em; font-size: 11px; letter-spacing: .14em; color: #f0cba7; text-align: center; }
+.practice-free-actions { display: flex; flex-direction: column; gap: 4px; }
+.practice-free-actions[hidden] { display: none; }
 /* The lesson example: a modal over the page so opening it never reflows the card. */
 .practice-demo {
   position: fixed; inset: 0; z-index: 80;

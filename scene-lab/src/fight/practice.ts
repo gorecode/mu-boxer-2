@@ -1,5 +1,8 @@
 import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
+import { CHARACTER_IDS, hasAiProfile } from './character.ts';
+import { FreePracticeTrainer, prepareFreePractice } from './free-practice.ts';
+import { commandText } from './guide.ts';
 import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
 import {
@@ -10,12 +13,18 @@ import { lessonGuide, type LessonCopy } from './lesson-guide.ts';
 import { LessonDemo } from './lesson-demo.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
+import { versusGuideEntries } from '../game/versus-guide.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle } from './practice-markup.ts';
 import type { Fight, FightView, FightSession } from './model.ts';
+import type { CharacterId } from './types.ts';
 
 export { practiceCard, practiceDemo, practiceDemoToggle };
 
 const isLesson = (value: string): value is LessonId => (lessonIds as readonly string[]).includes(value);
+/** The picker also offers the free dummy session; the six exercises keep their ids. */
+type PracticeChoice = LessonId | 'free';
+const isChoice = (value: string): value is PracticeChoice => value === 'free' || isLesson(value);
+const dummyModes = ['idle', 'guard', 'after-hit', 'cpu'] as const;
 /** How long a completed exchange's hint stays above the running steps. */
 const hintSeconds = 6;
 
@@ -54,11 +63,19 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   const signal = controller.signal;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let trainer: LessonTrainer | undefined;
-  let pendingLesson: LessonId | undefined;
+  let pendingChoice: PracticeChoice | undefined;
+  /** The choice the live session was prepared with; a different picker value switches. */
+  let activeChoice: PracticeChoice | undefined;
   let locale = i18n.language;
-  let marked: LessonId | undefined;
+  let marked: PracticeChoice | undefined;
   let guidanceToken = '';
   let hintMessage: Hint | undefined;
+  /** Free-practice setup (#285): the acting roster decides both places. */
+  let freePlayer: CharacterId = 'boxer';
+  let freeDummy: CharacterId = 'worker';
+  let freeDummyMode: (typeof dummyModes)[number] = 'idle';
+  let freeTrainer: FreePracticeTrainer | undefined;
+  let freeGuideToken = '';
 
   // Lesson example: its own isolated session, rendered on a private canvas.
   const demoToggle = get<HTMLButtonElement>('practice-demo-toggle');
@@ -84,14 +101,22 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     const value = select?.value ?? '';
     return isLesson(value) ? value : lessonIds[0];
   };
+  const chosen = (): PracticeChoice => {
+    const value = select?.value ?? '';
+    return isChoice(value) ? value : lessonIds[0];
+  };
+  const characterName = (id: CharacterId): string => i18n.t(`hud:names.${id}`);
   function options(): void {
     if (!select) return;
-    const current = selected();
+    const current = chosen();
+    const freeOption = document.createElement('option');
+    freeOption.value = 'free';
+    freeOption.textContent = i18n.t('practice:free.label');
     select.replaceChildren(...lessonIds.map(id => {
       const option = document.createElement('option');
       option.value = id; option.textContent = i18n.t(`practice:lessons.${id}`);
       return option;
-    }));
+    }), freeOption);
     select.value = current;
     syncPicker();
   }
@@ -106,7 +131,17 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   pauseLabel.textContent = i18n.t('practice:pickInPause');
   const pauseGrid = document.createElement('div');
   pauseGrid.className = 'practice-pause-grid';
-  const pickerButtons = new Map<LessonId, HTMLButtonElement>();
+  const pickerButtons = new Map<PracticeChoice, HTMLButtonElement>();
+  const freePickerButton = document.createElement('button');
+  freePickerButton.type = 'button';
+  freePickerButton.dataset.practiceMode = 'free';
+  freePickerButton.addEventListener('click', () => {
+    if (select) select.value = 'free';
+    closeDemo();
+    requestChoice();
+  }, { signal });
+  pickerButtons.set('free', freePickerButton);
+  pauseGrid.append(freePickerButton);
   for (const id of lessonIds) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -114,7 +149,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     button.addEventListener('click', () => {
       if (select) select.value = id;
       closeDemo();
-      requestLesson();
+      requestChoice();
     }, { signal });
     pickerButtons.set(id, button);
     pauseGrid.append(button);
@@ -123,19 +158,163 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   const pauseCard = get('pause-card');
   pauseCard?.insertBefore(pausePicker, get('resume'));
   function syncPicker(): void {
-    const current = selected();
+    const current = chosen();
     for (const [id, button] of pickerButtons) {
-      const label = i18n.t(`practice:lessons.${id}`);
+      const label = id === 'free' ? i18n.t('practice:free.label') : i18n.t(`practice:lessons.${id}`);
       if (button.textContent !== label) button.textContent = label;
       if (button.getAttribute('aria-pressed') !== String(id === current)) button.setAttribute('aria-pressed', String(id === current));
     }
   }
-  function markControls(id: LessonId): void {
-    if (marked === id) return;
-    marked = id;
-    const needed = new Set(lessonControls[id]);
+  function markControls(choice: PracticeChoice): void {
+    if (marked === choice) return;
+    marked = choice;
+    // Free practice keeps every control available: the chosen profile answers what it answers.
+    const needed = new Set(choice === 'free'
+      ? controls.map(button => button.dataset.input ?? '')
+      : lessonControls[choice]);
     for (const button of controls) button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
   }
+  // Free practice setup (#285): composition and dummy behavior change through the
+  // pause as a clean rebuild; the guide repeats the chosen fighter's real commands.
+  const freeSetup = document.createElement('div');
+  freeSetup.id = 'practice-free-setup';
+  freeSetup.className = 'practice-free-setup';
+  freeSetup.hidden = true;
+  const freeButtons = new Map<string, HTMLButtonElement>();
+  for (const group of [
+    { key: 'player', labelKey: 'practice:free.player', values: CHARACTER_IDS },
+    { key: 'dummy', labelKey: 'practice:free.dummy', values: CHARACTER_IDS },
+    { key: 'mode', labelKey: 'practice:free.behavior', values: dummyModes },
+  ] as const) {
+    const label = document.createElement('p');
+    label.className = 'practice-pause-label';
+    label.setAttribute('data-i18n', group.labelKey);
+    label.textContent = i18n.t(group.labelKey);
+    freeSetup.append(label);
+    const grid = document.createElement('div');
+    grid.className = 'practice-pause-grid';
+    for (const value of group.values) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset[group.key] = value;
+      freeButtons.set(`${group.key}:${value}`, button);
+      grid.append(button);
+    }
+    freeSetup.append(grid);
+  }
+  const freeAiNote = document.createElement('p');
+  freeAiNote.id = 'practice-free-ai-note';
+  freeAiNote.className = 'practice-free-note';
+  freeAiNote.setAttribute('data-i18n', 'practice:free.aiUnavailable');
+  freeAiNote.textContent = i18n.t('practice:free.aiUnavailable');
+  freeAiNote.hidden = true;
+  freeSetup.append(freeAiNote);
+  const freeGuideToggle = document.createElement('button');
+  freeGuideToggle.type = 'button';
+  freeGuideToggle.id = 'practice-free-guide';
+  freeGuideToggle.className = 'text-button';
+  freeGuideToggle.setAttribute('aria-expanded', 'false');
+  freeGuideToggle.setAttribute('aria-controls', 'practice-free-guide-list');
+  const freeGuideName = document.createElement('p');
+  freeGuideName.id = 'practice-free-guide-name';
+  const freeGuideList = document.createElement('div');
+  freeGuideList.id = 'practice-free-guide-list';
+  freeGuideList.className = 'practice-free-guide';
+  freeGuideList.hidden = true;
+  freeSetup.append(freeGuideToggle, freeGuideName, freeGuideList);
+  pauseCard?.insertBefore(freeSetup, pausePicker);
+  function syncFreeSetup(): void {
+    const free = chosen() === 'free';
+    freeSetup.hidden = !free;
+    if (freeSetup.hidden) return;
+    const aiReady = hasAiProfile(freeDummy);
+    freeAiNote.hidden = aiReady;
+    for (const [key, button] of freeButtons) {
+      const [group, value] = key.split(':') as ['player' | 'dummy' | 'mode', string];
+      let pressed = false, label = '', disabled = false;
+      if (group === 'player') { pressed = value === freePlayer; label = characterName(value as CharacterId); }
+      else if (group === 'dummy') { pressed = value === freeDummy; label = characterName(value as CharacterId); }
+      else { pressed = value === freeDummyMode; label = i18n.t(`practice:free.modes.${value}`); disabled = value === 'cpu' && !aiReady; }
+      if (button.textContent !== label) button.textContent = label;
+      if (button.getAttribute('aria-pressed') !== String(pressed)) button.setAttribute('aria-pressed', String(pressed));
+      if (button.disabled !== disabled) button.disabled = disabled;
+    }
+  }
+  /** Rebuilds the guide rows only when the fighter, locale, device or side changed. */
+  function renderFreeGuide(fight: FightView): void {
+    const device = activeGuideDevice();
+    const facing = fight.player.facing;
+    const open = !freeGuideList.hidden;
+    const toggleLabel = i18n.t(open ? 'practice:free.guideBack' : 'practice:free.guide');
+    if (freeGuideToggle.textContent !== toggleLabel) freeGuideToggle.textContent = toggleLabel;
+    freeGuideToggle.setAttribute('aria-expanded', String(open));
+    const name = characterName(freePlayer);
+    if (freeGuideName.textContent !== name) freeGuideName.textContent = name;
+    const token = `${freePlayer}|${i18n.language}|${device}|${facing}`;
+    if (!open || token === freeGuideToken) return;
+    freeGuideToken = token;
+    freeGuideList.replaceChildren(...versusGuideEntries(freePlayer).map(entry => {
+      const item = document.createElement('div');
+      item.className = 'practice-free-guide-item';
+      const move = document.createElement('span');
+      move.textContent = entry.move ? i18n.t(`hud:moves.${entry.move}`) : i18n.t('hud:touch.block');
+      const command = document.createElement('span');
+      command.textContent = commandText(entry, device, facing);
+      item.append(move, command);
+      return item;
+    }));
+  }
+  freeGuideToggle.addEventListener('click', () => {
+    freeGuideList.hidden = !freeGuideList.hidden;
+    freeGuideToken = '';
+    renderFreeGuide(host.fight());
+  }, { signal });
+  freeSetup.addEventListener('click', event => {
+    const button = (event.target as Element | null)?.closest('button');
+    if (!button || button.disabled) return;
+    const player = button.dataset.player as CharacterId | undefined;
+    const dummy = button.dataset.dummy as CharacterId | undefined;
+    const mode = button.dataset.mode as (typeof dummyModes)[number] | undefined;
+    if (player && (CHARACTER_IDS as readonly string[]).includes(player)) {
+      freePlayer = player;
+      applyFreeSetup();
+    } else if (dummy && (CHARACTER_IDS as readonly string[]).includes(dummy)) {
+      freeDummy = dummy;
+      // The AI mode stays honest: without the character's own profile it falls back to standing.
+      if (freeDummyMode === 'cpu' && !hasAiProfile(freeDummy)) freeDummyMode = 'idle';
+      applyFreeSetup();
+    } else if (mode && (dummyModes as readonly string[]).includes(mode)) {
+      if (mode === 'cpu' && !hasAiProfile(freeDummy)) return;
+      freeDummyMode = mode;
+      applyFreeSetup();
+    }
+  }, { signal });
+  /** Composition and behavior changes go through the pause as a clean session rebuild. */
+  const applyFreeSetup = (): void => {
+    closeDemo();
+    activeChoice = undefined;
+    requestChoice();
+  };
+  // Quick exchange boundaries of the free session: the marks and the opposite side.
+  const freeActions = document.createElement('div');
+  freeActions.id = 'practice-free-actions';
+  freeActions.className = 'practice-free-actions';
+  freeActions.hidden = true;
+  for (const [id, labelKey, swap] of [
+    ['practice-free-reset', 'practice:free.reset', false],
+    ['practice-free-swap', 'practice:free.swap', true],
+  ] as const) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = id;
+    button.className = 'text-button';
+    button.setAttribute('data-i18n', labelKey);
+    button.textContent = i18n.t(labelKey);
+    button.addEventListener('click', () => freeTrainer?.request(swap ? !freeTrainer.swapped : freeTrainer.swapped), { signal });
+    freeActions.append(button);
+  }
+  const actionsRow = card?.querySelector('.practice-actions');
+  if (actionsRow) actionsRow.insertBefore(freeActions, actionsRow.querySelector('[data-practice-exit]'));
   const copy = (value: LessonCopy): string => (i18n.language === 'en' ? value.en : value.ru);
   /** Device-aware command line: catalog recipe + the lesson's short reminder. */
   function hintLine(id: LessonId, device: GuideDevice, facing: 1 | -1): string {
@@ -212,58 +391,96 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   }
   function show(fight: FightView): void {
     if (locale !== i18n.language) { locale = i18n.language; options(); }
-    const id = selected();
+    const choice = chosen();
+    const free = choice === 'free';
     const progress = trainer?.progress;
-    renderGuidance(fight);
-    markSteps(progress);
-    if (!trainer) {
+    if (free) {
+      // Free practice: the setup summary replaces the exercise guidance; the
+      // pause keeps the composition and the chosen fighter's command catalog.
+      syncFreeSetup();
+      renderFreeGuide(fight);
+      text(hint, i18n.t('practice:free.hint', { player: characterName(freePlayer), dummy: characterName(freeDummy) }));
+      if (stepsList) stepsList.hidden = true;
+    } else {
+      if (stepsList) stepsList.hidden = false;
+      renderGuidance(fight);
+      markSteps(progress);
+    }
+    if (free) {
+      text(state, pendingChoice ? i18n.t('practice:state.switching') : i18n.t('practice:free.state'));
+      text(tally, '');
+    } else if (!trainer) {
       text(state, i18n.t('practice:state.loading'));
       text(tally, '');
     } else {
       const counts = trainer.tally;
       const steps = progress && progress.total > 1 && progress.step > 0
         ? ` · ${i18n.t('practice:progress', { step: progress.step, total: progress.total })}` : '';
-      text(state, pendingLesson ? i18n.t('practice:state.switching') : `${i18n.t('practice:state.training')}${steps}`);
+      text(state, pendingChoice ? i18n.t('practice:state.switching') : `${i18n.t('practice:state.training')}${steps}`);
       text(tally, counts.success + counts.failure > 0
         ? i18n.t('practice:summary', { success: counts.success, failure: counts.failure })
         : '');
     }
     // The latest result is rendered on every frame so a locale change re-localizes a live hint.
-    text(note, hintMessage ? hintText(hintMessage.result) : '');
-    if (note) note.dataset.tone = hintMessage ? hintMessage.result.state === 'success' ? 'success' : 'failure' : '';
-    if (card) card.dataset.state = note?.dataset.tone || 'running';
+    text(note, free ? '' : hintMessage ? hintText(hintMessage.result) : '');
+    if (note) note.dataset.tone = !free && hintMessage ? hintMessage.result.state === 'success' ? 'success' : 'failure' : '';
+    if (card) card.dataset.state = free ? 'running' : note?.dataset.tone || 'running';
     // The combo callout belongs to the shared fight update; practice adds no modal stage.
     if (callout && callout.textContent === i18n.t('hud:callout.versus')) text(callout, '');
     if (begin) begin.hidden = canvas.dataset.loaded === 'true';
-    if (demoToggle) demoToggle.hidden = canvas.dataset.loaded !== 'true' || (demoPanel !== null && !demoPanel.hidden);
-    markControls(id);
-    canvas.dataset.lesson = id;
-    canvas.dataset.lessonScenario = trainer?.id ?? '';
-    canvas.dataset.lessonStage = trainer ? 'training' : 'loading';
-    canvas.dataset.lessonState = progress?.state ?? 'ready';
-    canvas.dataset.lessonReason = progress?.reason ?? '';
-    canvas.dataset.lessonCode = progress?.code ?? '';
-    canvas.dataset.lessonStep = String(progress?.step ?? 0);
-    canvas.dataset.lessonSwitch = pendingLesson ?? '';
-    const last = trainer?.lastResult;
-    canvas.dataset.lessonLast = last ? `${last.state}:${last.code ?? 'ok'}` : '';
-    canvas.dataset.lessonTally = trainer ? `${trainer.tally.success}/${trainer.tally.failure}` : '';
-    canvas.dataset.lessonReady = String(trainer?.ready ?? false);
+    if (demoToggle) demoToggle.hidden = free || canvas.dataset.loaded !== 'true' || (demoPanel !== null && !demoPanel.hidden);
+    freeActions.hidden = !free;
+    markControls(choice);
+    canvas.dataset.practiceMode = free ? 'free' : 'lesson';
+    if (free) {
+      canvas.dataset.freePlayer = freePlayer;
+      canvas.dataset.freeDummy = freeDummy;
+      canvas.dataset.freeDummyMode = freeDummyMode;
+      canvas.dataset.freeSide = freeTrainer?.swapped ? 'right' : 'left';
+      canvas.dataset.lesson = '';
+      canvas.dataset.lessonScenario = '';
+      canvas.dataset.lessonStage = '';
+      canvas.dataset.lessonState = '';
+      canvas.dataset.lessonReason = '';
+      canvas.dataset.lessonCode = '';
+      canvas.dataset.lessonStep = '0';
+      canvas.dataset.lessonSwitch = '';
+      canvas.dataset.lessonLast = '';
+      canvas.dataset.lessonTally = '';
+      canvas.dataset.lessonReady = '';
+    } else {
+      canvas.dataset.freePlayer = '';
+      canvas.dataset.freeDummy = '';
+      canvas.dataset.freeDummyMode = '';
+      canvas.dataset.freeSide = '';
+      canvas.dataset.lesson = choice;
+      canvas.dataset.lessonScenario = trainer?.id ?? '';
+      canvas.dataset.lessonStage = trainer ? 'training' : 'loading';
+      canvas.dataset.lessonState = progress?.state ?? 'ready';
+      canvas.dataset.lessonReason = progress?.reason ?? '';
+      canvas.dataset.lessonCode = progress?.code ?? '';
+      canvas.dataset.lessonStep = String(progress?.step ?? 0);
+      canvas.dataset.lessonSwitch = pendingChoice ?? '';
+      const last = trainer?.lastResult;
+      canvas.dataset.lessonLast = last ? `${last.state}:${last.code ?? 'ok'}` : '';
+      canvas.dataset.lessonTally = trainer ? `${trainer.tally.success}/${trainer.tally.failure}` : '';
+      canvas.dataset.lessonReady = String(trainer?.ready ?? false);
+    }
   }
   const resetScroll = (): void => {
     if (card) card.scrollTop = 0;
     window.scrollTo({ top: 0, left: 0 });
   };
-  const requestLesson = (): void => {
-    const id = selected();
-    if (trainer?.id === id) { show(host.fight()); return; }
+  const requestChoice = (): void => {
+    const choice = chosen();
+    if (choice === activeChoice) { show(host.fight()); return; }
     // A loaded fight switches at once on a safe boundary; otherwise the current
     // exchange finishes first and the new scenario starts from tick().
-    pendingLesson = id;
+    pendingChoice = choice;
     const fight = host.fight();
-    if (canvas.dataset.loaded !== 'true' || fight.phase === 'menu') { pendingLesson = undefined; show(fight); return; }
+    if (canvas.dataset.loaded !== 'true' || fight.phase === 'menu') { pendingChoice = undefined; show(fight); return; }
     if (fight.phase === 'paused' || trainingBoundary(fight)) {
-      pendingLesson = undefined;
+      pendingChoice = undefined;
       host.startLesson();
       return;
     }
@@ -402,27 +619,42 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     syncDemoControls();
   }, { signal });
   select?.addEventListener('change', () => {
-    // Choosing an exercise is one action: a loaded fight prepares it automatically.
+    // Choosing an exercise or the free mode is one action: a loaded fight prepares it automatically.
     closeDemo();
-    requestLesson();
+    requestChoice();
   }, { signal });
   show(host.fight());
   return {
     prepare(): Fight {
       closeDemo();
-      pendingLesson = undefined;
+      pendingChoice = undefined;
       hintMessage = undefined;
-      const id = selected();
-      trainer = new LessonTrainer(id);
+      const choice = chosen();
+      activeChoice = choice;
+      let fight: Fight;
+      if (choice === 'free') {
+        freeTrainer = new FreePracticeTrainer();
+        freeGuideToken = '';
+        fight = prepareFreePractice({ player: freePlayer, dummy: freeDummy }, freeDummyMode);
+      } else {
+        freeTrainer = undefined;
+        trainer = new LessonTrainer(choice);
+        fight = prepareLesson(choice);
+        fight.phase = 'fighting'; fight.resume = 'fighting'; fight.countdown = 0;
+      }
       marked = undefined;
-      const fight = prepareLesson(id);
-      fight.phase = 'fighting'; fight.resume = 'fighting'; fight.countdown = 0;
       resetScroll();
       show(fight);
       return fight;
     },
-    beforeStep(session: FightSession): void { if (!pendingLesson) trainer?.beforeStep(session); },
+    beforeStep(session: FightSession): void { if (!pendingChoice) trainer?.beforeStep(session); },
     afterStep(session: FightSession): void {
+      if (activeChoice === 'free') {
+        // Free practice has no evaluator: the trainer only stages and restores at boundaries.
+        freeTrainer?.afterStep({ state: session.state, training: session.training });
+        show(session.state);
+        return;
+      }
       const result = trainer?.afterStep(session);
       // A repeated identical miss keeps the existing hint instead of re-announcing it.
       if (result && !result.repeat) hintMessage = { result, left: hintSeconds };
@@ -432,7 +664,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     /** Advances the example and clears the self-dismissing hint on the host frame clock. */
     tick(dt: number): void {
       tickDemo(dt);
-      if (!pendingLesson) {
+      if (!pendingChoice) {
         if (hintMessage) {
           hintMessage.left -= dt;
           if (hintMessage.left <= 0) { hintMessage = undefined; show(host.fight()); }
@@ -442,7 +674,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       if (canvas.dataset.loaded !== 'true') return;
       const fight = host.fight();
       if (fight.phase === 'paused' || trainingBoundary(fight)) {
-        pendingLesson = undefined;
+        pendingChoice = undefined;
         host.startLesson();
       }
     },
