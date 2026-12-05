@@ -912,12 +912,12 @@
   gap: 8px;
   min-width: 0;
   min-height: 46px;
-  border-bottom: 1px solid #f6eadf26;
+  border-bottom: 1px dashed #24151a40;
 }
 .game-settings-key-name {
   min-width: 0;
   overflow: hidden;
-  color: #f2dcc2;
+  color: #24151a;
   font-size: 14px;
   font-weight: 800;
   letter-spacing: .04em;
