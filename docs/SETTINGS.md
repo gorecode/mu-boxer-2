@@ -12,6 +12,7 @@
   version: 1,
   locale: 'ru' | 'en',
   soundEnabled: boolean,
+  difficulty: 'street' | 'warmup',
   dev: { showHitboxes: boolean, combatCameraEnabled: boolean },
   controls: {
     keyboard: { p1: KeyboardProfile, p2: KeyboardProfile },
@@ -20,12 +21,12 @@
 }
 ```
 
-Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
-`combatCameraEnabled: true`, клавиатурные профили из `game/controls.ts`
-(P1 — WASD/J/K/L/U/N/M/Space, P2 — стрелки плюс NumPad и верхнерядные aliases),
-пад-профили — стандартная MK-подобная раскладка (A/× — лёгкий, X/□ — тяжёлый,
-B/○ — передняя нога, Y/△ — задняя нога, LB/RB — блок с алиасом, LT — прыжок,
-RT — отскок).
+Defaults: `locale: 'ru'`, `soundEnabled: true`, `difficulty: 'street'`,
+`showHitboxes: false`, `combatCameraEnabled: true`, клавиатурные профили из
+`game/controls.ts` (P1 — WASD/J/K/L/U/N/M/Space, P2 — стрелки плюс NumPad и
+верхнерядные aliases), пад-профили — стандартная MK-подобная раскладка (A/× —
+лёгкий, X/□ — тяжёлый, B/○ — передняя нога, Y/△ — задняя нога, LB/RB — блок с
+алиасом, LT — прыжок, RT — отскок).
 Прежний выбор языка из `mu-boxer.locale` подхватывается при первом чтении.
 
 ## Клавиатурные профили
@@ -86,7 +87,7 @@ RT — отскок).
 - `defaultSettings(locale?)` — новый снимок defaults.
 - `readSettings(raw, legacyLocale?)` — разобрать одну строку хранения с fallback.
 - `mergeSettings(current, patch)` — узкое изменение без потери соседних полей,
-  включая `dev.combatCameraEnabled`, `controls.keyboard.*` и
+  включая `difficulty`, `dev.combatCameraEnabled`, `controls.keyboard.*` и
   `controls.gamepad.*` (каждое устройство валидирует свою секцию и не трогает
   соседнюю).
 - `cloneSettings(settings)`, `settingsEqual(a, b)`, `encodeSettings(settings)`.
@@ -103,10 +104,11 @@ RT — отскок).
 - `settings()` — стабильный замороженный снимок для `useSyncExternalStore`.
 - `settingsSnapshot()` — независимая копия.
 - `subscribeSettings(listener)` — подписка; возвращает отписку.
-- `updateSettings({ locale?, soundEnabled?, dev?, controls? })` — применить и
-  сохранить; смена `locale` идёт через существующий `changeLocale`, поэтому
-  `mu-boxer.locale` и i18n-подписки продолжают работать без цикла записи.
-- `resetSettings()` — вернуть все defaults, включая камеру, клавиши и пад-профили, и сохранить.
+- `updateSettings({ locale?, soundEnabled?, difficulty?, dev?, controls? })` —
+  применить и сохранить; смена `locale` идёт через существующий `changeLocale`,
+  поэтому `mu-boxer.locale` и i18n-подписки продолжают работать без цикла записи.
+- `resetSettings()` — вернуть все defaults, включая камеру, клавиши, пад-профили
+  и сложность, и сохранить.
 - `useGameSettings()` — React-хук в `settings-react.ts`.
 
 Потребители: игровая оболочка (`app.tsx`, `fight-screen.tsx`), экран настроек и
@@ -120,6 +122,19 @@ RT — отскок).
 адаптера. Пад-раскладки идут тем же путём: `fight/app.ts` и меню оболочки
 каждый кадр скармливают P1-профиль одиночному `PadReader`, PvP-хосты передают
 `padProfilesOf` в `createPairInput`, а смена раскладки перезаряжает reader.
+
+## Сложность сюжета
+
+`difficulty` — один выбор профиля Рабочего (`warmup`/`street` из
+`fight/difficulty.ts`) для сюжетного боя. Экран настроек показывает компактный
+выбор на вкладке «Игра»; значение читается при каждом запуске боя
+(`fight-screen.tsx` передаёт его в `FightAppOptions`), поэтому retry и следующий
+бой берут актуальный выбор, а идущий бой не пересоздаётся. Standalone
+`fight.html` показывает то же значение в существующем select и пишет смену
+обратно через `onDifficultyChange`; второго источника сложности нет. PvP двух
+людей и фиксированные учебные сценарии сохраняют собственные правила. Битое или
+старое значение без поля даёт `street`, не сбрасывая остальных настроек;
+«Вернуть по умолчанию» возвращает `street` вместе со всеми полями.
 
 ## Боевая камера
 
@@ -135,8 +150,9 @@ RT — отскок).
 ## Проверки
 
 - `tests/settings.test.ts` — defaults, версии, битые данные, миграция языка,
-  сохранение соседних полей и камеры, независимые снимки, безопасная загрузка
-  и узкое слияние клавиатурных и пад-профилей.
+  оба профиля сложности и fallback, сохранение соседних полей и камеры,
+  независимые снимки, безопасная загрузка и узкое слияние клавиатурных и
+  пад-профилей.
 - `tests/controls.test.ts` — стандартные раскладки, нормализация полных,
   частичных и битых профилей, конфликты и aliases, зарезервированные коды,
   узкое переназначение и подписи клавиш; пад-профили: defaults, нормализация,
@@ -153,7 +169,8 @@ RT — отскок).
 - `tests/game-flow.test.ts` — экран `settings` в reducer и возврат фокуса.
 - `tests/game-settings.spec.ts` — вкладки, сохранение после reload, старый
   ключ языка, reset, битый/запрещённый storage, fullscreen fallback, реальные
-  хитбоксы и камера в бою, `fight.html`, шесть приёмочных viewport.
+  хитбоксы и камера в бою, выбор сложности и её проводка в сюжетный бой и
+  `fight.html`, пауза PvP, шесть приёмочных viewport.
 - `tests/game-settings-controls.spec.ts` — раздел «Клавиши»: захват, отмена,
   конфликты с переопределением, reset, новые клавиши в solo и PvP, актуальные
   keycaps справочников, мёртвая старая раскладка.

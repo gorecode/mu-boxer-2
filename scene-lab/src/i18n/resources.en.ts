@@ -65,6 +65,8 @@ export const game = {
       fullscreenUnsupported: 'Unavailable in this browser',
       reset: 'RESTORE DEFAULTS',
       resetDone: 'Settings restored to defaults.',
+      difficulty: 'DIFFICULTY',
+      difficultyNote: 'Story-fight profile from the next launch.',
     },
     dev: {
       hitboxes: 'HITBOXES',

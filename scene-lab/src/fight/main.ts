@@ -83,9 +83,11 @@ createFightApp({
   // This page owns the DEV training panel; the game host never mounts it.
   training: mountTraining,
   renderScale: Number.isFinite(renderScale) ? renderScale : undefined,
+  difficulty: saved.difficulty,
   soundEnabled: saved.soundEnabled,
   showHitboxes: saved.dev.showHitboxes,
   cameraEnabled: saved.dev.combatCameraEnabled,
   onSoundChange: enabled => updateSettings({ soundEnabled: enabled }),
   onHitboxesChange: enabled => updateSettings({ dev: { showHitboxes: enabled } }),
+  onDifficultyChange: value => updateSettings({ difficulty: value }),
 });

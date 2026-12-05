@@ -26,14 +26,36 @@ describe('settings model', () => {
   it('starts from the former game defaults', () => {
     const defaults = defaultSettings();
     assert.deepEqual(
-      { version: defaults.version, locale: defaults.locale, soundEnabled: defaults.soundEnabled, dev: defaults.dev },
-      { version: 1, locale: 'ru', soundEnabled: true, dev: { showHitboxes: false, combatCameraEnabled: true } },
+      { version: defaults.version, locale: defaults.locale, soundEnabled: defaults.soundEnabled, difficulty: defaults.difficulty, dev: defaults.dev },
+      { version: 1, locale: 'ru', soundEnabled: true, difficulty: 'street', dev: { showHitboxes: false, combatCameraEnabled: true } },
     );
     assert.deepEqual(defaults.controls.keyboard.p1, DEFAULT_KEYBOARD_P1);
     assert.deepEqual(defaults.controls.keyboard.p2, DEFAULT_KEYBOARD_P2);
     assert.deepEqual(defaults.controls.gamepad.p1, DEFAULT_PAD_PROFILE);
     assert.deepEqual(defaults.controls.gamepad.p2, DEFAULT_PAD_PROFILE);
     assert.deepEqual(defaultSettings('en').dev, { showHitboxes: false, combatCameraEnabled: true });
+  });
+
+  it('reads both existing difficulty profiles from a valid payload', () => {
+    assert.equal(decodeSettings(stored({ difficulty: 'warmup' }))!.difficulty, 'warmup');
+    assert.equal(decodeSettings(stored({ difficulty: 'street' }))!.difficulty, 'street');
+  });
+
+  it('an old snapshot without the difficulty field keeps the street default and its neighbours', () => {
+    const parsed = decodeSettings(stored())!;
+    assert.equal(parsed.difficulty, 'street');
+    assert.equal(parsed.soundEnabled, false);
+    assert.deepEqual(parsed.dev, { showHitboxes: true, combatCameraEnabled: false });
+    assert.deepEqual(parsed.controls.keyboard.p1, DEFAULT_KEYBOARD_P1);
+  });
+
+  it('a wrong difficulty type or identifier falls back per field without dropping the rest', () => {
+    for (const broken of ['hardcore', 2, null, { level: 'warmup' }]) {
+      const parsed = decodeSettings(stored({ difficulty: broken }))!;
+      assert.equal(parsed.difficulty, 'street', `fallback for ${JSON.stringify(broken)}`);
+      assert.equal(parsed.locale, 'en');
+      assert.deepEqual(parsed.dev, { showHitboxes: true, combatCameraEnabled: false });
+    }
   });
 
   it('reads a valid versioned payload including the stored camera choice', () => {
@@ -95,22 +117,26 @@ describe('settings model', () => {
 
   it('narrow updates keep the sibling device section, both directions', () => {
     const parsed = decodeSettings(stored({
+      difficulty: 'warmup',
       controls: {
         keyboard: { p1: { light: ['KeyO'] } },
         gamepad: { p2: { ...DEFAULT_PAD_PROFILE, light: [6] } },
       },
     }))!;
     assert.deepEqual(parsed.controls.gamepad.p2.light, [6]);
+    assert.equal(parsed.difficulty, 'warmup');
 
     const keyed = mergeSettings(parsed, { controls: { keyboard: { p2: { ...DEFAULT_KEYBOARD_P2, light: ['Numpad8'] } } } });
     assert.deepEqual(keyed.controls.keyboard.p2.light, ['Numpad8']);
     assert.deepEqual(keyed.controls.keyboard.p1.light, ['KeyO']);
     assert.deepEqual(keyed.controls.gamepad.p2.light, [6], 'a keyboard update leaves the pad layout alone');
+    assert.equal(keyed.difficulty, 'warmup');
 
     const padded = mergeSettings(parsed, { controls: { gamepad: { p1: { ...DEFAULT_PAD_PROFILE, block: [5] } } } });
     assert.deepEqual(padded.controls.gamepad.p1.block, [5]);
     assert.deepEqual(padded.controls.gamepad.p2.light, [6]);
     assert.deepEqual(padded.controls.keyboard.p1.light, ['KeyO'], 'a pad update leaves the keyboard alone');
+    assert.equal(padded.difficulty, 'warmup');
   });
 
   it('merges one narrow change and preserves every neighbour, camera included', () => {
@@ -131,6 +157,23 @@ describe('settings model', () => {
     assert.equal(hitboxes.locale, 'ru');
     assert.ok(keyboardProfilesEqual(hitboxes.controls.keyboard.p1, current.controls.keyboard.p1));
     assert.ok(keyboardProfilesEqual(hitboxes.controls.keyboard.p2, current.controls.keyboard.p2));
+  });
+
+  it('a difficulty patch changes only the difficulty and normalizes what it receives', () => {
+    const current = readSettings(stored());
+    const warmed = mergeSettings(current, { difficulty: 'warmup' });
+    assert.equal(warmed.difficulty, 'warmup');
+    assert.equal(warmed.soundEnabled, false);
+    assert.deepEqual(warmed.dev, current.dev);
+    assert.ok(keyboardProfilesEqual(warmed.controls.keyboard.p1, current.controls.keyboard.p1));
+
+    // A bogus runtime patch keeps the current choice instead of storing it.
+    const guarded = mergeSettings(warmed, { difficulty: 'hardcore' as never });
+    assert.equal(guarded.difficulty, 'warmup');
+
+    const back = mergeSettings(warmed, { difficulty: 'street' });
+    assert.equal(back.difficulty, 'street');
+    assert.equal(back.locale, 'en');
   });
 
   it('a controls patch replaces one seat and normalizes what it receives', () => {
@@ -192,10 +235,22 @@ describe('settings model', () => {
     assert.equal(settingsEqual(moved, same), true);
   });
 
+  it('equality and cloning track the difficulty choice', () => {
+    const base = readSettings(stored());
+    const warmed = mergeSettings(base, { difficulty: 'warmup' });
+    assert.equal(settingsEqual(base, warmed), false);
+    assert.equal(settingsEqual(warmed, mergeSettings(warmed, { difficulty: 'warmup' })), true);
+
+    const copy = cloneSettings(warmed);
+    assert.equal(copy.difficulty, 'warmup');
+    assert.ok(settingsEqual(warmed, copy));
+  });
+
   it('round-trips the exact contract', () => {
-    const settings = readSettings(stored());
+    const settings = readSettings(stored({ difficulty: 'warmup' }));
     assert.deepEqual(decodeSettings(encodeSettings(settings)), settings);
-    const moved = mergeSettings(settings, { controls: { keyboard: { p2: { ...DEFAULT_KEYBOARD_P2, jump: ['NumpadEnter'] } } } });
+    const moved = mergeSettings(settings, { controls: { keyboard: { p2: { ...DEFAULT_KEYBOARD_P2, jump: ['NumpadEnter'] } } }, difficulty: 'street' });
+    assert.equal(moved.difficulty, 'street');
     assert.deepEqual(decodeSettings(encodeSettings(moved)), moved);
   });
 });

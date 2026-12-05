@@ -390,6 +390,7 @@ export function GameApp({
           soundEnabled={soundEnabled}
           showHitboxes={settings.dev.showHitboxes}
           cameraEnabled={settings.dev.combatCameraEnabled}
+          difficulty={settings.difficulty}
           renderScale={renderScale}
           dispatch={dispatch}
         />
