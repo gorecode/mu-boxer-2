@@ -16,6 +16,8 @@ import { LessonDemo } from './lesson-demo.ts';
 import { sessionOf, type Fight, type FightView, type FightSession } from './model.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
+import { keyboardButtonLabels } from '../game/controls.ts';
+import { settings } from '../game/settings-store.ts';
 import { versusGuideEntries } from '../game/versus-guide.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
 import type { CharacterId } from './types.ts';
@@ -109,6 +111,11 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     return isChoice(value) ? value : lessonIds[0];
   };
   const characterName = (id: CharacterId): string => i18n.t(`hud:names.${id}`);
+  /** Exercise names print the current solo keycaps through the shared labels resolver. */
+  const lessonName = (id: LessonId): string => {
+    const buttons = keyboardButtonLabels(settings().controls.keyboard.p1);
+    return i18n.t(`practice:lessons.${id}`, { light: buttons.light, heavy: buttons.heavy, leadKick: buttons.leadKick, rearKick: buttons.rearKick });
+  };
   function options(): void {
     if (!select) return;
     const current = chosen();
@@ -117,7 +124,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     freeOption.textContent = i18n.t('practice:free.label');
     select.replaceChildren(...lessonIds.map(id => {
       const option = document.createElement('option');
-      option.value = id; option.textContent = i18n.t(`practice:lessons.${id}`);
+      option.value = id; option.textContent = lessonName(id);
       return option;
     }), freeOption);
     select.value = current;
@@ -163,7 +170,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   function syncPicker(): void {
     const current = chosen();
     for (const [id, button] of pickerButtons) {
-      const label = id === 'free' ? i18n.t('practice:free.label') : i18n.t(`practice:lessons.${id}`);
+      const label = id === 'free' ? i18n.t('practice:free.label') : lessonName(id);
       if (button.textContent !== label) button.textContent = label;
       if (button.getAttribute('aria-pressed') !== String(id === current)) button.setAttribute('aria-pressed', String(id === current));
     }

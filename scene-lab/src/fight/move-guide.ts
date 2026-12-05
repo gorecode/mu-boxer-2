@@ -51,10 +51,18 @@ const labelDirections = (facing: 1 | -1): RecipeLabels['directions'] => ({
   down: () => directionGlyph('down', facing),
 });
 
-/** Keyboard command labels; letters are layout-independent, arrows follow the current side. */
-export const keyboardLabels = (facing: 1 | -1): RecipeLabels => ({
+/** The standard WASD keycaps, printed when no profile is handed in. */
+export const DEFAULT_KEYBOARD_BUTTONS: Record<GuideButton, string> = {
+  light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L',
+};
+
+/** Keyboard command labels; letters come from the current seat profile, arrows follow the current side. */
+export const keyboardLabels = (
+  facing: 1 | -1,
+  buttons: Record<GuideButton, string> = DEFAULT_KEYBOARD_BUTTONS,
+): RecipeLabels => ({
   directions: labelDirections(facing),
-  buttons: { light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L' },
+  buttons,
 });
 
 /** Standard gamepad mapping, printed like the arena layout hint (both families). */

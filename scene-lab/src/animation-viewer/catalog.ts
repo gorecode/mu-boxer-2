@@ -1,5 +1,7 @@
 import { moves, workerAttacks, type Attack } from '../fight/moves.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, keyboardLabels, type GuideCopy } from '../fight/move-guide.ts';
+import { keyboardButtonLabels } from '../game/controls.ts';
+import { settings } from '../game/settings-store.ts';
 
 export type CharacterId = 'boxer' | 'worker';
 export type OutcomeId = 'hit' | 'block' | 'whiff';
@@ -31,8 +33,9 @@ export const outcomeNote: Record<OutcomeId, string> = {
 
 interface MoveCopy { label: string; command: string; use: string; limit: string }
 
+/** Reference commands print the current solo keycaps, read fresh on every call. */
 const toMoveCopy = (entryGuide: GuideCopy, steps: Parameters<typeof formatRecipe>[0]): MoveCopy =>
-  ({ ...entryGuide, command: formatRecipe(steps, keyboardLabels(1), 1) });
+  ({ ...entryGuide, command: formatRecipe(steps, keyboardLabels(1, keyboardButtonLabels(settings().controls.keyboard.p1)), 1) });
 
 /** Боксёрские описания берутся из общего справочника приёмов игры. */
 const boxerCopy = (move: Attack): MoveCopy | undefined => {

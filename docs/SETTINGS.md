@@ -13,16 +13,39 @@
   locale: 'ru' | 'en',
   soundEnabled: boolean,
   dev: { showHitboxes: boolean, combatCameraEnabled: boolean },
+  controls: { keyboard: { p1: KeyboardProfile, p2: KeyboardProfile } },
 }
 ```
 
 Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
-`combatCameraEnabled: true`. Прежний выбор языка из `mu-boxer.locale`
-подхватывается при первом чтении.
+`combatCameraEnabled: true`, клавиатурные профили из `game/controls.ts`
+(P1 — WASD/J/K/L/U/N/M/Space, P2 — стрелки плюс NumPad и верхнерядные aliases).
+Прежний выбор языка из `mu-boxer.locale` подхватывается при первом чтении.
+
+## Клавиатурные профили
+
+`controls.keyboard.p1/p2` — раскладки двух клавиатурных групп, на физическом
+`KeyboardEvent.code`: RU/EN и NumLock не меняют назначение. Профиль —
+`действие → коды`, первый код первичный, остальные — допустимые aliases.
+Одиночная игра, практика и `fight.html` используют профиль P1 (стрелки остаются
+одиночными aliases, пока код не занят действием); локальный PvP читает обе
+группы через `pair-input`. Смена применяется без перезапуска: адаптеры
+получают таблицы из снимка на каждое нажатие, а смена профиля сбрасывает
+зажатые клавиши.
+
+Раздел «Клавиши» экрана настроек (`settings-controls.tsx`) держит один профиль
+в фокусе: захват следующего нового нажатия, отмена (Esc/Tab/уход фокуса),
+восстановление стандартной раскладки выбранного профиля. Конфликт внутри
+профиля и между группами PvP показывается с держателем и действует только
+через явное «Переопределить»; отнимать последнюю клавишу действия нельзя.
+`Escape`, `KeyP` и `KeyR` зарезервированы за паузой, выходом и перезапуском.
+Разметку подсказок (справочник боя, PvP, практика, предпросмотры) печатает
+общий resolver подписей из снимка — отдельного второго каталога рецептов нет.
 
 Хранение — `localStorage['mu-boxer.settings']` с версией. Битый JSON, неизвестная
 версия и неверные типы полей дают fallback на defaults (язык при этом сохраняется),
-неизвестные поля игнорируются. Ошибка чтения/записи не ломает игру: значение
+неизвестные поля игнорируются, снимок без секции `controls` получает стандартные
+профили. Ошибка чтения/записи не ломает игру: значение
 остаётся применённым в памяти до перезагрузки. Отдельного event bus, DI и второй
 модели нет.
 
@@ -33,18 +56,23 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 - `defaultSettings(locale?)` — новый снимок defaults.
 - `readSettings(raw, legacyLocale?)` — разобрать одну строку хранения с fallback.
 - `mergeSettings(current, patch)` — узкое изменение без потери соседних полей,
-  включая `dev.combatCameraEnabled`.
+  включая `dev.combatCameraEnabled`, `controls.keyboard.*` и sibling-секции
+  других устройств (`controls.gamepad` проходит насквозь до своей задачи).
 - `cloneSettings(settings)`, `settingsEqual(a, b)`, `encodeSettings(settings)`.
+
+Чистые (`controls.ts`): `normalizeKeyboardProfile`, `keyboardCodeMap`,
+`soloKeyBindings`, `seatKeyGroups`, `assignmentConflict`,
+`applyKeyboardAssignment`, `keyLabel`, `keyboardButtonLabels`.
 
 Браузерные (`settings-store.ts`):
 
 - `settings()` — стабильный замороженный снимок для `useSyncExternalStore`.
 - `settingsSnapshot()` — независимая копия.
 - `subscribeSettings(listener)` — подписка; возвращает отписку.
-- `updateSettings({ locale?, soundEnabled?, dev? })` — применить и сохранить;
-  смена `locale` идёт через существующий `changeLocale`, поэтому
+- `updateSettings({ locale?, soundEnabled?, dev?, controls? })` — применить и
+  сохранить; смена `locale` идёт через существующий `changeLocale`, поэтому
   `mu-boxer.locale` и i18n-подписки продолжают работать без цикла записи.
-- `resetSettings()` — вернуть все defaults, включая камеру, и сохранить.
+- `resetSettings()` — вернуть все defaults, включая камеру и клавиши, и сохранить.
 - `useGameSettings()` — React-хук в `settings-react.ts`.
 
 Потребители: игровая оболочка (`app.tsx`, `fight-screen.tsx`), экран настроек и
@@ -52,6 +80,10 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 `cameraEnabled` через `FightAppOptions`; быстрые переключатели `fight.html` пишут
 обратно через `onSoundChange` / `onHitboxesChange`. Звук не запускается при
 чтении настроек: значение применяется адаптерами при старте и на изменение.
+Клавиатурные таблицы адаптеры читают прямо из снимка: `fight/app.ts` передаёт
+`soloKeyBindings` в `createDeviceInput`, PvP-хосты — `keyGroupsOfProfiles` в
+`createPairInput`; изменение профиля сбрасывает зажатые клавиши действующего
+адаптера.
 
 ## Боевая камера
 
@@ -68,7 +100,15 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 
 - `tests/settings.test.ts` — defaults, версии, битые данные, миграция языка,
   сохранение соседних полей и камеры, независимые снимки.
+- `tests/controls.test.ts` — стандартные раскладки, нормализация полных,
+  частичных и битых профилей, конфликты и aliases, зарезервированные коды,
+  узкое переназначение и подписи клавиш.
+- `tests/pair-input.test.ts` — группы клавиатуры, включая живое переназначение
+  через `keys`-провайдер адаптера.
 - `tests/game-flow.test.ts` — экран `settings` в reducer и возврат фокуса.
-- `tests/game-settings.spec.ts` — обе вкладки, сохранение после reload, старый
+- `tests/game-settings.spec.ts` — вкладки, сохранение после reload, старый
   ключ языка, reset, битый/запрещённый storage, fullscreen fallback, реальные
   хитбоксы и камера в бою, `fight.html`, шесть приёмочных viewport.
+- `tests/game-settings-controls.spec.ts` — раздел «Клавиши»: захват, отмена,
+  конфликты с переопределением, reset, новые клавиши в solo и PvP, актуальные
+  keycaps справочников, мёртвая старая раскладка.

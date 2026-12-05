@@ -1,5 +1,7 @@
 import { i18n } from '../i18n/index.ts';
 import { pad } from '../input/gamepad.ts';
+import { keyboardButtonLabels } from '../game/controls.ts';
+import { settings } from '../game/settings-store.ts';
 import { keyboardLabels, padLabels, type GuideDevice, type RecipeLabels } from './move-guide.ts';
 
 /** The same media query that shows the touch controls under the arena. */
@@ -10,12 +12,17 @@ export function activeGuideDevice(): GuideDevice {
   return pad.snapshot.status === 'ready' ? 'pad' : touchLayout() ? 'touch' : 'keyboard';
 }
 
+/** Keyboard labels of the solo seat: the saved P1 profile, read fresh on every render. */
+export function keyboardRecipeLabels(facing: 1 | -1): RecipeLabels {
+  return keyboardLabels(facing, keyboardButtonLabels(settings().controls.keyboard.p1));
+}
+
 /** Button and direction names of one device; arrows follow the current side. */
 export function guideDeviceLabels(device: GuideDevice, facing: 1 | -1): RecipeLabels {
   if (device === 'pad') return padLabels(facing);
-  if (device === 'keyboard') return keyboardLabels(facing);
+  if (device === 'keyboard') return keyboardRecipeLabels(facing);
   return {
-    directions: keyboardLabels(facing).directions,
+    directions: keyboardRecipeLabels(facing).directions,
     buttons: {
       light: i18n.t('hud:guide.buttons.light'),
       heavy: i18n.t('hud:guide.buttons.heavy'),

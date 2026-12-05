@@ -10,7 +10,7 @@
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `dirt-flick-policy`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `versus-select`, `versus-match`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `dirt-flick-policy`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `controls`, `versus-select`, `versus-match`. | только `core` |
 | `shared` | Общая runtime-библиотека без DEV-страниц: `audio/synth.ts` — маршрутизация событий боя в звук и параметры голоса. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
@@ -159,12 +159,16 @@ flat-config-правило: оно резолвит импорт в файл и 
   счёт по Seat после fade, ничья без очка, один живой launch-токен и намерения
   launch/select/exit. Сессию боя и ввод устройств он не создаёт.
 - `game/settings.ts` — `core`-модель версионированного снимка настроек: defaults,
-  разбор, слияние и копирование без DOM и storage. Браузерная часть —
+  разбор, слияние и копирование без DOM и storage. `game/controls.ts` — чистые
+  клавиатурные профили: стандартные раскладки P1/P2, нормализация, конфликты
+  назначений и физические подписи клавиш; адаптеры и справочники читают их из
+  снимка на каждое событие, отдельного каталога подписей нет. Браузерная часть —
   `game/settings-store.ts` (localStorage, синхронизация языка, подписки),
-  `game/settings-react.ts` (хук) и `game/settings-screen.tsx` — `presentation`.
+  `game/settings-react.ts` (хук), `game/settings-screen.tsx` и
+  `game/settings-controls.tsx` — `presentation`.
   Экран настроек и `fight.html` используют один снимок; второй модели хранения
-  для языка, звука или хитбоксов не добавлять. Контракт и операции камеры —
-  [SETTINGS.md](SETTINGS.md).
+  для языка, звука, хитбоксов или клавиш не добавлять. Контракт и операции
+  камеры — [SETTINGS.md](SETTINGS.md).
 
 Blanket `eslint-disable`/`ignore` для `core` или новых файлов не добавляются.
 В конфиге игнорируются только `dist`, артефакты тестов и fixture-каталог

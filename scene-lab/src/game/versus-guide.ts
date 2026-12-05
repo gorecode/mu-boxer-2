@@ -7,6 +7,8 @@ import {
   type GuideStep,
   type RecipeLabels,
 } from '../fight/move-guide.ts';
+import { keyboardButtonLabels } from './controls.ts';
+import { settings } from './settings-store.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
 
 const blank = (label: string): GuideEntry['copy'] => ({
@@ -35,21 +37,16 @@ export function versusGuideEntries(character: CharacterId): readonly GuideEntry[
   return character === 'worker' ? workerEntries : guideEntries;
 }
 
-/** P2 labels: the primary numpad cluster; the digit-row fallback stays in the adapter only. */
-const p2Keys = (facing: 1 | -1): RecipeLabels => {
-  const base = keyboardLabels(facing);
-  return {
-    directions: base.directions,
-    buttons: { light: 'Num 7', heavy: 'Num 9', leadKick: 'Num 1', rearKick: 'Num 3', block: 'Num 5' },
-  };
-};
-
-/** Labels of the device that currently owns the seat. An empty seat shows its keyboard group. */
+/**
+ * Labels of the device that currently owns the seat: a pad prints the standard
+ * pad family, a keyboard seat prints its saved profile's primary keycaps (the
+ * empty seat shows its keyboard group). Every call reads the live settings
+ * snapshot, so a rebind reaches the pause reference at the next render.
+ */
 export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1): RecipeLabels {
   if (device?.kind === 'pad') return padLabels(facing);
-  if (device?.kind === 'keys' && device.group === 'keys-p2') return p2Keys(facing);
-  if (!device && seat === 'p2') return p2Keys(facing);
-  return keyboardLabels(facing);
+  const profile = settings().controls.keyboard[seat];
+  return keyboardLabels(facing, keyboardButtonLabels(profile));
 }
 
 function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string {
