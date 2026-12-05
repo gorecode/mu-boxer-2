@@ -249,12 +249,21 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 .practice-free-note { margin: 0; font-size: clamp(12px, .9vw, 14px); line-height: 1.35; color: #ff9b80; text-align: center; }
 .practice-free-guide { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
 .practice-free-guide[hidden] { display: none; }
-.practice-free-guide-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: clamp(14px, 1vw, 16px); line-height: 1.3; color: #edd1bb; }
+.practice-free-guide-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 1.3; color: #edd1bb; }
 .practice-free-guide-item span:last-child { color: #c8a89c; text-align: right; }
 .practice-free-guide-item span:first-child { white-space: nowrap; }
 #practice-free-guide-name { margin: 0; min-height: 1.2em; font-size: 11px; letter-spacing: .14em; color: #f0cba7; text-align: center; }
 .practice-free-actions { display: flex; flex-direction: column; gap: 4px; }
 .practice-free-actions[hidden] { display: none; }
+/* Free practice keeps the whole arsenal visible: the touch block scrolls inside
+   a bounded height, so it never pushes the arena or the card off the screen.
+   The groups keep their natural row heights: stretched cells would leave the
+   glyphs below the scroll window. */
+.practice-page[data-practice-mode="free"] > .touch-controls { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; align-items: start; }
+.practice-page[data-practice-mode="free"] > .touch-controls button { touch-action: pan-y; height: auto; align-self: start; }
+.practice-page[data-practice-mode="free"] .direction-controls,
+.practice-page[data-practice-mode="free"] .attack-controls,
+.practice-page[data-practice-mode="free"] .technique-controls { align-content: start; }
 /* The lesson example: a modal over the page so opening it never reflows the card. */
 .practice-demo {
   position: fixed; inset: 0; z-index: 80;
@@ -342,6 +351,9 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .practice-page #practice-tally { display: none; }
   .practice-page .practice-pick select { min-height: 44px; }
   .practice-page .practice-actions .text-button { min-height: 44px; font-size: 10px; }
+  /* Free mode: the arsenal list scrolls inside a bounded touch block, the
+     card with the quick marks keeps its own share of the first screen. */
+  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 168px; }
 }
 @media (max-height: 560px) and (min-width: 601px) {
   .practice-page {
@@ -355,6 +367,12 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .practice-page > .masthead { display: none; }
   .practice-page > .arena-shell { width: auto; height: 100%; max-width: none; justify-self: start; align-self: center; }
   .practice-page .practice-card { height: 100%; padding: 8px 10px; gap: 5px; overflow: hidden; }
+  /* Free mode: the arena row keeps the first-screen share; the arsenal list
+     scrolls inside the bounded touch row instead of squeezing the arena. */
+  .practice-page[data-practice-mode="free"] {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 104px; }
   .practice-page .practice-head { flex-direction: row; align-items: center; gap: 8px; }
   .practice-page .practice-pick { flex: 1 1 auto; flex-direction: row; align-items: center; gap: 6px; }
   .practice-page .practice-pick > span { display: none; }

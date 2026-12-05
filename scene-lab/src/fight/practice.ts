@@ -58,6 +58,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   const callout = get('callout');
   const stepsList = get<HTMLOListElement>('practice-steps');
   const canvas = host.canvas;
+  const pageRoot = canvas.closest('.practice-page');
   const controls = [...document.querySelectorAll<HTMLElement>('[data-input]')];
   const controller = new AbortController();
   const signal = controller.signal;
@@ -432,6 +433,10 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     freeActions.hidden = !free;
     markControls(choice);
     canvas.dataset.practiceMode = free ? 'free' : 'lesson';
+    // The page-level mode flag scopes the free-only layout bounds in CSS.
+    if (pageRoot && pageRoot.getAttribute('data-practice-mode') !== (free ? 'free' : 'lesson')) {
+      pageRoot.setAttribute('data-practice-mode', free ? 'free' : 'lesson');
+    }
     if (free) {
       canvas.dataset.freePlayer = freePlayer;
       canvas.dataset.freeDummy = freeDummy;
@@ -473,6 +478,8 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   };
   const requestChoice = (): void => {
     const choice = chosen();
+    // The picker highlight follows the live selection, not the init state.
+    syncPicker();
     if (choice === activeChoice) { show(host.fight()); return; }
     // A loaded fight switches at once on a safe boundary; otherwise the current
     // exchange finishes first and the new scenario starts from tick().
@@ -630,6 +637,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       pendingChoice = undefined;
       hintMessage = undefined;
       const choice = chosen();
+      syncPicker();
       activeChoice = choice;
       let fight: Fight;
       if (choice === 'free') {
