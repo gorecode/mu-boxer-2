@@ -12,6 +12,14 @@ export interface FightInput {
 
 export function heldInput(frame: FightInput): Input { return { ...idleInput(), ...frame.held }; }
 
+/** The neutral FightInput: nothing held, nothing pressed, no one-shot requests. */
+export function idleFightInput(): FightInput {
+  return {
+    held: { left: false, right: false, down: false, up: false, block: false },
+    events: [], jump: false, dodge: false,
+  };
+}
+
 export function copyFightInput(value: FightInput): FightInput {
   const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
   const keys = (v: Record<string, unknown>, allowed: string[]) => Object.keys(v).every(key => allowed.includes(key));
