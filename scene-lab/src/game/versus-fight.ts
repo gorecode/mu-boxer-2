@@ -302,7 +302,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     return !lost && pair.resumeSafe();
   }
 
+  function updateInputMode(): void {
+    const sampling = !closed && !paused && !!round && !inactive()
+      && (round.state.phase === 'countdown' || round.state.phase === 'fighting');
+    if (shared) pair.setCombat(sampling);
+    pair.setMenu(!closed && (paused || match.phase === 'result'));
+    pair.setRebind(paused && !inactive());
+  }
+
   function paintChrome(): void {
+    updateInputMode();
     const view = round?.state;
     const lineup = view?.match ?? { p1: options.lineup.p1, p2: options.lineup.p2 };
     const paintName = (node: Element | null, seat: Seat, character: CharacterId): void => {
@@ -529,11 +538,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (closed) return;
     const dt = frameSeconds(now, lastFrame);
     lastFrame = now;
-    const sampling = !closed && !paused && !!round && !inactive()
-      && (round.state.phase === 'countdown' || round.state.phase === 'fighting');
-    if (shared) pair.setCombat(sampling);
-    pair.setMenu(!closed && (paused || match.phase === 'result'));
-    pair.setRebind(paused && !inactive());
+    updateInputMode();
     pair.pollPads();
     const pulses = pair.drainMenu();
     let pauseRequested = false;

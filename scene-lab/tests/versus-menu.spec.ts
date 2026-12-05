@@ -64,25 +64,23 @@ test('P2 worker fights from the numpad: relative thrust lands, buttons act, bloc
 
   const technique = page.locator('#player-technique');
 
-  // The first press of each keyboard group claims the first free seat and stays
-  // absorbed: P1's group joins first, then P2's numpad group takes the seat left.
-  await page.keyboard.press('KeyA');
+  // The roster owns both groups already; finish the first light before entering a special.
   await page.keyboard.press('Numpad7');
-  await expect(page.locator('#player-technique')).toBeHidden();
+  await expect(technique).toContainText('P2');
+  await expect(technique).toContainText('ТЫЧОК');
+  await expect(technique).toBeHidden();
 
   // The worker faces left, so relative forward is ArrowLeft: forward ×2 + Num 7
   // is the long thrust. From the opening distance the first one whiffs and
   // closes the gap on its own; the second connects for a real contact.
-  await page.keyboard.press('ArrowLeft', { delay: 30 });
-  await page.waitForTimeout(30);
-  await page.keyboard.press('ArrowLeft', { delay: 30 });
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Numpad7'); // Chromium reports key='Home' for this press
   await expect(technique).toContainText('P2');
   await expect(technique).toContainText('ВЫПАД');
   await page.waitForTimeout(1_700);
-  await page.keyboard.press('ArrowLeft', { delay: 30 });
-  await page.waitForTimeout(30);
-  await page.keyboard.press('ArrowLeft', { delay: 30 });
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Numpad7');
   const playerHp = page.locator('#player-hp');
   await expect.poll(() => playerHp.textContent(), { timeout: 10_000 }).not.toBe('200 / 200');

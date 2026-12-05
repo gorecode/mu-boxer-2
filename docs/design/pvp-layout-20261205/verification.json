@@ -3,10 +3,10 @@
   "branch": "feature/pvp-reference-layout-20261205",
   "sourceSha256": {
     "scene-lab/src/game/style.css": "6f87e25e20a618aa4e39bf4996ac69d710773d9f000e446f2e950619da407aa3",
-    "scene-lab/src/game/versus-fight.ts": "a6cdbc0ff0fb64abe7508881604b2ef0ea7ec2e09fc0b3d274cc882863e95d45",
+    "scene-lab/src/game/versus-fight.ts": "54d0758056156449abf790ac04e5b57c78834550b1386e6c1280064d8f6350a9",
     "scene-lab/src/game/versus-select-screen.tsx": "2e5c065034becd6fcc16e8ac4427d37e8905c9efc0371e208d5e59f84bd12f53",
     "scene-lab/tests/versus-comic.spec.ts": "439fd340c843a0dcfb18257a2b1017a46c9459b182afaa3077065f6a58951878",
-    "scene-lab/tests/versus-menu.spec.ts": "57a79a76fa653aa87fbc2eaebac18dc506c8ffac50b09435449459ea3fd139db",
+    "scene-lab/tests/versus-menu.spec.ts": "1d7f39c1845edb125cba015a4696eeb368822eb4d4dfc0c886beb33370a45724",
     "scene-lab/tests/versus-pads.spec.ts": "96669f00ea41c08302416e1534daef110fe18c4adfcc581c20edfe30acf6ee83"
   },
   "screenshots": {
@@ -25,7 +25,7 @@
   },
   "unitTypecheckLintBuild": {
     "command": "npm run check",
-    "log": "/tmp/mu-boxer-pvp-layout-20261205/check-focus.log",
+    "log": "/tmp/mu-boxer-pvp-layout-20261205/check-input-mode.log",
     "unitTests": 947,
     "status": "passed"
   },
@@ -38,11 +38,15 @@
     ],
     "project": "desktop; additional manual browser viewport checks",
     "status": "passed",
-    "count": 9,
+    "count": 17,
     "logs": [
-      "/tmp/mu-boxer-pvp-layout-20261205/menu-reviewed.log",
-      "/tmp/mu-boxer-pvp-layout-20261205/browser-reviewed.log",
-      "/tmp/mu-boxer-pvp-layout-20261205/pads-focus.log"
+      "/tmp/mu-boxer-pvp-layout-20261205/input-mode-browser.log",
+      "/tmp/mu-boxer-pvp-layout-20261205/layout-both-projects.log"
+    ],
+    "skipped": 1,
+    "projects": [
+      "desktop",
+      "mobile"
     ]
   },
   "manualViewportProbes": {
@@ -769,5 +773,10 @@
     },
     "regression": "Actual two-pad game route asserts the selected moves item has a solid outline after D-pad navigation",
     "result": "passed"
+  },
+  "inputModeRegression": {
+    "before": "First fresh light after pointer resume was lost in mobile emulation; the shared adapter still routed menu input until the next rAF.",
+    "after": "Mode updates synchronously with presentation of begin/pause/resume/result.",
+    "tests": "P2 numpad route verifies first light, rapid forward-forward light, block, pause and immediate fresh light after resume in both browser projects."
   }
 }
