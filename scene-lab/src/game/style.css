@@ -795,7 +795,9 @@
   outline-offset: 2px;
 }
 .game-settings-panel {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -806,6 +808,8 @@
   color: #24151a;
   box-shadow: 6px 6px 0 #0b0706a8;
 }
+/* Rows keep their natural height; a tab longer than the screen scrolls inside the panel. */
+.game-settings-panel > * { flex: 0 0 auto; }
 .game-settings-row {
   display: flex;
   flex-wrap: wrap;
@@ -880,6 +884,7 @@
 }
 .game-settings-lang:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
 .game-settings-reset {
+  align-self: flex-start;
   justify-self: start;
   min-height: 44px;
   margin-top: 8px;

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createFightApp, type FightApp } from '../fight/app.ts';
 import { fightHost, fightShell } from '../fight/shell.ts';
+import type { Difficulty } from '../fight/difficulty.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
 import '../fight/style.css';
 
@@ -25,6 +26,8 @@ export interface FightScreenProps {
   showHitboxes: boolean;
   /** DEV combat camera chosen in the settings DEV tab; read at launch. */
   cameraEnabled: boolean;
+  /** Story difficulty chosen in the settings; read at every launch, retry included. */
+  difficulty: Difficulty;
   /** Test opt-in for a smaller arena backing store; undefined keeps the full raster. */
   renderScale?: number;
   dispatch: (action: FlowAction) => void;
@@ -37,7 +40,7 @@ export interface FightScreenProps {
  * becomes a result: the flow keeps the screen at `error` and offers retry or
  * the menu, so the adapter's page-only reload button stays unreachable.
  */
-export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, renderScale, dispatch }: FightScreenProps) {
+export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, difficulty, renderScale, dispatch }: FightScreenProps) {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const fight = useRef<FightApp | undefined>(undefined);
@@ -46,9 +49,13 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   const soundAtLaunch = useRef(soundEnabled);
   const hitboxesAtLaunch = useRef(showHitboxes);
   const cameraAtLaunch = useRef(cameraEnabled);
+  const difficultyAtLaunch = useRef(difficulty);
   const renderScaleAtLaunch = useRef(renderScale);
   useEffect(() => {
     dispatchRef.current = dispatch;
+  });
+  useEffect(() => {
+    difficultyAtLaunch.current = difficulty;
   });
 
   useEffect(() => {
@@ -58,7 +65,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
     const root = node.querySelector<HTMLElement>('.fight-page')!;
     const app = createFightApp({
       root,
-      difficulty: 'street',
+      difficulty: difficultyAtLaunch.current,
       soundEnabled: soundAtLaunch.current,
       showHitboxes: hitboxesAtLaunch.current,
       cameraEnabled: cameraAtLaunch.current,

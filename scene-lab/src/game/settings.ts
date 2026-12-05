@@ -6,6 +6,8 @@
  *
  * `dev.combatCameraEnabled` drives the DEV camera switch and the fight host's
  * `cameraEnabled`; the value survives unrelated edits and resets to `true`.
+ * `difficulty` is the story-fight profile; the fight hosts read it at every
+ * launch and the standalone select writes it back, so one choice serves both.
  * `controls.keyboard.p1/p2` are the keyboard seat profiles; a snapshot from
  * before that section keeps its defaults, and sibling device sections added by
  * parallel settings work pass through untouched.
@@ -19,6 +21,7 @@ import {
   type KeyboardProfile,
   type KeyboardSeat,
 } from './controls.ts';
+import type { Difficulty } from '../fight/difficulty.ts';
 
 export const SETTINGS_VERSION = 1;
 
@@ -50,6 +53,8 @@ export interface GameSettings {
   version: typeof SETTINGS_VERSION;
   locale: SettingsLocale;
   soundEnabled: boolean;
+  /** Story-fight profile of the two existing levels; read at every fight launch. */
+  difficulty: Difficulty;
   dev: SettingsDev;
   controls: SettingsControls;
 }
@@ -57,6 +62,7 @@ export interface GameSettings {
 export interface SettingsPatch {
   locale?: SettingsLocale;
   soundEnabled?: boolean;
+  difficulty?: Difficulty;
   dev?: Partial<SettingsDev>;
   controls?: {
     keyboard?: { p1?: KeyboardProfile; p2?: KeyboardProfile };
@@ -74,6 +80,7 @@ export function defaultSettings(locale: SettingsLocale = 'ru'): GameSettings {
     version: SETTINGS_VERSION,
     locale,
     soundEnabled: true,
+    difficulty: 'street',
     dev: { showHitboxes: false, combatCameraEnabled: true },
     controls: defaultControls(),
   };
@@ -89,6 +96,10 @@ function boolOr(value: unknown, fallback: boolean): boolean {
 
 function localeOr(value: unknown, fallback: SettingsLocale): SettingsLocale {
   return value === 'ru' || value === 'en' ? value : fallback;
+}
+
+function difficultyOr(value: unknown, fallback: Difficulty): Difficulty {
+  return value === 'warmup' || value === 'street' ? value : fallback;
 }
 
 function keyboardOr(value: unknown, base: SettingsControlsKeyboard): SettingsControlsKeyboard {
@@ -120,6 +131,7 @@ export function normalizeSettings(value: unknown, base: GameSettings = defaultSe
     version: SETTINGS_VERSION,
     locale: localeOr(value.locale, base.locale),
     soundEnabled: boolOr(value.soundEnabled, base.soundEnabled),
+    difficulty: difficultyOr(value.difficulty, base.difficulty),
     dev: {
       showHitboxes: boolOr(dev.showHitboxes, base.dev.showHitboxes),
       combatCameraEnabled: boolOr(dev.combatCameraEnabled, base.dev.combatCameraEnabled),
@@ -167,6 +179,7 @@ export function cloneSettings(settings: GameSettings): GameSettings {
     version: SETTINGS_VERSION,
     locale: settings.locale,
     soundEnabled: settings.soundEnabled,
+    difficulty: settings.difficulty,
     dev: { ...settings.dev },
     controls: {
       keyboard: { p1: profiles.p1!, p2: profiles.p2! },
@@ -179,6 +192,7 @@ export function settingsEqual(a: GameSettings, b: GameSettings): boolean {
   return a.version === b.version &&
     a.locale === b.locale &&
     a.soundEnabled === b.soundEnabled &&
+    a.difficulty === b.difficulty &&
     a.dev.showHitboxes === b.dev.showHitboxes &&
     a.dev.combatCameraEnabled === b.dev.combatCameraEnabled &&
     keyboardProfilesEqual(a.controls.keyboard.p1, b.controls.keyboard.p1) &&
@@ -201,6 +215,7 @@ export function mergeSettings(current: GameSettings, patch: SettingsPatch): Game
     version: SETTINGS_VERSION,
     locale: patch.locale ?? current.locale,
     soundEnabled: typeof patch.soundEnabled === 'boolean' ? patch.soundEnabled : current.soundEnabled,
+    difficulty: patch.difficulty ? difficultyOr(patch.difficulty, current.difficulty) : current.difficulty,
     dev,
     controls: {
       ...current.controls,

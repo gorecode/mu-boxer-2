@@ -77,6 +77,7 @@ test('the menu opens settings, both tabs edit one saved snapshot and Back restor
     version: 1,
     locale: 'ru',
     soundEnabled: false,
+    difficulty: 'street',
     dev: { showHitboxes: false, combatCameraEnabled: true },
     controls: { keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 } },
   });
@@ -233,11 +234,164 @@ test('restore defaults resets sound, hitboxes and the hidden camera value', asyn
     version: 1,
     locale: 'ru',
     soundEnabled: true,
+    difficulty: 'street',
     dev: { showHitboxes: false, combatCameraEnabled: true },
     controls: { keyboard: { p1: stored.controls.keyboard.p1, p2: stored.controls.keyboard.p2 } },
   });
   await setTab(page, 'dev');
   await expect(page.locator('#settings-hitboxes')).toHaveAttribute('aria-checked', 'false');
+});
+
+test('the difficulty choice persists, localizes and falls back from a broken value', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  await page.goto(gameUrl);
+  await page.evaluate(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'en',
+    soundEnabled: true,
+    difficulty: 'warmup',
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  })));
+  await page.reload();
+  await openSettings(page);
+  await expect(page.locator('#settings-difficulty-label')).toHaveText(/difficulty/i);
+  await expect(page.locator('#settings-difficulty-warmup')).toHaveText(/warm-up/i);
+  await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('#settings-difficulty-street').click();
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'false');
+  const stored = JSON.parse((await settingsJson(page))!);
+  expect(stored.difficulty).toBe('street');
+  expect(stored.controls.keyboard.p1.light).toEqual(['KeyJ']);
+
+  await page.reload();
+  await openSettings(page);
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+
+  // An unknown level falls back to street without touching the neighbours.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('mu-boxer.settings')!);
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({ ...saved, difficulty: 'hardcore' }));
+  });
+  await page.reload();
+  await openSettings(page);
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'false');
+  expect(JSON.parse((await settingsJson(page))!).locale).toBe('en');
+});
+
+test('the story fight launches with the difficulty chosen in settings', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop fight renderer');
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: true,
+    difficulty: 'warmup',
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  })));
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  const arena = page.locator('#arena');
+  const reachFight = async (): Promise<void> => {
+    await page.locator('#new-game').click();
+    await skipIntro(page);
+    const cutscene = page.locator('#game-scene');
+    await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+    await expect(cutscene).toHaveAttribute('data-load', 'ready');
+    await page.clock.runFor(duration('prologue') + 500);
+    await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+    await expect(cutscene).toHaveAttribute('data-load', 'ready');
+    await page.clock.runFor(duration('worker') + 500);
+    await expect(arena).toHaveAttribute('data-loaded', 'true');
+    await page.clock.runFor(1800);
+    await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  };
+  const finish = async (): Promise<void> => {
+    for (let i = 0; i < 60 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(2000);
+    await page.clock.runFor(3000);
+    await expect(arena).toHaveAttribute('data-phase', /loss|draw/);
+  };
+
+  // The stored warmup profile is the one the real session runs with.
+  await reachFight();
+  await expect(arena).toHaveAttribute('data-difficulty', 'warmup');
+  await finish();
+  await page.locator('#fight-quit').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+
+  // The next launch re-reads the choice; a retry keeps it without a relaunch of the story.
+  await openSettings(page);
+  await page.locator('#settings-difficulty-street').click();
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#settings')).toBeFocused();
+  await reachFight();
+  await expect(arena).toHaveAttribute('data-difficulty', 'street');
+  await finish();
+  await page.locator('#restart').click();
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena).toHaveAttribute('data-difficulty', 'street');
+});
+
+test('a difficulty change from the versus pause keeps the match and stores the choice', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop versus pause route');
+  await page.goto(`${gameUrl}?renderScale=0.25`);
+  await page.locator('#versus').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-seat-p2').click();
+  await page.locator('#versus-card-worker').click();
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
+  const score = await page.locator('#versus-score').textContent();
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#versus-settings-toggle').click();
+  await expect(page.locator('#settings-difficulty-warmup')).toContainText(/разминка/i);
+  await page.locator('#settings-difficulty-warmup').click();
+  await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  expect(await page.locator('#versus-score').textContent()).toBe(score);
+  expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('warmup');
+
+  await page.locator('#resume').click();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  await page.keyboard.press('Escape');
+  await page.locator('#versus-quit').click();
+  await expect(page.locator('#menu')).toBeVisible();
+});
+
+test('fight.html reads the shared difficulty into its select and writes the choice back', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop fight page');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: true,
+    difficulty: 'warmup',
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  })));
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto('./fight.html');
+  await expect(page.locator('#difficulty')).toHaveValue('warmup');
+
+  // The select is the same shared choice: a change here reaches the game snapshot…
+  await page.locator('#difficulty').selectOption('street');
+  expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('street');
+  // …and the next launch on this page runs the new profile.
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena).toHaveAttribute('data-difficulty', 'street');
 });
 
 test('corrupt payload and blocked storage keep the game usable', async ({ page }, info) => {

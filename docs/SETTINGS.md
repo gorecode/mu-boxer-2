@@ -12,15 +12,17 @@
   version: 1,
   locale: 'ru' | 'en',
   soundEnabled: boolean,
+  difficulty: 'street' | 'warmup',
   dev: { showHitboxes: boolean, combatCameraEnabled: boolean },
   controls: { keyboard: { p1: KeyboardProfile, p2: KeyboardProfile } },
 }
 ```
 
-Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
-`combatCameraEnabled: true`, клавиатурные профили из `game/controls.ts`
-(P1 — WASD/J/K/L/U/N/M/Space, P2 — стрелки плюс NumPad и верхнерядные aliases).
-Прежний выбор языка из `mu-boxer.locale` подхватывается при первом чтении.
+Defaults: `locale: 'ru'`, `soundEnabled: true`, `difficulty: 'street'`,
+`showHitboxes: false`, `combatCameraEnabled: true`, клавиатурные профили из
+`game/controls.ts` (P1 — WASD/J/K/L/U/N/M/Space, P2 — стрелки плюс NumPad и
+верхнерядные aliases). Прежний выбор языка из `mu-boxer.locale` подхватывается
+при первом чтении.
 
 ## Клавиатурные профили
 
@@ -56,8 +58,9 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 - `defaultSettings(locale?)` — новый снимок defaults.
 - `readSettings(raw, legacyLocale?)` — разобрать одну строку хранения с fallback.
 - `mergeSettings(current, patch)` — узкое изменение без потери соседних полей,
-  включая `dev.combatCameraEnabled`, `controls.keyboard.*` и sibling-секции
-  других устройств (`controls.gamepad` проходит насквозь до своей задачи).
+  включая `difficulty`, `dev.combatCameraEnabled`, `controls.keyboard.*` и
+  sibling-секции других устройств (`controls.gamepad` проходит насквозь до
+  своей задачи).
 - `cloneSettings(settings)`, `settingsEqual(a, b)`, `encodeSettings(settings)`.
 
 Чистые (`controls.ts`): `normalizeKeyboardProfile`, `keyboardCodeMap`,
@@ -69,9 +72,9 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 - `settings()` — стабильный замороженный снимок для `useSyncExternalStore`.
 - `settingsSnapshot()` — независимая копия.
 - `subscribeSettings(listener)` — подписка; возвращает отписку.
-- `updateSettings({ locale?, soundEnabled?, dev?, controls? })` — применить и
-  сохранить; смена `locale` идёт через существующий `changeLocale`, поэтому
-  `mu-boxer.locale` и i18n-подписки продолжают работать без цикла записи.
+- `updateSettings({ locale?, soundEnabled?, difficulty?, dev?, controls? })` —
+  применить и сохранить; смена `locale` идёт через существующий `changeLocale`,
+  поэтому `mu-boxer.locale` и i18n-подписки продолжают работать без цикла записи.
 - `resetSettings()` — вернуть все defaults, включая камеру и клавиши, и сохранить.
 - `useGameSettings()` — React-хук в `settings-react.ts`.
 
@@ -84,6 +87,19 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 `soloKeyBindings` в `createDeviceInput`, PvP-хосты — `keyGroupsOfProfiles` в
 `createPairInput`; изменение профиля сбрасывает зажатые клавиши действующего
 адаптера.
+
+## Сложность сюжета
+
+`difficulty` — один выбор профиля Рабочего (`warmup`/`street` из
+`fight/difficulty.ts`) для сюжетного боя. Экран настроек показывает компактный
+выбор на вкладке «Игра»; значение читается при каждом запуске боя
+(`fight-screen.tsx` передаёт его в `FightAppOptions`), поэтому retry и следующий
+бой берут актуальный выбор, а идущий бой не пересоздаётся. Standalone
+`fight.html` показывает то же значение в существующем select и пишет смену
+обратно через `onDifficultyChange`; второго источника сложности нет. PvP двух
+людей и фиксированные учебные сценарии сохраняют собственные правила. Битое или
+старое значение без поля даёт `street`, не сбрасывая остальных настроек;
+«Вернуть по умолчанию» возвращает `street` вместе со всеми полями.
 
 ## Боевая камера
 
@@ -99,7 +115,8 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 ## Проверки
 
 - `tests/settings.test.ts` — defaults, версии, битые данные, миграция языка,
-  сохранение соседних полей и камеры, независимые снимки.
+  оба профиля сложности и fallback, сохранение соседних полей и камеры,
+  независимые снимки.
 - `tests/controls.test.ts` — стандартные раскладки, нормализация полных,
   частичных и битых профилей, конфликты и aliases, зарезервированные коды,
   узкое переназначение и подписи клавиш.
@@ -108,7 +125,8 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `showHitboxes: false`,
 - `tests/game-flow.test.ts` — экран `settings` в reducer и возврат фокуса.
 - `tests/game-settings.spec.ts` — вкладки, сохранение после reload, старый
   ключ языка, reset, битый/запрещённый storage, fullscreen fallback, реальные
-  хитбоксы и камера в бою, `fight.html`, шесть приёмочных viewport.
+  хитбоксы и камера в бою, выбор сложности и её проводка в сюжетный бой и
+  `fight.html`, пауза PvP, шесть приёмочных viewport.
 - `tests/game-settings-controls.spec.ts` — раздел «Клавиши»: захват, отмена,
   конфликты с переопределением, reset, новые клавиши в solo и PvP, актуальные
   keycaps справочников, мёртвая старая раскладка.

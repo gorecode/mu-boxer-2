@@ -54,6 +54,8 @@ export interface FightAppOptions {
   onSoundChange?: (enabled: boolean) => void;
   /** Persists a hitbox change made by the page's own toolbar. */
   onHitboxesChange?: (enabled: boolean) => void;
+  /** Persists a difficulty change made by the page's own select. */
+  onDifficultyChange?: (difficulty: Difficulty) => void;
   onReady?: () => void;
   onError?: (message: string) => void;
   onPause?: () => void;
@@ -253,9 +255,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const hud = createHudWriter(root, canvas);
   const startButton = query<HTMLButtonElement>('start');
   const pauseButton = query<HTMLButtonElement>('pause');
-  const difficulty = query<HTMLSelectElement>('difficulty');
   const hitboxes = query<HTMLInputElement>('hitboxes');
   if (hitboxes && options.showHitboxes !== undefined) hitboxes.checked = options.showHitboxes;
+  const difficulty = query<HTMLSelectElement>('difficulty');
+  // The select starts on the shared choice; a change persists it for the next launch here and in the game.
+  if (difficulty && options.difficulty) difficulty.value = options.difficulty;
   const soundButton = query<HTMLButtonElement>('sound');
   const fullscreenButton = query<HTMLButtonElement>('fullscreen');
   const trainingMode = query<HTMLInputElement>('training-mode');
@@ -523,6 +527,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.bool('player-technique', 'hidden', !shown);
     hud.dataset('playerBlock', guardState); hud.dataset('workerBlock', String(fight.worker.blocking));
     hud.text('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
+    hud.dataset('difficulty', fight.difficulty);
     hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
     hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
     hud.dataset('aiWait', fight.aiWait.toFixed(2)); hud.dataset('aiResponse', fight.brain.response ?? '');
@@ -690,6 +695,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   hitboxes?.addEventListener('change', () => {
     renderer?.draw(session.view(), hitboxes.checked, camera.view());
     options.onHitboxesChange?.(hitboxes.checked);
+  }, { signal });
+  difficulty?.addEventListener('change', () => {
+    options.onDifficultyChange?.(difficulty.value === 'warmup' ? 'warmup' : 'street');
   }, { signal });
   startButton?.addEventListener('click', () => { if (!renderer) { void load(); return; } reset(); }, { signal });
   query('resume')?.addEventListener('click', resume, { signal });

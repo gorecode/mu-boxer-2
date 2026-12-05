@@ -65,6 +65,8 @@ export const game = {
       fullscreenUnsupported: 'Недоступен в этом браузере',
       reset: 'ВЕРНУТЬ ПО УМОЛЧАНИЮ',
       resetDone: 'Настройки сброшены.',
+      difficulty: 'СЛОЖНОСТЬ',
+      difficultyNote: 'Профиль сюжетного боя со следующего запуска.',
     },
     dev: {
       hitboxes: 'ХИТБОКСЫ',

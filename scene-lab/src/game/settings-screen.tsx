@@ -146,6 +146,28 @@ export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel }: Sett
               </div>
             </div>
             <div className="game-settings-row">
+              <span className="game-settings-copy">
+                <span className="game-settings-label" id="settings-difficulty-label">
+                  {t('game:settings.game.difficulty')}
+                </span>
+                <span className="game-settings-note">{t('game:settings.game.difficultyNote')}</span>
+              </span>
+              <div className="game-settings-langs" role="group" aria-labelledby="settings-difficulty-label">
+                {(['street', 'warmup'] as const).map((level) => (
+                  <button
+                    key={level}
+                    id={`settings-difficulty-${level}`}
+                    type="button"
+                    className="game-settings-lang"
+                    aria-pressed={settings.difficulty === level}
+                    onClick={() => change(() => updateSettings({ difficulty: level }))}
+                  >
+                    {t(`hud:difficulty.${level}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="game-settings-row">
               <span className="game-settings-label" id="settings-fullscreen-label">
                 {t('game:settings.game.fullscreen')}
               </span>
