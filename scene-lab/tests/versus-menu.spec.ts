@@ -137,6 +137,53 @@ test('P2 worker fights from the numpad: relative thrust lands, buttons act, bloc
   await expect(technique).toContainText('ТЫЧОК');
 });
 
+test('both workers throw the dirt clod from real keyboard recipes and the guide names it', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openMenu(page);
+  await page.locator('#versus').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-worker').click(); // pointer seat is p1: worker
+  await page.locator('#versus-seat-p2').click();
+  await page.locator('#versus-card-worker').click(); // pointer seat is p2: worker too
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-worker');
+  await page.keyboard.press('KeyA'); // the P1 keyboard group claims seat p1
+  await page.keyboard.press('ArrowLeft'); // the P2 group claims seat p2
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
+
+  const technique = page.locator('#player-technique');
+  // P1 worker faces right: back = KeyA, forward = KeyD, light = KeyJ.
+  await page.keyboard.press('KeyA');
+  await page.keyboard.press('KeyD');
+  await page.keyboard.press('KeyJ');
+  await expect(technique).toContainText('P1');
+  await expect(technique).toContainText('ПОДБРОС ЗЕМЛИ');
+  // P2 worker faces left: the mirrored taps still land inside the windows.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Numpad7');
+  await expect(technique).toContainText('P2');
+  await expect(technique).toContainText('ПОДБРОС ЗЕМЛИ');
+  // Both release windows are independent: each clod crosses the arc and lands for 4 damage.
+  await expect.poll(() => page.locator('#player-hp').textContent(), { timeout: 10_000 }).toBe('236 / 240');
+  await expect.poll(() => page.locator('#worker-hp').textContent(), { timeout: 10_000 }).toBe('236 / 240');
+
+  // The pause guide prints the same recipe with the owning device's labels.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#pause-guide').click();
+  await page.locator('#versus-guide-p1').click();
+  await expect(page.locator('#versus-guide-list')).toContainText('ПОДБРОС ЗЕМЛИ');
+  await expect(page.locator('#versus-guide-list')).toContainText('← › → + J');
+  await page.locator('#versus-guide-p2').click();
+  await expect(page.locator('#versus-guide-list')).toContainText('→ › ← + Num 7');
+  await page.locator('#versus-guide-back').click();
+  await page.locator('#resume').click();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+});
+
 test('P2 boxer drives from the numpad with English guide labels and walks into contact', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => localStorage.setItem('mu-boxer.locale', 'en'));

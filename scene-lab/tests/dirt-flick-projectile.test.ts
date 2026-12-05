@@ -61,13 +61,14 @@ const launch = (stage: Stage, owner: FighterId = 'worker'): void => stage.sessio
 test('the clod flies before it can touch anyone: nothing happens during startup or free flight', () => {
   const { session, s } = stage(620);
   launch({ session, s });
-  assert.deepEqual(s.dirtFlick.pending, { owner: 'worker', remaining: tuning.startup });
+  assert.deepEqual(s.dirtFlick.pending.worker, { owner: 'worker', remaining: tuning.startup });
+  assert.equal(s.dirtFlick.pending.player, null, 'the other owner has no window');
   steps(session, releaseStep - 1);
-  assert.ok(s.dirtFlick.pending, 'the release window is still running');
+  assert.ok(s.dirtFlick.pending.worker, 'the release window is still running');
   assert.equal(s.dirtFlick.active.length, 0, 'no clod before the release');
   assert.equal(s.player.hp, s.player.maxHp, 'no damage in flight');
   steps(session, 1);
-  assert.equal(s.dirtFlick.pending, null);
+  assert.equal(s.dirtFlick.pending.worker, null);
   assert.equal(s.dirtFlick.active.length, 1);
   const spawn = projectileEvents(s, 'spawn');
   assert.equal(spawn.length, 1);
@@ -356,7 +357,7 @@ test('an interrupted startup spawns nothing', () => {
   session.stepFrame(press('light').frame);
   steps(session, 30);
   assert.ok(s.worker.stun > 0 || s.worker.reaction, 'the jab reached the owner before the release');
-  assert.equal(s.dirtFlick.pending, null, 'the interrupted window is gone');
+  assert.equal(s.dirtFlick.pending.worker, null, 'the interrupted window is gone');
   assert.equal(s.dirtFlick.active.length, 0);
   steps(session, 120);
   assert.equal(s.dirtFlick.active.length, 0, 'nothing appears later');
@@ -402,7 +403,7 @@ test('a round ends with the clod resolved: no contacts after KO, state wiped for
   assert.equal(s.phase, 'ending', 'the face hit ended the round');
   assert.equal(s.ending?.result, 'loss');
   assert.equal(s.ending?.reason, 'ko');
-  assert.deepEqual(s.dirtFlick, { pending: null, active: [], faceStun: { player: null, worker: null } }, 'the round end wipes clods and confirmations');
+  assert.deepEqual(s.dirtFlick, { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } }, 'the round end wipes clods and confirmations');
   const after = s.player.hp;
   steps(session, 40);
   assert.equal(s.player.hp, after, 'no further contacts or damage after the result');
@@ -445,7 +446,7 @@ test('existing melee exchanges leave the clod state inert', () => {
   session.stepFrame(press('light').frame);
   steps(session, 60);
   assert.ok(s.worker.hp < s.worker.maxHp, 'the melee landed as usual');
-  assert.deepEqual(s.dirtFlick, { pending: null, active: [], faceStun: { player: null, worker: null } }, 'no clod artifacts without the operation');
+  assert.deepEqual(s.dirtFlick, { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } }, 'no clod artifacts without the operation');
 });
 
 test('limit, ownership and bad owner data are rejected', () => {
@@ -456,7 +457,7 @@ test('limit, ownership and bad owner data are rejected', () => {
   assert.throws(() => launch({ session, s }), RangeError, 'a second clod for the same owner');
   assert.throws(() => session.training.launchDirtFlick('nobody' as FighterId), RangeError, 'unknown owner');
   launch({ session, s }, 'player');
-  assert.equal(s.dirtFlick.pending!.owner, 'player', 'the other owner may start its own window');
+  assert.ok(s.dirtFlick.pending.player, 'the other owner may start its own window');
   assert.equal(s.dirtFlick.active.length, 1, 'the flying clod of the first owner stays');
 });
 
@@ -539,11 +540,11 @@ test('bad clod data rejects the whole snapshot file', () => {
     (file.state.dirtFlick as { active: unknown[] }).active = [active(file.state), clod, { ...clod, id: 8 }];
   }, 'an excessive clod list');
   reject(file => {
-    const clods = (file.state.dirtFlick as { active: Record<string, unknown>[] }).active;
-    (file.state.dirtFlick as { active: Record<string, unknown>[] }).active = [active(file.state), { ...active(file.state), id: 9, owner: 'player' }];
-    void clods;
-    (file.state.dirtFlick as Record<string, unknown>).pending = { owner: 'player', remaining: 0.1 };
+    (file.state.dirtFlick as Record<string, unknown>).pending = { player: null, worker: { owner: 'worker', remaining: 0.1 } };
   }, 'a pending window above an own flying clod');
+  reject(file => {
+    (file.state.dirtFlick as Record<string, unknown>).pending = { player: { owner: 'worker', remaining: 0.1 }, worker: null };
+  }, 'a window whose owner disagrees with its slot');
   reject(file => {
     const clods = (file.state.dirtFlick as { active: unknown[] }).active;
     clods.push({ ...active(file.state), id: 9 });

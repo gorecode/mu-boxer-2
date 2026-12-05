@@ -92,12 +92,16 @@ export function kickCommand(state: CommandState, input: Input, facing: number, n
  * Human Worker profile on the existing worker moves: a weapon-strike layout on the same four
  * buttons, reusing the shared windows, taps and relative directions. No new strikes and no
  * Boxer kinds: light→poke, heavy→shove, leadKick→sweep, rearKick→overhead, ↓+heavy→lowHigh,
- * forward-forward+light→thrust, forward-forward+heavy→spin.
+ * forward-forward+light→thrust, forward-forward+heavy→spin, back-forward+light→dirtFlick.
+ * The back→forward taps take the light press over the double-forward lunge, exactly like the
+ * Boxer's counter takes it over the ram.
  */
 export function workerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack {
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   const doubleForward = !back && now - state.forwardDouble <= combatData.commands.specialWindow;
+  const backForward = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
   if (button === 'light') {
+    if (grounded && backForward) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; return 'dirtFlick'; }
     if (grounded && doubleForward) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; return 'thrust'; }
     return 'poke';
   }

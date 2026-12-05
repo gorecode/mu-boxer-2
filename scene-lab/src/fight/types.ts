@@ -59,13 +59,14 @@ export interface ProjectileEvent {
 }
 /** One flying dirt clod: a stable per-session id, the launch-time facing and the ballistic state. */
 export interface DirtFlick { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; y: number; vx: number; vy: number; age: number }
-/** A startup window before the release; interrupted owners spawn nothing. */
+/** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
 /** Confirmed face-stun source, readable by AI after the ephemeral events are cleared. */
 export interface DirtFlickStun { owner: 'player' | 'worker'; projectileId: number; remaining: number }
-/** Session-owned dirt clod state: one startup plus at most one flying clod per owner. */
+/** Session-owned dirt clod state: one startup window and at most one flying clod per owner. */
 export interface DirtFlickState {
-  pending: DirtFlickPending | null;
+  /** Independent release windows keyed by owner; both fighters may charge at once (#284). */
+  pending: { player: DirtFlickPending | null; worker: DirtFlickPending | null };
   active: DirtFlick[];
   faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
 }

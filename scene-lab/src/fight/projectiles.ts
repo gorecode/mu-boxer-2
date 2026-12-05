@@ -71,10 +71,12 @@ export function firstContact(sweep: Sweep, hurt: readonly Box[], faces: readonly
 }
 
 /**
- * Session-owned dirt clods (#259): one release window plus at most one ballistic clod per owner.
- * The clod flies in world coordinates on the fight clock, never re-aims after a side change and
- * is consumed by its single contact or removed by ground, arena bounds or TTL. Contact gathering
- * stays inside `ContactResolver.resolve`, so simultaneous melee and clod hits land as one trade.
+ * Session-owned dirt clods (#259): one release window per owner plus at most one ballistic clod per
+ * owner. Both fighters may charge and release independently (#284); a hit or a KO cancels only the
+ * hit fighter's own window. The clod flies in world coordinates on the fight clock, never re-aims
+ * after a side change and is consumed by its single contact or removed by ground, arena bounds or
+ * TTL. Contact gathering stays inside `ContactResolver.resolve`, so simultaneous melee and clod
+ * hits land as one trade.
  */
 export class Projectiles {
   private readonly context: CombatContext;
@@ -91,38 +93,40 @@ export class Projectiles {
     if (!OWNERS.includes(owner)) throw new RangeError(`Unknown dirt flick owner: ${String(owner)}`);
     if (!this.canLaunch(owner)) throw new RangeError(`Dirt flick already in flight for ${owner}`);
     if (this.context.state[owner].hp <= 0) throw new RangeError(`${owner} cannot launch a dirt flick`);
-    this.context.state.dirtFlick.pending = { owner, remaining: combatData.projectile.dirtFlick.startup };
+    this.context.state.dirtFlick.pending[owner] = { owner, remaining: combatData.projectile.dirtFlick.startup };
   }
-  /** Whether a new release window may open for this owner right now. */
+  /** Whether a new release window may open for this owner right now; other owners' windows are irrelevant. */
   canLaunch(owner: FighterId): boolean {
     const d = this.context.state.dirtFlick;
-    return OWNERS.includes(owner) && !d.pending && !d.active.some(clod => clod.owner === owner) && this.context.state[owner].hp > 0;
+    return OWNERS.includes(owner) && !d.pending[owner] && !d.active.some(clod => clod.owner === owner) && this.context.state[owner].hp > 0;
   }
   /**
    * Action hook (#261): a started `dirtFlick` action arms the same window, offset by the time the
    * action already spent, so the clod leaves exactly once at the release-key boundary. Impossible
-   * windows (a clod or a pending window already in flight) fail safely without a throw: the action
-   * stays a visible dig while `launch` keeps its strict scenario contract.
+   * windows (the owner's own clod or window already in flight) fail safely without a throw: the
+   * action stays a visible dig while `launch` keeps its strict scenario contract.
    */
   launchForAction(owner: FighterId, startedAt: number): void {
     if (!this.canLaunch(owner)) return;
     const remaining = Math.max(0, combatData.projectile.dirtFlick.startup - Math.max(0, startedAt));
-    this.context.state.dirtFlick.pending = { owner, remaining };
+    this.context.state.dirtFlick.pending[owner] = { owner, remaining };
   }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the world, so the
-   * clod, its age and the release window never move on wall-clock time.
+   * clods, their ages and the release windows never move on wall-clock time. Every window is
+   * cancelled or released strictly by its own owner's state (#284).
    */
   step(dt: number): void {
     const s = this.context.state, d = s.dirtFlick, tuning = combatData.projectile.dirtFlick;
-    if (d.pending) {
-      const owner = s[d.pending.owner];
-      if (owner.hp <= 0 || owner.stun > 0 || owner.reaction !== null) d.pending = null;
+    for (const owner of OWNERS) {
+      const pending = d.pending[owner];
+      if (!pending) continue;
+      const f = s[owner];
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null) d.pending[owner] = null;
       else {
-        d.pending.remaining -= dt;
-        if (d.pending.remaining <= 0) {
-          const pending = d.pending;
-          d.pending = null;
+        pending.remaining -= dt;
+        if (pending.remaining <= 0) {
+          d.pending[owner] = null;
           this.release(pending.owner);
         }
       }
@@ -219,10 +223,11 @@ export class Projectiles {
       }
     }
   }
-  /** Round end wipes the release window, every clod and both stun confirmations; the winner stays as resolved. */
+  /** Round end wipes every release window, every clod and both stun confirmations; the winner stays as resolved. */
   clearForRound(): void {
     const d = this.context.state.dirtFlick;
-    d.pending = null; d.active.length = 0; d.faceStun.player = null; d.faceStun.worker = null;
+    d.pending.player = null; d.pending.worker = null;
+    d.active.length = 0; d.faceStun.player = null; d.faceStun.worker = null;
     this.sweeps.clear();
   }
   private release(owner: FighterId): void {
