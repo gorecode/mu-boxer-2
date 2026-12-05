@@ -14,6 +14,7 @@
     "test:combat-bots": "node --test tests/combat-bots.test.ts",
     "soak:combat-bots": "node tests/combat-bots-soak.ts",
     "balance:sparring": "node tests/bots/sparring-balance-cli.ts",
+    "balance:pvp": "node tests/bots/pvp-balance-cli.ts",
     "test:browser": "playwright test",
     "soak:game-lifecycle": "node tests/lifecycle-soak-cli.ts",
     "build": "vite build",
