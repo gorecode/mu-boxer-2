@@ -9,6 +9,7 @@ import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, soloKeyBindings } from '../game/controls.ts';
+import type { FightInput } from './control-input.ts';
 import {
   FightSession, sessionOf, endingTiming,
   type Difficulty, type Fight, type FightView, type Outcome, type Phase,
@@ -119,6 +120,12 @@ export interface PracticeTools {
   /** Replaces the host's fresh fight with the deterministic lesson scenario. */
   prepare(): Fight;
   beforeStep(session: FightSession): void;
+  /**
+   * Performs the session step when the free-practice recorder owns the routing
+   * (#292): recording directs the human input to the dummy seat, playback feeds
+   * the recorded frames. False leaves the ordinary single-seat step to the host.
+   */
+  step(session: FightSession, input: FightInput): boolean;
   /** Judges the frame and reports a completed exchange through the page's own hint. */
   afterStep(session: FightSession): void;
   refresh(fight: FightView): void;
@@ -647,7 +654,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     practice?.beforeStep(session);
     const input = device.input();
     latency?.sample(nowMs(), latencyCondition());
-    session.stepFrame(input);
+    // The free-practice recorder routes recording and playback steps itself
+    // (#292); the ordinary path samples the controlled seat only.
+    if (!practice?.step(session, input)) session.stepFrame(input);
     const action = fight.player.action;
     latency?.step(nowMs(), action?.kind ?? null, !!action && action !== previousAction, session.inputTrace ?? undefined);
     previousAction = action;
