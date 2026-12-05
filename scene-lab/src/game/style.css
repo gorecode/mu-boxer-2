@@ -1223,7 +1223,7 @@
 }
 .versus-fight .pause-card button:hover, .versus-fight #versus-result > button:hover { background-color: #f3dec21a; }
 .versus-fight .pause-card button.primary#resume:hover, .versus-fight #versus-result > #versus-rematch:hover { background: #f5bd69; }
-.versus-fight .pause-card :focus-visible, .versus-fight #versus-result :focus-visible { outline: 3px solid var(--paper); outline-offset: 1px; }
+.versus-fight .pause-card :focus, .versus-fight #versus-result :focus { outline: 3px solid var(--paper); outline-offset: 1px; }
 .versus-fight .pause-card[data-panel="guide"] > :is(h2, #resume, #pause-guide, #versus-devices-toggle, #versus-settings-toggle, #versus-quit, #versus-pause-devices),
 .versus-fight .pause-card[data-panel="devices"] > :is(h2, #resume, #pause-guide, #versus-devices-toggle, #versus-settings-toggle, #versus-quit, #versus-pause-devices),
 .versus-fight .pause-card[data-panel="settings"] > :is(h2, #resume, #pause-guide, #versus-devices-toggle, #versus-settings-toggle, #versus-quit, #versus-pause-devices) { display: none; }

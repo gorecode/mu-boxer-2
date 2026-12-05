@@ -2,11 +2,12 @@
   "base": "49683ba22e356707cbe3ae473481d5af0da631eb",
   "branch": "feature/pvp-reference-layout-20261205",
   "sourceSha256": {
-    "scene-lab/src/game/style.css": "6e4614ef4dc79d697a047fcf3a84298aa81ac6d0f4fcc4fbc411318d06fac663",
+    "scene-lab/src/game/style.css": "6f87e25e20a618aa4e39bf4996ac69d710773d9f000e446f2e950619da407aa3",
     "scene-lab/src/game/versus-fight.ts": "a6cdbc0ff0fb64abe7508881604b2ef0ea7ec2e09fc0b3d274cc882863e95d45",
     "scene-lab/src/game/versus-select-screen.tsx": "2e5c065034becd6fcc16e8ac4427d37e8905c9efc0371e208d5e59f84bd12f53",
     "scene-lab/tests/versus-comic.spec.ts": "439fd340c843a0dcfb18257a2b1017a46c9459b182afaa3077065f6a58951878",
-    "scene-lab/tests/versus-menu.spec.ts": "57a79a76fa653aa87fbc2eaebac18dc506c8ffac50b09435449459ea3fd139db"
+    "scene-lab/tests/versus-menu.spec.ts": "57a79a76fa653aa87fbc2eaebac18dc506c8ffac50b09435449459ea3fd139db",
+    "scene-lab/tests/versus-pads.spec.ts": "96669f00ea41c08302416e1534daef110fe18c4adfcc581c20edfe30acf6ee83"
   },
   "screenshots": {
     "after/fight-1672x940-ru.jpg": "2179c46a2187a2f46d3e4cfdce10e3859ac6c7bda1309dab8567eb9fc71f3ba8",
@@ -24,7 +25,7 @@
   },
   "unitTypecheckLintBuild": {
     "command": "npm run check",
-    "log": "/tmp/mu-boxer-pvp-layout-20261205/check-reviewed.log",
+    "log": "/tmp/mu-boxer-pvp-layout-20261205/check-focus.log",
     "unitTests": 947,
     "status": "passed"
   },
@@ -40,7 +41,8 @@
     "count": 9,
     "logs": [
       "/tmp/mu-boxer-pvp-layout-20261205/menu-reviewed.log",
-      "/tmp/mu-boxer-pvp-layout-20261205/browser-reviewed.log"
+      "/tmp/mu-boxer-pvp-layout-20261205/browser-reviewed.log",
+      "/tmp/mu-boxer-pvp-layout-20261205/pads-focus.log"
     ]
   },
   "manualViewportProbes": {
@@ -757,5 +759,15 @@
       ]
     }
   },
-  "scope": "Actual local Chrome, keyboard/pointer and emulated Gamepad API; no physical devices tested. Result reached through a real two-win match."
+  "scope": "Actual local Chrome, keyboard/pointer and emulated Gamepad API; no physical devices tested. Result reached through a real two-win match.",
+  "focusVerification": {
+    "browser": "Chrome",
+    "pointerThenProgrammaticFocusBefore": {
+      "focused": true,
+      "focusVisible": false,
+      "outline": "none"
+    },
+    "regression": "Actual two-pad game route asserts the selected moves item has a solid outline after D-pad navigation",
+    "result": "passed"
+  }
 }
