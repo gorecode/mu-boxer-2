@@ -33,6 +33,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/time.ts': 'core',
   'fight/worker-motion.ts': 'core',
   'fight/control-input.ts': 'core',
+  'fight/dummy-recorder.ts': 'core',
   'fight/combat-data.ts': 'core',
   'fight/combat-data.json': 'core',
   'fight/legacy-input.ts': 'core',

@@ -62,6 +62,17 @@ export class TrainingControls {
     const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
   }
   /**
+   * Safe reset of the dummy seat's input runtime only (seat p2: commands, queue, buffer,
+   * held, series). The player seat keeps its own commands and buffer; use it after dummy
+   * playback stops or loops off (#291) so no recorded held direction survives.
+   */
+  clearDummyInput(): void {
+    this.requireAlive();
+    const s = this.context.state;
+    if (!s.training.enabled) throw new Error('Requires training');
+    s.p2.commands = commandState(); s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0;
+  }
+  /**
    * Narrow scenario entry for the dirt clod (#259): the release window starts for the given fighter.
    * Works in any fighting-phase session — headless fixtures verify ending behavior on real HP —
    * while the fight catalog gains the action itself in #261.
