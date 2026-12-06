@@ -386,6 +386,20 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 168px; flex-wrap: nowrap; }
   .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
 }
+@media (max-width: 900px) and (min-height: 661px) {
+  /* Tall portrait phones and tablets: free practice keeps the same one-screen
+     contract the short layout already has (#356). The arena keeps its natural
+     height; the card and the arsenal share the rest and each scrolls inside
+     itself, so acting on a bottom button never moves the page or the arena. */
+  .practice-page[data-practice-mode="free"] {
+    height: 100dvh;
+    overflow: hidden;
+    grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .practice-page[data-practice-mode="free"] > #practice-card { min-height: 0; overflow-y: auto; }
+  .practice-page[data-practice-mode="free"] > .touch-controls { min-height: 0; flex-wrap: nowrap; }
+  .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
+}
 @media (max-height: 560px) and (min-width: 601px) {
   .practice-page {
     height: 100dvh;
