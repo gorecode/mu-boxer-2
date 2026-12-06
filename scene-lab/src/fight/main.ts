@@ -73,6 +73,11 @@ page.innerHTML = fightShell({
   beforeTouch: trainingPanelMarkup(),
 });
 layoutStandalone(page);
+// The page reveals the shared pause exit (#319) and its intro twin: the
+// masthead with the wordmark is hidden on short landscape screens and inside
+// fullscreen, so the cards keep their own way home.
+page.querySelector<HTMLButtonElement>('#load-quit')?.removeAttribute('hidden');
+page.querySelector<HTMLButtonElement>('#pause-quit')?.removeAttribute('hidden');
 
 // Opt-in reduced arena raster for browser tests that measure logic or input: only ?renderScale=0.25 is
 // supported and nothing is persisted, so an ordinary URL and every unmarked test keep the full backing store.
@@ -90,4 +95,7 @@ createFightApp({
   onSoundChange: enabled => updateSettings({ soundEnabled: enabled }),
   onHitboxesChange: enabled => updateSettings({ dev: { showHitboxes: enabled } }),
   onDifficultyChange: value => updateSettings({ difficulty: value }),
+  // The page owns both card exits (#319): the pause link and the intro button
+  // navigate to the game menu directly, without browser history.
+  onQuit: () => { window.location.assign(homeHref); },
 });

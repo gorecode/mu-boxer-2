@@ -90,7 +90,7 @@ const LOAD_STATUS = `<p class="load-note" id="load-status" role="status">Гот�
 const RESUME = `<button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button>`;
 const PAUSE_GUIDE = `<button id="pause-guide" class="text-button" data-i18n="hud:actions.guide">Приёмы</button>`;
 const PAUSE_RESTART = `<button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button>`;
-/** Story hosts unhide the pause menu exit (#318); page-only hosts stay without it. */
+/** Story and standalone-page hosts unhide the pause menu exit (#318, #319); the practice page stays without it. */
 const PAUSE_QUIT = `<button id="pause-quit" class="text-button" data-pad-back hidden data-i18n="hud:pause.toMenu">В главное меню</button>`;
 const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span>`;
 

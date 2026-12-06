@@ -7,11 +7,14 @@ import { parsePracticeEntry, practiceExitHref } from '../game/navigation.ts';
 
 // The page keeps its own entry context: the menu item receives focus back, the
 // standalone fight page gets its own return. Direct visits and reloads go to
-// the menu; no query string is used as a return URL.
+// the menu; no query string is used as a return URL. The fight entry also
+// carries the explicit way home (#319): compact layouts hide the masthead
+// wordmark, so the menu stays one action away next to «К бою».
 const entry = parsePracticeEntry(location.search);
 const exitHref = practiceExitHref(entry);
 const exitKey = entry === 'fight' ? 'practice:exit.fight' : 'practice:exit.menu';
 const menuHref = practiceExitHref(null);
+const home = entry === 'fight' ? { href: menuHref, labelKey: 'practice:exit.menu' } : undefined;
 
 const masthead = `  <header class="masthead" lang="ru"><a href="${menuHref}" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ПРАКТИКА <i></i> НЕПРЕРЫВНАЯ ТРЕНИРОВКА</span><a href="${exitHref}" class="prototype" data-practice-exit data-i18n="${exitKey}">ВЫХОД ↗</a></header>`;
 
@@ -29,7 +32,7 @@ page.innerHTML = fightShell({
   },
   // The exercise has no clock or deadline; an empty middle slot keeps the HUD grid aligned.
   roundClock: `<div class="round-clock" aria-hidden="true"></div>`,
-  afterArena: practiceCard({ href: exitHref, labelKey: exitKey }),
+  afterArena: practiceCard({ href: exitHref, labelKey: exitKey, home }),
 });
 
 // The load control belongs to the lesson card: after a failed art load it
@@ -60,9 +63,10 @@ const app = createFightApp({
   },
 });
 
-// The pause layer covers the whole page, so the pause card keeps the same exit
+// The pause layer covers the whole page, so the pause card keeps the same exits
 // the masthead and the lesson card offer: picker, resume and exit stay
-// reachable inside it on every viewport, by pointer and touch alike.
+// reachable inside it on every viewport, by pointer and touch alike. The fight
+// entry repeats the home action (#319); the menu entry's exit is already home.
 const pauseCard = page.querySelector<HTMLElement>('#pause-card');
 if (pauseCard && !pauseCard.querySelector('[data-practice-exit]')) {
   const exit = document.createElement('a');
@@ -72,4 +76,13 @@ if (pauseCard && !pauseCard.querySelector('[data-practice-exit]')) {
   exit.setAttribute('data-i18n', exitKey);
   exit.textContent = i18n.t(exitKey);
   pauseCard.append(exit);
+}
+if (pauseCard && home && !pauseCard.querySelector('[data-practice-home]')) {
+  const homeExit = document.createElement('a');
+  homeExit.className = 'text-button';
+  homeExit.href = home.href;
+  homeExit.dataset.practiceHome = '';
+  homeExit.setAttribute('data-i18n', home.labelKey);
+  homeExit.textContent = i18n.t(home.labelKey);
+  pauseCard.append(homeExit);
 }
