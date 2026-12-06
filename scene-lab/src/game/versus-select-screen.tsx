@@ -49,6 +49,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   const launchSeen = useRef<number | null>(null);
   const stateRef = useRef(state);
   const takeRef = useRef<() => void>(() => {});
+  const stepBackRef = useRef<() => void>(() => {});
+  /** The mode row hands the focus back to the button that answered last. */
+  const returnMode = useRef<VersusMode | null>(null);
   useEffect(() => {
     stateRef.current = state;
   });
@@ -122,24 +125,33 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
         if (pulse.seat === 'p2' && stateRef.current.mode === 'cpu') continue;
         const token = tokens.current[pulse.seat];
         const seatState = stateRef.current.seats[pulse.seat];
-        if (token === null || !seatState.joined) continue;
+        if (token === null || !seatState.joined) {
+          // A device without a live seat still owes one Back: the level closes.
+          if (pulse.cancel) stepBackRef.current();
+          continue;
+        }
         const forward = (pulse.right || pulse.down) && !(pulse.left || pulse.up);
         const back = (pulse.left || pulse.up) && !(pulse.right || pulse.down);
         if (forward) dispatch({ type: 'move', seat: pulse.seat, token, delta: 1 });
         if (back) dispatch({ type: 'move', seat: pulse.seat, token, delta: -1 });
         if (pulse.cancel) {
-          dispatch({ type: 'cancel', seat: pulse.seat, token });
-          if (!seatState.ready) {
-            adapter.releaseSeat(pulse.seat);
-            tokens.current[pulse.seat] = null;
-          }
+          // The ready lock is one level: East/B lifts it and the seat stays.
+          // An unconfirmed seat gives way to the same Back that closes into
+          // the mode row.
+          if (seatState.ready) dispatch({ type: 'cancel', seat: pulse.seat, token });
+          else stepBackRef.current();
         }
         if (pulse.confirm) dispatch({ type: 'confirm', seat: pulse.seat, token });
       }
     };
-    /** Pad edges on the mode row: left/right move the focus, confirm answers. */
+    /** Pad edges on the mode row: East/B backs out like Esc, left/right move
+     * the focus, confirm answers. */
     const modeMenu = (pulses: readonly PairMenuPulse[]): void => {
       const settled = settleMenuPulses(pulses);
+      if (settled.cancel) {
+        stepBackRef.current();
+        return;
+      }
       if (!settled.move && !settled.confirm) return;
       const buttons = ['versus-mode-two', 'versus-mode-cpu']
         .map(id => document.getElementById(id))
@@ -217,40 +229,62 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     document.getElementById('versus-seat-p1')?.focus({ preventScroll: true });
   }, [state.mode, state.launch, state.seats.p1.joined]);
 
+  // Returning to the mode row puts the selection back on the answered button.
+  useEffect(() => {
+    if (state.mode !== null) return;
+    const wanted = returnMode.current;
+    if (wanted === null) return;
+    returnMode.current = null;
+    document.getElementById(wanted === 'cpu' ? 'versus-mode-cpu' : 'versus-mode-two')
+      ?.focus({ preventScroll: true });
+  }, [state.mode]);
+
   const exit = useCallback((): void => {
     dispatch({ type: 'exit' });
     onExit?.();
   }, [onExit]);
 
+  /** One Back closes one level: the seats answer re-opens the mode row —
+   * joined, ready or empty — and the mode row itself exits like the «Меню»
+   * button. An armed launch is not ours to cancel. */
+  const stepBack = useCallback((): void => {
+    const current = stateRef.current;
+    if (current.launch) return;
+    if (current.mode === null) {
+      exit();
+      return;
+    }
+    returnMode.current = current.mode;
+    for (const seat of VERSUS_SEATS) {
+      if (!current.seats[seat].joined) continue;
+      const token = tokens.current[seat];
+      if (token !== null) dispatch({ type: 'disconnect', seat, token });
+      adapter?.releaseSeat(seat);
+      tokens.current[seat] = null;
+    }
+    dispatch({ type: 'reset' });
+    setLost({ p1: false, p2: false });
+  }, [adapter, exit]);
+
   useEffect(() => {
-    // Escape is the keyboard form of the visible back path: a joined selection
-    // closes as a whole first, an empty screen exits like the «Меню» button.
-    // A held key acts once, an armed launch is not ours to cancel, and Escape
-    // never confirms a seat or starts the match.
+    stepBackRef.current = stepBack;
+  });
+
+  useEffect(() => {
+    // Escape is the keyboard form of Back and follows the screen levels: the
+    // seats answer closes into the mode row whatever is joined or ready, and
+    // the mode row exits like the «Меню» button. A held key acts once and so
+    // closes one level, and Escape never confirms a seat or starts the match.
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || typingTarget(event.target)) return;
       event.preventDefault();
       if (event.repeat) return;
-      const current = stateRef.current;
-      if (current.launch) return;
-      if (!VERSUS_SEATS.some(seat => current.seats[seat].joined)) {
-        exit();
-        return;
-      }
-      // Closing the whole selection re-opens the unanswered mode door.
-      for (const seat of VERSUS_SEATS) {
-        if (!current.seats[seat].joined) continue;
-        const token = tokens.current[seat];
-        if (token !== null) dispatch({ type: 'disconnect', seat, token });
-        adapter?.releaseSeat(seat);
-        tokens.current[seat] = null;
-      }
-      dispatch({ type: 'reset' });
-      setLost({ p1: false, p2: false });
+      if (stateRef.current.launch) return;
+      stepBackRef.current();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [adapter, exit]);
+  }, []);
 
   const onSeatKeyDown = (seat: Seat, event: ReactKeyboardEvent<HTMLButtonElement>): void => {
     if (event.repeat) {
