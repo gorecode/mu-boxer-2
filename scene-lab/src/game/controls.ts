@@ -355,6 +355,17 @@ export const DEFAULT_PAD_PROFILE: PadProfile = {
   light: [0], heavy: [2], leadKick: [1], rearKick: [3], block: [4, 5], jump: [6], dodge: [7],
 };
 
+/**
+ * The fixed menu layer: confirm and back sit on the physical Standard South
+ * and East buttons whatever a seat profile assigns elsewhere. Menu readers
+ * feed this profile to menus, overlays and cutscene paging; only combat
+ * sampling swaps it for a seat profile, and that flip rearms the reader so a
+ * held button waits for a fresh release across the layer change.
+ */
+export const MENU_PAD_PROFILE: PadProfile = {
+  light: [0], heavy: [2], leadKick: [1], rearKick: [3], block: [4, 5], jump: [6], dodge: [7],
+};
+
 /** Standard buttons a combat action may claim; 8 (Back) and 9 (Menu) stay system. */
 export const PAD_ASSIGNABLE_BUTTONS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 
