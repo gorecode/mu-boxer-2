@@ -11,7 +11,7 @@ import { installPad, type PadWindow } from './gamepad-helpers.ts';
 
 const FIGHT = './fight.html?renderScale=0.25';
 const arena = (page: Page) => page.locator('#arena');
-const menuExit = (page: Page) => page.locator('#pause-card a[href="./index.html"]');
+const menuExit = (page: Page) => page.locator('#pause-quit');
 
 interface Box { top: number; bottom: number; left: number; right: number; innerWidth: number; innerHeight: number }
 async function box(page: Page, selector: string): Promise<Box> {
@@ -68,7 +68,7 @@ test('the fight pause keeps its way home on every compact viewport, with the mas
     await expect(menuExit(page)).toBeVisible();
     if (mastheadHidden) await expect(page.locator('.masthead')).toBeHidden();
     await menuExit(page).scrollIntoViewIfNeeded();
-    await expectReachable(page, '#pause-card a[href="./index.html"]');
+    await expectReachable(page, '#pause-quit');
     await menuExit(page).click();
     await expectMenu(page);
   }
@@ -180,7 +180,7 @@ test('fullscreen keeps the pause exit reachable when the masthead is out of the 
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toContain('arena-shell');
   await expect(page.locator('.masthead')).toBeHidden();
   await expect(menuExit(page)).toBeVisible();
-  await expectReachable(page, '#pause-card a[href="./index.html"]');
+  await expectReachable(page, '#pause-quit');
   await menuExit(page).click();
   await expectMenu(page);
 });

@@ -16,12 +16,7 @@ const duplicates = (markup: string): string[] => {
 };
 
 // The three production hosts compose the same shell; only these options differ.
-const fight = fightShell({
-  ...fightHost(),
-  intro: '',
-  pause: { guide: true, menuExitHref: './index.html' },
-  beforeTouch: trainingPanelMarkup(),
-});
+const fight = fightShell({ ...fightHost(), intro: '', beforeTouch: trainingPanelMarkup() });
 const game = fightShell({ ...fightHost(), intro: '' });
 const practice = fightShell({
   masthead: '<header class="masthead"></header>',
@@ -71,15 +66,13 @@ test('the fight host keeps its guide, result and pause actions; the game drops t
   }
   assert.ok(!fight.includes('СКАЧАТЬ БОЙ') && !game.includes('СКАЧАТЬ БОЙ'), 'no export label in the shared pause card');
   assert.ok(!gameIds.has('training-panel'), 'the game host must not render the DEV editor');
-  assert.match(
-    fight,
-    /<a class="text-button" href="\.\/index\.html" data-pad-back data-i18n="hud:pause\.menuExit">[^<]*<\/a>/,
-    'the standalone pause keeps its own way home (#319)',
-  );
-  assert.ok(!game.includes('hud:pause.menuExit'), 'the game pause keeps its own quit route, not the page exit');
-  assert.ok(!practice.includes('hud:pause.menuExit'), 'the practice pause carries no fight exit');
+  // The shared pause exit stays hidden in the markup; story and standalone-page
+  // hosts reveal it (#318, #319), the practice page keeps its own exits.
+  for (const [name, markup] of [['fight', fight], ['practice', practice], ['game', game]] as const) {
+    assert.match(markup, /<button id="pause-quit" class="text-button" data-pad-back hidden data-i18n="hud:pause\.toMenu">/, `${name} carries the hidden pause exit`);
+  }
   for (const [locale, labels] of [['ru', hudRu.pause], ['en', hudEn.pause]] as const) {
-    assert.ok(labels.menuExit, `${locale} names the pause menu exit`);
+    assert.ok(labels.toMenu, `${locale} names the pause menu exit`);
   }
   for (const text of ['Дверь рядом', 'ПРИДЁТСЯ', 'ПЕРЕДЫШКА', 'НЕ РАСХОДИТЬСЯ', 'ГЕЙМПАД НЕ ВИДЕН', 'ПРИЁМ: СТОЙКА']) {
     assert.ok(!game.includes(text) && !fight.includes(text), `the shell no longer carries the static text ${text}`);

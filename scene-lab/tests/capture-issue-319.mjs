@@ -43,7 +43,7 @@ for (const [label, width, height] of fightSizes) {
     await page.screenshot({ path: `${out}/fight-intro-${label}-ru.png` });
     // 2. The paused fight with the pause card.
     await openPause(page);
-    const exit = page.locator('#pause-card a[href="./index.html"]');
+    const exit = page.locator('#pause-quit');
     if (await exit.count()) await exit.scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
     await page.screenshot({ path: `${out}/fight-pause-${label}-ru.png` });

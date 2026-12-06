@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, winWithPad } from './gamepad-helpers.ts';
+import { installPad, press, selectPad, winWithPad } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { stageById } from '../src/game/route.ts';
@@ -141,6 +141,26 @@ async function expectQuickCornerClear(page: Page, selector: string): Promise<voi
   const overlapX = Math.min(quick!.x + quick!.width, target!.x + target!.width) - Math.max(quick!.x, target!.x);
   const overlapY = Math.min(quick!.y + quick!.height, target!.y + target!.height) - Math.max(quick!.y, target!.y);
   expect(overlapX > 1 && overlapY > 1, `${selector} must not overlap the fullscreen control`).toBe(false);
+}
+
+async function expectInsideViewport(page: Page, selector: string): Promise<void> {
+  const viewport = page.viewportSize()!;
+  const box = await page.locator(selector).boundingBox();
+  expect(box, `${selector} has a box`).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+}
+
+/** A visible box is not enough: the control must be the hit target at its own centre. */
+async function expectReachable(page: Page, selector: string): Promise<void> {
+  const reachable = await page.locator(selector).evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return element.contains(hit);
+  });
+  expect(reachable, `${selector} is the hit target at its centre`).toBe(true);
 }
 
 test('a full run: menu, backstory, a new game, story scenes, the real fight, six stubs and the finale', async ({ page }, info) => {
@@ -308,6 +328,107 @@ test('a loss offers a clean retry without the cutscene and a way back to the men
   await page.locator('#fight-quit').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(arena(page)).toHaveCount(0);
+});
+
+test('the story pause exits to the main menu; the guide and resume keep the fight and a new run starts clean', async ({ page }, info) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await reachFight(page, { skipScenes: true, renderScale: 0.25 });
+
+  // Keyboard: Esc opens the pause, and only the story host offers the menu exit.
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#pause-quit')).toBeVisible();
+  await expect(page.locator('#pause-quit')).toHaveText('В главное меню');
+
+  // A compact portrait phone keeps the whole pause card, exit included, on screen.
+  if (info.project.name === 'desktop') {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.runFor(50);
+  }
+  await expectInsideViewport(page, '#pause-card');
+  // A card taller than the compact arena scrolls inside it, like any long overlay.
+  await page.locator('#pause-quit').scrollIntoViewIfNeeded();
+  await expectInsideViewport(page, '#pause-quit');
+  await expectReachable(page, '#pause-quit');
+
+  // Pointer: the guide opens over the pause and Escape closes it without leaving the fight.
+  await page.locator('#pause-guide').click();
+  await expect(page.locator('#guide-card')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#guide-card')).toBeHidden();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+
+  // Back on the full viewport: resume keeps this fight, and a held key never leaks through the pause.
+  if (info.project.name === 'desktop') {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.clock.runFor(50);
+  }
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.keyboard.down('d');
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.keyboard.up('d');
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  const x = await num(page, 'player-x');
+  await page.clock.runFor(200);
+  expect(await num(page, 'player-x')).toBe(x);
+
+  // Quitting releases the session: the key held at that moment dies with the fight.
+  await page.keyboard.down('d');
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  const token = Number(await body(page).getAttribute('data-token'));
+  await page.locator('#pause-quit').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#arena')).toHaveCount(0);
+  await page.keyboard.up('d');
+  // Focus lands on the menu's first action for keyboard and pad right away.
+  await expect(page.locator('#new-game')).toBeFocused();
+
+  // A fresh run starts straight from the menu: no stuck movement while nothing is held.
+  await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  await skipIntro(page);
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
+  await skipIntro(page);
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
+  await skipIntro(page);
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  expect(Number(await body(page).getAttribute('data-token'))).toBeGreaterThan(token);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  const idle = await num(page, 'player-x');
+  await page.clock.runFor(300);
+  expect(await num(page, 'player-x')).toBe(idle);
+  expect(errors).toEqual([]);
+});
+
+test('the pause menu exit answers the pad: the menu button pauses and East confirms the exit', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop pad macro');
+  test.setTimeout(120_000);
+  await installPad(page);
+  await reachFight(page, { skipScenes: true, renderScale: 0.25 });
+  await selectPad(page);
+
+  // The physical Menu button pauses like Esc.
+  await press(page, 9);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#pause-quit')).toBeVisible();
+
+  // East on the menu layer is Back: it confirms the data-pad-back exit to the menu.
+  await press(page, 1);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#arena')).toHaveCount(0);
+  await expect(page.locator('#new-game')).toBeFocused();
 });
 
 test('a fight that finishes loading blurred stays paused through the flow until an explicit resume', async ({ page }) => {
