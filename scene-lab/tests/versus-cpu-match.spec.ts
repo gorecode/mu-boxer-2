@@ -20,8 +20,14 @@ async function openCpuMatch(page: Page): Promise<void> {
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
+  // (#347) The second keyboard group answers no mode but takes seat p2 early.
+  // The paused fake clock needs a tick for the select loop to see the join.
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(100);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
   await page.locator('#versus-mode-cpu').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
   await page.locator('#versus-seat-p1').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await page.locator('#versus-ready-p1').click();
@@ -70,12 +76,15 @@ test('one keyboard plays «Против CPU» to the result, rematch and a two-p
   }
   expect(cpuActed, 'the CPU Worker moves without any p2 input').toBe(true);
 
-  // The pause path works for the one human: open, hold, release.
+  // The pause path works for the one human: open, hold, release. The resume
+  // works while the foreign key stays held (#347): the CPU seat gates nothing.
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
   await expect(page.locator('#versus-pause-devices span[data-seat="p2"]')).toContainText('CPU');
+  await page.keyboard.down('ArrowLeft');
   await page.keyboard.press('Escape');
   await waitFighting(page);
+  await page.keyboard.up('ArrowLeft');
 
   // Round 1 falls, the match relaunches round 2 with the same CPU contract.
   await spendFighting(page);

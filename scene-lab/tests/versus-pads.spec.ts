@@ -217,3 +217,99 @@ test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat
   await expect(page.locator('#versus-notice')).toContainText('P1');
   await expect(page.locator('#versus-pause-devices span[data-seat="p2"]')).toContainText('CPU');
 });
+
+test('a CPU visit frees a pad that joined p2 early: its hold and loss change nothing (#347)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pads on the desktop project');
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const make = (id: string, index: number) => ({
+      id,
+      index,
+      connected: true,
+      mapping: 'standard',
+      timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    });
+    const pads = [make('Xbox Wireless Controller', 0), make('DualSense Wireless Controller', 1)];
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => pads.filter(pad => pad.connected),
+    });
+    (window as unknown as PadsWindow).__pads = {
+      setButton(slot, index, pressed) {
+        const state = pads[slot]!.buttons[index]!;
+        state.pressed = pressed;
+        state.value = pressed ? 1 : 0;
+      },
+      connect(slot, connected) { pads[slot]!.connected = connected; },
+    };
+  });
+  await page.goto(`${origin}/game.html?renderScale=0.25`);
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await frames(page);
+
+  // The first pad takes p1; the second joins p2 before any mode answered.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-source', 'pad:2');
+
+  // The row answers «Против CPU»: the early p2 join leaves with the mark.
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-mode-two')).toBeFocused();
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-mode-cpu')).toBeFocused();
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
+
+  // The freed pad cannot take the CPU seat again.
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
+
+  await press(page, 0, 0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+
+  const fight = page.locator('.versus-fight');
+  await expect(fight).toHaveAttribute('data-p1-device', 'pad:1');
+  await expect(fight).toHaveAttribute('data-p2-device', '');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
+
+  // Buttons held on the stray pad strike and pause nothing; the CPU fights alone.
+  const workerX = () => page.locator('#arena').getAttribute('data-worker-x');
+  const before = await workerX();
+  await setButton(page, 1, 15, true);
+  await page.waitForTimeout(1200);
+  await expect.poll(workerX, { timeout: 8_000 }).not.toBe(before);
+  await expect(page.locator('#pause-card')).toBeHidden();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  await setButton(page, 1, 15, false);
+  await page.waitForTimeout(100);
+
+  // Losing the stray pad pauses nobody: the CPU seat owes no device.
+  await connect(page, 1, false);
+  await frames(page);
+  await expect(page.locator('#pause-card')).toBeHidden();
+  await expect(fight).toHaveAttribute('data-p2-lost', 'false');
+  await expect(fight).toHaveAttribute('data-p1-device', 'pad:1');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+
+  // The human pad still pauses, reclaims its seat with a press and resumes.
+  await connect(page, 0, false);
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(fight).toHaveAttribute('data-p1-lost', 'true');
+  await expect(page.locator('#versus-notice')).toContainText('P1');
+  await expect(page.locator('#resume')).toBeDisabled();
+  await connect(page, 0, true);
+  await frames(page);
+  await press(page, 0, 0);
+  await expect(fight).toHaveAttribute('data-p1-lost', 'false');
+  await expect(fight).toHaveAttribute('data-p1-device', /^pad:/);
+  await press(page, 0, 9);
+  await expect(page.locator('#pause-card')).toBeHidden();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+});
