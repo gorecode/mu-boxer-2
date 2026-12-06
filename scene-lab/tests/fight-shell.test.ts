@@ -175,3 +175,33 @@ test('the touch technique panel is owned per fighter so practice follows the dri
     }
   }
 });
+
+test('touch keycap hints resolve through the live profile placeholders (#305)', () => {
+  // Every hinted label ends in one placeholder naming the semantic action the
+  // resolver (#297) prints; no default keycap letter survives in the string.
+  const hintAction: Record<string, string> = {
+    leadKick: 'leadKick', rearKick: 'rearKick', crouchKick: 'leadKick', crouchSweep: 'leadKick',
+    doublePiston: 'leadKick', heelSlide: 'leadKick', ram: 'light', counter: 'light',
+    workerSweep: 'leadKick', workerOverhead: 'rearKick', workerLowHigh: 'heavy',
+    workerThrust: 'light', workerSpin: 'heavy', workerDirtFlick: 'light',
+  };
+  const plain = ['dodge', 'block', 'light', 'heavy', 'long', 'overhand', 'backfist', 'moreMoves'];
+  for (const [locale, labels] of [['ru', hudRu.touch], ['en', hudEn.touch]] as const) {
+    for (const [key, action] of Object.entries(hintAction)) {
+      const text = labels[key as keyof typeof labels];
+      assert.ok(typeof text === 'string' && text.endsWith(`{{${action}}}`), `${locale} ${key} ends in the {{${action}}} placeholder, got "${text}"`);
+    }
+    for (const key of plain) {
+      const text = labels[key as keyof typeof labels];
+      assert.ok(typeof text === 'string' && !text.includes('{{'), `${locale} ${key} carries no placeholder`);
+    }
+  }
+  // Every touch button keeps its label key, so the DOM translator and the hint
+  // bind (#305) can re-apply it; the keys exist in both catalogs.
+  for (const [name, markup] of [['fight', fight], ['practice', practice], ['game', game]] as const) {
+    for (const match of markup.matchAll(/<button data-input="[^"]+"[^>]*data-i18n="(hud:touch\.[a-zA-Z]+)"/g)) {
+      const key = match[1].split('.')[1] as keyof typeof hudRu.touch;
+      assert.ok(hudRu.touch[key] && hudEn.touch[key], `${name} touch key ${key} exists in both locales`);
+    }
+  }
+});

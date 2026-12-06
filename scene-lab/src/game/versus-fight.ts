@@ -12,7 +12,7 @@ import { FightAudio } from '../fight/fight-audio.ts';
 import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
-import { fightHost, fightShell } from '../fight/shell.ts';
+import { fightHost, fightShell, applyTouchKeyHints } from '../fight/shell.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
@@ -655,7 +655,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     tabHidden = document.hidden;
     if (document.hidden) hold('focus');
   }, { signal });
-  const offLocale = onLocaleChange(() => { applyDomTranslations(page); paintChrome(); });
+  const offLocale = onLocaleChange(() => { applyTouchKeyHints(page); applyDomTranslations(page); paintChrome(); });
   signal.addEventListener('abort', () => offLocale(), { once: true });
 
   async function load(): Promise<void> {
@@ -673,6 +673,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       renderer.seatMarkers = options.lineup.p1 === options.lineup.p2;
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       if (status) status.hidden = true;
+      applyTouchKeyHints(page);
       applyDomTranslations(page);
       options.onReady();
       apply({ type: 'start' });

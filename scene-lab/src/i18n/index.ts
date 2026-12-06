@@ -64,9 +64,20 @@ export function onLocaleChange(listener: () => void): () => void {
   return () => i18n.off('languageChanged', listener);
 }
 
+/** Optional interpolation values stored on the element; corrupt JSON just means none. */
+function domParams(element: HTMLElement): Record<string, unknown> | undefined {
+  const raw = element.dataset.i18nParams;
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Applies catalog strings to explicitly annotated elements only. */
 export function applyDomTranslations(root: ParentNode): void {
-  for (const element of root.querySelectorAll<HTMLElement>('[data-i18n]')) element.textContent = i18n.t(element.dataset.i18n!);
+  for (const element of root.querySelectorAll<HTMLElement>('[data-i18n]')) element.textContent = i18n.t(element.dataset.i18n!, { ...domParams(element) });
   for (const element of root.querySelectorAll<HTMLElement>('[data-i18n-html]')) element.innerHTML = i18n.t(element.dataset.i18nHtml!);
   for (const element of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) element.setAttribute('aria-label', i18n.t(element.dataset.i18nAria!));
 }

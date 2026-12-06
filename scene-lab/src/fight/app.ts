@@ -7,6 +7,7 @@ import { workerAttackHint } from './worker-hint.ts';
 import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
+import { applyTouchKeyHints } from './shell.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, soloKeyBindings } from '../game/controls.ts';
 import type { FightInput } from './control-input.ts';
@@ -304,12 +305,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let raf = 0;
   let lastPadStatus = pad.snapshot.status;
   let assets: Assets | undefined;
+  const rootElement = root instanceof HTMLElement ? root : document.body;
   // The saved P1 profile feeds the keyboard lookup on every event, so a rebind
   // made from the pause settings acts at once; a profile change also drops any
   // held key so the old layout never keeps walking, blocking or striking.
   let boundProfile = settings().controls.keyboard.p1;
   const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'), latency, () => soloKeyBindings(boundProfile));
   const offControls = subscribeSettings(() => {
+    // The touch keycap hints ride every settings commit (#305): a keyboard
+    // rebind, a locale switch and the reset all reach the visible buttons.
+    applyTouchKeyHints(rootElement);
     const next = settings().controls.keyboard.p1;
     if (next === boundProfile || keyboardProfilesEqual(boundProfile, next)) return;
     boundProfile = next;
@@ -345,7 +350,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     device.clear();
     session.clearInput();
   }
-  const rootElement = root instanceof HTMLElement ? root : document.body;
   const overlayNav = createPadNavigation({
     items: () => {
       const card = overlayCard();
@@ -738,6 +742,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       query<HTMLButtonElement>(`fight-lang-${locale}`)?.setAttribute('aria-pressed', String(i18n.language === locale));
     }
   };
+  // The touch keycaps bind before the translator runs, so the placeholder
+  // labels never render raw and a locale switch keeps them (#305).
+  applyTouchKeyHints(rootElement);
   applyDomTranslations(rootElement);
   syncLangButtons();
   const offLocaleChange = onLocaleChange(() => {
