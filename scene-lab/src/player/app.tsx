@@ -490,6 +490,9 @@ export const PlayerApp = observer(function PlayerApp() {
           <i /> СТЕНД СЮЖЕТНЫХ СЦЕН
         </span>
         <nav className="masthead-nav" aria-label="Переходы">
+          <a className="view-link" id="home-link" href={homeHref}>
+            В МЕНЮ
+          </a>
           <a className="view-link" href="./game.html">
             Играть
           </a>

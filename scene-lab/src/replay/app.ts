@@ -1,6 +1,11 @@
 import { checkFightReplay, FightReplayRunner, LOCAL_BUILD, parseFightReplay, REPLAY_STEP, type FightReplay, type ReplayCheck } from '../fight/replay.ts';
 import { FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
+import { installEscapeReturnPanel } from '../return-panel.ts';
 import './style.css';
+
+installEscapeReturnPanel({
+  actions: [{ label: 'В МЕНЮ ↗', href: './index.html' }, { label: 'К БОЮ ↗', href: './fight.html' }],
+});
 
 const BUILD_ID = import.meta.env.VITE_BUILD_ID || LOCAL_BUILD;
 const must = <T extends HTMLElement>(id: string): T => {

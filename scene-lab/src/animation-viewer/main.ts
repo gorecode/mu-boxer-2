@@ -10,6 +10,7 @@ import { fitPreviewCrop, type GuideCrop } from '../fight/guide-frame.ts';
 import { characters, characterById, outcomeLabels, outcomeNote, supportsOutcome, type CharacterId, type OutcomeId } from './catalog.ts';
 import { referenceEntries, referenceTarget, type ReferenceEntry } from './reference.ts';
 import { parseView, serializeView, speeds, zooms, type ViewState } from './url.ts';
+import { installEscapeReturnPanel } from '../return-panel.ts';
 
 const W = 1600, H = 900, FLOOR = 820;
 /* Превью рисует только свою область кадра, а не всю арену 1600×900. */
@@ -37,6 +38,7 @@ const anchorBox = required<HTMLInputElement>('viewer-anchor');
 const callout = required<HTMLDivElement>('viewer-callout');
 const fitButton = required<HTMLButtonElement>('viewer-fit');
 const settingsDetails = required<HTMLDetailsElement>('viewer-settings');
+const referenceDetails = required<HTMLDetailsElement>('viewer-reference');
 const fade = required<HTMLDivElement>('viewer-fade');
 const errorCard = required<HTMLDivElement>('viewer-error');
 const errorText = required<HTMLParagraphElement>('viewer-error-text');
@@ -575,6 +577,17 @@ const wideLayout = matchMedia('(min-width: 660px)');
 const syncSettingsOpen = (): void => { settingsDetails.open = wideLayout.matches; };
 wideLayout.addEventListener('change', syncSettingsOpen);
 syncSettingsOpen();
+
+/* Escape: сперва реальный внутренний слой (справочник, свёрнутые настройки),
+   на верхнем уровне — локальные действия возврата. На широкой раскладке
+   настройки — постоянная боковая панель, а не раскрытие: Esc её не закрывает. */
+installEscapeReturnPanel({
+  actions: [{ label: 'В МЕНЮ ↗', href: './index.html' }, { label: 'К БОЮ ↗', href: './fight.html' }],
+  layers: [
+    { isActive: () => referenceDetails.open, close: () => { referenceDetails.open = false; } },
+    { isActive: () => settingsDetails.open && !wideLayout.matches, close: () => { settingsDetails.open = false; } },
+  ],
+});
 
 renderMarks();
 syncControls();

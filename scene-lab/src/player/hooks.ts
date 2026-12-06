@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlayerStore } from './store.ts';
+import { createReturnPanel, routeEscapeKey } from '../return-panel.ts';
+import { homeHref } from '../game/navigation.ts';
 
 export function useFullscreen(
   store: PlayerStore,
@@ -68,6 +70,10 @@ export function usePlayerLifecycle(
   useEffect(() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     store.connect();
+    const panel = createReturnPanel(document, {
+      title: 'Возврат',
+      actions: [{ label: 'В МЕНЮ ↗', href: homeHref }, { label: 'ИГРАТЬ ↗', href: './game.html' }],
+    });
     const motion = () => store.setReducedMotion(reduced.matches);
     motion();
     let frameId: number;
@@ -88,8 +94,18 @@ export function usePlayerLifecycle(
     };
     const key = (event: KeyboardEvent) => {
       const current = fullscreenRef.current;
-      if (event.key === 'Escape' && current.expanded && !document.fullscreenElement) {
-        current.collapse();
+      if (event.key === 'Escape') {
+        // Native fullscreen keeps the browser-owned Escape; the expanded view
+        // is the page's own layer and takes the first press.
+        if (document.fullscreenElement) return;
+        const consumed = routeEscapeKey(event.target, {
+          panelOpen: panel.isOpen(),
+          layerOpen: current.expanded && !document.fullscreenElement,
+          openPanel: () => panel.open(),
+          closePanel: () => panel.close(),
+          closeLayer: () => current.collapse(),
+        });
+        if (consumed) event.preventDefault();
         return;
       }
       if (
@@ -124,6 +140,7 @@ export function usePlayerLifecycle(
     return () => {
       alive = false;
       cancelAnimationFrame(frameId);
+      panel.dispose();
       window.removeEventListener('hashchange', hash);
       window.removeEventListener('keydown', key);
       document.removeEventListener('visibilitychange', visibility);

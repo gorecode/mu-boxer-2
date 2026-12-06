@@ -7,10 +7,15 @@ import {
   type CameraSettings, type CameraState,
 } from '../fight/camera.ts';
 import { durationTicks, STEP, appliesAt, createScenarioFight, scriptedInput } from '../lab-common/scenario-script.ts';
-import { initLabPanel } from '../lab-common/lab-panel.ts';
+import { initLabPanel, labPanelEscapeLayers } from '../lab-common/lab-panel.ts';
+import { installEscapeReturnPanel } from '../return-panel.ts';
 import { scenarios, type CameraScenario } from './scenarios.ts';
 
 initLabPanel();
+installEscapeReturnPanel({
+  actions: [{ label: 'В МЕНЮ ↗', href: './index.html' }, { label: 'К БОЮ ↗', href: './fight.html' }],
+  layers: labPanelEscapeLayers(),
+});
 const must = <T extends Element>(selector: string): T => {
   const node = document.querySelector<T>(selector);
   if (!node) throw new Error(`Не найден элемент: ${selector}`);

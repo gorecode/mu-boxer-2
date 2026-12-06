@@ -23,7 +23,8 @@ a.wordmark { color: #ead1bc; font-size: 19px; font-weight: 900; font-style: ital
 .wordmark span { color: #e97e62; margin-left: 6px; }
 .chapter { font-size: 10px; letter-spacing: 2px; color: #a9918b; }
 .chapter i { display: inline-block; height: 3px; width: 3px; background: #d39072; margin: 0 10px 2px; }
-a.prototype { border: 1px solid #574041; padding: 8px 10px; font-size: 9px; letter-spacing: 2px; color: #c8a795; text-decoration: none; }
+a.prototype, a.home-link { border: 1px solid #574041; padding: 8px 10px; font-size: 9px; letter-spacing: 2px; color: #c8a795; text-decoration: none; }
+.masthead-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 
 .viewer-workbench { flex: none; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .viewer-stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
