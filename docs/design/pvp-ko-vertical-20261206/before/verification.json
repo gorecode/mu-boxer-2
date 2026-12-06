@@ -1,0 +1,104 @@
+{
+  "issue": 353,
+  "label": "main@905df1b",
+  "frames": [
+    {
+      "name": "timeup-1280x670-ru-appear",
+      "text": "ВРЕМЯ!",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "arenaCenterY": 335,
+      "calloutCenterY": 268,
+      "deltaX": 0,
+      "deltaY": -67,
+      "insideArena": true
+    },
+    {
+      "name": "timeup-1280x670-ru-fade",
+      "text": "ВРЕМЯ!",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "arenaCenterY": 335,
+      "calloutCenterY": 268,
+      "deltaX": 0,
+      "deltaY": -67,
+      "insideArena": true
+    },
+    {
+      "name": "timeup-844x390-ru-reduced",
+      "text": "ВРЕМЯ!",
+      "arenaCenterX": 422,
+      "calloutCenterX": 422,
+      "arenaCenterY": 195,
+      "calloutCenterY": 156,
+      "deltaX": 0,
+      "deltaY": -39,
+      "insideArena": true
+    },
+    {
+      "name": "timeup-1280x670-en-appear",
+      "text": "TIME!",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "arenaCenterY": 335,
+      "calloutCenterY": 268,
+      "deltaX": 0,
+      "deltaY": -67,
+      "insideArena": true
+    },
+    {
+      "name": "ko-320x568-ru-windowed",
+      "text": "K.O.",
+      "arenaCenterX": 160,
+      "calloutCenterX": 160,
+      "arenaCenterY": 284,
+      "calloutCenterY": 266,
+      "deltaX": 0,
+      "deltaY": -18,
+      "insideArena": true
+    },
+    {
+      "name": "ko-1280x670-ru-windowed",
+      "text": "K.O.",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "arenaCenterY": 335,
+      "calloutCenterY": 268,
+      "deltaX": 0,
+      "deltaY": -67,
+      "insideArena": true
+    },
+    {
+      "name": "ko-1280x670-ru-fullscreen",
+      "text": "K.O.",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "arenaCenterY": 335,
+      "calloutCenterY": 268,
+      "deltaX": 0,
+      "deltaY": -67,
+      "insideArena": true
+    }
+  ],
+  "messageVariants": [
+    {
+      "text": "K.O.",
+      "deltaX": -0.0078125,
+      "deltaY": -67,
+      "clipped": false
+    },
+    {
+      "text": "DOUBLE K.O.",
+      "deltaX": -0.0078125,
+      "deltaY": -67,
+      "clipped": false
+    },
+    {
+      "text": "ВРЕМЯ!",
+      "deltaX": -0.0078125,
+      "deltaY": -67,
+      "clipped": false
+    }
+  ],
+  "fullscreenCaptured": true
+}
