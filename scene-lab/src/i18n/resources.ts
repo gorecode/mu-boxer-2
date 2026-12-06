@@ -255,6 +255,8 @@ export const hud = {
   },
   pause: {
     title: 'Пауза',
+    settings: 'Настройки',
+    settingsBack: 'Назад к паузе',
   },
   actions: {
     resume: 'ПРОДОЛЖИТЬ',
