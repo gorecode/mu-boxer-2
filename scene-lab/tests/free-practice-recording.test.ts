@@ -14,6 +14,8 @@ const frame = (held: Partial<typeof neutral> = {}, events: InputEvent[] = [], ju
   ({ held: { ...neutral, ...held }, events, jump, dodge });
 const press = (button: PressButton): InputEvent => ({ type: 'press', button });
 const forward = (facing: number): Partial<typeof neutral> => ({ [facing === 1 ? 'right' : 'left']: true });
+/** The device layer records one directions event per held change and one before every press. */
+const dir = (held: Partial<typeof neutral> = {}): InputEvent => ({ type: 'directions', frame: { ...neutral, ...held } });
 
 /** A live free session (#285) with the #292 recorder attached, like the practice host owns them. */
 interface Free { fight: ReturnType<typeof prepareFreePractice>; session: FightSession; rec: DummyRecorder }
@@ -23,8 +25,10 @@ function free(player: CharacterId = 'boxer', dummy: CharacterId = 'worker'): Fre
 }
 /** One executed directed step: the host contract of #292 recording (submit, step, record). */
 function step(f: Free, input: FightInput): void {
+  // The encoding facing is the dummy's pre-step facing, like the fixed host (#311).
+  const facing = f.fight.worker.facing;
   f.session.stepDummyRecording(input);
-  f.rec.record(input, f.fight.worker.facing);
+  f.rec.record(input, facing);
 }
 /** One executed playback step: the host contract of #292 playback (sample, step both seats). */
 function play(f: Free, player: FightInput): void {
@@ -190,5 +194,125 @@ test('recorded inputs are owned copies: later host mutations cannot rewrite the 
   assert.deepEqual(replay.held, { left: true, right: false, down: false, up: false, block: false });
   assert.deepEqual(replay.events, [{ type: 'press', button: 'light' }]);
   assert.deepEqual(copyFightInput(replay), replay);
+  f.session.dispose();
+});
+
+/** What one recorded slide take produced: the submitted screen inputs and the boundary landmarks. */
+interface SlideTake {
+  submitted: FightInput[];
+  swapIndex: number;
+  hitIndex: number;
+  playerHp: number;
+  dummyHp: number;
+  playerX: number;
+  dummyX: number;
+}
+
+/**
+ * Records the #311 scenario through a real session: a Boxer dummy on one mark,
+ * approach, back→forward + lead kick (heel slide), the screen direction held
+ * through the slide and the throw-over, then a neutral tail. The dummy's facing
+ * flips −1→+1 (or mirrored) inside the take, on the step after the transfer.
+ */
+function recordSlideTake(swapped: boolean): { free: Free; take: SlideTake } {
+  const f = free('boxer', 'boxer');
+  if (swapped) f.session.training.stageFreePractice(true);
+  const forwardHeld: Partial<typeof neutral> = swapped ? { right: true } : { left: true };
+  const backHeld: Partial<typeof neutral> = swapped ? { left: true } : { right: true };
+  const submitted: FightInput[] = [];
+  let swapIndex = -1, hitIndex = -1;
+  const feed = (input: FightInput): void => {
+    const before = f.fight.worker.facing;
+    step(f, input);
+    submitted.push(input);
+    if (swapIndex < 0 && f.fight.worker.facing !== before) swapIndex = submitted.length - 1;
+    if (hitIndex < 0 && f.fight.events.some(event => event.type === 'hit' && event.attack === 'heelSlide' && event.target === 'player')) {
+      hitIndex = submitted.length - 1;
+    }
+  };
+  f.rec.startRecording('boxer');
+  for (let i = 0; i < 6; i++) feed(frame());
+  feed(frame(forwardHeld, [dir(forwardHeld)]));
+  for (let i = 0; i < 80 && Math.abs(f.fight.worker.x - f.fight.player.x) > 141; i++) feed(frame(forwardHeld));
+  feed(frame(backHeld, [dir(backHeld)]));
+  feed(frame(forwardHeld, [dir(forwardHeld), press('leadKick')]));
+  assert.equal(f.fight.worker.action?.kind, 'heelSlide', 'the back→forward + lead kick resolved the heel slide');
+  for (let i = 0; i < 150; i++) feed(frame(forwardHeld));
+  for (let i = 0; i < 10; i++) feed(frame());
+  f.rec.finishRecording();
+  assert.equal(f.fight.worker.action?.kind ?? '', '', 'the slide and the throw-over finished inside the take');
+  assert.ok(swapIndex >= 0, 'the take contains the throw-over side swap');
+  assert.ok(hitIndex >= 0 && hitIndex < swapIndex, 'the heel slide landed before the side swap');
+  return {
+    free: f,
+    take: {
+      submitted, swapIndex, hitIndex,
+      playerHp: f.fight.player.hp, dummyHp: f.fight.worker.hp,
+      playerX: f.fight.player.x, dummyX: f.fight.worker.x,
+    },
+  };
+}
+
+/** Replays a recorded take from the identical fresh arrangement; every step must come out the same (#311). */
+function replaySlideTake(take: SlideTake, rec: DummyRecorder, swapped: boolean): void {
+  const fight = prepareFreePractice({ player: 'boxer', dummy: 'boxer' }, 'idle');
+  const session = sessionOf(fight);
+  if (swapped) session.training.stageFreePractice(true);
+  rec.startPlayback('boxer');
+  let swapIndex = -1, hitIndex = -1;
+  for (let i = 0; i < take.submitted.length; i++) {
+    const before = fight.worker.facing;
+    const replay = rec.sample(before);
+    assert.deepEqual(replay, take.submitted[i], `step ${i}: the replayed screen input must equal the submitted one`);
+    session.stepDummyPlayback({ p1: idleFightInput(), p2: replay });
+    if (swapIndex < 0 && fight.worker.facing !== before) swapIndex = i;
+    if (hitIndex < 0 && fight.events.some(event => event.type === 'hit' && event.attack === 'heelSlide' && event.target === 'player')) hitIndex = i;
+  }
+  assert.equal(rec.info.state, 'idle', 'the whole slot played out');
+  assert.equal(swapIndex, take.swapIndex, 'the side swap lands on the same step');
+  assert.equal(hitIndex, take.hitIndex, 'the contact lands on the same step');
+  assert.equal(fight.player.hp, take.playerHp, 'the fighter paid the same hp');
+  assert.equal(fight.worker.hp, take.dummyHp, 'the dummy paid the same hp');
+  assert.equal(fight.player.x, take.playerX, 'the fighter ended in the same spot');
+  assert.equal(fight.worker.x, take.dummyX, 'the dummy ended in the same spot');
+  session.dispose();
+}
+
+test('a recorded heel slide with a held direction replays identically across the side-swap step (#311)', () => {
+  const { free: f, take } = recordSlideTake(false);
+  replaySlideTake(take, f.rec, false);
+  f.session.dispose();
+});
+
+test('mirrored: a recorded heel slide from the left mark replays identically across the side swap (#311)', () => {
+  const { free: f, take } = recordSlideTake(true);
+  replaySlideTake(take, f.rec, true);
+  f.session.dispose();
+});
+
+test('an ordinary take replayed after a manual side swap still means forward and lands its jab (#311)', () => {
+  const f = free('boxer', 'boxer');
+  f.rec.startRecording('boxer');
+  step(f, frame({ left: true }, [dir({ left: true })]));
+  for (let i = 0; i < 100 && Math.abs(f.fight.worker.x - f.fight.player.x) > 141; i++) step(f, frame({ left: true }));
+  step(f, frame({ left: true }, [dir({ left: true }), press('light')]));
+  for (let i = 0; i < 30; i++) step(f, frame());
+  f.rec.finishRecording();
+  // Manual side swap: the staged arrangement puts the dummy on the left mark facing +1.
+  const fight = prepareFreePractice({ player: 'boxer', dummy: 'boxer' }, 'idle');
+  const session = sessionOf(fight);
+  session.training.stageFreePractice(true);
+  assert.equal(fight.worker.facing, 1);
+  f.rec.startPlayback('boxer');
+  let landed = false;
+  for (let i = 0; i < f.rec.info.steps; i++) {
+    const replay = f.rec.sample(fight.worker.facing);
+    session.stepDummyPlayback({ p1: idleFightInput(), p2: replay });
+    landed ||= fight.events.some(event => event.type === 'hit' && event.attack === 'jab' && event.target === 'player');
+  }
+  assert.equal(landed, true, 'the semantic forward closed in from the swapped side and the jab landed');
+  assert.ok(fight.player.hp < fight.player.maxHp, 'the replayed jab costs real hp');
+  assert.equal(f.rec.info.state, 'idle');
+  session.dispose();
   f.session.dispose();
 });
