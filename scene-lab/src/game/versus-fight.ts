@@ -1,0 +1,724 @@
+import { createElement, useRef } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
+import { attachPairKeyboard, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
+import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type PairDeviceId } from '../input/pair-seats.ts';
+import { padCaptureActive } from '../input/pad-capture.ts';
+import { visibleFocusables } from '../input/pad-nav.ts';
+import { FightCamera } from '../fight/camera.ts';
+import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
+import { FightAudio } from '../fight/fight-audio.ts';
+import { endingTiming, type FightView } from '../fight/model.ts';
+import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
+import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
+import { fightHost, fightShell, applyTouchKeyHints } from '../fight/shell.ts';
+import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
+import type { PadSnapshot } from '../input/gamepad.ts';
+import type { CharacterId, Seat } from '../fight/types.ts';
+import {
+  createVersusMatch,
+  reduceVersusMatch,
+  type VersusLineup,
+  type VersusMatchState,
+  type VersusRoundStage,
+} from './versus-match.ts';
+import { useGameFullscreen } from './fullscreen.ts';
+import { settings } from './settings-store.ts';
+import { SettingsScreen } from './settings-screen.tsx';
+import { versusCommand, versusGuideEntries } from './versus-guide.ts';
+
+function VersusPauseSettings({ onBack, padSnapshotOf }: {
+  onBack: () => void;
+  /** The routed pad snapshot of a seat, or `null` while the seat has no pad. */
+  padSnapshotOf: (seat: 'p1' | 'p2') => PadSnapshot | null;
+}) {
+  const root = useRef<HTMLElement | null>(document.getElementById('game-root'));
+  const fullscreen = useGameFullscreen(root);
+  return createElement(I18nextProvider, { i18n }, createElement(SettingsScreen, {
+    dispatch: () => onBack(),
+    fullscreen,
+    onBack,
+    backLabel: i18n.t('game:versus.settingsBack'),
+    padCapture: { scope: 'seat', snapshotOf: padSnapshotOf },
+  }));
+}
+
+export interface VersusFightOptions {
+  root: HTMLElement;
+  lineup: VersusLineup;
+  soundEnabled: boolean;
+  showHitboxes: boolean;
+  cameraEnabled: boolean;
+  renderScale?: number;
+  onReady: () => void;
+  onError: () => void;
+  onQuit: () => void;
+  onReselect: () => void;
+  /** Select-screen owner. Omitted, the fight creates and disposes its own adapter. */
+  pair?: PairInputAdapter;
+}
+
+export interface VersusFight {
+  close(): void;
+  setSound(enabled: boolean): void;
+}
+
+const artLoadTimeoutMs = 20_000;
+const STAGES: readonly VersusRoundStage[] = ['fall', 'ko', 'fade'];
+
+function shell(): HTMLElement {
+  const view = document.createElement('main');
+  view.className = 'fight-page versus-fight';
+  view.innerHTML = fightShell({ ...fightHost(), intro: '' });
+  return view;
+}
+
+function seatName(character: CharacterId): string {
+  return i18n.t(`game:versus.characters.${character}`);
+}
+
+function mark(seat: Seat, character: CharacterId): string {
+  return i18n.t('game:versus.sameMark', { seat: i18n.t(`game:versus.seat.${seat}`), name: seatName(character) });
+}
+
+/**
+ * Local versus on the shared arena: one driver, one round session, two human
+ * seats. The story fight host is untouched. Touch strips stay hidden so a
+ * single-seat boxer panel cannot fire into one chair.
+ */
+export function createVersusFight(options: VersusFightOptions): VersusFight {
+  const page = shell();
+  options.root.replaceChildren(page);
+  const query = <T extends HTMLElement>(id: string): T | null => page.querySelector<T>(`#${id}`);
+  const required = <T extends HTMLElement>(id: string): T => {
+    const node = query<T>(id);
+    if (!node) throw new Error(`Missing versus element: ${id}`);
+    return node;
+  };
+  const canvas = required<HTMLCanvasElement>('arena');
+  const audio = new FightAudio();
+  const controller = new AbortController();
+  const signal = controller.signal;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const camera = new FightCamera({ enabled: options.cameraEnabled, reducedMotion });
+  const driver = new FixedStepDriver();
+  let soundEnabled = options.soundEnabled;
+  let match: VersusMatchState = createVersusMatch({ lineup: options.lineup });
+  let round: PvPRound | undefined;
+  let renderer: FightRenderer | undefined;
+  let launchId: number | null = null;
+  const reported = new Set<VersusRoundStage>();
+  let paused = false;
+  let closed = false;
+  let raf = 0;
+  let lastFrame = 0;
+  let loadGeneration = 0;
+  let guideSeat: Seat = 'p1';
+  let guideOpen = false;
+  let panel: 'menu' | 'guide' | 'devices' | 'settings' = 'menu';
+  let dropKeyboardMenu = false;
+  let settingsRoot: Root | null = null;
+  let tabHidden = document.hidden;
+  let windowBlurred = !document.hasFocus();
+  const inactive = (): boolean => tabHidden || windowBlurred;
+
+  page.classList.add('fight-embedded');
+  query('sound')?.setAttribute('hidden', '');
+  query('training-mode')?.closest('label')?.setAttribute('hidden', '');
+  query('hitboxes')?.closest('label')?.setAttribute('hidden', '');
+  query('pause-restart')?.setAttribute('hidden', '');
+  query('result-card')?.setAttribute('hidden', '');
+  query('guide-card')?.setAttribute('hidden', '');
+  page.querySelector('.touch-controls')?.setAttribute('hidden', '');
+  const clock = page.querySelector('.round-clock');
+  const score = document.createElement('span');
+  score.id = 'versus-score';
+  const devices = document.createElement('span');
+  devices.id = 'versus-devices';
+  const pips = document.createElement('div');
+  pips.className = 'versus-pips';
+  const pipsP1 = document.createElement('span');
+  pipsP1.id = 'versus-pips-p1';
+  pipsP1.className = 'versus-pips-p1';
+  const pipsP2 = document.createElement('span');
+  pipsP2.id = 'versus-pips-p2';
+  pipsP2.className = 'versus-pips-p2';
+  pips.append(pipsP1, pipsP2);
+  clock?.append(score, pips);
+  page.querySelector('.hud')?.append(query('pause')!);
+  const notice = document.createElement('p');
+  notice.id = 'versus-notice';
+  notice.hidden = true;
+  query('pause-card')?.append(notice);
+  const moves = document.createElement('div');
+  moves.id = 'versus-moves';
+  moves.hidden = true;
+  const guideSeats = document.createElement('div');
+  guideSeats.className = 'versus-guide-seats';
+  for (const seat of ['p1', 'p2'] as const) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'text-button';
+    button.id = `versus-guide-${seat}`;
+    button.addEventListener('click', () => { guideSeat = seat; renderGuide(); }, { signal });
+    guideSeats.append(button);
+  }
+  const guideName = document.createElement('p');
+  guideName.id = 'versus-guide-name';
+  const guideBack = document.createElement('button');
+  guideBack.type = 'button';
+  guideBack.id = 'versus-guide-back';
+  guideBack.className = 'text-button';
+  const guideList = document.createElement('ul');
+  guideList.id = 'versus-guide-list';
+  moves.append(guideSeats, guideName, guideList, guideBack);
+  page.append(devices);
+  const deviceLines = document.createElement('div');
+  deviceLines.id = 'versus-device-lines';
+  const devicePanel = document.createElement('div');
+  devicePanel.id = 'versus-device-panel';
+  devicePanel.hidden = true;
+  devicePanel.append(deviceLines);
+  const deviceBack = document.createElement('button');
+  deviceBack.type = 'button';
+  deviceBack.id = 'versus-devices-back';
+  deviceBack.className = 'text-button';
+  devicePanel.append(deviceBack);
+  const settingsHost = document.createElement('div');
+  settingsHost.id = 'versus-settings-host';
+  settingsHost.hidden = true;
+  const devicesButton = document.createElement('button');
+  devicesButton.type = 'button';
+  devicesButton.id = 'versus-devices-toggle';
+  devicesButton.className = 'text-button';
+  const settingsButton = document.createElement('button');
+  settingsButton.type = 'button';
+  settingsButton.id = 'versus-settings-toggle';
+  settingsButton.className = 'text-button';
+  const pauseCard = query('pause-card');
+  pauseCard?.setAttribute('data-panel', 'menu');
+  pauseCard?.append(devicesButton, settingsButton);
+  const result = document.createElement('div');
+  result.id = 'versus-result';
+  result.hidden = true;
+  const resultTitle = document.createElement('h2');
+  resultTitle.id = 'versus-result-title';
+  const resultName = document.createElement('p');
+  resultName.id = 'versus-result-name';
+  const resultScore = document.createElement('p');
+  resultScore.id = 'versus-result-score';
+  const rematch = document.createElement('button');
+  rematch.type = 'button';
+  rematch.id = 'versus-rematch';
+  rematch.className = 'primary';
+  const reselect = document.createElement('button');
+  reselect.type = 'button';
+  reselect.id = 'versus-reselect';
+  reselect.className = 'text-button';
+  const resultQuit = document.createElement('button');
+  resultQuit.type = 'button';
+  resultQuit.id = 'versus-result-quit';
+  resultQuit.className = 'text-button';
+  result.append(resultTitle, resultName, resultScore, rematch, reselect, resultQuit);
+  query('overlay')?.append(result);
+  const quit = document.createElement('button');
+  quit.type = 'button';
+  quit.id = 'versus-quit';
+  quit.className = 'text-button';
+  const pauseDevices = document.createElement('div');
+  pauseDevices.id = 'versus-pause-devices';
+  const pauseDeviceSeats = (['p1', 'p2'] as const).map(seat => {
+    const node = document.createElement('span');
+    node.dataset.seat = seat;
+    pauseDevices.append(node);
+    return node;
+  });
+  pauseCard?.append(quit, pauseDevices, moves, devicePanel, settingsHost);
+
+  const shared = !!options.pair;
+  const pair: PairInputAdapter = options.pair ?? createPairInput({
+    signal,
+    active: () => !closed && !paused && !!round && (round.state.phase === 'countdown' || round.state.phase === 'fighting'),
+    // The saved seat profiles feed every binding lookup, so a rebind from the
+    // pause settings reaches the live pads and keys without losing the match.
+    keys: () => keyGroupsOfProfiles(settings().controls.keyboard),
+    pads: () => padProfilesOf(settings().controls.gamepad),
+  });
+  if (!shared) attachPairKeyboard(document, pair, signal);
+
+  function deviceOf(seat: Seat): PairDeviceId | null {
+    return pair.seatStatus(seat).device;
+  }
+
+  function deviceLabel(seat: Seat): string {
+    const device = deviceOf(seat);
+    if (!device) return i18n.t('game:versus.source.waiting');
+    if (device.kind === 'pad') return i18n.t('game:versus.source.pad');
+    return i18n.t(device.group === 'keys-p1' ? 'game:versus.source.keysP1' : 'game:versus.source.keysP2');
+  }
+
+  function renderGuide(): void {
+    const lineup = round?.state.match ?? { ...options.lineup, controllers: { p1: 'human' as const, p2: 'human' as const } };
+    const character = guideSeat === 'p1' ? lineup.p1 : lineup.p2;
+    const facing = guideSeat === 'p1' ? round?.state.player.facing ?? 1 : round?.state.worker.facing ?? -1;
+    for (const seat of ['p1', 'p2'] as const) {
+      const button = query(`versus-guide-${seat}`);
+      if (!button) continue;
+      button.textContent = i18n.t(`game:versus.seat.${seat}`);
+      button.setAttribute('aria-pressed', String(guideSeat === seat));
+    }
+    guideName.textContent = seatName(character);
+    const list = query('versus-guide-list');
+    if (!list) return;
+    list.replaceChildren();
+    for (const entry of versusGuideEntries(character)) {
+      const item = document.createElement('li');
+      const name = entry.move ? i18n.t(`hud:moves.${entry.move}`) : i18n.t('hud:touch.block');
+      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing);
+      const title = document.createElement('span');
+      title.textContent = name;
+      const command = document.createElement('span');
+      command.textContent = keys;
+      item.append(title, command);
+      list.append(item);
+    }
+  }
+
+  function closeSettings(): void {
+    settingsRoot?.unmount();
+    settingsRoot = null;
+  }
+
+  function setPanel(next: 'menu' | 'guide' | 'devices' | 'settings'): void {
+    panel = next;
+    guideOpen = next === 'guide';
+    pauseCard?.setAttribute('data-panel', next);
+    moves.hidden = next !== 'guide';
+    devicePanel.hidden = next !== 'devices';
+    settingsHost.hidden = next !== 'settings';
+    if (next !== 'settings') closeSettings();
+    if (next === 'guide') renderGuide();
+    if (next === 'settings' && !settingsRoot) {
+      settingsRoot = createRoot(settingsHost);
+      settingsRoot.render(createElement(VersusPauseSettings, {
+        onBack: () => setPanel('menu'),
+        padSnapshotOf: seat => pair.padSnapshotOf(seat),
+      }));
+    }
+  }
+
+  function showGuide(open: boolean): void {
+    setPanel(open ? 'guide' : 'menu');
+  }
+
+  function canResume(): boolean {
+    const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
+    return !lost && pair.resumeSafe();
+  }
+
+  function updateInputMode(): void {
+    const sampling = !closed && !paused && !!round && !inactive()
+      && (round.state.phase === 'countdown' || round.state.phase === 'fighting');
+    if (shared) pair.setCombat(sampling);
+    pair.setMenu(!closed && (paused || match.phase === 'result'));
+    pair.setRebind(paused && !inactive());
+  }
+
+  function paintChrome(): void {
+    updateInputMode();
+    const view = round?.state;
+    const lineup = view?.match ?? { p1: options.lineup.p1, p2: options.lineup.p2 };
+    const paintName = (node: Element | null, seat: Seat, character: CharacterId): void => {
+      if (!node) return;
+      node.replaceChildren();
+      const badge = document.createElement('span');
+      badge.className = `versus-badge versus-badge-${seat}`;
+      badge.textContent = i18n.t(`game:versus.seat.${seat}`);
+      const name = document.createElement('span');
+      name.className = 'versus-fighter-name';
+      name.textContent = seatName(character);
+      node.append(badge, document.createTextNode(' '), name);
+    };
+    paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
+    paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
+    score.textContent = `${match.score.p1}–${match.score.p2}`;
+    const paintPips = (holder: HTMLElement, wins: number): void => {
+      holder.replaceChildren();
+      for (let index = 0; index < 2; index += 1) {
+        const pip = document.createElement('i');
+        pip.dataset.won = String(index < wins);
+        holder.append(pip);
+      }
+    };
+    paintPips(pipsP1, match.score.p1);
+    paintPips(pipsP2, match.score.p2);
+    score.dataset.p1 = String(match.score.p1);
+    score.dataset.p2 = String(match.score.p2);
+    pauseDeviceSeats.forEach((node, index) => {
+      const seat = index === 0 ? 'p1' : 'p2';
+      const status = pair.seatStatus(seat);
+      node.textContent = `${seat.toUpperCase()} · ${deviceLabel(seat)}`;
+      node.dataset.lost = String(status.lost);
+      node.dataset.connected = String(!!status.device);
+    });
+    const deviceText = `${deviceLabel('p1')} · ${deviceLabel('p2')}`;
+    if (devices.textContent !== deviceText) devices.textContent = deviceText;
+    const deviceRows = (['p1', 'p2'] as const).map(seat => {
+      const lostSeat = pair.seatStatus(seat).lost;
+      return `${i18n.t(`game:versus.seat.${seat}`)} · ${deviceLabel(seat)}${lostSeat ? ` · ${i18n.t('game:versus.lost')}` : ''}`;
+    }).join('\n');
+    if (deviceLines.dataset.rows !== deviceRows) {
+      deviceLines.dataset.rows = deviceRows;
+      deviceLines.replaceChildren();
+      for (const line of deviceRows.split('\n')) {
+        const row = document.createElement('p');
+        row.textContent = line;
+        deviceLines.append(row);
+      }
+    }
+    page.dataset.p1Device = deviceOf('p1') ? deviceKey(deviceOf('p1')!) : '';
+    page.dataset.p2Device = deviceOf('p2') ? deviceKey(deviceOf('p2')!) : '';
+    page.dataset.p1Lost = String(pair.seatStatus('p1').lost);
+    page.dataset.p2Lost = String(pair.seatStatus('p2').lost);
+    page.dataset.versusPhase = match.phase;
+    page.dataset.launch = launchId === null ? '' : String(launchId);
+    const note = page.querySelector('.round-clock small');
+    if (note) note.textContent = i18n.t('game:versus.roundN', { n: match.score.p1 + match.score.p2 + 1 });
+    const pauseButton = query<HTMLButtonElement>('pause');
+    if (pauseButton) pauseButton.disabled = !view || match.phase === 'result';
+    const resume = query<HTMLButtonElement>('resume');
+    if (resume) {
+      const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
+      // `disabled` drops focus. Directions still block resume(); only a lost device removes the button.
+      resume.disabled = lost;
+      resume.setAttribute('aria-disabled', String(!canResume()));
+    }
+    notice.hidden = canResume();
+    const lostSeat = (['p1', 'p2'] as const).find(seat => pair.seatStatus(seat).lost);
+    notice.textContent = lostSeat
+      ? i18n.t('game:versus.deviceLost', { seat: i18n.t(`game:versus.seat.${lostSeat}`) })
+      : i18n.t('game:versus.release');
+    quit.textContent = i18n.t('game:versus.mainMenu');
+    devicesButton.textContent = i18n.t('game:versus.devices');
+    settingsButton.textContent = i18n.t('game:versus.settings');
+    guideBack.textContent = i18n.t('game:versus.guideBack');
+    deviceBack.textContent = i18n.t('game:versus.guideBack');
+    rematch.textContent = i18n.t('game:versus.rematch');
+    reselect.textContent = i18n.t('game:versus.reselect');
+    resultQuit.textContent = i18n.t('game:versus.toMenu');
+    query('pause-guide')!.textContent = i18n.t('game:versus.guide');
+    if (guideOpen) renderGuide();
+    if (!view) return;
+    canvas.dataset.phase = view.phase;
+    // The projection the last drawn frame used; tests recompute the plate
+    // rects through it (#310), the same observable contract as render-scale.
+    const projection = camera.view();
+    canvas.dataset.viewScale = projection.scale.toFixed(3);
+    canvas.dataset.viewX = projection.x.toFixed(1);
+    canvas.dataset.viewY = projection.y.toFixed(1);
+    // The same diagnostic contract the solo fight host keeps; tests read seat positions and states.
+    canvas.dataset.playerX = view.player.x.toFixed(1);
+    canvas.dataset.playerY = view.player.y.toFixed(1);
+    canvas.dataset.playerAction = view.player.action?.kind ?? '';
+    canvas.dataset.playerReaction = view.player.reaction ?? '';
+    canvas.dataset.workerX = view.worker.x.toFixed(1);
+    canvas.dataset.workerY = view.worker.y.toFixed(1);
+    canvas.dataset.workerAction = view.worker.action?.kind ?? '';
+    canvas.dataset.workerReaction = view.worker.reaction ?? '';
+    for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
+      const hp = query(`${name}-hp`);
+      if (hp) hp.textContent = `${fighter.hp} / ${fighter.maxHp}`;
+      const health = query<HTMLElement>(`${name}-health`);
+      if (health) health.style.width = `${fighter.hp / fighter.maxHp * 100}%`;
+      const guard = query<HTMLElement>(`${name}-guard`);
+      if (guard) guard.style.width = `${fighter.guard}%`;
+    }
+    const timer = query('timer');
+    if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
+    const callout = query('callout');
+    if (callout) {
+      const names = i18n.t('game:versus.fightCallout', { p1: seatName(lineup.p1), p2: seatName(lineup.p2) });
+      callout.textContent = view.phase === 'countdown' && view.countdown > .55 ? names : view.phase === 'countdown' ? i18n.t('hud:callout.fight') : '';
+    }
+    const technique = (seat: Seat, fighter: FightView['player'], combo: number): string => {
+      if (!fighter.action && combo <= 1) return '';
+      const name = fighter.action ? i18n.t(`hud:moves.${fighter.action.kind}`) : '';
+      const series = combo > 1 ? i18n.t('hud:callout.combo', { count: combo }) : '';
+      return [mark(seat, seat === 'p1' ? lineup.p1 : lineup.p2), name, series].filter(Boolean).join(' · ');
+    };
+    const tech = query('player-technique');
+    const shown = [technique('p1', view.player, view.combo), technique('p2', view.worker, view.p2.combo)].filter(Boolean).join('  ');
+    if (tech) { tech.hidden = !shown; tech.textContent = shown; }
+    const hint = query('fight-hint');
+    if (hint) hint.textContent = '';
+    const overlay = query('overlay');
+    const live = view.phase === 'fighting' || view.phase === 'countdown' || view.phase === 'ending';
+    if (overlay) overlay.hidden = live && !paused && match.phase !== 'result';
+    query('intro-card')?.toggleAttribute('hidden', view.phase !== 'menu');
+    query('pause-card')?.toggleAttribute('hidden', !paused || match.phase === 'result');
+    result.hidden = match.phase !== 'result';
+    if (match.phase === 'result') {
+      const leader = match.score.p1 === match.score.p2 ? null : match.score.p1 > match.score.p2 ? 'p1' : 'p2';
+      const leaderName = leader ? seatName(lineup[leader]) : '';
+      resultTitle.textContent = leader
+        ? i18n.t('game:versus.victory', { seat: i18n.t(`game:versus.seat.${leader}`) })
+        : i18n.t('game:versus.drawStamp');
+      // The stamp already names the seat; the line under it is just the winner.
+      resultName.textContent = leader ? leaderName : i18n.t('game:versus.drawMatch');
+      resultScore.textContent = `${match.score.p1} : ${match.score.p2}`;
+    }
+    const ending = view.ending;
+    const ko = query<HTMLElement>('ko-callout');
+    const fade = query<HTMLElement>('finish-fade');
+    if (ko) {
+      ko.hidden = !ending || ending.stage === 'fall';
+      ko.textContent = ending?.reason === 'time' ? i18n.t('hud:result.koTime') : ending?.result === 'draw' ? i18n.t('hud:result.koDouble') : i18n.t('hud:result.ko');
+    }
+    if (fade && ending) fade.style.opacity = String(ending.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0);
+  }
+
+  function begin(nextLaunch: number, lineup: VersusLineup): void {
+    round?.dispose();
+    reported.clear();
+    launchId = nextLaunch;
+    round = createPvPRound(lineup);
+    round.start();
+    pair.clear();
+    camera.reset(round.state);
+    driver.reset();
+    paused = false;
+    pair.setRebind(false);
+    showGuide(false);
+    if (inactive()) hold('focus');
+    else {
+      audio.setEnabled(soundEnabled);
+      audio.resume();
+      canvas.focus({ preventScroll: true });
+    }
+    paintChrome();
+    renderer?.draw(round.state, options.showHitboxes, camera.view());
+  }
+
+  function apply(event: Parameters<typeof reduceVersusMatch>[1]): void {
+    const step = reduceVersusMatch(match, event);
+    match = step.state;
+    if (step.intent?.type === 'launch') begin(step.intent.launchId, step.intent.lineup);
+    else if (step.intent?.type === 'exit') options.onQuit();
+    else if (step.intent?.type === 'select') options.onReselect();
+    else paintChrome();
+  }
+
+  function hold(kind: 'pause' | 'focus' | 'disconnect', seat?: Seat): void {
+    if (!round || match.phase === 'result' || match.phase === 'exited') return;
+    if (round.state.phase === 'menu' || round.state.phase === 'win' || round.state.phase === 'loss' || round.state.phase === 'draw') return;
+    if (!paused) {
+      round.pause();
+      round.clearInput();
+      pair.clear();
+      audio.stop();
+      driver.reset();
+    }
+    paused = true;
+    pair.setRebind(true);
+    if (match.suspended !== kind) apply(kind === 'disconnect' && seat ? { type: 'disconnect', seat } : kind === 'focus' ? { type: 'focus' } : { type: 'pause' });
+    else paintChrome();
+  }
+
+  function resume(): void {
+    if (!paused || !round || !canResume()) return;
+    apply({ type: 'resume' });
+    round.resume();
+    round.clearInput();
+    pair.clear();
+    pair.setRebind(false);
+    paused = false;
+    showGuide(false);
+    audio.setEnabled(soundEnabled);
+    audio.resume();
+    driver.reset();
+    canvas.focus({ preventScroll: true });
+    paintChrome();
+  }
+
+  function tick(): boolean {
+    if (!round || paused || match.phase !== 'round') return false;
+    const viewBefore = round.state.phase;
+    round.stepFrame({ p1: pair.input('p1'), p2: pair.input('p2') });
+    const view = round.state;
+    if (viewBefore !== 'ending' && view.phase === 'ending') {
+      pair.clear();
+      round.clearInput();
+    }
+    for (const event of view.events) audio.event(event, { player: view.match.p1, worker: view.match.p2 });
+    const ending = view.ending;
+    if (ending && launchId !== null && !reported.has(ending.stage)) {
+      const fadeDone = ending.stage !== 'fade' || view.phase === 'win' || view.phase === 'loss' || view.phase === 'draw';
+      if (fadeDone && STAGES.includes(ending.stage)) {
+        reported.add(ending.stage);
+        const outcome = round.outcome();
+        if (outcome) apply({ type: 'presented', launchId, stage: ending.stage, outcome });
+      }
+    }
+    const current = round?.state;
+    return !!current && (current.phase === 'fighting' || current.phase === 'countdown' || current.phase === 'ending');
+  }
+
+  function frame(now: number): void {
+    if (closed) return;
+    const dt = frameSeconds(now, lastFrame);
+    lastFrame = now;
+    updateInputMode();
+    pair.pollPads();
+    const pulses = pair.drainMenu();
+    let pauseRequested = false;
+    for (const event of pair.drainEvents()) {
+      if (event.type === 'seatLost') hold('disconnect', event.seat);
+      else if (event.type === 'pauseRequest') pauseRequested = true;
+    }
+    // A settings capture holds the pad menus: no pause edge and no click may
+    // interrupt the capture or resume the fight behind it.
+    if (!padCaptureActive()) {
+      if (pauseRequested && !inactive() && !(paused && !canResume())) togglePause();
+      else if (!pauseRequested && !inactive() && (paused || match.phase === 'result')) applyMenu(pulses);
+    }
+    if (!paused && match.phase === 'round' && round) {
+      driver.advance(dt, () => {
+        const keep = tick();
+        return keep;
+      });
+      if (round && !paused) camera.update(round.state, dt);
+    }
+    if (renderer && round) {
+      renderer.update(dt);
+      renderer.draw(round.state, options.showHitboxes, camera.view());
+    }
+    paintChrome();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function applyMenu(pulses: readonly PairMenuPulse[]): void {
+    const settled = settleMenuPulses(pulses);
+    const dropAttack = dropKeyboardMenu;
+    dropKeyboardMenu = false;
+    if (dropAttack && (settled.confirm || settled.cancel) && !settled.move) return;
+    if (!settled.move && !settled.confirm && !settled.cancel) return;
+    const owner = pulses.find(pulse => pulse.confirm);
+    if (owner) guideSeat = owner.seat;
+    const root = match.phase === 'result' ? result : query('pause-card');
+    if (!root) return;
+    const items = visibleFocusables(root);
+    if (settled.move && items.length) {
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const index = active ? items.indexOf(active) : -1;
+      const fallback = items.find(item => item.hasAttribute('data-pad-default')) ?? items[0];
+      const next = index < 0 ? fallback : items[(index + settled.move + items.length) % items.length];
+      next?.focus({ preventScroll: true });
+    }
+    if (settled.confirm && items.length) {
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const item = active && items.includes(active) ? active : items.find(entry => entry.hasAttribute('data-pad-default')) ?? items[0];
+      item?.click();
+    }
+    if (settled.cancel) {
+      if (guideOpen) showGuide(false);
+    }
+  }
+
+  function togglePause(): void {
+    if (paused) resume();
+    else hold('pause');
+  }
+
+  query('resume')?.addEventListener('click', () => resume(), { signal });
+  query('pause')?.addEventListener('click', () => togglePause(), { signal });
+  query('pause-guide')?.addEventListener('click', () => showGuide(panel !== 'guide'), { signal });
+  devicesButton.addEventListener('click', () => setPanel(panel === 'devices' ? 'menu' : 'devices'), { signal });
+  settingsButton.addEventListener('click', () => setPanel(panel === 'settings' ? 'menu' : 'settings'), { signal });
+  guideBack.addEventListener('click', () => setPanel('menu'), { signal });
+  deviceBack.addEventListener('click', () => setPanel('menu'), { signal });
+  quit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
+  rematch.addEventListener('click', () => apply({ type: 'rematch' }), { signal });
+  reselect.addEventListener('click', () => apply({ type: 'reselect' }), { signal });
+  resultQuit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
+  query('load-quit')?.addEventListener('click', () => options.onQuit(), { signal });
+  window.addEventListener('keydown', event => {
+    if (!paused && match.phase !== 'result') return;
+    const binding = keyboardActionOf(keyGroupsOfProfiles(settings().controls.keyboard), event.code);
+    if (binding?.action === 'light' || binding?.action === 'leadKick') dropKeyboardMenu = true;
+  }, { signal, capture: true });
+  document.addEventListener('keydown', event => {
+    if (closed || typingTarget(event.target) || spaceOnControl(event)) return;
+    if ((event.code === 'Escape' || event.code === 'KeyP') && !event.repeat) {
+      event.preventDefault();
+      if (panel !== 'menu') setPanel('menu');
+      else togglePause();
+      return;
+    }
+  }, { signal });
+  window.addEventListener('blur', () => { windowBlurred = true; hold('focus'); }, { signal });
+  document.addEventListener('visibilitychange', () => {
+    tabHidden = document.hidden;
+    if (document.hidden) hold('focus');
+  }, { signal });
+  const offLocale = onLocaleChange(() => { applyTouchKeyHints(page); applyDomTranslations(page); paintChrome(); });
+  signal.addEventListener('abort', () => offLocale(), { once: true });
+
+  async function load(): Promise<void> {
+    const generation = ++loadGeneration;
+    const loadAbort = new AbortController();
+    const timedOut = (): boolean => loadAbort.signal.reason instanceof DOMException && loadAbort.signal.reason.name === 'TimeoutError';
+    const timeout = setTimeout(() => loadAbort.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    const status = query('load-status');
+    if (status) status.textContent = i18n.t('hud:load.prepare');
+    try {
+      const assets = await loadAssets({ signal: loadAbort.signal });
+      if (closed || generation !== loadGeneration) return;
+      renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale));
+      // Identical mirrored lineups only (#290): the plates answer «which one is mine».
+      renderer.seatMarkers = options.lineup.p1 === options.lineup.p2;
+      canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
+      if (status) status.hidden = true;
+      applyTouchKeyHints(page);
+      applyDomTranslations(page);
+      options.onReady();
+      apply({ type: 'start' });
+      lastFrame = performance.now();
+      raf = requestAnimationFrame(frame);
+    } catch (error) {
+      if (closed || generation !== loadGeneration) return;
+      if (status) {
+        status.hidden = false;
+        status.textContent = timedOut() ? i18n.t('hud:load.timeout', { seconds: artLoadTimeoutMs / 1000 })
+          : error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
+      }
+      options.onError();
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  void load();
+  return {
+    setSound(enabled: boolean) {
+      soundEnabled = enabled;
+      audio.setEnabled(enabled);
+    },
+    close() {
+      if (closed) return;
+      closed = true;
+      closeSettings();
+      cancelAnimationFrame(raf);
+      controller.abort();
+      round?.dispose();
+      round = undefined;
+      if (shared) {
+        pair.setCombat(false);
+        pair.setMenu(false);
+        pair.setRebind(false);
+        pair.clear();
+      } else pair.dispose();
+      audio.dispose();
+    },
+  };
+}

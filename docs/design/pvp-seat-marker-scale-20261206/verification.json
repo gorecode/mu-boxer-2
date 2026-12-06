@@ -1,0 +1,56 @@
+{
+  "base": "f1887f7ccfd933fe80819f9f47b3af3e9b16f36c",
+  "branch": "feature/agent-issue-310",
+  "head": "c4ded705a52d7bf8af8ceaca6ae611942f422894",
+  "issue": 310,
+  "sourceSha256": {
+    "scene-lab/src/fight/slot-draw.ts": "d15492a2db10a462346605c648d024b0a2081d2e94b020484c0cbfe1d3a9e074",
+    "scene-lab/src/fight/render.ts": "719196d7127dc2b6d7dc5b27ebe827855b26818aa3f03a2641afa0393ee2ec69",
+    "scene-lab/src/game/versus-fight.ts": "01c30d7fafc93d78e9f9e8f7945873ce72f574710dff0aec9b1c1684eabef956",
+    "scene-lab/tests/seat-markers.test.ts": "96d21bd73f8073adab159041d8acd07a09432df0195cdc117564c3ad47ce67f4",
+    "scene-lab/tests/versus-seat-markers.spec.ts": "f833603a61ec270763657064cfe907b406c5d1e50c0dcc7d9843019fef1d2db8"
+  },
+  "screenshots": {
+    "before/fight-1366x768-en.jpg": "c7a6f11428294a8d2367b2e93f2883a4d8e5da8e883b6c0f2dfe82d608b67c20",
+    "before/fight-1366x768-ru-camera-approach.jpg": "9ccb0a6ff10cb4640682606f437d5616bec83afd47b39f5b561a61fa5dd0626f",
+    "before/fight-1366x768-ru-zoom200-arena.jpg": "5e937d06d27b57e7096c7660a84afc1df532e6d6a4e9925125ef282471cdea2c",
+    "before/fight-1366x768-ru-zoom200.jpg": "506d85e0be3d027de29943c713875a56c792a6a5d3024a25f960b44c8b6605d8",
+    "before/fight-1366x768-ru.jpg": "87a74a56f7ebb1b912ba21b845e64a4d7a616b5f56949c089e16d2820411e42f",
+    "before/fight-1920x1080-ru.jpg": "ab693195aa4042d36a540e3750d9488f430527903deb11dfaa5ee98c97ef4a3e",
+    "before/fight-320x568-ru.jpg": "85ce2f0f8660ecdac2ff8dac2fe1dba0cb9071abc2fa9ee7e41f3451575281c3",
+    "before/fight-390x844-en.jpg": "04b1f80feee3d27f24a82874f4b2efa3d72406633b928a52735b72dfea12eb63",
+    "before/fight-390x844-ru.jpg": "949b55d4174ff87d5c797ef3c4acc10c498072b15c66e3464c26925bf06d46ed",
+    "before/fight-768x1024-ru.jpg": "8e62310bdf2855f09dd12b943e0b8fa42e980a4e1924e6839ffc6d380b13d641",
+    "before/fight-844x390-ru.jpg": "09d5995dee2106e4ba4f07bccbf27ccd2b81eee0bfdf9b3bacdf26e867df37cb",
+    "before/fight-rotated-844x390-ru.jpg": "739416ac7eb2626a08079a6d245b763ba663f2cec5d2fc1a24a2c10dc1a82eac",
+    "after/fight-1366x768-en.jpg": "91d65010d482bd501c7a970ff61a1301bfb2ee2f3969b6ae8f1022a935ee3449",
+    "after/fight-1366x768-ru-camera-approach.jpg": "d8aa1f52531dcaf20693b85f2e95e7c0b5d14813dc758aa1618ee8620b98d116",
+    "after/fight-1366x768-ru-zoom200-arena.jpg": "5e937d06d27b57e7096c7660a84afc1df532e6d6a4e9925125ef282471cdea2c",
+    "after/fight-1366x768-ru-zoom200.jpg": "506d85e0be3d027de29943c713875a56c792a6a5d3024a25f960b44c8b6605d8",
+    "after/fight-1366x768-ru.jpg": "4cab60276780f35a28e432b976d82a1a4252c5c352a499812455bd009b52e8d8",
+    "after/fight-1920x1080-ru.jpg": "d9b0b02d6568b89595a25711aaa324fb6e17d53fdf2bf6fb942f7bfd3a561be5",
+    "after/fight-320x568-ru.jpg": "89d6777290aed4931ff62078bcd80970dd5b4e4c0fbcb6268d876c34571473dc",
+    "after/fight-390x844-en.jpg": "446846054de647d4f68943140337d71028eaadd64c3a3ca83ff4f8a4c94e1096",
+    "after/fight-390x844-ru.jpg": "0dd301ffd2b0a92479621e534d8791193854e5d70b85749f5bddeb85d628abc5",
+    "after/fight-768x1024-ru.jpg": "e823fd40d7a404c9553ce977330ec805f198bcd6094ac09db71acde99906f771",
+    "after/fight-844x390-ru.jpg": "76b0637cb7f2cd93f4ceed8b9a5f9071a7d7a7382e04d6be4019cc262b7dd50a",
+    "after/fight-rotated-844x390-ru.jpg": "59097e11766a1e8e0aece16f6d7752b371c4081dc68f5fce4096764cdc3ac9a4",
+    "readable/after-swap-320x568-ru.png": "a5a2cea22bca836cd4b050b3aa3df5f8aa334948d8bd045eb5b084caaaccbb40",
+    "readable/approach-320x568-ru.png": "a04bb7f0ca72d3bac8f8539c83a1c56881ebc7725405445bfaa13004ad78225a",
+    "readable/camera-320x568-ru.png": "8d9468924bc3fc119982737683a77b57249c1afe1570e942e9f29091efdcf189",
+    "readable/edge-320x568-ru.png": "fe7d67aae915a7172c3cf929ffc4f5130bfd0acaaaa437c3253bac1eaa44bf6f"
+  },
+  "unitTypecheckLintBuild": {
+    "command": "npm run check",
+    "status": "passed"
+  },
+  "browserSpec": {
+    "command": "npx playwright test tests/versus-seat-markers.spec.ts",
+    "status": "passed",
+    "projects": [
+      "desktop",
+      "mobile"
+    ],
+    "tests": 6
+  }
+}

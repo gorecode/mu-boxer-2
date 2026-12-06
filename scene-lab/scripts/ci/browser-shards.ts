@@ -1,0 +1,472 @@
+// Playwright --shard splits the suite by test count. The four CI shards stay at
+// two workers and instead pack each project/file by measured duration. A spec
+// that is missing from the timing map still runs, with fallbackMs; the map
+// cannot drop a listed test.
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  appendStepSummary,
+  collectBrowserTestResults,
+  testId,
+  writeBrowserTestResults,
+  type BrowserTestResults,
+} from './browser-report.ts';
+
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+export const sceneLabRoot = path.resolve(scriptDir, '../..');
+export const defaultTimingsPath = path.join(scriptDir, 'browser-timings.json');
+export const REQUIRED_PROJECTS = ['desktop', 'mobile'];
+
+export type ListedTest = {
+  id: string;
+  project: string;
+  file: string;
+  title: string;
+};
+
+export type TimingManifest = {
+  version: 1;
+  fallbackMs: number;
+  tests: Record<string, number>;
+};
+
+export type ShardAssignment = {
+  shard: number;
+  testIds: string[];
+  filesByProject: Record<string, string[]>;
+  estimatedTestMs: number;
+  estimatedWallMs: number;
+};
+
+export type Partition = {
+  shards: number;
+  workers: number;
+  assignments: ShardAssignment[];
+  fallbackTestIds: string[];
+  staleTimingIds: string[];
+};
+
+export type ProjectLike = {
+  name?: string;
+  testMatch?: string | RegExp | Array<string | RegExp>;
+};
+
+export { testId };
+
+export function readTimingManifestText(text: string): TimingManifest {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'parse error';
+    throw new Error(`timing manifest is not valid JSON: ${message}`);
+  }
+  return readTimingManifest(value);
+}
+
+export function readTimingManifest(value: unknown): TimingManifest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('timing manifest must be an object');
+  }
+  const record = value as Record<string, unknown>;
+  if (record.version !== 1) throw new Error('timing manifest version must be 1');
+  if (typeof record.fallbackMs !== 'number' || !Number.isFinite(record.fallbackMs) || record.fallbackMs <= 0) {
+    throw new Error('timing manifest fallbackMs must be a positive number');
+  }
+  if (!record.tests || typeof record.tests !== 'object' || Array.isArray(record.tests)) {
+    throw new Error('timing manifest tests must be an object');
+  }
+  const tests: Record<string, number> = {};
+  for (const [id, duration] of Object.entries(record.tests as Record<string, unknown>)) {
+    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0) {
+      throw new Error(`timing manifest duration for "${id}" must be a non-negative number`);
+    }
+    tests[id] = duration;
+  }
+  return { version: 1, fallbackMs: record.fallbackMs, tests };
+}
+
+export function parsePlaywrightList(text: string): ListedTest[] {
+  const tests: ListedTest[] = [];
+  let total: number | undefined;
+  let fileTotal: number | undefined;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    if (line === '' || line === 'Listing tests:') continue;
+    const totalMatch = /^Total:\s+(\d+)\s+tests?\s+in\s+(\d+)\s+files?\s*$/.exec(line);
+    if (totalMatch) {
+      total = Number(totalMatch[1]);
+      fileTotal = Number(totalMatch[2]);
+      continue;
+    }
+    const match = /^\s*\[([^\]]+)\] \u203A (\S+):\d+:\d+ \u203A (.+?)\s*$/.exec(line);
+    if (!match) throw new Error(`unparsed playwright list line: ${line}`);
+    const project = match[1] ?? '';
+    const file = match[2] ?? '';
+    const title = match[3] ?? '';
+    if (!project || !file || !title) throw new Error(`incomplete playwright list line: ${line}`);
+    tests.push({ id: testId(project, file, title), project, file, title });
+  }
+  if (total === undefined || fileTotal === undefined) throw new Error('playwright list is missing its Total line');
+  if (tests.length !== total) throw new Error(`playwright list parsed ${tests.length} tests but Total says ${total}`);
+  const files = new Set(tests.map(test => test.file));
+  if (files.size !== fileTotal) throw new Error(`playwright list parsed ${files.size} files but Total says ${fileTotal}`);
+  return tests;
+}
+
+export function partitionBrowserShards(input: {
+  tests: ListedTest[];
+  manifest: TimingManifest;
+  shards: number;
+  workers: number;
+  requiredProjects: string[];
+}): Partition {
+  const { tests, manifest, shards, workers, requiredProjects } = input;
+  if (!Number.isInteger(shards) || shards < 1) throw new Error('shards must be a positive integer');
+  if (!Number.isInteger(workers) || workers < 1) throw new Error('workers must be a positive integer');
+  if (tests.length === 0) throw new Error('browser test list is empty');
+  const seen = new Set<string>();
+  for (const test of tests) {
+    if (!test.project || !test.file || !test.title) throw new Error('listed test is missing project, file or title');
+    if (test.id !== testId(test.project, test.file, test.title)) {
+      throw new Error(`test id does not match its project, file and title: ${test.id}`);
+    }
+    if (seen.has(test.id)) throw new Error(`duplicate test id "${test.id}"`);
+    seen.add(test.id);
+  }
+  const present = new Set(tests.map(test => test.project));
+  for (const project of requiredProjects) {
+    if (!present.has(project)) throw new Error(`required project "${project}" has no tests`);
+  }
+
+  const fallbackTestIds: string[] = [];
+  const groups = new Map<string, { project: string; file: string; tests: ListedTest[]; ms: number }>();
+  for (const test of tests) {
+    const known = Object.hasOwn(manifest.tests, test.id);
+    const ms = known ? manifest.tests[test.id] ?? 0 : manifest.fallbackMs;
+    if (!known) fallbackTestIds.push(test.id);
+    const key = `${test.project}\0${test.file}`;
+    const group = groups.get(key) ?? { project: test.project, file: test.file, tests: [], ms: 0 };
+    group.tests.push(test);
+    group.ms += ms;
+    groups.set(key, group);
+  }
+  const ordered = [...groups.values()].sort((a, b) => b.ms - a.ms || a.project.localeCompare(b.project) || a.file.localeCompare(b.file));
+  if (ordered.length < shards) throw new Error(`not enough project files (${ordered.length}) to fill ${shards} shards`);
+
+  const states = Array.from({ length: shards }, () => ({ loads: Array<number>(workers).fill(0), groups: [] as typeof ordered }));
+  for (const group of ordered) {
+    let best = 0;
+    let bestLoads = place(states[0]?.loads ?? [], group.ms);
+    let bestSpan = span(bestLoads);
+    for (let index = 1; index < shards; index += 1) {
+      const loads = place(states[index]?.loads ?? [], group.ms);
+      const nextSpan = span(loads);
+      const currentSpan = span(states[index]?.loads ?? []);
+      if (nextSpan < bestSpan || (nextSpan === bestSpan && currentSpan < span(states[best]?.loads ?? []))) {
+        best = index;
+        bestLoads = loads;
+        bestSpan = nextSpan;
+      }
+    }
+    const chosen = states[best];
+    if (!chosen) throw new Error(`shard ${best + 1} is missing`);
+    chosen.loads = bestLoads;
+    chosen.groups.push(group);
+  }
+
+  const listedIds = new Set(tests.map(test => test.id));
+  const staleTimingIds = Object.keys(manifest.tests).filter(id => !listedIds.has(id)).sort();
+  const assignments: ShardAssignment[] = states.map((state, index) => {
+    const filesByProject: Record<string, string[]> = {};
+    for (const group of state.groups) {
+      const files = filesByProject[group.project] ?? [];
+      files.push(group.file);
+      filesByProject[group.project] = files;
+    }
+    for (const name of Object.keys(filesByProject)) filesByProject[name]?.sort();
+    const testIds = state.groups.flatMap(group => group.tests.map(test => test.id)).sort();
+    if (testIds.length === 0) throw new Error(`shard ${index + 1} has no tests`);
+    return {
+      shard: index + 1,
+      testIds,
+      filesByProject,
+      estimatedTestMs: state.groups.reduce((sum, group) => sum + group.ms, 0),
+      estimatedWallMs: span(state.loads),
+    };
+  });
+
+  const assigned = assignments.flatMap(assignment => assignment.testIds);
+  if (assigned.length !== tests.length || new Set(assigned).size !== tests.length) {
+    throw new Error('shard union does not match the browser test list');
+  }
+  return {
+    shards,
+    workers,
+    assignments,
+    fallbackTestIds: fallbackTestIds.sort(),
+    staleTimingIds,
+  };
+}
+
+export function selectShard(partition: Partition, shard: number): ShardAssignment {
+  if (!Number.isInteger(shard) || shard < 1 || shard > partition.shards) {
+    throw new Error(`shard ${shard} is outside 1..${partition.shards}`);
+  }
+  const assignment = partition.assignments[shard - 1];
+  if (!assignment || assignment.testIds.length === 0) throw new Error(`shard ${shard} has no tests`);
+  return assignment;
+}
+
+export function formatPartitionSummary(partition: Partition): string {
+  const testCount = partition.assignments.reduce((sum, assignment) => sum + assignment.testIds.length, 0);
+  const lines = [
+    `shards ${partition.shards}, workers ${partition.workers}, tests ${testCount}`,
+    `fallback ${partition.fallbackTestIds.length}, stale timings ${partition.staleTimingIds.length}`,
+  ];
+  for (const assignment of partition.assignments) {
+    const projects = Object.entries(assignment.filesByProject).map(([name, files]) => `${name}:${files.length}`).join(' ');
+    lines.push(`shard ${assignment.shard}: ${assignment.testIds.length} tests, ${projects}, estimated ${Math.round(assignment.estimatedTestMs / 1000)}s test / ${Math.round(assignment.estimatedWallMs / 1000)}s wall`);
+  }
+  return lines.join('\n');
+}
+
+export function parseShardSelection(value: unknown): Record<string, string[]> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('shard selection must be an object');
+  const selection: Record<string, string[]> = {};
+  for (const [project, files] of Object.entries(value as Record<string, unknown>)) {
+    if (!Array.isArray(files) || files.some(file => typeof file !== 'string' || file === '')) {
+      throw new Error(`shard selection for "${project}" must be a list of files`);
+    }
+    selection[project] = files;
+  }
+  return selection;
+}
+
+export function applyShardSelection<T extends { projects?: ProjectLike[] }>(
+  config: T,
+  selection: Record<string, string[]>,
+): Omit<T, 'projects'> & { projects: Array<NonNullable<T['projects']>[number] & { testMatch: string[] }> } {
+  const projects = config.projects;
+  if (!projects?.length) throw new Error('playwright config has no projects');
+  const names = new Set(projects.flatMap(project => project.name ? [project.name] : []));
+  for (const name of Object.keys(selection)) {
+    if (!names.has(name)) throw new Error(`shard selection names unknown project "${name}"`);
+  }
+  return {
+    ...config,
+    projects: projects.map(project => ({
+      ...project,
+      testMatch: project.name ? selection[project.name] ?? [] : [],
+    })),
+  };
+}
+
+export function loadPlaywrightList(root = sceneLabRoot): ListedTest[] {
+  return playwrightList(root, [], process.env);
+}
+
+function span(loads: number[]): number {
+  return loads.reduce((max, load) => Math.max(max, load), 0);
+}
+
+function place(loads: number[], weight: number): number[] {
+  let index = 0;
+  for (let cursor = 1; cursor < loads.length; cursor += 1) {
+    const load = loads[cursor] ?? 0;
+    const best = loads[index] ?? 0;
+    if (load < best) index = cursor;
+  }
+  const next = loads.slice();
+  next[index] = (next[index] ?? 0) + weight;
+  return next;
+}
+
+function playwrightList(root: string, extraArgs: string[], env: NodeJS.ProcessEnv): ListedTest[] {
+  const result = runPlaywright(root, ['test', '--list', ...extraArgs], env, true);
+  if (result.status !== 0) {
+    const detail = (result.stderr || result.stdout).slice(-2000);
+    throw new Error(`playwright --list failed (${result.status}): ${detail}`);
+  }
+  return parsePlaywrightList(result.stdout);
+}
+
+function runPlaywright(root: string, args: string[], env: NodeJS.ProcessEnv, capture: boolean): { status: number; stdout: string; stderr: string } {
+  const bin = path.join(root, 'node_modules', '.bin', 'playwright');
+  const result = spawnSync(bin, args, {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+    stdio: capture ? 'pipe' : 'inherit',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+}
+
+function sameTests(expected: string[], actual: ListedTest[]): string | undefined {
+  const want = new Set(expected);
+  const got = new Set(actual.map(test => test.id));
+  const missing = [...want].filter(id => !got.has(id));
+  const extra = [...got].filter(id => !want.has(id));
+  if (missing.length === 0 && extra.length === 0 && want.size === got.size) return undefined;
+  return `missing ${missing.length} (${missing.slice(0, 3).join(' | ')}), extra ${extra.length} (${extra.slice(0, 3).join(' | ')})`;
+}
+
+function writeReport(root: string, report: Record<string, unknown>): void {
+  const dir = path.join(root, 'test-results');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'browser-shard-report.json'), `${JSON.stringify(report, null, 2)}\n`);
+}
+
+function main(): void {
+  const args = parseCli(process.argv.slice(2));
+  const manifest = readTimingManifestText(readFileSync(defaultTimingsPath, 'utf8'));
+  const listed = loadPlaywrightList(sceneLabRoot);
+  const partition = partitionBrowserShards({
+    tests: listed,
+    manifest,
+    shards: args.shards,
+    workers: args.workers,
+    requiredProjects: REQUIRED_PROJECTS,
+  });
+  console.log(formatPartitionSummary(partition));
+  const shardNumbers = args.shard === 'all' ? partition.assignments.map(assignment => assignment.shard) : [args.shard];
+  if (args.command === 'run' && shardNumbers.length !== 1) throw new Error('run executes one shard');
+  for (const shard of shardNumbers) {
+    const assignment = selectShard(partition, shard);
+    const scratch = mkdtempSync(path.join(tmpdir(), 'browser-shard-'));
+    const selectionPath = path.join(scratch, 'selection.json');
+    writeFileSync(selectionPath, JSON.stringify(assignment.filesByProject));
+    const env = { ...process.env, BROWSER_SHARD_SELECTION: selectionPath };
+    const fallbackTests = assignment.testIds.filter(id => partition.fallbackTestIds.includes(id)).length;
+    let results: BrowserTestResults | undefined;
+    let resultsError: string | undefined;
+    let status = 0;
+    try {
+      const filtered = playwrightList(sceneLabRoot, ['--config=browser-shard.config.ts'], env);
+      const mismatch = sameTests(assignment.testIds, filtered);
+      if (mismatch) {
+        status = 1;
+        throw new Error(`shard ${shard} file filter does not match the plan: ${mismatch}`);
+      }
+      if (args.command === 'plan') continue;
+      const resultsPath = path.join(sceneLabRoot, 'test-results', 'browser-shard-results.json');
+      const run = runPlaywright(sceneLabRoot, ['test', '--config=browser-shard.config.ts', '--workers=2', '--reporter=list', '--reporter=json'], {
+        ...env,
+        PLAYWRIGHT_JSON_OUTPUT_FILE: resultsPath,
+      }, false);
+      status = run.status;
+      try {
+        results = collectBrowserTestResults(JSON.parse(readFileSync(resultsPath, 'utf8')), {
+          shard,
+          shards: partition.shards,
+          workers: partition.workers,
+          expectedTestIds: assignment.testIds,
+          fallbackTests,
+          staleTimingIds: partition.staleTimingIds,
+          status,
+          sha: process.env.GITHUB_SHA,
+          runId: process.env.GITHUB_RUN_ID,
+          runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+          job: process.env.GITHUB_JOB,
+        });
+      } catch (error) {
+        resultsError = error instanceof Error ? error.message : String(error);
+        status = status === 0 ? 1 : status;
+      }
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+      if (args.command === 'run') {
+        writeReport(sceneLabRoot, {
+          version: 2,
+          generatedAt: new Date().toISOString(),
+          sha: process.env.GITHUB_SHA ?? null,
+          runId: process.env.GITHUB_RUN_ID ?? null,
+          runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+          job: process.env.GITHUB_JOB ?? null,
+          shard,
+          shards: partition.shards,
+          workers: partition.workers,
+          tests: assignment.testIds.length,
+          planTests: listed.length,
+          estimatedTestMs: assignment.estimatedTestMs,
+          estimatedWallMs: assignment.estimatedWallMs,
+          filesByProject: assignment.filesByProject,
+          fallbackTests,
+          staleTimings: partition.staleTimingIds.length,
+          status,
+          resultsError: resultsError ?? null,
+          summary: results?.summary ?? null,
+          actual: results ? {
+            durationMs: results.summary.wallMs,
+            expected: results.summary.passed,
+            unexpected: results.summary.failed,
+            flaky: results.summary.flaky,
+            skipped: results.summary.skipped,
+            retries: results.summary.retries,
+            testMs: results.summary.testMs,
+          } : null,
+        });
+        if (results) {
+          writeBrowserTestResults(sceneLabRoot, results);
+          appendStepSummary(results);
+        } else {
+          appendMissingResultsSummary(shard, partition.shards, status, resultsError);
+        }
+      }
+    }
+    if (args.command === 'run' && status !== 0) process.exit(status);
+  }
+}
+
+function appendMissingResultsSummary(shard: number, shards: number, status: number, error: string | undefined): void {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  appendFileSync(file, `### Browser shard ${shard}/${shards}\n- result: failed (exit ${status})\n- per-test results unavailable: ${error ?? 'playwright json report was not written'}\n\n`);
+}
+
+function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'all'; shards: number; workers: number } {
+  const [command, ...rest] = argv;
+  if (command !== 'plan' && command !== 'run') {
+    throw new Error('usage: browser-shards.ts <plan|run> (--shard N | --all) --shards 4 --workers 2');
+  }
+  let shard: number | 'all' | undefined;
+  let shards: number | undefined;
+  let workers: number | undefined;
+  for (let index = 0; index < rest.length; index += 1) {
+    const flag = rest[index];
+    if (flag === '--all') {
+      shard = 'all';
+      continue;
+    }
+    const value = rest[index + 1];
+    index += 1;
+    if (value === undefined) throw new Error(`${flag} needs a value`);
+    if (flag === '--shard') shard = Number(value);
+    else if (flag === '--shards') shards = Number(value);
+    else if (flag === '--workers') workers = Number(value);
+    else throw new Error(`unknown argument ${flag}`);
+  }
+  if (shards !== 4) throw new Error('CI keeps 4 shards');
+  if (workers !== 2) throw new Error('CI keeps 2 workers');
+  if (shard === undefined) throw new Error('pass --shard N or --all');
+  if (command === 'run' && shard === 'all') throw new Error('run executes one shard');
+  if (shard !== 'all' && (!Number.isInteger(shard) || shard < 1 || shard > shards)) {
+    throw new Error(`shard ${shard} is outside 1..${shards}`);
+  }
+  return { command, shard, shards, workers };
+}
+
+const entry = process.argv[1];
+if (entry && path.resolve(entry) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}

@@ -1,0 +1,120 @@
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { createFightApp, type FightApp } from '../fight/app.ts';
+import { fightHost, fightShell } from '../fight/shell.ts';
+import type { Difficulty } from '../fight/difficulty.ts';
+import type { FlowAction, FightScreen as FightState } from './flow.ts';
+import '../fight/style.css';
+
+/**
+ * The same arena shell the standalone stand renders, without page chrome or
+ * the training editor; `createFightApp` hides the training and hitbox toggles
+ * in game mode. The game host passes no tool mounts, so the DEV editor and
+ * lesson harness DOM code never enters the game runtime graph.
+ */
+function fightView(): HTMLElement {
+  const view = document.createElement('main');
+  view.className = 'fight-page';
+  view.innerHTML = fightShell({ ...fightHost(), intro: '' });
+  return view;
+}
+
+export interface FightScreenProps {
+  screen: FightState;
+  soundEnabled: boolean;
+  /** DEV hitbox overlay chosen in the settings DEV tab. */
+  showHitboxes: boolean;
+  /** DEV combat camera chosen in the settings DEV tab; read at launch. */
+  cameraEnabled: boolean;
+  /** Story difficulty chosen in the settings; read at every launch, retry included. */
+  difficulty: Difficulty;
+  /** Test opt-in for a smaller arena backing store; undefined keeps the full raster. */
+  renderScale?: number;
+  dispatch: (action: FlowAction) => void;
+}
+
+/**
+ * One launch of the real Worker fight. The adapter owns the arena, the result
+ * screen and its pause rules; the shell relays its callbacks to the flow with
+ * this launch token and closes it when the flow moves on. A load error never
+ * becomes a result: the flow keeps the screen at `error` and offers retry or
+ * the menu, so the adapter's page-only reload button stays unreachable.
+ */
+export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, difficulty, renderScale, dispatch }: FightScreenProps) {
+  const { t } = useTranslation();
+  const host = useRef<HTMLDivElement>(null);
+  const fight = useRef<FightApp | undefined>(undefined);
+  const token = screen.token;
+  const dispatchRef = useRef(dispatch);
+  const soundAtLaunch = useRef(soundEnabled);
+  const hitboxesAtLaunch = useRef(showHitboxes);
+  const cameraAtLaunch = useRef(cameraEnabled);
+  const difficultyAtLaunch = useRef(difficulty);
+  const renderScaleAtLaunch = useRef(renderScale);
+  useEffect(() => {
+    dispatchRef.current = dispatch;
+  });
+  useEffect(() => {
+    difficultyAtLaunch.current = difficulty;
+  });
+
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    node.replaceChildren(fightView());
+    const root = node.querySelector<HTMLElement>('.fight-page')!;
+    const app = createFightApp({
+      root,
+      difficulty: difficultyAtLaunch.current,
+      soundEnabled: soundAtLaunch.current,
+      showHitboxes: hitboxesAtLaunch.current,
+      cameraEnabled: cameraAtLaunch.current,
+      renderScale: renderScaleAtLaunch.current,
+      onReady: () => {
+        dispatchRef.current({ type: 'stage-ready', token });
+        app.start();
+      },
+      onError: () => dispatchRef.current({ type: 'stage-error', token }),
+      onPause: () => dispatchRef.current({ type: 'stage-pause', token }),
+      onResume: () => dispatchRef.current({ type: 'stage-resume', token }),
+      onResult: outcome => dispatchRef.current({ type: 'fight-result', token, outcome }),
+      onContinue: () => dispatchRef.current({ type: 'fight-continue', token }),
+      onRetry: () => dispatchRef.current({ type: 'fight-retry', token }),
+      onQuit: () => dispatchRef.current({ type: 'quit-to-menu', token }),
+    });
+    fight.current = app;
+    return () => {
+      fight.current = undefined;
+      app.close();
+    };
+  }, [token]);
+
+  useEffect(() => {
+    fight.current?.setSound(soundEnabled);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (screen.load === 'error') fight.current?.close();
+  }, [screen.load]);
+
+  return (
+    <section className="game-fight" id="game-fight" data-stage={screen.stage}>
+      <div className="game-fight-host" ref={host} />
+      {screen.load === 'error' && (
+        <div className="game-fight-recovery">
+          <div className="game-recovery">
+            <p className="game-error" role="alert">
+              {t('game:errors.fightLoad')}
+            </p>
+            <button className="primary" id="retry" data-pad-default onClick={() => dispatch({ type: 'stage-retry' })}>
+              {t('common:actions.retry')}
+            </button>
+            <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
+              {t('common:actions.menu')}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

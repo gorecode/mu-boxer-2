@@ -1,0 +1,11 @@
+**/node_modules/
+**/dist/
+scene-lab/release/
+**/playwright-report/
+**/test-results/
+**/.perf/
+**/.lighting/
+**/.DS_Store
+**/__pycache__/
+**/.getup/
+scene-lab/tests/fixtures/harness-owner.txt

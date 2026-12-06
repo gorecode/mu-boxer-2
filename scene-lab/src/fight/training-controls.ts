@@ -1,0 +1,138 @@
+import type { CombatContext, FighterId } from './context.ts';
+import type { Fighter, Fight } from './types.ts';
+import { risingHop, workerAttacks, type Attack } from './moves.ts';
+import { commandState } from './commands.ts';
+import { idleInput, seatCharacter } from './state.ts';
+import { STEP_SECONDS } from './time.ts';
+import { hasAiProfile } from './character.ts';
+import type { LessonAttempt } from './lessons.ts';
+
+/** Explicit staging parameters of free practice (#285); the code is their only home. */
+export const FREE_PRACTICE_MARK_X = 600;
+/** Matches the combo lesson's mark: basic strikes land from the marks without closing first. */
+export const FREE_PRACTICE_GAP = 230;
+
+/** Authoring operations over the owning session; UI never receives mutable fighters. */
+export class TrainingControls {
+  private readonly context: CombatContext;
+  private readonly requireAlive: () => void;
+  constructor(context: CombatContext, requireAlive: () => void) { this.context = context; this.requireAlive = requireAlive; }
+  beforeLessonStep(attempt: LessonAttempt): void {
+    this.requireAlive();
+    if (!this.context.state.training.enabled) throw new Error('Requires training');
+    attempt.beforeStep(this.context.state);
+  }
+  setDummy(dummy: Fight['training']['dummy']): void {
+    this.requireAlive();
+    if (!['idle', 'guard', 'after-hit', 'cpu'].includes(dummy)) throw new RangeError('Unknown training dummy');
+    const s = this.context.state;
+    if (!s.training.enabled) throw new Error('Requires training');
+    // The AI mode stays honest (#285): it needs the seat character's own real AI profile.
+    if (dummy === 'cpu' && !hasAiProfile(seatCharacter(s, 'p2'))) {
+      throw new RangeError(`No AI profile for the dummy character "${seatCharacter(s, 'p2')}"`);
+    }
+    s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
+    Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+  }
+  previewAction(kind: Attack, index: number): void {
+    this.requireAlive();
+    const s = this.context.state, m = this.context.moves[kind];
+    if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
+    if (!m || !Number.isInteger(index) || !m.cels[index]) throw new RangeError('Unknown move phase');
+    this.context.state.commands = commandState(); this.context.state.comboQueue = []; this.context.state.buffered = null; this.context.state.held = idleInput();
+    const time = m.cels.slice(0, index).reduce((sum, c) => sum + c.duration, 0);
+    for (const [i, f] of [s.player, s.worker].entries()) {
+      Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : kind === 'dirtFlick' ? 250 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, blocking: false, crouch: false });
+    }
+    const actor = workerAttacks.includes(kind) ? s.worker : s.player;
+    // The preview owns the whole stage: a leftover clod must not block the ranged launch or keep flying from an old scene.
+    const dirt = s.dirtFlick;
+    dirt.pending.player = null; dirt.pending.worker = null;
+    dirt.active.length = 0; dirt.faceStun.player = null; dirt.faceStun.worker = null;
+    this.context.fighter(workerAttacks.includes(kind) ? 'worker' : 'player').action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(STEP_SECONDS, m.cels[index].duration / 2)) });
+    if (kind === 'rising') actor.y = risingHop(actor.action!.time, this.context.moves);
+    if (kind === 'ram' && index >= 2) Object.assign(actor.action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });
+    s.training.dummy = 'idle'; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
+    s.combo = 0; s.comboActive = false; s.comboDamage = 0; s.series = []; s.linkDelay = 0; s.hitstop = 0; s.events = [];
+  }
+  restoreVitals(): void {
+    this.requireAlive();
+    if (!this.context.state.training.enabled || this.context.state.phase !== 'fighting') throw new Error('Requires active training');
+    for (const f of [this.context.fighter('player'), this.context.fighter('worker')]) { f.vitality.restore(); f.defense.restore(); }
+    const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
+  }
+  /**
+   * Safe reset of the dummy seat's input runtime only (seat p2: commands, queue, buffer,
+   * held, series). The player seat keeps its own commands and buffer; use it after dummy
+   * playback stops or loops off (#291) so no recorded held direction survives.
+   */
+  clearDummyInput(): void {
+    this.requireAlive();
+    const s = this.context.state;
+    if (!s.training.enabled) throw new Error('Requires training');
+    s.p2.commands = commandState(); s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0;
+  }
+  /**
+   * Narrow scenario entry for the dirt clod (#259): the release window starts for the given fighter.
+   * Works in any fighting-phase session — headless fixtures verify ending behavior on real HP —
+   * while the fight catalog gains the action itself in #261.
+   */
+  launchDirtFlick(owner: FighterId): void {
+    this.requireAlive();
+    if (this.context.state.phase !== 'fighting') throw new Error('Requires an active fight');
+    this.context.projectiles.launch(owner);
+  }
+  /** Puts both fighters back on the exercise marks without rebuilding the session. */
+  stageExchange(gap: number): void {
+    this.requireAlive();
+    const s = this.context.state;
+    if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
+    if (!Number.isFinite(gap) || gap <= 0) throw new RangeError('Unknown exercise gap');
+    Object.assign(s.player, { x: 600, y: 0, vy: 0, facing: 1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0 });
+    Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+    s.transfer = null; s.getup.state = null; s.hitstop = 0;
+  }
+  /**
+   * Free practice (#285): re-stages both fighters on the marks and clears every
+   * exchange tail, vitals included. Only a safe boundary may call it.
+   */
+  stageFreePractice(swap: boolean): void {
+    this.requireAlive();
+    const s = this.context.state;
+    if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
+    stageFreePracticeMarks(s, swap);
+    this.restoreVitals();
+  }
+}
+
+/**
+ * Puts both fighters back on the free-practice marks without rebuilding the session.
+ * The controlled seat owns the left mark unless swapped. Every tail of the finished
+ * exchange dies here: buffers, command history, series, combo counters, knockdown
+ * and transfer, hitstop and the whole dirt-clod sky. Exported for the fresh free
+ * session factory, which stages the same marks before its first step.
+ */
+export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
+  const left: { x: number; facing: 1 | -1 } = { x: FREE_PRACTICE_MARK_X, facing: 1 };
+  const right: { x: number; facing: 1 | -1 } = { x: FREE_PRACTICE_MARK_X + FREE_PRACTICE_GAP, facing: -1 };
+  const marks: Array<[Fighter, typeof left]> = [
+    [s.player, swapped ? right : left],
+    [s.worker, swapped ? left : right],
+  ];
+  for (const [f, mark] of marks) {
+    Object.assign(f, { ...mark, y: 0, vy: 0, velocity: 0, walk: null, knockback: 0,
+      action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, guardDelay: 0,
+      blocking: false, crouch: false, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0 });
+  }
+  s.commands = commandState(); s.p2.commands = commandState();
+  s.held = idleInput(); s.p2.held = idleInput();
+  s.comboQueue = []; s.buffered = null; s.series = []; s.linkDelay = 0;
+  s.combo = 0; s.comboTime = 0; s.comboDamage = 0; s.comboActive = false;
+  s.p2.comboQueue = []; s.p2.buffered = null; s.p2.series = []; s.p2.linkDelay = 0;
+  s.p2.combo = 0; s.p2.comboTime = 0; s.p2.comboDamage = 0; s.p2.comboActive = false;
+  s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
+  s.dirtFlick.pending.player = null; s.dirtFlick.pending.worker = null;
+  s.dirtFlick.active.length = 0;
+  s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;
+  s.training.firstHit = false; s.training.gap = false;
+}

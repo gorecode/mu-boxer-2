@@ -1,0 +1,53 @@
+import { combatData } from './combat-data.ts';
+
+/**
+ * Identity of the simulation rules behind a training moment.
+ *
+ * Three versions stay distinct: the moment file schema (`SNAPSHOT_VERSION`), the
+ * editor profile of cels (`MOVES_PROFILE_VERSION`) and this rules identity. A new
+ * moment stores `rules: {version, digest}` and import refuses a file recorded
+ * under different rules instead of silently continuing on the current mechanics.
+ *
+ * The digest is taken over the canonical form of the rule-bearing catalog
+ * (`combat-data.json`): moves with their strikes, commands and combos,
+ * difficulties, geometry, the getup policy, units, arena and the simulation rate.
+ * Object key order does not change the identity; array order and values do.
+ * The editor profile of cels is not part of the identity: it travels in the file
+ * separately and loads on a compatible baseline.
+ *
+ * The digest covers JSON data only, never TypeScript code. Any change to the
+ * simulation mechanics — the step order, contact resolution, movement, command
+ * recognition, the worker brain or getup logic — must bump `RULES_IDENTITY_VERSION`
+ * here in the same change; there is no automatic check that compares code to code.
+ */
+export const RULES_IDENTITY_VERSION = 6;
+
+export interface RulesIdentity { version: number; digest: string }
+
+/** Canonical JSON text: object keys sorted recursively, arrays kept in order. */
+export function canonicalRulesText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(entry => canonicalRulesText(entry)).join(',')}]`;
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalRulesText(record[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+/** FNV-1a over the canonical text: a change detector for rule data, not a security hash. */
+export function rulesDigest(data: unknown = combatData): string {
+  const text = canonicalRulesText(data);
+  let hash = 0xcbf29ce484222325n;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= BigInt(text.charCodeAt(i));
+    hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return hash.toString(16).padStart(16, '0');
+}
+
+let cachedDigest: string | null = null;
+/** The identity the current build stores in a new moment file and checks imports against. */
+export function currentRulesIdentity(): RulesIdentity {
+  cachedDigest ??= rulesDigest(combatData);
+  return { version: RULES_IDENTITY_VERSION, digest: cachedDigest };
+}

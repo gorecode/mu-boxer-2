@@ -1,0 +1,474 @@
+import { FightSession, sessionOf } from './session.ts';
+import { createMoveCatalog } from './moves.ts';
+import { walkStride } from './boxer-animation.ts';
+import { commandState, startsRecipe } from './commands.ts';
+import { combatData } from './combat-data.ts';
+import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun } from './model.ts';
+import { workerAttacks, type CelsSnapshot } from './moves.ts';
+import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
+import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
+import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
+
+/**
+ * Training snapshot codec: one training moment as a portable JSON file.
+ *
+ * Version 1 has its own kind and version, the page options that change how the moment
+ * is run or shown (speed, hitboxes), the complete move profile the moment was captured
+ * with (the same schema as the profile export, so the file replays the moment with the
+ * editor settings it was made with) and the gameplay state.
+ *
+ * Model compatibility is checked before anything is applied: the embedded profile must
+ * match the current move topology (profile codec rules) and every state enum, number
+ * range and action/contact/transfer relation must match the current model. A file of
+ * another schema is rejected as a whole, never loaded partially.
+ *
+ * The moment also carries the identity of the simulation rules it was captured with
+ * (`rules-identity.ts`): the mechanics version plus a canonical digest of the rule-bearing
+ * catalog. Import refuses a file whose identity names other rules — other damage,
+ * strikes, commands, difficulty, geometry, a different mechanics version — or an old
+ * file without the identity: its balance is unconfirmed and no silent migration is
+ * attempted. Re-export such a moment on the current build.
+ *
+ * Never stored: held/pressed input, command history, the input buffer, the queued chain
+ * and events. They are reset on restore, so the restored moment has no ghost press,
+ * sound or repeated contact. `contacts` keeps the strikes a multi-hit move already
+ * landed, so the remaining ones happen once when the fight continues.
+ *
+ * The series (#183) is stored with the moment: the landed kinds of the current
+ * hero action, the damage already removed by that series and the action's chain
+ * index. A restored action can only continue a recipe prefix that the file names;
+ * files written before #183 carry no `series` field and keep only chains whose
+ * prefix is the same in every recipe that reaches that link.
+ *
+ * The getup (#52, adopted in #143) is stored with the moment: its policy and the phase,
+ * armed flag, landing time, forced deadline and rise progress. A restored hero stays
+ * lying or rising exactly where the file was taken; the held down input is not restored.
+ * Files written before #52 carry no field and keep the pre-#143 wake-up.
+ */
+export const SNAPSHOT_KIND = 'mu-boxer-training-snapshot';
+export const SNAPSHOT_VERSION = 1;
+/** Text limit for the file input and the codec; the embedded profile alone may reach 256 KB. */
+export const MAX_SNAPSHOT_BYTES = 512 * 1024;
+
+export type SnapshotSpeed = 1 | 0.25;
+export interface SnapshotOptions { speed: SnapshotSpeed; hitboxes: boolean }
+export type SnapshotAction = NonNullable<Fighter['action']>;
+export type SnapshotFighter = Omit<Fighter, 'action'> & { action: SnapshotAction | null };
+export interface SnapshotState {
+  difficulty: Difficulty; time: number; remaining: number; hitstop: number;
+  aiWait: number; aiTurn: number; combo: number; comboTime: number; comboDamage: number; linkDelay: number; hits: number; blocked: number;
+  lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean; series: Attack[];
+  training: { dummy: Fight['training']['dummy']; firstHit: boolean; gap: boolean };
+  brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null; getup: Getup;
+  /** Seat-p2 landed-hit bookkeeping (the AI worker); a file written before #249 carries no field and loads it zeroed. */
+  p2?: SnapshotSeatRuntime;
+  /** Flying dirt clods and the confirmed face stun (#259); a file written before #259 carries no field and loads them empty. */
+  dirtFlick: DirtFlickState;
+}
+/** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
+export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
+/** A parsed and fully validated snapshot; nothing is applied until the caller does it. */
+export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot; rules: RulesIdentity }
+
+export class SnapshotError extends Error {}
+
+type Data = Record<string, unknown>;
+type Scope = ReturnType<typeof scope>;
+const record = (value: unknown): value is Data => typeof value === 'object' && value !== null && !Array.isArray(value);
+const REACTIONS = ['light', 'heavy', 'launch', 'down', 'guard', 'getup'] as const;
+const INTENTS = ['retreat', 'guard', 'attack', 'punish', 'wait'] as const;
+const RESPONSES = ['thrust', 'sweep', 'spin'] as const;
+const DUMMIES = ['idle', 'guard', 'after-hit', 'cpu'] as const;
+const DIFFICULTIES = ['warmup', 'street'] as const;
+const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
+const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide'] as const;
+const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
+  'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
+  'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt'] as const;
+const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
+const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
+const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick'] as const;
+const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
+const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
+/** Ranges of the getup parameters; the rise lasts at least one model step. */
+const GETUP_POLICY_RANGE = { window: [0, 2], max: [0, 3], getup: [1 / 120, 2] } as const;
+const boxerAttacks: readonly Attack[] = (Object.keys(moves) as Attack[]).filter(kind => !workerAttacks.includes(kind));
+
+/** Field readers bound to one place; every failure names the place and the field. */
+function scope(where: string) {
+  const bad = (field: string): never => { throw new SnapshotError(`${where}: недопустимое поле «${field}».`); };
+  return {
+    bad,
+    object: (value: unknown, field: string): Data => record(value) ? value : bad(field),
+    keys: (value: Data, allowed: readonly string[]): void => {
+      const extra = Object.keys(value).find(key => !allowed.includes(key));
+      if (extra !== undefined) throw new SnapshotError(`${where}: неизвестное поле «${extra}».`);
+    },
+    num: (value: unknown, min: number, max: number, field: string): number =>
+      typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : bad(field),
+    int: (value: unknown, min: number, max: number, field: string): number =>
+      typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : bad(field),
+    bool: (value: unknown, field: string): boolean => typeof value === 'boolean' ? value : bad(field),
+    oneOf: <T extends string | number>(value: unknown, allowed: readonly T[], field: string): T =>
+      allowed.includes(value as T) ? value as T : bad(field),
+    nullable: <T>(value: unknown, parse: (value: unknown) => T): T | null => value === null ? null : parse(value),
+  };
+}
+function parseAttack(s: Scope, value: unknown, allowed: readonly Attack[]): Attack {
+  if (typeof value !== 'string' || !allowed.includes(value as Attack)) throw new SnapshotError('Снимок: неизвестный или чужой приём в состоянии.');
+  return value as Attack;
+}
+/** Action times at which each strike of the move starts under the snapshot profile; the index is the strike number. */
+function strikeStarts(kind: Attack, cels: CelsSnapshot[Attack]): number[] {
+  const start = (index: number) => cels.slice(0, index).reduce((sum, cel) => sum + cel.duration, 0);
+  const active = cels.flatMap((cel, index) => cel.phase === 'active' ? [index] : []);
+  const windup = start(active[0]!), duration = start(active.at(-1)! + 1) - windup;
+  return moves[kind].strikes ? active.map(start) : kind === 'spin' ? [windup + duration * .15, windup + duration * .65] : [windup];
+}
+function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: CelsSnapshot): SnapshotAction {
+  s.keys(v, ACTION_FIELDS);
+  const kind = parseAttack(s, v.kind, allowed), cels = profile[kind], starts = strikeStarts(kind, cels);
+  const time = s.num(v.time, 0, cels.reduce((sum, cel) => sum + cel.duration, 0), 'time');
+  const contacts = v.contacts === undefined ? undefined : (Array.isArray(v.contacts) && v.contacts.length ? v.contacts : [undefined])
+    .map(strike => s.int(strike, 0, starts.length - 1, 'contacts'));
+  if (contacts?.some((strike, i) => i > 0 && strike <= contacts[i - 1]! || starts[strike]! > time + 1e-9)) {
+    throw new SnapshotError('Снимок: выполненные контакты не соответствуют моменту приёма.');
+  }
+  const connected = s.bool(v.connected, 'connected');
+  const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'], 'result');
+  const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'], 'opening');
+  const opened = contacts?.includes(0) ?? false;
+  if (connected !== !!contacts?.length || connected !== (result !== undefined) ||
+    ((kind === 'ram' || kind === 'counter') ? opened !== (opening !== undefined) : opening !== undefined)) {
+    throw new SnapshotError('Снимок: результат приёма не соответствует выполненным контактам.');
+  }
+  if (v.hand !== undefined && kind !== 'heavy') throw new SnapshotError('Снимок: рука указана у приёма без смены рук.');
+  return {
+    kind, time, connected,
+    ...(v.chain === undefined ? {} : { chain: s.int(v.chain, 0, combatData.commands.maxChain, 'chain') }),
+    ...(v.lunge === undefined ? {} : { lunge: s.num(v.lunge, 0, 120, 'lunge') }),
+    ...(v.hand === undefined ? {} : { hand: s.oneOf(v.hand, HANDS.hand, 'hand') }),
+    ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
+    ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
+  };
+}
+function parseFighter(where: string, v: Data, boxer: boolean, maxHp: number, profile: CelsSnapshot): SnapshotFighter {
+  const s = scope(where);
+  s.keys(v, FIGHTER_FIELDS);
+  if (v.maxHp !== maxHp) s.bad('maxHp');
+  return {
+    x: s.num(v.x, 215, 1385, 'x'), y: s.num(v.y, 0, 1000, 'y'), vy: s.num(v.vy, -5000, 5000, 'vy'), velocity: s.num(v.velocity, -20000, 20000, 'velocity'),
+    facing: s.oneOf(v.facing, [1, -1] as const, 'facing'), hp: s.int(v.hp, 1, maxHp, 'hp'), maxHp, guard: s.num(v.guard, 0, 100, 'guard'),
+    crouch: s.bool(v.crouch, 'crouch'), blocking: s.bool(v.blocking, 'blocking'), guardDelay: s.num(v.guardDelay, 0, 1, 'guardDelay'),
+    dodge: s.num(v.dodge, 0, 1, 'dodge'), dodgeCooldown: s.num(v.dodgeCooldown, 0, 1, 'dodgeCooldown'),
+    dodgeDirection: s.oneOf(v.dodgeDirection, [-1, 0, 1] as const, 'dodgeDirection'), stun: s.num(v.stun, 0, 5, 'stun'),
+    invulnerable: s.num(v.invulnerable, 0, 5, 'invulnerable'),
+    action: v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), boxer ? boxerAttacks : workerAttacks, profile),
+    travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, walkStride, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
+    stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
+    reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
+  };
+}
+function parseTransfer(v: Data): Transfer {
+  const s = scope('Снимок: перелёт');
+  s.keys(v, TRANSFER_FIELDS);
+  const duration = s.num(v.duration, 1e-6, 5, 'duration');
+  return {
+    victim: s.oneOf(v.victim, ['player', 'worker'] as const, 'victim'), time: s.num(v.time, 0, duration, 'time'), duration,
+    startX: s.num(v.startX, 215, 1385, 'startX'), startY: s.num(v.startY, 0, 1000, 'startY'), endX: s.num(v.endX, 350, 1250, 'endX'),
+    peak: s.num(v.peak, 0, 1000, 'peak'), shift: s.num(v.shift, -1000, 1000, 'shift'),
+  };
+}
+/** The getup: a policy without a state is a setting; a state must agree with the hero's reaction, height and the fight clock. */
+function parseGetup(raw: unknown, player: SnapshotFighter, time: number): Getup {
+  const s = scope('Снимок: подъём'), g = s.object(raw, 'подъём');
+  s.keys(g, ['policy', 'state']);
+  if (g.policy === null) {
+    if (g.state !== null) throw new SnapshotError('Снимок: состояние подъёма без экспериментального правила.');
+    return { policy: null, state: null };
+  }
+  const p = s.object(g.policy, 'policy');
+  s.keys(p, ['window', 'max', 'getup']);
+  const policy = {
+    window: s.num(p.window, GETUP_POLICY_RANGE.window[0], GETUP_POLICY_RANGE.window[1], 'window'),
+    max: s.num(p.max, GETUP_POLICY_RANGE.max[0], GETUP_POLICY_RANGE.max[1], 'max'),
+    getup: s.num(p.getup, GETUP_POLICY_RANGE.getup[0], GETUP_POLICY_RANGE.getup[1], 'getup'),
+  };
+  if (g.state === null) return { policy, state: null };
+  const t = s.object(g.state, 'state');
+  s.keys(t, ['phase', 'armed', 'landing', 'deadline', 'progress']);
+  const phase = s.oneOf(t.phase, GETUP_PHASES, 'phase');
+  const armed = s.bool(t.armed, 'armed');
+  const landing = s.nullable(t.landing, value => s.num(value, 0, 1e7, 'landing'));
+  const deadline = s.nullable(t.deadline, value => s.num(value, 0, 1e7, 'deadline'));
+  const progress = s.num(t.progress, 0, 1, 'progress');
+  const grounded = landing !== null && landing <= time && player.y === 0;
+  const consistent = player.reaction === (phase === 'getup' ? 'getup' : 'down') && (phase === 'airborne') === (player.y > 0)
+    && (phase === 'airborne' ? landing === null && deadline === null && progress === 0
+      : phase === 'down' ? grounded && deadline === null && progress === 0
+        : phase === 'delay' ? grounded && armed && deadline !== null && deadline > time && progress === 0
+          : grounded && progress < 1);
+  if (!consistent) throw new SnapshotError('Снимок: состояние подъёма не соответствует Боксёру.');
+  return { policy, state: { phase, armed, landing, deadline, progress } };
+}
+/** Landed kinds of the current hero series; an old file has no field and keeps only an unambiguous prefix. */
+function parseSeries(value: unknown, action: SnapshotAction | null, where: Scope): Attack[] {
+  const chain = action?.chain ?? 0;
+  if (value === undefined) {
+    if (!action) return [];
+    if (chain === 0) return startsRecipe([action.kind]) ? [action.kind] : [];
+    const prefixes = combatData.commands.combo.recipes
+      .filter(recipe => recipe.moves.length > chain && recipe.moves[chain] === action.kind)
+      .map(recipe => recipe.moves.slice(0, chain + 1) as Attack[]);
+    const first = prefixes[0];
+    if (!first || prefixes.some(prefix => prefix.join('\u0000') !== first.join('\u0000'))) {
+      throw new SnapshotError('Снимок: цепочка без поля «series» не восстановима.');
+    }
+    return first;
+  }
+  if (!Array.isArray(value) || value.length > combatData.commands.maxChain + 1) where.bad('series');
+  const series = (value as unknown[]).map(kind => parseAttack(where, kind, boxerAttacks));
+  if (series.length && !startsRecipe(series)) throw new SnapshotError('Снимок: серия не является началом известного рецепта.');
+  if (!action) {
+    if (series.length) throw new SnapshotError('Снимок: серия без действия Боксёра.');
+    return series;
+  }
+  if (chain === 0) {
+    if (series.length > 1 || series.length === 1 && series[0] !== action.kind) throw new SnapshotError('Снимок: серия не соответствует действию Боксёра.');
+    return series;
+  }
+  if (series.length !== chain + 1 || series[chain] !== action.kind) throw new SnapshotError('Снимок: индекс звена серии не соответствует действию Боксёра.');
+  return series;
+}
+function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
+  const s = scope('Снимок'), v = s.object(raw, 'Снимок');
+  s.keys(v, STATE_FIELDS);
+  const model = createFight('street', true);
+  const player = parseFighter('Снимок: Боксёр', s.object(v.player, 'Боксёр'), true, model.player.maxHp, profile);
+  const worker = parseFighter('Снимок: Рабочий', s.object(v.worker, 'Рабочий'), false, model.worker.maxHp, profile);
+  const transfer = v.transfer === null ? null : parseTransfer(s.object(v.transfer, 'перелёт'));
+  const victim = transfer?.victim === 'player' ? player : transfer ? worker : null;
+  if (victim && (victim.action !== null || victim.reaction !== 'down')) throw new SnapshotError('Снимок: состояние жертвы перелёта противоречит полёту.');
+  const t = s.object(v.training, 'training');
+  s.keys(t, ['dummy', 'firstHit', 'gap']);
+  const training = { dummy: s.oneOf(t.dummy, DUMMIES, 'dummy'), firstHit: s.bool(t.firstHit, 'firstHit'), gap: s.bool(t.gap, 'gap') };
+  if (training.gap && !training.firstHit) throw new SnapshotError('Снимок: разрыв серии без первого попадания.');
+  const b = s.object(v.brain, 'brain');
+  s.keys(b, BRAIN_FIELDS);
+  const brain = {
+    timer: s.num(b.timer, -1e4, 1e4, 'timer'), decisions: s.int(b.decisions, 0, 1e9, 'decisions'), intent: s.oneOf(b.intent, INTENTS, 'intent'),
+    defendUntil: s.num(b.defendUntil, 0, 1e8, 'defendUntil'), counter: s.bool(b.counter, 'counter'), stage: s.oneOf(b.stage, [1, 2, 3] as const, 'stage'),
+    stageTime: s.num(b.stageTime, 0, 1, 'stageTime'), pressure: s.num(b.pressure, 0, 2, 'pressure'), crouching: s.num(b.crouching, 0, 2, 'crouching'),
+    waiting: s.num(b.waiting, 0, 2, 'waiting'), observedCrouch: s.bool(b.observedCrouch, 'observedCrouch'), observedClosing: s.bool(b.observedClosing, 'observedClosing'),
+    observedIdle: s.bool(b.observedIdle, 'observedIdle'),
+    observedRetreat: b.observedRetreat === undefined ? false : s.bool(b.observedRetreat, 'observedRetreat'),
+    response: s.nullable(b.response, value => s.oneOf(value, RESPONSES, 'response')),
+    low: s.bool(b.low, 'low'), observedAttack: s.nullable(b.observedAttack, value => parseAttack(s, value, boxerAttacks)),
+    observedDistance: s.num(b.observedDistance, 0, 1170, 'observedDistance'), recovering: s.bool(b.recovering, 'recovering'),
+    // Files written before #53 carry no adaptation memory: they load with both streaks empty.
+    jabStreak: b.jabStreak === undefined ? 0 : s.int(b.jabStreak, 0, 99, 'jabStreak'),
+    recoverStreak: b.recoverStreak === undefined ? 0 : s.int(b.recoverStreak, 0, 99, 'recoverStreak'),
+    // Files written before the sliding-thrust policy carry no repeat clock.
+    thrustCooldown: b.thrustCooldown === undefined ? 0 : s.num(b.thrustCooldown, 0, 30, 'thrustCooldown'),
+    retreatMemory: b.retreatMemory === undefined ? 0 : s.num(b.retreatMemory, 0, 2, 'retreatMemory'),
+    // Files written before #261 carry no dirt-flick policy state: it loads fresh.
+    dirt: parseDirtMemory(b.dirt, s),
+  };
+  return {
+    difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
+    hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
+    combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
+    // Files written before #183 carry no series damage or link pause: they load with zero.
+    comboDamage: v.comboDamage === undefined ? 0 : s.num(v.comboDamage, 0, worker.maxHp, 'comboDamage'),
+    linkDelay: v.linkDelay === undefined ? 0 : s.num(v.linkDelay, 0, 2, 'linkDelay'),
+    series: parseSeries(v.series, player.action, s),
+    hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
+    lightHand: s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'), heavyHand: s.oneOf(v.heavyHand, HANDS.heavyHand, 'heavyHand'), comboActive: s.bool(v.comboActive, 'comboActive'),
+    // Files written before #52 carry no getup field: they load as the pre-#143 wake-up.
+    training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, s.num(v.time, 0, 1e7, 'time')),
+    // Files written before #249 carry no seat-p2 field: the AI worker's bookkeeping loads zeroed.
+    p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
+    // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
+    dirtFlick: parseDirtFlick(v.dirtFlick),
+  };
+}
+function parseOptions(raw: unknown): SnapshotOptions {
+  const s = scope('Снимок'), v = s.object(raw, 'options'), inner = scope('Снимок: настройки');
+  inner.keys(v, ['speed', 'hitboxes']);
+  return { speed: inner.oneOf(v.speed, [1, 0.25] as const, 'speed'), hitboxes: inner.bool(v.hitboxes, 'hitboxes') };
+}
+/** Seat-p2 landed-hit bookkeeping; the fields mirror the hero's own ranges. */
+function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
+  const s = scope('Снимок: место p2');
+  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay']);
+  return {
+    combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
+    comboDamage: s.num(v.comboDamage, 0, maxHp, 'comboDamage'), comboActive: s.bool(v.comboActive, 'comboActive'),
+    hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'), linkDelay: s.num(v.linkDelay, 0, 2, 'linkDelay'),
+  };
+}
+/**
+ * The dirt-flick policy state (#261): decision memory plus the current decision interval's intent.
+ * A file written before #261 carries no field and loads fresh. The memory's cooldown and pursue
+ * deadlines are fight-time values, so a restored moment keeps its throw cooldown without a new
+ * launch; the pending action marker survives only inside one step, and a restored `throw` intent
+ * re-fires at most once against the strict single-window rule of `Projectiles`.
+ */
+function parseDirtMemory(raw: unknown, s: Scope): Fight['brain']['dirt'] {
+  if (raw === undefined) return { memory: initialDirtFlickMemory(), intent: 'defer', approachSpeed: 0, pendingAction: null };
+  const d = s.object(raw, 'dirt'), inner = scope('Снимок: память подброса');
+  inner.keys(d, ['memory', 'intent', 'approachSpeed', 'pendingAction']);
+  const m = inner.object(d.memory, 'memory'), mem = scope('Снимок: память подброса: решение');
+  mem.keys(m, ['cooldownUntil', 'consumedOutcomeId', 'mode', 'pursueUntil', 'opportunities', 'confirms', 'windowLatched', 'facingSign', 'hpPhase']);
+  return {
+    memory: {
+      cooldownUntil: mem.num(m.cooldownUntil, 0, 1e7, 'cooldownUntil'),
+      consumedOutcomeId: m.consumedOutcomeId === null ? null
+        : typeof m.consumedOutcomeId === 'string' && m.consumedOutcomeId.length <= 32 ? m.consumedOutcomeId : mem.bad('consumedOutcomeId'),
+      mode: mem.oneOf(m.mode, DIRT_MODES, 'mode'),
+      pursueUntil: mem.num(m.pursueUntil, 0, 1e7, 'pursueUntil'),
+      opportunities: mem.int(m.opportunities, 0, 1e9, 'opportunities'),
+      confirms: mem.int(m.confirms, 0, 8, 'confirms'),
+      windowLatched: mem.bool(m.windowLatched, 'windowLatched'),
+      facingSign: mem.oneOf(m.facingSign, [1, -1] as const, 'facingSign'),
+      hpPhase: mem.oneOf(m.hpPhase, [1, 2, 3] as const, 'hpPhase'),
+    },
+    intent: inner.oneOf(d.intent, DIRT_INTENTS, 'intent'),
+    approachSpeed: inner.num(d.approachSpeed, 0, 2000, 'approachSpeed'),
+    pendingAction: inner.nullable(d.pendingAction, value => inner.oneOf(value, ['dirtFlick', 'strike'] as const, 'pendingAction')),
+  };
+}
+/**
+ * The dirt clod state (#259): one release window per owner (#284), at most one flying clod per owner
+ * and one face-stun confirmation per fighter. Files written before #259 carry no field and load them
+ * empty; files of the old single shared window are rejected whole by the rules identity, because its
+ * mechanics version predates per-owner windows (#284). Bad data — unknown fields, non-finite numbers,
+ * duplicate or per-owner excess clods, a pending window above the owner's own clod, a window whose
+ * owner disagrees with its slot, a stun naming the victim as its source — rejects the whole file.
+ */
+function parseDirtFlick(raw: unknown): DirtFlickState {
+  if (raw === undefined) return { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } };
+  const s = scope('Снимок: комок'), d = s.object(raw, 'dirtFlick');
+  s.keys(d, ['pending', 'active', 'faceStun']);
+  const tuning = combatData.projectile.dirtFlick;
+  const windows = s.object(d.pending, 'pending'), windowScope = scope('Снимок: комок: окно выпуска');
+  windowScope.keys(windows, ['player', 'worker']);
+  const window = (value: unknown, owner: 'player' | 'worker'): DirtFlickPending | null => {
+    if (value === null) return null;
+    const p = windowScope.object(value, owner), inner = scope(`Снимок: комок: окно выпуска ${owner}`);
+    inner.keys(p, ['owner', 'remaining']);
+    const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (named !== owner) inner.bad('owner');
+    return { owner: named, remaining: inner.num(p.remaining, 0, tuning.startup, 'remaining') };
+  };
+  const pending = { player: window(windows.player, 'player'), worker: window(windows.worker, 'worker') };
+  if (!Array.isArray(d.active) || d.active.length > tuning.maxActivePerOwner * 2) s.bad('active');
+  const active = (d.active as unknown[]).map(entry => {
+    const p = s.object(entry, 'active'), inner = scope('Снимок: комок: полёт');
+    inner.keys(p, ['id', 'owner', 'facing', 'x', 'y', 'vx', 'vy', 'age']);
+    return {
+      id: inner.int(p.id, 1, 1e9, 'id'), owner: inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner'),
+      facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'),
+      x: inner.num(p.x, combatData.arena.minX - 200, combatData.arena.maxX + 200, 'x'), y: inner.num(p.y, 0, 2000, 'y'),
+      vx: inner.num(p.vx, -5000, 5000, 'vx'), vy: inner.num(p.vy, -5000, 5000, 'vy'),
+      age: inner.num(p.age, 0, tuning.ttl, 'age'),
+    } satisfies DirtFlick;
+  });
+  const ids = active.map(clod => clod.id);
+  if (new Set(ids).size !== ids.length) s.bad('active');
+  const perOwner = (owner: 'player' | 'worker') => active.filter(clod => clod.owner === owner).length;
+  if ((['player', 'worker'] as const).some(owner => pending[owner] && perOwner(owner) > 0 || perOwner(owner) > tuning.maxActivePerOwner)) s.bad('active');
+  const stunRaw = s.object(d.faceStun, 'faceStun'), stunScope = scope('Снимок: комок: оглушение');
+  stunScope.keys(stunRaw, ['player', 'worker']);
+  const slot = (value: unknown, victim: 'player' | 'worker'): DirtFlickStun | null => {
+    if (value === null) return null;
+    const p = stunScope.object(value, victim), inner = scope(`Снимок: комок: оглушение ${victim}`);
+    inner.keys(p, ['owner', 'projectileId', 'remaining']);
+    const owner = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (owner === victim) inner.bad('owner');
+    return { owner, projectileId: inner.int(p.projectileId, 1, 1e9, 'projectileId'), remaining: inner.num(p.remaining, 0, tuning.faceStun, 'remaining') };
+  };
+  return { pending, active, faceStun: { player: slot(stunRaw.player, 'player'), worker: slot(stunRaw.worker, 'worker') } };
+}
+const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
+  pending: {
+    player: d.pending.player ? { ...d.pending.player } : null,
+    worker: d.pending.worker ? { ...d.pending.worker } : null,
+  },
+  active: d.active.map(clod => ({ ...clod })),
+  faceStun: { player: d.faceStun.player ? { ...d.faceStun.player } : null, worker: d.faceStun.worker ? { ...d.faceStun.worker } : null },
+});
+/** The stored identity must name the rules the current build runs; a file without it predates the check. */
+function parseRulesIdentity(raw: unknown): RulesIdentity {
+  if (raw === undefined) {
+    throw new SnapshotError('Снимок: в файле нет идентификатора правил; файл создан до проверки совместимости, его баланс не подтверждён. Экспортируйте момент заново на текущей сборке.');
+  }
+  const s = scope('Снимок: правила'), v = s.object(raw, 'идентификатор');
+  s.keys(v, ['version', 'digest']);
+  const version = s.int(v.version, 1, 1e9, 'version');
+  if (typeof v.digest !== 'string' || !/^[0-9a-f]{16}$/.test(v.digest)) s.bad('digest');
+  const current = currentRulesIdentity();
+  if (version !== current.version) {
+    throw new SnapshotError(`Снимок: момент записан другими правилами боя — версия механики ${version} вместо ${current.version}.`);
+  }
+  if (v.digest !== current.digest) {
+    throw new SnapshotError('Снимок: момент записан другими правилами боя — урон, приёмы, команды, сложность или геометрия изменились после записи.');
+  }
+  return { version, digest: v.digest };
+}
+
+const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}) });
+const fighterData = (f: Fighter): SnapshotFighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
+const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.policy } : null, state: getup.state ? { ...getup.state } : null });
+/** Serializes the current training moment with the current move profile; the fight itself is not changed. */
+export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
+  const copy = copyTraining(s);
+  const p2: SnapshotSeatRuntime = { combo: copy.p2.combo, comboTime: copy.p2.comboTime, comboDamage: copy.p2.comboDamage,
+    comboActive: copy.p2.comboActive, hits: copy.p2.hits, blocked: copy.p2.blocked, linkDelay: copy.p2.linkDelay };
+  const state: SnapshotState = {
+    difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
+    combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
+    comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
+    brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick),
+  };
+  const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
+  return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, rules: currentRulesIdentity(), options: { ...options }, profile, state }, null, 2);
+}
+/** File name with the moment context (difficulty, dummy, fight time) and no paths. */
+export function trainingSnapshotFileName(s: FightView): string {
+  return `mu-boxer-moment-${s.difficulty}-${s.training.dummy}-${s.time.toFixed(1)}s.json`;
+}
+/** Parses and validates the whole file together with its embedded profile; nothing is applied. */
+export function parseTrainingSnapshot(text: string): TrainingSnapshot {
+  if (text.length > MAX_SNAPSHOT_BYTES) throw new SnapshotError('Файл момента больше 512 КБ.');
+  let root: unknown;
+  try { root = JSON.parse(text); } catch { throw new SnapshotError('Файл не содержит корректный JSON.'); }
+  const s = scope('Снимок'), v = s.object(root, 'Снимок');
+  s.keys(v, ['kind', 'version', 'rules', 'options', 'profile', 'state']);
+  if (v.kind !== SNAPSHOT_KIND) throw new SnapshotError('Это не файл момента тренировки.');
+  if (v.version !== SNAPSHOT_VERSION) throw new SnapshotError(`Неподдерживаемая версия снимка: ${String(v.version)}.`);
+  const rules = parseRulesIdentity(v.rules);
+  const profile = validateMovesProfile(v.profile);
+  return { options: parseOptions(v.options), state: parseState(v.state, profile), profile, rules };
+}
+/** Builds a training fight in the fighting phase from a validated snapshot; input, buffer, chain queue, commands and events start empty. */
+export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
+  const { state } = snapshot, s = createFight(state.difficulty, true);
+  const fighter = (f: SnapshotFighter): Fighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
+  const restored: Fight = {
+    ...s, phase: 'fighting', resume: 'fighting', ending: null, countdown: 0,
+    time: state.time, remaining: state.remaining, hitstop: state.hitstop, aiWait: state.aiWait, aiTurn: state.aiTurn, combo: state.combo,
+    comboTime: state.comboTime, comboDamage: state.comboDamage, linkDelay: state.linkDelay, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
+    training: { enabled: true, ...state.training }, brain: { ...state.brain }, player: fighter(state.player), worker: fighter(state.worker),
+    transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
+    events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
+  };
+  // The AI seat's landed-hit bookkeeping rides in the file; its input artifacts stay freshly empty.
+  if (state.p2) Object.assign(restored.p2, state.p2);
+  new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile));
+  return restored;
+}

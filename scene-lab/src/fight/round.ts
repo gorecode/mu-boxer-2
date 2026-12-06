@@ -1,0 +1,52 @@
+import type { CombatContext } from './context.ts';
+import { endingTiming, idleInput } from './state.ts';
+export class RoundLifecycle {
+  private readonly context: CombatContext;
+  constructor(context: CombatContext) { this.context = context; }
+  finish(): void {
+    const s = this.context.state;
+    const p = s.player, w = s.worker;
+    if (s.training.enabled || p.hp > 0 && w.hp > 0 && s.remaining > 0) return;
+    const delta = p.hp / p.maxHp - w.hp / w.maxHp;
+    // `result` stays relative to seat p1 ('win' = p1); hosts map it onto seats.
+    s.ending = { result: delta > 0 ? 'win' : delta < 0 ? 'loss' : 'draw', reason: p.hp === 0 || w.hp === 0 ? 'ko' : 'time', stage: 'fall', elapsed: 0 };
+    s.phase = 'ending';
+    for (const [name, f] of [['player', p], ['worker', w]] as const) {
+      f.blocking = false; f.velocity = 0; f.crouch = false; f.dodge = 0;
+      if (f.hp === 0) {
+        f.action = null; f.reaction = 'down';
+        if (s.transfer?.victim !== name) { f.y = Math.max(.1, f.y); f.vy = Math.max(420, f.vy); }
+      }
+    }
+    s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0; s.getup.state = null;
+    s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0; s.p2.getup.state = null;
+    // Round end is explicit: no further clod contacts or damage, no surviving stun confirmation.
+    this.context.projectiles.clearForRound();
+  }
+  stepEnding(dt: number): void {
+    const s = this.context.state;
+    const ending = s.ending!;
+    const stopped = s.player.stop > 0 || s.worker.stop > 0;
+    for (const [name, f] of [['player', s.player], ['worker', s.worker]] as const) {
+      const ready = this.context.fighter(name).step(dt);
+      if (ready && f.action?.kind === 'heelSlide') this.context.fighter(name).motion.slide(dt);
+      if (f.hp === 0) f.reaction = 'down';
+    }
+    s.hitstop = Math.max(s.player.stop, s.worker.stop);
+    if (stopped) return;
+    ending.elapsed += dt;
+    if (ending.stage === 'fall') {
+      if (ending.elapsed < endingTiming.fall - 1e-9 || s.player.y > 0 || s.worker.y > 0) return;
+      ending.stage = 'ko'; ending.elapsed = 0;
+      this.context.emit('finish', ending.result === 'win' ? 'worker' : 'player');
+    } else if (ending.stage === 'ko' && ending.elapsed >= endingTiming.ko - 1e-9) {
+      ending.stage = 'fade'; ending.elapsed = 0;
+    } else if (ending.stage === 'fade' && ending.elapsed >= endingTiming.fade - 1e-9) {
+      ending.elapsed = endingTiming.fade; s.phase = ending.result;
+      for (const f of [s.player, s.worker]) {
+        f.action = null; f.velocity = 0; f.stop = 0; f.knockback = 0; f.reaction = f.hp === 0 ? 'down' : null;
+      }
+      s.hitstop = 0;
+    }
+  }
+}

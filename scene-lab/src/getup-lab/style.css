@@ -1,0 +1,39 @@
+/* Shared shell: ../lab-shell/lab-shell.css, imported first in main.ts. */
+/* Getup-lab only: the wider disabled/checked states, the state badge, touch and pad panels. */
+.getup-page button:disabled { cursor: wait; opacity: .45; }
+.getup-page kbd { font-family: inherit; display: inline-flex; justify-content: center; align-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid #61464a; border-radius: 2px; color: #eed4be; background: #241b22; font-size: 11px; }
+.getup-page .control select:disabled { opacity: .5; }
+/* The shared range is 120px; this lab keeps its narrower control and wider output. */
+@media (min-width: 621px) {
+  .getup-page .control:not(.seek-control) input[type="range"] { width: 110px; }
+}
+.getup-page .control output { min-width: 50px; }
+.getup-page .check { padding: 8px 0; cursor: pointer; }
+.getup-page .check input { margin: 0; accent-color: #ed9976; }
+.getup-page #manual:checked ~ #swap, .getup-page .check input:checked { color: #f0a47f; }
+.getup-page .lab-state { position: absolute; left: 3%; bottom: 3%; padding: 4px 10px; border-left: 3px solid #b3a3bc; background: #1a1219d9; color: #f0dece; font-size: clamp(7px, .85vw, 12px); letter-spacing: .6px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.getup-page .view-experiment .lab-state { border-left-color: #ed9976; }
+.getup-page .lab-state:is([data-state="down"], [data-state="airborne"]) { border-left-color: #9c8580; }
+.getup-page .lab-state[data-state="delay"] { border-left-color: #f4c069; color: #ffe2a8; background: #2a2013d9; }
+.getup-page .lab-state[data-state="getup"] { border-left-color: #f48759; color: #ffd0b8; }
+.getup-page .touch-controls { display: none; justify-content: space-between; gap: 12px; padding: 15px 0 0; user-select: none; touch-action: none; flex-wrap: wrap; }
+.getup-page .direction-controls, .getup-page .attack-controls { display: flex; gap: 6px; }
+.getup-page .touch-controls button { width: 48px; min-height: 48px; border: 1px solid #725048; background: #30212b; color: #efd1b6; font-size: 18px; touch-action: none; }
+.getup-page .attack-controls button { width: auto; min-width: 48px; padding: 0 10px; font-size: 9px; }
+.getup-page .touch-controls button.active { background: #d78d6b; color: #20121a; }
+.getup-page .technique-controls { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; gap: 6px; }
+.getup-page .technique-controls button { width: auto; padding: 0 12px; font-size: 9px; }
+@media (pointer: coarse), (max-width: 900px) {
+  .getup-page:has(#manual:checked) .touch-controls { display: flex; }
+}
+.getup-page .gamepad-panel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 7px 12px; border-left: 3px solid #493037; background: #1b131c99; font-size: 9px; letter-spacing: .5px; line-height: 1.6; color: #8f7875; margin: 10px 0 0; }
+.getup-page .gamepad-state { color: #bda7a0; }
+.getup-page .gamepad-panel[data-state="ready"] .gamepad-state { color: #d8b48d; }
+@media (max-width: 620px) {
+  .getup-page .touch-controls { gap: 6px; }
+  .getup-page .touch-controls button { width: auto; min-width: 44px; min-height: 44px; }
+  /* The 44px touch target above is shared by the arrows and the action labels. */
+  .getup-page .technique-controls button { width: auto; }
+  .getup-page .attack-controls button { padding: 0 7px; font-size: 8px; width: auto; }
+  .getup-page .direction-controls, .getup-page .attack-controls { gap: 4px; }
+}

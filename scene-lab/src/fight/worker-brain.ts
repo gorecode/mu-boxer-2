@@ -1,0 +1,203 @@
+import type { CombatContext } from './context.ts';
+import type { Attack } from './moves.ts';
+import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
+import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
+import { combatData } from './combat-data.ts';
+import { clamp } from './math.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
+import { seatRuntime } from './state.ts';
+export class WorkerBrain {
+  private readonly context: CombatContext;
+  constructor(context: CombatContext) { this.context = context; }
+  step(dt: number): void {
+    const s = this.context.state, moves = this.context.moves;
+    const w = s.worker, p = s.player, brain = s.brain;
+    const profile = difficultyProfiles[s.difficulty];
+    if (w.reaction !== 'guard' || w.stun <= 0) { w.blocking = false; w.crouch = false; }
+    w.velocity = 0;
+    if (brain.thrustCooldown > 0) brain.thrustCooldown = Math.max(0, brain.thrustCooldown - dt);
+    if (!s.training.enabled || s.training.dummy === 'cpu') {
+      brain.timer -= dt;
+      if (brain.timer <= 0) {
+        const interval = profile.decideEvery, thrust = profile.thrust;
+        brain.timer = interval; brain.decisions++;
+        // The prepared dirt-flick policy (#260) runs first, on the same previous-only observations,
+        // and its non-defer intents override this interval's legacy answer below.
+        this.decideDirt(profile);
+        const distance = brain.observedDistance, recovering = brain.recovering;
+        const mid = distance > thrust.minGap && distance <= thrust.maxGap;
+        const accumulate = (value: number, condition: boolean) => clamp(value + (condition ? interval : -interval * 2), 0, 2);
+        brain.pressure = accumulate(brain.pressure, brain.observedClosing && distance > thrust.closeMin && distance <= thrust.closeMax);
+        brain.crouching = accumulate(brain.crouching, brain.observedCrouch && distance <= 430);
+        brain.waiting = accumulate(brain.waiting, brain.observedIdle && distance > 320);
+        brain.retreatMemory = accumulate(brain.retreatMemory, brain.observedRetreat && mid);
+        const mistake = brain.decisions % profile.mistakeEvery === 0;
+        const threatened = !!(brain.observedAttack && distance <= moves[brain.observedAttack].range + 60);
+        // A jab string keeps the existing anti-jab answer; the thrust does not replace it.
+        const thrustDue = brain.thrustCooldown <= 0 && mid && brain.jabStreak === 0 && brain.observedAttack !== 'jab'
+          && !(threatened && !recovering) && (
+          brain.pressure >= thrust.pressure
+          || (recovering && brain.recoverStreak >= thrust.recoverAfter)
+          || brain.retreatMemory >= thrust.retreat
+        );
+        brain.response = brain.crouching >= .5 ? 'sweep' : thrustDue ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
+        brain.intent = threatened && !recovering && !mistake ? 'guard'
+          : recovering && !mistake && brain.recoverStreak >= profile.punishAfter ? 'punish' : distance < 210 ? 'retreat' : distance > 320 ? 'wait' : 'attack';
+        brain.low = !!brain.observedAttack && moves[brain.observedAttack].level === 'low';
+        const action = p.action;
+        const away = Math.sign(w.x - p.x);
+        brain.observedDistance = Math.abs(p.x - w.x);
+        brain.observedAttack = action && action.time >= .06 ? action.kind : null;
+        brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
+        brain.jabStreak = brain.observedAttack === 'jab' ? Math.min(brain.jabStreak + 1, 99) : 0;
+        brain.recoverStreak = brain.recovering ? Math.min(brain.recoverStreak + 1, 99) : 0;
+        brain.observedCrouch = p.crouch;
+        brain.observedClosing = !p.reaction && p.stun <= 0 && p.velocity * away > 50;
+        brain.observedRetreat = !p.reaction && p.stun <= 0 && p.velocity * away < -thrust.retreatSpeed;
+        // Passivity is stationary waiting at range whatever the guard pose is:
+        // alternating stand/crouch blocks must not erase the waiting memory.
+        // Real movement, an attack or a hurt reaction still reset it.
+        brain.observedIdle = Math.abs(p.velocity) < 20 && !p.action && !p.reaction && p.stun <= 0
+          && (profile.passivePoseWaiting || !p.crouch);
+      }
+    }
+    if (w.action) {
+      advanceWorkerTravel(this.context, 'worker', dt);
+      return;
+    }
+    if (brain.stageTime > 0) { brain.stageTime = Math.max(0, brain.stageTime - dt); return; }
+    if (w.stun > 0 || w.reaction || w.y > 0) {
+      // A jab's knockback leaves the follow-up cross just past the shovel. Close that gap while the hit is still on the defend clock.
+      const gap = Math.abs(p.x - w.x);
+      if (s.time < brain.defendUntil && !w.action && gap > 280 && gap <= 380) this.context.fighter('worker').motion.move(Math.sign(p.x - w.x) * 200, dt);
+      return;
+    }
+    // The AI seat's link pause ticks in its own control step, like the hero's does in act().
+    const rt = seatRuntime(s, 'p2');
+    rt.linkDelay = Math.max(0, rt.linkDelay - dt);
+    if (s.training.enabled && s.training.dummy !== 'cpu') {
+      w.blocking = s.training.dummy === 'guard' || s.training.dummy === 'after-hit' && s.training.firstHit;
+      w.crouch = w.blocking && !!p.action && moves[p.action.kind].level === 'low';
+      return;
+    }
+    s.aiWait -= dt;
+    const stage = w.hp <= w.maxHp / 3 ? 3 : w.hp <= w.maxHp * 2 / 3 ? 2 : 1;
+    if (stage > brain.stage) {
+      brain.stage = stage; brain.stageTime = 1; brain.response = null;
+      brain.pressure = 0; brain.crouching = 0; brain.waiting = 0; brain.retreatMemory = 0;
+      s.aiWait = .35; return;
+    }
+    const distance = Math.abs(p.x - w.x), sign = Math.sign(p.x - w.x);
+    if (this.dirtAct(profile, distance, sign, dt)) return;
+    if (s.time >= brain.defendUntil) brain.counter = false;
+    if (brain.counter && distance <= 320) {
+      const kind = distance <= moves.shove.range ? 'shove' : 'poke';
+      this.context.fighter('worker').action.begin(kind, kind === 'shove' ? .08 : 0);
+      brain.counter = false; s.aiWait = profile.counterDelay; return;
+    }
+    if (s.time < brain.defendUntil) brain.intent = 'guard';
+    const response = brain.response, band = profile.thrust;
+    const responseInRange = response === 'spin' ? distance > 320 && distance <= 800
+      : response === 'thrust' ? distance > band.minGap && distance <= band.maxGap : response === 'sweep' && distance <= 345;
+    // A dash that has already left the band, or a jab that is already out, must not spend the stored thrust.
+    if (response === 'thrust' && (!responseInRange || p.action?.kind === 'jab')) brain.response = null;
+    else if (s.aiWait <= 0 && response && responseInRange && !(response === 'thrust' && brain.intent === 'guard')) {
+      this.context.fighter('worker').action.begin(response); brain.response = null; brain.pressure = 0; brain.crouching = 0; brain.waiting = 0; brain.retreatMemory = 0;
+      if (response === 'thrust') brain.thrustCooldown = band.cooldown;
+      s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      return;
+    }
+    if (brain.intent === 'retreat' && distance < 210) this.context.fighter('worker').motion.move(-sign * 190, dt);
+    else if (brain.intent === 'guard') { w.blocking = true; w.crouch = brain.low; }
+    if (!w.blocking && s.aiWait <= 0 && brain.decisions >= 4) {
+      const answer = brain.jabStreak >= profile.jabPatience
+        ? distance <= moves.shove.range ? 'shove' : distance <= 345 ? 'sweep' : distance <= 800 ? 'spin' : null
+        : null;
+      if (answer) { this.context.fighter('worker').action.begin(answer); brain.jabStreak = 0; }
+      else if (distance <= moves.shove.range) this.context.fighter('worker').action.begin('shove');
+      else if (distance <= 320) {
+        const pattern: Attack[] = brain.stage === 2 ? ['poke', 'lowHigh', 'poke', 'sweep', 'lowHigh'] : ['poke', 'lowHigh', 'overhead', 'sweep'];
+        this.context.fighter('worker').action.begin(brain.intent === 'punish' ? 'poke' : pattern[s.aiTurn % pattern.length]);
+      } else if (profile.approachSpeed > 0 && brain.intent !== 'guard') this.context.fighter('worker').motion.move(sign * profile.approachSpeed, dt);
+      if (w.action) {
+        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      }
+    }
+  }
+  /**
+   * One dirt-flick decision per brain decision, built only from the previous observation step
+   * plus the face-stun source in state (#259) — never from the player's current input or future
+   * state. The returned memory is stored on the DTO, so moments and replays keep the cooldown
+   * and the consumed outcome marker.
+   */
+  private decideDirt(profile: DifficultyProfile): void {
+    const s = this.context.state, brain = s.brain, p = s.player, w = s.worker, moves = this.context.moves;
+    const sign = Math.sign(p.x - w.x) || 1;
+    const stage = w.hp <= w.maxHp / 3 ? 3 : w.hp <= w.maxHp * 2 / 3 ? 2 : 1;
+    const selfStun = s.dirtFlick.faceStun.player;
+    const otherStun = s.dirtFlick.faceStun.worker;
+    const outcome = selfStun && selfStun.owner === 'worker' && selfStun.remaining > 0
+      ? { id: String(selfStun.projectileId), owner: 'self' as const, kind: 'face' as const, remaining: selfStun.remaining }
+      : otherStun && otherStun.remaining > 0
+        ? { id: String(otherStun.projectileId), owner: 'other' as const, kind: 'face' as const, remaining: otherStun.remaining }
+        : null;
+    const observation: DirtFlickObservation = {
+      time: s.time,
+      distance: brain.observedDistance,
+      facingSign: sign as 1 | -1,
+      opponentWaiting: brain.observedIdle,
+      opponentRetreating: !p.action && !p.reaction && p.stun <= 0 && p.velocity * sign > 50,
+      selfCanAct: w.hp > 0 && w.stun <= 0 && !w.reaction && !w.action && w.y === 0,
+      ownProjectileAlive: s.dirtFlick.pending.worker !== null || s.dirtFlick.active.some(clod => clod.owner === 'worker'),
+      phase: s.phase === 'countdown' ? 'countdown' : s.phase === 'fighting' ? 'fight'
+        : s.phase === 'paused' ? 'pause' : s.phase === 'ending' || s.phase === 'win' || s.phase === 'loss' || s.phase === 'draw' ? 'ending' : 'transition',
+      hpPhase: stage as 1 | 2 | 3,
+      threatened: !!brain.observedAttack && brain.observedDistance <= moves[brain.observedAttack].range + 60,
+      wallBlocksApproach: (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4),
+      targetVisible: p.hp > 0 && s.phase === 'fighting',
+      outcome,
+    };
+    const decision = decideDirtFlick(profile.dirtFlick, observation, brain.dirt.memory);
+    brain.dirt = {
+      memory: decision.memory,
+      intent: decision.intent,
+      approachSpeed: decision.approachSpeed,
+      pendingAction: decision.intent === 'throw' ? 'dirtFlick' : decision.intent === 'attack' ? 'strike' : null,
+    };
+  }
+  /**
+   * The acting half of the dirt-flick policy: a throw opens the real `dirtFlick` action (whose
+   * release window rides the action itself), an awaited clod keeps the brain quiet, and a
+   * confirmed face outcome turns into approach with one attempt of an existing strike.
+   * True means this step belongs to the policy; `defer` hands the brain back to its legacy answers.
+   */
+  private dirtAct(profile: DifficultyProfile, distance: number, sign: number, dt: number): boolean {
+    const s = this.context.state, brain = s.brain, w = s.worker;
+    const dirt = brain.dirt, params = profile.dirtFlick;
+    const wallBlocked = (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4);
+    if (dirt.memory.mode === 'awaiting') {
+      if (dirt.pendingAction === 'dirtFlick') {
+        dirt.pendingAction = null;
+        this.context.fighter('worker').action.begin('dirtFlick');
+        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      }
+      return true;
+    }
+    if (dirt.memory.mode === 'pursue') {
+      const stun = s.dirtFlick.faceStun.player;
+      if (!stun || stun.owner !== 'worker' || stun.remaining <= 0) return false;
+      if (distance > params.engageRange) {
+        if (!wallBlocked) this.context.fighter('worker').motion.move(sign * dirt.approachSpeed, dt);
+        return true;
+      }
+      if (dirt.pendingAction === 'strike') {
+        dirt.pendingAction = null;
+        const kind = distance <= this.context.moves.shove.range ? 'shove' : 'poke';
+        this.context.fighter('worker').action.begin(kind);
+        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      }
+      return true;
+    }
+    return false;
+  }
+}

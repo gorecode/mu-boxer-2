@@ -1,0 +1,8802 @@
+[
+  {
+    "name": "before-camera-320x568",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 320,
+      "height": 568,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 320,
+      "scrollHeight": 1440
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 300,
+      "height": 58,
+      "right": 310,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 300,
+      "height": 226.2,
+      "right": 310,
+      "bottom": 284.2
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 505.2,
+      "width": 300,
+      "height": 20,
+      "right": 310,
+      "bottom": 525.2
+    },
+    "views": {
+      "x": 10,
+      "y": 539.2,
+      "width": 300,
+      "height": 429.5,
+      "right": 310,
+      "bottom": 968.7
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 539.2,
+          "width": 300,
+          "height": 205.8,
+          "right": 310,
+          "bottom": 744.9
+        },
+        "frame": {
+          "x": 10,
+          "y": 559.2,
+          "width": 300,
+          "height": 168.8,
+          "right": 310,
+          "bottom": 727.9
+        },
+        "canvas": {
+          "x": 11,
+          "y": 560.2,
+          "width": 298,
+          "height": 166.8,
+          "right": 309,
+          "bottom": 726.9
+        },
+        "caption": {
+          "x": 12,
+          "y": 539.2,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 551.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 734.9,
+          "width": 296,
+          "height": 10,
+          "right": 308,
+          "bottom": 744.9
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 762.9,
+          "width": 300,
+          "height": 205.8,
+          "right": 310,
+          "bottom": 968.7
+        },
+        "frame": {
+          "x": 10,
+          "y": 782.9,
+          "width": 300,
+          "height": 168.8,
+          "right": 310,
+          "bottom": 951.7
+        },
+        "canvas": {
+          "x": 11,
+          "y": 783.9,
+          "width": 298,
+          "height": 166.8,
+          "right": 309,
+          "bottom": 950.7
+        },
+        "caption": {
+          "x": 12,
+          "y": 762.9,
+          "width": 56.6,
+          "height": 12,
+          "right": 68.6,
+          "bottom": 774.9
+        },
+        "meta": {
+          "x": 12,
+          "y": 958.7,
+          "width": 296,
+          "height": 10,
+          "right": 308,
+          "bottom": 968.7
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 984.7,
+      "width": 300,
+      "height": 405.6,
+      "right": 310,
+      "bottom": 1390.3
+    },
+    "footer": {
+      "x": 10,
+      "y": 1410.3,
+      "width": 300,
+      "height": 12,
+      "right": 310,
+      "bottom": 1422.3
+    },
+    "back": {
+      "x": 256.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 310,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 238,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 202,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 171,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 174,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 80,
+        "height": 27
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "300px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "300px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "300px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-390x844",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 1440
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 209.1,
+      "right": 380,
+      "bottom": 267.1
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 488.1,
+      "width": 370,
+      "height": 20,
+      "right": 380,
+      "bottom": 508.1
+    },
+    "views": {
+      "x": 10,
+      "y": 522.1,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1030.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 522.1,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 767.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 542.1,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 750.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 543.1,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 749.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 522.1,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 534.1
+        },
+        "meta": {
+          "x": 12,
+          "y": 757.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 767.3
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 785.3,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1030.4
+        },
+        "frame": {
+          "x": 10,
+          "y": 805.3,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1013.4
+        },
+        "canvas": {
+          "x": 11,
+          "y": 806.3,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1012.4
+        },
+        "caption": {
+          "x": 12,
+          "y": 785.3,
+          "width": 56.6,
+          "height": 12,
+          "right": 68.6,
+          "bottom": 797.3
+        },
+        "meta": {
+          "x": 12,
+          "y": 1020.4,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1030.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1046.4,
+      "width": 370,
+      "height": 349.6,
+      "right": 380,
+      "bottom": 1396
+    },
+    "footer": {
+      "x": 10,
+      "y": 1416,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 1422
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 380,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 272,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 241,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 238,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 80,
+        "height": 27
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-390x844-alt",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 1440
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 209.1,
+      "right": 380,
+      "bottom": 267.1
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 488.1,
+      "width": 370,
+      "height": 20,
+      "right": 380,
+      "bottom": 508.1
+    },
+    "views": {
+      "x": 10,
+      "y": 522.1,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1030.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 522.1,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 767.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 542.1,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 750.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 543.1,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 749.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 522.1,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 534.1
+        },
+        "meta": {
+          "x": 12,
+          "y": 757.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 767.3
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 785.3,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1030.4
+        },
+        "frame": {
+          "x": 10,
+          "y": 805.3,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1013.4
+        },
+        "canvas": {
+          "x": 11,
+          "y": 806.3,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1012.4
+        },
+        "caption": {
+          "x": 12,
+          "y": 785.3,
+          "width": 56.6,
+          "height": 12,
+          "right": 68.6,
+          "bottom": 797.3
+        },
+        "meta": {
+          "x": 12,
+          "y": 1020.4,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1030.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1046.4,
+      "width": 370,
+      "height": 349.6,
+      "right": 380,
+      "bottom": 1396
+    },
+    "footer": {
+      "x": 10,
+      "y": 1416,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 1422
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 380,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 272,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 241,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 238,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 80,
+        "height": 27
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-768x1024",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 768,
+      "height": 1024,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 768,
+      "scrollHeight": 1708
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 724,
+      "height": 76,
+      "right": 746,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 724,
+      "height": 211,
+      "right": 746,
+      "bottom": 287
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 422,
+      "width": 724,
+      "height": 20,
+      "right": 746,
+      "bottom": 442
+    },
+    "views": {
+      "x": 22,
+      "y": 456,
+      "width": 724,
+      "height": 906.5,
+      "right": 746,
+      "bottom": 1362.5
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 456,
+          "width": 724,
+          "height": 444.3,
+          "right": 746,
+          "bottom": 900.2
+        },
+        "frame": {
+          "x": 22,
+          "y": 476,
+          "width": 724,
+          "height": 407.3,
+          "right": 746,
+          "bottom": 883.2
+        },
+        "canvas": {
+          "x": 23,
+          "y": 477,
+          "width": 722,
+          "height": 405.3,
+          "right": 745,
+          "bottom": 882.2
+        },
+        "caption": {
+          "x": 24,
+          "y": 456,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 468
+        },
+        "meta": {
+          "x": 24,
+          "y": 890.2,
+          "width": 720,
+          "height": 10,
+          "right": 744,
+          "bottom": 900.2
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 918.2,
+          "width": 724,
+          "height": 444.3,
+          "right": 746,
+          "bottom": 1362.5
+        },
+        "frame": {
+          "x": 22,
+          "y": 938.2,
+          "width": 724,
+          "height": 407.3,
+          "right": 746,
+          "bottom": 1345.5
+        },
+        "canvas": {
+          "x": 23,
+          "y": 939.2,
+          "width": 722,
+          "height": 405.3,
+          "right": 745,
+          "bottom": 1344.5
+        },
+        "caption": {
+          "x": 24,
+          "y": 918.2,
+          "width": 56.6,
+          "height": 12,
+          "right": 80.6,
+          "bottom": 930.2
+        },
+        "meta": {
+          "x": 24,
+          "y": 1352.5,
+          "width": 720,
+          "height": 10,
+          "right": 744,
+          "bottom": 1362.5
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1386.5,
+      "width": 724,
+      "height": 270.5,
+      "right": 746,
+      "bottom": 1657
+    },
+    "footer": {
+      "x": 22,
+      "y": 1677,
+      "width": 724,
+      "height": 9,
+      "right": 746,
+      "bottom": 1686
+    },
+    "back": {
+      "x": 692.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 746,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 205,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 90,
+        "height": 28
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "724px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "724px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "724px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-844x390",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 844,
+      "scrollHeight": 1752
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 800,
+      "height": 76,
+      "right": 822,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 800,
+      "height": 217.9,
+      "right": 822,
+      "bottom": 293.9
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 398.9,
+      "width": 800,
+      "height": 20,
+      "right": 822,
+      "bottom": 418.9
+    },
+    "views": {
+      "x": 22,
+      "y": 432.9,
+      "width": 800,
+      "height": 992,
+      "right": 822,
+      "bottom": 1424.9
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 432.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 919.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 452.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 902.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 453.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 901.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 432.9,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 444.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 909.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 919.9
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 937.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1424.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 957.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1407.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 958.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1406.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 937.9,
+          "width": 56.6,
+          "height": 12,
+          "right": 80.6,
+          "bottom": 949.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 1414.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1424.9
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1448.9,
+      "width": 800,
+      "height": 251.8,
+      "right": 822,
+      "bottom": 1700.8
+    },
+    "footer": {
+      "x": 22,
+      "y": 1720.8,
+      "width": 800,
+      "height": 9,
+      "right": 822,
+      "bottom": 1729.8
+    },
+    "back": {
+      "x": 768.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 822,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 205,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 90,
+        "height": 28
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "800px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-rotate-390x844-to-844x390",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 844,
+      "scrollHeight": 1752
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 800,
+      "height": 76,
+      "right": 822,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 800,
+      "height": 217.9,
+      "right": 822,
+      "bottom": 293.9
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 398.9,
+      "width": 800,
+      "height": 20,
+      "right": 822,
+      "bottom": 418.9
+    },
+    "views": {
+      "x": 22,
+      "y": 432.9,
+      "width": 800,
+      "height": 992,
+      "right": 822,
+      "bottom": 1424.9
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 432.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 919.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 452.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 902.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 453.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 901.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 432.9,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 444.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 909.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 919.9
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 937.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1424.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 957.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1407.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 958.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1406.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 937.9,
+          "width": 56.6,
+          "height": 12,
+          "right": 80.6,
+          "bottom": 949.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 1414.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1424.9
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1448.9,
+      "width": 800,
+      "height": 251.8,
+      "right": 822,
+      "bottom": 1700.8
+    },
+    "footer": {
+      "x": 22,
+      "y": 1720.8,
+      "width": 800,
+      "height": 9,
+      "right": 822,
+      "bottom": 1729.8
+    },
+    "back": {
+      "x": 768.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 822,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 205,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 90,
+        "height": 28
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "800px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-1366x768",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 1366,
+      "scrollHeight": 1002
+    },
+    "masthead": {
+      "x": 34,
+      "y": 0,
+      "width": 1298,
+      "height": 76,
+      "right": 1332,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 34,
+      "y": 76,
+      "width": 1298,
+      "height": 170.7,
+      "right": 1332,
+      "bottom": 246.7
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 34,
+      "y": 351.7,
+      "width": 1298,
+      "height": 20,
+      "right": 1332,
+      "bottom": 371.7
+    },
+    "views": {
+      "x": 34,
+      "y": 385.7,
+      "width": 1298,
+      "height": 397,
+      "right": 1332,
+      "bottom": 782.7
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 34,
+          "y": 385.7,
+          "width": 640,
+          "height": 397,
+          "right": 674,
+          "bottom": 782.7
+        },
+        "frame": {
+          "x": 34,
+          "y": 405.7,
+          "width": 640,
+          "height": 360,
+          "right": 674,
+          "bottom": 765.7
+        },
+        "canvas": {
+          "x": 35,
+          "y": 406.7,
+          "width": 638,
+          "height": 358,
+          "right": 673,
+          "bottom": 764.7
+        },
+        "caption": {
+          "x": 36,
+          "y": 385.7,
+          "width": 70,
+          "height": 12,
+          "right": 106,
+          "bottom": 397.7
+        },
+        "meta": {
+          "x": 36,
+          "y": 772.7,
+          "width": 636,
+          "height": 10,
+          "right": 672,
+          "bottom": 782.7
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 692,
+          "y": 385.7,
+          "width": 640,
+          "height": 397,
+          "right": 1332,
+          "bottom": 782.7
+        },
+        "frame": {
+          "x": 692,
+          "y": 405.7,
+          "width": 640,
+          "height": 360,
+          "right": 1332,
+          "bottom": 765.7
+        },
+        "canvas": {
+          "x": 693,
+          "y": 406.7,
+          "width": 638,
+          "height": 358,
+          "right": 1331,
+          "bottom": 764.7
+        },
+        "caption": {
+          "x": 694,
+          "y": 385.7,
+          "width": 56.6,
+          "height": 12,
+          "right": 750.6,
+          "bottom": 397.7
+        },
+        "meta": {
+          "x": 694,
+          "y": 772.7,
+          "width": 636,
+          "height": 10,
+          "right": 1330,
+          "bottom": 782.7
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 34,
+      "y": 806.7,
+      "width": 1298,
+      "height": 140.8,
+      "right": 1332,
+      "bottom": 947.4
+    },
+    "footer": {
+      "x": 34,
+      "y": 967.4,
+      "width": 1298,
+      "height": 9,
+      "right": 1332,
+      "bottom": 976.4
+    },
+    "back": {
+      "x": 1278.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 1332,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 205,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 90,
+        "height": 28
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "531.25px 718.75px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "640px 640px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "640px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-683x384-zoom200",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 683,
+      "height": 384,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 683,
+      "scrollHeight": 1642
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 639,
+      "height": 76,
+      "right": 661,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 639,
+      "height": 203.2,
+      "right": 661,
+      "bottom": 279.2
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 414.2,
+      "width": 639,
+      "height": 20,
+      "right": 661,
+      "bottom": 434.2
+    },
+    "views": {
+      "x": 22,
+      "y": 448.2,
+      "width": 639,
+      "height": 810.9,
+      "right": 661,
+      "bottom": 1259
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 448.2,
+          "width": 639,
+          "height": 396.4,
+          "right": 661,
+          "bottom": 844.6
+        },
+        "frame": {
+          "x": 22,
+          "y": 468.2,
+          "width": 639,
+          "height": 359.4,
+          "right": 661,
+          "bottom": 827.6
+        },
+        "canvas": {
+          "x": 23,
+          "y": 469.2,
+          "width": 637,
+          "height": 357.4,
+          "right": 660,
+          "bottom": 826.6
+        },
+        "caption": {
+          "x": 24,
+          "y": 448.2,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 460.2
+        },
+        "meta": {
+          "x": 24,
+          "y": 834.6,
+          "width": 635,
+          "height": 10,
+          "right": 659,
+          "bottom": 844.6
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 862.6,
+          "width": 639,
+          "height": 396.4,
+          "right": 661,
+          "bottom": 1259
+        },
+        "frame": {
+          "x": 22,
+          "y": 882.6,
+          "width": 639,
+          "height": 359.4,
+          "right": 661,
+          "bottom": 1242
+        },
+        "canvas": {
+          "x": 23,
+          "y": 883.6,
+          "width": 637,
+          "height": 357.4,
+          "right": 660,
+          "bottom": 1241
+        },
+        "caption": {
+          "x": 24,
+          "y": 862.6,
+          "width": 56.6,
+          "height": 12,
+          "right": 80.6,
+          "bottom": 874.6
+        },
+        "meta": {
+          "x": 24,
+          "y": 1249,
+          "width": 635,
+          "height": 10,
+          "right": 659,
+          "bottom": 1259
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1283,
+      "width": 639,
+      "height": 307.9,
+      "right": 661,
+      "bottom": 1590.9
+    },
+    "footer": {
+      "x": 22,
+      "y": 1610.9,
+      "width": 639,
+      "height": 9,
+      "right": 661,
+      "bottom": 1619.9
+    },
+    "back": {
+      "x": 607.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 661,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 205,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 90,
+        "height": 28
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "639px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "639px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "639px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-1920x1080",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 1920,
+      "scrollHeight": 1080
+    },
+    "masthead": {
+      "x": 154,
+      "y": 0,
+      "width": 1612,
+      "height": 76,
+      "right": 1766,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 154,
+      "y": 76,
+      "width": 1612,
+      "height": 184.8,
+      "right": 1766,
+      "bottom": 260.8
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 154,
+      "y": 327.8,
+      "width": 1612,
+      "height": 20,
+      "right": 1766,
+      "bottom": 347.8
+    },
+    "views": {
+      "x": 154,
+      "y": 361.8,
+      "width": 1612,
+      "height": 485.3,
+      "right": 1766,
+      "bottom": 847.1
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 154,
+          "y": 361.8,
+          "width": 797,
+          "height": 485.3,
+          "right": 951,
+          "bottom": 847.1
+        },
+        "frame": {
+          "x": 154,
+          "y": 381.8,
+          "width": 797,
+          "height": 448.3,
+          "right": 951,
+          "bottom": 830.1
+        },
+        "canvas": {
+          "x": 155,
+          "y": 382.8,
+          "width": 795,
+          "height": 446.3,
+          "right": 950,
+          "bottom": 829.1
+        },
+        "caption": {
+          "x": 156,
+          "y": 361.8,
+          "width": 70,
+          "height": 12,
+          "right": 226,
+          "bottom": 373.8
+        },
+        "meta": {
+          "x": 156,
+          "y": 837.1,
+          "width": 793,
+          "height": 10,
+          "right": 949,
+          "bottom": 847.1
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 969,
+          "y": 361.8,
+          "width": 797,
+          "height": 485.3,
+          "right": 1766,
+          "bottom": 847.1
+        },
+        "frame": {
+          "x": 969,
+          "y": 381.8,
+          "width": 797,
+          "height": 448.3,
+          "right": 1766,
+          "bottom": 830.1
+        },
+        "canvas": {
+          "x": 970,
+          "y": 382.8,
+          "width": 795,
+          "height": 446.3,
+          "right": 1765,
+          "bottom": 829.1
+        },
+        "caption": {
+          "x": 971,
+          "y": 361.8,
+          "width": 56.6,
+          "height": 12,
+          "right": 1027.6,
+          "bottom": 373.8
+        },
+        "meta": {
+          "x": 971,
+          "y": 837.1,
+          "width": 793,
+          "height": 10,
+          "right": 1764,
+          "bottom": 847.1
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 154,
+      "y": 871.1,
+      "width": 1612,
+      "height": 140.8,
+      "right": 1766,
+      "bottom": 1011.9
+    },
+    "footer": {
+      "x": 154,
+      "y": 1031.9,
+      "width": 1612,
+      "height": 9,
+      "right": 1766,
+      "bottom": 1040.9
+    },
+    "back": {
+      "x": 1712.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 1766,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 205,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 90,
+        "height": 28
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "664.688px 899.312px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "797px 797px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "797px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-320x568",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 320,
+      "height": 568,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 320,
+      "scrollHeight": 2395
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 300,
+      "height": 58,
+      "right": 310,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 300,
+      "height": 274.2,
+      "right": 310,
+      "bottom": 332.2
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 657.2,
+      "width": 300,
+      "height": 20,
+      "right": 310,
+      "bottom": 677.2
+    },
+    "views": {
+      "x": 10,
+      "y": 691.2,
+      "width": 300,
+      "height": 449.5,
+      "right": 310,
+      "bottom": 1140.7
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 691.2,
+          "width": 300,
+          "height": 215.8,
+          "right": 310,
+          "bottom": 907
+        },
+        "frame": {
+          "x": 10,
+          "y": 711.2,
+          "width": 300,
+          "height": 168.8,
+          "right": 310,
+          "bottom": 880
+        },
+        "canvas": {
+          "x": 11,
+          "y": 712.2,
+          "width": 298,
+          "height": 166.8,
+          "right": 309,
+          "bottom": 879
+        },
+        "caption": {
+          "x": 12,
+          "y": 691.2,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 703.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 887,
+          "width": 296,
+          "height": 20,
+          "right": 308,
+          "bottom": 907
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 925,
+          "width": 300,
+          "height": 215.8,
+          "right": 310,
+          "bottom": 1140.7
+        },
+        "frame": {
+          "x": 10,
+          "y": 945,
+          "width": 300,
+          "height": 168.8,
+          "right": 310,
+          "bottom": 1113.7
+        },
+        "canvas": {
+          "x": 11,
+          "y": 946,
+          "width": 298,
+          "height": 166.8,
+          "right": 309,
+          "bottom": 1112.7
+        },
+        "caption": {
+          "x": 12,
+          "y": 925,
+          "width": 76.9,
+          "height": 12,
+          "right": 88.9,
+          "bottom": 937
+        },
+        "meta": {
+          "x": 12,
+          "y": 1120.7,
+          "width": 296,
+          "height": 20,
+          "right": 308,
+          "bottom": 1140.7
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1731.7,
+      "width": 300,
+      "height": 613.5,
+      "right": 310,
+      "bottom": 2345.2
+    },
+    "footer": {
+      "x": 10,
+      "y": 2365.2,
+      "width": 300,
+      "height": 12,
+      "right": 310,
+      "bottom": 2377.2
+    },
+    "back": {
+      "x": 256.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 310,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 238,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 196,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 169,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 175,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 188,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↓",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "→",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↑",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 48,
+        "height": 46
+      },
+      {
+        "name": "БЛОК",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "УДАР",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 57,
+        "height": 46
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 46
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 46
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 46
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 46
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 46
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 46
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 46
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 46
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 46
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 46
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 46
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "300px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "300px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "300px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-390x844",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 2119
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 246.2,
+      "right": 380,
+      "bottom": 304.2
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 592.2,
+      "width": 370,
+      "height": 20,
+      "right": 380,
+      "bottom": 612.2
+    },
+    "views": {
+      "x": 10,
+      "y": 626.2,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1134.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 626.2,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 871.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 646.2,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 854.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 647.2,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 853.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 626.2,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 638.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 861.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 871.3
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 889.3,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1134.4
+        },
+        "frame": {
+          "x": 10,
+          "y": 909.3,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1117.4
+        },
+        "canvas": {
+          "x": 11,
+          "y": 910.3,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1116.4
+        },
+        "caption": {
+          "x": 12,
+          "y": 889.3,
+          "width": 76.9,
+          "height": 12,
+          "right": 88.9,
+          "bottom": 901.3
+        },
+        "meta": {
+          "x": 12,
+          "y": 1124.4,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1134.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1555,
+      "width": 370,
+      "height": 520.1,
+      "right": 380,
+      "bottom": 2075.1
+    },
+    "footer": {
+      "x": 10,
+      "y": 2095.1,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 2101.1
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 380,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 266,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 239,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 239,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 258,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↓",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "→",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↑",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 48,
+        "height": 46
+      },
+      {
+        "name": "БЛОК",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "УДАР",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 57,
+        "height": 46
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 46
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 46
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 46
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 46
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 46
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 46
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 46
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 46
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 46
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 46
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 46
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-390x844-alt",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 2119
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 246.2,
+      "right": 380,
+      "bottom": 304.2
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 592.2,
+      "width": 370,
+      "height": 20,
+      "right": 380,
+      "bottom": 612.2
+    },
+    "views": {
+      "x": 10,
+      "y": 626.2,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1134.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 626.2,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 871.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 646.2,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 854.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 647.2,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 853.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 626.2,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 638.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 861.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 871.3
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 889.3,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1134.4
+        },
+        "frame": {
+          "x": 10,
+          "y": 909.3,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1117.4
+        },
+        "canvas": {
+          "x": 11,
+          "y": 910.3,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1116.4
+        },
+        "caption": {
+          "x": 12,
+          "y": 889.3,
+          "width": 76.9,
+          "height": 12,
+          "right": 88.9,
+          "bottom": 901.3
+        },
+        "meta": {
+          "x": 12,
+          "y": 1124.4,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1134.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1555,
+      "width": 370,
+      "height": 520.1,
+      "right": 380,
+      "bottom": 2075.1
+    },
+    "footer": {
+      "x": 10,
+      "y": 2095.1,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 2101.1
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 380,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 266,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 239,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 239,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 258,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↓",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "→",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↑",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 48,
+        "height": 46
+      },
+      {
+        "name": "БЛОК",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "УДАР",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 57,
+        "height": 46
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 46
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 46
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 46
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 46
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 46
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 46
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 46
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 46
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 46
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 46
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 46
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-768x1024",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 768,
+      "height": 1024,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 768,
+      "scrollHeight": 2184
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 724,
+      "height": 76,
+      "right": 746,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 724,
+      "height": 232.4,
+      "right": 746,
+      "bottom": 308.4
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 483.4,
+      "width": 724,
+      "height": 20,
+      "right": 746,
+      "bottom": 503.4
+    },
+    "views": {
+      "x": 22,
+      "y": 517.4,
+      "width": 724,
+      "height": 906.5,
+      "right": 746,
+      "bottom": 1423.9
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 517.4,
+          "width": 724,
+          "height": 444.3,
+          "right": 746,
+          "bottom": 961.7
+        },
+        "frame": {
+          "x": 22,
+          "y": 537.4,
+          "width": 724,
+          "height": 407.3,
+          "right": 746,
+          "bottom": 944.7
+        },
+        "canvas": {
+          "x": 23,
+          "y": 538.4,
+          "width": 722,
+          "height": 405.3,
+          "right": 745,
+          "bottom": 943.7
+        },
+        "caption": {
+          "x": 24,
+          "y": 517.4,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 529.4
+        },
+        "meta": {
+          "x": 24,
+          "y": 951.7,
+          "width": 720,
+          "height": 10,
+          "right": 744,
+          "bottom": 961.7
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 979.7,
+          "width": 724,
+          "height": 444.3,
+          "right": 746,
+          "bottom": 1423.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 999.7,
+          "width": 724,
+          "height": 407.3,
+          "right": 746,
+          "bottom": 1406.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 1000.7,
+          "width": 722,
+          "height": 405.3,
+          "right": 745,
+          "bottom": 1405.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 979.7,
+          "width": 76.9,
+          "height": 12,
+          "right": 100.9,
+          "bottom": 991.7
+        },
+        "meta": {
+          "x": 24,
+          "y": 1413.9,
+          "width": 720,
+          "height": 10,
+          "right": 744,
+          "bottom": 1423.9
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1748.1,
+      "width": 724,
+      "height": 384.9,
+      "right": 746,
+      "bottom": 2133
+    },
+    "footer": {
+      "x": 22,
+      "y": 2153,
+      "width": 724,
+      "height": 9,
+      "right": 746,
+      "bottom": 2162
+    },
+    "back": {
+      "x": 692.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 746,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 217,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↓",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "→",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↑",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 58,
+        "height": 48
+      },
+      {
+        "name": "БЛОК",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "УДАР",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 68,
+        "height": 48
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 48
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 48
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 48
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 48
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 48
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 48
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 48
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 48
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 48
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 48
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 48
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "724px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "724px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "724px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-844x390",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 844,
+      "scrollHeight": 2159
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 800,
+      "height": 76,
+      "right": 822,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 800,
+      "height": 239.4,
+      "right": 822,
+      "bottom": 315.4
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 460.4,
+      "width": 800,
+      "height": 20,
+      "right": 822,
+      "bottom": 480.4
+    },
+    "views": {
+      "x": 22,
+      "y": 494.4,
+      "width": 800,
+      "height": 992,
+      "right": 822,
+      "bottom": 1486.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 494.4,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 981.4
+        },
+        "frame": {
+          "x": 22,
+          "y": 514.4,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 964.4
+        },
+        "canvas": {
+          "x": 23,
+          "y": 515.4,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 963.4
+        },
+        "caption": {
+          "x": 24,
+          "y": 494.4,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 506.4
+        },
+        "meta": {
+          "x": 24,
+          "y": 971.4,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 981.4
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 999.4,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1486.4
+        },
+        "frame": {
+          "x": 22,
+          "y": 1019.4,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1469.4
+        },
+        "canvas": {
+          "x": 23,
+          "y": 1020.4,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1468.4
+        },
+        "caption": {
+          "x": 24,
+          "y": 999.4,
+          "width": 76.9,
+          "height": 12,
+          "right": 100.9,
+          "bottom": 1011.4
+        },
+        "meta": {
+          "x": 24,
+          "y": 1476.4,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1486.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1742.2,
+      "width": 800,
+      "height": 366.3,
+      "right": 822,
+      "bottom": 2108.4
+    },
+    "footer": {
+      "x": 22,
+      "y": 2128.4,
+      "width": 800,
+      "height": 9,
+      "right": 822,
+      "bottom": 2137.4
+    },
+    "back": {
+      "x": 768.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 822,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 217,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↓",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "→",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↑",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 58,
+        "height": 48
+      },
+      {
+        "name": "БЛОК",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "УДАР",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 68,
+        "height": 48
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 48
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 48
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 48
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 48
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 48
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 48
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 48
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 48
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 48
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 48
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 48
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "800px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-rotate-390x844-to-844x390",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 844,
+      "scrollHeight": 2159
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 800,
+      "height": 76,
+      "right": 822,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 800,
+      "height": 239.4,
+      "right": 822,
+      "bottom": 315.4
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 460.4,
+      "width": 800,
+      "height": 20,
+      "right": 822,
+      "bottom": 480.4
+    },
+    "views": {
+      "x": 22,
+      "y": 494.4,
+      "width": 800,
+      "height": 992,
+      "right": 822,
+      "bottom": 1486.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 494.4,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 981.4
+        },
+        "frame": {
+          "x": 22,
+          "y": 514.4,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 964.4
+        },
+        "canvas": {
+          "x": 23,
+          "y": 515.4,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 963.4
+        },
+        "caption": {
+          "x": 24,
+          "y": 494.4,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 506.4
+        },
+        "meta": {
+          "x": 24,
+          "y": 971.4,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 981.4
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 999.4,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1486.4
+        },
+        "frame": {
+          "x": 22,
+          "y": 1019.4,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1469.4
+        },
+        "canvas": {
+          "x": 23,
+          "y": 1020.4,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1468.4
+        },
+        "caption": {
+          "x": 24,
+          "y": 999.4,
+          "width": 76.9,
+          "height": 12,
+          "right": 100.9,
+          "bottom": 1011.4
+        },
+        "meta": {
+          "x": 24,
+          "y": 1476.4,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1486.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1742.2,
+      "width": 800,
+      "height": 366.3,
+      "right": 822,
+      "bottom": 2108.4
+    },
+    "footer": {
+      "x": 22,
+      "y": 2128.4,
+      "width": 800,
+      "height": 9,
+      "right": 822,
+      "bottom": 2137.4
+    },
+    "back": {
+      "x": 768.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 822,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 217,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↓",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "→",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↑",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 58,
+        "height": 48
+      },
+      {
+        "name": "БЛОК",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "УДАР",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 68,
+        "height": 48
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 48
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 48
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 48
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 48
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 48
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 48
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 48
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 48
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 48
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 48
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 48
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "800px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-1366x768",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 1366,
+      "scrollHeight": 1120
+    },
+    "masthead": {
+      "x": 34,
+      "y": 0,
+      "width": 1298,
+      "height": 76,
+      "right": 1332,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 34,
+      "y": 76,
+      "width": 1298,
+      "height": 170.7,
+      "right": 1332,
+      "bottom": 246.7
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 34,
+      "y": 353.7,
+      "width": 1298,
+      "height": 20,
+      "right": 1332,
+      "bottom": 373.7
+    },
+    "views": {
+      "x": 34,
+      "y": 387.7,
+      "width": 1298,
+      "height": 397,
+      "right": 1332,
+      "bottom": 784.7
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 34,
+          "y": 387.7,
+          "width": 640,
+          "height": 397,
+          "right": 674,
+          "bottom": 784.7
+        },
+        "frame": {
+          "x": 34,
+          "y": 407.7,
+          "width": 640,
+          "height": 360,
+          "right": 674,
+          "bottom": 767.7
+        },
+        "canvas": {
+          "x": 35,
+          "y": 408.7,
+          "width": 638,
+          "height": 358,
+          "right": 673,
+          "bottom": 766.7
+        },
+        "caption": {
+          "x": 36,
+          "y": 387.7,
+          "width": 70,
+          "height": 12,
+          "right": 106,
+          "bottom": 399.7
+        },
+        "meta": {
+          "x": 36,
+          "y": 774.7,
+          "width": 636,
+          "height": 10,
+          "right": 672,
+          "bottom": 784.7
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 692,
+          "y": 387.7,
+          "width": 640,
+          "height": 397,
+          "right": 1332,
+          "bottom": 784.7
+        },
+        "frame": {
+          "x": 692,
+          "y": 407.7,
+          "width": 640,
+          "height": 360,
+          "right": 1332,
+          "bottom": 767.7
+        },
+        "canvas": {
+          "x": 693,
+          "y": 408.7,
+          "width": 638,
+          "height": 358,
+          "right": 1331,
+          "bottom": 766.7
+        },
+        "caption": {
+          "x": 694,
+          "y": 387.7,
+          "width": 76.9,
+          "height": 12,
+          "right": 770.9,
+          "bottom": 399.7
+        },
+        "meta": {
+          "x": 694,
+          "y": 774.7,
+          "width": 636,
+          "height": 10,
+          "right": 1330,
+          "bottom": 784.7
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 34,
+      "y": 847,
+      "width": 1298,
+      "height": 217.8,
+      "right": 1332,
+      "bottom": 1064.9
+    },
+    "footer": {
+      "x": 34,
+      "y": 1084.9,
+      "width": 1298,
+      "height": 9,
+      "right": 1332,
+      "bottom": 1093.9
+    },
+    "back": {
+      "x": 1278.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 1332,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 217,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "531.25px 718.75px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "640px 640px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "640px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-683x384-zoom200",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 683,
+      "height": 384,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 683,
+      "scrollHeight": 2148
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 639,
+      "height": 76,
+      "right": 661,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 639,
+      "height": 246,
+      "right": 661,
+      "bottom": 322
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 506,
+      "width": 639,
+      "height": 20,
+      "right": 661,
+      "bottom": 526
+    },
+    "views": {
+      "x": 22,
+      "y": 540,
+      "width": 639,
+      "height": 810.9,
+      "right": 661,
+      "bottom": 1350.9
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 540,
+          "width": 639,
+          "height": 396.4,
+          "right": 661,
+          "bottom": 936.5
+        },
+        "frame": {
+          "x": 22,
+          "y": 560,
+          "width": 639,
+          "height": 359.4,
+          "right": 661,
+          "bottom": 919.5
+        },
+        "canvas": {
+          "x": 23,
+          "y": 561,
+          "width": 637,
+          "height": 357.4,
+          "right": 660,
+          "bottom": 918.5
+        },
+        "caption": {
+          "x": 24,
+          "y": 540,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 552
+        },
+        "meta": {
+          "x": 24,
+          "y": 926.5,
+          "width": 635,
+          "height": 10,
+          "right": 659,
+          "bottom": 936.5
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 954.5,
+          "width": 639,
+          "height": 396.4,
+          "right": 661,
+          "bottom": 1350.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 974.5,
+          "width": 639,
+          "height": 359.4,
+          "right": 661,
+          "bottom": 1333.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 975.5,
+          "width": 637,
+          "height": 357.4,
+          "right": 660,
+          "bottom": 1332.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 954.5,
+          "width": 76.9,
+          "height": 12,
+          "right": 100.9,
+          "bottom": 966.5
+        },
+        "meta": {
+          "x": 24,
+          "y": 1340.9,
+          "width": 635,
+          "height": 10,
+          "right": 659,
+          "bottom": 1350.9
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1675.1,
+      "width": 639,
+      "height": 422.3,
+      "right": 661,
+      "bottom": 2097.4
+    },
+    "footer": {
+      "x": 22,
+      "y": 2117.4,
+      "width": 639,
+      "height": 9,
+      "right": 661,
+      "bottom": 2126.4
+    },
+    "back": {
+      "x": 607.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 661,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 217,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↓",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "→",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "↑",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 58,
+        "height": 48
+      },
+      {
+        "name": "БЛОК",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "УДАР",
+        "width": 48,
+        "height": 48
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 68,
+        "height": 48
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 48
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 48
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 48
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 48
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 48
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 48
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 48
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 48
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 48
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 48
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 48
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "639px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "639px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "639px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-1920x1080",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 1920,
+      "scrollHeight": 1204
+    },
+    "masthead": {
+      "x": 154,
+      "y": 0,
+      "width": 1612,
+      "height": 76,
+      "right": 1766,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 154,
+      "y": 76,
+      "width": 1612,
+      "height": 184.8,
+      "right": 1766,
+      "bottom": 260.8
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 154,
+      "y": 367.8,
+      "width": 1612,
+      "height": 20,
+      "right": 1766,
+      "bottom": 387.8
+    },
+    "views": {
+      "x": 154,
+      "y": 401.8,
+      "width": 1612,
+      "height": 485.3,
+      "right": 1766,
+      "bottom": 887.1
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 154,
+          "y": 401.8,
+          "width": 797,
+          "height": 485.3,
+          "right": 951,
+          "bottom": 887.1
+        },
+        "frame": {
+          "x": 154,
+          "y": 421.8,
+          "width": 797,
+          "height": 448.3,
+          "right": 951,
+          "bottom": 870.1
+        },
+        "canvas": {
+          "x": 155,
+          "y": 422.8,
+          "width": 795,
+          "height": 446.3,
+          "right": 950,
+          "bottom": 869.1
+        },
+        "caption": {
+          "x": 156,
+          "y": 401.8,
+          "width": 70,
+          "height": 12,
+          "right": 226,
+          "bottom": 413.8
+        },
+        "meta": {
+          "x": 156,
+          "y": 877.1,
+          "width": 793,
+          "height": 10,
+          "right": 949,
+          "bottom": 887.1
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 969,
+          "y": 401.8,
+          "width": 797,
+          "height": 485.3,
+          "right": 1766,
+          "bottom": 887.1
+        },
+        "frame": {
+          "x": 969,
+          "y": 421.8,
+          "width": 797,
+          "height": 448.3,
+          "right": 1766,
+          "bottom": 870.1
+        },
+        "canvas": {
+          "x": 970,
+          "y": 422.8,
+          "width": 795,
+          "height": 446.3,
+          "right": 1765,
+          "bottom": 869.1
+        },
+        "caption": {
+          "x": 971,
+          "y": 401.8,
+          "width": 76.9,
+          "height": 12,
+          "right": 1047.9,
+          "bottom": 413.8
+        },
+        "meta": {
+          "x": 971,
+          "y": 877.1,
+          "width": 793,
+          "height": 10,
+          "right": 1764,
+          "bottom": 887.1
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 154,
+      "y": 949.5,
+      "width": 1612,
+      "height": 199.1,
+      "right": 1766,
+      "bottom": 1148.6
+    },
+    "footer": {
+      "x": 154,
+      "y": 1168.6,
+      "width": 1612,
+      "height": 9,
+      "right": 1766,
+      "bottom": 1177.6
+    },
+    "back": {
+      "x": 1712.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 1766,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 217,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 110,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "664.688px 899.312px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "797px 797px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "797px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-320x568",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 320,
+      "height": 568,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 320,
+      "scrollHeight": 1981
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 300,
+      "height": 58,
+      "right": 310,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 300,
+      "height": 244.1,
+      "right": 310,
+      "bottom": 302.1
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 905.1,
+      "width": 300,
+      "height": 33,
+      "right": 310,
+      "bottom": 938.1
+    },
+    "views": {
+      "x": 10,
+      "y": 952.1,
+      "width": 300,
+      "height": 429.5,
+      "right": 310,
+      "bottom": 1381.6
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 952.1,
+          "width": 300,
+          "height": 205.8,
+          "right": 310,
+          "bottom": 1157.8
+        },
+        "frame": {
+          "x": 10,
+          "y": 972.1,
+          "width": 300,
+          "height": 168.8,
+          "right": 310,
+          "bottom": 1140.8
+        },
+        "canvas": {
+          "x": 11,
+          "y": 973.1,
+          "width": 298,
+          "height": 166.8,
+          "right": 309,
+          "bottom": 1139.8
+        },
+        "caption": {
+          "x": 12,
+          "y": 952.1,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 964.1
+        },
+        "meta": {
+          "x": 12,
+          "y": 1147.8,
+          "width": 296,
+          "height": 10,
+          "right": 308,
+          "bottom": 1157.8
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 1175.8,
+          "width": 300,
+          "height": 205.8,
+          "right": 310,
+          "bottom": 1381.6
+        },
+        "frame": {
+          "x": 10,
+          "y": 1195.8,
+          "width": 300,
+          "height": 168.8,
+          "right": 310,
+          "bottom": 1364.6
+        },
+        "canvas": {
+          "x": 11,
+          "y": 1196.8,
+          "width": 298,
+          "height": 166.8,
+          "right": 309,
+          "bottom": 1363.6
+        },
+        "caption": {
+          "x": 12,
+          "y": 1175.8,
+          "width": 37.2,
+          "height": 12,
+          "right": 49.2,
+          "bottom": 1187.8
+        },
+        "meta": {
+          "x": 12,
+          "y": 1371.6,
+          "width": 296,
+          "height": 10,
+          "right": 308,
+          "bottom": 1381.6
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1493.6,
+      "width": 300,
+      "height": 443,
+      "right": 310,
+      "bottom": 1936.6
+    },
+    "footer": {
+      "x": 10,
+      "y": 1956.6,
+      "width": 300,
+      "height": 6,
+      "right": 310,
+      "bottom": 1962.6
+    },
+    "back": {
+      "x": 256.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 310,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 238,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 202,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 48,
+        "height": 27
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 84,
+        "height": 27
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 83,
+        "height": 27
+      },
+      {
+        "name": "point-x",
+        "width": 184,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 195,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 192,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 209,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 197,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 191,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 152,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 152,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 152,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 197,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 215,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 190,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 125,
+        "height": 27
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "300px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "300px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "300px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-390x844",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 1943
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 192.1,
+      "right": 380,
+      "bottom": 250.1
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 826.1,
+      "width": 370,
+      "height": 33,
+      "right": 380,
+      "bottom": 859.1
+    },
+    "views": {
+      "x": 10,
+      "y": 873.1,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1381.3
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 873.1,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1118.2
+        },
+        "frame": {
+          "x": 10,
+          "y": 893.1,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1101.2
+        },
+        "canvas": {
+          "x": 11,
+          "y": 894.1,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1100.2
+        },
+        "caption": {
+          "x": 12,
+          "y": 873.1,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 885.1
+        },
+        "meta": {
+          "x": 12,
+          "y": 1108.2,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1118.2
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 1136.2,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1381.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 1156.2,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1364.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 1157.2,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1363.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 1136.2,
+          "width": 37.2,
+          "height": 12,
+          "right": 49.2,
+          "bottom": 1148.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 1371.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1381.3
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1493.3,
+      "width": 370,
+      "height": 405.6,
+      "right": 380,
+      "bottom": 1899
+    },
+    "footer": {
+      "x": 10,
+      "y": 1919,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 1925
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 380,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 272,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 48,
+        "height": 27
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 84,
+        "height": 27
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 83,
+        "height": 27
+      },
+      {
+        "name": "point-x",
+        "width": 254,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 265,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 262,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 279,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 267,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 261,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 267,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 285,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 260,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 125,
+        "height": 27
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-390x844-alt",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 1943
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 192.1,
+      "right": 380,
+      "bottom": 250.1
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 826.1,
+      "width": 370,
+      "height": 33,
+      "right": 380,
+      "bottom": 859.1
+    },
+    "views": {
+      "x": 10,
+      "y": 873.1,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1381.3
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 873.1,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1118.2
+        },
+        "frame": {
+          "x": 10,
+          "y": 893.1,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1101.2
+        },
+        "canvas": {
+          "x": 11,
+          "y": 894.1,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1100.2
+        },
+        "caption": {
+          "x": 12,
+          "y": 873.1,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 885.1
+        },
+        "meta": {
+          "x": 12,
+          "y": 1108.2,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1118.2
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 1136.2,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1381.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 1156.2,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1364.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 1157.2,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1363.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 1136.2,
+          "width": 37.2,
+          "height": 12,
+          "right": 49.2,
+          "bottom": 1148.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 1371.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1381.3
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1493.3,
+      "width": 370,
+      "height": 405.6,
+      "right": 380,
+      "bottom": 1899
+    },
+    "footer": {
+      "x": 10,
+      "y": 1919,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 1925
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 380,
+      "bottom": 36.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 272,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 48,
+        "height": 27
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 84,
+        "height": 27
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 83,
+        "height": 27
+      },
+      {
+        "name": "point-x",
+        "width": 254,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 265,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 262,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 279,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 267,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 261,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 267,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 285,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 260,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 125,
+        "height": 27
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-768x1024",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 768,
+      "height": 1024,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 768,
+      "scrollHeight": 2002
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 724,
+      "height": 76,
+      "right": 746,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 724,
+      "height": 211,
+      "right": 746,
+      "bottom": 287
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 620,
+      "width": 724,
+      "height": 22,
+      "right": 746,
+      "bottom": 642
+    },
+    "views": {
+      "x": 22,
+      "y": 656,
+      "width": 724,
+      "height": 906.5,
+      "right": 746,
+      "bottom": 1562.5
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 656,
+          "width": 724,
+          "height": 444.3,
+          "right": 746,
+          "bottom": 1100.2
+        },
+        "frame": {
+          "x": 22,
+          "y": 676,
+          "width": 724,
+          "height": 407.3,
+          "right": 746,
+          "bottom": 1083.2
+        },
+        "canvas": {
+          "x": 23,
+          "y": 677,
+          "width": 722,
+          "height": 405.3,
+          "right": 745,
+          "bottom": 1082.2
+        },
+        "caption": {
+          "x": 24,
+          "y": 656,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 668
+        },
+        "meta": {
+          "x": 24,
+          "y": 1090.2,
+          "width": 720,
+          "height": 10,
+          "right": 744,
+          "bottom": 1100.2
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 1118.2,
+          "width": 724,
+          "height": 444.3,
+          "right": 746,
+          "bottom": 1562.5
+        },
+        "frame": {
+          "x": 22,
+          "y": 1138.2,
+          "width": 724,
+          "height": 407.3,
+          "right": 746,
+          "bottom": 1545.5
+        },
+        "canvas": {
+          "x": 23,
+          "y": 1139.2,
+          "width": 722,
+          "height": 405.3,
+          "right": 745,
+          "bottom": 1544.5
+        },
+        "caption": {
+          "x": 24,
+          "y": 1118.2,
+          "width": 37.2,
+          "height": 12,
+          "right": 61.2,
+          "bottom": 1130.2
+        },
+        "meta": {
+          "x": 24,
+          "y": 1552.5,
+          "width": 720,
+          "height": 10,
+          "right": 744,
+          "bottom": 1562.5
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1643.5,
+      "width": 724,
+      "height": 307.9,
+      "right": 746,
+      "bottom": 1951.3
+    },
+    "footer": {
+      "x": 22,
+      "y": 1971.3,
+      "width": 724,
+      "height": 9,
+      "right": 746,
+      "bottom": 1980.3
+    },
+    "back": {
+      "x": 692.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 746,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 184,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 55,
+        "height": 28
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "point-x",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 139,
+        "height": 28
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "724px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "724px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "724px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-844x390",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 844,
+      "scrollHeight": 2045
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 800,
+      "height": 76,
+      "right": 822,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 800,
+      "height": 217.9,
+      "right": 822,
+      "bottom": 293.9
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 595.9,
+      "width": 800,
+      "height": 22,
+      "right": 822,
+      "bottom": 617.9
+    },
+    "views": {
+      "x": 22,
+      "y": 631.9,
+      "width": 800,
+      "height": 992,
+      "right": 822,
+      "bottom": 1623.9
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 631.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1118.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 651.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1101.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 652.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1100.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 631.9,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 643.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 1108.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1118.9
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 1136.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1623.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 1156.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1606.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 1157.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1605.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 1136.9,
+          "width": 37.2,
+          "height": 12,
+          "right": 61.2,
+          "bottom": 1148.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 1613.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1623.9
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1704.9,
+      "width": 800,
+      "height": 289.2,
+      "right": 822,
+      "bottom": 1994.1
+    },
+    "footer": {
+      "x": 22,
+      "y": 2014.1,
+      "width": 800,
+      "height": 9,
+      "right": 822,
+      "bottom": 2023.1
+    },
+    "back": {
+      "x": 768.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 822,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 184,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 55,
+        "height": 28
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "point-x",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 139,
+        "height": 28
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "800px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-rotate-390x844-to-844x390",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 844,
+      "scrollHeight": 2045
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 800,
+      "height": 76,
+      "right": 822,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 800,
+      "height": 217.9,
+      "right": 822,
+      "bottom": 293.9
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 595.9,
+      "width": 800,
+      "height": 22,
+      "right": 822,
+      "bottom": 617.9
+    },
+    "views": {
+      "x": 22,
+      "y": 631.9,
+      "width": 800,
+      "height": 992,
+      "right": 822,
+      "bottom": 1623.9
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 631.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1118.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 651.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1101.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 652.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1100.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 631.9,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 643.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 1108.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1118.9
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 1136.9,
+          "width": 800,
+          "height": 487,
+          "right": 822,
+          "bottom": 1623.9
+        },
+        "frame": {
+          "x": 22,
+          "y": 1156.9,
+          "width": 800,
+          "height": 450,
+          "right": 822,
+          "bottom": 1606.9
+        },
+        "canvas": {
+          "x": 23,
+          "y": 1157.9,
+          "width": 798,
+          "height": 448,
+          "right": 821,
+          "bottom": 1605.9
+        },
+        "caption": {
+          "x": 24,
+          "y": 1136.9,
+          "width": 37.2,
+          "height": 12,
+          "right": 61.2,
+          "bottom": 1148.9
+        },
+        "meta": {
+          "x": 24,
+          "y": 1613.9,
+          "width": 796,
+          "height": 10,
+          "right": 820,
+          "bottom": 1623.9
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1704.9,
+      "width": 800,
+      "height": 289.2,
+      "right": 822,
+      "bottom": 1994.1
+    },
+    "footer": {
+      "x": 22,
+      "y": 2014.1,
+      "width": 800,
+      "height": 9,
+      "right": 822,
+      "bottom": 2023.1
+    },
+    "back": {
+      "x": 768.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 822,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 184,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 55,
+        "height": 28
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "point-x",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 139,
+        "height": 28
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "800px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "800px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-1366x768",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 1366,
+      "scrollHeight": 1249
+    },
+    "masthead": {
+      "x": 34,
+      "y": 0,
+      "width": 1298,
+      "height": 76,
+      "right": 1332,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 34,
+      "y": 76,
+      "width": 1298,
+      "height": 233.5,
+      "right": 1332,
+      "bottom": 309.5
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 34,
+      "y": 522.5,
+      "width": 1298,
+      "height": 20,
+      "right": 1332,
+      "bottom": 542.5
+    },
+    "views": {
+      "x": 34,
+      "y": 556.5,
+      "width": 1298,
+      "height": 397,
+      "right": 1332,
+      "bottom": 953.5
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 34,
+          "y": 556.5,
+          "width": 640,
+          "height": 397,
+          "right": 674,
+          "bottom": 953.5
+        },
+        "frame": {
+          "x": 34,
+          "y": 576.5,
+          "width": 640,
+          "height": 360,
+          "right": 674,
+          "bottom": 936.5
+        },
+        "canvas": {
+          "x": 35,
+          "y": 577.5,
+          "width": 638,
+          "height": 358,
+          "right": 673,
+          "bottom": 935.5
+        },
+        "caption": {
+          "x": 36,
+          "y": 556.5,
+          "width": 70,
+          "height": 12,
+          "right": 106,
+          "bottom": 568.5
+        },
+        "meta": {
+          "x": 36,
+          "y": 943.5,
+          "width": 636,
+          "height": 10,
+          "right": 672,
+          "bottom": 953.5
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 692,
+          "y": 556.5,
+          "width": 640,
+          "height": 397,
+          "right": 1332,
+          "bottom": 953.5
+        },
+        "frame": {
+          "x": 692,
+          "y": 576.5,
+          "width": 640,
+          "height": 360,
+          "right": 1332,
+          "bottom": 936.5
+        },
+        "canvas": {
+          "x": 693,
+          "y": 577.5,
+          "width": 638,
+          "height": 358,
+          "right": 1331,
+          "bottom": 935.5
+        },
+        "caption": {
+          "x": 694,
+          "y": 556.5,
+          "width": 37.2,
+          "height": 12,
+          "right": 731.2,
+          "bottom": 568.5
+        },
+        "meta": {
+          "x": 694,
+          "y": 943.5,
+          "width": 636,
+          "height": 10,
+          "right": 1330,
+          "bottom": 953.5
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 34,
+      "y": 1034.5,
+      "width": 1298,
+      "height": 159.4,
+      "right": 1332,
+      "bottom": 1193.9
+    },
+    "footer": {
+      "x": 34,
+      "y": 1213.9,
+      "width": 1298,
+      "height": 9,
+      "right": 1332,
+      "bottom": 1222.9
+    },
+    "back": {
+      "x": 1278.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 1332,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 184,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 55,
+        "height": 28
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "point-x",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 139,
+        "height": 28
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "531.25px 718.75px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "640px 640px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "640px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-683x384-zoom200",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 683,
+      "height": 384,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 683,
+      "scrollHeight": 1952
+    },
+    "masthead": {
+      "x": 22,
+      "y": 0,
+      "width": 639,
+      "height": 76,
+      "right": 661,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 22,
+      "y": 76,
+      "width": 639,
+      "height": 203.2,
+      "right": 661,
+      "bottom": 279.2
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 22,
+      "y": 642.2,
+      "width": 639,
+      "height": 22,
+      "right": 661,
+      "bottom": 664.2
+    },
+    "views": {
+      "x": 22,
+      "y": 678.2,
+      "width": 639,
+      "height": 810.9,
+      "right": 661,
+      "bottom": 1489
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 678.2,
+          "width": 639,
+          "height": 396.4,
+          "right": 661,
+          "bottom": 1074.6
+        },
+        "frame": {
+          "x": 22,
+          "y": 698.2,
+          "width": 639,
+          "height": 359.4,
+          "right": 661,
+          "bottom": 1057.6
+        },
+        "canvas": {
+          "x": 23,
+          "y": 699.2,
+          "width": 637,
+          "height": 357.4,
+          "right": 660,
+          "bottom": 1056.6
+        },
+        "caption": {
+          "x": 24,
+          "y": 678.2,
+          "width": 70,
+          "height": 12,
+          "right": 94,
+          "bottom": 690.2
+        },
+        "meta": {
+          "x": 24,
+          "y": 1064.6,
+          "width": 635,
+          "height": 10,
+          "right": 659,
+          "bottom": 1074.6
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 22,
+          "y": 1092.6,
+          "width": 639,
+          "height": 396.4,
+          "right": 661,
+          "bottom": 1489
+        },
+        "frame": {
+          "x": 22,
+          "y": 1112.6,
+          "width": 639,
+          "height": 359.4,
+          "right": 661,
+          "bottom": 1472
+        },
+        "canvas": {
+          "x": 23,
+          "y": 1113.6,
+          "width": 637,
+          "height": 357.4,
+          "right": 660,
+          "bottom": 1471
+        },
+        "caption": {
+          "x": 24,
+          "y": 1092.6,
+          "width": 37.2,
+          "height": 12,
+          "right": 61.2,
+          "bottom": 1104.6
+        },
+        "meta": {
+          "x": 24,
+          "y": 1479,
+          "width": 635,
+          "height": 10,
+          "right": 659,
+          "bottom": 1489
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 22,
+      "y": 1574,
+      "width": 639,
+      "height": 326.6,
+      "right": 661,
+      "bottom": 1900.6
+    },
+    "footer": {
+      "x": 22,
+      "y": 1920.6,
+      "width": 639,
+      "height": 9,
+      "right": 661,
+      "bottom": 1929.6
+    },
+    "back": {
+      "x": 607.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 661,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 184,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 55,
+        "height": 28
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "point-x",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 139,
+        "height": 28
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "639px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "639px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "639px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-1920x1080",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "pointer": false
+    },
+    "document": {
+      "scrollWidth": 1920,
+      "scrollHeight": 1241
+    },
+    "masthead": {
+      "x": 154,
+      "y": 0,
+      "width": 1612,
+      "height": 76,
+      "right": 1766,
+      "bottom": 76
+    },
+    "lead": {
+      "x": 154,
+      "y": 76,
+      "width": 1612,
+      "height": 184.8,
+      "right": 1766,
+      "bottom": 260.8
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 154,
+      "y": 444.8,
+      "width": 1612,
+      "height": 20,
+      "right": 1766,
+      "bottom": 464.8
+    },
+    "views": {
+      "x": 154,
+      "y": 478.8,
+      "width": 1612,
+      "height": 485.3,
+      "right": 1766,
+      "bottom": 964.1
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 154,
+          "y": 478.8,
+          "width": 797,
+          "height": 485.3,
+          "right": 951,
+          "bottom": 964.1
+        },
+        "frame": {
+          "x": 154,
+          "y": 498.8,
+          "width": 797,
+          "height": 448.3,
+          "right": 951,
+          "bottom": 947.1
+        },
+        "canvas": {
+          "x": 155,
+          "y": 499.8,
+          "width": 795,
+          "height": 446.3,
+          "right": 950,
+          "bottom": 946.1
+        },
+        "caption": {
+          "x": 156,
+          "y": 478.8,
+          "width": 70,
+          "height": 12,
+          "right": 226,
+          "bottom": 490.8
+        },
+        "meta": {
+          "x": 156,
+          "y": 954.1,
+          "width": 793,
+          "height": 10,
+          "right": 949,
+          "bottom": 964.1
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 969,
+          "y": 478.8,
+          "width": 797,
+          "height": 485.3,
+          "right": 1766,
+          "bottom": 964.1
+        },
+        "frame": {
+          "x": 969,
+          "y": 498.8,
+          "width": 797,
+          "height": 448.3,
+          "right": 1766,
+          "bottom": 947.1
+        },
+        "canvas": {
+          "x": 970,
+          "y": 499.8,
+          "width": 795,
+          "height": 446.3,
+          "right": 1765,
+          "bottom": 946.1
+        },
+        "caption": {
+          "x": 971,
+          "y": 478.8,
+          "width": 37.2,
+          "height": 12,
+          "right": 1008.2,
+          "bottom": 490.8
+        },
+        "meta": {
+          "x": 971,
+          "y": 954.1,
+          "width": 793,
+          "height": 10,
+          "right": 1764,
+          "bottom": 964.1
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 154,
+      "y": 1045.1,
+      "width": 1612,
+      "height": 140.8,
+      "right": 1766,
+      "bottom": 1185.9
+    },
+    "footer": {
+      "x": 154,
+      "y": 1205.9,
+      "width": 1612,
+      "height": 9,
+      "right": 1766,
+      "bottom": 1214.9
+    },
+    "back": {
+      "x": 1712.1,
+      "y": 30.5,
+      "width": 53.9,
+      "height": 15,
+      "right": 1766,
+      "bottom": 45.5
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 184,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 102,
+        "height": 28
+      },
+      {
+        "name": "restart",
+        "width": 70,
+        "height": 28
+      },
+      {
+        "name": "seek",
+        "width": 170,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 55,
+        "height": 28
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 94,
+        "height": 28
+      },
+      {
+        "name": "point-x",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 120,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 139,
+        "height": 28
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "664.688px 899.312px",
+        "padding": "18px 0px 26px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "797px 797px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "797px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-camera-390x844-touch",
+    "url": "http://127.0.0.1:5197/mu-boxer/camera-lab.html?scenario=strikes",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "pointer": true
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 1440
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 209.1,
+      "right": 380,
+      "bottom": 267.1
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 488.1,
+      "width": 370,
+      "height": 20,
+      "right": 380,
+      "bottom": 508.1
+    },
+    "views": {
+      "x": 10,
+      "y": 522.1,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1030.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 522.1,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 767.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 542.1,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 750.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 543.1,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 749.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 522.1,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 534.1
+        },
+        "meta": {
+          "x": 12,
+          "y": 757.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 767.3
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-camera",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 785.3,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1030.4
+        },
+        "frame": {
+          "x": 10,
+          "y": 805.3,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1013.4
+        },
+        "canvas": {
+          "x": 11,
+          "y": 806.3,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1012.4
+        },
+        "caption": {
+          "x": 12,
+          "y": 785.3,
+          "width": 56.6,
+          "height": 12,
+          "right": 68.6,
+          "bottom": 797.3
+        },
+        "meta": {
+          "x": 12,
+          "y": 1020.4,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1030.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1046.4,
+      "width": 370,
+      "height": 349.6,
+      "right": 380,
+      "bottom": 1396
+    },
+    "footer": {
+      "x": 10,
+      "y": 1416,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 1422
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21,
+      "width": 53.9,
+      "height": 16,
+      "right": 380,
+      "bottom": 37
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 272,
+        "height": 16
+      },
+      {
+        "name": "zoom",
+        "width": 241,
+        "height": 16
+      },
+      {
+        "name": "inertia",
+        "width": 238,
+        "height": 16
+      },
+      {
+        "name": "to-baseline",
+        "width": 80,
+        "height": 27
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-getup-390x844-touch",
+    "url": "http://127.0.0.1:5197/mu-boxer/getup-lab.html?scenario=wake",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "pointer": true
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 2118
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 246.2,
+      "right": 380,
+      "bottom": 304.2
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 592.2,
+      "width": 370,
+      "height": 20,
+      "right": 380,
+      "bottom": 612.2
+    },
+    "views": {
+      "x": 10,
+      "y": 626.2,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1134.4
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 626.2,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 871.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 646.2,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 854.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 647.2,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 853.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 626.2,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 638.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 861.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 871.3
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-experiment",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 889.3,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1134.4
+        },
+        "frame": {
+          "x": 10,
+          "y": 909.3,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1117.4
+        },
+        "canvas": {
+          "x": 11,
+          "y": 910.3,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1116.4
+        },
+        "caption": {
+          "x": 12,
+          "y": 889.3,
+          "width": 76.9,
+          "height": 12,
+          "right": 88.9,
+          "bottom": 901.3
+        },
+        "meta": {
+          "x": 12,
+          "y": 1124.4,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1134.4
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1555,
+      "width": 370,
+      "height": 519.1,
+      "right": 380,
+      "bottom": 2074.1
+    },
+    "footer": {
+      "x": 10,
+      "y": 2094.1,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 2100.1
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21,
+      "width": 53.9,
+      "height": 16,
+      "right": 380,
+      "bottom": 37
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 266,
+        "height": 16
+      },
+      {
+        "name": "СЛЕВА — ПРЕЖНИЙ БОЙ БЕЗ ",
+        "width": 241,
+        "height": 29
+      },
+      {
+        "name": "ИГРАТЬ ВРУЧНУЮ",
+        "width": 117,
+        "height": 29
+      },
+      {
+        "name": "window",
+        "width": 239,
+        "height": 16
+      },
+      {
+        "name": "max",
+        "width": 239,
+        "height": 16
+      },
+      {
+        "name": "rise",
+        "width": 258,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 79,
+        "height": 29
+      },
+      {
+        "name": "←",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↓",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "→",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "↑",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "ОТСКОК",
+        "width": 48,
+        "height": 46
+      },
+      {
+        "name": "БЛОК",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "УДАР",
+        "width": 37,
+        "height": 46
+      },
+      {
+        "name": "СИЛЬНЫЙ",
+        "width": 57,
+        "height": 46
+      },
+      {
+        "name": "ПЕРЕДНЯЯ НОГА · N",
+        "width": 117,
+        "height": 46
+      },
+      {
+        "name": "ЗАДНЯЯ НОГА · M",
+        "width": 105,
+        "height": 46
+      },
+      {
+        "name": "ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + ",
+        "width": 155,
+        "height": 46
+      },
+      {
+        "name": "ПОДСЕЧКА С ОПОРОЙ · ↓ + ",
+        "width": 190,
+        "height": 46
+      },
+      {
+        "name": "ПОРШЕНЬ · ВПЕРЁД ×2 + N",
+        "width": 146,
+        "height": 46
+      },
+      {
+        "name": "ПОДКАТ · НАЗАД → ВПЕРЁД ",
+        "width": 167,
+        "height": 46
+      },
+      {
+        "name": "ТАРАН · ВПЕРЁД ×2 + J",
+        "width": 127,
+        "height": 46
+      },
+      {
+        "name": "ДВОЙКА · НАЗАД → ВПЕРЁД ",
+        "width": 166,
+        "height": 46
+      },
+      {
+        "name": "ДЛИННЫЙ ПРЯМОЙ",
+        "width": 114,
+        "height": 46
+      },
+      {
+        "name": "СВЕРХУ",
+        "width": 62,
+        "height": 46
+      },
+      {
+        "name": "БЭКФИСТ",
+        "width": 68,
+        "height": 46
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  },
+  {
+    "name": "before-lighting-390x844-touch",
+    "url": "http://127.0.0.1:5197/mu-boxer/lighting-lab.html?scenario=jabs&light=moderate",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "pointer": true
+    },
+    "document": {
+      "scrollWidth": 390,
+      "scrollHeight": 1943
+    },
+    "masthead": {
+      "x": 10,
+      "y": 0,
+      "width": 370,
+      "height": 58,
+      "right": 380,
+      "bottom": 58
+    },
+    "lead": {
+      "x": 10,
+      "y": 58,
+      "width": 370,
+      "height": 192.1,
+      "right": 380,
+      "bottom": 250.1
+    },
+    "transport": null,
+    "tweak": null,
+    "switch": null,
+    "workspace": null,
+    "panel": null,
+    "status": {
+      "x": 10,
+      "y": 826.1,
+      "width": 370,
+      "height": 33,
+      "right": 380,
+      "bottom": 859.1
+    },
+    "views": {
+      "x": 10,
+      "y": 873.1,
+      "width": 370,
+      "height": 508.3,
+      "right": 380,
+      "bottom": 1381.3
+    },
+    "frames": [
+      {
+        "className": "view",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 873.1,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1118.2
+        },
+        "frame": {
+          "x": 10,
+          "y": 893.1,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1101.2
+        },
+        "canvas": {
+          "x": 11,
+          "y": 894.1,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1100.2
+        },
+        "caption": {
+          "x": 12,
+          "y": 873.1,
+          "width": 70,
+          "height": 12,
+          "right": 82,
+          "bottom": 885.1
+        },
+        "meta": {
+          "x": 12,
+          "y": 1108.2,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1118.2
+        },
+        "ratio": 1.778
+      },
+      {
+        "className": "view view-alt view-lit",
+        "visible": true,
+        "view": {
+          "x": 10,
+          "y": 1136.2,
+          "width": 370,
+          "height": 245.1,
+          "right": 380,
+          "bottom": 1381.3
+        },
+        "frame": {
+          "x": 10,
+          "y": 1156.2,
+          "width": 370,
+          "height": 208.1,
+          "right": 380,
+          "bottom": 1364.3
+        },
+        "canvas": {
+          "x": 11,
+          "y": 1157.2,
+          "width": 368,
+          "height": 206.1,
+          "right": 379,
+          "bottom": 1363.3
+        },
+        "caption": {
+          "x": 12,
+          "y": 1136.2,
+          "width": 37.2,
+          "height": 12,
+          "right": 49.2,
+          "bottom": 1148.2
+        },
+        "meta": {
+          "x": 12,
+          "y": 1371.3,
+          "width": 366,
+          "height": 10,
+          "right": 378,
+          "bottom": 1381.3
+        },
+        "ratio": 1.778
+      }
+    ],
+    "notes": {
+      "x": 10,
+      "y": 1493.3,
+      "width": 370,
+      "height": 405.6,
+      "right": 380,
+      "bottom": 1899
+    },
+    "footer": {
+      "x": 10,
+      "y": 1919,
+      "width": 370,
+      "height": 6,
+      "right": 380,
+      "bottom": 1925
+    },
+    "back": {
+      "x": 326.1,
+      "y": 21,
+      "width": 53.9,
+      "height": 16,
+      "right": 380,
+      "bottom": 37
+    },
+    "overflow": [],
+    "touch": [
+      {
+        "name": "scenario",
+        "width": 308,
+        "height": 28
+      },
+      {
+        "name": "play",
+        "width": 91,
+        "height": 27
+      },
+      {
+        "name": "restart",
+        "width": 62,
+        "height": 27
+      },
+      {
+        "name": "seek",
+        "width": 272,
+        "height": 16
+      },
+      {
+        "name": "ХИТБОКСЫ",
+        "width": 86,
+        "height": 19
+      },
+      {
+        "name": "ТОЛЬКО СВЕТ",
+        "width": 102,
+        "height": 19
+      },
+      {
+        "name": "ВЫКЛ",
+        "width": 48,
+        "height": 27
+      },
+      {
+        "name": "УМЕРЕННЫЙ",
+        "width": 84,
+        "height": 27
+      },
+      {
+        "name": "УСИЛЕННЫЙ",
+        "width": 83,
+        "height": 27
+      },
+      {
+        "name": "point-x",
+        "width": 254,
+        "height": 16
+      },
+      {
+        "name": "point-height",
+        "width": 265,
+        "height": 16
+      },
+      {
+        "name": "point-depth",
+        "width": 262,
+        "height": 16
+      },
+      {
+        "name": "point-intensity",
+        "width": 279,
+        "height": 16
+      },
+      {
+        "name": "point-radius",
+        "width": 267,
+        "height": 16
+      },
+      {
+        "name": "point-warmth",
+        "width": 261,
+        "height": 16
+      },
+      {
+        "name": "dir-azimuth",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "dir-elevation",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "dir-intensity",
+        "width": 222,
+        "height": 16
+      },
+      {
+        "name": "normal-strength",
+        "width": 267,
+        "height": 16
+      },
+      {
+        "name": "ambient",
+        "width": 285,
+        "height": 16
+      },
+      {
+        "name": "max-light",
+        "width": 260,
+        "height": 16
+      },
+      {
+        "name": "ДВИЖУЩИЙСЯ ИСТОЧНИК",
+        "width": 167,
+        "height": 19
+      },
+      {
+        "name": "КОНТАКТНЫЙ СВЕТ",
+        "width": 132,
+        "height": 19
+      },
+      {
+        "name": "measure",
+        "width": 125,
+        "height": 27
+      }
+    ],
+    "selected": null,
+    "styles": {
+      "lead": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "padding": "10px 0px 16px",
+        "border-bottom-width": "1px"
+      },
+      "views": {
+        "display": "grid",
+        "grid-template-columns": "370px",
+        "gap": "18px",
+        "position": "static"
+      },
+      "frame": {
+        "aspect-ratio": "16 / 9",
+        "max-width": "none",
+        "width": "370px",
+        "border-top-color": "rgb(104, 71, 74)",
+        "overflow": "hidden"
+      },
+      "panel": null,
+      "noteText": {
+        "font-size": "11px",
+        "line-height": "18.7px"
+      },
+      "aboutText": null
+    }
+  }
+]

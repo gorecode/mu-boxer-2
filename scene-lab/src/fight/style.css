@@ -1,0 +1,843 @@
+:root { color-scheme: dark; font-family: Arial, sans-serif; background: #141115; color: #e7d6c9; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at 50% 20%, #302329 0, #141115 70%); min-height: 100vh; padding: 0; }
+button, select, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; font: inherit; }
+button:disabled { cursor: wait; opacity: .5; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid #f9bf86; outline-offset: 4px; }
+[hidden] { display: none !important; }
+.fight-page { max-width: 1480px; margin: auto; padding: 0 42px; }
+.masthead { height: 87px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+a.wordmark { color: #ead1bc; font-size: 20px; font-weight: 900; font-style: italic; letter-spacing: -.9px; text-decoration: none; }
+.wordmark span { color: #e97e62; margin-left: 6px; }
+.chapter, .prototype { font-size: 10px; letter-spacing: 2px; color: #a9918b; }
+.chapter i { display: inline-block; height: 3px; width: 3px; background: #d39072; margin: 0 10px 2px; }
+.prototype { border: 1px solid #574041; padding: 8px 10px; font-size: 9px; }
+.arena-shell { position: relative; aspect-ratio: 16/9; width: 100%; overflow: hidden; border: 1px solid #68474a; background: #2e2029; box-shadow: 0 25px 80px #0008; isolation: isolate; }
+#arena { display: block; width: 100%; height: 100%; touch-action: none; }
+.hud { position: absolute; top: 3.6%; left: 3%; right: 3%; display: grid; grid-template-columns: 1fr 90px 1fr; gap: 15px; pointer-events: none; filter: drop-shadow(0 2px 2px #000a); }
+.name-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+.name-row strong { font-size: clamp(11px, 1.8vw, 23px); font-style: italic; font-weight: 900; letter-spacing: 1px; color: #f4dec7; }
+.name-row span { font-size: 10px; color: #e9c1a7; font-variant-numeric: tabular-nums; }
+.worker-hud .name-row { flex-direction: row-reverse; }
+.health-track { height: clamp(9px, 1.3vw, 18px); background: #1a1219e6; border: 1px solid #f0bf9b; padding: 2px; transform: skewX(-9deg); }
+.health-track>div { height: 100%; width: 100%; background: linear-gradient(0deg, #c95048, #ef9c79); box-shadow: inset 0 1px #f9ceb0; transition: width 100ms linear; }
+.worker-hud .health-track>div { margin-left: auto; }
+.guard-track { height: 4px; margin: 5px 3px; background: #241b24bb; width: 60%; }
+.guard-track>div { height: 100%; background: #b3a3bc; width: 100%; transition: width 100ms linear; }
+.worker-hud .guard-track { margin-left: auto; }
+.round-clock { text-align: center; color: #f6dac0; }
+.round-clock>span { display: block; font-family: Impact, 'Arial Narrow', sans-serif; font-size: clamp(25px, 4vw, 57px); line-height: .93; font-variant-numeric: tabular-nums; }
+.round-clock small { display: block; font-size: 7px; letter-spacing: 2px; margin-top: 7px; }
+.arena-caption { position: absolute; bottom: 2%; left: 3%; right: 3%; display: flex; justify-content: space-between; font-size: clamp(6px, .65vw, 9px); letter-spacing: 1.4px; color: #e9c9b4aa; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; padding: 5% 6%; background: linear-gradient(90deg, #160f18e8, #1c1421a3 50%, #18121b11); }
+.arena-shell:has(.intro-card:not([hidden])) .hud { visibility: hidden; }
+.intro-card { max-width: 650px; }
+.eyebrow { font-size: clamp(7px, .8vw, 11px); letter-spacing: 3px; color: #d9a18b; }
+h1 { font: italic 900 clamp(24px, 4.6vw, 66px)/.98 Arial, sans-serif; letter-spacing: -2px; margin: 20px 0; color: #f1d6bc; }
+h1 em { font-style: inherit; color: #ee9576; }
+.overlay p { font-size: clamp(10px, 1.1vw, 15px); line-height: 1.6; color: #ceb3aa; margin: 0 0 22px; }
+.selection { display: flex; align-items: center; gap: 16px; margin: 0 0 15px; font-size: 11px; color: #bba19a; }
+.selection select { font: inherit; background: #2b2029; border: 1px solid #73524c; color: #edc5ab; padding: 6px 30px 6px 10px; }
+button.primary { min-width: 220px; padding: 16px 28px; font-size: 12px; font-weight: 800; letter-spacing: 2px; background: #ed9976; border: 1px solid #ffd4a8; color: #24151b; box-shadow: 4px 4px 0 #160e18; transform: skewX(-4deg); }
+button.primary:hover { background: #ffc092; }
+.overlay .load-note { font-size: 10px; margin: 12px 0 0; color: #b89a92; }
+.pause-card, .result-card { margin: auto; text-align: center; max-width: 90%; }
+.overlay:has(.pause-card:not([hidden])), .overlay:has(.result-card:not([hidden])) { background: #180f1bd9; backdrop-filter: blur(3px); }
+/* The guide is a viewport layer; a backdrop-filter here would trap position:fixed in the arena. */
+.overlay:has(.guide-card:not([hidden])) { background: #180f1bd9; }
+h2 { font: italic 900 clamp(23px, 4vw, 57px)/1.05 Arial, sans-serif; letter-spacing: -1.5px; color: #f3c49d; margin: 18px 0; }
+.text-button, .result-card>a { display: block; margin: 20px auto 0; border: 0; background: none; font-size: 12px; color: #dcb29b; }
+.result-stats { display: flex; justify-content: center; gap: 30px; font-size: 11px; margin: 0 0 25px; color: #bd9a8b; }
+.result-stats b { display: block; color: #efd1b2; font-size: 25px; margin-bottom: 5px; }
+#callout { position: absolute; top: 24%; left: 0; width: 100%; text-align: center; font: italic 900 clamp(18px, 4.8vw, 70px) Arial, sans-serif; color: #f5ce9e; text-shadow: 3px 4px #331d28; pointer-events: none; }
+.toolbar { min-height: 60px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #453037; gap: 12px; }
+.toolbar-notice { font-size: 10px; color: #ffc290; }
+.toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 23px; }
+.hitbox-option { display: inline-flex; align-items: center; gap: 5px; padding: 10px 0; font-size: 9px; letter-spacing: 1px; color: #ba9f94; cursor: pointer; }
+.hitbox-option input { margin: 0; accent-color: #ed9976; }
+.toolbar button { border: 0; background: none; color: #ba9f94; font-size: 9px; letter-spacing: 1px; padding: 12px 0; }
+.toolbar .toolbar-link { border: 0; background: none; color: #ba9f94; font-size: 9px; letter-spacing: 1px; padding: 12px 0; text-decoration: none; }
+.toolbar button:hover, .toolbar .toolbar-link:hover { color: #f5d4b7; }
+.lang-switch { display: inline-flex; align-items: center; gap: 10px; }
+.lang-button { border: 0; background: none; color: #ba9f94; font-size: 9px; letter-spacing: 1px; padding: 12px 0; cursor: pointer; }
+.lang-button[aria-pressed="true"] { color: #f5d4b7; text-decoration: underline; text-underline-offset: 4px; }
+kbd { font-family: inherit; display: inline-flex; justify-content: center; align-items: center; min-width: 23px; height: 23px; padding: 0 5px; border: 1px solid #61464a; border-radius: 2px; color: #eed4be; background: #241b22; font-size: 10px; margin-right: 3px; }
+.toolbar kbd { height: 17px; font-size: 8px; margin-left: 5px; }
+.touch-controls { display: none; justify-content: space-between; gap: 12px; padding: 15px 0; user-select: none; touch-action: none; }
+.direction-controls, .attack-controls { display: flex; gap: 6px; }
+.touch-controls button { width: 48px; min-height: 48px; border: 1px solid #725048; background: #30212b; color: #efd1b6; font-size: 18px; touch-action: none; }
+.attack-controls button { width: auto; min-width: 48px; padding: 0 10px; font-size: 9px; }
+.touch-controls button.active { background: #d78d6b; color: #20121a; }
+.arena-shell:fullscreen { width: 100vw; height: 100vh; background: #0e0c11; border: 0; display: grid; place-items: center; }
+.arena-shell:fullscreen #arena { width: min(100vw, 177.778vh); height: min(56.25vw, 100vh); }
+@media (pointer: coarse), (max-width: 900px) { .touch-controls { display: flex; } }
+@media (max-width: 1050px) { .fight-page { padding: 0 24px; } }
+@media (max-width: 600px) {
+  .fight-page { padding: 0 10px; } .masthead { height: 60px; } a.wordmark { font-size: 15px; } .chapter { font-size: 7px; letter-spacing: 1px; } .prototype { display: none; }
+  .arena-shell { aspect-ratio: 16/10; } #arena { object-fit: contain; object-position: center; } .hud { grid-template-columns: 1fr 36px 1fr; gap: 7px; top: 5%; } .name-row { margin-bottom: 4px; } .name-row span { display: none; } .round-clock small { display: none; }
+  h1 { letter-spacing: -1px; margin: 12px 0; } .overlay { padding: 10% 5%; } .overlay p { font-size: 10px; margin-bottom: 12px; } .selection { margin-bottom: 12px; }
+  button.primary { min-width: 180px; font-size: 10px; padding: 12px 15px; letter-spacing: 1px; } .eyebrow { letter-spacing: 1.5px; } .overlay .load-note { font-size: 8px; } .arena-caption { display: none; }
+  .toolbar { min-height: 50px; flex-wrap: wrap; padding: 8px 0; } .toolbar-actions { gap: 14px; } .toolbar button, .toolbar .toolbar-link { font-size: 8px; padding: 4px 0; } #fullscreen { display: none; }
+  .touch-controls { gap: 6px; } .touch-controls button { width: 37px; min-width: 37px; min-height: 46px; } .attack-controls button { padding: 0 7px; font-size: 8px; width: auto; } .direction-controls,.attack-controls { gap: 4px; }
+  .overlay { padding: 12px 16px; }
+  .result-card .eyebrow { display: block; font-size: 6px; line-height: 1; }
+  .intro-card .selection { font-size: 9px; margin-bottom: 8px; }
+  .intro-card select { padding: 4px 10px; }
+  .intro-card .primary, .result-card .primary { padding: 10px 16px; }
+  .intro-card .load-note { font-size: 8px; line-height: 1.2; margin-top: 7px; }
+  .result-card h2 { font-size: 22px; margin: 8px 0; }
+  .overlay:has(.guide-card:not([hidden])) { padding: 0; backdrop-filter: none; }
+  .result-card p { font-size: 9px; line-height: 1.3; margin-bottom: 8px; }
+  .result-card .result-stats { font-size: 8px; margin-bottom: 10px; }
+  .result-card .result-stats b { font-size: 18px; }
+  .result-card>a { font-size: 9px; margin-top: 10px; }
+  .result-stats { gap: 16px; margin-bottom: 14px; font-size: 9px; } .result-stats b { font-size: 19px; } h2 { margin: 10px 0; } .result-card>a { margin-top: 12px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.training-panel { border: 1px solid #68474a; padding: 16px; margin: 12px 0; background: #221921; }
+.training-panel summary { cursor: pointer; font-size: 12px; color: #edbc98; }
+.training-note, #training-stats, #training-status { font-size: 11px; line-height: 1.6; color: #d1b5a6; }
+.training-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 14px 0; }
+.training-panel label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #c8a89c; min-width: 0; }
+.training-panel select, .training-panel input, .training-panel button { font: inherit; background: #35232d; color: #edd1bb; border: 1px solid #79544d; padding: 9px; max-width: 100%; }
+.training-panel button { font-size: 10px; min-height: 36px; }
+.move-editor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.low-guard { outline: 1px solid #f48759; box-shadow: 0 0 9px #f4875977; }
+.touch-controls { flex-wrap: wrap; }
+@media (max-width: 600px) { .move-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); } .training-panel { padding: 10px; } .training-controls label { width: 100%; } }
+
+.guard-track { position: relative; }
+.low-guard::after { content: '!'; position: absolute; right: -10px; top: -6px; color: #ffbb99; font-size: 14px; font-weight: bold; }
+
+#ko-callout { position: absolute; z-index: 1; left: 50%; top: 40%; width: 95%; text-align: center; pointer-events: none; font: italic 900 clamp(44px, 12vw, 180px)/1 Impact, Arial, sans-serif; letter-spacing: -.04em; color: #f2ac74; -webkit-text-stroke: 1px #ffe4b7; text-shadow: 5px 6px 0 #762c35, 9px 11px 0 #241421, 0 0 40px #2a1527; transform-origin: center; }
+#finish-fade { position: absolute; z-index: 2; inset: 0; background: #100c14; opacity: 0; pointer-events: none; }
+.overlay { z-index: 3; }
+
+.guard-meter-label { display: flex; justify-content: space-between; width: 60%; font-size: clamp(8px, .75vw, 10px); color: #e7cbb8; }
+.worker-hud .guard-meter-label { margin-left: auto; }
+#guard-state { margin: 0; padding: 9px 12px; font-size: clamp(11px, 1vw, 14px); line-height: 1.4; color: #f0dece; background: #211621dd; border-left: 3px solid #b3a3bc; }
+#guard-state:is([data-state="high"], [data-state="low"], [data-state="impact"]) { border-color: #9df1ff; background: #153040e8; color: #c6f7ff; }
+#guard-state:is([data-state="broken"], [data-state="unavailable"]) { border-color: #ffc290; color: #ffe0bf; }
+
+
+.technique-controls { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; gap: 6px; }
+.technique-controls button { width: auto; padding: 0 12px; font-size: 9px; }
+/* The Worker's recipe macros belong to a worker seat: hosts where the Boxer is
+   the human keep them out of the panel; the practice page shows them through
+   its own fighter picker (#303). */
+.technique-controls button[data-fighter="worker"] { display: none; }
+.control-group small { line-height: 1.7; }
+
+.player-technique { margin: 0; padding: 6px 0; color: #efd1b6; font-size: 11px; letter-spacing: .06em; overflow-wrap: anywhere; }
+.pad-status { margin: 0; padding: 7px 12px; border-left: 3px solid #493037; background: #1b131c99; font-size: 9px; letter-spacing: .5px; line-height: 1.6; color: #bda7a0; }
+.pad-status[data-state="ready"] { color: #d8b48d; }
+.pad-status[data-state="disconnected"] { color: #f0a284; }
+
+.fight-embedded .intro-card > .eyebrow,
+.fight-embedded .intro-card > h1,
+.fight-embedded .intro-card > #intro-copy,
+.fight-embedded .intro-card > .selection { display: none; }
+.fight-embedded .intro-card > .load-note { margin-top: 18px; }
+
+/* Practice page: the arena, the current task and its base controls share one
+   screen. Wide layouts put the lesson card beside the arena; phones stack a
+   compact card and two control rows under it. Secondary macros outside the
+   current exercise collapse, while the full set stays on the fight page. */
+.practice-page {
+  --practice-gap: 12px;
+  padding: 0 24px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-areas:
+    "head head"
+    "arena card"
+    "touch touch"
+    "bar bar";
+  grid-template-rows: auto auto auto auto;
+  align-content: start;
+  gap: var(--practice-gap);
+}
+.practice-page > .masthead { grid-area: head; height: 56px; }
+.practice-page > .masthead > .prototype[data-practice-exit] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; white-space: nowrap; }
+@media (max-width: 600px) {
+  /* The lesson card owns the exit on phones; the masthead row stays compact. */
+  .practice-page > .masthead > .prototype[data-practice-exit] { display: none; }
+}
+.practice-page > .arena-shell {
+  grid-area: arena;
+  aspect-ratio: 16 / 9;
+  width: min(100%, calc((100dvh - 220px) * 16 / 9));
+  justify-self: center;
+  align-self: start;
+}
+.practice-page > #practice-card { grid-area: card; min-width: 0; margin: 0; }
+.practice-page > .touch-controls { grid-area: touch; }
+.practice-page > .toolbar { grid-area: bar; min-height: 48px; border-top: 1px solid #453037; border-bottom: 0; }
+.practice-page > :is(#guard-state, .pad-status, #player-technique) { display: none; }
+.practice-page .arena-caption { display: none; }
+/* The shared start control moved into the card; the intro card itself stays out
+   of the practice screen, while the pause card keeps its dimmed overlay. */
+.practice-page #intro-card { display: none; }
+.practice-page .overlay { background: none; pointer-events: none; }
+/* The practice pause is a page layer, not a card clipped by the arena: the
+   exercise picker, resume and exit stay reachable on phones and short screens. */
+.practice-page .overlay:has(.pause-card:not([hidden])) {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; padding: 12px; overflow: hidden;
+  background: #180f1bd9; backdrop-filter: blur(3px); pointer-events: auto;
+}
+.practice-page .pause-card {
+  pointer-events: auto; width: 100%; max-height: calc(100dvh - 24px);
+  overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 12px;
+}
+.practice-page .pause-card :is(button, a) { min-height: 44px; }
+.practice-page .pause-card .text-button { display: flex; align-items: center; justify-content: center; }
+.practice-page .pause-card button.primary { min-width: 200px; }
+
+.practice-page .practice-card {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 16px; border: 1px solid #68474a; background: #221921;
+}
+.practice-page .practice-head { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.practice-page .practice-pick { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #c8a89c; min-width: 0; }
+.practice-page .practice-pick select { width: 100%; min-height: 44px; font: inherit; font-size: 16px; background: #35232d; color: #edd1bb; border: 1px solid #79544d; padding: 6px 10px; }
+.practice-page .practice-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-height: 1.5em; font-size: clamp(12px, .95vw, 14px); letter-spacing: .06em; color: #d9a18b; }
+.practice-page #practice-state { font-weight: 700; }
+.practice-page #practice-tally { color: #a9918b; font-variant-numeric: tabular-nums; }
+.practice-page .practice-brief { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.practice-page .practice-hint { margin: 0; font-size: clamp(14px, 1vw, 16px); line-height: 1.4; letter-spacing: .05em; color: #f0cba7; }
+.practice-page .practice-reason { margin: 0; min-height: 2.9em; font-size: clamp(14px, 1vw, 16px); line-height: 1.45; color: #ffc290; transition: opacity .18s linear; }
+.practice-page .practice-reason:empty { opacity: 0; }
+.practice-page .practice-reason[data-tone="success"] { color: #c7e29a; }
+.practice-page .practice-reason[data-tone="failure"] { color: #ff9b80; }
+.practice-page .practice-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.practice-page .practice-steps li { display: flex; align-items: baseline; gap: 8px; font-size: clamp(15px, 1.05vw, 16px); line-height: 1.3; color: #d5bdb1; }
+.practice-page .practice-steps li strong { color: #f1d6bc; white-space: nowrap; }
+.practice-page .practice-steps li[data-state="current"] { color: #f0cba7; }
+.practice-page .practice-steps .practice-step-mark { flex: 0 0 auto; width: 1.2em; text-align: center; color: #8a6f68; }
+.practice-page .practice-steps li[data-state="todo"] .practice-step-mark::before { content: '○'; }
+.practice-page .practice-steps li[data-state="current"] .practice-step-mark::before { content: '▸'; color: #f0cba7; }
+.practice-page .practice-steps li[data-state="done"] .practice-step-mark::before { content: '✓'; color: #c7e29a; }
+/* Example control floats over the arena corner; it never grows the lesson card. */
+.practice-demo-fab {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  min-width: 44px; min-height: 44px; padding: 8px 14px;
+  border: 1px solid #79544d; background: #221921d9; color: #edd1bb;
+  font-size: 12px; letter-spacing: .06em; cursor: pointer;
+}
+.practice-demo-fab:hover { color: #f5d4b7; border-color: #a06a5a; }
+.practice-demo-fab[hidden] { display: none; }
+.practice-demo-fab[aria-expanded="true"] { border-color: #f0cba7; color: #f0cba7; }
+.practice-page .practice-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: auto; }
+.practice-page .practice-begin { display: flex; flex-direction: column; gap: 8px; }
+.practice-page .practice-begin #start { width: 100%; min-width: 0; min-height: 48px; }
+.practice-page .practice-begin .load-note { margin: 0; text-align: center; }
+.practice-page[data-ready="true"] .practice-begin { display: none; }
+.practice-page .practice-actions .text-button { margin: 0; min-height: 44px; padding: 8px; }
+.practice-page .practice-card[data-state="success"] { border-color: #6f8a4a; }
+.practice-page .practice-card[data-state="success"] #practice-state { color: #c7e29a; }
+.practice-page .practice-card[data-state="failure"] { border-color: #a04a45; }
+.practice-page .practice-card[data-state="failure"] #practice-state { color: #ff9b80; }
+/* The Standard pad cannot operate the native select: the pause card repeats the choices. */
+.practice-pause-picker { display: flex; flex-direction: column; gap: 6px; margin: 0 auto 16px; max-width: 420px; text-align: left; }
+.practice-pause-label { margin: 0; font-size: 10px; letter-spacing: .14em; color: #c8a89c; text-align: center; }
+.practice-pause-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.practice-pause-grid button { min-height: 44px; padding: 4px 8px; border: 1px solid #79544d; background: #35232d; color: #edd1bb; font-size: 11px; line-height: 1.25; text-align: left; }
+.practice-pause-grid button[aria-pressed="true"] { border-color: #f9bf86; background: #4a2c32; color: #ffe6c9; }
+/* Free practice: the setup reuses the picker language; the guide is a compact command list. */
+.practice-free-setup { display: flex; flex-direction: column; gap: 6px; margin: 0 auto 16px; max-width: 420px; text-align: left; }
+.practice-free-setup[hidden] { display: none; }
+.practice-free-setup button:disabled { opacity: .45; }
+.practice-free-note { margin: 0; font-size: clamp(12px, .9vw, 14px); line-height: 1.35; color: #ff9b80; text-align: center; }
+.practice-free-guide { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.practice-free-guide[hidden] { display: none; }
+.practice-free-guide-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 1.3; color: #edd1bb; }
+.practice-free-guide-item span:last-child { color: #c8a89c; text-align: right; }
+.practice-free-guide-item span:first-child { white-space: nowrap; }
+#practice-free-guide-name { margin: 0; min-height: 1.2em; font-size: 11px; letter-spacing: .14em; color: #f0cba7; text-align: center; }
+.practice-free-actions { display: flex; flex-direction: column; gap: 4px; }
+.practice-free-actions[hidden] { display: none; }
+/* Dummy recording (#292): the controls live in the existing pause card, the
+   fight keeps only the small corner indicator; both stay compact. */
+.practice-free-record-state { margin: 0; min-height: 1.2em; font-size: 11px; letter-spacing: .1em; color: #f0cba7; text-align: center; font-variant-numeric: tabular-nums; }
+.practice-free-record-grid button { grid-column: auto; }
+.practice-free-record-grid button[hidden] { display: none; }
+.practice-rec-indicator {
+  /* The example FAB's corner: it is hidden in free mode, so the recorder
+     indicator never shares the spot with anything. */
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  margin: 0; padding: 8px 12px; border: 1px solid #a04a45;
+  background: #221921d9; color: #ff9b80;
+  font-size: 11px; letter-spacing: .08em; pointer-events: none;
+}
+.practice-rec-indicator[data-rec="playing"] { border-color: #6f8a4a; color: #c7e29a; }
+.practice-rec-indicator[hidden] { display: none; }
+@media (pointer: coarse), (max-width: 900px) {
+  .practice-rec-indicator { font-size: 10px; padding: 6px 10px; }
+}
+/* Free practice keeps the whole arsenal visible: the touch block scrolls inside
+   a bounded height, so it never pushes the arena or the card off the screen.
+   The groups keep their natural row heights: stretched cells would leave the
+   glyphs below the scroll window. */
+.practice-page[data-practice-mode="free"] > .touch-controls { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; align-items: start; }
+.practice-page[data-practice-mode="free"] > .touch-controls button { touch-action: pan-y; height: auto; align-self: start; }
+.practice-page[data-practice-mode="free"] .direction-controls,
+.practice-page[data-practice-mode="free"] .attack-controls,
+.practice-page[data-practice-mode="free"] .technique-controls { align-content: start; }
+/* Free practice follows the driven fighter (#303): directions and buttons the
+   character cannot use leave the panel; visibility keeps the pad's geometry. */
+.practice-page[data-practice-mode="free"] .direction-controls button[data-lesson-needed="false"],
+.practice-page[data-practice-mode="free"] .attack-controls button[data-lesson-needed="false"] { visibility: hidden; }
+/* The lesson example: a modal over the page so opening it never reflows the card. */
+.practice-demo {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; overflow: auto;
+  background: #141115f5; backdrop-filter: blur(3px);
+}
+.practice-demo[hidden] { display: none; }
+.practice-demo h2 { margin: 0; font: italic 900 clamp(19px, 1.6vw, 24px)/1.1 Arial, sans-serif; color: #f1d6bc; letter-spacing: -.3px; }
+.practice-demo .practice-demo-device { margin: 0; min-height: 1.2em; font-size: 12px; letter-spacing: .06em; color: #c8a89c; }
+.practice-demo canvas {
+  width: min(92vw, 560px, calc((100vh - 300px) * 16 / 9));
+  width: min(92vw, 560px, calc((100dvh - 300px) * 16 / 9));
+  min-width: 220px; aspect-ratio: 16 / 9; height: auto;
+  background: #0d0810; border: 1px solid #453037;
+}
+.practice-demo .practice-demo-command { margin: 0; min-height: 1.5em; font-size: clamp(16px, 1.1vw, 17px); letter-spacing: .04em; color: #f0cba7; text-align: center; }
+.practice-demo .practice-demo-verdict { margin: 0; min-height: 1.4em; font-size: clamp(14px, 1vw, 15px); color: #d9a18b; text-align: center; }
+.practice-demo .practice-demo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.practice-demo .practice-demo-actions :is(.text-button, .primary) { margin: 0; min-width: 44px; min-height: 48px; font-size: 14px; }
+@media (max-height: 500px) {
+  /* Landscape phones: the reminder and the note yield, the example stays one screen tall. */
+  .practice-demo .practice-demo-device { display: none; }
+  .practice-demo { gap: 6px; padding: 10px; }
+}
+@media (min-width: 901px) { .practice-page .practice-status { min-height: 34px; align-content: flex-start; } }
+@media (pointer: coarse), (max-width: 900px) {
+  .practice-page .touch-controls { display: flex; flex-direction: column; gap: 6px; padding: 0; }
+  .practice-page .direction-controls, .practice-page .attack-controls { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 6px; width: 100%; }
+  .practice-page .touch-controls button { width: auto; min-width: 44px; min-height: 48px; padding: 2px 4px; font-size: 12px; }
+  .practice-page .direction-controls button { font-size: 18px; }
+  .practice-page .technique-controls { display: none; flex-basis: auto; justify-content: stretch; }
+  /* Phones: the picker and the live status share one row so the card keeps
+     the arena and the controls on the first screen. */
+  .practice-page .practice-head { flex-direction: row; align-items: center; gap: 8px; }
+  .practice-page .practice-pick { flex: 1; min-width: 0; }
+  .practice-page .practice-pick > span { display: none; }
+  .practice-page .practice-card { padding: 12px; gap: 8px; }
+  /* The short command and the judged hint share one reserved line: the hint
+     never grows the card or pushes the controls off the screen. */
+  .practice-page .practice-hint, .practice-page .practice-reason { min-height: 2.8em; }
+  .practice-page .practice-reason:empty { display: none; }
+  .practice-page .practice-card:has(#practice-reason:not(:empty)) .practice-hint { display: none; }
+  .practice-page .practice-steps { display: none; }
+  .practice-page .technique-controls:has(button[data-lesson-needed="true"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .practice-page .technique-controls button { display: none; width: auto; }
+  .practice-page .technique-controls button[data-lesson-needed="true"] { display: block; }
+  .practice-page .touch-controls button[data-lesson-needed="true"] { border-color: #f9bf86; background: #4a2c32; color: #ffe6c9; box-shadow: inset 0 -3px 0 #d98d6b; }
+  .practice-page .practice-hint, .practice-page .practice-reason { font-size: 16px; }
+  .practice-page .practice-status { font-size: 12px; }
+  /* The example stays a corner control and never spans the fighters. */
+  .practice-page .practice-demo-fab { min-width: 64px; padding: 0 10px; font-size: 11px; }
+}
+@media (max-width: 900px) {
+  .practice-page {
+    padding: 0 10px 2px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "arena" "card" "touch" "bar";
+    grid-template-rows: auto;
+    gap: 8px;
+  }
+  .practice-page > .masthead { height: 48px; }
+  .practice-page > .arena-shell { width: 100%; }
+  .practice-page .practice-card { padding: 10px; gap: 7px; }
+  .practice-page .practice-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px;
+  }
+  .practice-page .practice-begin { grid-column: 1 / -1; }
+  .practice-page .practice-actions .text-button { font-size: 11px; white-space: nowrap; }
+}
+@media (max-width: 900px) and (max-height: 660px) {
+  /* Narrow/short phones: the arena, the command line and the current input
+     stay on screen; the goal and title scroll inside the card. */
+  .practice-page {
+    height: 100dvh; overflow: hidden;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: 5px;
+  }
+  .practice-page > .masthead { display: none; }
+  .practice-page .practice-card { min-height: 0; padding: 8px; gap: 5px; }
+  .practice-page .practice-brief { overflow-y: auto; }
+  .practice-page .practice-hint, .practice-page .practice-reason { min-height: 2.5em; max-height: 4.5em; overflow-y: auto; font-size: 16px; line-height: 1.25; }
+  .practice-page .practice-actions { margin-top: auto; }
+  .practice-page .practice-status { font-size: 10px; }
+  .practice-page #practice-tally { display: none; }
+  .practice-page .practice-pick select { min-height: 44px; }
+  .practice-page .practice-actions .text-button { min-height: 44px; font-size: 10px; }
+  /* Free mode: the arsenal list scrolls inside a bounded touch block, the
+     card with the quick marks keeps its own share of the first screen.
+     Wrapping would move the tall technique group into a second, clipped
+     column: the column stays single and scrolls vertically instead. */
+  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 168px; flex-wrap: nowrap; }
+  .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
+}
+@media (max-height: 560px) and (min-width: 601px) {
+  .practice-page {
+    height: 100dvh;
+    padding: 6px 10px 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "arena card" "touch touch" "bar bar";
+    grid-template-rows: minmax(0, calc(100dvh - 122px)) auto auto;
+    gap: 8px;
+  }
+  .practice-page > .masthead { display: none; }
+  .practice-page > .arena-shell { width: auto; height: 100%; max-width: none; justify-self: start; align-self: center; }
+  .practice-page .practice-card { height: 100%; padding: 8px 10px; gap: 5px; overflow: hidden; }
+  /* Free mode: the arena row keeps the first-screen share; the arsenal list
+     scrolls inside the bounded touch row instead of squeezing the arena. */
+  .practice-page[data-practice-mode="free"] {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 104px; }
+  .practice-page .practice-head { flex-direction: row; align-items: center; gap: 8px; }
+  .practice-page .practice-pick { flex: 1 1 auto; flex-direction: row; align-items: center; gap: 6px; }
+  .practice-page .practice-pick > span { display: none; }
+  .practice-page .practice-pick select { min-height: 44px; font-size: 16px; padding: 4px 8px; }
+  .practice-page .practice-status { flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 0; min-height: 0; font-size: 11px; }
+  .practice-page .practice-brief { display: flex; flex: 1 1 auto; flex-direction: column; gap: 3px; min-height: 0; overflow-y: auto; }
+  .practice-page .practice-hint { font-size: 16px; line-height: 1.2; }
+  .practice-page .practice-hint, .practice-page .practice-reason { min-height: 2.5em; font-size: 16px; line-height: 1.2; }
+  .practice-page .practice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 0; }
+  .practice-page .practice-begin { grid-column: 1 / -1; }
+  .practice-page .practice-actions .text-button { min-height: 44px; padding: 3px; font-size: 11px; }
+  .practice-page .practice-begin .load-note { display: none; }
+  .practice-page .practice-begin #start { min-height: 44px; padding: 6px; font-size: 11px; }
+  .practice-page .touch-controls { flex-direction: row; gap: 6px; }
+  .practice-page .touch-controls > * { flex: 1 1 0; min-width: 0; }
+  .practice-page .touch-controls button { min-height: 44px; font-size: 11px; }
+  .practice-page .technique-controls:has(button[data-lesson-needed="true"]) { flex: 1 1 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@font-face {
+  font-family: 'Workshop Display';
+  src: url('/fonts/workshop-display.ttf') format('truetype');
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Pause guide: one comic spread over the whole viewport, not the arena. The
+   card is fixed so the arena's overflow cannot clip it; its huge box-shadow
+   is the dimmed backdrop for the pages. The left page keeps the approved
+   MOVES-B paper/ink/red look at a size that also fits low laptops: the list
+   scrolls in its own column, the preview and the exit stay on screen. */
+.guide-card {
+  position: fixed; inset: 2.5vh 4vw 2vh; z-index: 40;
+  display: grid; grid-template-columns: 48.6% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  margin: 0; padding: 0; overflow: hidden;
+  border: 4px solid #1a120f; border-radius: 2px;
+  color: #1c140f; text-align: left;
+  background: #f4e6c8;
+  box-shadow: inset 0 0 0 3px #f7edd6, 0 0 0 100vmax #100a0de0, 0 24px 70px #000c;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.guide-page { min-width: 0; min-height: 0; background-color: #f4e6c8; background-image: radial-gradient(circle, #1a120f1f 1px, transparent 1.1px); background-size: 7px 7px; }
+.guide-page-left {
+  display: flex; flex-direction: column; min-height: 0;
+  padding: 1.2vh 2px 1.5vh 3vw; border-right: 12px solid #1a120f;
+}
+.guide-page-right { display: flex; flex-direction: column; min-height: 0; box-shadow: inset 7px 0 9px #1a120f26; }
+.guide-banner {
+  flex: none; margin: 0; padding: 4px 14px 6px; border: 3px solid #1a120f;
+  background-color: #d95a41;
+  background-image: radial-gradient(circle, #1a120f42 1.3px, transparent 1.4px);
+  background-size: 7px 7px;
+}
+.guide-card h2 {
+  margin: 0; color: #f8e8ce;
+  font: italic 900 clamp(34px, 3.2vw, 54px)/.94 'Workshop Display', 'Arial Narrow', Arial, sans-serif;
+  letter-spacing: .01em; text-transform: uppercase;
+  -webkit-text-stroke: 2px #1a120f; paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #1a120f;
+}
+.guide-catalog { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.guide-groups { display: flex; flex: none; gap: 7px; margin: 8px 0 0; padding: 0 0 0 2px; }
+.guide-tab {
+  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 6px; border: 3px solid #1a120f;
+  background: #f8edd7; color: #1a120f; transform: skewX(-9deg);
+  font: italic 900 clamp(16px, 1.45vw, 26px)/1 'Workshop Display', 'Arial Narrow', Arial, sans-serif;
+  letter-spacing: .02em; text-transform: uppercase;
+}
+.guide-tab > span { display: block; transform: skewX(9deg); }
+.guide-tab[aria-pressed="true"] { background: #d95a41; color: #1a120f; box-shadow: inset 0 -4px 0 #1a120f2e; }
+.guide-card .guide-device { flex: none; margin: 6px 0 4px; color: #1a120f; font-size: 17px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+.guide-list {
+  flex: 1 1 auto; min-height: 0; margin-top: 3px; display: flex; flex-direction: column;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #1a120f #f7edd6;
+  border: 3px solid #1a120f; background: #f7edd6;
+}
+.guide-item {
+  flex: none; height: max(44px, 5.38vh); min-height: 0; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0 10px 0 8px;
+  border: 0; border-top: 2px solid #1a120f; background: transparent; color: #1a120f;
+  font-size: clamp(20px, 1.6vw, 27px); text-align: left;
+}
+.guide-item:first-child { border-top: 0; }
+.guide-item[aria-current="true"] { background: #1a120f; color: #f7edd6; }
+.guide-card button:focus-visible { outline: 3px solid #d95a41; outline-offset: -1px; }
+.guide-item[aria-current="true"]:focus-visible { outline-color: #ffd27a; outline-offset: -3px; }
+.guide-marker { width: 0; height: 0; }
+.guide-item[aria-current="true"] .guide-marker { width: 15px; height: 17px; background: #e4603f; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.guide-item-name { min-width: 0; font-weight: 800; line-height: 1.12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide-item-command, .guide-command { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; max-width: 100%; }
+.guide-card kbd.guide-key {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.5em; margin: 0; padding: 0 .28em;
+  border: 2.5px solid #1a120f; border-radius: 2px; background: #fbf2df; color: #1a120f; box-shadow: 2px 2px 0 #1a120f;
+  font-size: .9em; font-weight: 800; line-height: 1; white-space: nowrap;
+}
+.guide-item-command kbd.guide-key { font-size: clamp(22px, 1.6vw, 27px); height: 1.55em; padding: 0 .24em; }
+.guide-op { flex: none; padding: 0 .12em; font-weight: 800; color: #1a120f; }
+.guide-op-then { color: #1a120f; font-style: italic; padding: 0 1px; }
+.guide-item[aria-current="true"] .guide-op, .guide-item[aria-current="true"] .guide-op-then { color: #f7edd6; }
+.guide-detail {
+  display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; padding: 0 2.2vw 0 2.4vw;
+  /* Explicit preview budget: the spread height minus the stage margin, the
+     controls, the copy below and the footer. The stage keeps 16:9. */
+  --guide-preview-height: calc(95vh - 399px);
+  --guide-preview-height: calc(95.5dvh - 399px);
+}
+.guide-stage {
+  position: relative; flex: none; align-self: center;
+  width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
+  margin-top: 16px; background: #1a120f; border: 3px solid #1a120f;
+}
+.guide-stage-label {
+  position: absolute; z-index: 1; top: 12px; left: 12px; padding: 3px 14px 4px;
+  background: #f8e8ce; color: #1a120f; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+  font: italic 900 20px/1.1 'Workshop Display', 'Arial Narrow', Arial, sans-serif; letter-spacing: .02em; text-transform: uppercase;
+}
+#guide-preview { width: 100%; height: auto; aspect-ratio: 16/9; display: block; background: #24180f; }
+#guide-preview[data-preview="error"] { visibility: hidden; }
+.guide-card .guide-preview-note {
+  position: absolute; z-index: 2; left: 12px; right: 12px; top: 46px; margin: 0; padding: 12px; background: #f7edd6; color: #1a120f;
+  border: 2px solid #1a120f; font-size: 16px; line-height: 1.4;
+}
+.guide-controls {
+  flex: none; align-self: center;
+  width: min(100%, calc(var(--guide-preview-height) * 16 / 9 + 6px));
+  min-width: max-content; max-width: 100%;
+  display: flex; align-items: stretch; gap: 0; margin-top: 6px; padding: 0;
+  background: #1a120f; border: 2px solid #1a120f;
+}
+.guide-card .guide-controls button {
+  display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 2px 14px;
+  border: 0; border-left: 2px solid #f8e8ce80; background: none; color: #f8e8ce;
+  font-size: clamp(14px, 1.1vw, 18px); font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
+}
+.guide-card .guide-controls button:first-child { border-left: 0; }
+.guide-card .guide-controls button:hover { background: #d95a41; color: #1a120f; }
+/* Move strip under the preview: wrap-free neighbor steps and, on the compact
+   sheet only, the button that brings the catalog list back. */
+.guide-move-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; min-width: 0; }
+.guide-card .guide-move-nav button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 40px; margin: 0; padding: 2px 12px;
+  border: 3px solid #1a120f; background: #f8edd7; color: #1a120f; box-shadow: 2px 2px 0 #1a120f;
+  font-size: 20px; font-weight: 800; line-height: 1;
+}
+.guide-card .guide-move-nav button:hover { background: #d95a41; }
+#guide-move-pos { min-width: 4ch; text-align: center; color: #1a120f; font-size: clamp(16px, 1.1vw, 18px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.guide-card .guide-move-nav button.guide-catalog-toggle { display: none; }
+.guide-card h3 {
+  margin: 14px 0 0; padding: 3px 26px 5px; background: #1a120f; color: #f8e8ce;
+  clip-path: polygon(0 0, 100% 0, 97% 100%, 2% 100%);
+  font: italic 900 clamp(28px, 2.8vw, 50px)/1.02 'Workshop Display', 'Arial Narrow', Arial, sans-serif;
+  letter-spacing: .01em; text-transform: uppercase;
+}
+.guide-command { justify-content: flex-start; margin: 10px 0 6px; color: #1a120f; font-size: clamp(22px, 1.8vw, 30px); font-weight: 800; }
+.guide-command kbd.guide-key { font-size: clamp(24px, 2vw, 32px); height: 1.4em; padding: 0 .3em; box-shadow: 3px 3px 0 #1a120f; }
+#guide-use, #guide-risk { margin: 0 0 3px; padding-left: 12px; border-left: 5px solid #d95a41; color: #1c140f; font-size: clamp(16px, 1.15vw, 20px); line-height: 1.32; }
+#guide-risk { margin-top: 9px; }
+.guide-foot {
+  grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 16px;
+  min-height: 66px; padding: 6px 16px 6px 3vw; border-top: 3px solid #1a120f; background: #f7edd6;
+}
+.guide-card .guide-operators, .guide-card .guide-legend { margin: 0; font-size: clamp(16px, 1.1vw, 18px); color: #1c140f; }
+.guide-card .guide-operators { white-space: nowrap; padding-left: 20px; border-left: 2px solid #1a120f66; }
+.guide-card .guide-legend { padding-left: 20px; border-left: 2px solid #1a120f66; text-align: right; }
+.guide-card #guide-back {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin: 0; padding: 4px 16px;
+  border: 3px solid #1a120f; background: #f8edd7; color: #1a120f; box-shadow: 3px 3px 0 #1a120f;
+  font-size: clamp(16px, 1.1vw, 18px); font-weight: 800; text-transform: uppercase;
+}
+.guide-card #guide-back:hover { background: #d95a41; }
+
+/* The guide owns the screen: the fight's service rows and touch pads never
+   paint over the spread or the scrim. They return when it closes. */
+.fight-page:has(.guide-card:not([hidden])) :is(.toolbar, .arena-caption, .hud, #guard-state, #player-technique, .pad-status, .touch-controls, .training-panel) { visibility: hidden; }
+
+/* Compact layouts: one pane at a time. The sheet no longer scrolls as a whole —
+   the header, the tab row and the foot stay put, the catalog list keeps its own
+   scroll, and a picked move flips the sheet to the detail pane. The catalog
+   button or the ‹ › strip brings the list back. The breakpoint mirrors
+   COMPACT_LAYOUT in fight/guide.ts. --guide-chrome is the vertical budget
+   around the preview; the canvas keeps its 16/9 by capping width against it. */
+@media (max-width: 1120px), (max-height: 740px) {
+  .guide-card {
+    --guide-chrome: 468px;
+    inset: 6px; display: flex; flex-direction: column;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    box-shadow: inset 0 0 0 2px #f7edd6, 0 0 0 100vmax #100a0de6;
+  }
+  .guide-page-left { flex: 1 1 auto; border-right: 0; border-bottom: 0; padding: 8px 12px 10px; }
+  .guide-page-right { box-shadow: none; padding: 0 12px 10px; }
+  .guide-banner { padding: 4px 10px 6px; }
+  .guide-card h2 { font-size: clamp(24px, 6vw, 34px); -webkit-text-stroke-width: 1.5px; text-shadow: 3px 3px 0 #1a120f; }
+  .guide-catalog { flex: 1 1 auto; min-height: 0; }
+  .guide-groups { flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .guide-tab { flex: 1 1 auto; min-width: 0; min-height: 44px; transform: none; font-size: clamp(14px, 4vw, 22px); }
+  .guide-tab > span { transform: none; }
+  .guide-card .guide-device { margin: 6px 0 4px; font-size: 14px; }
+  .guide-list { flex: 1 1 auto; min-height: 0; margin-top: 2px; }
+  .guide-item { height: auto; min-height: 48px; padding: 5px 8px; font-size: 17px; gap: 6px; grid-template-columns: 14px minmax(0, 1fr) auto; }
+  .guide-item-name { white-space: normal; }
+  .guide-item-command kbd.guide-key { font-size: 16px; height: 1.6em; }
+
+  /* One pane at a time; the header with categories and the device label stays. */
+  .guide-card[data-view="catalog"] .guide-page-right { display: none; }
+  .guide-card[data-view="detail"] .guide-page-left { flex: none; border-bottom: 3px solid #1a120f; padding-bottom: 8px; }
+  .guide-card[data-view="detail"] .guide-list { display: none; }
+  .guide-card[data-view="detail"] .guide-page-right { flex: 1 1 auto; }
+
+  .guide-detail {
+    /* The canvas keeps 16:9 by capping its width against the vertical budget;
+       the stage and the transport share that width. */
+    --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 220px));
+    --guide-preview-width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 220px));
+    padding: 0; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #1a120f #f4e6c8;
+  }
+  .guide-detail > .guide-move-nav { order: 0; margin: 8px 0 0; }
+  .guide-detail > .guide-move-nav button { min-height: 44px; }
+  .guide-detail > h3 { order: 1; margin-top: 8px; padding: 3px 12px 5px; font-size: clamp(22px, 5.5vw, 30px); clip-path: none; }
+  .guide-detail > .guide-command { order: 2; margin: 6px 0 2px; }
+  .guide-detail > .guide-stage { order: 3; width: calc(var(--guide-preview-width) + 6px); margin-top: 8px; align-self: flex-start; }
+  .guide-detail > .guide-controls { order: 4; width: min(100%, calc(var(--guide-preview-width) + 6px)); min-width: 0; max-width: none; align-self: flex-start; margin: 6px 0 0; }
+  .guide-detail > #guide-use, .guide-detail > #guide-risk { order: 5; margin-top: 6px; font-size: 16px; }
+  .guide-detail > #guide-risk { margin-top: 6px; }
+  .guide-card .guide-move-nav button.guide-catalog-toggle {
+    display: inline-flex; margin: 0 0 0 auto; padding: 4px 14px;
+    font-size: 16px; text-transform: uppercase; letter-spacing: .02em;
+  }
+  .guide-stage-label { top: 8px; left: 8px; font-size: 16px; padding: 2px 9px 3px; }
+  #guide-preview { width: 100%; margin: 0; }
+  .guide-controls { flex-wrap: wrap; justify-content: center; border-color: #1a120f; }
+  .guide-card .guide-controls button { flex: 1 1 auto; min-height: 44px; font-size: 13px; padding: 2px 5px; }
+  .guide-command kbd.guide-key { font-size: 20px; }
+  .guide-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; }
+  .guide-card .guide-operators, .guide-card .guide-legend { font-size: 16px; white-space: normal; }
+  .guide-card .guide-operators { padding-left: 0; border-left: 0; }
+  .guide-card .guide-legend { padding-left: 0; border-left: 0; text-align: left; }
+  .guide-card #guide-back { position: static; margin: 0 0 0 auto; font-size: 16px; }
+}
+
+/* Touch has no use for keyboard hints; the preview gets more of the sheet.
+   Very low sheets drop the hint lines too — the legend and the exit stay. */
+@media ((max-width: 1120px) or (max-height: 740px)) and (pointer: coarse) {
+  .guide-card { --guide-chrome: 408px; }
+  .guide-card .guide-operators { display: none; }
+}
+@media ((max-width: 1120px) or (max-height: 740px)) and (max-height: 600px) {
+  .guide-card { --guide-chrome: 458px; }
+  .guide-card .guide-operators { display: none; }
+  .guide-detail {
+    --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 180px));
+    --guide-preview-width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 180px));
+  }
+  .guide-detail > h3 { margin-top: 6px; }
+  .guide-detail > .guide-command { margin: 4px 0 0; }
+}
+
+/* Low landscape: the detail pane splits; the preview, the command and the
+   benefit/risk pair share one screen. The looping preview needs no transport
+   there, so its buttons stay for reduced motion only; whatever still misses
+   keeps an inner scroll instead of pushing the exit away. */
+@media (max-height: 500px) {
+  .guide-card { --guide-chrome: 268px; }
+  .guide-page-left { padding: 6px 12px 8px; }
+  .guide-groups { margin-top: 4px; }
+  .guide-banner { padding: 2px 8px 3px; }
+  .guide-card h2 { font-size: 18px; -webkit-text-stroke-width: 1px; text-shadow: 2px 2px 0 #1a120f; }
+  .guide-card .guide-device { margin: 2px 0; font-size: 13px; }
+  .guide-card .guide-operators { display: none; }
+  .guide-foot { min-height: 0; padding: 4px 12px; }
+  .guide-detail {
+    --guide-preview-width: min(100%, max(calc((100vh - var(--guide-chrome)) * 16 / 9), 160px));
+    --guide-preview-width: min(100%, max(calc((100dvh - var(--guide-chrome)) * 16 / 9), 160px));
+  }
+  .guide-stage-label { display: none; }
+  .guide-card[data-reduced="false"] .guide-controls { display: none; }
+  .guide-detail {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 0 14px;
+    align-content: start; overflow-y: auto;
+  }
+  .guide-detail > .guide-move-nav { grid-column: 1 / -1; grid-row: 1; margin: 4px 0 0; }
+  .guide-detail > .guide-stage { grid-column: 1; grid-row: 2; margin-top: 4px; }
+  .guide-detail > .guide-controls { grid-column: 1; grid-row: 3; width: 100%; max-width: none; margin: 4px 0 0; }
+  .guide-detail > h3 { grid-column: 2; grid-row: 2; margin-top: 4px; }
+  .guide-detail > .guide-command { grid-column: 2; grid-row: 3; margin: 4px 0 0; }
+  .guide-command kbd.guide-key { font-size: 18px; }
+  .guide-detail > #guide-use { grid-column: 1; grid-row: 4; margin: 4px 0 0; }
+  .guide-detail > #guide-risk { grid-column: 2; grid-row: 4; margin: 4px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .guide-tab, .guide-item, .guide-card * { transition: none !important; } }
+
+/* Standalone fight: the arena, HUD, pause and primary input share the first
+   screen; reference, extra-macro and DEV/editor sections follow in the page. */
+.fight-standalone { --fight-arena-budget: 280px; }
+.fight-standalone .fight-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px 0;
+  padding-bottom: 10px;
+}
+.fight-standalone .fight-screen > * { min-width: 0; }
+.fight-standalone .arena-slot { display: flex; justify-content: center; }
+/* The arena keeps 16:9 and takes at most the height left by the HUD, pause
+   bar and primary input; the remaining page content follows below. */
+.fight-standalone .arena-slot > .arena-shell {
+  width: min(100%, max(160px, calc((100vh - var(--fight-arena-budget)) * 16 / 9)));
+  width: min(100%, max(160px, calc((100svh - var(--fight-arena-budget)) * 16 / 9)));
+  margin: 0;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .fight-standalone { --fight-arena-budget: 400px; }
+}
+@media (max-width: 600px) {
+  .fight-standalone { --fight-arena-budget: 360px; }
+}
+.fight-standalone #guard-state { padding: 5px 10px; }
+.fight-standalone #player-technique { padding: 2px 0; }
+.fight-standalone .toolbar { min-height: 48px; }
+.fight-standalone .toolbar button,
+.fight-standalone .toolbar .toolbar-link,
+.fight-standalone .lang-button { min-height: 44px; padding: 0 8px; font-size: 11px; }
+.fight-standalone .toolbar kbd { height: 18px; font-size: 9px; }
+.fight-standalone .lang-switch { gap: 2px; }
+.fight-standalone .touch-controls { padding: 0; }
+.fight-standalone .leg-controls { display: flex; gap: 6px; }
+.fight-standalone .leg-controls button { width: auto; min-width: 48px; padding: 0 10px; font-size: 9px; }
+.fight-standalone .fight-extras { display: grid; gap: 10px; padding: 12px 0 24px; }
+.fight-standalone .dev-options {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px;
+  min-height: 44px; padding: 2px 0; border-top: 1px solid #453037;
+}
+.fight-standalone .dev-options .hitbox-option { min-height: 44px; }
+/* While the editor is open its toggle stays at the top of the scrolling document. */
+.fight-standalone:has(#training-panel[open]) .dev-options {
+  position: sticky; top: 0; z-index: 3;
+  background: #141115; border-bottom: 1px solid #453037;
+}
+.fight-standalone .extra-moves { border: 1px solid #493037; background: #1b131c99; }
+.fight-standalone .extra-moves > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; padding: 0 12px; cursor: pointer; list-style: none;
+  font-size: 11px; letter-spacing: 1.5px; color: #edbc98;
+}
+.fight-standalone .extra-moves > summary::-webkit-details-marker { display: none; }
+.fight-standalone .extra-moves > summary::after { content: '+'; color: #ba9f94; font-size: 18px; line-height: 1; }
+.fight-standalone .extra-moves[open] > summary::after { content: '−'; }
+.fight-standalone .extra-technique-controls {
+  display: flex; flex-wrap: wrap; flex-basis: auto; justify-content: flex-start; gap: 6px; padding: 0 10px 10px;
+}
+.fight-standalone .extra-technique-controls button {
+  width: auto; min-height: 44px; padding: 0 12px;
+  border: 1px solid #725048; background: #30212b; color: #efd1b6; font-size: 11px;
+}
+.fight-standalone .extra-technique-controls button.active { background: #d78d6b; color: #20121a; }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .fight-standalone .touch-controls {
+    display: grid; grid-template-columns: minmax(0, 1fr); flex-wrap: nowrap; gap: 6px; padding: 0;
+  }
+  .fight-standalone .direction-controls,
+  .fight-standalone .attack-controls { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 6px; }
+  .fight-standalone .leg-controls { display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)); gap: 6px; }
+  .fight-standalone .touch-controls button { width: auto; min-width: 0; min-height: 46px; padding: 0 6px; font-size: 11px; }
+  .fight-standalone .direction-controls button { font-size: 18px; }
+  .fight-standalone .extra-technique-controls button { font-size: 12px; }
+}
+
+@media (max-width: 600px) {
+  .fight-standalone .fight-screen { gap: 4px 0; padding-bottom: 6px; }
+  .fight-standalone .masthead { height: 56px; }
+  .fight-standalone .toolbar { min-height: 0; flex-wrap: nowrap; padding: 4px 0; border-bottom: 0; }
+  .fight-standalone .toolbar-actions { width: 100%; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+  .fight-standalone .toolbar button,
+  .fight-standalone .lang-button { min-height: 44px; padding: 0 4px; font-size: 11px; }
+  .fight-standalone .toolbar kbd { display: none; }
+  .fight-standalone #guard-state { padding: 4px 8px; font-size: 10px; }
+  .fight-standalone #player-technique { font-size: 10px; }
+  /* The pause and result cards outgrow the narrow arena; on phones they become
+     viewport modals so every action stays reachable instead of being clipped. */
+  .fight-standalone .arena-shell:has(.pause-card:not([hidden])) > .overlay,
+  .fight-standalone .arena-shell:has(.result-card:not([hidden])) > .overlay {
+    position: fixed; inset: 0; z-index: 30; overflow-y: auto; padding: 16px; background: #180f1bd9;
+    pointer-events: none;
+  }
+  /* The scrim must not block the page's language switch; cards keep their own hits. */
+  .fight-standalone .arena-shell:has(.pause-card:not([hidden])) > .overlay > .pause-card,
+  .fight-standalone .arena-shell:has(.result-card:not([hidden])) > .overlay > .result-card {
+    max-height: calc(100vh - 32px); max-height: calc(100svh - 32px);
+    overflow-y: auto; pointer-events: auto;
+  }
+  .fight-standalone .arena-slot > .arena-shell {
+    width: min(100%, max(160px, calc((100vh - var(--fight-arena-budget)) * 16 / 10)));
+    width: min(100%, max(160px, calc((100svh - var(--fight-arena-budget)) * 16 / 10)));
+  }
+  .fight-standalone .extra-technique-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 200% zoom on a phone leaves about 195 CSS px: two columns of 44 px targets
+   still fit, four do not. */
+@media (max-width: 260px) {
+  .fight-standalone .chapter { display: none; }
+  .fight-standalone .direction-controls,
+  .fight-standalone .attack-controls { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
+}
+
+/* Short landscape: arena and its controls sit side by side, so neither the
+   opponent nor the pause/primary input needs a scroll. */
+@media (max-height: 620px) and (orientation: landscape) {
+  .fight-standalone { padding: 0 10px; }
+  .fight-standalone .fight-screen {
+    height: 100vh;
+    height: 100svh;
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 26vw, 280px);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "arena bar" "arena guard" "arena technique" "arena touch";
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 6px 0;
+  }
+  .fight-standalone .masthead { display: none; }
+  .fight-standalone .arena-slot { grid-area: arena; grid-row: 1 / -1; align-items: center; }
+  .fight-standalone .arena-slot > .arena-shell {
+    width: min(100%, calc((100vh - 12px) * 16 / 9));
+    width: min(100%, calc((100svh - 12px) * 16 / 9));
+  }
+  .fight-standalone .toolbar { grid-area: bar; min-height: 0; border-bottom: 0; }
+  .fight-standalone #guard-state { grid-area: guard; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
+  .fight-standalone #player-technique { grid-area: technique; padding: 0; font-size: 9px; line-height: 1.3; }
+  .fight-standalone .touch-controls { grid-area: touch; align-self: start; }
+  .fight-standalone .toolbar-actions { flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; }
+  .fight-standalone .toolbar button,
+  .fight-standalone .lang-button { min-height: 44px; padding: 0 6px; font-size: 9px; }
+  .fight-standalone .attack-controls { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
+  .fight-standalone .touch-controls button { min-height: 44px; font-size: 10px; }
+  .fight-standalone .direction-controls button { font-size: 17px; }
+  .fight-standalone .extra-technique-controls button { font-size: 11px; }
+}

@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { characters, characterById } from '../src/animation-viewer/catalog.ts';
+import { referenceEntries, referenceTarget } from '../src/animation-viewer/reference.ts';
+
+const attackScenes = (characterId: string) =>
+  characterById(characterId).scenes.filter(scene => scene.kind === 'attack');
+
+test('every attack scene becomes one card with its own character, scene and heavy hand', () => {
+  for (const character of characters) {
+    const entries = referenceEntries(character);
+    assert.deepEqual(entries.map(entry => entry.scene.id), attackScenes(character.id).map(scene => scene.id),
+      `${character.id}: cards must follow the catalog order`);
+    for (const entry of entries) {
+      assert.equal(entry.character, character.id);
+      assert.equal(entry.scene.kind, 'attack');
+      assert.ok(entry.label.length > 0, `${character.id}/${entry.scene.id}: card needs a label`);
+    }
+  }
+  const boxer = referenceEntries(characters[0]);
+  assert.equal(boxer.length, 18);
+  const heavy = boxer.filter(entry => entry.scene.move === 'heavy');
+  assert.deepEqual(heavy.map(entry => [entry.scene.id, entry.scene.hand]), [
+    ['heavy-left', 'left'],
+    ['heavy-right', 'right'],
+  ]);
+  assert.equal(boxer.filter(entry => entry.scene.id === 'heavy').length, 0, 'both hands stay separate cards');
+});
+
+test('worker cards select the existing worker move, not the boxer scene with the same id', () => {
+  const worker = referenceEntries(characters[1]);
+  assert.equal(worker.length, 8);
+  for (const entry of worker) assert.equal(entry.character, 'worker');
+  const target = referenceTarget('worker', 'sweep');
+  assert.equal(target?.character, 'worker');
+  assert.equal(target?.scene.move, 'sweep');
+  assert.ok(target!.use.length > 0 && target!.limit.length > 0, 'worker card keeps threat and answer copy');
+});
+
+test('stale, unknown and non-attack card ids select nothing', () => {
+  assert.equal(referenceTarget('boxer', 'jab')?.scene.move, 'jab');
+  assert.equal(referenceTarget('boxer', 'removed-move'), null);
+  assert.equal(referenceTarget('worker', 'heavy-left'), null);
+  assert.equal(referenceTarget('bandit', 'jab'), null);
+  assert.equal(referenceTarget('boxer', 'idle'), null, 'state scenes are not cards');
+});

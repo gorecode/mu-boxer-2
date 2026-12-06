@@ -1,0 +1,13 @@
+/* Shared shell: ../lab-shell/lab-shell.css, imported first in main.ts. */
+/* Lighting-lab only: preset buttons, light sliders row, WebGL overlay and measurement output. */
+.lighting-page .presets { display: inline-flex; }
+.lighting-page .presets button { border-left-width: 0; }
+.lighting-page .presets button:first-child { border-left-width: 1px; }
+.lighting-page .presets button[aria-pressed="true"] { background: #ed9976; border-color: #ffd4a8; color: #24151b; }
+.lighting-page .light-controls { align-items: center; }
+.lighting-page #measure-out { flex: 1 1 420px; font-size: 10px; line-height: 1.6; color: #b69d92; font-variant-numeric: tabular-nums; }
+.lighting-page #lit-overlay { position: absolute; inset: 0; pointer-events: none; }
+.lighting-page .light-marker { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #ffe3b5; border-radius: 50%; box-shadow: 0 0 10px #ffcf8c, 0 0 2px #000; pointer-events: none; }
+.lighting-page .light-marker::before, .lighting-page .light-marker::after { content: ''; position: absolute; background: #ffe3b5; }
+.lighting-page .light-marker::before { left: 50%; top: -9px; width: 2px; height: 24px; margin-left: -1px; }
+.lighting-page .light-marker::after { top: 50%; left: -9px; height: 2px; width: 24px; margin-top: -1px; }

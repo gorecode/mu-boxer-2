@@ -1,0 +1,126 @@
+import type { CommandState } from './commands.ts';
+import type { Difficulty } from './difficulty.ts';
+import type { DirtFlickIntent, DirtFlickMemory } from './dirt-flick-policy.ts';
+import type { Attack, Move } from './moves.ts';
+export type Outcome = 'win' | 'loss' | 'draw';
+export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Outcome;
+export interface Ending { result: Outcome; reason: 'ko' | 'time'; stage: 'fall' | 'ko' | 'fade'; elapsed: number }
+export type PressButton = 'light' | 'heavy' | 'leadKick' | 'rearKick';
+/** One player place in a round; a seat owns a controller, not a character. */
+export type Seat = 'p1' | 'p2';
+/** Which drawn fighter's moves, poses and catalog parameters a seat runs. */
+export type CharacterId = 'boxer' | 'worker';
+/** Who drives a seat this round; the pair is fixed when the round is created. */
+export type ControllerKind = 'human' | 'ai';
+export interface MatchConfig {
+  p1: CharacterId; p2: CharacterId;
+  controllers: { p1: ControllerKind; p2: ControllerKind };
+}
+/**
+ * Command, series, combo and getup runtime of one seat. The p1 runtime stays in the
+ * legacy top-level fields of `Fight`; the p2 runtime mirrors them in `Fight.p2`.
+ * `seatRuntime()` from `state.ts` is the single accessor: core code never picks fields by seat by hand.
+ */
+export interface SeatRuntime {
+  commands: CommandState; comboQueue: Attack[]; series: Attack[];
+  lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input;
+  buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null;
+  linkDelay: number; combo: number; comboTime: number; comboDamage: number; comboActive: boolean;
+  hits: number; blocked: number; getup: Getup;
+}
+export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
+/**
+ * Ordered device input since the previous model step. Presses resolve through one command path.
+ * The optional diagnostic `trace` id links a press to its latency episode; the model never reads it
+ * for behavior, it only echoes consumed traces back through the session's input trace report.
+ */
+export type InputEvent =
+  | { type: 'directions'; frame: DirectionFrame }
+  | { type: 'press'; button: PressButton; trace?: number }
+  | { type: 'attack'; kind: Attack; trace?: number };
+export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; lowHigh?: boolean; thrust?: boolean; spin?: boolean; dirtFlick?: boolean; events?: InputEvent[]; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
+export interface Fighter {
+  x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
+  hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
+  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number } | null;
+  travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
+}
+export interface FightEvent {
+  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile';
+  target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
+  /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
+  projectile?: ProjectileEvent;
+}
+export type DirtFlickOutcome = 'face' | 'body' | 'blocked';
+/** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
+export interface ProjectileEvent {
+  phase: 'spawn' | 'contact' | 'expire'; id: number; owner: 'player' | 'worker';
+  outcome?: DirtFlickOutcome; reason?: 'ground' | 'arena' | 'ttl'; stunRemaining?: number;
+}
+/** One flying dirt clod: a stable per-session id, the launch-time facing and the ballistic state. */
+export interface DirtFlick { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; y: number; vx: number; vy: number; age: number }
+/** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
+export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
+/** Confirmed face-stun source, readable by AI after the ephemeral events are cleared. */
+export interface DirtFlickStun { owner: 'player' | 'worker'; projectileId: number; remaining: number }
+/** Session-owned dirt clod state: one startup window and at most one flying clod per owner. */
+export interface DirtFlickState {
+  /** Independent release windows keyed by owner; both fighters may charge at once (#284). */
+  pending: { player: DirtFlickPending | null; worker: DirtFlickPending | null };
+  active: DirtFlick[];
+  faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
+}
+/**
+ * Dirt-flick policy state of the Worker brain (#260): the decision memory rides in the DTO
+ * (snapshot and replay), while `intent`/`approachSpeed`/`pendingAction` only carry the current
+ * decision interval over to the acting part of the same step.
+ */
+export interface BrainDirt {
+  memory: DirtFlickMemory;
+  intent: DirtFlickIntent;
+  approachSpeed: number;
+  pendingAction: 'dirtFlick' | 'strike' | null;
+}
+/** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
+export interface Transfer {
+  victim: 'player' | 'worker'; time: number; duration: number;
+  startX: number; startY: number; endX: number; peak: number; shift: number;
+}
+/**
+ * Getup timing of the hero after a non-lethal knockdown; `policy: null` keeps the pre-#143 wake-up.
+ * Holding screen-down within `window` seconds after landing arms a delay; the delay lasts while down is held,
+ * at most `max` seconds past the natural getup moment, then the rise takes `getup` seconds without control.
+ */
+export interface GetupPolicy { window: number; max: number; getup: number }
+/** `airborne`: falling with a knockdown reaction; `down`: lying until the natural moment; `delay`: lying by choice; `getup`: rising. */
+export interface GetupState { phase: 'airborne' | 'down' | 'delay' | 'getup'; armed: boolean; landing: number | null; deadline: number | null; progress: number }
+export interface Getup { policy: GetupPolicy | null; state: GetupState | null }
+export interface Fight {
+  phase: Phase; resume: 'countdown' | 'fighting' | 'ending'; difficulty: Difficulty; ending: Ending | null;
+  /** Seat composition and controllers; fixed at creation, never changed mid-step. */
+  match: MatchConfig;
+  player: Fighter; worker: Fighter; time: number; remaining: number; countdown: number;
+  hitstop: number; aiWait: number; aiTurn: number; combo: number; comboTime: number; comboDamage: number; linkDelay: number;
+  /** Kinds landed by the hero in the current hash-confirmed series; the next link must extend a recipe prefix. */
+  series: Attack[];
+  hits: number; blocked: number; events: FightEvent[]; transfer: Transfer | null; getup: Getup;
+  /** Scenario-launched dirt clods (#259); empty and inert until a training/scenario operation starts one. */
+  dirtFlick: DirtFlickState;
+  training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
+  brain: {
+    timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';
+    defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
+    observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; observedRetreat: boolean;
+    response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
+    jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number;
+    /** Dirt-flick policy state (#260): the stored decision memory plus the intent of the current decision interval. */
+    dirt: BrainDirt;
+  };
+  comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
+  /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */
+  p2: SeatRuntime;
+}
+
+export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
+export type FightView = DeepReadonly<Fight>;
+export type FighterView = DeepReadonly<Fighter>;

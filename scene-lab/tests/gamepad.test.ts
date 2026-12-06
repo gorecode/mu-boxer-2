@@ -1,0 +1,407 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { PadReader, axisSign, padFamily, type PadAction } from '../src/input/gamepad.ts';
+import {
+  DEFAULT_PAD_PROFILE,
+  applyPadAssignment,
+  normalizePadProfile,
+  padProfilesEqual,
+} from '../src/game/controls.ts';
+import { armPadCapture, cancelPadCapture, padCaptureActive } from '../src/input/pad-capture.ts';
+
+type ButtonPatch = { pressed?: boolean; value?: number };
+
+function gamepad(patch: { id?: string; index?: number; mapping?: string; axes?: number[]; buttons?: ButtonPatch[] } = {}): Gamepad {
+  const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+  for (const [index, value] of (patch.buttons ?? []).entries()) buttons[index] = { pressed: false, touched: false, value: 0, ...value };
+  return {
+    id: patch.id ?? 'Xbox Wireless Controller',
+    index: patch.index ?? 0,
+    connected: true,
+    mapping: patch.mapping ?? 'standard',
+    timestamp: 0,
+    axes: patch.axes ?? [0, 0, 0, 0],
+    buttons,
+  } as unknown as Gamepad;
+}
+
+function setButton(pad: Gamepad, index: number, pressed: boolean, value = pressed ? 1 : 0): void {
+  const state = pad.buttons[index] as { pressed: boolean; value: number };
+  state.pressed = pressed;
+  state.value = value;
+}
+
+function setAxis(pad: Gamepad, index: number, value: number): void {
+  (pad.axes as number[])[index] = value;
+}
+
+function fixture(...pads: Gamepad[]): { reader: PadReader; set: (next: Gamepad[]) => void } {
+  let list = pads;
+  return { reader: new PadReader(() => list), set: next => { list = next; } };
+}
+
+function select(reader: PadReader, pad: Gamepad): void {
+  setButton(pad, 0, true);
+  const snapshot = reader.poll();
+  assert.equal(snapshot.status, 'ready');
+  setButton(pad, 0, false);
+  reader.poll();
+}
+
+test('standard positions map to the MK3-style fight layout, and selection consumes the first press', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  assert.equal(reader.poll().status, 'waiting');
+  setButton(pad, 0, true);
+  const selected = reader.poll();
+  assert.equal(selected.status, 'ready');
+  assert.deepEqual(selected.actions, []);
+  assert.deepEqual(selected.pressed, []);
+  setButton(pad, 0, false);
+  reader.poll();
+  const cases: [number, PadAction][] = [
+    [0, 'light'], [2, 'heavy'], [1, 'leadKick'], [3, 'rearKick'], [4, 'block'], [5, 'block'],
+    [6, 'jump'], [7, 'dodge'], [9, 'pause'],
+  ];
+  for (const [index, action] of cases) {
+    setButton(pad, index, true);
+    const snapshot = reader.poll();
+    assert.ok(snapshot.actions.includes(action), `button ${index} is ${action}`);
+    assert.ok(snapshot.pressed.includes(action), `button ${index} rises once`);
+    setButton(pad, index, false);
+    reader.poll();
+  }
+});
+
+test('stick axes use 0.35/0.25 hysteresis, diagonals work, dpad wins and the right stick is ignored', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  setAxis(pad, 0, 0.34);
+  assert.equal(reader.poll().directions.right, false);
+  setAxis(pad, 0, 0.35);
+  assert.equal(reader.poll().directions.right, true);
+  setAxis(pad, 0, 0.26);
+  assert.equal(reader.poll().directions.right, true);
+  setAxis(pad, 0, 0.25);
+  assert.equal(reader.poll().directions.right, false);
+  setAxis(pad, 0, -0.35);
+  assert.equal(reader.poll().directions.left, true);
+  setAxis(pad, 0, -0.25);
+  assert.equal(reader.poll().directions.left, false);
+
+  setAxis(pad, 0, 0.35); setAxis(pad, 1, 0.35);
+  const diagonal = reader.poll().directions;
+  assert.equal(diagonal.right, true); assert.equal(diagonal.down, true);
+  setAxis(pad, 0, 0); setAxis(pad, 1, 0);
+  setAxis(pad, 2, 1);
+  assert.deepEqual(reader.poll().directions, { left: false, right: false, up: false, down: false });
+
+  setAxis(pad, 0, 0.9);
+  setButton(pad, 14, true);
+  let directions = reader.poll().directions;
+  assert.equal(directions.left, true); assert.equal(directions.right, false);
+  setButton(pad, 15, true);
+  directions = reader.poll().directions;
+  assert.equal(directions.left, false); assert.equal(directions.right, false);
+  setButton(pad, 14, false); setButton(pad, 15, false);
+  setButton(pad, 12, true);
+  directions = reader.poll().directions;
+  assert.equal(directions.up, true); assert.equal(directions.right, true);
+  setButton(pad, 12, false); setAxis(pad, 0, 0);
+  reader.poll();
+});
+
+test('axisSign is exact at both boundaries and mirrors', () => {
+  assert.equal(axisSign(0, 0.349), 0);
+  assert.equal(axisSign(0, 0.35), 1);
+  assert.equal(axisSign(1, 0.251), 1);
+  assert.equal(axisSign(1, 0.25), 0);
+  assert.equal(axisSign(0, -0.35), -1);
+  assert.equal(axisSign(-1, -0.251), -1);
+  assert.equal(axisSign(-1, -0.25), 0);
+  assert.equal(axisSign(1, -0.35), -1);
+  assert.equal(axisSign(1, Number.NaN), 0);
+});
+
+test('analog triggers use the same thresholds, release below them and never repeat while held', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  setButton(pad, 6, false, 0.34);
+  assert.equal(reader.poll().actions.includes('jump'), false);
+  setButton(pad, 6, false, 0.35);
+  let snapshot = reader.poll();
+  assert.ok(snapshot.pressed.includes('jump'));
+  setButton(pad, 6, false, 0.26);
+  snapshot = reader.poll();
+  assert.ok(snapshot.actions.includes('jump'));
+  assert.deepEqual(snapshot.pressed, []);
+  setButton(pad, 6, false, 0.25);
+  snapshot = reader.poll();
+  assert.equal(snapshot.actions.includes('jump'), false);
+  assert.ok(snapshot.released.includes('jump'));
+  setButton(pad, 6, false, 0.35);
+  assert.ok(reader.poll().pressed.includes('jump'));
+  setButton(pad, 7, true, 0);
+  assert.ok(reader.poll().pressed.includes('dodge'));
+
+  const triggerOnly = gamepad();
+  setButton(triggerOnly, 6, true, 0);
+  const triggerFixture = fixture(triggerOnly);
+  const selected = triggerFixture.reader.poll();
+  assert.equal(selected.status, 'ready');
+  assert.deepEqual(selected.pressed, []);
+});
+
+test('press, hold and release produce exactly one edge per change', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  setButton(pad, 0, true);
+  assert.deepEqual(reader.poll().pressed, ['light']);
+  assert.deepEqual(reader.poll().pressed, []);
+  setButton(pad, 0, false);
+  assert.deepEqual(reader.poll().released, ['light']);
+  setButton(pad, 0, true);
+  assert.deepEqual(reader.poll().pressed, ['light']);
+});
+
+test('drift does not select; only one deliberate controller acts, and disconnect requires a new press', () => {
+  const drift = gamepad({ index: 0 });
+  setAxis(drift, 0, 0.9);
+  const other = gamepad({ index: 1, id: 'DualSense Wireless Controller' });
+  const { reader, set } = fixture(drift, other);
+  assert.equal(reader.poll().status, 'waiting');
+  assert.deepEqual(reader.poll().actions, []);
+
+  setButton(other, 0, true);
+  let snapshot = reader.poll();
+  assert.equal(snapshot.id, other.id);
+  assert.equal(snapshot.family, 'playstation');
+  assert.deepEqual(snapshot.pressed, []);
+  setButton(other, 0, false);
+  reader.poll();
+
+  setButton(drift, 0, true);
+  snapshot = reader.poll();
+  assert.equal(snapshot.id, other.id);
+  assert.deepEqual(snapshot.actions, []);
+  setButton(drift, 0, false);
+  reader.poll();
+
+  set([drift]);
+  snapshot = reader.poll();
+  assert.equal(snapshot.status, 'disconnected');
+  assert.deepEqual(snapshot.actions, []);
+  assert.deepEqual(snapshot.directions, { left: false, right: false, up: false, down: false });
+
+  setButton(drift, 2, true);
+  snapshot = reader.poll();
+  assert.equal(snapshot.status, 'ready');
+  assert.equal(snapshot.id, drift.id);
+  assert.deepEqual(snapshot.pressed, []);
+  setButton(drift, 2, false);
+  reader.poll();
+  setButton(drift, 2, true);
+  assert.deepEqual(reader.poll().pressed, ['heavy']);
+});
+
+test('missing API, exceptions, unknown mapping, null slots and partial devices never invent presses', () => {
+  assert.equal(new PadReader(() => undefined).poll().status, 'unavailable');
+  assert.equal(new PadReader(() => { throw new Error('denied'); }).poll().status, 'unavailable');
+
+  const unknown = gamepad({ id: 'USB Controller', mapping: '' });
+  setButton(unknown, 0, true);
+  const unknownFixture = fixture(unknown);
+  assert.equal(unknownFixture.reader.poll().status, 'unsupported');
+  assert.deepEqual(unknownFixture.reader.poll().actions, []);
+
+  const standard = gamepad({ index: 2 });
+  const mixed = new PadReader(() => [null, standard]);
+  setButton(standard, 9, true);
+  assert.equal(mixed.poll().status, 'ready');
+  setButton(standard, 9, false);
+  mixed.poll();
+
+  const partial = gamepad({ buttons: Array.from({ length: 4 }, () => ({ pressed: false, value: 0 })) });
+  const partialFixture = fixture(partial);
+  setButton(partial, 0, true);
+  assert.equal(partialFixture.reader.poll().status, 'ready');
+  setButton(partial, 0, false);
+  partialFixture.reader.poll();
+  setButton(partial, 3, true);
+  assert.deepEqual(partialFixture.reader.poll().pressed, ['rearKick']);
+  setButton(partial, 3, false);
+  partialFixture.reader.poll();
+  setAxis(partial, 0, 1);
+  assert.deepEqual(partialFixture.reader.poll().directions, { left: false, right: true, up: false, down: false });
+});
+
+test('family labels follow the controller id without promising unknown devices', () => {
+  assert.equal(padFamily('DualSense Wireless Controller'), 'playstation');
+  assert.equal(padFamily('Xbox Wireless Controller'), 'xbox');
+  assert.equal(padFamily('Nintendo Switch Pro Controller'), 'nintendo');
+  assert.equal(padFamily('Generic USB Joystick'), 'generic');
+});
+
+test('suppression needs a release before held buttons and directions act again', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  setButton(pad, 0, true); setAxis(pad, 0, 0.5);
+  let snapshot = reader.poll();
+  assert.deepEqual(snapshot.actions, ['light']);
+  assert.equal(snapshot.directions.right, true);
+
+  reader.suppressHeld();
+  snapshot = reader.poll();
+  assert.deepEqual(snapshot.actions, []);
+  assert.deepEqual(snapshot.pressed, []);
+  assert.equal(snapshot.directions.right, false);
+  assert.deepEqual(reader.poll().actions, []);
+
+  setButton(pad, 0, false); setAxis(pad, 0, 0);
+  reader.poll();
+  setButton(pad, 0, true); setAxis(pad, 0, 0.5);
+  snapshot = reader.poll();
+  assert.deepEqual(snapshot.pressed, ['light']);
+  assert.equal(snapshot.directions.right, true);
+});
+
+test('the seat mapping drives the reading: a rebound button acts, the old one goes dead', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+
+  // Light moves onto LB: block keeps RB, and the old face button stays unbound.
+  const moved = normalizePadProfile(applyPadAssignment(DEFAULT_PAD_PROFILE, 'light', 4), DEFAULT_PAD_PROFILE);
+  assert.ok(!padProfilesEqual(reader.mapping, moved), 'the fixture starts on the default layout');
+  reader.mapping = moved;
+  setButton(pad, 4, true);
+  let snapshot = reader.poll();
+  assert.deepEqual(snapshot.pressed, [], 'a layout change swallows the button the pad already holds');
+  setButton(pad, 4, false);
+  reader.poll();
+  setButton(pad, 4, true);
+  snapshot = reader.poll();
+  assert.deepEqual(snapshot.pressed, ['light'], 'light now lives on the bumper');
+  setButton(pad, 4, false);
+  reader.poll();
+
+  setButton(pad, 0, true);
+  snapshot = reader.poll();
+  assert.deepEqual(snapshot.actions, [], 'the old button drives nothing');
+  assert.deepEqual(snapshot.pressed, []);
+  setButton(pad, 0, false);
+  reader.poll();
+
+  // Block keeps its remaining bumper and the system buttons keep their places.
+  reader.mapping = DEFAULT_PAD_PROFILE;
+  reader.poll();
+  setButton(pad, 5, true);
+  assert.ok(reader.poll().actions.includes('block'));
+  setButton(pad, 5, false);
+  reader.poll();
+  setButton(pad, 9, true);
+  assert.ok(reader.poll().pressed.includes('pause'));
+  setButton(pad, 9, false);
+  reader.poll();
+  setButton(pad, 12, true);
+  assert.ok(reader.poll().directions.up, 'D-pad directions never remap');
+  setButton(pad, 12, false);
+  reader.poll();
+});
+
+test('an identical layout assignment does not rearm the reader', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  reader.mapping = { ...DEFAULT_PAD_PROFILE };
+  setButton(pad, 0, true);
+  assert.deepEqual(reader.poll().pressed, ['light'], 'a copied layout keeps the live press');
+  setButton(pad, 0, false);
+  reader.poll();
+});
+
+test('the capture probe records one rising button and suppresses the tail', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+
+  // An already-held button waits for a release: the opening press records nothing.
+  setButton(pad, 2, true);
+  reader.poll();
+  const seen: number[] = [];
+  assert.ok(armPadCapture('page', button => seen.push(button)));
+  assert.ok(padCaptureActive());
+  assert.equal(reader.poll().actions.length, 0, 'nothing acts while the capture is armed');
+  reader.poll();
+  assert.deepEqual(seen, [], 'the held button is not a capture');
+  setButton(pad, 2, false);
+  reader.poll();
+
+  setButton(pad, 5, true);
+  reader.poll();
+  assert.deepEqual(seen, [5], 'one fresh front records exactly once');
+  assert.equal(padCaptureActive(), false, 'the request resolved itself');
+  assert.deepEqual(reader.poll().actions, [], 'the captured button never strikes after the arming');
+  setButton(pad, 5, false);
+  reader.poll();
+
+  setButton(pad, 0, true);
+  assert.deepEqual(reader.poll().pressed, ['light'], 'a normal press acts again after the capture');
+  setButton(pad, 0, false);
+  reader.poll();
+});
+
+test('simultaneous fronts stay ambiguous, a repeat needs a release and cancel clears the probe', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+
+  const seen: number[] = [];
+  armPadCapture('page', button => seen.push(button));
+  setButton(pad, 0, true);
+  setButton(pad, 3, true);
+  reader.poll();
+  assert.deepEqual(seen, [], 'two fronts in one poll record nothing');
+  reader.poll();
+  assert.deepEqual(seen, [], 'and never record while both stay held');
+  setButton(pad, 0, false);
+  reader.poll();
+  assert.deepEqual(seen, [], 'the surviving hold is still not a fresh front');
+  setButton(pad, 3, false);
+  reader.poll();
+  setButton(pad, 1, true);
+  reader.poll();
+  assert.deepEqual(seen, [1], 'a fresh front after a release records');
+
+  setButton(pad, 1, false);
+  reader.poll();
+
+  // An analog trigger front records like a button.
+  const triggerSeen: number[] = [];
+  armPadCapture('page', button => triggerSeen.push(button));
+  setButton(pad, 7, false, 0.6);
+  reader.poll();
+  setButton(pad, 7, false, 0);
+  reader.poll();
+  setButton(pad, 7, false, 0.6);
+  reader.poll();
+  assert.deepEqual(triggerSeen, [7], 'an analog trigger front records like a button');
+
+  // Cancel clears the armed request: a later front stays uncaptured.
+  const cancelSeen: number[] = [];
+  armPadCapture('page', button => cancelSeen.push(button));
+  assert.ok(padCaptureActive());
+  cancelPadCapture();
+  assert.equal(padCaptureActive(), false);
+  setButton(pad, 7, false, 0);
+  reader.poll();
+  setButton(pad, 7, false, 0.6);
+  reader.poll();
+  assert.deepEqual(cancelSeen, [], 'cancel never records');
+  setButton(pad, 7, false, 0);
+  reader.poll();
+});

@@ -1,0 +1,7662 @@
+{
+ "kind": "mu-boxer-combat-balance-passivity-232",
+ "version": 1,
+ "provenance": {
+  "commitMeasured": "86875fe",
+  "commitTreeEqualsBaselineRevision": "f99ff5f (claim/adopt chain over a1ca290; implementation commit measured, clean tree)",
+  "baselineCompared": "docs/research/combat-balance-baseline.json (measured at 6961682, tree cd7f62a)",
+  "collected": "2026-12-04",
+  "collectionCommand": "npm run balance:sparring -- --seeds 4409,4510,4611,4712,4813,4914,5015,5116,5217,5318 --out <full-report.json>",
+  "fullReportNote": "full report (200 episodes, all metrics) is reproducible with the collection command; this file keeps the compact appendix only",
+  "observation": {
+   "delayMs": 150,
+   "decisionIntervalMs": 100
+  },
+  "sample": {
+   "requested": 200,
+   "collected": 200,
+   "duplicates": 0,
+   "violations": 0,
+   "timeouts": 0,
+   "invalid": 0,
+   "complete": true,
+   "category": "natural"
+  },
+  "mirrorNote": "facing 1/-1 pairs verified identical on outcomes, hp, terminal and contact metrics; cells merge both facings",
+  "schemaNote": "episode records extend the #226 baseline schema with firstContactSeconds (active model seconds of the first legal hit/block contact)"
+ },
+ "rules": {
+  "kind": "mu-boxer-combat",
+  "version": 1,
+  "playerMaxHp": 200,
+  "workerMaxHp": 240,
+  "roundSeconds": 90,
+  "countdownSeconds": 1.6,
+  "ending": {
+   "fall": 0.7,
+   "ko": 1.1,
+   "fade": 0.55
+  },
+  "getup": {
+   "enabled": true,
+   "window": 0.5,
+   "max": 0.8,
+   "getup": 0.25
+  },
+  "difficulties": {
+   "warmup": {
+    "decideEvery": 0.24,
+    "mistakeEvery": 3,
+    "punishAfter": 2,
+    "jabPatience": 4,
+    "actDelay": [
+     1.2,
+     1.2,
+     1.2
+    ],
+    "counterDelay": 0.65,
+    "approachSpeed": 0,
+    "damageScale": 0.65
+   },
+   "street": {
+    "decideEvery": 0.1,
+    "mistakeEvery": 5,
+    "punishAfter": 1,
+    "jabPatience": 2,
+    "actDelay": [
+     0.32,
+     0.18,
+     0.65
+    ],
+    "counterDelay": 0.3,
+    "approachSpeed": 170,
+    "damageScale": 1
+   }
+  },
+  "startPositions": {
+   "player": 430,
+   "worker": 1170,
+   "mirrorSymmetric": true
+  }
+ },
+ "totals": {
+  "episodes": 200,
+  "outcomes": {
+   "win": 100,
+   "loss": 100,
+   "draw": 0,
+   "timeout": 0,
+   "invalid": 0
+  },
+  "activeSeconds": 7072.33,
+  "durationSeconds": {
+   "min": 10.57,
+   "median": 28.27,
+   "max": 92.06
+  },
+  "hits": {
+   "player": 2420,
+   "worker": 2168
+  },
+  "blocks": {
+   "player": 180,
+   "worker": 592
+  },
+  "guardBreaks": {
+   "player": 904
+  },
+  "firstContactSeconds": {
+   "min": 1.1,
+   "median": 1.38,
+   "max": 4.41
+  }
+ },
+ "cells": [
+  {
+   "policy": "idle",
+   "difficulty": "street",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 0,
+     "loss": 20,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 353.17,
+    "durationSeconds": {
+     "min": 17.66,
+     "median": 17.66,
+     "max": 17.66
+    },
+    "hits": {
+     "player": 0,
+     "worker": 260
+    },
+    "blocks": {
+     "player": 0,
+     "worker": 0
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 2.54,
+     "median": 2.54,
+     "max": 2.54
+    }
+   }
+  },
+  {
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 0,
+     "loss": 20,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 1273.17,
+    "durationSeconds": {
+     "min": 63.66,
+     "median": 63.66,
+     "max": 63.66
+    },
+    "hits": {
+     "player": 0,
+     "worker": 640
+    },
+    "blocks": {
+     "player": 0,
+     "worker": 0
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 2.69,
+     "median": 2.69,
+     "max": 2.69
+    }
+   }
+  },
+  {
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 0,
+     "loss": 20,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 680.17,
+    "durationSeconds": {
+     "min": 34.01,
+     "median": 34.01,
+     "max": 34.01
+    },
+    "hits": {
+     "player": 460,
+     "worker": 320
+    },
+    "blocks": {
+     "player": 0,
+     "worker": 220
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 1.18,
+     "median": 1.18,
+     "max": 1.18
+    }
+   }
+  },
+  {
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 20,
+     "loss": 0,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 765.67,
+    "durationSeconds": {
+     "min": 38.28,
+     "median": 38.28,
+     "max": 38.28
+    },
+    "hits": {
+     "player": 520,
+     "worker": 340
+    },
+    "blocks": {
+     "player": 0,
+     "worker": 220
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 1.38,
+     "median": 1.38,
+     "max": 1.38
+    }
+   }
+  },
+  {
+   "policy": "guard",
+   "difficulty": "street",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 0,
+     "loss": 20,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 635.03,
+    "durationSeconds": {
+     "min": 26.62,
+     "median": 30.92,
+     "max": 39.89
+    },
+    "hits": {
+     "player": 0,
+     "worker": 256
+    },
+    "blocks": {
+     "player": 86,
+     "worker": 0
+    },
+    "guardBreaks": {
+     "player": 104
+    },
+    "firstContactSeconds": {
+     "min": 3.35,
+     "median": 4.41,
+     "max": 4.41
+    }
+   }
+  },
+  {
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 0,
+     "loss": 20,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 1840.18,
+    "durationSeconds": {
+     "min": 91.98,
+     "median": 92.01,
+     "max": 92.06
+    },
+    "hits": {
+     "player": 0,
+     "worker": 50
+    },
+    "blocks": {
+     "player": 64,
+     "worker": 0
+    },
+    "guardBreaks": {
+     "player": 800
+    },
+    "firstContactSeconds": {
+     "min": 2.69,
+     "median": 2.69,
+     "max": 2.69
+    }
+   }
+  },
+  {
+   "policy": "mixed",
+   "difficulty": "street",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 20,
+     "loss": 0,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 464.67,
+    "durationSeconds": {
+     "min": 18.75,
+     "median": 22.88,
+     "max": 29.07
+    },
+    "hits": {
+     "player": 328,
+     "worker": 88
+    },
+    "blocks": {
+     "player": 16,
+     "worker": 80
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 1.1,
+     "median": 1.18,
+     "max": 1.21
+    }
+   }
+  },
+  {
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 20,
+     "loss": 0,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 470.92,
+    "durationSeconds": {
+     "min": 19.28,
+     "median": 23.98,
+     "max": 26.8
+    },
+    "hits": {
+     "player": 310,
+     "worker": 68
+    },
+    "blocks": {
+     "player": 14,
+     "worker": 64
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 1.27,
+     "median": 1.39,
+     "max": 1.39
+    }
+   }
+  },
+  {
+   "policy": "combo",
+   "difficulty": "street",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 20,
+     "loss": 0,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 342.17,
+    "durationSeconds": {
+     "min": 13.17,
+     "median": 15.17,
+     "max": 22.79
+    },
+    "hits": {
+     "player": 400,
+     "worker": 122
+    },
+    "blocks": {
+     "player": 0,
+     "worker": 0
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 1.18,
+     "median": 1.18,
+     "max": 1.18
+    }
+   }
+  },
+  {
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facings": [
+    1,
+    -1
+   ],
+   "seeds": [
+    4409,
+    4510,
+    4611,
+    4712,
+    4813,
+    4914,
+    5015,
+    5116,
+    5217,
+    5318
+   ],
+   "summary": {
+    "episodes": 20,
+    "outcomes": {
+     "win": 20,
+     "loss": 0,
+     "draw": 0,
+     "timeout": 0,
+     "invalid": 0
+    },
+    "activeSeconds": 247.2,
+    "durationSeconds": {
+     "min": 10.57,
+     "median": 12.05,
+     "max": 15.87
+    },
+    "hits": {
+     "player": 402,
+     "worker": 24
+    },
+    "blocks": {
+     "player": 0,
+     "worker": 8
+    },
+    "guardBreaks": {
+     "player": 0
+    },
+    "firstContactSeconds": {
+     "min": 1.38,
+     "median": 1.38,
+     "max": 1.38
+    }
+   }
+  }
+ ],
+ "episodes": [
+  {
+   "id": "bal-combo-street-fl-s4409",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.22,
+   "activeSeconds": 21.47,
+   "hp": {
+    "player": 60,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 140
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 10,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 8,
+    "cross": 8,
+    "leadKick": 2,
+    "rearKick": 3,
+    "heavy": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s4510",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 17.37,
+   "activeSeconds": 19.5,
+   "hp": {
+    "player": 89,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 111
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 9,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 8,
+    "cross": 7,
+    "leadKick": 1,
+    "rearKick": 2,
+    "heavy": 5
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s4611",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 13.34,
+   "activeSeconds": 15.07,
+   "hp": {
+    "player": 139,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 61
+   },
+   "contacts": {
+    "playerHits": 19,
+    "workerHits": 5,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "heavy": 3,
+    "jab": 5,
+    "cross": 5,
+    "leadKick": 3,
+    "rearKick": 4
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s4712",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.39,
+   "activeSeconds": 22.79,
+   "hp": {
+    "player": 40,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 160
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 12,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 9,
+    "cross": 8,
+    "leadKick": 3,
+    "rearKick": 3,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s4813",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 12.45,
+   "activeSeconds": 14.11,
+   "hp": {
+    "player": 168,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 32
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "leadKick": 4,
+    "jab": 5,
+    "cross": 5,
+    "rearKick": 4,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s4914",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 12.92,
+   "activeSeconds": 14.67,
+   "hp": {
+    "player": 137,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 63
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 6,
+    "leadKick": 2,
+    "rearKick": 2,
+    "heavy": 4
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s5015",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 13.43,
+   "activeSeconds": 15.17,
+   "hp": {
+    "player": 147,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 53
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "heavy": 2,
+    "leadKick": 3,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s5116",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 11.58,
+   "activeSeconds": 13.17,
+   "hp": {
+    "player": 177,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 23
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "rearKick": 3,
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 2,
+    "heavy": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s5217",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 11.91,
+   "activeSeconds": 13.57,
+   "hp": {
+    "player": 160,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 40
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "heavy": 3,
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 3,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fl-s5318",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.35,
+   "activeSeconds": 21.57,
+   "hp": {
+    "player": 76,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 124
+   },
+   "contacts": {
+    "playerHits": 21,
+    "workerHits": 9,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "heavy": 6,
+    "jab": 7,
+    "cross": 7,
+    "leadKick": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s4409",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.22,
+   "activeSeconds": 21.47,
+   "hp": {
+    "player": 60,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 140
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 10,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 8,
+    "cross": 8,
+    "leadKick": 2,
+    "rearKick": 3,
+    "heavy": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s4510",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 17.37,
+   "activeSeconds": 19.5,
+   "hp": {
+    "player": 89,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 111
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 9,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 8,
+    "cross": 7,
+    "leadKick": 1,
+    "rearKick": 2,
+    "heavy": 5
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s4611",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 13.34,
+   "activeSeconds": 15.07,
+   "hp": {
+    "player": 139,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 61
+   },
+   "contacts": {
+    "playerHits": 19,
+    "workerHits": 5,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "heavy": 3,
+    "jab": 5,
+    "cross": 5,
+    "leadKick": 3,
+    "rearKick": 4
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s4712",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.39,
+   "activeSeconds": 22.79,
+   "hp": {
+    "player": 40,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 160
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 12,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 9,
+    "cross": 8,
+    "leadKick": 3,
+    "rearKick": 3,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s4813",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 12.45,
+   "activeSeconds": 14.11,
+   "hp": {
+    "player": 168,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 32
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "leadKick": 4,
+    "jab": 5,
+    "cross": 5,
+    "rearKick": 4,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s4914",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 12.92,
+   "activeSeconds": 14.67,
+   "hp": {
+    "player": 137,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 63
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 6,
+    "leadKick": 2,
+    "rearKick": 2,
+    "heavy": 4
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s5015",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 13.43,
+   "activeSeconds": 15.17,
+   "hp": {
+    "player": 147,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 53
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "heavy": 2,
+    "leadKick": 3,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s5116",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 11.58,
+   "activeSeconds": 13.17,
+   "hp": {
+    "player": 177,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 23
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "rearKick": 3,
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 2,
+    "heavy": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s5217",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 11.91,
+   "activeSeconds": 13.57,
+   "hp": {
+    "player": 160,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 40
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "heavy": 3,
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 3,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-street-fr-s5318",
+   "policy": "combo",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.35,
+   "activeSeconds": 21.57,
+   "hp": {
+    "player": 76,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 124
+   },
+   "contacts": {
+    "playerHits": 21,
+    "workerHits": 9,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "heavy": 6,
+    "jab": 7,
+    "cross": 7,
+    "leadKick": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-combo-warmup-fl-s4409",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 11.13,
+   "activeSeconds": 12.73,
+   "hp": {
+    "player": 185,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 5,
+    "rearKick": 5
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s4510",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.38,
+   "activeSeconds": 11.87,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 21,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "heavy": 5,
+    "leadKick": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s4611",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 9.15,
+   "activeSeconds": 10.57,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 3,
+    "rearKick": 3,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s4712",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.63,
+   "activeSeconds": 12.22,
+   "hp": {
+    "player": 182,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 18
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 4,
+    "rearKick": 4,
+    "heavy": 1
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s4813",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 9.13,
+   "activeSeconds": 10.61,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 21,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "heavy": 3,
+    "leadKick": 3,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s4914",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.52,
+   "activeSeconds": 11.99,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 6,
+    "heavy": 3,
+    "leadKick": 2,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s5015",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.57,
+   "activeSeconds": 12.03,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 3,
+   "attacks": {
+    "jab": 7,
+    "cross": 6,
+    "heavy": 5,
+    "rearKick": 2,
+    "leadKick": 1
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s5116",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.52,
+   "activeSeconds": 12.05,
+   "hp": {
+    "player": 185,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 19,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 3,
+    "rearKick": 4,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s5217",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 12.08,
+   "activeSeconds": 13.67,
+   "hp": {
+    "player": 188,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 12
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "heavy": 3,
+    "rearKick": 3,
+    "leadKick": 2
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fl-s5318",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 14.13,
+   "activeSeconds": 15.87,
+   "hp": {
+    "player": 164,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 36
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "leadKick": 1,
+    "rearKick": 2,
+    "heavy": 5
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s4409",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 11.13,
+   "activeSeconds": 12.73,
+   "hp": {
+    "player": 185,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 5,
+    "rearKick": 5
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s4510",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.38,
+   "activeSeconds": 11.87,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 21,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "heavy": 5,
+    "leadKick": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s4611",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 9.15,
+   "activeSeconds": 10.57,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 3,
+    "rearKick": 3,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s4712",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.63,
+   "activeSeconds": 12.22,
+   "hp": {
+    "player": 182,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 18
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 4,
+    "rearKick": 4,
+    "heavy": 1
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s4813",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 9.13,
+   "activeSeconds": 10.61,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 21,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "heavy": 3,
+    "leadKick": 3,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s4914",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.52,
+   "activeSeconds": 11.99,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 6,
+    "heavy": 3,
+    "leadKick": 2,
+    "rearKick": 3
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s5015",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.57,
+   "activeSeconds": 12.03,
+   "hp": {
+    "player": 200,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 0
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 0,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 3,
+   "attacks": {
+    "jab": 7,
+    "cross": 6,
+    "heavy": 5,
+    "rearKick": 2,
+    "leadKick": 1
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s5116",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 10.52,
+   "activeSeconds": 12.05,
+   "hp": {
+    "player": 185,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 19,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 1,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 6,
+    "cross": 6,
+    "leadKick": 3,
+    "rearKick": 4,
+    "heavy": 2
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s5217",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 12.08,
+   "activeSeconds": 13.67,
+   "hp": {
+    "player": 188,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 12
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "heavy": 3,
+    "rearKick": 3,
+    "leadKick": 2
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-combo-warmup-fr-s5318",
+   "policy": "combo",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 14.13,
+   "activeSeconds": 15.87,
+   "hp": {
+    "player": 164,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 36
+   },
+   "contacts": {
+    "playerHits": 20,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 4,
+   "attacks": {
+    "jab": 7,
+    "cross": 7,
+    "leadKick": 1,
+    "rearKick": 2,
+    "heavy": 5
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-guard-street-fl-s4409",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 33.51,
+   "activeSeconds": 35.12,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 14,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 9,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fl-s4510",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 29.6,
+   "activeSeconds": 30.92,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 12,
+    "playerBlocks": 6,
+    "workerBlocks": 0,
+    "playerBreaks": 2,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fl-s4611",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 28.46,
+   "activeSeconds": 29.78,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 11,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 5,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fl-s4712",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 33.9,
+   "activeSeconds": 35.55,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 15,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 8,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fl-s4813",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 25.38,
+   "activeSeconds": 26.62,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 12,
+    "playerBlocks": 5,
+    "workerBlocks": 0,
+    "playerBreaks": 1,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fl-s4914",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 27.02,
+   "activeSeconds": 28.27,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 11,
+    "playerBlocks": 5,
+    "workerBlocks": 0,
+    "playerBreaks": 2,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fl-s5015",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 27.9,
+   "activeSeconds": 29.3,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 4,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fl-s5116",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.82,
+   "activeSeconds": 32.26,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 12,
+    "playerBlocks": 5,
+    "workerBlocks": 0,
+    "playerBreaks": 5,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fl-s5217",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 38.12,
+   "activeSeconds": 39.89,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 14,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 12,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.4
+  },
+  {
+   "id": "bal-guard-street-fl-s5318",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 28.41,
+   "activeSeconds": 29.79,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 14,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 4,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fr-s4409",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 33.51,
+   "activeSeconds": 35.12,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 14,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 9,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fr-s4510",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 29.6,
+   "activeSeconds": 30.92,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 12,
+    "playerBlocks": 6,
+    "workerBlocks": 0,
+    "playerBreaks": 2,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fr-s4611",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 28.46,
+   "activeSeconds": 29.78,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 11,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 5,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fr-s4712",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 33.9,
+   "activeSeconds": 35.55,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 15,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 8,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fr-s4813",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 25.38,
+   "activeSeconds": 26.62,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 12,
+    "playerBlocks": 5,
+    "workerBlocks": 0,
+    "playerBreaks": 1,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fr-s4914",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 27.02,
+   "activeSeconds": 28.27,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 11,
+    "playerBlocks": 5,
+    "workerBlocks": 0,
+    "playerBreaks": 2,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fr-s5015",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 27.9,
+   "activeSeconds": 29.3,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 4,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-street-fr-s5116",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.82,
+   "activeSeconds": 32.26,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 12,
+    "playerBlocks": 5,
+    "workerBlocks": 0,
+    "playerBreaks": 5,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.35
+  },
+  {
+   "id": "bal-guard-street-fr-s5217",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 38.12,
+   "activeSeconds": 39.89,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 14,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 12,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 3.4
+  },
+  {
+   "id": "bal-guard-street-fr-s5318",
+   "policy": "guard",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 28.41,
+   "activeSeconds": 29.79,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 14,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 4,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 4.41
+  },
+  {
+   "id": "bal-guard-warmup-fl-s4409",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.03,
+   "hp": {
+    "player": 166,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 34
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 40,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s4510",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.0,
+   "hp": {
+    "player": 175,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 25
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 41,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s4611",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.06,
+   "hp": {
+    "player": 160,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 40
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 4,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s4712",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.0,
+   "hp": {
+    "player": 175,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 25
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 41,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s4813",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 91.99,
+   "hp": {
+    "player": 166,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 34
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s4914",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 91.98,
+   "hp": {
+    "player": 176,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 24
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s5015",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 91.98,
+   "hp": {
+    "player": 185,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 1,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 42,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s5116",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.01,
+   "hp": {
+    "player": 172,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 28
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 40,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s5217",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.01,
+   "hp": {
+    "player": 163,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 37
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fl-s5318",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.03,
+   "hp": {
+    "player": 173,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 27
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 40,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s4409",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.03,
+   "hp": {
+    "player": 166,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 34
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 40,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s4510",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.0,
+   "hp": {
+    "player": 175,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 25
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 41,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s4611",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.06,
+   "hp": {
+    "player": 160,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 40
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 4,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s4712",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.0,
+   "hp": {
+    "player": 175,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 25
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 41,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s4813",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 91.99,
+   "hp": {
+    "player": 166,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 34
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s4914",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 91.98,
+   "hp": {
+    "player": 176,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 24
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s5015",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 91.98,
+   "hp": {
+    "player": 185,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 1,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 42,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s5116",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.01,
+   "hp": {
+    "player": 172,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 28
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 40,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s5217",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.01,
+   "hp": {
+    "player": 163,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 37
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 0,
+    "playerBreaks": 39,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-guard-warmup-fr-s5318",
+   "policy": "guard",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "time",
+   "terminalAt": 90.0,
+   "activeSeconds": 92.03,
+   "hp": {
+    "player": 173,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 27
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 2,
+    "playerBlocks": 4,
+    "workerBlocks": 0,
+    "playerBreaks": 40,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-street-fl-s4409",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s4510",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s4611",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s4712",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s4813",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s4914",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s5015",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s5116",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s5217",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fl-s5318",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s4409",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s4510",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s4611",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s4712",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s4813",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s4914",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s5015",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s5116",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s5217",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-street-fr-s5318",
+   "policy": "idle",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 16.65,
+   "activeSeconds": 17.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 13,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.54
+  },
+  {
+   "id": "bal-idle-warmup-fl-s4409",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s4510",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s4611",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s4712",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s4813",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s4914",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s5015",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s5116",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s5217",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fl-s5318",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s4409",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s4510",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s4611",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s4712",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s4813",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s4914",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s5015",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s5116",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s5217",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-idle-warmup-fr-s5318",
+   "policy": "idle",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 61.15,
+   "activeSeconds": 63.66,
+   "hp": {
+    "player": 0,
+    "worker": 240,
+    "playerDealt": 0,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 0,
+    "workerHits": 32,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 0,
+   "attacks": {},
+   "firstContactSeconds": 2.69
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s4409",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s4510",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s4611",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s4712",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s4813",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s4914",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s5015",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s5116",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s5217",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fl-s5318",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s4409",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s4510",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s4611",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s4712",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s4813",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s4914",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s5015",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s5116",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s5217",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-street-fr-s5318",
+   "policy": "jab-pressure",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "loss",
+   "reason": "ko",
+   "terminalAt": 30.72,
+   "activeSeconds": 34.01,
+   "hp": {
+    "player": 0,
+    "worker": 31,
+    "playerDealt": 209,
+    "workerDealt": 200
+   },
+   "contacts": {
+    "playerHits": 23,
+    "workerHits": 16,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 4
+   },
+   "knockdowns": 0,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 21,
+    "cross": 21
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s4409",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s4510",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s4611",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s4712",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s4813",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s4914",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s5015",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s5116",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s5217",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fl-s5318",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s4409",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s4510",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s4611",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s4712",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s4813",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s4914",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s5015",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s5116",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s5217",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-jab-pressure-warmup-fr-s5318",
+   "policy": "jab-pressure",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 34.63,
+   "activeSeconds": 38.28,
+   "hp": {
+    "player": 47,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 153
+   },
+   "contacts": {
+    "playerHits": 26,
+    "workerHits": 17,
+    "playerBlocks": 0,
+    "workerBlocks": 11,
+    "playerBreaks": 0,
+    "workerBreaks": 6
+   },
+   "knockdowns": 1,
+   "wakeups": 0,
+   "transfers": 0,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 25,
+    "cross": 24
+   },
+   "firstContactSeconds": 1.38
+  },
+  {
+   "id": "bal-mixed-street-fl-s4409",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 24.75,
+   "activeSeconds": 26.75,
+   "hp": {
+    "player": 131,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 69
+   },
+   "contacts": {
+    "playerHits": 18,
+    "workerHits": 6,
+    "playerBlocks": 2,
+    "workerBlocks": 6,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 4,
+    "low": 4,
+    "cross": 3,
+    "ram": 3,
+    "doublePiston": 1,
+    "long": 3,
+    "crouchSweep": 1,
+    "leadKick": 1,
+    "heelSlide": 2,
+    "counter": 2
+   },
+   "firstContactSeconds": 1.1
+  },
+  {
+   "id": "bal-mixed-street-fl-s4510",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.54,
+   "activeSeconds": 21.28,
+   "hp": {
+    "player": 142,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 58
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 5,
+    "playerBlocks": 1,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 3,
+    "crouchSweep": 1,
+    "doublePiston": 3,
+    "long": 3,
+    "jab": 2,
+    "low": 1,
+    "cross": 2,
+    "leadKick": 1,
+    "heelSlide": 2,
+    "upper": 1
+   },
+   "firstContactSeconds": 1.17
+  },
+  {
+   "id": "bal-mixed-street-fl-s4611",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 27.21,
+   "activeSeconds": 29.07,
+   "hp": {
+    "player": 130,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 70
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 5,
+    "playerBlocks": 0,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 7,
+   "wakeups": 6,
+   "transfers": 4,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 3,
+    "rearKick": 2,
+    "leadKick": 4,
+    "cross": 3,
+    "heelSlide": 4,
+    "rising": 2,
+    "long": 3,
+    "low": 3,
+    "ram": 1,
+    "crouchSweep": 2,
+    "doublePiston": 1
+   },
+   "firstContactSeconds": 1.1
+  },
+  {
+   "id": "bal-mixed-street-fl-s4712",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.9,
+   "activeSeconds": 23.43,
+   "hp": {
+    "player": 143,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 57
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 2,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 4,
+    "leadKick": 3,
+    "cross": 3,
+    "doublePiston": 2,
+    "heelSlide": 3,
+    "low": 1,
+    "long": 1,
+    "ram": 2,
+    "rearKick": 1,
+    "backfist": 1,
+    "upper": 1
+   },
+   "firstContactSeconds": 1.1
+  },
+  {
+   "id": "bal-mixed-street-fl-s4813",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 22.64,
+   "activeSeconds": 24.48,
+   "hp": {
+    "player": 111,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 89
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 7,
+    "playerBlocks": 2,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 2,
+    "ram": 2,
+    "rearKick": 4,
+    "leadKick": 2,
+    "crouchSweep": 1,
+    "jab": 2,
+    "low": 1,
+    "cross": 2,
+    "heelSlide": 2,
+    "counter": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-street-fl-s4914",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 18.92,
+   "activeSeconds": 20.47,
+   "hp": {
+    "player": 157,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 43
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 2,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 1,
+   "maxCombo": 2,
+   "attacks": {
+    "long": 2,
+    "doublePiston": 2,
+    "jab": 2,
+    "cross": 1,
+    "ram": 2,
+    "crouchKick": 1,
+    "crouchSweep": 1,
+    "backfist": 2,
+    "low": 1,
+    "heelSlide": 1,
+    "upper": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-street-fl-s5015",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.17,
+   "activeSeconds": 22.88,
+   "hp": {
+    "player": 146,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 54
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 6,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 2,
+    "ram": 4,
+    "leadKick": 4,
+    "crouchKick": 1,
+    "low": 3,
+    "jab": 2,
+    "rearKick": 1,
+    "cross": 1,
+    "heelSlide": 2,
+    "upper": 1,
+    "backfist": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-street-fl-s5116",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.23,
+   "activeSeconds": 22.8,
+   "hp": {
+    "player": 159,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 41
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 3,
+    "playerBlocks": 2,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "low": 4,
+    "jab": 3,
+    "heelSlide": 3,
+    "crouchSweep": 1,
+    "ram": 4,
+    "cross": 3,
+    "rearKick": 2,
+    "upper": 1,
+    "leadKick": 2
+   },
+   "firstContactSeconds": 1.21
+  },
+  {
+   "id": "bal-mixed-street-fl-s5217",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 17.07,
+   "activeSeconds": 18.75,
+   "hp": {
+    "player": 152,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 48
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 1
+   },
+   "knockdowns": 3,
+   "wakeups": 2,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 4,
+    "doublePiston": 1,
+    "leadKick": 1,
+    "long": 4,
+    "low": 1,
+    "crouchKick": 2,
+    "rising": 2,
+    "counter": 1,
+    "jab": 1,
+    "cross": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.17
+  },
+  {
+   "id": "bal-mixed-street-fl-s5318",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.87,
+   "activeSeconds": 22.42,
+   "hp": {
+    "player": 159,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 41
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 2
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "leadKick": 1,
+    "doublePiston": 4,
+    "rearKick": 3,
+    "jab": 2,
+    "heelSlide": 3,
+    "cross": 2,
+    "counter": 2,
+    "ram": 1,
+    "backfist": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-street-fr-s4409",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 24.75,
+   "activeSeconds": 26.75,
+   "hp": {
+    "player": 131,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 69
+   },
+   "contacts": {
+    "playerHits": 18,
+    "workerHits": 6,
+    "playerBlocks": 2,
+    "workerBlocks": 6,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 4,
+    "low": 4,
+    "cross": 3,
+    "ram": 3,
+    "doublePiston": 1,
+    "long": 3,
+    "crouchSweep": 1,
+    "leadKick": 1,
+    "heelSlide": 2,
+    "counter": 2
+   },
+   "firstContactSeconds": 1.1
+  },
+  {
+   "id": "bal-mixed-street-fr-s4510",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.54,
+   "activeSeconds": 21.28,
+   "hp": {
+    "player": 142,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 58
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 5,
+    "playerBlocks": 1,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 3,
+    "crouchSweep": 1,
+    "doublePiston": 3,
+    "long": 3,
+    "jab": 2,
+    "low": 1,
+    "cross": 2,
+    "leadKick": 1,
+    "heelSlide": 2,
+    "upper": 1
+   },
+   "firstContactSeconds": 1.17
+  },
+  {
+   "id": "bal-mixed-street-fr-s4611",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 27.21,
+   "activeSeconds": 29.07,
+   "hp": {
+    "player": 130,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 70
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 5,
+    "playerBlocks": 0,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 7,
+   "wakeups": 6,
+   "transfers": 4,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 3,
+    "rearKick": 2,
+    "leadKick": 4,
+    "cross": 3,
+    "heelSlide": 4,
+    "rising": 2,
+    "long": 3,
+    "low": 3,
+    "ram": 1,
+    "crouchSweep": 2,
+    "doublePiston": 1
+   },
+   "firstContactSeconds": 1.1
+  },
+  {
+   "id": "bal-mixed-street-fr-s4712",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.9,
+   "activeSeconds": 23.43,
+   "hp": {
+    "player": 143,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 57
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 2,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 4,
+    "leadKick": 3,
+    "cross": 3,
+    "doublePiston": 2,
+    "heelSlide": 3,
+    "low": 1,
+    "long": 1,
+    "ram": 2,
+    "rearKick": 1,
+    "backfist": 1,
+    "upper": 1
+   },
+   "firstContactSeconds": 1.1
+  },
+  {
+   "id": "bal-mixed-street-fr-s4813",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 22.64,
+   "activeSeconds": 24.48,
+   "hp": {
+    "player": 111,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 89
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 7,
+    "playerBlocks": 2,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 2,
+    "ram": 2,
+    "rearKick": 4,
+    "leadKick": 2,
+    "crouchSweep": 1,
+    "jab": 2,
+    "low": 1,
+    "cross": 2,
+    "heelSlide": 2,
+    "counter": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-street-fr-s4914",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 18.92,
+   "activeSeconds": 20.47,
+   "hp": {
+    "player": 157,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 43
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 2,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 1,
+   "maxCombo": 2,
+   "attacks": {
+    "long": 2,
+    "doublePiston": 2,
+    "jab": 2,
+    "cross": 1,
+    "ram": 2,
+    "crouchKick": 1,
+    "crouchSweep": 1,
+    "backfist": 2,
+    "low": 1,
+    "heelSlide": 1,
+    "upper": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-street-fr-s5015",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.17,
+   "activeSeconds": 22.88,
+   "hp": {
+    "player": 146,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 54
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 6,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 2,
+    "ram": 4,
+    "leadKick": 4,
+    "crouchKick": 1,
+    "low": 3,
+    "jab": 2,
+    "rearKick": 1,
+    "cross": 1,
+    "heelSlide": 2,
+    "upper": 1,
+    "backfist": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-street-fr-s5116",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.23,
+   "activeSeconds": 22.8,
+   "hp": {
+    "player": 159,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 41
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 3,
+    "playerBlocks": 2,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "low": 4,
+    "jab": 3,
+    "heelSlide": 3,
+    "crouchSweep": 1,
+    "ram": 4,
+    "cross": 3,
+    "rearKick": 2,
+    "upper": 1,
+    "leadKick": 2
+   },
+   "firstContactSeconds": 1.21
+  },
+  {
+   "id": "bal-mixed-street-fr-s5217",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 17.07,
+   "activeSeconds": 18.75,
+   "hp": {
+    "player": 152,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 48
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 1
+   },
+   "knockdowns": 3,
+   "wakeups": 2,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 4,
+    "doublePiston": 1,
+    "leadKick": 1,
+    "long": 4,
+    "low": 1,
+    "crouchKick": 2,
+    "rising": 2,
+    "counter": 1,
+    "jab": 1,
+    "cross": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.17
+  },
+  {
+   "id": "bal-mixed-street-fr-s5318",
+   "policy": "mixed",
+   "difficulty": "street",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.87,
+   "activeSeconds": 22.42,
+   "hp": {
+    "player": 159,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 41
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 2
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "leadKick": 1,
+    "doublePiston": 4,
+    "rearKick": 3,
+    "jab": 2,
+    "heelSlide": 3,
+    "cross": 2,
+    "counter": 2,
+    "ram": 1,
+    "backfist": 1
+   },
+   "firstContactSeconds": 1.18
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s4409",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 24.92,
+   "activeSeconds": 26.52,
+   "hp": {
+    "player": 169,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 31
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 3,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 2,
+    "heelSlide": 3,
+    "low": 6,
+    "ram": 1,
+    "doublePiston": 3,
+    "rearKick": 2,
+    "backfist": 1,
+    "long": 1,
+    "leadKick": 2,
+    "cross": 1,
+    "heavy": 1,
+    "counter": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s4510",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 17.86,
+   "activeSeconds": 19.28,
+   "hp": {
+    "player": 185,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 6,
+   "wakeups": 5,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 2,
+    "heelSlide": 3,
+    "rising": 1,
+    "jab": 2,
+    "doublePiston": 2,
+    "long": 3,
+    "cross": 1,
+    "crouchSweep": 1,
+    "backfist": 1,
+    "leadKick": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.27
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s4611",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 23.54,
+   "activeSeconds": 24.88,
+   "hp": {
+    "player": 168,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 32
+   },
+   "contacts": {
+    "playerHits": 14,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 6,
+   "wakeups": 5,
+   "transfers": 5,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 3,
+    "cross": 2,
+    "heelSlide": 5,
+    "doublePiston": 2,
+    "ram": 1,
+    "rearKick": 3,
+    "leadKick": 2,
+    "low": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s4712",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.46,
+   "activeSeconds": 21.98,
+   "hp": {
+    "player": 178,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 22
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 3,
+    "heelSlide": 2,
+    "long": 3,
+    "crouchKick": 1,
+    "doublePiston": 1,
+    "low": 3,
+    "leadKick": 2,
+    "ram": 3,
+    "cross": 2,
+    "heavy": 1,
+    "backfist": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s4813",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.96,
+   "activeSeconds": 22.53,
+   "hp": {
+    "player": 176,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 24
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 2,
+   "wakeups": 1,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 3,
+    "jab": 3,
+    "low": 1,
+    "rearKick": 6,
+    "cross": 3,
+    "leadKick": 4,
+    "long": 2,
+    "heavy": 1,
+    "crouchSweep": 1,
+    "upper": 1
+   },
+   "firstContactSeconds": 1.33
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s4914",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 23.91,
+   "activeSeconds": 25.76,
+   "hp": {
+    "player": 147,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 53
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 6,
+    "playerBlocks": 1,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 3,
+   "wakeups": 2,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "long": 3,
+    "low": 3,
+    "upper": 1,
+    "crouchSweep": 1,
+    "jab": 1,
+    "rearKick": 1,
+    "backfist": 2,
+    "doublePiston": 1,
+    "ram": 3,
+    "leadKick": 2,
+    "rising": 2,
+    "counter": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s5015",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.3,
+   "activeSeconds": 20.92,
+   "hp": {
+    "player": 167,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 33
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 1,
+    "rearKick": 2,
+    "jab": 3,
+    "low": 1,
+    "ram": 4,
+    "leadKick": 2,
+    "cross": 3,
+    "long": 3,
+    "upper": 1,
+    "heavy": 1
+   },
+   "firstContactSeconds": 1.33
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s5116",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.57,
+   "activeSeconds": 22.8,
+   "hp": {
+    "player": 180,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 20
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 6,
+   "wakeups": 5,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "low": 5,
+    "jab": 3,
+    "heelSlide": 2,
+    "crouchSweep": 2,
+    "cross": 2,
+    "rearKick": 2,
+    "ram": 1,
+    "upper": 1,
+    "long": 1,
+    "heavy": 1,
+    "doublePiston": 1
+   },
+   "firstContactSeconds": 1.31
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s5217",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 22.43,
+   "activeSeconds": 23.98,
+   "hp": {
+    "player": 175,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 25
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 3,
+    "heelSlide": 3,
+    "rising": 2,
+    "low": 1,
+    "jab": 2,
+    "doublePiston": 1,
+    "long": 1,
+    "leadKick": 2,
+    "counter": 1,
+    "cross": 1,
+    "upper": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.27
+  },
+  {
+   "id": "bal-mixed-warmup-fl-s5318",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": -1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 25.02,
+   "activeSeconds": 26.8,
+   "hp": {
+    "player": 155,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 45
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 5,
+    "playerBlocks": 0,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "leadKick": 2,
+    "doublePiston": 2,
+    "long": 3,
+    "counter": 2,
+    "rearKick": 1,
+    "backfist": 1,
+    "low": 3,
+    "heelSlide": 4,
+    "ram": 1,
+    "jab": 1,
+    "cross": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s4409",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4409,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 24.92,
+   "activeSeconds": 26.52,
+   "hp": {
+    "player": 169,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 31
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 0,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 3,
+   "maxCombo": 1,
+   "attacks": {
+    "jab": 2,
+    "heelSlide": 3,
+    "low": 6,
+    "ram": 1,
+    "doublePiston": 3,
+    "rearKick": 2,
+    "backfist": 1,
+    "long": 1,
+    "leadKick": 2,
+    "cross": 1,
+    "heavy": 1,
+    "counter": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s4510",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4510,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 17.86,
+   "activeSeconds": 19.28,
+   "hp": {
+    "player": 185,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 15
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 6,
+   "wakeups": 5,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 2,
+    "heelSlide": 3,
+    "rising": 1,
+    "jab": 2,
+    "doublePiston": 2,
+    "long": 3,
+    "cross": 1,
+    "crouchSweep": 1,
+    "backfist": 1,
+    "leadKick": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.27
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s4611",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4611,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 23.54,
+   "activeSeconds": 24.88,
+   "hp": {
+    "player": 168,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 32
+   },
+   "contacts": {
+    "playerHits": 14,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 6,
+   "wakeups": 5,
+   "transfers": 5,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 3,
+    "cross": 2,
+    "heelSlide": 5,
+    "doublePiston": 2,
+    "ram": 1,
+    "rearKick": 3,
+    "leadKick": 2,
+    "low": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s4712",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4712,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.46,
+   "activeSeconds": 21.98,
+   "hp": {
+    "player": 178,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 22
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "jab": 3,
+    "heelSlide": 2,
+    "long": 3,
+    "crouchKick": 1,
+    "doublePiston": 1,
+    "low": 3,
+    "leadKick": 2,
+    "ram": 3,
+    "cross": 2,
+    "heavy": 1,
+    "backfist": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s4813",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4813,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 20.96,
+   "activeSeconds": 22.53,
+   "hp": {
+    "player": 176,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 24
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 3,
+    "playerBlocks": 1,
+    "workerBlocks": 3,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 2,
+   "wakeups": 1,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 3,
+    "jab": 3,
+    "low": 1,
+    "rearKick": 6,
+    "cross": 3,
+    "leadKick": 4,
+    "long": 2,
+    "heavy": 1,
+    "crouchSweep": 1,
+    "upper": 1
+   },
+   "firstContactSeconds": 1.33
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s4914",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 4914,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 23.91,
+   "activeSeconds": 25.76,
+   "hp": {
+    "player": 147,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 53
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 6,
+    "playerBlocks": 1,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 3,
+   "wakeups": 2,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "long": 3,
+    "low": 3,
+    "upper": 1,
+    "crouchSweep": 1,
+    "jab": 1,
+    "rearKick": 1,
+    "backfist": 2,
+    "doublePiston": 1,
+    "ram": 3,
+    "leadKick": 2,
+    "rising": 2,
+    "counter": 1
+   },
+   "firstContactSeconds": 1.39
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s5015",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5015,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 19.3,
+   "activeSeconds": 20.92,
+   "hp": {
+    "player": 167,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 33
+   },
+   "contacts": {
+    "playerHits": 16,
+    "workerHits": 4,
+    "playerBlocks": 0,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 0,
+   "maxCombo": 2,
+   "attacks": {
+    "doublePiston": 1,
+    "rearKick": 2,
+    "jab": 3,
+    "low": 1,
+    "ram": 4,
+    "leadKick": 2,
+    "cross": 3,
+    "long": 3,
+    "upper": 1,
+    "heavy": 1
+   },
+   "firstContactSeconds": 1.33
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s5116",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5116,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 21.57,
+   "activeSeconds": 22.8,
+   "hp": {
+    "player": 180,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 20
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 2,
+    "playerBlocks": 0,
+    "workerBlocks": 0,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 6,
+   "wakeups": 5,
+   "transfers": 2,
+   "maxCombo": 2,
+   "attacks": {
+    "low": 5,
+    "jab": 3,
+    "heelSlide": 2,
+    "crouchSweep": 2,
+    "cross": 2,
+    "rearKick": 2,
+    "ram": 1,
+    "upper": 1,
+    "long": 1,
+    "heavy": 1,
+    "doublePiston": 1
+   },
+   "firstContactSeconds": 1.31
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s5217",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5217,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 22.43,
+   "activeSeconds": 23.98,
+   "hp": {
+    "player": 175,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 25
+   },
+   "contacts": {
+    "playerHits": 15,
+    "workerHits": 3,
+    "playerBlocks": 3,
+    "workerBlocks": 4,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 5,
+   "wakeups": 4,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "ram": 3,
+    "heelSlide": 3,
+    "rising": 2,
+    "low": 1,
+    "jab": 2,
+    "doublePiston": 1,
+    "long": 1,
+    "leadKick": 2,
+    "counter": 1,
+    "cross": 1,
+    "upper": 1,
+    "rearKick": 1
+   },
+   "firstContactSeconds": 1.27
+  },
+  {
+   "id": "bal-mixed-warmup-fr-s5318",
+   "policy": "mixed",
+   "difficulty": "warmup",
+   "facing": 1,
+   "seed": 5318,
+   "outcome": "win",
+   "reason": "ko",
+   "terminalAt": 25.02,
+   "activeSeconds": 26.8,
+   "hp": {
+    "player": 155,
+    "worker": 0,
+    "playerDealt": 240,
+    "workerDealt": 45
+   },
+   "contacts": {
+    "playerHits": 17,
+    "workerHits": 5,
+    "playerBlocks": 0,
+    "workerBlocks": 5,
+    "playerBreaks": 0,
+    "workerBreaks": 0
+   },
+   "knockdowns": 4,
+   "wakeups": 3,
+   "transfers": 3,
+   "maxCombo": 2,
+   "attacks": {
+    "leadKick": 2,
+    "doublePiston": 2,
+    "long": 3,
+    "counter": 2,
+    "rearKick": 1,
+    "backfist": 1,
+    "low": 3,
+    "heelSlide": 4,
+    "ram": 1,
+    "jab": 1,
+    "cross": 1
+   },
+   "firstContactSeconds": 1.39
+  }
+ ]
+}

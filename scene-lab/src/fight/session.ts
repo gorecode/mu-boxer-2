@@ -1,0 +1,221 @@
+import { commandState } from './commands.ts';
+import { canWalk, walkStride } from './boxer-animation.ts';
+import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMoves, type Attack, type Cel, type MoveCatalog, type CelsSnapshot } from './moves.ts';
+import { validateCelsSnapshot } from './profile.ts';
+import { TrainingControls } from './training-controls.ts';
+import { STEP_SECONDS, validateStep } from './time.ts';
+import { copyFightInput, heldInput, idleFightInput, type FightInput } from './control-input.ts';
+import { createFightState, idleInput, stepSeatGetup } from './state.ts';
+import type { Difficulty } from './difficulty.ts';
+import type { Fight, FightEvent, Input, FightView, Seat } from './types.ts';
+import type { CombatContext, FighterId } from './context.ts';
+import type { InputTraceReport } from './input-latency.ts';
+import { FighterEntity } from './fighter.ts';
+import { PlayerCommandSource } from './player-controller.ts';
+import { WorkerBrain } from './worker-brain.ts';
+import { ContactResolver } from './contacts.ts';
+import { Projectiles } from './projectiles.ts';
+import { RoundLifecycle } from './round.ts';
+
+export type { DeepReadonly, FightView } from './types.ts';
+
+/** Owns one simulation and its fixed phase order. State is the serializable DTO shared by its components. */
+export class FightSession {
+  private readonly mutable: Fight;
+  private readonly context: CombatContext;
+  get state(): FightView { return this.mutable; }
+  readonly training: TrainingControls;
+  private definitions: MoveCatalog;
+  get moves(): MoveCatalog { return this.definitions; }
+  private readonly player: FighterEntity;
+  private readonly worker: FighterEntity;
+  private readonly commands: PlayerCommandSource;
+  /** The second human command path; null while the legacy AI drives seat p2. */
+  private readonly commandsP2: PlayerCommandSource | null;
+  /** The dummy seat's temporary command path (#292); created on first directed step, kept for the session. */
+  private directedP2: PlayerCommandSource | null = null;
+  private readonly brain: WorkerBrain | null;
+  private readonly contacts: ContactResolver;
+  private readonly projectiles: Projectiles;
+  private readonly round: RoundLifecycle;
+  private disposed = false;
+  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog) {
+    this.mutable = state ?? createFightState(difficulty, training);
+    this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles;
+    const context: CombatContext = {
+      get state() { return stateOf(); }, get moves() { return movesOf(); },
+      fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
+      get projectiles() { return projectilesOf(); },
+      emit: (type, target, power) => this.emit(type, target, power),
+    };
+    this.context = context;
+    this.player = new FighterEntity('player', this.mutable.player, context);
+    this.worker = new FighterEntity('worker', this.mutable.worker, context);
+    this.commands = new PlayerCommandSource(context, 'p1');
+    this.commandsP2 = this.mutable.match.controllers.p2 === 'human' ? new PlayerCommandSource(context, 'p2') : null;
+    this.brain = this.commandsP2 ? null : new WorkerBrain(context);
+    this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
+    this.projectiles = new Projectiles(context);
+    this.training = new TrainingControls(context, () => this.alive());
+    sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
+  }
+  private fighter(id: FighterId): FighterEntity { return id === 'player' ? this.player : this.worker; }
+  private emit(type: FightEvent['type'], target: FighterId, power = 0): void {
+    const f = this.mutable[target]; this.mutable.events.push({ type, target, x: f.x, y: f.y, power });
+  }
+  private alive(): void { if (this.disposed) throw new Error('FightSession is disposed'); }
+  start(): void { this.alive(); if (this.mutable.phase === 'menu') this.mutable.phase = 'countdown'; }
+  clearInput(): void {
+    this.alive();
+    const s = this.mutable;
+    s.commands = commandState(); s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0;
+    s.p2.commands = commandState(); s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0;
+  }
+  pause(): void {
+    this.alive(); const s = this.mutable;
+    if (s.phase === 'fighting' || s.phase === 'countdown' || s.phase === 'ending') {
+      s.resume = s.phase; s.phase = 'paused'; this.clearInput();
+      for (const f of [s.player, s.worker]) { f.blocking = false; f.velocity = 0; }
+    }
+  }
+  resume(): void { this.alive(); if (this.mutable.phase === 'paused') this.mutable.phase = this.mutable.resume; }
+  profile(): CelsSnapshot { return snapshotCels(this.moves); }
+  applyProfile(snapshot: CelsSnapshot): void {
+    this.alive();
+    const validated = validateCelsSnapshot(snapshot);
+    this.definitions = freeze(createMoveCatalog(validated));
+  }
+  editCel(kind: Attack, index: number, patch: Partial<Pick<Cel, 'duration' | 'pose' | 'hit'>>): void {
+    this.alive();
+    const next = createMoveCatalog(this.profile()); editCel(kind, index, patch, next); this.applyProfile(snapshotCels(next));
+  }
+  resetProfile(): void { this.alive(); this.applyProfile(snapshotCels(baselineMoves)); }
+  view(): FightView { return this.mutable; }
+  /** Diagnostic: how the last consumed sample disposed every traced press; null before the first traced sample. */
+  get inputTrace(): InputTraceReport | null { return this.commands.lastTrace; }
+  /** The same report for a specific seat; null while an AI drives that seat. */
+  inputTraceOf(seat: Seat): InputTraceReport | null {
+    this.alive();
+    if (seat === 'p1') return this.commands.lastTrace;
+    return this.commandsP2 ? this.commandsP2.lastTrace : null;
+  }
+  dispose(): void { if (this.disposed) return; this.clearInput(); this.mutable.events = []; this.disposed = true; }
+  stepFrame(frame: FightInput): void {
+    this.alive();
+    const input = copyFightInput(frame);
+    this.advance(heldInput(input), STEP_SECONDS, () => this.commands.sample(input, STEP_SECONDS));
+  }
+  /**
+   * One step of a two-seat round. Both samples are validated and copied before the world
+   * changes: an invalid p2 sample never leaves p1's press executed. Requires a human p2.
+   */
+  stepRound(frames: { p1: FightInput; p2: FightInput }): void {
+    this.alive();
+    if (!this.commandsP2) throw new Error('stepRound requires a human seat p2');
+    const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
+    this.advance(heldInput(i1), STEP_SECONDS, () => { this.commands.sample(i1, STEP_SECONDS); this.commandsP2!.sample(i2, STEP_SECONDS); }, heldInput(i2));
+  }
+  /** The seat p2 command path of the directed training steps; an honest human seat keeps using stepRound. */
+  private dummyCommands(): PlayerCommandSource {
+    if (this.commandsP2) return this.commandsP2;
+    if (!this.directedP2) this.directedP2 = new PlayerCommandSource(this.context, 'p2');
+    return this.directedP2;
+  }
+  private dummyGate(): PlayerCommandSource {
+    this.alive();
+    if (!this.mutable.training.enabled) throw new Error('Dummy direction requires training');
+    if (this.commandsP2) throw new Error('The dummy seat is human: step both seats through stepRound');
+    return this.dummyCommands();
+  }
+  /**
+   * One training step where the human input temporarily drives only the dummy seat while
+   * the controlled seat stays neutral (#292 recording). Requires training and an AI dummy
+   * seat; the seat's own recognizer resolves the presses, so ordinary combat tolerances
+   * apply. The permanent seating never changes, and the brain simply sleeps for this step.
+   */
+  stepDummyRecording(frame: FightInput): void {
+    const source = this.dummyGate();
+    const idle = idleFightInput(), dummy = copyFightInput(frame);
+    this.advance(idleInput(), STEP_SECONDS, () => {
+      this.commands.sample(idle, STEP_SECONDS);
+      source.sample(dummy, STEP_SECONDS);
+    }, heldInput(dummy), (held, dt) => source.act(held, dt));
+  }
+  /**
+   * One training step of ordinary control with a given frame fed to the dummy seat
+   * (#292 playback). Requires training and an AI dummy seat; both samples are validated
+   * and copied before the world changes, like stepRound.
+   */
+  stepDummyPlayback(frames: { p1: FightInput; p2: FightInput }): void {
+    const source = this.dummyGate();
+    const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
+    this.advance(heldInput(i1), STEP_SECONDS, () => {
+      this.commands.sample(i1, STEP_SECONDS);
+      source.sample(i2, STEP_SECONDS);
+    }, heldInput(i2), (held, dt) => source.act(held, dt));
+  }
+  step(input: Input, dt: number): void {
+    this.advance(input, dt, () => this.commands.sampleLegacy(input, dt));
+  }
+  private advance(held: Input, dt: number, sample: () => void, heldP2: Input = idleInput(),
+    actP2: ((input: Input, dt: number) => void) | null = null): void {
+    this.alive();
+    const s = this.mutable;
+    validateStep(dt);
+    s.events = [];
+    if (!dt || s.phase === 'menu' || s.phase === 'paused' || s.phase === 'win' || s.phase === 'loss' || s.phase === 'draw') return;
+    if (s.phase === 'ending') { this.round.stepEnding(dt); return; }
+    if (s.phase === 'countdown') {
+      s.countdown = Math.max(0, s.countdown - dt);
+      if (!s.countdown) { s.phase = 'fighting'; this.emit('start', 'player'); }
+      return;
+    }
+    sample();
+    // Walk cycles belong to boxer seats. A worker seat walks too, but its pose reads
+    // velocity/travel directly (`workerPose`), so it keeps no walk-cycle bookkeeping.
+    const walkers: FighterId[] = [];
+    if (s.match.p1 === 'boxer') walkers.push('player');
+    if (s.match.p2 === 'boxer') walkers.push('worker');
+    const beforeWalk = new Map(walkers.map(id => [id, s[id].x]));
+    const frozen = s.hitstop > 0;
+    s.hitstop = Math.max(0, s.hitstop - dt);
+    if (!frozen) {
+      s.time += dt; if (!s.training.enabled) s.remaining = Math.max(0, s.remaining - dt); s.comboTime = Math.max(0, s.comboTime - dt);
+      s.p2.comboTime = Math.max(0, s.p2.comboTime - dt);
+    }
+    const playerReady = this.player.step(dt), workerReady = this.worker.step(dt);
+    if (s.worker.stun <= 0 && s.worker.stop <= 0) s.comboActive = false;
+    if (s.player.stun <= 0 && s.player.stop <= 0) s.p2.comboActive = false;
+    // The clod shares the fight clock: hitstop passes 0, so flight, age and the release window freeze with the world.
+    this.projectiles.step(frozen ? 0 : dt);
+    if (playerReady) this.commands.act(held, dt);
+    if (workerReady) {
+      if (actP2) actP2(heldP2, dt);
+      else if (this.commandsP2) this.commandsP2.act(heldP2, dt);
+      // An AI-driven seat still runs its own character's getup policy: a downed
+      // boxer dummy rises naturally instead of lying forever (#285).
+      else if (!stepSeatGetup(s, 'p2', false, dt)) this.brain!.step(dt);
+    }
+    this.contacts.separate();
+    if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);
+    if (workerReady && s.match.p2 === 'boxer') this.updateWalk(s, 'worker', beforeWalk.get('worker')!);
+    this.contacts.resolve();
+    s.hitstop = Math.max(s.player.stop, s.worker.stop);
+    this.contacts.separate(); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
+  }
+  /** Advances one seat's walk cycle from the resolved displacement of this step. */
+  private updateWalk(s: Fight, id: FighterId, before: number): void {
+    const f = s[id], delta = f.x - before;
+    f.walk = canWalk(f) && Math.abs(f.velocity) > 1 && Math.abs(delta) > 1e-9
+      ? (((f.walk ?? 0) + delta * f.facing) % walkStride + walkStride) % walkStride : null;
+  }
+}
+
+// Legacy function API and DTO-only fixtures rehydrate through this boundary, never inside components.
+const sessions = new WeakMap<FightView, { session: FightSession; player: Fight['player']; worker: Fight['worker'] }>();
+export function sessionOf(state: FightView): FightSession {
+  const binding = sessions.get(state);
+  if (binding && binding.player === state.player && binding.worker === state.worker) return binding.session;
+  return new FightSession(state.difficulty, state.training.enabled, state as Fight, binding?.session.moves);
+}

@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import type { RoundOutcome } from '../src/fight/pvp.ts';
+import {
+  createVersusMatch,
+  reduceVersusMatch,
+  VERSUS_TARGET_WINS,
+  type VersusMatchEvent,
+  type VersusMatchIntent,
+  type VersusMatchState,
+} from '../src/game/versus-match.ts';
+
+const lineup = { p1: 'boxer' as const, p2: 'worker' as const };
+
+function run(events: VersusMatchEvent[], start = createVersusMatch({ lineup, devices: { p1: 'keys', p2: 'pad-a' } })): {
+  state: VersusMatchState;
+  intents: VersusMatchIntent[];
+} {
+  const intents: VersusMatchIntent[] = [];
+  let state = start;
+  for (const event of events) {
+    const step = reduceVersusMatch(state, event);
+    state = step.state;
+    if (step.intent) intents.push(step.intent);
+  }
+  return { state, intents };
+}
+
+function presented(launchId: number, outcome: RoundOutcome, stage: 'fall' | 'ko' | 'fade' = 'fade') {
+  return { type: 'presented' as const, launchId, stage, outcome };
+}
+
+function finish(launchId: number, winner: RoundOutcome['winner'], reason: RoundOutcome['reason'] = 'ko') {
+  return [
+    presented(launchId, { winner, reason }, 'fall'),
+    presented(launchId, { winner, reason }, 'ko'),
+    presented(launchId, { winner, reason }, 'fade'),
+  ];
+}
+
+describe('versus match', () => {
+  it('rejects an unknown lineup and a malformed live result', () => {
+    assert.throws(() => createVersusMatch({ lineup: { p1: 'boxer', p2: 'hero' as 'boxer' } }), RangeError);
+    const started = run([{ type: 'start' }]);
+    assert.throws(
+      () => reduceVersusMatch(started.state, presented(1, { winner: 'player' as 'p1', reason: 'ko' })),
+      RangeError,
+    );
+    assert.throws(
+      () => reduceVersusMatch(started.state, { type: 'disconnect', seat: 'left' as 'p1' }),
+      RangeError,
+    );
+  });
+
+  it('scores P1 2:0 only after fade and opens the next countdown between wins', () => {
+    const { state, intents } = run([
+      { type: 'start' },
+      ...finish(1, 'p1'),
+      ...finish(2, 'p1'),
+    ]);
+    assert.equal(VERSUS_TARGET_WINS, 2);
+    assert.deepEqual(state.score, { p1: 2, p2: 0 });
+    assert.equal(state.phase, 'result');
+    assert.equal(state.launchId, null);
+    assert.deepEqual(intents.map(intent => intent.type), ['launch', 'launch']);
+    assert.equal(intents[0]?.type === 'launch' && intents[0].releaseHeld, true);
+    assert.deepEqual(intents.map(intent => intent.type === 'launch' ? intent.launchId : null), [1, 2]);
+  });
+
+  it('scores P2 0:2, a 1:1 comeback to 2:1, and repeats a draw without a point', () => {
+    const sweep = run([{ type: 'start' }, ...finish(1, 'p2', 'time'), ...finish(2, 'p2')]);
+    assert.deepEqual(sweep.state.score, { p1: 0, p2: 2 });
+    assert.equal(sweep.state.phase, 'result');
+
+    const comeback = run([
+      { type: 'start' },
+      ...finish(1, 'p1'),
+      ...finish(2, 'p2', 'time'),
+      ...finish(3, 'p1'),
+    ]);
+    assert.deepEqual(comeback.state.score, { p1: 2, p2: 1 });
+
+    const drawn = run([
+      { type: 'start' },
+      ...finish(1, null, 'ko'),
+      ...finish(2, null, 'time'),
+      ...finish(3, 'p2'),
+      ...finish(4, 'p2'),
+    ]);
+    assert.deepEqual(drawn.state.score, { p1: 0, p2: 2 });
+    assert.equal(drawn.intents.filter(intent => intent.type === 'launch').length, 4);
+  });
+
+  it('ignores a raw KO, a duplicate fade, and a stale launch token', () => {
+    const early = run([{ type: 'start' }, presented(1, { winner: 'p1', reason: 'ko' }, 'ko')]);
+    assert.deepEqual(early.state.score, { p1: 0, p2: 0 });
+    assert.equal(early.state.launchId, 1);
+    assert.equal(early.intents.length, 1);
+
+    const duplicate = run([
+      { type: 'start' },
+      ...finish(1, 'p1'),
+      presented(1, { winner: 'p1', reason: 'ko' }),
+      presented(1, { winner: 'p2', reason: 'time' }),
+    ]);
+    assert.deepEqual(duplicate.state.score, { p1: 1, p2: 0 });
+    assert.equal(duplicate.state.launchId, 2);
+    assert.equal(duplicate.intents.length, 2);
+  });
+
+  it('does not score or advance while paused, unfocused, or disconnected', () => {
+    for (const hold of [
+      { type: 'pause' } as const,
+      { type: 'focus' } as const,
+      { type: 'disconnect', seat: 'p2' } as const,
+    ]) {
+      const held = run([{ type: 'start' }, hold, ...finish(1, 'p1'), { type: 'resume' }]);
+      assert.deepEqual(held.state.score, { p1: 0, p2: 0 });
+      assert.equal(held.state.phase, 'round');
+      assert.equal(held.state.launchId, 1);
+      assert.equal(held.state.suspended, null);
+      assert.equal(held.intents.length, 1);
+    }
+
+    const after = run([{ type: 'start' }, { type: 'pause' }, { type: 'resume' }, ...finish(1, 'p1')]);
+    assert.deepEqual(after.state.score, { p1: 1, p2: 0 });
+    assert.equal(after.state.launchId, 2);
+  });
+
+  it('invalidates the live round on quit and ignores a late callback', () => {
+    const { state, intents } = run([{ type: 'start' }, { type: 'quit' }, ...finish(1, 'p1'), { type: 'rematch' }]);
+    assert.equal(state.phase, 'exited');
+    assert.equal(state.launchId, null);
+    assert.equal(state.ready, false);
+    assert.deepEqual(state.devices, { p1: null, p2: null });
+    assert.deepEqual(state.score, { p1: 0, p2: 0 });
+    assert.deepEqual(intents.map(intent => intent.type), ['launch', 'exit']);
+  });
+
+  it('rematches at 0:0 and keeps devices while clearing ready on reselection', () => {
+    const rematch = run([
+      { type: 'start' },
+      ...finish(1, 'p1'),
+      ...finish(2, 'p1'),
+      { type: 'rematch' },
+      ...finish(3, 'p2'),
+    ]);
+    assert.deepEqual(rematch.state.score, { p1: 0, p2: 1 });
+    assert.equal(rematch.state.launchId, 4);
+    assert.deepEqual(rematch.state.lineup, lineup);
+    assert.deepEqual(rematch.state.devices, { p1: 'keys', p2: 'pad-a' });
+
+    const changed = run([
+      { type: 'start' },
+      ...finish(1, 'p2'),
+      ...finish(2, 'p2'),
+      { type: 'reselect' },
+      { type: 'confirm', lineup: { p1: 'worker', p2: 'worker' } },
+    ]);
+    const select = changed.intents.find(intent => intent.type === 'select');
+    const relaunch = changed.intents.at(-1);
+    assert.ok(select);
+    assert.equal(relaunch?.type, 'launch');
+    if (relaunch?.type === 'launch') assert.deepEqual(relaunch.lineup, { p1: 'worker', p2: 'worker' });
+    assert.deepEqual(changed.state.score, { p1: 0, p2: 0 });
+    assert.equal(changed.state.ready, true);
+    assert.deepEqual(changed.state.devices, { p1: 'keys', p2: 'pad-a' });
+
+    const mid = run([{ type: 'start' }, ...finish(1, 'p1'), ...finish(2, 'p1'), { type: 'reselect' }]);
+    assert.equal(mid.state.phase, 'select');
+    assert.equal(mid.state.ready, false);
+    assert.equal(mid.state.launchId, null);
+    const ignored = reduceVersusMatch(mid.state, presented(2, { winner: 'p1', reason: 'ko' }));
+    assert.equal(ignored.intent, null);
+    assert.equal(ignored.state.ready, false);
+  });
+
+  it('does not launch a second round from the result callbacks', () => {
+    const done = run([{ type: 'start' }, ...finish(1, 'p1'), ...finish(2, 'p1')]);
+    const late = reduceVersusMatch(done.state, presented(2, { winner: 'p1', reason: 'ko' }));
+    assert.deepEqual(late.state.score, { p1: 2, p2: 0 });
+    assert.equal(late.intent, null);
+    assert.equal(reduceVersusMatch(done.state, { type: 'start' }).intent, null);
+  });
+});

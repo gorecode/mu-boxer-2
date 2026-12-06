@@ -1,0 +1,97 @@
+import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
+import { celAt, strikeAt } from './moves.ts';
+import type { SpriteCategory } from './sprite-sets.ts';
+import type { FighterView as Fighter } from './types.ts';
+export type { SpriteCategory } from './sprite-sets.ts';
+
+export const walkStride = 134;
+
+export function canWalk(f: Fighter): boolean {
+  return f.hp > 0 && !f.action && !f.reaction && f.hurt <= 0 && f.stun <= 0 && f.dodge <= 0 && !f.blocking && !f.crouch && f.y === 0;
+}
+
+export function walkFrame(f: Fighter, catalog: MoveCatalog = baselineMoves): number | null {
+  if (f.hp > 0 && !f.reaction && f.hurt <= 0 && f.y === 0 && f.action?.kind === 'counter') {
+    const { cel, index, elapsed } = celAt('counter', f.action.time, catalog);
+    if (index <= 1 && cel.pose === 0) {
+      const frame = Math.min(3, Math.floor((elapsed / cel.duration + 1e-9) * 4));
+      return index === 0 ? 3 - frame : frame;
+    }
+  }
+  if (f.walk === null || !canWalk(f)) return null;
+  return Math.min(3, Math.floor((f.walk + 1e-9) / (walkStride / 4)));
+}
+
+export function boxerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): number {
+  if (f.hp === 0 || f.reaction === 'down') return 11;
+  if (f.reaction === 'guard') return f.crouch ? 25 : 4;
+  if (f.reaction || f.hurt > 0) return 6;
+  if (f.action) {
+    const cel = celAt(f.action.kind, f.action.time, catalog).cel;
+    if (f.action.kind === 'heavy' && cel.pose === 12 && f.action.hand === 'right') return 13;
+    return cel.phase === 'recovery' && cel.pose === 0 && f.crouch ? 5 : cel.pose;
+  }
+  if (f.dodge > 0) return 1;
+  if (f.blocking) return f.crouch ? 25 : 4;
+  if (f.crouch) return 5;
+  if (f.y > 0) return 7;
+  return 0;
+}
+
+export function jabFrame(f: Fighter, catalog: MoveCatalog = baselineMoves): number | null {
+  if (f.hp > 0 && !f.reaction && f.hurt <= 0 && f.y === 0 && f.action?.kind === 'ram') {
+    const { cel, index } = celAt('ram', f.action.time, catalog);
+    if (index === 0 && cel.pose === 0) return 0;
+  }
+  if (f.hp <= 0 || f.reaction || f.hurt > 0 || !f.action || f.action.kind !== 'jab' || f.y > 0) return null;
+  const { cel, index, elapsed } = celAt('jab', f.action.time, catalog);
+  if (cel.pose !== [0, 2, 0, 0][index] || cel.phase === 'recovery' && f.crouch) return null;
+  const progress = cel.duration > 0 ? elapsed / cel.duration : 0;
+  if (index === 0 && progress >= .5 - 1e-9) return 0;
+  if (index === 2 && progress < .25 - 1e-9) return 1;
+  return null;
+}
+
+export function crossFrame(f: Fighter, catalog: MoveCatalog = baselineMoves): number | null {
+  if (f.hp > 0 && !f.reaction && f.hurt <= 0 && f.y === 0 && (f.action?.kind === 'ram' || f.action?.kind === 'counter')) {
+    const { cel, index } = celAt(f.action.kind, f.action.time, catalog);
+    if (index === (f.action.kind === 'ram' ? 3 : 5) && cel.pose === 0) return 0;
+  }
+  if (f.hp <= 0 || f.reaction || f.hurt > 0 || !f.action || f.action.kind !== 'cross' || f.y > 0) return null;
+  const { cel, index, elapsed } = celAt('cross', f.action.time, catalog);
+  if (cel.pose !== [0, 3, 0, 0][index] || cel.phase === 'recovery' && f.crouch) return null;
+  const progress = cel.duration > 0 ? elapsed / cel.duration : 0;
+  if (index === 0 && progress >= 5 / 7 - 1e-9 || index === 2 && progress < .25 - 1e-9) return 0;
+  return null;
+}
+
+export function workerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): number {
+  if (f.hp === 0) return 11;
+  if (f.reaction === 'guard') return 5;
+  if (f.reaction === 'down') return 11;
+  if (f.reaction || f.hurt > 0) return 6;
+  if (f.action) {
+    if (f.action.kind === 'spin') {
+      const t = (f.action.time - catalog.spin.windup) / catalog.spin.active;
+      if (t >= 0 && t < 1) return strikeAt('spin', f.action.time, catalog) >= 0 ? celAt('spin', f.action.time, catalog).cel.pose : 1;
+    }
+    return celAt(f.action.kind, f.action.time, catalog).cel.pose;
+  }
+  if (f.dodge > 0) return 7;
+  if (f.blocking) return 5;
+  if (f.crouch) return 7;
+  if (f.y > 0) return 7;
+  if (Math.abs(f.velocity) > 1) return Math.floor(f.travel / 67) % 2 ? 1 : 10;
+  return 0;
+}
+
+export interface SpriteSelection { category: SpriteCategory; index: number }
+/** Тот же рисунок, что выбирает рендер боя; общий с просмотрщиком анимаций. */
+export function spriteSelection(f: Fighter, worker: boolean, changing = false, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+  const index = changing && !f.reaction ? 5 : worker ? workerPose(f, catalog) : boxerPose(f, catalog);
+  const clip = worker ? null : jabFrame(f, catalog);
+  const cross = worker ? null : crossFrame(f, catalog);
+  const step = worker ? null : walkFrame(f, catalog);
+  const category: SpriteCategory = clip !== null ? 'jab' : cross !== null ? 'cross' : step !== null ? 'walk' : worker ? 'worker' : 'boxer';
+  return { category, index: clip ?? cross ?? step ?? index };
+}

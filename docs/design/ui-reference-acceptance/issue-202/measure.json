@@ -1,0 +1,53 @@
+{
+  "menu": {
+    "absent": {
+      "#intro-card h1": 0,
+      "#intro-copy": 0,
+      ".instructions": 0,
+      ".quick-keys": 0,
+      "footer": 0,
+      "#worker-state": 0,
+      "#worker-tell": 0,
+      "#gamepad-panel": 0,
+      "#gamepad-layout": 0,
+      "#load-status:not([hidden])": 0
+    },
+    "introText": "СложностьУлицаРазминкаНАЧАТЬ БОЙ →В МЕНЮ"
+  },
+  "live": {
+    "absent": {
+      "#player-technique:not([hidden])": 0,
+      "#guard-state:not([hidden])": 0,
+      "#state-label:not([hidden])": 0
+    },
+    "hint": ""
+  },
+  "pause": {
+    "heading": "Пауза",
+    "paragraphs": 0,
+    "actions": [
+      "ПРОДОЛЖИТЬ",
+      "Приёмы",
+      "Начать заново"
+    ]
+  },
+  "guide": {
+    "absent": {
+      ".guide-pause-row": 0,
+      ".guide-nav": 0,
+      ".guide-pause-badge": 0
+    },
+    "foot": "×2 — два нажатия · + — одновременно · → — затем К противнику: вперёд → · назад ← Назад к паузе"
+  },
+  "practice": {
+    "absent": {
+      "#practice-title": 0,
+      "#practice-goal": 0,
+      "#practice-goal-toggle": 0,
+      ".practice-note": 0,
+      "footer": 0,
+      "#round-note": 0
+    },
+    "card": "УПРАЖНЕНИЕСерия J → J → KСерия J → J → N → MТаранный прямойНизкий → верхнийНаказание промахаПодкат и разворот ТРЕНИРОВКА J → J → K · НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР Лёгкий до цели — контакт джебаВторой в серии — контакт без разрываСильный замыкает — контакт — зачёт ТРЕНИРОВКА ГОТОВА В МЕНЮ ↗"
+  }
+}

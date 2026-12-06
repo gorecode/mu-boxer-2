@@ -1,0 +1,297 @@
+import { combatData } from './combat-data.ts';
+import type { CombatContext } from './context.ts';
+import type { Fight, Fighter, Input, InputEvent, DeepReadonly, PressButton, DirectionFrame, Seat, SeatRuntime } from './types.ts';
+import type { Attack } from './moves.ts';
+import type { InputTraceReport } from './input-latency.ts';
+import { clamp } from './math.ts';
+import { heldInput, type FightInput } from './control-input.ts';
+import { legacyRequests } from './legacy-input.ts';
+import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { humanProfile } from './character.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
+const BUFFER_TIME = combatData.commands.buffer;
+
+/** Mutable per-step trace bookkeeping; the readonly report is computed from it on read. */
+interface TraceState {
+  started: number | null;
+  replaced: number[];
+  blocked: number[];
+  dropped: { trace: number; reason: string }[];
+}
+
+/**
+ * The command path of one human seat: ordered input, history, buffer, series and the
+ * decision to start an action. The seat fixes which fighter it drives and which
+ * character's recognizer resolves presses; both seats run their own instance.
+ */
+export class PlayerCommandSource {
+  private readonly context: CombatContext;
+  readonly seat: Seat;
+  /** Diagnostic shadow: which latency receipt rode the buffered request and each queued link. */
+  private bufferedTrace: number | null = null;
+  private queueTraces: Array<number | null> = [];
+  private sampleFacing: number | null = null;
+  private trace: TraceState = { started: null, replaced: [], blocked: [], dropped: [] };
+  constructor(context: CombatContext, seat: Seat) {
+    this.context = context;
+    this.seat = seat;
+  }
+  private me(s: Fight): Fighter { return s[seatSlot[this.seat]]; }
+  private opponent(s: Fight): Fighter { return s[seatSlot[opponentSeat(this.seat)]]; }
+  private rt(s: Fight): SeatRuntime { return seatRuntime(s, this.seat); }
+  private boxer(s: Fight): boolean { return s.match[this.seat] === 'boxer'; }
+  private entity() { return this.context.fighter(seatSlot[this.seat]); }
+
+  /** How the last consumed sample disposed every traced press; null before the first sample. */
+  get lastTrace(): InputTraceReport | null {
+    if (this.trace.started === null && !this.trace.replaced.length && !this.trace.blocked.length && !this.trace.dropped.length &&
+      this.bufferedTrace === null && !this.queueTraces.length) return null;
+    return {
+      buffered: this.bufferedTrace,
+      queue: this.queueTraces.filter((entry): entry is number => entry !== null),
+      started: this.trace.started,
+      replaced: [...this.trace.replaced],
+      blocked: [...this.trace.blocked],
+      dropped: this.trace.dropped.map(drop => ({ ...drop })),
+    };
+  }
+
+  private dropTrace(trace: number | null, reason: string): void {
+    if (trace !== null) this.trace.dropped.push({ trace, reason });
+  }
+
+  private replaceTrace(trace: number | null): void {
+    if (trace !== null) this.trace.replaced.push(trace);
+  }
+
+  /** Begins one consumed sample: fresh trace bookkeeping, stale shadow entries are discarded requests. */
+  private beginSample(s: Fight): void {
+    this.trace = { started: null, replaced: [], blocked: [], dropped: [] };
+    const reason = this.sampleFacing !== null && this.me(s).facing !== this.sampleFacing ? 'facing' : 'input-cleared';
+    const rt = this.rt(s);
+    if (this.queueTraces.length !== rt.comboQueue.length) {
+      for (const entry of this.queueTraces) this.dropTrace(entry, reason);
+      this.queueTraces = rt.comboQueue.map(() => null);
+    }
+    if ((this.bufferedTrace === null) !== (rt.buffered === null)) {
+      this.dropTrace(this.bufferedTrace, reason);
+      this.bufferedTrace = null;
+    }
+    this.sampleFacing = this.me(s).facing;
+  }
+
+  private acceptAttack(s: Fight, requested: Attack | 'light' | 'jump' | 'dodge', trace: number | null = null): void {
+    const rt = this.rt(s);
+    if (requested === 'jump' || requested === 'dodge') {
+      for (const entry of this.queueTraces) this.dropTrace(entry, 'queue-cleared');
+      this.queueTraces = [];
+      rt.comboQueue = [];
+    }
+    const a = this.me(s).action;
+    const planned = rt.comboQueue.at(-1) ?? (a ? undefined : rt.buffered?.kind);
+    const kind = requested === 'light' ? planned === 'jab' ? 'cross' : planned === 'cross' ? 'jab' : rt.lightHand : requested;
+    if (kind === 'jump' || kind === 'dodge') {
+      if (rt.buffered) this.replaceTrace(this.bufferedTrace);
+      rt.buffered = { kind, remaining: BUFFER_TIME };
+      this.bufferedTrace = trace;
+      return;
+    }
+    // The landed prefix plus the still-planned links; a continuation must extend one recipe.
+    const pending: Attack[] = rt.buffered && rt.buffered.kind !== 'jump' && rt.buffered.kind !== 'dodge' ? [rt.buffered.kind] : [];
+    const prefix: Attack[] = a ? [...rt.series, ...rt.comboQueue] : [...pending, ...rt.comboQueue];
+    const slots = maxChain - (a?.chain ?? 0);
+    if (prefix.length > 0 && rt.comboQueue.length < slots && continuesRecipe(prefix, kind) &&
+      (!a || a.result !== 'block' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow)) {
+      rt.comboQueue.push(kind);
+      this.queueTraces.push(trace);
+    } else {
+      if (rt.buffered) this.replaceTrace(this.bufferedTrace);
+      rt.buffered = { kind, remaining: BUFFER_TIME };
+      this.bufferedTrace = trace;
+    }
+  }
+  private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
+    const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
+    if (!this.boxer(s)) return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+    if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
+    if (button === 'heavy') {
+      return heavyCommand(rt.commands, { ...held, down: held.down && grounded }, p.facing, s.time, grounded);
+    }
+    return kickCommand(rt.commands, held, p.facing, s.time, grounded, button === 'rearKick');
+  }
+  private frameInput(frame: DirectionFrame): Input {
+    return { ...idleInput(), ...frame };
+  }
+  private readEvents(s: Fight, events: readonly DeepReadonly<InputEvent>[], input: Input): number {
+    let frame = directionFrame(input);
+    let sampled = false;
+    let accepted = 0;
+    for (const event of events) {
+      if (event.type === 'directions') {
+        frame = event.frame;
+        observeDirections(this.rt(s).commands, this.frameInput(frame), this.me(s).facing, s.time);
+        sampled = true;
+        continue;
+      }
+      if (frame.block) {
+        if (event.trace !== undefined) this.trace.blocked.push(event.trace);
+        continue;
+      }
+      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(frame)) : event.kind, event.trace ?? null);
+      accepted++;
+    }
+    if (sampled && (frame.left !== input.left || frame.right !== input.right || frame.down !== input.down ||
+      frame.up !== !!input.up || frame.block !== input.block)) {
+      observeDirections(this.rt(s).commands, input, this.me(s).facing, s.time);
+    }
+    return accepted;
+  }
+  private prepare(input: Input, dt: number): void {
+    const s = this.context.state, p = this.me(s), rt = this.rt(s);
+    rebaseDirections(rt.commands, input, p.facing);
+    if (rt.buffered && p.stop <= 0) {
+      rt.buffered.remaining -= dt;
+      if (rt.buffered.remaining <= 0) {
+        this.dropTrace(this.bufferedTrace, 'buffer-expired');
+        this.bufferedTrace = null;
+        rt.buffered = null;
+      }
+    }
+    const a = p.action;
+    if (!a) rt.series = [];
+    if (input.block || p.stun > 0 || p.reaction ||
+      a && (a.result === 'block' || a.time > this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow) ||
+      !a && !rt.buffered) {
+      if (rt.comboQueue.length) for (const entry of this.queueTraces) this.dropTrace(entry, 'queue-cleared');
+      this.queueTraces = [];
+      rt.comboQueue = [];
+    }
+  }
+  sample(frame: FightInput, dt: number): void {
+    const input = heldInput(frame), s = this.context.state;
+    this.beginSample(s);
+    this.prepare(input, dt);
+    this.consume(s, frame, input);
+    this.rt(s).held = input;
+  }
+  private consume(s: Fight, frame: FightInput, input: Input): void {
+    const accepted = this.readEvents(s, frame.events, input);
+    if (!this.boxer(s)) return; // The Worker has no jump or dodge: those requests fail safely without a hidden action.
+    if (frame.dodge) this.acceptAttack(s, 'dodge');
+    else if (!accepted && frame.jump) this.acceptAttack(s, 'jump');
+  }
+  sampleLegacy(input: Input, dt: number): void {
+    const s = this.context.state;
+    this.beginSample(s);
+    this.prepare(input, dt);
+    if (input.events) {
+      this.consume(s, { held: directionFrame(input), events: input.events,
+        jump: input.jump && !this.rt(s).held.jump, dodge: !!input.dodge && !this.rt(s).held.dodge }, input);
+    } else {
+      observeDirections(this.rt(s).commands, input, this.me(s).facing, s.time);
+      for (const kind of legacyRequests(s, input, button => this.commandFor(s, button, input))) this.acceptAttack(s, kind);
+    }
+    this.rt(s).held = { ...input, events: undefined };
+  }
+  /** Advances this seat's knockdown → delay/getup → ready sequence; true while the seat has no control. */
+  private stepGetup(s: Fight, input: Input, dt: number): boolean {
+    return stepSeatGetup(s, this.seat, input.down, dt);
+  }
+  act(input: Input, dt: number): void {
+    const s = this.context.state;
+    const p = this.me(s), rt = this.rt(s), opponent = this.opponent(s);
+    if (this.stepGetup(s, input, dt)) { p.blocking = false; p.crouch = false; return; }
+    if (p.stun > 0 || p.reaction) { p.blocking = p.reaction === 'guard' && input.block && p.y === 0; if (p.reaction !== 'guard') p.crouch = false; return; }
+    p.crouch = input.down && p.y === 0;
+    p.blocking = input.block && p.y === 0 && !p.action;
+    rt.linkDelay = Math.max(0, rt.linkDelay - dt);
+    if (p.dodge > 0) { p.blocking = false; p.crouch = false; this.entity().motion.move(p.dodgeDirection * 500, dt); return; }
+    const queued = !!p.action && rt.comboQueue.length > 0;
+    const requested = queued ? rt.comboQueue[0] : rt.buffered?.kind;
+    if (requested && !p.blocking) {
+      if (requested === 'dodge') {
+        if (p.y === 0 && !p.action && p.dodgeCooldown <= 0) {
+          p.dodge = .18; p.dodgeCooldown = .65; p.dodgeDirection = -p.facing; p.invulnerable = Math.max(p.invulnerable, .08);
+          p.crouch = false; rt.buffered = null;
+        }
+      } else if (requested === 'jump') {
+        if (p.y === 0 && !p.action) {
+          p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); rt.buffered = null;
+        }
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'].includes(requested)) {
+        const a = p.action;
+        const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
+          (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
+        if (!a || cancel) {
+          const chain = cancel && a ? (a.chain ?? 0) + 1 : 0;
+          const lunge = requested === 'upper' || requested === 'rising' ? 0 : cancel && p.y === 0 && opponent.y === 0 && (opponent.x - p.x) * p.facing > 0
+            ? clamp(Math.abs(opponent.x - p.x) + Math.abs(opponent.knockback) / 12 - this.context.moves[requested].range + 45, 24, 120)
+            : requested === 'long' && p.y === 0 && (opponent.x - p.x) * p.facing > 0
+              ? clamp(Math.abs(opponent.x - p.x) - 220, 0, 110)
+              : 0;
+          if (requested === 'jab' || requested === 'cross') rt.lightHand = requested === 'jab' ? 'cross' : 'jab';
+          const hand = requested === 'heavy' ? rt.heavyHand : undefined;
+          if (requested === 'heavy') {
+            rt.heavyHand = rt.heavyHand === 'left' ? 'right' : 'left';
+          }
+          if (chain === 0) rt.series = startsRecipe([requested]) ? [requested] : [];
+          else rt.series = [...rt.series, requested];
+          // A continuation enters mid-windup: its linked startup replaces the ordinary one, the poses stay the same.
+          const lead = chain > 0 ? comboWindup(requested) : undefined;
+          const time = lead === undefined ? 0 : Math.max(0, this.context.moves[requested].windup - lead);
+          this.entity().action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
+          const startedTrace = queued ? this.queueTraces[0] ?? null : this.bufferedTrace;
+          if (queued) {
+            rt.comboQueue.shift();
+            this.queueTraces.shift();
+          }
+          if (this.bufferedTrace !== null) {
+            // The buffered slot is consumed by this start or taken over by the queued link.
+            if (queued) this.dropTrace(this.bufferedTrace, 'queued-start');
+            this.bufferedTrace = null;
+          }
+          if (startedTrace !== null) this.trace.started = startedTrace;
+          rt.buffered = null;
+        }
+      }
+    }
+    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston') p.crouch = false;
+    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep') p.crouch = true;
+    if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }
+    if (p.action?.kind === 'ram' || p.action?.kind === 'counter') {
+      p.crouch = false;
+      const a = p.action, cels = this.context.moves[a.kind].cels;
+      const end = (index: number) => cels.slice(0, index).reduce((sum, c) => sum + c.duration, 0);
+      const progress = (t: number, from: number, to: number) => clamp((t - from) / (to - from), 0, 1);
+      const offset = (t: number) => a.kind === 'counter'
+        ? -80 * progress(t, 0, end(1)) + 160 * progress(t, end(1), end(3)) + 100 * progress(t, end(5), end(7))
+        : 250 * progress(t, end(1), end(2)) + (a.opening === 'hit' ? 190 * progress(t, end(2), end(6)) : 0) + (a.contacts?.includes(0) ? 27 * progress(t, end(3), end(4)) : 0);
+      const before = p.x, delta = offset(a.time) - offset(Math.max(0, a.time - dt));
+      this.entity().motion.move(p.facing * delta / dt, dt);
+      if (a.kind === 'ram' && a.opening === 'hit' && !a.contacts?.includes(1) && opponent.stop <= 0 && opponent.stun > 0 && opponent.reaction !== 'down') {
+        const push = 190 * (progress(a.time, end(2), end(6)) - progress(Math.max(0, a.time - dt), end(2), end(6)));
+        this.context.fighter(seatSlot[opponentSeat(this.seat)]).motion.move(p.facing * Math.min(push, Math.max(0, (p.x - before) * p.facing)) / dt, dt);
+      }
+      return;
+    }
+    if (!this.boxer(s)) {
+      // Human Worker: held directions walk at the character's catalog speed; thrust/spin keep their own travel.
+      const direction = Number(input.right) - Number(input.left);
+      const walk = !p.action && !p.blocking && !p.crouch && p.y === 0
+        ? direction * humanProfile(s.match[this.seat]).walkSpeed : 0;
+      this.entity().motion.move(walk, dt);
+      if (p.action) advanceWorkerTravel(this.context, seatSlot[this.seat], dt);
+      return;
+    }
+    const direction = Number(input.right) - Number(input.left);
+    const stepTime = (p.action?.chain ?? 0) > 0 ? .08 : p.action?.kind === 'long' ? .16 : .12;
+    // A continuation starts mid-windup; its lunge still spans the full step window from that start.
+    const windup = p.action ? this.context.moves[p.action.kind].windup : 0;
+    const lead = p.action && (p.action.chain ?? 0) > 0 ? comboWindup(p.action.kind) : undefined;
+    const elapsed = p.action ? p.action.time - (lead === undefined ? 0 : Math.max(0, windup - lead)) : 0;
+    const follow = p.action && (p.action.lunge ?? 0) > 0 && elapsed < stepTime;
+    this.entity().motion.move(follow ? p.facing * p.action!.lunge! / stepTime : p.action || p.blocking || p.crouch ? 0 : direction * (p.y > 0 ? 245 : humanProfile(s.match[this.seat]).walkSpeed),
+      follow ? Math.min(dt, stepTime - elapsed) : dt);
+  }
+}

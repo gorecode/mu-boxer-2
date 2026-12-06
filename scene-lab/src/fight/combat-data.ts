@@ -1,0 +1,268 @@
+import source from './combat-data.json' with { type: 'json' };
+import type { Box, Cel, Move } from './moves.ts';
+import { poseLimit, spriteSets } from './sprite-sets.ts';
+import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, ThrustPolicyParams } from './difficulty.ts';
+import type { DeepReadonly } from './types.ts';
+
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'] as const;
+export type Attack = typeof ATTACK_IDS[number];
+export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
+/** Ranged narrow metadata: the launch resolves through the projectile, so an active cel carries no strike zone. */
+export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick'];
+
+export const COMBAT_DATA_KIND = 'mu-boxer-combat';
+export const COMBAT_DATA_VERSION = 1;
+export type MoveData = Omit<Move, 'windup' | 'active' | 'recovery' | 'range'>;
+/** One finite ground series of the hero: every continuation must extend a recipe prefix. */
+export interface ComboRecipe { id: string; moves: readonly Attack[] }
+export interface ComboData {
+  /** Pause after a landed link before the next one may start, in seconds. */
+  delay: number;
+  /** Damage of a move when it continues an already landed hit; the first hit of a series keeps the move damage. */
+  damage: Partial<Record<Attack, number>>;
+  /** Startup of a move when it continues a series, in seconds before its first active cel; `undefined` keeps the full windup. */
+  windup: Partial<Record<Attack, number>>;
+  recipes: readonly ComboRecipe[];
+}
+export interface CombatData {
+  kind: typeof COMBAT_DATA_KIND;
+  version: typeof COMBAT_DATA_VERSION;
+  units: { time: 'seconds'; distance: 'arena-pixels'; velocity: 'arena-pixels/second' };
+  simulationHz: number;
+  arena: { width: number; height: number; ground: number; minX: number; maxX: number };
+  fighters: Record<'player' | 'worker', { x: number; hp: number; facing: 1 | -1; walk: number }>;
+  round: { seconds: number; countdown: number; ending: { fall: number; ko: number; fade: number } };
+  /** Default delay policy of the hero after a non-lethal knockdown; `enabled: false` keeps the pre-#143 wake-up. */
+  getup: { enabled: boolean; window: number; max: number; getup: number };
+  commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; combo: ComboData };
+  difficulties: Record<Difficulty, DifficultyProfile>;
+  /** Ballistic tuning of the dirt clod; the `dirtFlick` action in `moves` releases it through this section. */
+  projectile: { dirtFlick: ProjectileTuning };
+  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
+  moves: Record<Attack, MoveData>;
+}
+/** Ballistic and outcome parameters of one projectile; all values are validated catalog data, not code constants. */
+export interface ProjectileTuning {
+  radius: number; forwardSpeed: number; upSpeed: number; gravity: number;
+  launchAhead: number; launchHeight: number; startup: number; ttl: number;
+  damage: number; faceStun: number; level: Move['level']; maxActivePerOwner: number;
+}
+/** Small semantic face zones keyed exactly like the hurt geometry they refine; an unlisted pose has no face. */
+export interface FaceGeometry {
+  standing: Box[]; crouching: Box[];
+  boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>;
+  jab: Box[][]; cross: Box[]; walk: Box[][];
+}
+
+export function freeze<T>(value: T): T {
+  if (value && typeof value === 'object') { for (const child of Object.values(value)) freeze(child); Object.freeze(value); }
+  return value;
+}
+
+type Data = Record<string, unknown>;
+export class CombatDataError extends Error {}
+const fail = (field: string): never => { throw new CombatDataError(`Invalid combat data: ${field}`); };
+function object(value: unknown, fields: readonly string[], where: string): Data {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(where);
+  const data = value as Data;
+  if (Object.keys(data).some(key => !fields.includes(key))) return fail(`${where}: unknown field`);
+  return data;
+}
+function num(value: unknown, field: string, min = 0, max = 10000): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : fail(field);
+}
+function bool(value: unknown, field: string): boolean {
+  return typeof value === 'boolean' ? value : fail(field);
+}
+function integer(value: unknown, field: string, min: number, max: number): number {
+  const n = num(value, field, min, max); return Number.isInteger(n) ? n : fail(field);
+}
+function choice<T extends string | number>(value: unknown, choices: readonly T[], field: string): T {
+  return choices.includes(value as T) ? value as T : fail(field);
+}
+function numbers<T extends string>(value: unknown, fields: readonly T[], where: string, min = 0, max = 10000): Record<T, number> {
+  const v = object(value, fields, where);
+  return Object.fromEntries(fields.map(key => [key, num(v[key], `${where}.${key}`, min, max)])) as Record<T, number>;
+}
+function tuple(value: unknown, size: number, field: string, max: number): number[] {
+  if (!Array.isArray(value) || value.length !== size) return fail(field);
+  return value.map(n => num(n, field, 0, max));
+}
+function box(value: unknown): Box {
+  const b = object(value, ['left', 'bottom', 'right', 'top'], 'box');
+  const parsed = { left: num(b.left, 'left', -600, 600), bottom: num(b.bottom, 'bottom', 0, 800), right: num(b.right, 'right', -600, 600), top: num(b.top, 'top', 0, 800) };
+  if (parsed.left >= parsed.right || parsed.bottom >= parsed.top) return fail('box bounds');
+  return parsed;
+}
+function cel(value: unknown, worker: boolean, ranged = false): Cel {
+  const v = object(value, ['phase', 'duration', 'pose', 'hit', 'hurt'], 'cel');
+  const boxes = (value: unknown, field: string): Box[] => {
+    if (!Array.isArray(value) || value.length > 32) return fail(field);
+    return value.map(box);
+  };
+  const result: Cel = { phase: choice(v.phase, ['windup', 'active', 'settle', 'recovery'], 'phase'),
+    duration: num(v.duration, 'duration', 1 / 120, 2), pose: integer(v.pose, 'pose', 0, poseLimit(worker)),
+    hit: boxes(v.hit, 'hit'), hurt: boxes(v.hurt, 'hurt') };
+  if (!result.hurt.length || result.hit.length !== (result.phase === 'active' ? (ranged ? 0 : 1) : 0)) return fail('cel contacts');
+  return result;
+}
+const STATS = ['damage', 'level', 'push', 'hitstun', 'stop', 'reaction', 'lift'] as const;
+function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
+  return { damage: integer(v.damage, 'damage', 0, 1000), level: choice(v.level, ['high', 'mid', 'low', 'overhead'], 'level'),
+    push: num(v.push, 'push'), hitstun: num(v.hitstun, 'hitstun', 0, 10), stop: tuple(v.stop, 2, 'stop', 5) as [number, number],
+    reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
+}
+export function validateCombatData(value: unknown): CombatData {
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'commands', 'difficulties', 'geometry', 'projectile', 'moves'], 'root');
+  if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
+  const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
+  if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
+  const simulationHz = integer(v.simulationHz, 'simulationHz', 120, 120);
+  const arena = numbers(v.arena, ['width', 'height', 'ground', 'minX', 'maxX'], 'arena');
+  if (!arena.width || !arena.height || arena.ground > arena.height || arena.minX >= arena.maxX || arena.maxX > arena.width) return fail('arena bounds');
+  const fightersRaw = object(v.fighters, ['player', 'worker'], 'fighters');
+  const fighters = Object.fromEntries((['player', 'worker'] as const).map(id => {
+    const f = object(fightersRaw[id], ['x', 'hp', 'facing', 'walk'], id);
+    return [id, { x: num(f.x, 'x', arena.minX, arena.maxX), hp: integer(f.hp, 'hp', 1, 10000), facing: choice(f.facing, [1, -1], 'facing'),
+      walk: num(f.walk, `${id}.walk`, 1, 1000) }];
+  })) as CombatData['fighters'];
+  const roundRaw = object(v.round, ['seconds', 'countdown', 'ending'], 'round');
+  const round = { seconds: num(roundRaw.seconds, 'seconds', 1, 10000), countdown: num(roundRaw.countdown, 'countdown', 0, 10), ending: numbers(roundRaw.ending, ['fall', 'ko', 'fade'], 'ending', 1 / simulationHz, 10) };
+  const getupRaw = object(v.getup, ['enabled', 'window', 'max', 'getup'], 'getup');
+  // The rise must last at least one model step, so `getup` never divides by zero.
+  const getup = { enabled: bool(getupRaw.enabled, 'enabled'), window: num(getupRaw.window, 'window', 0, 2), max: num(getupRaw.max, 'max', 0, 3), getup: num(getupRaw.getup, 'getup', 1 / simulationHz, 2) };
+  const commandFields = ['directionWindow', 'specialWindow', 'modifierWindow', 'buffer', 'cancelWindow', 'maxChain'] as const;
+  const commandRaw = object(v.commands, [...commandFields, 'combo'], 'commands');
+  const commandNumbers = Object.fromEntries(commandFields.map(key => [key, num(commandRaw[key], key, 0, 10)])) as Omit<CombatData['commands'], 'combo'>;
+  const comboRaw = object(commandRaw.combo, ['delay', 'damage', 'windup', 'recipes'], 'combo');
+  const comboNumbers = (value: unknown, max: number, where: string): Partial<Record<Attack, number>> => {
+    const raw = object(value, ATTACK_IDS, where);
+    return Object.fromEntries(Object.entries(raw).map(([id, entry]) => [id, num(entry, `${where}.${id}`, 0, max)]));
+  };
+  const recipeRaw = comboRaw.recipes;
+  if (!Array.isArray(recipeRaw) || !recipeRaw.length || recipeRaw.length > 32) return fail('combo.recipes');
+  const seenIds = new Set<string>();
+  const recipes = recipeRaw.map((entry, index) => {
+    const where = `combo.recipes[${index}]`, r = object(entry, ['id', 'moves'], where);
+    if (typeof r.id !== 'string' || !r.id.length || r.id.length > 64 || seenIds.has(r.id)) return fail(`${where}.id`);
+    seenIds.add(r.id);
+    if (!Array.isArray(r.moves) || r.moves.length < 2 || r.moves.length > commandNumbers.maxChain + 1 ||
+      new Set(r.moves).size !== r.moves.length) return fail(`${where}.moves`);
+    return { id: r.id, moves: r.moves.map(move => choice(move, ATTACK_IDS, `${where}.moves`)) };
+  }) as ComboRecipe[];
+  const combo = { delay: num(comboRaw.delay, 'combo.delay', 0, .2), damage: comboNumbers(comboRaw.damage, 1000, 'combo.damage'), windup: comboNumbers(comboRaw.windup, 2, 'combo.windup'), recipes };
+  const commands = { ...commandNumbers, combo };
+  integer(commands.maxChain, 'maxChain', 0, 10);
+  const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
+  const difficulty = (id: Difficulty): DifficultyProfile => {
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dirtFlick', 'thrust'], id);
+    const thrustRaw = object(d.thrust, ['minGap', 'maxGap', 'closeMin', 'closeMax', 'pressure', 'recoverAfter', 'retreatSpeed', 'retreat', 'cooldown'], `${id}.thrust`);
+    const minGap = num(thrustRaw.minGap, `${id}.thrust.minGap`, 100, 2000);
+    const maxGap = num(thrustRaw.maxGap, `${id}.thrust.maxGap`, 100, 2000);
+    if (maxGap <= minGap) return fail(`${id}.thrust.maxGap`);
+    const closeMin = num(thrustRaw.closeMin, `${id}.thrust.closeMin`, minGap, maxGap);
+    const closeMax = num(thrustRaw.closeMax, `${id}.thrust.closeMax`, minGap, maxGap);
+    if (closeMax <= closeMin) return fail(`${id}.thrust.closeMax`);
+    const thrust: ThrustPolicyParams = {
+      minGap, maxGap, closeMin, closeMax,
+      pressure: num(thrustRaw.pressure, `${id}.thrust.pressure`, 0.05, 2),
+      recoverAfter: integer(thrustRaw.recoverAfter, `${id}.thrust.recoverAfter`, 1, 8),
+      retreatSpeed: num(thrustRaw.retreatSpeed, `${id}.thrust.retreatSpeed`, 20, 800),
+      retreat: num(thrustRaw.retreat, `${id}.thrust.retreat`, 0.05, 2),
+      cooldown: num(thrustRaw.cooldown, `${id}.thrust.cooldown`, 0.2, 8),
+    };
+    const flickRaw = object(d.dirtFlick, ['minRange', 'maxRange', 'cooldown', 'throwEvery', 'confirmObservations', 'approachSpeed', 'engageRange'], `${id}.dirtFlick`);
+    const minRange = num(flickRaw.minRange, `${id}.dirtFlick.minRange`, 0, 5000);
+    const maxRange = num(flickRaw.maxRange, `${id}.dirtFlick.maxRange`, 0, 5000);
+    if (maxRange <= minRange) return fail(`${id}.dirtFlick.maxRange`);
+    const engageRange = num(flickRaw.engageRange, `${id}.dirtFlick.engageRange`, 1, 5000);
+    if (engageRange > minRange) return fail(`${id}.dirtFlick.engageRange`);
+    const dirtFlick: DirtFlickPolicyParams = {
+      minRange, maxRange, cooldown: num(flickRaw.cooldown, `${id}.dirtFlick.cooldown`, 1 / simulationHz, 30),
+      throwEvery: integer(flickRaw.throwEvery, `${id}.dirtFlick.throwEvery`, 1, 20),
+      confirmObservations: integer(flickRaw.confirmObservations, `${id}.dirtFlick.confirmObservations`, 1, 8),
+      approachSpeed: num(flickRaw.approachSpeed, `${id}.dirtFlick.approachSpeed`, 1, 2000), engageRange,
+    };
+    return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
+      punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
+      actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
+      approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), dirtFlick, thrust };
+  };
+  const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
+  if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap
+    || difficulties.warmup.thrust.maxGap !== difficulties.street.thrust.maxGap) return fail('thrust reach');
+  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk', 'face'], 'geometry');
+  const boxes = (value: unknown): Box[] => {
+    if (!Array.isArray(value) || !value.length || value.length > 32) return fail('hurt boxes');
+    return value.map(box);
+  };
+  const poses = (value: unknown, max: number): Partial<Record<number, Box[]>> => {
+    const raw = object(value, Array.from({ length: max + 1 }, (_, i) => String(i)), 'poses');
+    return Object.fromEntries(Object.entries(raw).map(([id, value]) => [id, boxes(value)]));
+  };
+  const frames = (value: unknown, count: number): Box[][] => {
+    if (!Array.isArray(value) || value.length !== count) return fail('hurt frames');
+    return value.map(boxes);
+  };
+  const faceRaw = object(geometryRaw.face, ['standing', 'crouching', 'boxer', 'worker', 'jab', 'cross', 'walk'], 'face');
+  const face = {
+    standing: boxes(faceRaw.standing), crouching: boxes(faceRaw.crouching),
+    boxer: poses(faceRaw.boxer, poseLimit(false)), worker: poses(faceRaw.worker, poseLimit(true)),
+    jab: frames(faceRaw.jab, spriteSets.jab.count), cross: boxes(faceRaw.cross), walk: frames(faceRaw.walk, spriteSets.walk.count),
+  };
+  const geometry = { standing: boxes(geometryRaw.standing), crouching: boxes(geometryRaw.crouching),
+    boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)),
+    jab: frames(geometryRaw.jab, spriteSets.jab.count), cross: boxes(geometryRaw.cross), walk: frames(geometryRaw.walk, spriteSets.walk.count), face };
+  const projectileRaw = object(v.projectile, ['dirtFlick'], 'projectile');
+  const dirtRaw = object(projectileRaw.dirtFlick, ['radius', 'forwardSpeed', 'upSpeed', 'gravity', 'launchAhead', 'launchHeight', 'startup', 'ttl', 'damage', 'faceStun', 'level', 'maxActivePerOwner'], 'dirtFlick');
+  const projectile = { dirtFlick: {
+    radius: num(dirtRaw.radius, 'radius', 1, 100),
+    forwardSpeed: num(dirtRaw.forwardSpeed, 'forwardSpeed', 1, 5000),
+    upSpeed: num(dirtRaw.upSpeed, 'upSpeed', 0, 5000),
+    gravity: num(dirtRaw.gravity, 'gravity', 1, 10000),
+    launchAhead: num(dirtRaw.launchAhead, 'launchAhead', 0, 2000),
+    launchHeight: num(dirtRaw.launchHeight, 'launchHeight', 0, 2000),
+    startup: num(dirtRaw.startup, 'startup', 1 / simulationHz, 10),
+    ttl: num(dirtRaw.ttl, 'ttl', 1 / simulationHz, 30),
+    damage: integer(dirtRaw.damage, 'damage', 0, 100),
+    faceStun: num(dirtRaw.faceStun, 'faceStun', 0, 10),
+    level: choice(dirtRaw.level, ['high', 'mid', 'low', 'overhead'], 'level'),
+    maxActivePerOwner: integer(dirtRaw.maxActivePerOwner, 'maxActivePerOwner', 1, 4),
+  } };
+  const kinds = ATTACK_IDS;
+  const rawMoves = object(v.moves, kinds, 'moves');
+  const moves = Object.fromEntries(kinds.map(id => {
+    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
+    if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
+    const cels = m.cels.map(c => cel(c, WORKER_ATTACK_IDS.includes(id), RANGED_ATTACK_IDS.includes(id)));
+    if (!cels.some(c => c.phase === 'active')) return fail('active phase');
+    let travel: Move['travel'];
+    if (id === 'thrust') {
+      const raw = object(m.travel, ['slide', 'follow', 'slideCel', 'followCel'], 'thrust.travel');
+      const slideCel = integer(raw.slideCel, 'thrust.travel.slideCel', 0, cels.length - 1);
+      const followCel = integer(raw.followCel, 'thrust.travel.followCel', 0, cels.length - 1);
+      if (cels[slideCel]?.phase !== 'active' || cels[followCel]?.phase !== 'active' || followCel <= slideCel) return fail('thrust.travel cel');
+      travel = { slide: num(raw.slide, 'thrust.travel.slide', 1, 600), follow: num(raw.follow, 'thrust.travel.follow', 0, 60), slideCel, followCel };
+    }
+    let strikes: MoveData['strikes'];
+    if (m.strikes !== undefined) {
+      if (!Array.isArray(m.strikes) || m.strikes.length !== cels.filter(c => c.phase === 'active').length) return fail('strikes');
+      strikes = m.strikes.map(raw => {
+        const patch = object(raw, STATS, 'strike'), validated = stats({ ...data, ...patch });
+        return Object.fromEntries(Object.keys(patch).map(key => [key, validated[key as keyof typeof validated]]));
+      });
+    }
+    return [id, { ...data, cels, ...(strikes ? { strikes } : {}), ...(travel ? { travel } : {}) }];
+  })) as CombatData['moves'];
+  const reach = (id: Attack) => Math.max(0, ...moves[id].cels.flatMap(cel => cel.hit.map(box => box.right))) + 65;
+  const thrustLimit = reach('thrust') + (moves.thrust.travel?.slide ?? 0);
+  for (const id of ['warmup', 'street'] as const) {
+    const band = difficulties[id].thrust;
+    if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
+    if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
+  }
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, commands, difficulties, geometry, projectile, moves };
+}
+
+export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

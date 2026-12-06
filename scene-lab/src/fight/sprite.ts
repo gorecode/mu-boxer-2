@@ -1,0 +1,131 @@
+import { combatData } from './combat-data.ts';
+import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
+import { boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
+import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
+import { endingTiming } from './state.ts';
+import type { FighterView as Fighter, FightView as Fight } from './types.ts';
+
+export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
+
+/** One fighter sprite in arena pixels. The transform ops apply in the listed order, exactly as `FightRenderer` does with Canvas 2D. */
+export interface SpriteDraw {
+  category: SpriteCategory;
+  /** Selected drawing; for the boxer it may come from the `jab`, `cross` or `walk` sets. */
+  index: number;
+  /** Pose of the base set, even when another category is drawn. */
+  pose: number;
+  /** Feet point. */
+  x: number; y: number;
+  /** Horizontal sign: `facing` for the boxer, `-facing` for the worker. */
+  facing: number;
+  /** Extra horizontal scale of the worker's spin; 1 otherwise. */
+  squash: number;
+  /** Shift and tilt around the pivot `(offsetX, -220)`; zero without motion or outside reactions. */
+  offsetX: number; rotation: number;
+  frame: SpriteFrame;
+  /** Vertical shift inside the frame (worker breathing). */
+  breath: number;
+  alpha: number;
+  /** Brightness/sepia flash while taking a hit. */
+  hurt: boolean;
+}
+
+function base(worker: boolean, category: SpriteCategory, index: number, pose: number, frame: SpriteFrame, x: number, y: number, facing: number, hurt: boolean): SpriteDraw {
+  return { category, index, pose, frame, x, y, facing, squash: 1, offsetX: 0, rotation: 0, breath: 0, alpha: 1, hurt };
+}
+
+/** The rise after a knockdown (`rise` 0 → 1): the fall's own drawings in reverse — lying → hit pose untilting — dissolving into the stance. */
+function risingSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, facing: number, hurt: boolean, rise: number, reducedMotion: boolean): SpriteDraw[] {
+  const key: SpriteCategory = worker ? 'worker' : 'boxer';
+  const x = fighterAnchor(f, null, undefined, rise).x;
+  const tilt = reducedMotion ? 0 : 1.05 * (worker ? 1 : -1) * Math.max(0, 1 - 2 * rise);
+  const hit = 1 - Math.abs(2 * rise - 1), stance = Math.max(0, 2 * rise - 1);
+  const sprites: SpriteDraw[] = [];
+  for (const [index, alpha, angle] of [[11, 1 - 2 * rise, 0], [6, hit, tilt], [0, stance, 0]]) {
+    if (alpha > 0) sprites.push({ ...base(worker, key, index!, index!, manifest[key][index!], x, combatData.arena.ground - f.y, facing, hurt), rotation: angle, alpha });
+  }
+  return sprites;
+}
+
+/**
+ * World point under the drawn fighter: the fall and rise slides are part of the
+ * silhouette, so an under-foot overlay (the PvP seat markers #290) follows this
+ * anchor instead of the raw model position.
+ */
+export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: number, rise?: number): { x: number; y: number } {
+  const y = combatData.arena.ground - f.y;
+  if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
+    const progress = f.reaction === 'getup' ? 1 - Math.max(0, Math.min(1, rise ?? 0))
+      : flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
+        : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
+    return { x: flight !== undefined ? f.x : f.x + (Math.max(350, Math.min(1250, f.x)) - f.x) * progress, y };
+  }
+  return { x: f.x, y };
+}
+
+/** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves): SpriteDraw[] {
+  const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
+  if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
+    if (f.reaction === 'getup') return risingSprites(f, worker, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
+    const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
+      : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
+    const x = fighterAnchor(f, ending, flight, rise).x;
+    const blend = flight !== undefined ? Math.max(0, Math.min(1, (flight - .9) / .1))
+      : f.y === 0 ? 1 : reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
+    const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (worker ? 1 : -1);
+    const sprites: SpriteDraw[] = [];
+    for (const [index, alpha, angle] of [[6, 1 - blend, tilt], [11, blend, 0]]) {
+      if (alpha > 0) sprites.push({ ...base(worker, key, index, index, manifest[key][index], x, combatData.arena.ground - f.y, facing, hurt), rotation: angle, alpha });
+    }
+    return sprites;
+  }
+  // The drawing comes from the selection shared with the animation viewer; only the placement lives here.
+  const { category, index } = spriteSelection(f, worker, changing, catalog);
+  const pose = changing && !f.reaction ? 5 : worker ? workerPose(f, catalog) : boxerPose(f, catalog);
+  const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
+  const breath = reducedMotion || !worker ? 0 : idle ? Math.sin(time * 3.7 + (worker ? 2 : 0)) * 2 : 0;
+  let squash = 1;
+  if (worker && f.action?.kind === 'spin' && !reducedMotion) {
+    const t = (f.action.time - catalog.spin.windup) / catalog.spin.active;
+    if (t >= 0 && t < 1) { const turn = Math.cos((t - .25) * Math.PI * 4); squash = Math.sign(turn) * Math.max(.25, Math.abs(turn)); }
+  }
+  let offsetX = 0, rotation = 0;
+  if (!reducedMotion) {
+    if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh' && f.action.kind !== 'thrust') {
+      const m = catalog[f.action.kind], t = f.action.time;
+      offsetX = t < m.windup ? -8 * Math.sin(t / m.windup * Math.PI / 2) : 10 * Math.max(0, 1 - (t - m.windup) / (m.active + m.recovery));
+      rotation = offsetX * .002;
+    } else if (f.reaction) {
+      rotation = f.reaction === 'heavy' ? -.13 : f.reaction === 'launch' ? -.22 : f.reaction === 'guard' ? -.035 : -.06;
+      offsetX = -Math.min(10, f.stun * 24);
+    }
+    if (offsetX) offsetX *= worker ? -1 : 1;
+    if (rotation) rotation *= worker ? -1 : 1;
+  }
+  return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, facing, hurt), squash, offsetX, rotation, breath }];
+}
+
+/** Column-major affine 3×3 matrix for a WebGL `mat3`: `[a, b, 0, c, d, 0, e, f, 1]`, `x' = a·x + c·y + e`, `y' = b·x + d·y + f`. */
+export type Mat3 = number[];
+export const translation = (x: number, y: number): Mat3 => [1, 0, 0, 0, 1, 0, x, y, 1];
+export const scaling = (x: number, y: number): Mat3 => [x, 0, 0, 0, y, 0, 0, 0, 1];
+export const rotation = (angle: number): Mat3 => [Math.cos(angle), Math.sin(angle), 0, -Math.sin(angle), Math.cos(angle), 0, 0, 0, 1];
+/** `m` applied after `n`, like successive Canvas 2D calls. */
+export function multiply(m: Mat3, n: Mat3): Mat3 {
+  const [a, b, , c, d, , e, f] = m, [p, q, , r, s, , u, v] = n;
+  return [a * p + c * q, b * p + d * q, 0, a * r + c * s, b * r + d * s, 0, a * u + c * v + e, b * u + d * v + f, 1];
+}
+export function apply(m: Mat3, x: number, y: number): [number, number] {
+  return [m[0] * x + m[3] * y + m[6], m[1] * x + m[4] * y + m[7]];
+}
+/** Source pixels of the drawing → arena pixels. */
+export function spriteMatrix(draw: SpriteDraw): Mat3 {
+  let m = translation(draw.x, draw.y);
+  m = multiply(m, scaling(draw.facing * draw.squash, 1));
+  m = multiply(m, translation(draw.offsetX, -220));
+  m = multiply(m, rotation(draw.rotation));
+  m = multiply(m, translation(0, 220));
+  m = multiply(m, scaling(draw.frame.scale, draw.frame.scale));
+  return multiply(m, translation(-draw.frame.anchorX, -draw.frame.anchorY + draw.breath));
+}

@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
+import { createFight } from '../src/fight/model.ts';
+import { moves, poseLimit } from '../src/fight/moves.ts';
+import { spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
+import { SpriteManifestError, poseLimit as setPoseLimit, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
+import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
+
+type RawManifest = Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number }[]>;
+const runtimeManifest = manifestJson as RawManifest;
+
+test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
+  const manifest = validateSpriteManifest(runtimeManifest);
+  assert.deepEqual(manifest, runtimeManifest);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'jab', 'cross', 'walk', 'dirtClod']);
+  for (const category of spriteCategories) {
+    assert.equal(manifest[category].length, spriteSets[category].count, category);
+    for (const frame of manifest[category]) {
+      assert.ok(frame.width > 0 && frame.height > 0 && frame.scale > 0 && frame.scale <= 3, category);
+    }
+  }
+});
+
+test('every move cel and every extra fighter drawing has a registered picture', () => {
+  const manifest = validateSpriteManifest(runtimeManifest);
+  for (const kind of ATTACK_IDS) {
+    const worker = WORKER_ATTACK_IDS.includes(kind), category = worker ? 'worker' : 'boxer';
+    assert.equal(poseLimit(kind), setPoseLimit(worker), kind);
+    assert.equal(poseLimit(kind), spriteSets[category].count - 1, kind);
+    for (const cel of moves[kind].cels) {
+      assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
+      assert.ok(manifest[category][cel.pose], `${kind}: pose ${cel.pose} has no drawing`);
+    }
+  }
+  // The base pose sets are the only pose-indexed geometry; extra drawings have their own frame lists.
+  for (const [category, count] of [['boxer', spriteSets.boxer.count], ['worker', spriteSets.worker.count]] as const) {
+    for (const pose of Object.keys(combatData.geometry[category])) assert.ok(Number(pose) < count, `${category}.${pose}`);
+  }
+  // VFX sets are not fighter poses: no pose geometry may reach them, and the fighter
+  // limits stay tied to the boxer/worker sets alone (worker now ends at the release pose).
+  assert.ok(!('dirtClod' in combatData.geometry));
+  assert.equal(setPoseLimit(false), 27);
+  assert.equal(setPoseLimit(true), 15);
+  assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
+  assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);
+});
+
+test('fighter selections resolve to a registered drawing for every move cel and every walk step', () => {
+  const manifest = validateSpriteManifest(runtimeManifest);
+  const fight = createFight('street', true, moves);
+  fight.phase = 'fighting';
+  for (const kind of ATTACK_IDS) {
+    const worker = WORKER_ATTACK_IDS.includes(kind), fighter = worker ? fight.worker : fight.player;
+    let time = 0;
+    for (const cel of moves[kind].cels) {
+      fighter.action = { kind, time: time + cel.duration / 2, connected: false };
+      const { category, index } = spriteSelection(fighter, worker, false, moves);
+      assert.ok(index >= 0 && index < spriteSets[category].count, `${kind}: ${category}[${index}]`);
+      assert.ok(manifest[category][index], `${kind}: ${category}[${index}] has no drawing`);
+      time += cel.duration;
+    }
+    fighter.action = null;
+  }
+  // Walking draws its own four-step strip instead of the base pose set.
+  const player = fight.player;
+  const steps = new Set<number>();
+  for (let quarter = 0; quarter < 4; quarter++) {
+    player.walk = quarter * (walkStride / 4);
+    const { category, index } = spriteSelection(player, false, false, moves);
+    assert.equal(category, 'walk');
+    assert.ok(manifest.walk[index], `walk[${index}]`);
+    steps.add(index);
+  }
+  assert.deepEqual([...steps].sort(), [0, 1, 2, 3]);
+});
+
+test('the manifest validator rejects missing, extra and malformed records instead of casting JSON', () => {
+  const mutate = (edit: (manifest: RawManifest) => void): unknown => {
+    const copy = structuredClone(runtimeManifest); edit(copy); return copy;
+  };
+  const cases: [string, unknown][] = [
+    ['missing set', mutate(m => { delete m.cross; })],
+    ['extra set', mutate(m => { m.hat = []; })],
+    ['missing frame', mutate(m => { m.boxer.pop(); })],
+    ['extra frame', mutate(m => { m.boxer.push(m.boxer[0]); })],
+    ['null entry', mutate(m => { (m.worker as unknown[])[0] = null; })],
+    ['string number', mutate(m => { (m.boxer[0] as unknown as Record<string, unknown>).width = '281'; })],
+    ['NaN', mutate(m => { m.boxer[0].height = NaN; })],
+    ['Infinity', mutate(m => { m.boxer[0].scale = Infinity; })],
+    ['zero size', mutate(m => { m.boxer[0].width = 0; })],
+    ['negative height', mutate(m => { m.worker[0].height = -1; })],
+    ['zero scale', mutate(m => { m.jab[0].scale = 0; })],
+    ['scale too large', mutate(m => { m.cross[0].scale = 4; })],
+    ['missing field', mutate(m => { delete (m.walk[0] as Partial<RawManifest['walk'][number]>).anchorY; })],
+    ['unknown field', mutate(m => { (m.walk[0] as unknown as Record<string, unknown>).rotation = 0; })],
+    ['NaN anchor', mutate(m => { m.jab[0].anchorX = NaN; })],
+  ];
+  for (const [name, value] of cases) assert.throws(() => validateSpriteManifest(value), SpriteManifestError, name);
+  for (const value of [null, undefined, [], 'manifest', 1, {}]) assert.throws(() => validateSpriteManifest(value), SpriteManifestError);
+});

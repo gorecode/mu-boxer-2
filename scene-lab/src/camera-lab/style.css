@@ -1,0 +1,4 @@
+/* Shared shell: ../lab-shell/lab-shell.css, imported first in main.ts. */
+/* Camera-lab only: the screen-space K.O. badge and the frame note. */
+.camera-page .lab-ko { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: italic 900 clamp(34px, 7vw, 96px)/1 Arial, sans-serif; color: #ffd9a2; text-shadow: 4px 5px 0 #5c2c2c, 0 0 22px #ff9a5a88; pointer-events: none; letter-spacing: 2px; }
+.camera-page .frame-note { position: absolute; left: 3%; bottom: 2.6%; font-size: clamp(5px, .58vw, 8px); letter-spacing: 1px; color: #e9c9b4aa; text-shadow: 0 1px 3px #000; pointer-events: none; }

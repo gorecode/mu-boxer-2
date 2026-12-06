@@ -1,0 +1,372 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { idleInput, moves, pauseFight, resumeFight, sessionOf, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import {
+  LessonAttempt, LessonTrainer, lessonIds, lessons, prepareLesson, trainingBoundary,
+  type LessonId, type LessonResult, type LessonRuntime,
+} from '../src/fight/lessons.ts';
+
+const dt = 1 / 120;
+interface Session { fight: Fight; lesson: LessonAttempt }
+const session = (id: LessonId): Session => ({ fight: prepareLesson(id), lesson: new LessonAttempt(id) });
+function step(s: Session, input: Partial<Input> = {}): void {
+  s.lesson.beforeStep(s.fight);
+  stepFight(s.fight, { ...idleInput(), ...input }, dt);
+  s.lesson.observe(s.fight, s.fight.events);
+}
+function advance(s: Session, seconds: number, input: Partial<Input> = {}): void {
+  for (let i = 0; i < Math.round(seconds / dt); i++) step(s, input);
+}
+function tap(s: Session, input: Partial<Input>): void { step(s, input); advance(s, 4 * dt); }
+const forward = (s: Session) => s.fight.player.facing === 1 ? { right: true } : { left: true };
+const back = (s: Session) => s.fight.player.facing === 1 ? { left: true } : { right: true };
+function ram(s: Session): void { tap(s, forward(s)); tap(s, {}); tap(s, forward(s)); tap(s, {}); step(s, { light: true }); }
+function slide(s: Session): void { tap(s, back(s)); tap(s, {}); tap(s, forward(s)); tap(s, {}); step(s, { leadKick: true }); }
+
+test('every lesson stages a deterministic fight with full resources and no transient input', () => {
+  for (const id of lessonIds) {
+    const s = session(id), f = s.fight;
+    assert.equal(f.phase, 'fighting'); assert.equal(f.time, 0); assert.equal(f.countdown, 0);
+    assert.equal(f.training.enabled, true); assert.equal(f.training.dummy, 'idle');
+    assert.equal(f.player.hp, f.player.maxHp); assert.equal(f.worker.hp, f.worker.maxHp); assert.equal(f.player.guard, 100);
+    assert.equal(f.worker.x - f.player.x, lessons[id].gap);
+    assert.equal(f.held.light, false); assert.deepEqual(f.comboQueue, []); assert.equal(f.buffered, null);
+    assert.equal(s.lesson.progress.state, 'running'); assert.equal(s.lesson.progress.step, 0);
+    assert.equal(s.lesson.progress.total, id === 'combo' ? 3 : id === 'mixed' ? 4 : id === 'punish' ? 1 : 2);
+  }
+});
+
+test('combo accepts only a real confirmed J → J → K chain and reports the concrete break', () => {
+  const s = session('combo');
+  step(s, { light: true }); advance(s, 9 * dt);
+  step(s, { light: true }); advance(s, 9 * dt);
+  step(s, { heavy: true }); advance(s, .6);
+  assert.deepEqual(s.lesson.progress, { state: 'success', reason: undefined, code: undefined, step: 3, total: 3 });
+  assert.equal(s.fight.combo, 3); assert.equal(s.fight.hits, 3);
+});
+
+test('mixed series accepts a real confirmed J → J → N → M chain with both legs', () => {
+  const s = session('mixed');
+  step(s, { light: true }); advance(s, 9 * dt);
+  step(s, { light: true }); advance(s, 9 * dt);
+  step(s, { leadKick: true }); advance(s, 9 * dt);
+  step(s, { rearKick: true }); advance(s, .8);
+  assert.deepEqual(s.lesson.progress, { state: 'success', reason: undefined, code: undefined, step: 4, total: 4 });
+  assert.equal(s.fight.combo, 4); assert.equal(s.fight.hits, 4); assert.equal(s.fight.worker.hp, 190);
+});
+
+test('three separate hits are not a combo: the second hit reports a broken series', () => {
+  const s = session('combo');
+  step(s, { light: true }); advance(s, 1);
+  step(s, { light: true }); advance(s, 1);
+  assert.equal(s.lesson.progress.state, 'failure');
+  assert.equal(s.lesson.progress.reason, 'time'); assert.equal(s.lesson.progress.code, 'series-broken');
+  assert.equal(s.fight.combo, 1);
+});
+
+test('combo counterexamples: wrong technique, blocked and whiff stay distinct; idling never times out', () => {
+  const wrong = session('combo');
+  step(wrong, { heavy: true }); advance(wrong, .1);
+  assert.equal(wrong.lesson.progress.reason, 'command'); assert.equal(wrong.lesson.progress.code, 'wrong-command');
+
+  const blocked = session('combo');
+  blocked.fight.training.dummy = 'guard';
+  step(blocked, { light: true }); advance(blocked, .6);
+  assert.equal(blocked.lesson.progress.reason, 'block'); assert.equal(blocked.lesson.progress.code, 'opponent-blocked');
+
+  const whiff = session('combo');
+  whiff.fight.worker.x = whiff.fight.player.x + 400;
+  step(whiff, { light: true }); advance(whiff, .6);
+  assert.equal(whiff.lesson.progress.reason, 'distance'); assert.equal(whiff.lesson.progress.code, 'whiff');
+
+  // Continuous practice has no attempt deadline: standing still stays a live exercise.
+  const idle = session('combo');
+  advance(idle, 30);
+  assert.deepEqual(idle.lesson.progress, { state: 'running', reason: undefined, code: undefined, step: 0, total: 3 });
+});
+
+test('a duplicate contact never advances the attempt twice and a finished attempt ignores late events', () => {
+  const s = session('ram');
+  ram(s);
+  let last: Fight['events'] = [];
+  for (let i = 0; i < 60 && s.lesson.progress.step === 0; i++) { step(s, {}); last = s.fight.events; }
+  assert.equal(s.lesson.progress.step, 1);
+  const hit = last.find(event => event.type === 'hit' && event.strike === 0)!;
+  assert.ok(hit);
+  s.lesson.observe(s.fight, [hit, hit]);
+  assert.equal(s.lesson.progress.state, 'running'); assert.equal(s.lesson.progress.step, 1);
+  advance(s, .2);
+  assert.equal(s.lesson.progress.state, 'success');
+  s.lesson.observe(s.fight, [hit]);
+  assert.equal(s.lesson.progress.state, 'success'); assert.equal(s.lesson.progress.step, 2);
+});
+
+test('ram needs both real contacts and distinguishes whiff from a block', () => {
+  const hit = session('ram'); ram(hit); advance(hit, .6);
+  assert.equal(hit.lesson.progress.state, 'success'); assert.equal(hit.fight.hits, 2);
+
+  const whiff = session('ram');
+  whiff.fight.worker.x = whiff.fight.player.x + 700;
+  ram(whiff); advance(whiff, 1.2);
+  assert.equal(whiff.lesson.progress.reason, 'distance'); assert.equal(whiff.lesson.progress.code, 'whiff');
+
+  const blocked = session('ram');
+  blocked.fight.training.dummy = 'guard';
+  ram(blocked); advance(blocked, .6);
+  assert.equal(blocked.lesson.progress.reason, 'block'); assert.equal(blocked.lesson.progress.code, 'opponent-blocked');
+});
+
+test('low-high needs a low block first and a standing block second, never one held stance', () => {
+  const correct = session('lowHigh');
+  advance(correct, 1.3);
+  advance(correct, .45, { block: true, down: true });
+  assert.equal(correct.lesson.progress.step, 1);
+  advance(correct, 1.4, { block: true });
+  assert.equal(correct.lesson.progress.state, 'success'); assert.equal(correct.fight.blocked, 2);
+
+  const held = session('lowHigh');
+  advance(held, 1.3); advance(held, 1.5, { block: true, down: true });
+  assert.equal(held.lesson.progress.reason, 'block'); assert.equal(held.lesson.progress.code, 'guard-missed');
+  assert.equal(held.lesson.progress.step, 1);
+
+  const standing = session('lowHigh');
+  advance(standing, 1.3); advance(standing, 1.5, { block: true });
+  assert.equal(standing.lesson.progress.reason, 'block'); assert.equal(standing.lesson.progress.code, 'guard-missed');
+  assert.equal(standing.lesson.progress.step, 0);
+});
+
+test('low-high also reports a Worker that never reached the player and rejects attacks in a guard lesson', () => {
+  const away = session('lowHigh');
+  away.fight.worker.x = away.fight.player.x + 600;
+  advance(away, 3);
+  assert.equal(away.lesson.progress.reason, 'distance'); assert.equal(away.lesson.progress.code, 'out-of-range');
+
+  const attack = session('lowHigh');
+  advance(attack, 1.3);
+  step(attack, { light: true }); advance(attack, .1);
+  assert.equal(attack.lesson.progress.reason, 'command'); assert.equal(attack.lesson.progress.code, 'wrong-command');
+});
+
+test('punish only accepts a hit inside the real recovery window of the whiffed thrust', () => {
+  const s = session('punish');
+  advance(s, 1.7);
+  assert.equal(s.fight.worker.action?.kind, 'thrust');
+  assert.ok(s.fight.worker.action!.time > moves.thrust.windup + moves.thrust.active);
+  advance(s, .4, { right: true });
+  step(s, { light: true }); advance(s, .4);
+  assert.equal(s.lesson.progress.state, 'success'); assert.equal(s.fight.worker.hp, s.fight.worker.maxHp - moves.jab.damage);
+  assert.equal(s.lesson.progress.step, 1);
+});
+
+test('punish counterexamples: the thrust reaching the player, an early hit and a closed window', () => {
+  const taken = session('punish');
+  taken.fight.player.x = taken.fight.worker.x - 300;
+  advance(taken, 2.2);
+  assert.equal(taken.lesson.progress.reason, 'distance'); assert.equal(taken.lesson.progress.code, 'taken');
+
+  const blocked = session('punish');
+  blocked.fight.player.x = blocked.fight.worker.x - 300;
+  advance(blocked, 2.2, { block: true });
+  assert.equal(blocked.lesson.progress.reason, 'block'); assert.equal(blocked.lesson.progress.code, 'blocked-thrust');
+
+  const early = session('punish');
+  advance(early, 142 * dt);
+  early.fight.player.x = early.fight.worker.x - 300;
+  step(early, { light: true }); advance(early, 10 * dt);
+  assert.equal(early.lesson.progress.reason, 'time'); assert.equal(early.lesson.progress.code, 'early-window');
+
+  // An unanswered whiff is not a miss: only an action after the window reports "late".
+  const unanswered = session('punish');
+  advance(unanswered, 2.6);
+  assert.equal(unanswered.lesson.progress.state, 'running');
+  assert.equal(unanswered.lesson.done, false);
+
+  const late = session('punish');
+  advance(late, 2.6);
+  late.fight.player.x = late.fight.worker.x - 250;
+  step(late, { light: true }); advance(late, .3);
+  assert.equal(late.lesson.progress.reason, 'time'); assert.equal(late.lesson.progress.code, 'late-window');
+});
+
+test('heel slide throw flips the side; the ram must be a new relative command from the other side', () => {
+  const s = session('heelSwap');
+  slide(s); advance(s, 1.3);
+  assert.equal(s.lesson.progress.step, 1);
+  assert.equal(s.fight.player.facing, -1); assert.ok(s.fight.worker.x < s.fight.player.x);
+  ram(s); advance(s, .6);
+  assert.equal(s.lesson.progress.state, 'success'); assert.equal(s.fight.hits, 3);
+  assert.equal(s.lesson.progress.step, 2);
+});
+
+test('old directions do not become the new command and a ram before the slide is the wrong command', () => {
+  const old = session('heelSwap');
+  slide(old); advance(old, 1.3);
+  step(old, { light: true }); advance(old, .2);
+  assert.equal(old.lesson.progress.reason, 'command'); assert.equal(old.lesson.progress.code, 'wrong-command');
+  assert.notEqual(old.fight.player.action?.kind, 'ram');
+
+  const first = session('heelSwap');
+  ram(first); advance(first, .2);
+  assert.equal(first.lesson.progress.reason, 'command'); assert.equal(first.lesson.progress.code, 'wrong-command');
+});
+
+test('pause and resume keep the exchange alive and spend no simulation time', () => {
+  const s = session('combo');
+  advance(s, 9.9);
+  pauseFight(s.fight);
+  for (let i = 0; i < 300; i++) s.lesson.observe(s.fight, []);
+  assert.equal(s.lesson.progress.state, 'running');
+  assert.ok(Math.abs(s.fight.time - 9.9) < 1e-6);
+  resumeFight(s.fight);
+  advance(s, .3);
+  assert.deepEqual(s.lesson.progress, { state: 'running', reason: undefined, code: undefined, step: 0, total: 3 });
+});
+
+test('one exchange is isolated: late events of an old evaluator never change the new one', () => {
+  const first = session('combo');
+  step(first, { heavy: true }); advance(first, .1);
+  assert.equal(first.lesson.progress.state, 'failure');
+  const second = session('combo');
+  step(second, { light: true }); advance(second, 9 * dt); step(second, { light: true }); advance(second, 9 * dt); step(second, { heavy: true }); advance(second, .6);
+  assert.equal(second.lesson.progress.state, 'success');
+  first.lesson.observe(first.fight, []);
+  assert.equal(first.lesson.progress.state, 'failure');
+  assert.equal(second.lesson.progress.state, 'success'); assert.equal(second.fight.time < 1, true);
+});
+
+interface TrainerSession { fight: Fight; trainer: LessonTrainer; results: LessonResult[] }
+const trainerSession = (id: LessonId): TrainerSession => ({ fight: prepareLesson(id), trainer: new LessonTrainer(id), results: [] });
+const runtime = (fight: Fight): LessonRuntime => ({ get state() { return fight; }, training: sessionOf(fight).training });
+function trainerStep(s: TrainerSession, input: Partial<Input> = {}): void {
+  s.trainer.beforeStep(runtime(s.fight));
+  stepFight(s.fight, { ...idleInput(), ...input }, dt);
+  const result = s.trainer.afterStep(runtime(s.fight));
+  if (result) s.results.push(result);
+}
+function trainerAdvance(s: TrainerSession, seconds: number, input: Partial<Input> = {}): void {
+  for (let i = 0; i < Math.round(seconds / dt); i++) trainerStep(s, input);
+}
+function untilReady(s: TrainerSession): void {
+  for (let i = 0; i < 600 && !s.trainer.ready; i++) trainerStep(s);
+  assert.equal(s.trainer.ready, true);
+}
+function comboSeries(s: TrainerSession): void {
+  trainerStep(s, { light: true }); trainerAdvance(s, 9 * dt);
+  trainerStep(s, { light: true }); trainerAdvance(s, 9 * dt);
+  trainerStep(s, { heavy: true }); trainerAdvance(s, .6);
+}
+const successes = (s: TrainerSession): number => s.results.filter(result => result.state === 'success').length;
+const failures = (s: TrainerSession): number => s.results.filter(result => result.state === 'failure').length;
+
+test('continuous trainer scores the same series again after a natural re-arm and restores health', () => {
+  const s = trainerSession('combo');
+  assert.equal(trainingBoundary(s.fight), true);
+  comboSeries(s);
+  assert.equal(successes(s), 1); assert.equal(failures(s), 0); assert.equal(s.trainer.tally.success, 1);
+  assert.equal(s.results[0].hits, 3);
+  assert.ok(s.fight.worker.hp < s.fight.worker.maxHp);
+  untilReady(s);
+  assert.equal(s.trainer.tally.success, 1);
+  assert.equal(s.fight.worker.hp, s.fight.worker.maxHp);
+  assert.equal(s.fight.player.hp, s.fight.player.maxHp);
+  comboSeries(s);
+  assert.equal(successes(s), 2); assert.equal(s.trainer.tally.success, 2);
+  // The hint's hits are per exchange, not the session total.
+  assert.equal(s.results[1].hits, 3);
+});
+
+test('a miss reports once, keeps control and the next exchange can succeed without a host restart', () => {
+  const s = trainerSession('combo');
+  trainerStep(s, { heavy: true });
+  trainerAdvance(s, .1);
+  assert.equal(failures(s), 1);
+  const miss = s.results[0];
+  assert.equal(miss.reason, 'command'); assert.equal(miss.code, 'wrong-command');
+  assert.equal(miss.diagnosis?.expected, 'jab');
+  untilReady(s);
+  comboSeries(s);
+  assert.equal(s.trainer.tally.failure, 1); assert.equal(s.trainer.tally.success, 1);
+  assert.equal(s.fight.phase, 'fighting');
+});
+
+test('one completed exchange is never counted twice while it waits for its boundary', () => {
+  const s = trainerSession('ram');
+  const tapTrainer = (input: Partial<Input>): void => { trainerStep(s, input); trainerAdvance(s, 4 * dt); };
+  const dirForward = s.fight.player.facing === 1 ? { right: true } : { left: true };
+  tapTrainer(dirForward); tapTrainer({}); tapTrainer(dirForward); tapTrainer({}); trainerStep(s, { light: true });
+  trainerAdvance(s, .7);
+  assert.equal(s.trainer.tally.success, 1);
+  // Late duplicate events and idle frames cannot credit the same exchange again.
+  s.trainer.afterStep(runtime(s.fight));
+  s.trainer.afterStep(runtime(s.fight));
+  trainerAdvance(s, .2);
+  assert.equal(s.trainer.tally.success, 1);
+  assert.equal(successes(s), 1);
+});
+
+test('scripted defense repeats the threat after recovery and can be practised again', () => {
+  const s = trainerSession('lowHigh');
+  trainerAdvance(s, 1.3);
+  assert.equal(s.fight.worker.action?.kind, 'lowHigh');
+  trainerAdvance(s, .45, { block: true, down: true });
+  trainerAdvance(s, 1.4, { block: true });
+  assert.equal(s.trainer.tally.success, 1);
+  untilReady(s);
+  // The next threat is scheduled after the natural recovery, not reset with the whole simulation.
+  for (let i = 0; i < 300 && s.fight.worker.action?.kind !== 'lowHigh'; i++) trainerStep(s);
+  assert.equal(s.fight.worker.action?.kind, 'lowHigh');
+  trainerAdvance(s, .45, { block: true, down: true });
+  trainerAdvance(s, 1.4, { block: true });
+  assert.equal(s.trainer.tally.success, 2);
+  assert.equal(s.fight.phase, 'fighting');
+});
+
+test('a long idle practice stays live with no deadline and no failure result', () => {
+  const s = trainerSession('combo');
+  trainerAdvance(s, 120);
+  assert.equal(s.trainer.progress.state, 'running');
+  assert.equal(s.trainer.tally.failure, 0); assert.equal(s.trainer.tally.success, 0);
+  assert.equal(s.results.length, 0);
+  assert.equal(s.fight.remaining, 90);
+});
+
+test('an unanswered punish threat re-arms silently instead of failing an idle player', () => {
+  const s = trainerSession('punish');
+  trainerAdvance(s, 12);
+  assert.equal(s.results.length, 0);
+  assert.equal(s.trainer.tally.failure, 0);
+  assert.equal(s.fight.phase, 'fighting');
+});
+
+test('a repeated idle guard miss is marked as a repeat instead of a fresh hint', () => {
+  const s = trainerSession('lowHigh');
+  for (let i = 0; i < 600 && s.results.length < 2; i++) trainerStep(s);
+  assert.equal(s.results.length, 2);
+  assert.equal(s.results[0].state, 'failure');
+  assert.equal(s.results[0].repeat, false);
+  assert.equal(s.results[1].state, 'failure');
+  assert.equal(s.results[1].repeat, true);
+  assert.equal(s.trainer.tally.failure, 2);
+});
+
+test('staging an exchange restores the marks without rebuilding the session', () => {
+  const s = trainerSession('ram');
+  s.fight.player.x = 900; s.fight.player.facing = -1;
+  s.fight.worker.x = 700; s.fight.worker.facing = 1;
+  sessionOf(s.fight).training.stageExchange(450);
+  assert.equal(s.fight.player.x, 600); assert.equal(s.fight.player.facing, 1);
+  assert.equal(s.fight.worker.x, 1050); assert.equal(s.fight.worker.facing, -1);
+  assert.equal(s.fight.worker.x - s.fight.player.x, 450);
+  assert.equal(s.fight.transfer, null); assert.equal(s.fight.getup.state, null);
+});
+
+test('spent health and guard are restored only at a safe exchange boundary', () => {
+  const s = trainerSession('combo');
+  s.fight.player.hp = 1; s.fight.player.guard = 0;
+  assert.equal(trainingBoundary(s.fight), true);
+  trainerStep(s);
+  assert.equal(s.fight.player.hp, s.fight.player.maxHp);
+  assert.equal(s.fight.player.guard, 100);
+  trainerStep(s, { light: true });
+  assert.equal(trainingBoundary(s.fight), false);
+});

@@ -1,0 +1,389 @@
+import { createMoveCatalog } from '../src/fight/moves.ts';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { commandState } from '../src/fight/commands.ts';
+import { copyTraining, createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { applyCels, editCel, resetCels, snapshotCels, strikeMove } from '../src/fight/moves.ts';
+import { ProfileError } from '../src/fight/profile.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import {
+  MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
+  serializeTrainingSnapshot, trainingSnapshotFileName,
+} from '../src/fight/snapshot.ts';
+
+const moves = createMoveCatalog();
+
+const dt = 1 / 120, options = { speed: 1 as const, hitboxes: false };
+function training(dummy: Fight['training']['dummy'] = 'idle', gap = 260): Fight {
+  const s = createFight('street', true, moves);
+  s.phase = 'fighting'; s.training.dummy = dummy; s.player.x = 600; s.worker.x = 600 + gap;
+  return s;
+}
+function advance(s: Fight, seconds: number, input: Partial<Input> = {}): Fight['events'] {
+  const events: Fight['events'] = [];
+  for (let i = 0; i < Math.round(seconds / dt); i++) { stepFight(s, { ...idleInput(), ...input }, dt); events.push(...s.events); }
+  return events;
+}
+function until(s: Fight, predicate: () => boolean, limit = 600): boolean {
+  for (let i = 0; i < limit && !predicate(); i++) stepFight(s, idleInput(), dt);
+  return predicate();
+}
+/** The in-memory copy of the same moment: the reference the file roundtrip must reproduce. */
+const reference = (s: Fight): Fight => { const copy = copyTraining(s); copy.resume = 'fighting'; copy.countdown = 0; return copy; };
+const roundtrip = (s: Fight): Fight => restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, options)));
+/** Steps the reference and the restored fight side by side and checks they stay identical at every checkpoint. */
+function replay(s: Fight, checkpoints: number[], input: Partial<Input> = {}): [Fight, Fight] {
+  const expected = reference(s), actual = roundtrip(s);
+  assert.deepEqual(actual, expected);
+  let done = 0;
+  for (const target of checkpoints) {
+    for (; done < target; done++) { stepFight(expected, { ...idleInput(), ...input }, dt); stepFight(actual, { ...idleInput(), ...input }, dt); }
+    assert.deepEqual(actual, expected);
+  }
+  return [actual, expected];
+}
+type Data = Record<string, unknown>;
+type SnapshotData = { kind?: unknown; version?: unknown; extra?: unknown; options: Data;
+  profile: { kind?: string; moves: Record<string, { topology: Data & { phases: string[] }; cels: Array<Data & { hit: Data[] }> }> };
+  state: Data & { player: Data; worker: Data; brain: Data; training: Data; transfer: Data } };
+
+test('a hitstop moment roundtrips every gameplay field and replays the same jab contact', () => {
+  const s = training();
+  advance(s, .12, { light: true });
+  assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage); assert.ok(s.hitstop > 0); assert.equal(s.player.action?.contacts?.join(), '0');
+  const [actual, expected] = replay(s, [1, 12, 60]);
+  assert.equal(actual.hitstop, 0); assert.equal(actual.player.action, null); assert.equal(actual.worker.hp, actual.worker.maxHp - moves.jab.damage); assert.equal(actual.hits, 1);
+  assert.deepEqual(actual.events, expected.events);
+});
+
+test('the codec stores every gameplay field of the current model and nothing transient', () => {
+  const s = training();
+  stepFight(s, { ...idleInput(), attackPressed: 'heelSlide' }, dt);
+  assert.equal(until(s, () => s.transfer !== null && s.transfer.time > .3), true);
+  const restored = roundtrip(s), text = serializeTrainingSnapshot(s, options), state = (JSON.parse(text) as SnapshotData).state;
+  const sorted = (value: object) => Object.keys(value).sort();
+  for (const key of ['player', 'worker'] as const) {
+    assert.deepEqual(sorted(restored[key]), sorted(s[key]));
+    if (s[key].action) assert.deepEqual(sorted(restored[key].action!), sorted(s[key].action!)); else assert.equal(restored[key].action, null);
+  }
+  for (const key of ['brain', 'training', 'transfer'] as const) assert.deepEqual(sorted(restored[key]!), sorted(s[key]!));
+  assert.deepEqual(sorted(restored), sorted(s));
+  for (const field of ['held', 'buffered', 'comboQueue', 'commands', 'events', 'phase', 'ending', 'resume', 'countdown']) assert.equal(field in state, false, field);
+  const data = JSON.parse(text) as SnapshotData;
+  assert.equal(data.kind, SNAPSHOT_KIND); assert.equal(data.version, SNAPSHOT_VERSION);
+  assert.equal(data.profile.moves.jab.topology.phases.join(), 'windup,active,settle,recovery');
+});
+
+test('between the first and the second hit of a ram the remaining strike lands once after restore', () => {
+  const s = training();
+  stepFight(s, { ...idleInput(), attackPressed: 'ram' }, dt);
+  assert.equal(until(s, () => s.player.action?.contacts?.includes(0) === true && s.hitstop === 0), true);
+  assert.equal(s.player.action?.opening, 'hit'); assert.equal(s.worker.hp, s.worker.maxHp - moves.ram.damage); assert.equal(s.hits, 1);
+  const restored = roundtrip(s);
+  assert.deepEqual(restored.player.action?.contacts, [0]);
+  const [actual] = replay(s, [6, 30, 90]);
+  assert.equal(actual.hits, 2); assert.equal(actual.worker.hp, actual.worker.maxHp - (moves.ram.damage + strikeMove('ram', 1, moves).damage)); assert.equal(actual.worker.reaction, 'down');
+  assert.equal(actual.player.action, null);
+});
+
+test('a launch, a knockdown and the heel-slide flight land the same way after restore, with the new side', () => {
+  const launch = training();
+  advance(launch, .02, { attackPressed: 'upper' });
+  assert.equal(until(launch, () => launch.worker.y > 50), true); assert.equal(launch.worker.reaction, 'launch');
+  const [airborne, airReference] = replay(launch, [30, 90]);
+  assert.equal(airborne.worker.y, 0); assert.equal(airborne.worker.reaction, null); assert.equal(airborne.worker.hp, airborne.worker.maxHp - moves.upper.damage);
+  assert.deepEqual(airborne.events, airReference.events);
+
+  const knockdown = training();
+  knockdown.worker.action = { kind: 'sweep', time: moves.sweep.windup - .01, connected: false };
+  advance(knockdown, .1);
+  assert.equal(knockdown.player.reaction, 'down'); assert.equal(knockdown.player.hp, knockdown.player.maxHp - moves.sweep.damage);
+  const [downed] = replay(knockdown, [60, 150]);
+  assert.equal(downed.player.reaction, null); assert.equal(downed.player.hp, downed.player.maxHp - moves.sweep.damage); assert.equal(downed.worker.hp, downed.worker.maxHp);
+
+  for (const gap of [260, 440]) {
+    const s = training('idle', gap);
+    stepFight(s, { ...idleInput(), attackPressed: 'heelSlide' }, dt);
+    assert.equal(until(s, () => s.transfer !== null && s.transfer.time > .3), true, `gap ${gap}`);
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.heelSlide.damage); assert.equal(s.transfer?.victim, 'worker');
+    const [landed] = replay(s, [24, 48, 120, 200]);
+    assert.equal(landed.transfer, null); assert.equal(landed.worker.y, 0); assert.equal(landed.worker.hp, landed.worker.maxHp - moves.heelSlide.damage); assert.equal(landed.hits, 1);
+    assert.ok(landed.worker.x < landed.player.x, `sides swap at gap ${gap}`);
+    assert.equal(landed.player.facing, -1); assert.equal(landed.worker.facing, 1); assert.equal(landed.worker.reaction, null);
+  }
+});
+
+test('hitstop freezes time, the AI phase keeps its clocks and edited move settings travel inside the file', () => {
+  const hitstop = training();
+  advance(hitstop, .12, { light: true });
+  const [frozen] = replay(hitstop, [1]);
+  assert.ok(hitstop.hitstop > 0); assert.equal(frozen.time, hitstop.time, 'the first step still freezes the clocks');
+  assert.ok(frozen.hitstop < hitstop.hitstop);
+
+  const cpu = training('cpu');
+  cpu.worker.hp = Math.round(cpu.worker.maxHp * 2 / 3);
+  assert.equal(until(cpu, () => cpu.brain.stage === 2 && cpu.brain.stageTime > 0, 1200), true);
+  const [phase] = replay(cpu, [30, 120, 400]);
+  assert.equal(phase.brain.stage, 2); assert.equal(phase.brain.stageTime, 0); assert.ok(phase.brain.decisions > cpu.brain.decisions); assert.equal(phase.training.dummy, 'cpu');
+
+  try {
+    editCel('jab', 0, { duration: .2, pose: 12 }, moves);
+    editCel('jab', 1, { hit: [{ left: 60, right: 300, bottom: 420, top: 510 }] }, moves);
+    const s = training();
+    advance(s, .12, { light: true });
+    assert.equal(s.worker.hp, s.worker.maxHp, 'the longer windup has not landed yet');
+    const parsed = parseTrainingSnapshot(serializeTrainingSnapshot(s, options));
+    resetCels(moves);
+    assert.equal(moves.jab.windup, .08);
+    applyCels(parsed.profile, moves);
+    assert.equal(moves.jab.windup, .2); assert.equal(moves.jab.range, 365); assert.equal(moves.jab.cels[0].pose, 12);
+    const restored = restoreTrainingSnapshot(parsed), expected = reference(s);
+    const hits = [0, 0];
+    for (let i = 0; i < 48; i++) {
+      stepFight(restored, idleInput(), dt); stepFight(expected, idleInput(), dt);
+      hits[0] += restored.events.filter(event => event.type === 'hit').length; hits[1] += expected.events.filter(event => event.type === 'hit').length;
+    }
+    assert.deepEqual(hits, [1, 1]); assert.deepEqual(restored, expected); assert.equal(restored.worker.hp, restored.worker.maxHp - moves.jab.damage);
+  } finally { resetCels(moves); }
+});
+
+test('walk phase, guard impact, dodge, buffered chain and hands restore without ghost input or direction history', () => {
+  const walk = training();
+  advance(walk, .2, { right: true });
+  assert.ok(walk.player.walk !== null && walk.player.walk > 0);
+  const [walked] = replay(walk, [24, 60], { right: true });
+  assert.ok(walked.player.x > walk.player.x);
+
+  const guard = training();
+  guard.worker.action = { kind: 'poke', time: moves.poke.windup - .005, connected: false };
+  advance(guard, .04, { block: true });
+  assert.equal(guard.player.reaction, 'guard'); assert.ok(guard.player.guardDelay > 0); assert.equal(guard.player.guard, 100 - (moves.poke.damage + 13));
+  assert.equal(replay(guard, [30])[0].player.guard, 100 - (moves.poke.damage + 13), 'no regeneration during the guard delay');
+  assert.ok(replay(guard, [150])[0].player.guard > 100 - (moves.poke.damage + 13));
+
+  const dodge = training();
+  advance(dodge, .02, { dodge: true });
+  assert.ok(dodge.player.dodge > 0);
+  const [dodged] = replay(dodge, [10, 90]);
+  assert.ok(dodged.player.x < dodge.player.x); assert.equal(dodged.player.dodge, 0); assert.equal(dodged.player.dodgeCooldown, 0);
+
+  const s = training();
+  advance(s, .12, { light: true }); advance(s, .02, { heavy: true });
+  s.held = { ...idleInput(), heavy: true, events: undefined }; s.buffered = { kind: 'upper', remaining: .12 }; s.comboQueue = ['heavy'];
+  Object.assign(s.commands, { facing: 1, forward: true, forwardTap: s.time, forwardDouble: s.time, modifier: 'upper', modifierUntil: s.time + .1 });
+  s.events.push({ type: 'hit', target: 'worker', x: 1, y: 2, power: 3 });
+  const restored = roundtrip(s);
+  assert.deepEqual(restored.held, idleInput()); assert.equal('events' in restored.held, false);
+  assert.equal(restored.buffered, null); assert.deepEqual(restored.comboQueue, []); assert.deepEqual(restored.events, []); assert.deepEqual(restored.commands, commandState());
+  const kinds = new Set();
+  for (let i = 0; i < 90; i++) { stepFight(restored, idleInput(), dt); if (restored.player.action) kinds.add(restored.player.action.kind); }
+  assert.deepEqual([...kinds], ['jab'], 'no queued heavy, buffered upper or ram appears');
+  stepFight(restored, { ...idleInput(), light: true }, dt);
+  assert.equal(restored.player.action?.kind, 'cross', 'the stored hand alternation survives while the double-tap history does not');
+});
+
+test('a landed series travels with the moment: a fresh press may extend it, the queued tail does not', () => {
+  const s = training('after-hit', 240);
+  stepFight(s, { ...idleInput(), attackPressed: 'light' as never }, dt);
+  advance(s, .1);
+  assert.equal(s.hits, 1);
+  stepFight(s, { ...idleInput(), attackPressed: 'light' as never }, dt);
+  assert.deepEqual(s.comboQueue, ['cross']);
+  assert.equal(until(s, () => s.player.action?.kind === 'cross' && (s.player.action.chain ?? 0) === 1, 60), true);
+  const data = JSON.parse(serializeTrainingSnapshot(s, options)) as SnapshotData;
+  assert.deepEqual(data.state.series, ['jab', 'cross']);
+  const restored = roundtrip(s);
+  assert.deepEqual(restored.series, ['jab', 'cross']); assert.deepEqual(restored.comboQueue, []);
+  stepFight(restored, { ...idleInput(), heavy: true }, dt);
+  assert.deepEqual(restored.comboQueue, ['heavy']);
+  assert.equal(until(restored, () => restored.hits === 3, 120), true);
+  assert.equal(restored.worker.hp, 204);
+
+  // A file written before #183 keeps a prefix that is the same in every recipe; an ambiguous one is refused.
+  delete data.state.series;
+  const legacy = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(data)));
+  assert.deepEqual(legacy.series, ['jab', 'cross']);
+  data.state.player.action = { kind: 'heavy', time: .1, connected: false, chain: 1 };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(data)), /series|серия/);
+});
+
+test('invalid numbers, versions, relations and oversized files are rejected before anything changes', () => {
+  const s = training('after-hit');
+  advance(s, .12, { light: true });
+  const before = JSON.stringify(snapshotCels(moves)), text = serializeTrainingSnapshot(s, options);
+  const cases: Array<(data: SnapshotData) => void> = [
+    data => { data.version = 2; }, data => { data.kind = 'mu-boxer-moves'; }, data => { delete data.kind; }, data => { data.extra = 1; },
+    data => { data.options.speed = 2; }, data => { data.options.speed = '1'; }, data => { data.options.hitboxes = 'yes'; }, data => { data.options.extra = 1; },
+    data => { data.state.phase = 'win'; }, data => { data.state.ending = { result: 'win' }; }, data => { data.state.events = []; }, data => { data.state.held = {}; },
+    data => { data.state.difficulty = 'hard'; }, data => { data.state.time = -1; }, data => { data.state.time = 1e309; }, data => { data.state.remaining = 91; },
+    data => { data.state.hitstop = -1; }, data => { data.state.combo = 1.5; }, data => { data.state.comboTime = 2; }, data => { data.state.hits = -1; },
+    data => { data.state.lightHand = 'left'; }, data => { data.state.heavyHand = 'jab'; }, data => { data.state.comboActive = 'yes'; },
+    data => { data.state.training.dummy = 'none'; }, data => { data.state.training.enabled = false; }, data => { data.state.training.gap = true; data.state.training.firstHit = false; },
+    data => { data.state.brain.intent = 'x'; }, data => { data.state.brain.stage = 4; }, data => { data.state.brain.observedAttack = 'poke'; },
+    data => { data.state.brain.response = 'jab'; }, data => { data.state.brain.pressure = 3; }, data => { data.state.brain.stageTime = 2; }, data => { data.state.brain.decisions = .5; },
+    data => { data.state.player.hp = 0; }, data => { data.state.player.hp = 201; }, data => { data.state.player.hp = 50.5; }, data => { data.state.player.maxHp = 201; },
+    data => { data.state.worker.hp = 0; }, data => { data.state.worker.hp = 241; },
+    data => { data.state.player.x = 100; }, data => { data.state.player.x = '600'; }, data => { data.state.player.x = 1e309; }, data => { data.state.player.y = -1; },
+    data => { data.state.player.facing = 0; }, data => { data.state.player.guard = 101; }, data => { data.state.player.reaction = 'x'; }, data => { data.state.player.walk = 500; },
+    data => { data.state.player.stop = 99; }, data => { data.state.player.dodgeDirection = 2; }, data => { data.state.player.crouch = 1; }, data => { data.state.player.extra = 1; },
+    data => { data.state.player.action = { kind: 'poke', time: 0, connected: false }; },
+    data => { data.state.worker.action = { kind: 'jab', time: 0, connected: false }; },
+    data => { data.state.worker.action = { kind: 'unknown', time: 0, connected: false }; },
+    data => { data.state.worker.action = { kind: 'shove', time: 99, connected: false }; },
+    data => { data.state.worker.action = { kind: 'shove', time: .5, connected: false, contacts: [0] }; },
+    data => { data.state.worker.action = { kind: 'shove', time: .5, connected: true }; },
+    data => { data.state.worker.action = { kind: 'shove', time: .5, connected: true, contacts: [] }; },
+    data => { data.state.worker.action = { kind: 'shove', time: .5, connected: true, contacts: [1] }; },
+    data => { data.state.worker.action = { kind: 'shove', time: .5, connected: true, contacts: [0], result: 'miss' }; },
+    data => { data.state.worker.action = { kind: 'shove', time: .5, connected: true, contacts: [0], opening: 'hit' }; },
+    data => { data.state.worker.action = { kind: 'lowHigh', time: .5, connected: true, contacts: [0, 0] }; },
+    data => { data.state.worker.action = { kind: 'lowHigh', time: .3, connected: true, contacts: [1] }; },
+    data => { data.state.comboDamage = -1; }, data => { data.state.linkDelay = -1; }, data => { data.state.linkDelay = 3; },
+    data => { data.state.series = ['jab', 'rising']; }, data => { data.state.series = ['heavy', 'jab']; },
+    data => { data.state.series = ['jab', 'cross', 'heavy', 'upper', 'jab']; },
+    data => { data.state.series = ['jab']; data.state.player.action = { kind: 'jab', time: .1, connected: false, chain: 1 }; },
+    data => { data.state.player.action = { kind: 'jab', time: .1, connected: false, chain: 3 }; },
+    data => { data.state.player.action = { kind: 'jab', time: .1, connected: false, lunge: -1 }; },
+    data => { data.state.player.action = { kind: 'jab', time: .1, connected: false, hand: 'right' }; },
+    data => { data.state.player.action = { kind: 'heavy', time: 0, connected: false, hand: 'left', damage: 3 }; },
+    data => { data.state.transfer = { victim: 'worker', time: .1, duration: .62, startX: 860, startY: 0, endX: 620, peak: 190, shift: 0 }; },
+  ];
+  for (const mutate of cases) {
+    const data = JSON.parse(text) as SnapshotData;
+    mutate(data);
+    const serialized = JSON.stringify(data);
+    assert.throws(() => parseTrainingSnapshot(serialized), SnapshotError, serialized.slice(serialized.indexOf('"state"'), serialized.indexOf('"state"') + 160));
+  }
+  const flying = training();
+  stepFight(flying, { ...idleInput(), attackPressed: 'heelSlide' }, dt);
+  until(flying, () => flying.transfer !== null);
+  const flight = JSON.parse(serializeTrainingSnapshot(flying, options)) as SnapshotData;
+  flight.state.worker.reaction = 'light';
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(flight)), /жертвы перелёта/);
+  flight.state.worker.reaction = 'down'; flight.state.worker.action = { kind: 'poke', time: 0, connected: false };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(flight)), /жертвы перелёта/);
+  flight.state.worker.action = null; flight.state.transfer.endX = 100;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(flight)), /endX/);
+  flight.state.transfer.endX = 620; flight.state.transfer.time = .7;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(flight)), /«time»/);
+  assert.throws(() => parseTrainingSnapshot('{'), SnapshotError);
+  assert.throws(() => parseTrainingSnapshot('[]'), SnapshotError);
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, moves: {} })), SnapshotError);
+  assert.throws(() => parseTrainingSnapshot(' '.repeat(MAX_SNAPSHOT_BYTES + 1)), /512 КБ/);
+  assert.equal(JSON.stringify(snapshotCels(moves)), before);
+  assert.deepEqual(roundtrip(s), reference(s), 'a correct file still loads after the failures');
+});
+
+test('an incompatible embedded profile rejects the whole file, even when it fails at its last cel', () => {
+  const before = JSON.stringify(snapshotCels(moves)), text = serializeTrainingSnapshot(training(), options);
+  const cases: Array<(data: SnapshotData) => void> = [
+    data => { data.profile.kind = 'other'; }, data => { data.profile = null as unknown as SnapshotData['profile']; }, data => { data.profile.moves.jab.cels[1].hit[0] = { damage: 2 }; },
+    data => { data.profile.moves.jab.cels[0].duration = 0; }, data => { delete data.profile.moves.jab; },
+    data => { data.profile.moves.jab.topology.phases[0] = 'active'; },
+  ];
+  for (const mutate of cases) {
+    const data = JSON.parse(text) as SnapshotData;
+    mutate(data);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(data)), ProfileError);
+  }
+  const last = JSON.parse(text) as SnapshotData, kinds = Object.keys(last.profile.moves), kind = kinds[kinds.length - 1]!;
+  last.profile.moves[kind]!.cels.at(-1)!.duration = 0;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(last)), ProfileError);
+  assert.equal(JSON.stringify(snapshotCels(moves)), before);
+  assert.deepEqual(parseTrainingSnapshot(text).profile, snapshotCels(moves));
+});
+
+test('copies are independent, export does not change the fight and the name carries the moment context', () => {
+  const s = training('after-hit');
+  advance(s, .12, { light: true }); s.time = 12.34;
+  const before = JSON.stringify(s), text = serializeTrainingSnapshot(s, { speed: 0.25, hitboxes: true });
+  assert.equal(JSON.stringify(s), before);
+  assert.equal(trainingSnapshotFileName(s), 'mu-boxer-moment-street-after-hit-12.3s.json');
+  assert.equal(trainingSnapshotFileName({ ...createFight('warmup', true, moves), time: 3 }), 'mu-boxer-moment-warmup-idle-3.0s.json');
+  const parsed = parseTrainingSnapshot(text);
+  assert.deepEqual(parsed.options, { speed: 0.25, hitboxes: true });
+  const a = restoreTrainingSnapshot(parsed), b = restoreTrainingSnapshot(parsed);
+  a.player.x = 1; a.player.action!.contacts!.push(9); a.brain.intent = 'wait'; a.training.dummy = 'cpu'; a.lightHand = 'cross';
+  assert.equal(b.player.x, 600); assert.deepEqual(b.player.action!.contacts, [0]); assert.equal(b.brain.intent, s.brain.intent); assert.equal(b.training.dummy, 'after-hit');
+  assert.equal(b.lightHand, s.lightHand); assert.equal(parsed.state.player.x, 600); assert.deepEqual(parsed.state.player.action?.contacts, [0]);
+  applyCels(parsed.profile, moves);
+  parsed.profile.jab[0].duration = 9;
+  assert.equal(moves.jab.cels[0].duration, .08);
+  s.player.x = 1300; s.worker.hp = 1;
+  const reparsed = parseTrainingSnapshot(text);
+  assert.equal(reparsed.state.player.x, 600); assert.equal(reparsed.state.worker.hp, reparsed.state.worker.maxHp - moves.jab.damage);
+  for (const fight of [createFight(undefined, undefined, moves), createFight('street', true, moves), { ...training(), phase: 'win' as const }, { ...training(), phase: 'ending' as const }]) {
+    assert.throws(() => serializeTrainingSnapshot(fight, options), /активной тренировке/);
+  }
+});
+
+test('the stored rules identity matches the current build and rejects other rules before anything is applied', () => {
+  const s = training('after-hit');
+  advance(s, .12, { light: true });
+  const text = serializeTrainingSnapshot(s, options);
+  const data = JSON.parse(text) as SnapshotData & { rules: { version: number; digest: string } };
+  assert.deepEqual(data.rules, currentRulesIdentity());
+  assert.deepEqual(parseTrainingSnapshot(text).rules, currentRulesIdentity());
+  const before = JSON.stringify(snapshotCels(moves));
+  const catalog = () => JSON.parse(JSON.stringify(combatData)) as Record<string, unknown>;
+  const cases: Array<[string, (file: typeof data) => void]> = [
+    ['other jab damage with the same topology', file => {
+      const data = catalog(); (data.moves as Record<string, { damage: number }>).jab.damage = 16; file.rules.digest = rulesDigest(data);
+    }],
+    ['other strike damage with the same topology', file => {
+      const data = catalog(); ((data.moves as Record<string, { strikes: { damage: number }[] }>).ram).strikes[1]!.damage = 30; file.rules.digest = rulesDigest(data);
+    }],
+    ['other commands', file => {
+      const data = catalog(); (data.commands as { maxChain: number }).maxChain = 4; file.rules.digest = rulesDigest(data);
+    }],
+    ['other combo recipes', file => {
+      const data = catalog(); ((data.commands as { combo: { recipes: { moves: string[] }[] } }).combo).recipes[0]!.moves[0] = 'heavy'; file.rules.digest = rulesDigest(data);
+    }],
+    ['other difficulty', file => {
+      const data = catalog(); ((data.difficulties as Record<string, { damageScale: number }>).street).damageScale = 2; file.rules.digest = rulesDigest(data);
+    }],
+    ['other geometry', file => {
+      const data = catalog(); ((data.geometry as { standing: { top: number }[] }).standing)[0]!.top = 100; file.rules.digest = rulesDigest(data);
+    }],
+    ['other movement', file => {
+      const data = catalog(); data.simulationHz = 60; file.rules.digest = rulesDigest(data);
+    }],
+    ['other getup policy', file => {
+      const data = catalog(); (data.getup as { window: number }).window = 0.4; file.rules.digest = rulesDigest(data);
+    }],
+    ['other mechanics version', file => { file.rules.version = RULES_IDENTITY_VERSION + 1; }],
+    ['missing identity', file => { delete (file as { rules?: unknown }).rules; }],
+    ['malformed identity', file => { file.rules = 1 as unknown as typeof file.rules; }],
+    ['identity without digest', file => { file.rules = { version: 1 } as unknown as typeof file.rules; }],
+    ['identity with a broken digest', file => { file.rules = { version: 1, digest: 'nothex' } as unknown as typeof file.rules; }],
+    ['identity with an extra field', file => { file.rules = { ...file.rules, extra: 1 } as unknown as typeof file.rules; }],
+  ];
+  for (const [name, mutate] of cases) {
+    const file = JSON.parse(text) as typeof data;
+    mutate(file);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), SnapshotError, name);
+  }
+  assert.equal(JSON.stringify(snapshotCels(moves)), before, 'the profile is untouched by the rejected imports');
+  assert.deepEqual(roundtrip(s), reference(s), 'a correct file still loads after the failures');
+});
+
+test('edited cels travel with the moment while the rules identity stays the current one', () => {
+  try {
+    editCel('jab', 0, { duration: .2, pose: 12 }, moves);
+    const s = training();
+    advance(s, .35, { light: true });
+    assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage, 'the long jab has landed');
+    const text = serializeTrainingSnapshot(s, options);
+    const parsed = parseTrainingSnapshot(text);
+    assert.deepEqual(parsed.rules, currentRulesIdentity());
+    assert.equal(parsed.profile.jab[0].duration, .2);
+    assert.deepEqual(roundtrip(s), reference(s));
+    resetCels(moves);
+    const again = parseTrainingSnapshot(text);
+    assert.deepEqual(again.rules, currentRulesIdentity(), 'cel edits do not change the rules identity');
+    applyCels(again.profile, moves);
+    assert.equal(moves.jab.cels[0].duration, .2);
+    assert.equal(moves.jab.windup, .2);
+  } finally { resetCels(moves); }
+});

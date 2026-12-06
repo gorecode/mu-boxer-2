@@ -1,0 +1,852 @@
+import { FightCamera } from './camera.ts';
+import { createDeviceInput, typingTarget } from './device-input.ts';
+import { createGuide } from './guide.ts';
+import { celAt } from './moves.ts';
+import { FixedStepDriver, frameSeconds } from './time.ts';
+import { workerAttackHint } from './worker-hint.ts';
+import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
+import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
+import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
+import { applyTouchKeyHints } from './shell.ts';
+import { settings, subscribeSettings } from '../game/settings-store.ts';
+import { keyboardProfilesEqual, soloKeyBindings } from '../game/controls.ts';
+import type { FightInput } from './control-input.ts';
+import {
+  FightSession, sessionOf, endingTiming,
+  type Difficulty, type Fight, type FightView, type Outcome, type Phase,
+} from './model.ts';
+import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
+import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
+import { resultActions } from './result.ts';
+
+export interface FightAppOptions {
+  /** Element or document that contains the fight markup. Defaults to `document`. */
+  root?: ParentNode;
+  /** Standalone page wiring: difficulty select, internal retry and next-scene link. */
+  page?: boolean;
+  /** Standalone start button label after the art has loaded. */
+  startLabel?: string;
+  /**
+   * DEV training editor mount (fight/training.ts). Only the standalone fight
+   * page passes it; the game host never passes it, so editor DOM code stays out
+   * of the game runtime graph.
+   */
+  training?: TrainingMount;
+  /**
+   * Practice lesson harness mount (fight/practice.ts). Only the practice page
+   * passes it; the game host never passes it, so harness DOM code stays out of
+   * the game runtime graph.
+   */
+  practice?: PracticeMount;
+  /**
+   * Follow camera over the same live view; missing means enabled. `false` keeps
+   * the baseline identity view. Reduced motion and the DEV editor preview stay
+   * on the baseline regardless of this option.
+   */
+  cameraEnabled?: boolean;
+  /** Opt-in smaller arena backing store for browser tests that measure logic or input; undefined keeps the full 1600 × 900 raster. */
+  renderScale?: number;
+  difficulty?: Difficulty;
+  /** Shared game sound setting; applied to fight audio on start and change. */
+  soundEnabled?: boolean;
+  /** DEV hitbox overlay chosen in settings; applied to every draw. */
+  showHitboxes?: boolean;
+  /** Persists a sound change made by the page's own toolbar. */
+  onSoundChange?: (enabled: boolean) => void;
+  /** Persists a hitbox change made by the page's own toolbar. */
+  onHitboxesChange?: (enabled: boolean) => void;
+  /** Persists a difficulty change made by the page's own select. */
+  onDifficultyChange?: (difficulty: Difficulty) => void;
+  onReady?: () => void;
+  onError?: (message: string) => void;
+  onPause?: () => void;
+  onResume?: () => void;
+  /** Fired once, only after fall, K.O. and fade have shown the result screen. */
+  onResult?: (outcome: Outcome) => void;
+  /** Win result: the player confirmed continuing the story. */
+  onContinue?: () => void;
+  /** Loss or draw result: the host launches a fresh fight (new token in the flow). */
+  onRetry?: () => void;
+  /** Error or loss/draw result: the host returns to the menu. */
+  onQuit?: () => void;
+}
+
+export interface FightApp {
+  readonly phase: Phase;
+  readonly soundEnabled: boolean;
+  readonly closed: boolean;
+  /** Animation frames run; diagnostics for lifecycle checks. */
+  readonly frames: number;
+  load(): Promise<void>;
+  start(): void;
+  pause(): void;
+  resume(): void;
+  retry(): void;
+  setSound(enabled: boolean): void;
+  close(): void;
+}
+
+/** Editor contract the DEV training tool (fight/training.ts) implements. */
+export interface Trainer {
+  frozen(): boolean;
+  speed(): number;
+  refresh(): void;
+  reset(): void;
+}
+
+/** Fight-app side of the DEV training editor host. */
+export interface TrainingHost {
+  session(): FightSession;
+  fight(): FightView;
+  replace(fight: Fight): void;
+  reset(): void;
+  clear(): void;
+  draw(): void;
+  step(): void;
+}
+
+/** Fight-app side of the practice lesson harness host. */
+export interface PracticeHost {
+  fight(): FightView;
+  /** Prepares the selected lesson scenario in a fresh session at a safe exchange boundary. */
+  startLesson(): void;
+  /** Stops the live exchange for a practice dialog; resume() restores the same session. */
+  pause(): void;
+  resume(): void;
+  canvas: HTMLCanvasElement;
+  /** Arena assets of the host; the lesson example renders with them, it loads nothing. */
+  assets(): Assets | undefined;
+}
+
+/** Lesson-harness contract the practice page tool (fight/practice.ts) implements. */
+export interface PracticeTools {
+  /** Replaces the host's fresh fight with the deterministic lesson scenario. */
+  prepare(): Fight;
+  beforeStep(session: FightSession): void;
+  /**
+   * Performs the session step when the free-practice recorder owns the routing
+   * (#292): recording directs the human input to the dummy seat, playback feeds
+   * the recorded frames. False leaves the ordinary single-seat step to the host.
+   */
+  step(session: FightSession, input: FightInput): boolean;
+  /** Judges the frame and reports a completed exchange through the page's own hint. */
+  afterStep(session: FightSession): void;
+  refresh(fight: FightView): void;
+  /** Element whose actions the shared pad navigation uses while a practice dialog is open. */
+  overlayCard(): HTMLElement | null;
+  /** Advances the lesson example and self-dismissing hints on the host frame clock. */
+  tick(dt: number): void;
+  close(): void;
+}
+
+/** The DEV training editor mount; only the standalone fight page (fight/main.ts) passes it. */
+export type TrainingMount = (canvas: HTMLCanvasElement, host: TrainingHost, signal: AbortSignal) => Trainer;
+/** The practice lesson harness mount; only the practice page (practice/main.ts) passes it. */
+export type PracticeMount = (host: PracticeHost) => PracticeTools;
+
+const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
+/** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
+const artLoadTimeoutMs = 20_000;
+const nowMs = (): number => performance.now();
+
+/**
+ * Opt-in diagnostic object installed by `scripts/perf/latency.mjs` before page
+ * scripts. Its absence means no samples and no per-frame bookkeeping at all.
+ */
+interface LatencyGlobal { active: boolean; label: string; expireMs?: number; read?: () => unknown }
+function latencyGlobal(): LatencyGlobal | null {
+  const value = (globalThis as { __fightLatency?: unknown }).__fightLatency;
+  if (typeof value !== 'object' || value === null) return null;
+  const candidate = value as Partial<LatencyGlobal>;
+  if (typeof candidate.active !== 'boolean' || typeof candidate.label !== 'string') return null;
+  if (candidate.expireMs !== undefined && (!Number.isFinite(candidate.expireMs) || candidate.expireMs <= 0)) return null;
+  return candidate as LatencyGlobal;
+}
+
+/**
+ * Per-mount HUD patcher: resolves every node once and writes text, attributes,
+ * styles, booleans and dataset entries only when the displayed value changes.
+ * All memo state lives in the instance, so each mount caches its own tree and a
+ * reset (locale switch) rewrites without touching another mount's nodes.
+ */
+function createHudWriter(root: ParentNode, canvas: HTMLCanvasElement) {
+  const nodes = new Map<string, HTMLElement | null>();
+  const applied = new Map<string, string>();
+  const node = (id: string): HTMLElement | null => {
+    let found = nodes.get(id);
+    if (found === undefined) {
+      found = root.querySelector<HTMLElement>(`#${id}`);
+      nodes.set(id, found);
+    }
+    return found;
+  };
+  const changed = (key: string, value: string): boolean => {
+    if (applied.get(key) === value) return false;
+    applied.set(key, value);
+    return true;
+  };
+  return {
+    /** Drops node and value memos; the next writes re-resolve and rewrite. */
+    reset(): void {
+      nodes.clear();
+      applied.clear();
+    },
+    node,
+    text(id: string, value: string): void {
+      if (!changed(`#${id}`, value)) return;
+      const target = node(id);
+      if (target) target.textContent = value;
+    },
+    /** Text of the first child node (the pause button label before its key hint). */
+    firstText(id: string, value: string): void {
+      if (!changed(`#${id}!first`, value)) return;
+      const target = node(id);
+      if (target?.firstChild) target.firstChild.textContent = value;
+    },
+    attr(id: string, attr: string, value: string): void {
+      if (!changed(`#${id}@${attr}`, value)) return;
+      node(id)?.setAttribute(attr, value);
+    },
+    style(id: string, prop: 'width' | 'opacity' | 'transform', value: string): void {
+      if (!changed(`#${id}:${prop}`, value)) return;
+      const target = node(id);
+      if (target) target.style[prop] = value;
+    },
+    /** data-* entry on the arena canvas (the diagnostic contract of tests and CLI tools). */
+    dataset(prop: string, value: string): void {
+      if (!changed(`arena.${prop}`, value)) return;
+      canvas.dataset[prop] = value;
+    },
+    /** data-* entry on a named element. */
+    data(id: string, prop: string, value: string): void {
+      if (!changed(`#${id}.${prop}`, value)) return;
+      const target = node(id);
+      if (target) target.dataset[prop] = value;
+    },
+    bool(id: string, prop: 'hidden' | 'disabled', value: boolean): void {
+      if (!changed(`#${id}!${prop}`, String(value))) return;
+      const target = node(id);
+      if (!target) return;
+      if (prop === 'hidden') target.hidden = value;
+      else (target as HTMLButtonElement).disabled = value;
+    },
+    /** Toggles a class on the element's parent (the guard track wrapper). */
+    parentClass(id: string, cls: string, on: boolean): void {
+      if (!changed(`#${id}.${cls}`, String(on))) return;
+      node(id)?.parentElement?.classList.toggle(cls, on);
+    },
+  };
+}
+
+export function createFightApp(options: FightAppOptions = {}): FightApp {
+  const root = options.root ?? document;
+  const page = options.page ?? false;
+  const query = <T extends HTMLElement>(id: string): T | null => root.querySelector<T>(`#${id}`);
+  const required = <T extends HTMLElement>(id: string): T => {
+    const node = query<T>(id);
+    if (!node) throw new Error(`Missing fight element: ${id}`);
+    return node;
+  };
+  const setText = (id: string, value: string): void => {
+    const node = query(id);
+    if (node) node.textContent = value;
+  };
+
+  const canvas = required<HTMLCanvasElement>('arena');
+  const hud = createHudWriter(root, canvas);
+  const startButton = query<HTMLButtonElement>('start');
+  const pauseButton = query<HTMLButtonElement>('pause');
+  const hitboxes = query<HTMLInputElement>('hitboxes');
+  if (hitboxes && options.showHitboxes !== undefined) hitboxes.checked = options.showHitboxes;
+  const difficulty = query<HTMLSelectElement>('difficulty');
+  // The select starts on the shared choice; a change persists it for the next launch here and in the game.
+  if (difficulty && options.difficulty) difficulty.value = options.difficulty;
+  const soundButton = query<HTMLButtonElement>('sound');
+  const fullscreenButton = query<HTMLButtonElement>('fullscreen');
+  const trainingMode = query<HTMLInputElement>('training-mode');
+  const trainingDummy = query<HTMLSelectElement>('training-dummy');
+  const continueButton = query<HTMLButtonElement>('fight-continue');
+  const quitButton = query<HTMLButtonElement>('fight-quit');
+  const loadQuit = query<HTMLButtonElement>('load-quit');
+  const loadStatus = query('load-status');
+  const nextScene = query<HTMLElement>('next-scene');
+  const pauseRestart = query<HTMLButtonElement>('pause-restart');
+  const audio = new FightAudio();
+  const controller = new AbortController();
+  const signal = controller.signal;
+  const latencyConfig = latencyGlobal();
+  const latency: LatencyRecorder | undefined = latencyConfig
+    ? createLatencyRecorder({ active: () => latencyConfig.active, label: () => latencyConfig.label, expireMs: latencyConfig.expireMs })
+    : undefined;
+  if (latency && latencyConfig) {
+    latencyConfig.read = () => ({ timeOrigin: performance.timeOrigin, ...latency.snapshot(nowMs()) });
+  }
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const camera = new FightCamera({ enabled: options.cameraEnabled ?? true, reducedMotion });
+  let session = new FightSession(options.difficulty ?? 'street');
+  let fight = session.state;
+  camera.reset(fight);
+  let soundEnabled = options.soundEnabled ?? false;
+  let renderer: FightRenderer | undefined;
+  let training: Trainer = noTraining;
+  let lastPhase: Phase | undefined;
+  let lastDrawPhase: Phase | undefined;
+  let previousAction: FightView['player']['action'] | null = null;
+  const driver = new FixedStepDriver();
+  let lastFrame = 0;
+  let loadGeneration = 0;
+  let loadAbort: AbortController | undefined;
+  /** Hidden tab or unfocused window; a fight started then must wait for an explicit resume. */
+  let tabHidden = document.hidden;
+  let windowBlurred = !document.hasFocus();
+  const hostInactive = (): boolean => tabHidden || windowBlurred;
+  let closed = false;
+  let frames = 0;
+  let raf = 0;
+  let lastPadStatus = pad.snapshot.status;
+  let assets: Assets | undefined;
+  const rootElement = root instanceof HTMLElement ? root : document.body;
+  // The saved P1 profile feeds the keyboard lookup on every event, so a rebind
+  // made from the pause settings acts at once; a profile change also drops any
+  // held key so the old layout never keeps walking, blocking or striking.
+  let boundProfile = settings().controls.keyboard.p1;
+  const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'), latency, () => soloKeyBindings(boundProfile));
+  const offControls = subscribeSettings(() => {
+    // The touch keycap hints ride every settings commit (#305): a keyboard
+    // rebind, a locale switch and the reset all reach the visible buttons.
+    applyTouchKeyHints(rootElement);
+    const next = settings().controls.keyboard.p1;
+    if (next === boundProfile || keyboardProfilesEqual(boundProfile, next)) return;
+    boundProfile = next;
+    device.clear();
+  });
+  signal.addEventListener('abort', () => offControls(), { once: true });
+  const guide = createGuide({
+    root, signal, reducedMotion,
+    assets: () => assets,
+    facing: () => fight.player.facing,
+    onToggle: () => update(),
+  });
+
+  if (!page) {
+    const container = root instanceof HTMLElement ? root : document.body;
+    container.classList.add('fight-embedded');
+    soundButton?.setAttribute('hidden', '');
+    trainingMode?.closest('label')?.setAttribute('hidden', '');
+    query('training-panel')?.setAttribute('hidden', '');
+    hitboxes?.closest('label')?.setAttribute('hidden', '');
+    pauseRestart?.setAttribute('hidden', '');
+    query('fight-lang-ru')?.setAttribute('hidden', '');
+    query('fight-lang-en')?.setAttribute('hidden', '');
+    if (loadQuit) loadQuit.hidden = false;
+  }
+  const showSound = (): void => {
+    if (!soundButton) return;
+    soundButton.textContent = soundEnabled ? i18n.t('common:sound.template', { state: i18n.t('common:sound.on') }) : i18n.t('common:sound.template', { state: i18n.t('common:sound.off') });
+    soundButton.setAttribute('aria-pressed', String(soundEnabled));
+  };
+  showSound();
+  function clearInput(): void {
+    device.clear();
+    session.clearInput();
+  }
+  const overlayNav = createPadNavigation({
+    items: () => {
+      const card = overlayCard();
+      return card ? visibleFocusables(card) : [];
+    },
+    back: () => {
+      // A practice dialog owns Back too; the page behind it keeps its own exit.
+      const card = practice?.overlayCard();
+      if (card) return visibleFocusables(card).find(element => element.hasAttribute('data-pad-back')) ?? null;
+      return visibleFocusables(rootElement).find(element => element.hasAttribute('data-pad-back')) ?? null;
+    },
+  });
+  let overlayOpen = false;
+  function overlayCard(): HTMLElement | null {
+    if (guide.open) return hud.node('guide-card');
+    // A practice dialog owns the pad while it is open, even over the pause card.
+    const practiceCard = practice?.overlayCard() ?? null;
+    if (practiceCard) return practiceCard;
+    if (fight.phase === 'paused') return hud.node('pause-card');
+    if (fight.phase === 'menu') return hud.node('intro-card');
+    if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') return hud.node('result-card');
+    return null;
+  }
+  function pollPad(now: number): void {
+    // The saved P1 pad layout feeds every poll; a rebind rearms the reader so
+    // held buttons never strike under the old mapping.
+    pad.mapping = settings().controls.gamepad.p1;
+    const result = device.pollPad(fight.phase === 'fighting' || fight.phase === 'countdown');
+    const snapshot = result.snapshot;
+    updatePadPanel(snapshot);
+    if (snapshot.status === 'disconnected' && lastPadStatus === 'ready') setPause();
+    lastPadStatus = snapshot.status;
+    if (result.pause) {
+      if (fight.phase === 'paused') resume();
+      else if (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') setPause();
+    }
+    const open = overlayCard() !== null;
+    if (open !== overlayOpen) { overlayOpen = open; overlayNav.reset(); }
+    if (open) overlayNav.handle(snapshot, now);
+  }
+  function updatePadPanel(snapshot: PadSnapshot): void {
+    hud.dataset('pad', snapshot.status);
+    hud.dataset('padFamily', snapshot.family ?? '');
+    hud.dataset('padHeld', snapshot.actions.join(','));
+    hud.dataset('padDirections', (['left', 'right', 'up', 'down'] as const)
+      .filter(key => snapshot.directions[key]).join(','));
+    // Only a real controller state is shown: a waiting pad and its full layout stay silent.
+    const show = snapshot.status !== 'waiting';
+    hud.text('gamepad-state', show ? padStatusText(snapshot) : '');
+    hud.bool('gamepad-state', 'hidden', !show);
+    hud.data('gamepad-state', 'state', snapshot.status);
+  }
+  function chosenDifficulty(): Difficulty {
+    if (page && difficulty) return difficulty.value === 'warmup' ? 'warmup' : 'street';
+    return options.difficulty ?? 'street';
+  }
+  function reset(play = true): void {
+    latency?.cancel('restart', nowMs());
+    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves);
+    session.dispose(); session = next;
+    // Practice always stages its selected lesson in the fresh session.
+    if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
+    fight = session.state;
+    camera.setBaseline(page && (trainingMode?.checked ?? false));
+    camera.reset(fight);
+    if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
+    renderer?.clear();
+    clearInput();
+    driver.reset(); lastPhase = undefined; lastDrawPhase = undefined; previousAction = null;
+    if (play) {
+      session.start();
+      // A countdown that becomes ready while the tab is hidden or the window is
+      // blurred waits behind the pause card; focus return alone never resumes it.
+      if (hostInactive()) setPause();
+      else {
+        audio.setEnabled(soundEnabled);
+        audio.resume();
+        canvas.focus({ preventScroll: true });
+      }
+    }
+    training.reset();
+    update();
+  }
+  function setPause(): void {
+    if (fight.phase === 'paused') return;
+    latency?.cancel('pause', nowMs());
+    session.pause();
+    clearInput();
+    audio.stop();
+    driver.reset();
+    update();
+  }
+  function resume(): void {
+    if (fight.phase !== 'paused') return;
+    session.resume();
+    clearInput();
+    audio.setEnabled(soundEnabled);
+    audio.resume();
+    driver.reset();
+    canvas.focus({ preventScroll: true });
+    update();
+  }
+  function result(): void {
+    const won = fight.phase === 'win', draw = fight.phase === 'draw';
+    setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
+    setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
+    setText('result-copy', won ? i18n.t('hud:result.copyWin') : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
+    const stats = query('result-stats');
+    if (stats) {
+      const children: HTMLDivElement[] = [];
+      for (const [count, label] of [[fight.hits, 'hud:stats.hits'], [fight.blocked, 'hud:stats.blocks']] as const) {
+        const div = document.createElement('div');
+        const b = document.createElement('b');
+        b.textContent = String(count);
+        div.append(b, ` ${i18n.t(label, { count })}`);
+        children.push(div);
+      }
+      const div = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = `${Math.ceil(90 - fight.remaining)}с`;
+      div.append(b, i18n.t('hud:stats.timeLabel'));
+      children.push(div);
+      stats.replaceChildren(...children);
+    }
+    const actions = resultActions(fight.phase === 'win' ? 'win' : fight.phase === 'draw' ? 'draw' : 'loss', page);
+    const restart = query<HTMLButtonElement>('restart');
+    if (restart) restart.hidden = !actions.retry;
+    if (continueButton) continueButton.hidden = !actions.continue;
+    if (quitButton) quitButton.hidden = !actions.quit;
+    if (nextScene) nextScene.hidden = !actions.nextScene;
+  }
+  function update(): void {
+    const phase = fight.phase;
+    for (const [name, fighter] of [['player', fight.player], ['worker', fight.worker]] as const) {
+      hud.text(`${name}-hp`, `${fighter.hp} / ${fighter.maxHp}`);
+      hud.style(`${name}-health`, 'width', `${fighter.hp / fighter.maxHp * 100}%`);
+      hud.attr(`${name}-health`, 'aria-valuenow', String(fighter.hp));
+      hud.style(`${name}-guard`, 'width', `${fighter.guard}%`);
+      hud.attr(`${name}-guard`, 'aria-valuenow', String(Math.round(fighter.guard)));
+      hud.attr(`${name}-guard`, 'aria-valuetext', `${Math.round(fighter.guard)}%${fighter.guard < 30 ? i18n.t('hud:guardLowSuffix') : ''}`);
+      hud.parentClass(`${name}-guard`, 'low-guard', fighter.guard < 30);
+      hud.text(`${name}-guard-value`, `${Math.round(fighter.guard)}%`);
+      hud.dataset(`${name}X`, fighter.x.toFixed(1));
+      hud.dataset(`${name}Y`, fighter.y.toFixed(1));
+      hud.dataset(`${name}Action`, fighter.action?.kind ?? '');
+      hud.dataset(`${name}Reaction`, fighter.reaction ?? '');
+      hud.dataset(`${name}Stop`, fighter.stop.toFixed(3));
+      hud.dataset(`${name}ActionTime`, String(fighter.action?.time ?? 0));
+      hud.dataset(`${name}Hand`, fighter.action?.hand ?? '');
+      hud.dataset(`${name}Facing`, String(fighter.facing));
+      hud.dataset(`${name}Contacts`, fighter.action?.contacts?.join(',') ?? '');
+      hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
+      hud.dataset(`${name}Guard`, String(fighter.guard));
+      hud.dataset(`${name}Dodge`, String(fighter.dodge));
+    }
+    // The dirt clod's diagnostic contract (#261): the flying projectile and the confirmed face effect.
+    const clod = fight.dirtFlick.active[0];
+    hud.dataset('clods', String(fight.dirtFlick.active.length));
+    hud.dataset('clodX', clod ? clod.x.toFixed(1) : '');
+    hud.dataset('clodY', clod ? clod.y.toFixed(1) : '');
+    hud.dataset('faceStun', fight.dirtFlick.faceStun.player ? fight.dirtFlick.faceStun.player.remaining.toFixed(2) : '');
+    const p = fight.player;
+    let guardState = 'idle', guardText = '';
+    if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }
+    else if (phase === 'fighting' && p.reaction === 'guard') { guardState = 'impact'; guardText = p.crouch ? i18n.t('hud:guardText.impactLow') : i18n.t('hud:guardText.impactHigh'); }
+    else if (phase === 'fighting' && p.blocking) { guardState = p.crouch ? 'low' : 'high'; guardText = p.crouch ? i18n.t('hud:guardText.low') : i18n.t('hud:guardText.high'); }
+    else if (phase === 'fighting' && fight.held.block) {
+      guardState = 'unavailable';
+      guardText = p.action ? i18n.t('hud:guardText.afterAttack') : p.y > 0 ? i18n.t('hud:guardText.airborne')
+        : p.dodge > 0 ? i18n.t('hud:guardText.afterDodge') : i18n.t('hud:guardText.stunned');
+    }
+    hud.data('guard-state', 'state', guardState);
+    hud.text('guard-state', guardText);
+    hud.bool('guard-state', 'hidden', !guardText);
+    const technique = fight.player.action?.kind === 'heavy' ? fight.player.action.hand === 'right' ? i18n.t('hud:technique.heavyRight') : i18n.t('hud:technique.heavyLeft')
+      : fight.player.action ? i18n.t(`hud:moves.${fight.player.action.kind}`) : '';
+    // The idle stance label is gone; the live move and queued series stay as feedback.
+    const shown = technique || fight.comboQueue.length
+      ? i18n.t('hud:technique.template', { name: technique + (fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : '') })
+      : '';
+    hud.text('player-technique', shown);
+    hud.bool('player-technique', 'hidden', !shown);
+    hud.dataset('playerBlock', guardState); hud.dataset('workerBlock', String(fight.worker.blocking));
+    hud.text('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
+    hud.dataset('difficulty', fight.difficulty);
+    hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
+    hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
+    hud.dataset('aiWait', fight.aiWait.toFixed(2)); hud.dataset('aiResponse', fight.brain.response ?? '');
+    hud.dataset('combo', String(fight.combo));
+    hud.dataset('buffered', fight.buffered?.kind ?? ''); hud.dataset('comboQueue', fight.comboQueue.join(','));
+    hud.dataset('transfer', fight.transfer?.victim ?? ''); hud.dataset('transferTime', String(fight.transfer?.time ?? 0));
+    const getup = fight.getup;
+    hud.dataset('getupPolicy', getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off');
+    hud.dataset('playerGetup', getup.state?.phase ?? '');
+    hud.dataset('getupProgress', getup.state?.phase === 'getup' ? getup.state.progress.toFixed(3) : '');
+    hud.dataset('getupDeadline', getup.state?.deadline != null ? Math.max(0, getup.state.deadline - fight.time).toFixed(3) : '');
+    hud.dataset('phase', phase);
+    hud.dataset('loaded', renderer ? 'true' : 'false');
+    const view = camera.view();
+    hud.dataset('camera', camera.active ? 'on' : 'off');
+    hud.dataset('cameraScale', view.scale.toFixed(4));
+    hud.dataset('cameraLeft', (-view.x / view.scale).toFixed(2));
+    hud.dataset('cameraTop', (-view.y / view.scale).toFixed(2));
+    const ended = phase === 'win' || phase === 'loss' || phase === 'draw';
+    training.refresh();
+    hud.bool('overlay', 'hidden', phase === 'fighting' || phase === 'countdown' || phase === 'ending');
+    const ending = fight.ending;
+    const koProgress = ending ? Math.min(1, ending.elapsed / endingTiming[ending.stage]) : 0;
+    hud.bool('ko-callout', 'hidden', !ending || ending.stage === 'fall');
+    hud.text('ko-callout', ending?.reason === 'time' ? i18n.t('hud:result.koTime') : ending?.result === 'draw' ? i18n.t('hud:result.koDouble') : i18n.t('hud:result.ko'));
+    hud.style('ko-callout', 'transform', `translate(-50%, -50%) scale(${reducedMotion || ending?.stage !== 'ko' ? 1 : 1 + .7 * Math.max(0, 1 - ending.elapsed / .25) ** 3})`);
+    hud.style('ko-callout', 'opacity', String(ending?.stage === 'fade' ? 1 - koProgress : 1));
+    hud.style('finish-fade', 'opacity', String(ending?.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0));
+    hud.dataset('ending', ending?.stage ?? ''); hud.dataset('endingTime', String(ending?.elapsed ?? 0));
+    hud.dataset('endingReason', ending?.reason ?? '');
+    hud.bool('intro-card', 'hidden', phase !== 'menu');
+    hud.bool('pause-card', 'hidden', phase !== 'paused' || guide.open);
+    if (guide.open && phase !== 'paused') guide.hide();
+    hud.bool('result-card', 'hidden', !ended);
+    hud.bool('pause', 'disabled', !['fighting', 'countdown', 'ending', 'paused'].includes(phase));
+    hud.firstText('pause', phase === 'paused' ? i18n.t('hud:toolbar.resume') : i18n.t('hud:toolbar.pause'));
+    let callout = '';
+    if (phase === 'countdown') callout = fight.countdown > .55 ? i18n.t('hud:callout.versus') : i18n.t('hud:callout.fight');
+    else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
+      const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
+      callout = `${i18n.t('hud:callout.combo', { count: fight.combo })} · ${i18n.t('hud:callout.comboDamage', { damage: fight.comboDamage, percent })}`;
+    }
+    hud.text('callout', callout);
+    const attack = fight.worker.action, brain = fight.brain;
+    hud.dataset('workerStage', String(brain.stage)); hud.dataset('workerStageTime', String(brain.stageTime));
+    // Only an actual threat or a real opening is worth a line; idle advice is gone.
+    const hint = attack ? workerAttackHint(attack.kind, attack.time, session.moves)
+      : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : '';
+    hud.text('fight-hint', phase === 'ending' ? '' : hint);
+    if (lastPhase !== phase) {
+      const previous = lastPhase;
+      lastPhase = phase;
+      if (phase === 'ending') { latency?.cancel('ending', nowMs()); clearInput(); }
+      if (ended) {
+        result();
+        clearInput();
+        const restart = query<HTMLButtonElement>('restart');
+        const target = continueButton && !continueButton.hidden ? continueButton : restart;
+        target?.focus({ preventScroll: true });
+        options.onResult?.(phase);
+      }
+      if (previous === 'paused' && phase !== 'paused') options.onResume?.();
+      if (phase === 'paused') options.onPause?.();
+      const pauseCard = query('pause-card');
+      if (phase === 'paused' && pauseCard) query<HTMLButtonElement>('resume')?.focus({ preventScroll: true });
+    }
+    // Host-specific practice UI has the final word over the shared callout.
+    practice?.refresh(fight);
+  }
+  async function load(): Promise<void> {
+    if (closed) return;
+    // A retry supersedes the previous attempt; its late result must not touch the new screen.
+    const generation = ++loadGeneration;
+    loadAbort?.abort();
+    const controller = new AbortController();
+    loadAbort = controller;
+    const timedOut = (): boolean => controller.signal.reason instanceof DOMException && controller.signal.reason.name === 'TimeoutError';
+    const timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    if (startButton) {
+      startButton.disabled = true;
+      startButton.textContent = i18n.t('hud:load.art');
+      startButton.hidden = false;
+    }
+    if (loadStatus) { loadStatus.hidden = false; loadStatus.textContent = i18n.t('hud:load.prepare'); }
+    try {
+      const loaded = await loadAssets({ signal: controller.signal });
+      if (closed || generation !== loadGeneration) return;
+      assets = loaded;
+      renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale));
+      // The applied raster is observable so a test that asked for the reduced mode never silently gets the full one.
+      canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
+      renderer.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+      if (startButton) {
+        startButton.disabled = false;
+        startButton.textContent = options.startLabel ?? (page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload'));
+        startButton.hidden = !page;
+      }
+      // A successful load needs no standing instruction: the start button already says what to do.
+      if (loadStatus) { loadStatus.textContent = ''; loadStatus.hidden = true; }
+      options.onReady?.();
+    } catch (error) {
+      if (closed || generation !== loadGeneration) return;
+      const message = timedOut() ? i18n.t('hud:load.timeout', { seconds: artLoadTimeoutMs / 1000 })
+        : error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
+      if (loadStatus) { loadStatus.hidden = false; loadStatus.textContent = message; }
+      if (startButton) {
+        startButton.disabled = false;
+        startButton.textContent = i18n.t('hud:load.reload');
+        startButton.hidden = false;
+      }
+      options.onError?.(message);
+    } finally {
+      clearTimeout(timeout);
+      if (generation === loadGeneration) {
+        loadAbort = undefined;
+        if (!closed) update();
+      }
+    }
+  }
+  function latencyCondition(): LatencyCondition {
+    const player = fight.player;
+    if (fight.hitstop > 0) return 'hitstop';
+    if (player.stun > 0) return 'stunned';
+    if (player.reaction) return 'reaction';
+    if (player.action) return 'action';
+    return 'ready';
+  }
+  function tick(dt: number): boolean {
+    practice?.beforeStep(session);
+    const input = device.input();
+    latency?.sample(nowMs(), latencyCondition());
+    // The free-practice recorder routes recording and playback steps itself
+    // (#292); the ordinary path samples the controlled seat only.
+    if (!practice?.step(session, input)) session.stepFrame(input);
+    const action = fight.player.action;
+    latency?.step(nowMs(), action?.kind ?? null, !!action && action !== previousAction, session.inputTrace ?? undefined);
+    previousAction = action;
+    practice?.afterStep(session);
+    renderer?.events(session.view().events, session.view());
+    for (const event of fight.events) audio.event(event, { player: fight.match.p1, worker: fight.match.p2 });
+    renderer?.update(dt);
+    camera.update(fight, dt);
+    return fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending';
+  }
+  const practice = options.practice?.({
+    fight: () => fight,
+    startLesson: () => reset(),
+    pause: setPause,
+    resume,
+    canvas,
+    assets: () => assets,
+  });
+  training = page && trainingMode && options.training
+    ? options.training(canvas, {
+      session: () => session, fight: () => fight, clear: clearInput, step: () => { driver.step(tick); },
+      // The editor keeps its baseline view: pointer coordinates and single-frame previews must match.
+      draw: () => { update(); renderer?.draw(session.view(), hitboxes?.checked ?? false); },
+      reset: () => reset(fight.phase !== 'menu'),
+      replace: s => {
+        session.dispose(); session = sessionOf(s); fight = session.state;
+        clearInput(); driver.reset(); lastPhase = undefined; camera.reset(fight); renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+      },
+    }, signal)
+    : noTraining;
+  hitboxes?.addEventListener('change', () => {
+    renderer?.draw(session.view(), hitboxes.checked, camera.view());
+    options.onHitboxesChange?.(hitboxes.checked);
+  }, { signal });
+  difficulty?.addEventListener('change', () => {
+    options.onDifficultyChange?.(difficulty.value === 'warmup' ? 'warmup' : 'street');
+  }, { signal });
+  startButton?.addEventListener('click', () => { if (!renderer) { void load(); return; } reset(); }, { signal });
+  query('resume')?.addEventListener('click', resume, { signal });
+  query('pause-guide')?.addEventListener('click', () => guide.show(), { signal });
+  pauseButton?.addEventListener('click', () => { if (fight.phase === 'paused') resume(); else setPause(); }, { signal });
+  query('restart')?.addEventListener('click', () => { if (page) reset(); else options.onRetry?.(); }, { signal });
+  pauseRestart?.addEventListener('click', () => reset(), { signal });
+  continueButton?.addEventListener('click', () => options.onContinue?.(), { signal });
+  quitButton?.addEventListener('click', () => options.onQuit?.(), { signal });
+  loadQuit?.addEventListener('click', () => options.onQuit?.(), { signal });
+  soundButton?.addEventListener('click', async () => {
+    try {
+      soundEnabled = await audio.toggle();
+      showSound();
+      options.onSoundChange?.(soundEnabled);
+      if (fight.phase === 'paused' || fight.phase === 'menu') audio.stop();
+    } catch { setText('sound', i18n.t('common:sound.unavailable')); }
+  }, { signal });
+  fullscreenButton?.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen(); else await root.querySelector('.arena-shell')?.requestFullscreen();
+      const notice = query('state-label');
+      if (notice) { notice.textContent = ''; notice.hidden = true; }
+    } catch {
+      const notice = query('state-label');
+      if (notice) { notice.textContent = i18n.t('hud:toolbar.fullscreenError'); notice.hidden = false; }
+    }
+  }, { signal });
+  for (const locale of ['ru', 'en'] as const) {
+    const button = query<HTMLButtonElement>(`fight-lang-${locale}`);
+    button?.addEventListener('click', () => changeLocale(locale), { signal });
+  }
+  const syncLangButtons = (): void => {
+    for (const locale of ['ru', 'en'] as const) {
+      query<HTMLButtonElement>(`fight-lang-${locale}`)?.setAttribute('aria-pressed', String(i18n.language === locale));
+    }
+  };
+  // The touch keycaps bind before the translator runs, so the placeholder
+  // labels never render raw and a locale switch keeps them (#305).
+  applyTouchKeyHints(rootElement);
+  applyDomTranslations(rootElement);
+  syncLangButtons();
+  const offLocaleChange = onLocaleChange(() => {
+    applyDomTranslations(rootElement);
+    // Locale-dependent text must rewrite even when the numbers did not change.
+    hud.reset();
+    showSound();
+    syncLangButtons();
+    update();
+    guide.refresh();
+    if (fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw') result();
+    renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+  });
+  // Pause and restart keys; the gameplay bindings live in the shared device input.
+  document.addEventListener('keydown', event => {
+    if (closed || typingTarget(event.target)) return;
+    if (event.code === 'Escape' || event.code === 'KeyP') {
+      if (!event.repeat) {
+        // The guide eats the first Escape: it closes alone, the pause stays.
+        if (guide.open) guide.hide();
+        else if (fight.phase === 'paused') resume();
+        else setPause();
+      }
+      return;
+    }
+    // Continuous practice has no manual retry: the evaluator re-arms by itself.
+    if (!practice && event.code === 'KeyR' && !event.repeat && renderer && fight.phase !== 'menu') {
+      if (!page && (fight.phase === 'paused' || fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw')) return;
+      guide.hide();
+      reset();
+    }
+  }, { signal });
+  let audioUnlocked = false;
+  const unlockAudio = (): void => {
+    if (audioUnlocked || !soundEnabled) return;
+    audioUnlocked = true;
+    audio.resume();
+  };
+  document.addEventListener('pointerdown', unlockAudio, { signal });
+  document.addEventListener('keydown', unlockAudio, { signal });
+  window.addEventListener('blur', () => { windowBlurred = true; setPause(); }, { signal });
+  window.addEventListener('focus', () => { windowBlurred = false; }, { signal });
+  window.addEventListener('pagehide', () => { tabHidden = true; setPause(); }, { signal });
+  window.addEventListener('pageshow', () => { tabHidden = document.hidden; windowBlurred = !document.hasFocus(); }, { signal });
+  document.addEventListener('visibilitychange', () => { tabHidden = document.hidden; if (tabHidden) setPause(); }, { signal });
+  function frame(now: number): void {
+    if (closed) return;
+    frames++;
+    const dt = frameSeconds(now, lastFrame); lastFrame = now;
+    pollPad(now);
+    if (guide.open) guide.tick(dt, now);
+    practice?.tick(dt);
+    const active = (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') && !training.frozen();
+    driver.advance(dt, tick, { active, speed: training.speed() });
+    if (active || lastDrawPhase !== fight.phase) {
+      update();
+      renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+      // The sample is the end of this frame's draw: a draw call alone is not a visible change.
+      if (renderer && latency?.enabled()) latency.draw(nowMs(), playerDraw(fight.player, session.moves));
+      lastDrawPhase = fight.phase;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  update();
+  pad.suppressHeld();
+  void load();
+  raf = requestAnimationFrame(frame);
+
+  return {
+    get phase() { return fight.phase; },
+    get soundEnabled() { return soundEnabled; },
+    get closed() { return closed; },
+    get frames() { return frames; },
+    load,
+    start(): void { if (closed || fight.phase !== 'menu') return; if (!renderer) { void load(); return; } reset(); },
+    pause: setPause,
+    resume,
+    retry(): void { if (!closed) reset(); },
+    setSound(enabled: boolean): void {
+      if (closed) return;
+      soundEnabled = enabled;
+      audio.setEnabled(enabled);
+      showSound();
+      if (!enabled) audio.stop();
+    },
+    close(): void {
+      if (closed) return;
+      latency?.cancel('close', nowMs());
+      closed = true;
+      loadGeneration++;
+      loadAbort?.abort();
+      loadAbort = undefined;
+      offLocaleChange();
+      controller.abort();
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      clearInput();
+      audio.stop();
+      audio.dispose();
+      practice?.close();
+      renderer = undefined;
+      session.dispose();
+    },
+  };
+}

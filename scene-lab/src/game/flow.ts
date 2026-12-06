@@ -1,0 +1,378 @@
+import type { VersusLineup } from './versus-match.ts';
+import { firstStageId, stageById, type StageId } from './route.ts';
+
+export type Outcome = 'win' | 'loss' | 'draw';
+export type LoadState = 'loading' | 'ready' | 'error';
+
+/** Why the intro plays: a replay returns to the menu, a new game continues into the prologue. */
+export type IntroContext = 'backstory' | 'new-game';
+
+export interface IntroScreen {
+  kind: 'intro';
+  /** Identifies this launch; callbacks with another token are stale. */
+  token: number;
+  context: IntroContext;
+  load: LoadState;
+}
+
+export type MenuFocus = 'dev' | 'settings' | 'practice' | 'backstory' | 'versus';
+
+export interface MenuScreen {
+  kind: 'menu';
+  /** Set when the menu returns from a submenu or the practice page: that item takes focus back. */
+  focus?: MenuFocus;
+}
+
+export interface CutsceneScreen {
+  kind: 'cutscene';
+  stage: StageId;
+  token: number;
+  load: LoadState;
+  paused: boolean;
+}
+
+export interface FightScreen {
+  kind: 'fight';
+  stage: StageId;
+  token: number;
+  load: LoadState;
+  paused: boolean;
+  /** Set only when the adapter shows the existing result screen. */
+  result: Outcome | null;
+}
+
+export interface StubScreen {
+  kind: 'stub';
+  stage: StageId;
+}
+
+export interface CompletedScreen {
+  kind: 'completed';
+}
+
+export interface DevScreen {
+  kind: 'dev';
+}
+
+export interface SettingsScreen {
+  kind: 'settings';
+}
+
+export interface VersusSelectScreen {
+  kind: 'versus-select';
+}
+
+/** One local-versus launch. The match reducer inside the host owns rounds and the score. */
+export interface VersusScreen {
+  kind: 'versus';
+  token: number;
+  load: LoadState;
+  lineup: VersusLineup;
+}
+
+export type Screen =
+  | IntroScreen
+  | MenuScreen
+  | CutsceneScreen
+  | FightScreen
+  | StubScreen
+  | DevScreen
+  | SettingsScreen
+  | VersusSelectScreen
+  | VersusScreen
+  | CompletedScreen;
+
+export interface FlowState {
+  screen: Screen;
+  /** Monotonic launch counter. Every new intro, cutscene or fight consumes one. */
+  nextToken: number;
+}
+
+export type FlowAction =
+  | { type: 'new-game' }
+  | { type: 'backstory' }
+  | { type: 'intro-ready'; token: number }
+  | { type: 'intro-error'; token: number }
+  | { type: 'intro-retry' }
+  | { type: 'intro-skip'; token: number }
+  | { type: 'intro-end'; token: number }
+  | { type: 'stage-ready'; token: number }
+  | { type: 'stage-error'; token: number }
+  | { type: 'stage-retry' }
+  | { type: 'stage-pause'; token: number }
+  | { type: 'stage-resume'; token: number }
+  | { type: 'scene-end'; token: number }
+  | { type: 'scene-skip'; token: number }
+  | { type: 'fight-result'; token: number; outcome: Outcome }
+  | { type: 'fight-continue'; token: number }
+  | { type: 'fight-retry'; token: number }
+  | { type: 'quit-to-menu'; token: number }
+  | { type: 'stub-continue' }
+  | { type: 'back-to-menu' }
+  | { type: 'open-dev-tools' }
+  | { type: 'dev-back' }
+  | { type: 'open-settings' }
+  | { type: 'settings-back' }
+  | { type: 'open-versus' }
+  | { type: 'versus-exit' }
+  | { type: 'versus-launch'; lineup: VersusLineup }
+  | { type: 'versus-ready'; token: number }
+  | { type: 'versus-error'; token: number }
+  | { type: 'versus-retry' }
+  | { type: 'versus-quit'; token: number }
+  | { type: 'versus-reselect'; token: number };
+
+export function createFlowState(focus?: MenuFocus): FlowState {
+  return {
+    screen: focus ? { kind: 'menu', focus } : { kind: 'menu' },
+    nextToken: 1,
+  };
+}
+
+export function currentToken(state: FlowState): number | undefined {
+  const { screen } = state;
+  return screen.kind === 'intro' || screen.kind === 'cutscene' || screen.kind === 'fight' || screen.kind === 'versus'
+    ? screen.token
+    : undefined;
+}
+
+export function currentStage(state: FlowState): StageId | undefined {
+  const { screen } = state;
+  return screen.kind === 'cutscene' || screen.kind === 'fight' || screen.kind === 'stub'
+    ? screen.stage
+    : undefined;
+}
+
+function launched<T extends IntroScreen | CutsceneScreen | FightScreen | VersusScreen>(
+  state: FlowState,
+  create: (token: number) => T,
+): FlowState {
+  const token = state.nextToken;
+  return { ...state, screen: create(token), nextToken: token + 1 };
+}
+
+function cutscene(stage: StageId, token: number): CutsceneScreen {
+  return { kind: 'cutscene', stage, token, load: 'loading', paused: false };
+}
+
+function intro(context: IntroContext, token: number): IntroScreen {
+  return { kind: 'intro', token, context, load: 'loading' };
+}
+
+function finishIntro(state: FlowState, screen: IntroScreen): FlowState {
+  if (screen.context === 'new-game') return launched(state, (token) => cutscene(firstStageId, token));
+  return { ...state, screen: { kind: 'menu', focus: 'backstory' } };
+}
+
+function fight(stage: StageId, token: number): FightScreen {
+  return { kind: 'fight', stage, token, load: 'loading', paused: false, result: null };
+}
+
+function toMenu(state: FlowState, focus?: MenuFocus): FlowState {
+  return { ...state, screen: focus ? { kind: 'menu', focus } : { kind: 'menu' } };
+}
+
+function versusFight(lineup: VersusLineup, token: number): VersusScreen {
+  return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 } };
+}
+
+function advance(state: FlowState, stage: StageId): FlowState {
+  const next = stageById(stage).next;
+  if (!next) return { ...state, screen: { kind: 'completed' } };
+  return launched(state, (token) => cutscene(next, token));
+}
+
+function matches(screen: IntroScreen | CutsceneScreen | FightScreen, token: number): boolean {
+  return screen.token === token;
+}
+
+/** Natural end and an explicit skip share one guarded transition. */
+function finishCutscene(state: FlowState): FlowState {
+  const { screen } = state;
+  if (screen.kind !== 'cutscene') return state;
+  const definition = stageById(screen.stage);
+  if (definition.encounter?.kind === 'fight') {
+    return launched(state, (token) => fight(screen.stage, token));
+  }
+  if (definition.encounter?.kind === 'stub') {
+    return { ...state, screen: { kind: 'stub', stage: screen.stage } };
+  }
+  return advance(state, screen.stage);
+}
+
+export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
+  const { screen } = state;
+
+  switch (action.type) {
+    case 'new-game': {
+      if (screen.kind !== 'menu') return state;
+      return launched(state, (token) => intro('new-game', token));
+    }
+
+    case 'backstory': {
+      if (screen.kind !== 'menu') return state;
+      return launched(state, (token) => intro('backstory', token));
+    }
+
+    case 'intro-ready': {
+      if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.load !== 'loading') return state;
+      return { ...state, screen: { ...screen, load: 'ready' } };
+    }
+
+    case 'intro-error': {
+      if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.load === 'error') return state;
+      return { ...state, screen: { ...screen, load: 'error' } };
+    }
+
+    case 'intro-retry': {
+      if (screen.kind !== 'intro' || screen.load !== 'error') return state;
+      return launched(state, (token) => intro(screen.context, token));
+    }
+
+    case 'intro-skip': {
+      if (screen.kind !== 'intro' || !matches(screen, action.token)) return state;
+      return finishIntro(state, screen);
+    }
+
+    case 'intro-end': {
+      if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.load !== 'ready') return state;
+      return finishIntro(state, screen);
+    }
+
+    case 'stage-ready': {
+      if (screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
+      if (!matches(screen, action.token) || screen.load !== 'loading' || screen.paused) return state;
+      return { ...state, screen: { ...screen, load: 'ready' } };
+    }
+
+    case 'stage-error': {
+      if (screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
+      if (!matches(screen, action.token) || screen.load === 'error') return state;
+      return { ...state, screen: { ...screen, load: 'error', paused: false } };
+    }
+
+    case 'stage-retry': {
+      if (screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
+      if (screen.load !== 'error') return state;
+      if (screen.kind === 'cutscene') return launched(state, (token) => cutscene(screen.stage, token));
+      return launched(state, (token) => fight(screen.stage, token));
+    }
+
+    case 'stage-pause': {
+      if (screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
+      if (!matches(screen, action.token) || screen.load !== 'ready' || screen.paused) return state;
+      if (screen.kind === 'fight' && screen.result !== null) return state;
+      return { ...state, screen: { ...screen, paused: true } };
+    }
+
+    case 'stage-resume': {
+      if (screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
+      if (!matches(screen, action.token) || !screen.paused) return state;
+      return { ...state, screen: { ...screen, paused: false } };
+    }
+
+    case 'scene-end':
+    case 'scene-skip': {
+      if (screen.kind !== 'cutscene' || !matches(screen, action.token) ||
+        screen.load !== 'ready' || screen.paused) return state;
+      return finishCutscene(state);
+    }
+
+    case 'fight-result': {
+      if (screen.kind !== 'fight' || !matches(screen, action.token) ||
+        screen.load !== 'ready' || screen.paused || screen.result !== null) return state;
+      return { ...state, screen: { ...screen, result: action.outcome } };
+    }
+
+    case 'fight-continue': {
+      if (screen.kind !== 'fight' || !matches(screen, action.token) ||
+        screen.load !== 'ready' || screen.paused || screen.result !== 'win') return state;
+      return advance(state, screen.stage);
+    }
+
+    case 'fight-retry': {
+      if (screen.kind !== 'fight' || !matches(screen, action.token) ||
+        screen.load !== 'ready' || screen.paused ||
+        (screen.result !== 'loss' && screen.result !== 'draw')) return state;
+      return launched(state, (token) => fight(screen.stage, token));
+    }
+
+    case 'quit-to-menu': {
+      if (screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
+      if (!matches(screen, action.token)) return state;
+      return toMenu(state);
+    }
+
+    case 'stub-continue': {
+      if (screen.kind !== 'stub') return state;
+      return advance(state, screen.stage);
+    }
+
+    case 'back-to-menu': {
+      if (screen.kind !== 'completed') return state;
+      return toMenu(state);
+    }
+
+    case 'open-dev-tools': {
+      if (screen.kind !== 'menu') return state;
+      return { ...state, screen: { kind: 'dev' } };
+    }
+
+    case 'dev-back': {
+      if (screen.kind !== 'dev') return state;
+      return { ...state, screen: { kind: 'menu', focus: 'dev' } };
+    }
+
+    case 'open-settings': {
+      if (screen.kind !== 'menu') return state;
+      return { ...state, screen: { kind: 'settings' } };
+    }
+
+    case 'settings-back': {
+      if (screen.kind !== 'settings') return state;
+      return { ...state, screen: { kind: 'menu', focus: 'settings' } };
+    }
+
+    case 'open-versus': {
+      if (screen.kind !== 'menu') return state;
+      return { ...state, screen: { kind: 'versus-select' } };
+    }
+
+    case 'versus-exit': {
+      if (screen.kind !== 'versus-select') return state;
+      return toMenu(state, 'versus');
+    }
+
+    case 'versus-launch': {
+      if (screen.kind !== 'versus-select') return state;
+      if (action.lineup.p1 !== 'boxer' && action.lineup.p1 !== 'worker') return state;
+      if (action.lineup.p2 !== 'boxer' && action.lineup.p2 !== 'worker') return state;
+      return launched(state, (token) => versusFight(action.lineup, token));
+    }
+
+    case 'versus-ready': {
+      if (screen.kind !== 'versus' || screen.token !== action.token || screen.load !== 'loading') return state;
+      return { ...state, screen: { ...screen, load: 'ready' } };
+    }
+
+    case 'versus-error': {
+      if (screen.kind !== 'versus' || screen.token !== action.token || screen.load === 'error') return state;
+      return { ...state, screen: { ...screen, load: 'error' } };
+    }
+
+    case 'versus-retry': {
+      if (screen.kind !== 'versus' || screen.load !== 'error') return state;
+      return launched(state, (token) => versusFight(screen.lineup, token));
+    }
+
+    case 'versus-quit': {
+      if (screen.kind !== 'versus' || screen.token !== action.token) return state;
+      return toMenu(state, 'versus');
+    }
+
+    case 'versus-reselect': {
+      if (screen.kind !== 'versus' || screen.token !== action.token || screen.load !== 'ready') return state;
+      return { ...state, screen: { kind: 'versus-select' } };
+    }
+  }
+}

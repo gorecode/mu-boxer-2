@@ -1,0 +1,107 @@
+import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { scenes } from '../src/scenes.ts';
+import { harness } from '../browser-harness.ts';
+
+export const origin = harness.previewBase;
+export const fightUrl = `${origin}/fight.html`;
+export const gameUrl = `${origin}/game.html`;
+export const arena = (page: Page) => page.locator('#arena');
+export const body = (page: Page) => page.locator('body');
+export const num = async (page: Page, key: string) => Number(await arena(page).getAttribute(`data-${key}`));
+export const duration = (id: string) => scenes.find(scene => scene.id === id)!.duration;
+
+export type PadWindow = Window & {
+  __pad: {
+    setButton(index: number, pressed: boolean, value?: number): void;
+    setAxis(index: number, value: number): void;
+    connect(connected: boolean): void;
+  };
+};
+
+export async function installPad(page: Page, options: { mapping?: string; id?: string } = {}): Promise<void> {
+  await page.addInitScript(({ mapping, id }) => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const axes = [0, 0, 0, 0];
+    const state = { connected: true };
+    const gamepad = { id, index: 0, connected: true, mapping, timestamp: 0, buttons, axes };
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => (state.connected ? [gamepad] : []),
+    });
+    const pad = {
+      setButton(index: number, pressed: boolean, value = pressed ? 1 : 0) {
+        buttons[index]!.pressed = pressed; buttons[index]!.value = value;
+      },
+      setAxis(index: number, value: number) { axes[index] = value; },
+      connect(connected: boolean) { state.connected = connected; gamepad.connected = connected; },
+    };
+    (window as unknown as PadWindow).__pad = pad;
+  }, { mapping: options.mapping ?? 'standard', id: options.id ?? 'Xbox Wireless Controller' });
+}
+
+export async function press(page: Page, index: number): Promise<void> {
+  await page.evaluate(([button]) => (window as unknown as PadWindow).__pad.setButton(button as number, true), [index]);
+  await page.clock.runFor(40);
+  await page.evaluate(([button]) => (window as unknown as PadWindow).__pad.setButton(button as number, false), [index]);
+  await page.clock.runFor(60);
+}
+
+export async function button(page: Page, index: number, down: boolean): Promise<void> {
+  await page.evaluate(([value, pressed]) => (window as unknown as PadWindow).__pad.setButton(value as number, pressed as boolean), [index, down]);
+  await page.clock.runFor(30);
+}
+
+export async function selectPad(page: Page): Promise<void> {
+  await press(page, 0);
+  await expect(arena(page)).toHaveAttribute('data-pad', 'ready');
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+}
+
+export async function openTraining(page: Page): Promise<void> {
+  // Only pad-mechanics specs use this entry, and their contract is data attributes, so the reduced raster applies.
+  await page.goto(`${fightUrl}?renderScale=0.25`);
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-01-01T10:00:00Z'));
+  await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+}
+
+export async function closeDistance(page: Page, target = 200): Promise<void> {
+  await button(page, 15, true);
+  for (let i = 0; i < 40 && Math.abs(await num(page, 'worker-x') - await num(page, 'player-x')) > target; i++) {
+    await page.clock.runFor(80);
+  }
+  await button(page, 15, false);
+  await page.clock.runFor(80);
+}
+
+export async function openGame(page: Page): Promise<void> {
+  await page.goto(gameUrl);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await page.clock.pauseAt(new Date('2026-01-01T10:00:00Z'));
+}
+
+export async function winWithPad(page: Page): Promise<void> {
+  for (let i = 0; i < 220; i++) {
+    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    await page.evaluate(([left, right]) => {
+      const pad = (window as unknown as PadWindow).__pad;
+      pad.setButton(14, (left as number) < 0);
+      pad.setButton(15, (right as number) > 0);
+      pad.setButton(0, false);
+    }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
+    await page.clock.runFor(30);
+    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
+    await page.clock.runFor(180);
+    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, false));
+  }
+  await page.evaluate(() => {
+    const pad = (window as unknown as PadWindow).__pad;
+    for (const index of [0, 14, 15]) pad.setButton(index, false);
+  });
+  await page.clock.runFor(3000);
+}

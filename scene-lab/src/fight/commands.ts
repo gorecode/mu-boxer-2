@@ -1,0 +1,114 @@
+import { combatData } from './combat-data.ts';
+import type { Attack } from './moves.ts';
+import type { Input, PressButton } from './model.ts';
+export const maxChain = combatData.commands.maxChain;
+/**
+ * Finite ground series: a continuation is accepted only when the landed kinds
+ * are the start of one recipe and `next` is its following link. No cancel graph
+ * grows beyond the listed endings.
+ */
+export function continuesRecipe(prefix: readonly Attack[], next: Attack): boolean {
+  return combatData.commands.combo.recipes.some(recipe =>
+    recipe.moves.length > prefix.length && recipe.moves[prefix.length] === next &&
+    prefix.every((kind, index) => recipe.moves[index] === kind));
+}
+/** True when the kinds are the start of some recipe, so a series may keep going. */
+export function startsRecipe(prefix: readonly Attack[]): boolean {
+  return combatData.commands.combo.recipes.some(recipe =>
+    recipe.moves.length >= prefix.length && prefix.every((kind, index) => recipe.moves[index] === kind));
+}
+/** Damage of a continuation link; `undefined` keeps the ordinary move damage. */
+export function comboDamage(kind: Attack): number | undefined { return combatData.commands.combo.damage[kind]; }
+/** Startup of a continuation link before its first active cel; `undefined` keeps the ordinary windup. */
+export function comboWindup(kind: Attack): number | undefined { return combatData.commands.combo.windup[kind]; }
+export interface CommandState { forward: boolean; back: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
+export const commandState = (): CommandState => ({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
+/** Re-anchors held directions when the side changes; returns true when a previous facing was replaced. */
+export function rebaseDirections(state: CommandState, input: Input, facing: number): boolean {
+  if (state.facing === facing) return false;
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  const replaced = state.facing !== 0;
+  if (replaced) Object.assign(state, commandState(), { facing, forward, back });
+  else state.facing = facing;
+  return replaced;
+}
+export function observeDirections(state: CommandState, input: Input, facing: number, now: number): void {
+  if (rebaseDirections(state, input, facing)) return;
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (forward && !state.forward) {
+    state.forwardDouble = now - state.forwardTap <= combatData.commands.directionWindow ? now : -Infinity;
+    state.backForward = now - state.backTap <= combatData.commands.directionWindow ? now : -Infinity;
+    state.forwardTap = now;
+    state.backTap = -Infinity;
+  }
+  state.forward = forward;
+  if (back && !state.back) {
+    state.backTap = now;
+    state.forwardTap = state.forwardDouble = state.backForward = -Infinity;
+  }
+  state.back = back;
+  if (input.block || input.up || input.down || input.left && input.right) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; }
+  const modifier = input.down ? 'upper' : input.up ? 'overhand' : back ? 'backfist' : null;
+  if (input.block || forward) { state.modifier = null; state.modifierUntil = -Infinity; }
+  else if (modifier || state.heldModifier) { state.modifier = modifier ?? state.heldModifier; state.modifierUntil = now + combatData.commands.modifierWindow; }
+  state.heldModifier = input.block || forward ? null : modifier;
+}
+export function lightCommand(state: CommandState, input: Input, facing: number, now: number, grounded = true): 'light' | 'low' | 'ram' | 'counter' | 'rising' {
+  if (grounded && input.down) return 'low';
+  if (!grounded || input.block) return 'light';
+  if (input.up || state.modifier === 'overhand' && now <= state.modifierUntil) return 'rising';
+  if (input.left && input.right) return 'light';
+  const back = facing === 1 ? input.left : input.right;
+  const kind = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble ? 'counter'
+    : !back && now - state.forwardDouble <= combatData.commands.specialWindow ? 'ram' : null;
+  if (!kind) return 'light';
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
+  return kind;
+}
+export function heavyCommand(state: CommandState, input: Input, facing: number, now: number, grounded = true): NonNullable<Input['attackPressed']> {
+  if (input.down) return 'upper';
+  if (input.up) return 'overhand';
+  if (grounded && state.modifier && now <= state.modifierUntil) return state.modifier;
+  if (now - state.forwardDouble <= combatData.commands.specialWindow && !(facing === 1 ? input.left : input.right)) {
+    state.forwardDouble = -Infinity; state.forwardTap = -Infinity;
+    return 'long';
+  }
+  return (facing === 1 ? input.left && !input.right : input.right && !input.left) ? 'backfist' : 'heavy';
+}
+export function kickCommand(state: CommandState, input: Input, facing: number, now: number, grounded = true, rear = false): 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (grounded && input.down && !rear) return back ? 'crouchSweep' : 'crouchKick';
+  if (rear) return 'rearKick';
+  if (!grounded || input.block || input.down || input.up || input.left && input.right) return 'leadKick';
+  const kind = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble ? 'heelSlide'
+    : !back && now - state.forwardDouble <= combatData.commands.specialWindow ? 'doublePiston' : null;
+  if (!kind) return 'leadKick';
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
+  return kind;
+}
+/**
+ * Human Worker profile on the existing worker moves: a weapon-strike layout on the same four
+ * buttons, reusing the shared windows, taps and relative directions. No new strikes and no
+ * Boxer kinds: light→poke, heavy→shove, leadKick→sweep, rearKick→overhead, ↓+heavy→lowHigh,
+ * forward-forward+light→thrust, forward-forward+heavy→spin, back-forward+light→dirtFlick.
+ * The back→forward taps take the light press over the double-forward lunge, exactly like the
+ * Boxer's counter takes it over the ram.
+ */
+export function workerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  const doubleForward = !back && now - state.forwardDouble <= combatData.commands.specialWindow;
+  const backForward = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
+  if (button === 'light') {
+    if (grounded && backForward) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; return 'dirtFlick'; }
+    if (grounded && doubleForward) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; return 'thrust'; }
+    return 'poke';
+  }
+  if (button === 'heavy') {
+    if (grounded && input.down) return 'lowHigh';
+    if (grounded && doubleForward) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; return 'spin'; }
+    return 'shove';
+  }
+  return button === 'leadKick' ? 'sweep' : 'overhead';
+}
