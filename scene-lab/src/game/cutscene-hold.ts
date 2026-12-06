@@ -105,12 +105,27 @@ export function feedCutscenePad(snapshot: PadSnapshot, now: number): void {
 }
 
 let spaceLatched = false;
+let spaceHeld = false;
 let latchDown: ((event: KeyboardEvent) => void) | null = null;
 let latchUp: ((event: KeyboardEvent) => void) | null = null;
 
 /** True while a cutscene skip still owns the physical Space key. */
 export function cutsceneSpaceLatched(): boolean {
   return spaceLatched;
+}
+
+/** True from the raw keydown to the raw keyup, whatever grabbed the gesture meanwhile. */
+export function cutsceneSpaceHeld(): boolean {
+  return spaceHeld;
+}
+
+/**
+ * The scene shell reports every physical Space edge here, before any target
+ * check: a press that began on the picture and ended on a menu button must
+ * still count as held, so the opened menu can latch the key away.
+ */
+export function markCutsceneSpace(down: boolean): void {
+  spaceHeld = down;
 }
 
 /**
@@ -137,6 +152,7 @@ export function latchCutsceneSpace(): void {
 
 export function releaseCutsceneSpace(): void {
   spaceLatched = false;
+  spaceHeld = false;
   if (typeof window === 'undefined' || !latchDown || !latchUp) {
     latchDown = null;
     latchUp = null;

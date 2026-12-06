@@ -97,7 +97,7 @@ test('the page starts at the menu; the backstory replays the intro and returns t
   assert.equal(currentToken(initial), undefined);
 
   const backstory = act(initial, { type: 'backstory' });
-  assert.deepEqual(backstory.screen, { kind: 'intro', token: 1, context: 'backstory', load: 'loading' });
+  assert.deepEqual(backstory.screen, { kind: 'intro', token: 1, context: 'backstory', load: 'loading', paused: false });
   const natural = act(act(backstory, { type: 'intro-ready', token: 1 }), { type: 'intro-end', token: 1 });
   assert.deepEqual(natural.screen, { kind: 'menu', focus: 'backstory' });
   assert.deepEqual(act(natural, { type: 'intro-end', token: 1 }).screen, natural.screen);
@@ -111,15 +111,69 @@ test('the page starts at the menu; the backstory replays the intro and returns t
   assert.equal(token(replay), 2);
   assert.deepEqual(
     act(replay, { type: 'intro-skip', token: 1 }).screen,
-    { kind: 'intro', token: 2, context: 'backstory', load: 'loading' },
+    { kind: 'intro', token: 2, context: 'backstory', load: 'loading', paused: false },
   );
   const replayDone = act(act(replay, { type: 'intro-ready', token: 2 }), { type: 'intro-end', token: 2 });
   assert.deepEqual(replayDone.screen, { kind: 'menu', focus: 'backstory' });
 });
 
+test('the intro pause menu holds the frame and only an explicit action ends the route', () => {
+  const started = act(createFlowState(), { type: 'new-game' });
+  const ready = act(started, { type: 'intro-ready', token: 1 });
+
+  let paused = act(ready, { type: 'intro-pause', token: 1 });
+  assert.deepEqual(paused.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'ready', paused: true });
+  // While paused, neither a completion nor a skip may move the story.
+  assert.deepEqual(act(paused, { type: 'intro-end', token: 1 }).screen, paused.screen);
+  assert.deepEqual(act(paused, { type: 'intro-skip', token: 1 }).screen, paused.screen);
+  assert.deepEqual(act(paused, { type: 'intro-pause', token: 1 }).screen, paused.screen);
+
+  // The menu continues from the same launch, and a resume without a pause is inert.
+  const resumed = act(paused, { type: 'intro-resume', token: 1 });
+  assert.deepEqual(resumed.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'ready', paused: false });
+  assert.deepEqual(act(resumed, { type: 'intro-resume', token: 1 }).screen, resumed.screen);
+  assert.equal(act(resumed, { type: 'intro-end', token: 1 }).screen.kind, 'cutscene');
+
+  // After the natural end the intro screen is gone: a late pause of the old
+  // launch, or one addressed to the new screen, is stale and inert.
+  const next = act(resumed, { type: 'intro-end', token: 1 });
+  assert.equal(next.screen.kind, 'cutscene');
+  assert.deepEqual(act(next, { type: 'intro-pause', token: 1 }).screen, next.screen);
+  assert.deepEqual(act(next, { type: 'intro-pause', token: 2 }).screen, next.screen);
+  assert.deepEqual(act(next, { type: 'intro-resume', token: 1 }).screen, next.screen);
+
+  // The explicit main-menu action quits from the paused intro of any context.
+  paused = act(ready, { type: 'intro-pause', token: 1 });
+  const quit = act(paused, { type: 'quit-to-menu', token: 1 });
+  assert.deepEqual(quit.screen, { kind: 'menu' });
+
+  const backstory = act(quit, { type: 'backstory' });
+  assert.equal(backstory.screen.kind, 'intro');
+  assert.deepEqual(act(backstory, { type: 'quit-to-menu', token: 2 }).screen, { kind: 'menu' });
+});
+
+test('the intro can open its pause menu while loading and quit from an error', () => {
+  let state = act(createFlowState(), { type: 'new-game' });
+  state = act(state, { type: 'intro-pause', token: 1 });
+  assert.equal(state.screen.kind === 'intro' && state.screen.paused, true);
+  // Art arriving during the menu pause still marks the launch ready.
+  state = act(state, { type: 'intro-ready', token: 1 });
+  assert.deepEqual(state.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'ready', paused: true });
+  assert.deepEqual(act(state, { type: 'intro-resume', token: 1 }).screen, {
+    kind: 'intro', token: 1, context: 'new-game', load: 'ready', paused: false,
+  });
+
+  state = act(createFlowState(), { type: 'backstory' });
+  state = act(state, { type: 'intro-error', token: 1 });
+  assert.equal(state.screen.kind === 'intro' && state.screen.load, 'error');
+  const quit = act(state, { type: 'quit-to-menu', token: 1 });
+  assert.deepEqual(quit.screen, { kind: 'menu' });
+  assert.deepEqual(act(quit, { type: 'quit-to-menu', token: 1 }).screen, quit.screen);
+});
+
 test('a new game plays the same intro first: natural end and skip both open the prologue, not the menu', () => {
   const started = act(createFlowState(), { type: 'new-game' });
-  assert.deepEqual(started.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'loading' });
+  assert.deepEqual(started.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'loading', paused: false });
   assert.equal(currentStage(started), undefined, 'the intro is not a story stage');
 
   const natural = act(act(started, { type: 'intro-ready', token: 1 }), { type: 'intro-end', token: 1 });
@@ -147,11 +201,11 @@ test('intro loading and error cannot complete the intro; retry keeps its context
   assert.deepEqual(act(state, { type: 'intro-end', token: 1 }).screen, state.screen);
 
   state = act(state, { type: 'intro-error', token: 1 });
-  assert.deepEqual(state.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'error' });
+  assert.deepEqual(state.screen, { kind: 'intro', token: 1, context: 'new-game', load: 'error', paused: false });
   assert.deepEqual(act(state, { type: 'intro-end', token: 1 }).screen, state.screen);
   assert.deepEqual(
     act(state, { type: 'intro-retry' }).screen,
-    { kind: 'intro', token: 2, context: 'new-game', load: 'loading' },
+    { kind: 'intro', token: 2, context: 'new-game', load: 'loading', paused: false },
   );
 
   const retried = act(state, { type: 'intro-retry' });
@@ -163,7 +217,7 @@ test('intro loading and error cannot complete the intro; retry keeps its context
   const broken = act(backstory, { type: 'intro-error', token: 1 });
   assert.deepEqual(
     act(broken, { type: 'intro-retry' }).screen,
-    { kind: 'intro', token: 2, context: 'backstory', load: 'loading' },
+    { kind: 'intro', token: 2, context: 'backstory', load: 'loading', paused: false },
   );
 
   assert.deepEqual(

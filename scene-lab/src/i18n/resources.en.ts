@@ -197,7 +197,11 @@ export const game = {
   cutscene: {
     holdHint: 'Hold to skip the scene',
     holdStatus: 'Skipping the scene',
-    help: 'A short press goes to the next part. Hold to skip the scene.',
+    help: 'A short press goes to the next part. Hold to skip the scene. Esc or the corner button pauses.',
+    menuToggle: 'Pause and menu',
+    menuTitle: 'Paused',
+    resume: 'Continue',
+    quit: 'Main menu',
     input: {
       space: 'Space',
       pad: 'A / ×',

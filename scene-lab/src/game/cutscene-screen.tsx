@@ -10,6 +10,7 @@ import { CutsceneAdapter } from './cutscene-adapter.ts';
 import {
   bindCutscenePad,
   createHold,
+  cutsceneSpaceHeld,
   cutsceneSpaceLatched,
   holdCancel,
   holdPress,
@@ -17,6 +18,7 @@ import {
   holdRelease,
   holdSample,
   latchCutsceneSpace,
+  markCutsceneSpace,
   type HoldEffect,
   type HoldState,
 } from './cutscene-hold.ts';
@@ -43,8 +45,10 @@ const initialSource = (): HoldSource =>
   typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'pointer' : 'keyboard';
 
 function interactiveTarget(target: EventTarget | null): boolean {
+  // SVG glyphs inside controls are legitimate targets too: an icon-only button
+  // must never arm the picture gesture.
   return (
-    target instanceof HTMLElement &&
+    target instanceof Element &&
     !!target.closest('button, a[href], input, textarea, select, [contenteditable="true"], [role="button"]')
   );
 }
@@ -60,8 +64,10 @@ interface HoldView {
  * continues from the same frame, and the flow owns every transition after the
  * last frame. A short Space press, South or a tap on the picture pages one
  * cue; holding one of them shows a small hint inside the frame and then skips
- * the current scene. There is no persistent control row: the idle frame shows
- * only the scene itself.
+ * the current scene. Escape, the corner button, a pad back button or a tap
+ * open the compact pause menu, which stops the playback and continues from
+ * the same frame; only its explicit main-menu action ends the route. There is
+ * no persistent control row: the idle frame shows only the scene itself.
  */
 export const CutsceneScreen = observer(function CutsceneScreen({
   screen,
@@ -77,12 +83,13 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   useEffect(() => {
     dispatchRef.current = dispatch;
   });
+  const menuOpenRef = useRef(false);
   const adapter = useMemo(
     () =>
       new CutsceneAdapter({
         scene,
         services: browserServices,
-        autoplay: hasFocus,
+        autoplay: () => hasFocus() && !menuOpenRef.current,
         events: {
           ready: () => {
             dispatchRef.current({ type: intro ? 'intro-ready' : 'stage-ready', token });
@@ -99,26 +106,34 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const adapterRef = useRef(adapter);
   const introRef = useRef(intro);
   const tokenRef = useRef(token);
-  const pausedRef = useRef(kind === 'cutscene' && screen.paused);
+  const pausedRef = useRef(screen.paused);
   const failedRef = useRef(false);
   adapterRef.current = adapter;
   introRef.current = intro;
   tokenRef.current = token;
-  pausedRef.current = kind === 'cutscene' && screen.paused;
+  pausedRef.current = screen.paused;
 
   const hold = useRef<HoldState>(createHold());
   const source = useRef<HoldSource | null>(null);
   const pointerId = useRef<number | null>(null);
   const [inputMode, setInputMode] = useState<HoldSource>(initialSource);
   const [holdView, setHoldView] = useState<HoldView>({ active: false, progress: 0 });
+  const [menuOpen, setMenuOpen] = useState(false);
+  menuOpenRef.current = menuOpen;
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const resumeRef = useRef<HTMLButtonElement>(null);
+  const menuSession = useRef(false);
 
   // The shell reuses this component between an intro and the stage it opens;
-  // a consumed hold from the previous launch must not swallow the next press.
+  // a consumed hold from the previous launch must not swallow the next press,
+  // and the previous launch's menu must not survive into the next one.
   useEffect(() => {
     hold.current = createHold();
     source.current = null;
     pointerId.current = null;
     setHoldView({ active: false, progress: 0 });
+    setMenuOpen(false);
+    menuSession.current = false;
   }, [token]);
 
   const paint = (active: boolean, progress: number) => {
@@ -131,19 +146,20 @@ export const CutsceneScreen = observer(function CutsceneScreen({
 
   const canSkipNow = () => {
     const current = adapterRef.current;
-    if (current.finished) return false;
-    if (introRef.current) return true;
-    return current.store.loadState === 'ready' && !pausedRef.current;
+    if (current.finished || pausedRef.current || menuOpenRef.current) return false;
+    return introRef.current || current.store.loadState === 'ready';
   };
 
   // A paused, failed or still-loading chapter must not paint a progress bar for
   // a gesture that could never skip. The intro stays skippable while it loads
-  // or fails: the hold gesture is its only way out besides the recovery actions.
+  // or fails: the hold gesture is its only way out besides the recovery actions
+  // and the pause menu, which blocks the gesture while it is open.
   const canArmHold = () => {
+    if (pausedRef.current || menuOpenRef.current) return false;
     if (introRef.current) return true;
     const current = adapterRef.current;
     if (current.finished || failedRef.current) return false;
-    return current.store.loadState === 'ready' && !pausedRef.current;
+    return current.store.loadState === 'ready';
   };
 
   const performSkip = (via: HoldSource | null = null) => {
@@ -178,18 +194,66 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     actions.current = { performSkip, performAdvance, applyEffect, dropHold, paint };
   });
 
+  // The compact pause menu. Opening it stops the playback through the flow and
+  // keeps the frame where it is; only the explicit main-menu action ends the
+  // route. A Space held for the skip gesture stays owned until its release, so
+  // the menu cannot be closed or the story relaunched by the same press.
+  const openMenu = () => {
+    if (menuOpenRef.current || adapterRef.current.finished) return;
+    actions.current.dropHold();
+    if (cutsceneSpaceHeld()) latchCutsceneSpace();
+    setMenuOpen(true);
+    dispatchRef.current({ type: intro ? 'intro-pause' : 'stage-pause', token: tokenRef.current });
+  };
+
+  const closeMenu = () => {
+    if (!menuOpenRef.current) return;
+    setMenuOpen(false);
+    dispatchRef.current({ type: intro ? 'intro-resume' : 'stage-resume', token: tokenRef.current });
+  };
+
+  const quitToMenu = () => {
+    // The main menu must not inherit the gesture: a Space held for the skip
+    // would release onto a focused menu item and start a new run.
+    if (cutsceneSpaceHeld()) latchCutsceneSpace();
+    dispatchRef.current({ type: 'quit-to-menu', token: tokenRef.current });
+  };
+
+  const menuActions = useRef({ openMenu, closeMenu, quitToMenu });
+  useEffect(() => {
+    menuActions.current = { openMenu, closeMenu, quitToMenu };
+  });
+
+  // A closed panel hands focus back to the corner control that opened it; an
+  // opened one selects «Продолжить». Until a menu session exists the current
+  // focus stays, so a mount or a fresh launch steals nothing.
+  useEffect(() => {
+    if (menuOpen) {
+      menuSession.current = true;
+      resumeRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (!menuSession.current) return;
+    toggleRef.current?.focus({ preventScroll: true });
+  }, [menuOpen]);
+
   useEffect(() => {
     adapter.setSound(soundEnabled);
   }, [adapter, soundEnabled]);
 
-  const paused = kind === 'cutscene' ? screen.paused : false;
+  // The flow pause and the open menu both own the playback: either keeps the
+  // adapter stopped at its frame, and closing both continues from there. A
+  // blur racing the last frame leaves the cutscene end unaccepted until the
+  // resume.
+  const paused = screen.paused;
   useEffect(() => {
-    if (kind !== 'cutscene') return;
-    if (paused) adapter.pause();
-    // A blur racing the last frame leaves the end unaccepted until the resume.
-    else if (adapter.finished) dispatchRef.current({ type: 'scene-end', token });
+    if (paused || menuOpen) {
+      adapter.pause();
+      return;
+    }
+    if (kind === 'cutscene' && adapter.finished) dispatchRef.current({ type: 'scene-end', token });
     else adapter.resume();
-  }, [adapter, kind, paused, token]);
+  }, [adapter, kind, paused, menuOpen, token]);
 
   useEffect(() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -218,6 +282,8 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       else dispatchRef.current({ type: 'stage-pause', token });
     };
     const resume = () => {
+      // The opened menu owns the pause: a focus return must not resume behind it.
+      if (menuOpenRef.current) return;
       if (intro) adapter.resume();
       else dispatchRef.current({ type: 'stage-resume', token });
     };
@@ -245,6 +311,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (event.code !== 'Space') return;
+      markCutsceneSpace(true);
       if (interactiveTarget(event.target)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
@@ -255,6 +322,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     };
     const up = (event: KeyboardEvent) => {
       if (event.code !== 'Space') return;
+      markCutsceneSpace(false);
       if (interactiveTarget(event.target)) return;
       event.preventDefault();
       if (source.current !== 'keyboard') return;
@@ -272,6 +340,20 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       window.removeEventListener('keyup', up);
     };
   }, [adapter]);
+
+  // Escape toggles the compact pause menu; a held Escape belongs to the same
+  // press and opens it exactly once.
+  useEffect(() => {
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      if (menuOpenRef.current) menuActions.current.closeMenu();
+      else menuActions.current.openMenu();
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, []);
 
   const { loadState, started, timeline } = store;
   const loading = loadState === 'loading';
@@ -393,6 +475,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       data-playing={started && timeline.playing}
       data-time={timeline.time}
       data-hold={holdView.active ? holdView.progress.toFixed(2) : ''}
+      data-menu={menuOpen ? 'open' : 'closed'}
     >
       <div
         className="cutscene-frame"
@@ -405,6 +488,43 @@ export const CutsceneScreen = observer(function CutsceneScreen({
           onPointerCancel(event);
         }}
       >
+        {/* The compact pause entry stays above the loading and error overlays,
+            so mouse, touch and pad can always reach the menu. */}
+        <button
+          type="button"
+          className="cutscene-menu-toggle"
+          id="cutscene-menu-toggle"
+          ref={toggleRef}
+          aria-label={t('game:cutscene.menuToggle')}
+          data-tip={t('game:cutscene.menuToggle')}
+          data-pad-back={menuOpen ? undefined : true}
+          hidden={menuOpen}
+          onClick={openMenu}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M9 5v14M15 5v14" />
+          </svg>
+        </button>
+        {menuOpen && (
+          <div className="cutscene-menu" id="cutscene-menu" aria-label={t('game:cutscene.menuTitle')}>
+            <div className="cutscene-menu-card">
+              <button
+                type="button"
+                className="primary"
+                id="cutscene-resume"
+                ref={resumeRef}
+                data-pad-default
+                data-pad-back
+                onClick={closeMenu}
+              >
+                {t('game:cutscene.resume')}
+              </button>
+              <button type="button" className="text-button" id="cutscene-quit" onClick={quitToMenu}>
+                {t('game:cutscene.quit')}
+              </button>
+            </div>
+          </div>
+        )}
         <Stage store={store} stage={stage} game={overlay} />
         <div className="cutscene-hint" id="cutscene-hint" hidden={!holdView.active}>
           <span className="cutscene-hint-glyph" id="cutscene-hint-glyph">
