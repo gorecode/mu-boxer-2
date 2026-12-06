@@ -375,6 +375,156 @@ test('a difficulty change from the versus pause keeps the match and stores the c
   await expect(page.locator('#menu')).toBeVisible();
 });
 
+test('a difficulty change from the story pause keeps the fight and applies on the next launch', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop story pause route');
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: true,
+    difficulty: 'warmup',
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  })));
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  const arena = page.locator('#arena');
+  await page.locator('#new-game').click();
+  await skipIntro(page);
+  const cutscene = page.locator('#game-scene');
+  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('prologue') + 500);
+  await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('worker') + 500);
+  await expect(arena).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena).toHaveAttribute('data-difficulty', 'warmup');
+  await page.clock.runFor(2000);
+
+  await page.keyboard.press('Escape');
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  const hp = await page.locator('#player-hp').textContent();
+  const time = await arena.getAttribute('data-time');
+  await page.locator('#fight-settings-toggle').click();
+  await expect(page.locator('#settings-screen')).toBeVisible();
+  await expect(page.locator('#settings-tab-game')).toBeFocused();
+  await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-difficulty-street').click();
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('street');
+  // The running warmup fight is untouched behind the panel.
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await expect(arena).toHaveAttribute('data-difficulty', 'warmup');
+  expect(await page.locator('#player-hp').textContent()).toBe(hp);
+  expect(await arena.getAttribute('data-time')).toBe(time);
+
+  // Both languages work inside the pause panel.
+  await page.locator('#settings-lang-en').click();
+  await expect(page.locator('#settings-back')).toHaveText(/back to pause/i);
+  await page.locator('#settings-lang-ru').click();
+  await expect(page.locator('#settings-back')).toHaveText(/назад к паузе/i);
+  expect(await page.locator('#player-hp').textContent()).toBe(hp);
+
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#settings-screen')).toHaveCount(0);
+  await expect(page.locator('#resume')).toBeFocused();
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+
+  // Closing without another change keeps the pick and the fight.
+  await page.locator('#fight-settings-toggle').click();
+  await expect(page.locator('#settings-screen')).toBeVisible();
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-back').click();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('street');
+  expect(await page.locator('#player-hp').textContent()).toBe(hp);
+  expect(await arena.getAttribute('data-time')).toBe(time);
+
+  // Resume continues the same fight; the pick applies to the next launch.
+  await page.locator('#resume').click();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  expect(await page.locator('#player-hp').textContent()).toBe(hp);
+  const timeAtResume = Number(await arena.getAttribute('data-time'));
+  await page.clock.runFor(700);
+  expect(Number(await arena.getAttribute('data-time'))).toBeGreaterThan(timeAtResume);
+
+  for (let i = 0; i < 60 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(2000);
+  await page.clock.runFor(3000);
+  await expect(arena).toHaveAttribute('data-phase', /loss|draw/);
+  await page.locator('#restart').click();
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena).toHaveAttribute('data-difficulty', 'street');
+});
+
+test('the pad reaches the story pause settings and East returns to the pause', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop story pad route');
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: true,
+    difficulty: 'warmup',
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  })));
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await installPad(page);
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await press(page, 0); // selects the controller; the press is consumed
+  const arena = page.locator('#arena');
+  await page.locator('#new-game').click();
+  await skipIntro(page);
+  const cutscene = page.locator('#game-scene');
+  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('prologue') + 500);
+  await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('worker') + 500);
+  await expect(arena).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+
+  await press(page, 9);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await expect(arena).toHaveAttribute('data-pad', 'ready');
+  await expect(page.locator('#resume')).toBeFocused();
+  await press(page, 13);
+  await expect(page.locator('#pause-guide')).toBeFocused();
+  await press(page, 13);
+  await expect(page.locator('#fight-settings-toggle')).toBeFocused();
+  await press(page, 0);
+  await expect(page.locator('#settings-screen')).toBeVisible();
+  await expect(page.locator('#settings-tab-game')).toBeFocused();
+
+  // Six steps down the flat list reach the «Улица» pick; South confirms it.
+  for (let i = 0; i < 6; i++) await press(page, 13);
+  await expect(page.locator('#settings-difficulty-street')).toBeFocused();
+  await press(page, 0);
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('street');
+
+  // East is back: the pause card stays with the same paused fight.
+  await press(page, 1);
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#settings-screen')).toHaveCount(0);
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await expect(arena).toHaveAttribute('data-difficulty', 'warmup');
+  await expect(page.locator('#resume')).toBeFocused();
+
+  await press(page, 9);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+});
+
 test('fight.html reads the shared difficulty into its select and writes the choice back', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop fight page');
   await page.emulateMedia({ reducedMotion: 'reduce' });

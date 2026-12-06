@@ -4,12 +4,18 @@ import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { FixedStepDriver, frameSeconds } from './time.ts';
 import { workerAttackHint } from './worker-hint.ts';
+import { createElement, useRef } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
+import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyTouchKeyHints } from './shell.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
+import { useGameFullscreen } from '../game/fullscreen.ts';
+import { SettingsScreen } from '../game/settings-screen.tsx';
 import type { FightInput } from './control-input.ts';
 import {
   FightSession, sessionOf, endingTiming,
@@ -150,6 +156,28 @@ const artLoadTimeoutMs = 20_000;
 const nowMs = (): number => performance.now();
 
 /**
+ * The shared settings screen mounted inside the story pause card (#309). One
+ * snapshot with the title menu, and Back returns to the same paused fight;
+ * the difficulty pick applies to the next launch, never to the live session.
+ */
+function StoryPauseSettings({ onBack }: { onBack: () => void }) {
+  return createElement(I18nextProvider, { i18n }, createElement(StoryPauseSettingsPanel, { onBack }));
+}
+
+function StoryPauseSettingsPanel({ onBack }: { onBack: () => void }) {
+  // The subscription re-renders on a locale switch, so the back label follows.
+  useTranslation();
+  const root = useRef<HTMLElement | null>(document.getElementById('game-root'));
+  const fullscreen = useGameFullscreen(root);
+  return createElement(SettingsScreen, {
+    dispatch: () => onBack(),
+    fullscreen,
+    onBack,
+    backLabel: i18n.t('hud:pause.settingsBack'),
+  });
+}
+
+/**
  * Opt-in diagnostic object installed by `scripts/perf/latency.mjs` before page
  * scripts. Its absence means no samples and no per-frame bookkeeping at all.
  */
@@ -271,6 +299,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const loadStatus = query('load-status');
   const nextScene = query<HTMLElement>('next-scene');
   const pauseRestart = query<HTMLButtonElement>('pause-restart');
+  // Story-only settings entry (#309): the shared settings screen opens in the
+  // pause card and closes back into the same fight.
+  let settingsHost: HTMLElement | undefined;
+  let settingsToggle: HTMLButtonElement | undefined;
   const audio = new FightAudio();
   const controller = new AbortController();
   const signal = controller.signal;
@@ -339,6 +371,38 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     query('fight-lang-ru')?.setAttribute('hidden', '');
     query('fight-lang-en')?.setAttribute('hidden', '');
     if (loadQuit) loadQuit.hidden = false;
+    settingsToggle = document.createElement('button');
+    settingsToggle.type = 'button';
+    settingsToggle.id = 'fight-settings-toggle';
+    settingsToggle.className = 'text-button';
+    settingsToggle.dataset.i18n = 'hud:pause.settings';
+    settingsToggle.textContent = i18n.t('hud:pause.settings');
+    settingsHost = document.createElement('div');
+    settingsHost.id = 'fight-settings-host';
+    settingsHost.hidden = true;
+    query('pause-card')?.append(settingsToggle, settingsHost);
+    settingsToggle.addEventListener('click', () => { if (settingsOpen) closeSettings(); else showSettings(); }, { signal });
+  }
+  let settingsOpen = false;
+  let settingsRoot: Root | null = null;
+  /** Leaves the settings panel; focus returns to the pause card's resume. */
+  function closeSettings(): void {
+    if (!settingsOpen) return;
+    settingsOpen = false;
+    settingsRoot?.unmount();
+    settingsRoot = null;
+    if (settingsHost) settingsHost.hidden = true;
+    if (!closed && fight.phase === 'paused') query<HTMLButtonElement>('resume')?.focus({ preventScroll: true });
+  }
+  /** Opens the shared settings over the paused fight; the session stays untouched. */
+  function showSettings(): void {
+    if (closed || !settingsHost || fight.phase !== 'paused') return;
+    settingsOpen = true;
+    settingsHost.hidden = false;
+    if (!settingsRoot) {
+      settingsRoot = createRoot(settingsHost);
+      settingsRoot.render(createElement(StoryPauseSettings, { onBack: () => closeSettings() }));
+    }
   }
   const showSound = (): void => {
     if (!soundButton) return;
@@ -384,12 +448,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     updatePadPanel(snapshot);
     if (snapshot.status === 'disconnected' && lastPadStatus === 'ready') setPause();
     lastPadStatus = snapshot.status;
-    if (result.pause) {
+    if (result.pause && !padCaptureActive()) {
+      // A settings capture holds the pause edge: nothing behind the panel may
+      // resume or restart while the capture listens for a pad button.
       if (fight.phase === 'paused') resume();
       else if (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') setPause();
     }
     if (open !== overlayOpen) { overlayOpen = open; overlayNav.reset(); }
-    if (open) overlayNav.handle(snapshot, now);
+    if (open && !padCaptureActive()) overlayNav.handle(snapshot, now);
   }
   function updatePadPanel(snapshot: PadSnapshot): void {
     hud.dataset('pad', snapshot.status);
@@ -445,6 +511,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function resume(): void {
     if (fight.phase !== 'paused') return;
+    closeSettings();
     session.resume();
     clearInput();
     audio.setEnabled(soundEnabled);
@@ -765,7 +832,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (event.code === 'Escape' || event.code === 'KeyP') {
       if (!event.repeat) {
         // The guide eats the first Escape: it closes alone, the pause stays.
+        // The settings panel closes the same way, back into the pause card.
         if (guide.open) guide.hide();
+        else if (settingsOpen) closeSettings();
         else if (fight.phase === 'paused') resume();
         else setPause();
       }
@@ -835,6 +904,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (closed) return;
       latency?.cancel('close', nowMs());
       closed = true;
+      closeSettings();
       loadGeneration++;
       loadAbort?.abort();
       loadAbort = undefined;
