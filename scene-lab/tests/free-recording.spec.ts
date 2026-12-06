@@ -513,7 +513,7 @@ test.describe('touch route at a phone viewport', () => {
     await recButton(page, 'record').click();
     await expect(arena(page)).toHaveAttribute('data-free-recorder', 'recording');
     await runUntil(page, () => visible('thrust'), 'visible');
-    await expect(page.locator('[data-input=thrust]')).toHaveText('ВЕРТУШКА · ВПЕРЁД ×2 + K');
+    await expect(page.locator('[data-input=spin]')).toHaveText('ВЕРТУШКА · ВПЕРЁД ×2 + K');
     await expect(page.locator('[data-input=long]')).toBeHidden();
     await expect(page.locator('[data-input=leadKick]')).toHaveText('ПОДСЕЧКА · N');
     await expect(page.locator('[data-input=rearKick]')).toHaveText('СВЕРХУ · M');
@@ -529,25 +529,22 @@ test.describe('touch route at a phone viewport', () => {
 
     // Even a forced tap on the hidden foreign macro cannot bypass the recognizer:
     // the routed command resolves into the Worker's own spin again, never `long`.
+    // The probe waits for a quiet seat, so the routed request starts a move.
+    await page.clock.runFor(2500);
+    await runUntil(page, () => attr(page, 'worker-action'), '');
     await page.evaluate(() => {
       const button = document.querySelector('[data-input=long]');
       for (const type of ['pointerdown', 'pointerup'] as const) {
         button!.dispatchEvent(new PointerEvent(type, { pointerId: 9, bubbles: true }));
       }
     });
-    let spins = 1, sawLong = false, last = 'spin', quiet = 0;
-    for (let i = 0; i < 400; i++) {
+    await runUntil(page, () => attr(page, 'worker-action'), 'spin');
+    expect(await attr(page, 'worker-action'), 'the forced foreign tap resolved into the Worker spin').toBe('spin');
+    let sawLong = false;
+    for (let i = 0; i < 120; i++) {
       await page.clock.runFor(25);
-      const action = await attr(page, 'worker-action');
-      if (action === 'long') sawLong = true;
-      if (action === 'spin' && last !== 'spin') spins++;
-      last = action;
-      if (spins >= 2) {
-        quiet = action === '' ? quiet + 1 : 0;
-        if (quiet > 20) break;
-      }
+      sawLong ||= await attr(page, 'worker-action') === 'long';
     }
-    expect(spins, 'both taps resolved into the Worker spin').toBeGreaterThanOrEqual(2);
     expect(sawLong, 'the foreign macro never executed on the dummy').toBe(false);
 
     // The pause during recording shows the dummy's catalog and the take controls.
@@ -636,17 +633,23 @@ test.describe('touch route at a phone viewport', () => {
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 390, height: 844 });
     await openFree(page);
-    const hpFresh = await page.locator('#player-hp').textContent();
     const visible = (input: string) => page.locator(`[data-input=${input}]`).isVisible().then(v => v ? 'visible' : 'hidden');
 
-    // The driven seat becomes the Worker: the panel shows the Worker arsenal.
+    // The mixed pair: the driven Worker against a Boxer dummy.
     await page.keyboard.press('Escape');
     await page.locator('#practice-free-setup [data-player=worker]').click();
     await runUntil(page, () => attr(page, 'free-player'), 'worker');
     await expect(arena(page)).toHaveAttribute('data-free-player', 'worker');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await page.keyboard.press('Escape');
+    await page.locator('#practice-free-setup [data-dummy=boxer]').click();
+    await runUntil(page, () => attr(page, 'free-dummy'), 'boxer');
+    await expect(arena(page)).toHaveAttribute('data-free-dummy', 'boxer');
     await runUntil(page, () => visible('thrust'), 'visible');
     await expect(page.locator('[data-input=heelSlide]')).toBeHidden();
     await expect(page.locator('[data-input=leadKick]')).toHaveText('ПОДСЕЧКА · N');
+    // The vitals baseline belongs to the seated pair: the Worker seat's own meter.
+    const hpFresh = await page.locator('#player-hp').textContent();
     await page.screenshot({ path: info.outputPath('rec-seat-mirrored-entry-worker-panel-390x844-ru.png') });
 
     // Recording hands the panel to the boxer dummy: Boxer macros and labels return.
@@ -691,16 +694,20 @@ test.describe('touch route at a phone viewport', () => {
     const hpValue = (t: string | null): number => Number((t ?? '').split('/')[0]?.trim() || '0');
     await page.keyboard.press('Escape');
     await recButton(page, 'play').click();
-    let sawJab = false, sawLong = false, landed = false, hpNow = hpValue(hpFresh);
+    let sawJab = false, sawCross = false, sawLong = false, landed = false, hpNow = hpValue(hpFresh);
     for (let i = 0; i < 900 && await attr(page, 'free-recorder') === 'playing'; i++) {
       await page.clock.runFor(20);
-      sawJab ||= await attr(page, 'worker-action') === 'jab';
-      sawLong ||= await attr(page, 'worker-action') === 'long';
+      const action = await attr(page, 'worker-action');
+      sawJab ||= action === 'jab';
+      sawCross ||= action === 'cross';
+      sawLong ||= action === 'long';
       const hp = hpValue(await page.locator('#player-hp').textContent());
       if (hp < hpNow) { landed = true; hpNow = hp; }
     }
     await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
-    expect(sawJab, 'the replay repeats the plain jab across the swap').toBe(true);
+    // The same session keeps the boxer seat's hand alternation: the same light
+    // press replays as the other hand, exactly like a live second press would.
+    expect(sawJab || sawCross, 'the replay repeats the plain punch across the swap').toBe(true);
     expect(sawLong, 'the replay repeats the directed long across the swap').toBe(true);
     expect(landed, 'the replayed moves land for real across the swap').toBe(true);
     await page.screenshot({ path: info.outputPath('rec-seat-mirrored-replay-swapped-390x844-ru.png') });
