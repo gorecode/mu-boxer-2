@@ -12,7 +12,7 @@ import {
   SETTINGS_VERSION,
   type GameSettings,
 } from '../src/game/settings.ts';
-import { applyKeyboardAssignment, applyPadAssignment, DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, keyboardCodeMap, keyboardProfilesEqual } from '../src/game/controls.ts';
+import { applyKeyboardAssignment, applyPadAssignment, DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, KEYBOARD_ACTIONS, keyboardCodeMap, keyboardProfilesEqual } from '../src/game/controls.ts';
 
 const stored = (overrides: Record<string, unknown> = {}): string => JSON.stringify({
   version: SETTINGS_VERSION,
@@ -201,6 +201,95 @@ describe('settings model', () => {
     });
     assert.deepEqual(kicked.controls.gamepad.p1.rearKick, [1]);
     assert.deepEqual(kicked.controls.gamepad.p1.leadKick, [3], 'lead kick keeps a working button');
+  });
+
+  it('a stored cross-seat collision loads unique codes and keeps its neighbours', () => {
+    const payload = stored({
+      difficulty: 'warmup',
+      controls: {
+        keyboard: {
+          p1: { light: ['Digit1'] },
+          p2: { light: ['Numpad7', 'Digit1'] },
+        },
+        gamepad: { p1: { ...DEFAULT_PAD_PROFILE, light: [6] } },
+      },
+    });
+    const parsed = decodeSettings(payload)!;
+    assert.deepEqual(parsed.controls.keyboard.p1.light, ['Digit1'], 'P1 keeps the code it stored');
+    assert.deepEqual(parsed.controls.keyboard.p2.light, ['Numpad7'], 'the duplicate leaves P2');
+    assert.deepEqual(parsed.controls.keyboard.p2.heavy, DEFAULT_KEYBOARD_P2.heavy, 'a free historical alias survives');
+    for (const seat of ['p1', 'p2'] as const) {
+      for (const action of KEYBOARD_ACTIONS) {
+        assert.ok(parsed.controls.keyboard[seat][action].length >= 1, `${seat} ${action} keeps a key`);
+      }
+    }
+    const p1Codes = new Set(KEYBOARD_ACTIONS.flatMap(action => [...parsed.controls.keyboard.p1[action]]));
+    for (const code of KEYBOARD_ACTIONS.flatMap(action => parsed.controls.keyboard.p2[action])) {
+      assert.ok(!p1Codes.has(code), `${code} never drives both seats`);
+    }
+    assert.equal(parsed.difficulty, 'warmup');
+    assert.equal(parsed.locale, 'en');
+    assert.equal(parsed.soundEnabled, false);
+    assert.deepEqual(parsed.dev, { showHitboxes: true, combatCameraEnabled: false });
+    assert.deepEqual(parsed.controls.gamepad.p1.light, [6], 'the pad neighbour survives');
+  });
+
+  it('resetting one seat keeps the other seat and its neighbours, both directions', () => {
+    const parsed = decodeSettings(stored({
+      controls: { keyboard: { p1: { light: ['Digit1'] }, p2: { light: ['Numpad7'] } } },
+    }))!;
+    const resetP2 = mergeSettings(parsed, { controls: { keyboard: { p2: DEFAULT_KEYBOARD_P2 } } });
+    assert.deepEqual(resetP2.controls.keyboard.p1.light, ['Digit1'], 'the untouched seat keeps its assignment');
+    assert.deepEqual(resetP2.controls.keyboard.p2.light, ['Numpad7'], 'the reset does not reclaim Digit1');
+    assert.deepEqual(resetP2.controls.keyboard.p2.heavy, DEFAULT_KEYBOARD_P2.heavy, 'free default aliases survive');
+    assert.deepEqual(resetP2.controls.keyboard.p1, parsed.controls.keyboard.p1);
+    assert.equal(resetP2.soundEnabled, false, 'neighbours survive');
+    assert.equal(resetP2.difficulty, 'street');
+    assert.deepEqual(resetP2.dev, parsed.dev);
+
+    // The mirrored direction: P2 holds the P1 default block key, P1 resets.
+    const mirrored = decodeSettings(stored({
+      controls: { keyboard: { p1: { block: ['Digit5'] }, p2: { block: ['KeyL'] } } },
+    }))!;
+    const resetP1 = mergeSettings(mirrored, { controls: { keyboard: { p1: DEFAULT_KEYBOARD_P1 } } });
+    assert.deepEqual(resetP1.controls.keyboard.p2.block, ['KeyL'], 'the untouched seat keeps its assignment');
+    assert.deepEqual(resetP1.controls.keyboard.p1.block, ['Digit5'], 'the reset seat keeps a working key');
+    assert.deepEqual(resetP1.controls.keyboard.p1.light, DEFAULT_KEYBOARD_P1.light, 'free defaults return');
+  });
+
+  it('an explicit handover patch stays unique and keeps every action working', () => {
+    const parsed = decodeSettings(stored())!;
+    const patch = applyKeyboardAssignment(parsed.controls, 'p1', 'light', 'Digit1');
+    const moved = mergeSettings(parsed, { controls: patch });
+    assert.deepEqual(moved.controls.keyboard.p1.light, ['Digit1'], 'the override target keeps the code');
+    assert.deepEqual(moved.controls.keyboard.p2.light, ['Numpad7'], 'the handed-over alias leaves P2');
+    const p1Codes = new Set(KEYBOARD_ACTIONS.flatMap(action => [...moved.controls.keyboard.p1[action]]));
+    for (const code of KEYBOARD_ACTIONS.flatMap(action => moved.controls.keyboard.p2[action])) {
+      assert.ok(!p1Codes.has(code), `${code} never drives both seats`);
+    }
+    // Re-loading the stored snapshot resolves the same way.
+    const reloaded = decodeSettings(encodeSettings(moved))!;
+    assert.ok(keyboardProfilesEqual(reloaded.controls.keyboard.p1, moved.controls.keyboard.p1));
+    assert.ok(keyboardProfilesEqual(reloaded.controls.keyboard.p2, moved.controls.keyboard.p2));
+  });
+
+  it('a full reset returns collision-free defaults', () => {
+    const defaults = defaultSettings();
+    const p1Codes = new Set(KEYBOARD_ACTIONS.flatMap(action => [...defaults.controls.keyboard.p1[action]]));
+    for (const code of KEYBOARD_ACTIONS.flatMap(action => defaults.controls.keyboard.p2[action])) {
+      assert.ok(!p1Codes.has(code), `${code} is not shared by the defaults`);
+    }
+    assert.deepEqual(decodeSettings(encodeSettings(defaults)), defaults, 'the defaults round-trip exactly');
+    // A collision-loaded snapshot written over by the full reset stays clean on reload.
+    const collided = decodeSettings(stored({
+      controls: { keyboard: { p1: { light: ['Digit1'] }, p2: { light: ['Numpad7', 'Digit1'] } } },
+    }))!;
+    const cleared = mergeSettings(collided, {
+      controls: { keyboard: { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 } },
+    });
+    assert.deepEqual(cleared.controls.keyboard.p1, DEFAULT_KEYBOARD_P1);
+    assert.deepEqual(cleared.controls.keyboard.p2, DEFAULT_KEYBOARD_P2);
+    assert.deepEqual(decodeSettings(encodeSettings(cleared))!.controls.keyboard, cleared.controls.keyboard);
   });
 
   it('returns independent snapshots', () => {

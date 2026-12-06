@@ -10,7 +10,10 @@
  * launch and the standalone select writes it back, so one choice serves both.
  * `controls.keyboard.p1/p2` and `controls.gamepad.p1/p2` are the seat
  * profiles of the two devices; a snapshot from before a section keeps its
- * defaults, and narrow updates never drop the sibling section.
+ * defaults, and narrow updates never drop the sibling section. The keyboard
+ * seats normalize together: one physical code never drives P1 and P2 at the
+ * same time, so a per-seat reset or a stored collision cannot hand the same
+ * key back to both players.
  */
 import {
   DEFAULT_KEYBOARD_P1,
@@ -19,7 +22,7 @@ import {
   KEYBOARD_ACTIONS,
   PAD_COMBAT_ACTIONS,
   keyboardProfilesEqual,
-  normalizeKeyboardProfile,
+  normalizeKeyboardPair,
   normalizePadProfile,
   padProfilesEqual,
   type KeyboardProfile,
@@ -112,10 +115,10 @@ function difficultyOr(value: unknown, fallback: Difficulty): Difficulty {
 
 function keyboardOr(value: unknown, base: SettingsControlsKeyboard): SettingsControlsKeyboard {
   const raw = isRecord(value) ? value : {};
-  return {
-    p1: normalizeKeyboardProfile(raw.p1, base.p1),
-    p2: normalizeKeyboardProfile(raw.p2, base.p2),
-  };
+  // Both seats normalize together: a stored collision between P1 and P2
+  // resolves deterministically (P1 first) instead of loading one code into
+  // both groups.
+  return normalizeKeyboardPair({ p1: raw.p1, p2: raw.p2 }, { p1: base.p1, p2: base.p2 }, ['p1', 'p2']);
 }
 
 function gamepadOr(value: unknown, base: SettingsControlsGamepad): SettingsControlsGamepad {
@@ -234,6 +237,7 @@ export function mergeSettings(current: GameSettings, patch: SettingsPatch): Game
   const patchControls = patch.controls ?? {};
   const patchKeyboard = patchControls.keyboard ?? {};
   const patchGamepad = patchControls.gamepad ?? {};
+  const keyboardBase = current.controls.keyboard;
   return {
     version: SETTINGS_VERSION,
     locale: patch.locale ?? current.locale,
@@ -242,14 +246,17 @@ export function mergeSettings(current: GameSettings, patch: SettingsPatch): Game
     dev,
     controls: {
       ...current.controls,
-      keyboard: {
-        p1: patchKeyboard.p1
-          ? normalizeKeyboardProfile(patchKeyboard.p1, current.controls.keyboard.p1)
-          : current.controls.keyboard.p1,
-        p2: patchKeyboard.p2
-          ? normalizeKeyboardProfile(patchKeyboard.p2, current.controls.keyboard.p2)
-          : current.controls.keyboard.p2,
-      },
+      keyboard: normalizeKeyboardPair(
+        {
+          p1: patchKeyboard.p1 ?? keyboardBase.p1,
+          p2: patchKeyboard.p2 ?? keyboardBase.p2,
+        },
+        keyboardBase,
+        // A seat the patch does not touch keeps its codes first, so a
+        // per-seat reset never reclaims an assignment the other seat holds;
+        // the patched seat yields those codes and keeps a working key.
+        patchKeyboard.p1 ? (patchKeyboard.p2 ? ['p1', 'p2'] : ['p2', 'p1']) : ['p1', 'p2'],
+      ),
       gamepad: {
         p1: patchGamepad.p1
           ? normalizePadProfile(patchGamepad.p1, current.controls.gamepad.p1)

@@ -113,6 +113,77 @@ export function normalizeKeyboardProfile(value: unknown, fallback: KeyboardProfi
   return result;
 }
 
+/**
+ * Joint normalization of both keyboard seats: one physical code never drives
+ * P1 and P2 at the same time, whatever the source — a stored collision, a
+ * per-seat reset or an explicit handover patch. Explicit entries claim their
+ * codes in `priority` order first; an action left without any code is then
+ * repaired from its own seat fallback and, as the last resort, from the other
+ * seat's fallback, so both actions keep a working key. A merge passes the
+ * untouched seat first, so a reset never reclaims an assignment the user did
+ * not explicitly hand over; a load passes P1 first for a deterministic split.
+ */
+export function normalizeKeyboardPair(
+  raw: { p1: unknown; p2: unknown },
+  fallback: { p1: KeyboardProfile; p2: KeyboardProfile },
+  priority: readonly KeyboardSeat[],
+): { p1: KeyboardProfile; p2: KeyboardProfile } {
+  const used = new Set<string>();
+  const claims = {} as Record<KeyboardSeat, Record<KeyboardAction, string[]>>;
+  for (const seat of priority) {
+    const source = isRecord(raw[seat]) ? raw[seat] : {};
+    const seatClaims = {} as Record<KeyboardAction, string[]>;
+    for (const action of KEYBOARD_ACTIONS) {
+      const codes = Array.isArray(source[action]) ? source[action] : [];
+      const clean: string[] = [];
+      for (const code of codes) {
+        if (typeof code !== 'string' || !CODE_PATTERN.test(code) || isReservedCode(code)) continue;
+        if (used.has(code) || clean.includes(code)) continue;
+        used.add(code);
+        clean.push(code);
+      }
+      seatClaims[action] = clean;
+    }
+    claims[seat] = seatClaims;
+  }
+  const repaired = {} as Record<KeyboardSeat, KeyboardProfile>;
+  for (const seat of priority) {
+    const other = seat === 'p1' ? 'p2' : 'p1';
+    const seatFallback = fallback[seat];
+    const profile = {} as Record<KeyboardAction, string[]>;
+    for (const action of KEYBOARD_ACTIONS) {
+      if (claims[seat][action].length > 0) {
+        profile[action] = claims[seat][action];
+        continue;
+      }
+      const restored: string[] = [];
+      for (const candidate of seatFallback[action]) {
+        if (used.has(candidate) || restored.includes(candidate)) continue;
+        used.add(candidate);
+        restored.push(candidate);
+      }
+      if (restored.length === 0) {
+        const pools = [
+          KEYBOARD_ACTIONS.flatMap(id => seatFallback[id]),
+          KEYBOARD_ACTIONS.flatMap(id => fallback[other][id]),
+        ];
+        for (const pool of pools) {
+          for (const candidate of pool) {
+            if (used.has(candidate)) continue;
+            used.add(candidate);
+            restored.push(candidate);
+            break;
+          }
+          if (restored.length > 0) break;
+        }
+      }
+      profile[action] = restored;
+    }
+    repaired[seat] = profile as KeyboardProfile;
+  }
+  return { p1: repaired.p1!, p2: repaired.p2! };
+}
+
 /** Flat `code → action` lookup of one profile; the map is unambiguous by construction. */
 export function keyboardCodeMap(profile: KeyboardProfile): Record<string, KeyboardAction> {
   const map: Record<string, KeyboardAction> = {};
