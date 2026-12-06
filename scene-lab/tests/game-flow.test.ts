@@ -449,6 +449,40 @@ test('skipping a stub chapter opens that stub, and skipping the finale opens the
   assert.deepEqual(act(finale, { type: 'scene-skip', token: token(finale) }).screen, { kind: 'completed' });
 });
 
+test('every stub card exits to the menu, and the next entry starts the story from the prologue', () => {
+  const reachStub = (id: string): FlowState => {
+    let state = beginRun();
+    while (!(state.screen.kind === 'stub' && currentStage(state) === id)) {
+      if (state.screen.kind === 'cutscene') state = finishCutscene(state);
+      else if (state.screen.kind === 'fight') {
+        state = ready(state);
+        state = act(state, { type: 'fight-result', token: token(state), outcome: 'win' });
+        state = act(state, { type: 'fight-continue', token: token(state) });
+      } else if (state.screen.kind === 'stub') state = act(state, { type: 'stub-continue' });
+      else assert.fail(state.screen.kind);
+    }
+    return state;
+  };
+
+  for (const id of ['precinct', 'animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+    let state = reachStub(id);
+    assert.deepEqual(state.screen, { kind: 'stub', stage: id });
+
+    state = act(state, { type: 'back-to-menu' });
+    assert.deepEqual(state.screen, { kind: 'menu' });
+    assert.equal(currentToken(state), undefined, 'the run is released');
+    assert.equal(currentStage(state), undefined, 'the run is released');
+    assert.deepEqual(act(state, { type: 'stub-continue' }).screen, state.screen, 'the released stub answers no actions');
+
+    // A re-entry begins a new story, not the abandoned chapter.
+    state = act(state, { type: 'new-game' });
+    assert.equal(state.screen.kind, 'intro');
+    assert.equal(state.screen.kind === 'intro' && state.screen.context, 'new-game');
+    state = act(state, { type: 'intro-skip', token: token(state) });
+    assert.equal(currentStage(state), firstStageId);
+  }
+});
+
 test('completed ending does not loop; screens keep their own state', () => {
   let state = menu();
   state = beginRun();

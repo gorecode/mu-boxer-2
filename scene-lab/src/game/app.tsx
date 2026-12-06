@@ -300,6 +300,17 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
 
 const StubScreen = ({ screen, dispatch }: { screen: { stage: StageId }; dispatch: Dispatch }) => {
   const { t } = useTranslation();
+  // Escape mirrors the visible exit: the card sits above the whole run, so both
+  // leave for the menu while «Продолжить историю» stays the primary action.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (!event.repeat) dispatch({ type: 'back-to-menu' });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [dispatch]);
   return (
     <main className="game-stub" id="stub">
       <p className="eyebrow">{t('game:stub.eyebrow')}</p>
@@ -311,6 +322,9 @@ const StubScreen = ({ screen, dispatch }: { screen: { stage: StageId }; dispatch
       </p>
       <button className="primary" id="stub-continue" data-pad-default onClick={() => dispatch({ type: 'stub-continue' })}>
         {t('game:stub.continue')}
+      </button>
+      <button className="text-button" id="stub-back-to-menu" data-pad-back onClick={() => dispatch({ type: 'back-to-menu' })}>
+        {t('game:stub.back')}
       </button>
     </main>
   );
