@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
+import { MAX_DUMMY_RECORDING_STEPS } from '../src/fight/dummy-recorder.ts';
 
 test.use({ video: 'off' });
 test.setTimeout(150_000);
@@ -153,6 +154,70 @@ test('keyboard: recorded worker pokes replay for real; the boxer blocks them and
   await expect(recButton(page, 'record')).toHaveText('RECORD ACTIONS');
   await page.locator('#resume').click();
   await page.locator('#fight-lang-ru').click();
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
+test('a zero-step take cannot finish: finish stays locked until the first step, cancel keeps the slot', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openFree(page);
+
+  // Recording starts and the pause opens before any executed step: the empty
+  // take shows 0 steps, finish stays unavailable and nothing throws (#312).
+  await page.keyboard.press('Escape');
+  await recButton(page, 'record').click();
+  await expect(arena(page)).toHaveAttribute('data-free-recorder', 'recording');
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', '0');
+  await expect(recButton(page, 'finish')).toBeVisible();
+  await expect(recButton(page, 'finish')).toBeDisabled();
+  await expect(recButton(page, 'cancel')).toBeEnabled();
+  await expect(page.locator('#practice-free-record-state')).toHaveText(`ЗАПИСЬ · 0 из ${MAX_DUMMY_RECORDING_STEPS} шагов`);
+  await page.screenshot({ path: info.outputPath('free-rec-empty-take-finish-locked-1366x768-ru.png') });
+  await recButton(page, 'cancel').click();
+  await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-slot', '');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', '0');
+  await page.screenshot({ path: info.outputPath('free-rec-empty-take-canceled-1366x768-ru.png') });
+
+  // A kept slot survives the refused overwrite: a real one-step take first,
+  // then a zero-step take whose finish stays locked and whose cancel keeps
+  // the finished slot untouched.
+  await page.keyboard.press('Escape');
+  await recButton(page, 'record').click();
+  // Exactly one executed step: 9 ms at a time, the 120 Hz steps cannot skip 1.
+  for (let i = 0; i < 12 && await attr(page, 'free-recorder-steps') !== '1'; i++) await page.clock.runFor(9);
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', '1');
+  await expect(recButton(page, 'finish')).toBeEnabled();
+  await recButton(page, 'finish').click();
+  await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', '1');
+  await page.keyboard.press('Escape');
+  await recButton(page, 'record').click();
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', '0');
+  await expect(recButton(page, 'finish')).toBeDisabled();
+  await recButton(page, 'cancel').click();
+  await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-slot', 'worker');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', '1');
+  await page.screenshot({ path: info.outputPath('free-rec-refused-overwrite-slot-kept-1366x768-ru.png') });
+
+  // A several-step take finishes as before.
+  await page.keyboard.press('Escape');
+  await recButton(page, 'record').click();
+  await page.clock.runFor(700);
+  await page.keyboard.press('Escape');
+  const multiSteps = await attr(page, 'free-recorder-steps');
+  expect(Number(multiSteps)).toBeGreaterThan(1);
+  await expect(recButton(page, 'finish')).toBeEnabled();
+  await recButton(page, 'finish').click();
+  await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', multiSteps);
   expect(errors).toEqual([]);
   await page.close();
 });
