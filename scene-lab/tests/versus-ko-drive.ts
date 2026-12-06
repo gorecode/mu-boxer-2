@@ -101,6 +101,24 @@ export async function waitFade(page: Page): Promise<void> {
   await expect(page.locator('#arena')).toHaveAttribute('data-ending', 'fade');
 }
 
+/**
+ * Waits for the match reducer to launch the given round (#315): `data-launch`
+ * sits on the fight host, not the canvas.
+ */
+export async function waitNextLaunch(page: Page, launch: string): Promise<void> {
+  const arena = page.locator('#arena');
+  const host = page.locator('.versus-fight');
+  for (let i = 0; i < 200 && (await host.getAttribute('data-launch')) !== launch; i++) await page.clock.runFor(50);
+  await expect(host).toHaveAttribute('data-launch', launch);
+  await expect(arena).toHaveAttribute('data-phase', 'countdown');
+}
+
+export async function waitFighting(page: Page): Promise<void> {
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'fighting'; i++) await page.clock.runFor(100);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+}
+
 /** Every message variant renders through the same centered element; measure them on a live ending. */
 export async function variantReadings(page: Page): Promise<Array<{ text: string; delta: number; clipped: boolean }>> {
   return page.evaluate(() => {

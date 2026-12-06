@@ -476,7 +476,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       ko.hidden = !ending || ending.stage === 'fall';
       ko.textContent = ending?.reason === 'time' ? i18n.t('hud:result.koTime') : ending?.result === 'draw' ? i18n.t('hud:result.koDouble') : i18n.t('hud:result.ko');
     }
-    if (fade && ending) fade.style.opacity = String(ending.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0);
+    // Written with and without an ending, so the next countdown, round and
+    // rematch cannot inherit the finished round's fade frame (#315).
+    if (fade) fade.style.opacity = String(ending?.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0);
   }
 
   function begin(nextLaunch: number, lineup: VersusLineup): void {
