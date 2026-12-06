@@ -13,7 +13,9 @@ const DEFAULT_BINDINGS: Record<string, Button> = {
 };
 const directionButtons = new Set<Button>(['left', 'right', 'down', 'up', 'block']);
 const attackButtons = new Set<Button>(['light', 'heavy', 'leadKick', 'rearKick']);
-const directButtons = new Set<Button>(['long', 'overhand', 'backfist', 'ram', 'counter', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep']);
+// The direct macros of both arsenals: each tap requests its own move kind.
+const directButtons = new Set<Button>(['long', 'overhand', 'backfist', 'ram', 'counter', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep',
+  'lowHigh', 'thrust', 'spin', 'dirtFlick']);
 const TYPING = 'input:not([type=checkbox]),select,textarea,[contenteditable=true]';
 const ACTIVATABLE = 'button,a,input,summary';
 

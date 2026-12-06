@@ -16,7 +16,7 @@ import { LessonDemo } from './lesson-demo.ts';
 import { sessionOf, type Fight, type FightView, type FightSession } from './model.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
-import { applyHudFighters } from './shell.ts';
+import { applyHudFighters, applyTouchFighter, fighterTouchInputs } from './shell.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { versusGuideEntries } from '../game/versus-guide.ts';
@@ -73,7 +73,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   /** The choice the live session was prepared with; a different picker value switches. */
   let activeChoice: PracticeChoice | undefined;
   let locale = i18n.language;
-  let marked: PracticeChoice | undefined;
+  let marked: string | undefined;
   let guidanceToken = '';
   let hintMessage: Hint | undefined;
   /** Free-practice setup (#285): the acting roster decides both places. */
@@ -179,11 +179,16 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     }
   }
   function markControls(choice: PracticeChoice): void {
-    if (marked === choice) return;
-    marked = choice;
-    // Free practice keeps every control available: the chosen profile answers what it answers.
+    // The panel follows the fighter the free session drives (#303): its own
+    // macros and labels show, the other fighter's stay hidden. Lessons keep
+    // their fixed Boxer sets.
+    const fighter = choice === 'free' ? freePlayer : 'boxer';
+    const token = `${choice}|${fighter}`;
+    if (marked === token) return;
+    marked = token;
+    if (pageRoot) applyTouchFighter(pageRoot, fighter);
     const needed = new Set(choice === 'free'
-      ? controls.map(button => button.dataset.input ?? '')
+      ? fighterTouchInputs(fighter)
       : lessonControls[choice]);
     for (const button of controls) button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
   }

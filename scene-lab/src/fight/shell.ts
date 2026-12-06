@@ -39,7 +39,7 @@ const GUARD_STATE = `  <p id="guard-state" role="status" aria-live="polite" data
 const PAD_STATUS = `  <p class="pad-status" id="gamepad-state" role="status" aria-live="polite" hidden></p>`;
 const PLAYER_TECHNIQUE = `  <p id="player-technique" class="player-technique" aria-live="off" hidden></p>`;
 const TOUCH_CONTROLS_HEAD = `  <section class="touch-controls" aria-label="Сенсорное управление" data-i18n-aria="hud:aria.touch"><div class="direction-controls"><button data-input="left" aria-label="Идти влево" data-i18n-aria="hud:touch.left">←</button><button data-input="down" aria-label="Присесть" data-i18n-aria="hud:touch.down">↓</button><button data-input="right" aria-label="Идти вправо" data-i18n-aria="hud:touch.right">→</button><button data-input="up" aria-label="Вверх" data-i18n-aria="hud:touch.up">↑</button></div><div class="attack-controls"><button data-input="dodge" data-i18n="hud:touch.dodge">ОТСКОК</button><button data-input="block"`;
-const TOUCH_CONTROLS_TAIL = ` data-i18n="hud:touch.block">БЛОК</button><button data-input="light" data-i18n="hud:touch.light">УДАР</button><button data-input="heavy" data-i18n="hud:touch.heavy">СИЛЬНЫЙ</button></div><div class="technique-controls"><button data-input="leadKick" data-i18n="hud:touch.leadKick">ПЕРЕДНЯЯ НОГА · N</button><button data-input="rearKick" data-i18n="hud:touch.rearKick">ЗАДНЯЯ НОГА · M</button><button data-input="crouchKick" data-i18n="hud:touch.crouchKick">ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + N</button><button data-input="crouchSweep" data-i18n="hud:touch.crouchSweep">ПОДСЕЧКА С ОПОРОЙ · ↓ + назад + N</button><button data-input="doublePiston" data-i18n="hud:touch.doublePiston">ПОРШЕНЬ · ВПЕРЁД ×2 + N</button><button data-input="heelSlide" data-i18n="hud:touch.heelSlide">ПОДКАТ · НАЗАД → ВПЕРЁД + N</button><button data-input="ram" data-i18n="hud:touch.ram">ТАРАН · ВПЕРЁД ×2 + J</button><button data-input="counter" data-i18n="hud:touch.counter">ДВОЙКА · НАЗАД → ВПЕРЁД + J</button><button data-input="long" data-i18n="hud:touch.long">ДЛИННЫЙ ПРЯМОЙ</button><button data-input="overhand" data-i18n="hud:touch.overhand">СВЕРХУ</button><button data-input="backfist" data-i18n="hud:touch.backfist">БЭКФИСТ</button></div></section>`;
+const TOUCH_CONTROLS_TAIL = ` data-i18n="hud:touch.block">БЛОК</button><button data-input="light" data-i18n="hud:touch.light">УДАР</button><button data-input="heavy" data-i18n="hud:touch.heavy">СИЛЬНЫЙ</button></div><div class="technique-controls"><button data-input="leadKick" data-i18n="hud:touch.leadKick">ПЕРЕДНЯЯ НОГА · N</button><button data-input="rearKick" data-i18n="hud:touch.rearKick">ЗАДНЯЯ НОГА · M</button><button data-input="crouchKick" data-fighter="boxer" data-i18n="hud:touch.crouchKick">ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + N</button><button data-input="crouchSweep" data-fighter="boxer" data-i18n="hud:touch.crouchSweep">ПОДСЕЧКА С ОПОРОЙ · ↓ + назад + N</button><button data-input="doublePiston" data-fighter="boxer" data-i18n="hud:touch.doublePiston">ПОРШЕНЬ · ВПЕРЁД ×2 + N</button><button data-input="heelSlide" data-fighter="boxer" data-i18n="hud:touch.heelSlide">ПОДКАТ · НАЗАД → ВПЕРЁД + N</button><button data-input="ram" data-fighter="boxer" data-i18n="hud:touch.ram">ТАРАН · ВПЕРЁД ×2 + J</button><button data-input="counter" data-fighter="boxer" data-i18n="hud:touch.counter">ДВОЙКА · НАЗАД → ВПЕРЁД + J</button><button data-input="long" data-fighter="boxer" data-i18n="hud:touch.long">ДЛИННЫЙ ПРЯМОЙ</button><button data-input="overhand" data-fighter="boxer" data-i18n="hud:touch.overhand">СВЕРХУ</button><button data-input="backfist" data-fighter="boxer" data-i18n="hud:touch.backfist">БЭКФИСТ</button><button data-input="lowHigh" data-fighter="worker" data-i18n="hud:touch.workerLowHigh">ПОДСЕЧКА → СВЕРХУ · ↓ + K</button><button data-input="thrust" data-fighter="worker" data-i18n="hud:touch.workerThrust">ВЫПАД · ВПЕРЁД ×2 + J</button><button data-input="spin" data-fighter="worker" data-i18n="hud:touch.workerSpin">ВЕРТУШКА · ВПЕРЁД ×2 + K</button><button data-input="dirtFlick" data-fighter="worker" data-i18n="hud:touch.workerDirtFlick">ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + J</button></div></section>`;
 const GUIDE_CARD = `      <div id="guide-card" class="guide-card" hidden>
         <section class="guide-page guide-page-left">
           <header class="guide-banner">
@@ -162,4 +162,40 @@ export function applyHudFighters(root: ParentNode, left: CharacterId, right: Cha
   };
   paint('player', left);
   paint('worker', right);
+}
+
+/** Semantic buttons both fighters answer; the panel of each fighter keeps them. */
+const SHARED_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'];
+/** Jump, dodge and the direct macros exist only in the Boxer's arsenal. */
+const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
+  'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist'];
+/** The Worker panel: the same semantic core plus its own recipe macros (#303). */
+const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
+
+/** Touch inputs of the panel that follows one controlled fighter (#303). */
+export function fighterTouchInputs(character: CharacterId): readonly string[] {
+  return character === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
+}
+
+/** Labels of the two shared leg buttons; the technique under them follows the seat's fighter. */
+const TOUCH_LEG_KEYS: Record<CharacterId, { lead: string; rear: string }> = {
+  boxer: { lead: 'hud:touch.leadKick', rear: 'hud:touch.rearKick' },
+  worker: { lead: 'hud:touch.workerSweep', rear: 'hud:touch.workerOverhead' },
+};
+
+/**
+ * Relabels the shared leg buttons for the fighter the free-practice seat drives
+ * (#303), the same rewrite the HUD seats use: the `data-i18n` key changes too,
+ * so a later locale change re-applies the same fighter's technique names.
+ */
+export function applyTouchFighter(root: ParentNode, character: CharacterId): void {
+  const keys = TOUCH_LEG_KEYS[character];
+  const paint = (input: string, key: string): void => {
+    const button = root.querySelector(`[data-input="${input}"]`);
+    if (!button) return;
+    button.setAttribute('data-i18n', key);
+    button.textContent = i18n.t(key);
+  };
+  paint('leadKick', keys.lead);
+  paint('rearKick', keys.rear);
 }
