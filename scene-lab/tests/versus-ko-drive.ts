@@ -19,6 +19,11 @@ export async function openVersus(page: Page, locale: 'ru' | 'en'): Promise<void>
   await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), settings(locale));
   await page.clock.install({ time: new Date('2026-12-06T09:00:00Z') });
   await page.goto(`${origin}/game.html?renderScale=0.25&lang=${locale}`);
+  // install() keeps the fake clock flowing at wall speed; pause it on the same
+  // menu the solo specs freeze so only runFor advances the round and slow CI
+  // latency cannot spend the ending. The versus host is created later, so the
+  // jump cannot fire its load timeout.
+  await page.clock.pauseAt(new Date('2026-12-06T10:00:00Z'));
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
@@ -26,7 +31,9 @@ export async function openVersus(page: Page, locale: 'ru' | 'en'): Promise<void>
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown');
   await page.clock.runFor(3600);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   await page.locator('#arena').focus();
@@ -36,7 +43,9 @@ export async function openVersus(page: Page, locale: 'ru' | 'en'): Promise<void>
 export async function driveToTimeUp(page: Page): Promise<void> {
   const arena = page.locator('#arena');
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
-  for (let i = 0; i < 60 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(2000);
+  // 250 ms steps: after the flip into ending the loop may spend one step of
+  // ending time, and the fall stage lasts only 700 ms — stay well inside it.
+  for (let i = 0; i < 600 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(250);
   await expect(arena).toHaveAttribute('data-phase', 'ending');
   for (let i = 0; i < 40 && (await arena.getAttribute('data-ending')) === 'fall'; i++) await page.clock.runFor(50);
   await expect(arena).toHaveAttribute('data-ending', 'ko');
