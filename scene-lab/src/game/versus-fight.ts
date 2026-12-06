@@ -411,6 +411,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (guideOpen) renderGuide();
     if (!view) return;
     canvas.dataset.phase = view.phase;
+    // The projection the last drawn frame used; tests recompute the plate
+    // rects through it (#310), the same observable contract as render-scale.
+    const projection = camera.view();
+    canvas.dataset.viewScale = projection.scale.toFixed(3);
+    canvas.dataset.viewX = projection.x.toFixed(1);
+    canvas.dataset.viewY = projection.y.toFixed(1);
     // The same diagnostic contract the solo fight host keeps; tests read seat positions and states.
     canvas.dataset.playerX = view.player.x.toFixed(1);
     canvas.dataset.playerY = view.player.y.toFixed(1);
