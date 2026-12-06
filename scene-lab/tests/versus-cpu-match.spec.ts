@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
+import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
+
+/**
+ * The «Против CPU» acceptance (#324): one keyboard drives the entry, the second
+ * slot is the CPU Worker, and the same fight screen runs the two-win match with
+ * pause, rematch and the reselect that allows another mode. The fake clock
+ * advances the simulation; every click and key is a real event.
+ */
+const origin = harness.previewBase;
+
+async function openCpuMatch(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false },
+  })));
+  await page.clock.install({ time: new Date('2026-12-06T09:00:00Z') });
+  await page.goto(`${origin}/game.html?renderScale=0.25&lang=ru`);
+  await page.clock.pauseAt(new Date('2026-12-06T10:00:00Z'));
+  await expect(page.locator('#versus')).toBeVisible();
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await page.locator('#versus-seat-p1').click();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await page.locator('#versus-ready-p1').click();
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  await expect(arena).toHaveAttribute('data-phase', 'countdown');
+  await page.clock.runFor(3600);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await page.locator('#arena').focus();
+}
+
+/** Runs the fake clock until the live round stops fighting (the ending may still play). */
+async function spendFighting(page: Page): Promise<void> {
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 900 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(250);
+}
+
+/** Runs until the match reducer reports the finished match's result board. */
+async function toResult(page: Page): Promise<void> {
+  const host = page.locator('.versus-fight');
+  for (let i = 0; i < 500 && (await host.getAttribute('data-versus-phase')) !== 'result'; i++) await page.clock.runFor(250);
+  await expect(host).toHaveAttribute('data-versus-phase', 'result');
+  await expect(page.locator('#versus-result')).toBeVisible();
+}
+
+test('one keyboard plays «Против CPU» to the result, rematch and a two-players reselect', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'the CPU route is driven on the desktop viewport');
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 670 });
+  await openCpuMatch(page);
+
+  // The launch is boxer against the CPU Worker; only the human seat owns a device.
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+  const fight = page.locator('.versus-fight');
+  await expect(fight).toHaveAttribute('data-p1-device', 'keys-p1');
+  await expect(fight).toHaveAttribute('data-p2-device', '');
+  await expect(page.locator('#versus-devices')).toHaveText('Клавиатура 1 · CPU');
+
+  // The CPU opens real actions on its own; nobody feeds seat p2.
+  const workerX = () => page.locator('#arena').getAttribute('data-worker-x');
+  let cpuActed = false;
+  for (let i = 0; i < 300 && !cpuActed; i++) {
+    const before = await workerX();
+    await page.clock.runFor(250);
+    cpuActed = (await workerX()) !== before;
+  }
+  expect(cpuActed, 'the CPU Worker moves without any p2 input').toBe(true);
+
+  // The pause path works for the one human: open, hold, release.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#versus-pause-devices span[data-seat="p2"]')).toContainText('CPU');
+  await page.keyboard.press('Escape');
+  await waitFighting(page);
+
+  // Round 1 falls, the match relaunches round 2 with the same CPU contract.
+  await spendFighting(page);
+  await waitNextLaunch(page, '2');
+  await expect(page.locator('.round-clock small')).toHaveText('Раунд 2');
+  await waitFighting(page);
+  await toResult(page);
+  await expect(page.locator('#versus-result-score')).toHaveText('0 : 2');
+  await expect(page.locator('#versus-result-title')).toContainText('P2');
+
+  // The rematch starts over and keeps the CPU seat device-free.
+  await page.locator('#versus-rematch').click();
+  await expect(page.locator('#versus-score')).toHaveText('0–0');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
+  await page.clock.runFor(3600);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  await expect(fight).toHaveAttribute('data-p2-device', '');
+
+  // The second loss opens the reselect, and the same visit may pick another mode.
+  await spendFighting(page);
+  await toResult(page);
+  await page.locator('#versus-reselect').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', '');
+  await page.locator('#versus-mode-two').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-seat-p2').click();
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-boxer');
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  await expect(arena).toHaveAttribute('data-phase', 'countdown');
+  await page.clock.runFor(3600);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+});

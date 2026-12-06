@@ -6,6 +6,7 @@ const origin = harness.previewBase;
 async function openSelect(page: Page): Promise<void> {
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-two').click();
 }
 
 test('the comic roster keeps both seats, a distinct ready state and a reachable exit', async ({ page }) => {
@@ -68,6 +69,7 @@ test('pause keeps the round, opens the real settings store and scrolls the move 
   await page.setViewportSize({ width: 1182, height: 665 });
   await page.goto(`${origin}/game.html?renderScale=0.25`);
   await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
@@ -130,6 +132,7 @@ test('the result board keeps rematch, reselect and menu reachable at low landsca
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto(`${origin}/game.html?renderScale=0.25`);
   await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();

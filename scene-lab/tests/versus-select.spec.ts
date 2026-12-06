@@ -13,6 +13,7 @@ async function openSelect(page: Page, lang: 'ru' | 'en' = 'ru'): Promise<void> {
 }
 
 async function joinBoth(page: Page): Promise<void> {
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
@@ -63,6 +64,49 @@ test('keyboard and pointer choose the same fighter once, then leave', async ({ p
   await page.locator('#versus-exit').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-exited', 'true');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '1');
+});
+
+test('the CPU visit answers one seat: the second slot is the CPU Worker', async ({ page }) => {
+  await openSelect(page);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', '');
+  // The mode row is the door: two players or the CPU.
+  await expect(page.locator('#versus-mode-two')).toBeVisible();
+  await expect(page.locator('#versus-mode-cpu')).toBeVisible();
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('#versus-modes')).toBeHidden();
+
+  // The second slot shows the CPU Worker and asks nobody to join.
+  await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
+  await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-status', 'cpu');
+  await expect(page.locator('#versus-seat-p2')).toBeDisabled();
+  await expect(page.locator('#versus-ready-p2')).toBeDisabled();
+  await expect(page.locator('#versus-cancel-p2')).toBeDisabled();
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-worker .versus-select-marks')).toContainText('CPU');
+  await expect(page.locator('.versus-select-help')).toContainText('CPU · Рабочий');
+
+  // One keyboard answers: the fresh mode hands over seat p1, arrows pick, one confirm launches.
+  await expect(page.locator('#versus-seat-p1')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Рабочий против Рабочий');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '1');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
+
+  // A fresh visit answers the mode row again and can play two players instead.
+  await openSelect(page);
+  await joinBoth(page);
+  await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'false');
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Боксёр');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'human');
 });
 
 test('english copy and the roster stay reachable across the acceptance viewports', async ({ page }) => {
@@ -127,4 +171,59 @@ test('english copy and the roster stay reachable across the acceptance viewports
   await expect(page.locator('#versus-exit')).toBeVisible();
   const exit = await page.locator('#versus-exit').boundingBox();
   expect(exit!.y + exit!.height).toBeLessThanOrEqual(844);
+});
+
+test('the CPU pick stays reachable and photographed across the acceptance viewports', async ({ page }) => {
+  const sizes = [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+    { width: 768, height: 1024 },
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ];
+  mkdirSync(shots, { recursive: true });
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await openSelect(page, size.width === 390 ? 'en' : 'ru');
+    const modeButtons = [
+      { id: '#versus-mode-two', size: await page.locator('#versus-mode-two').boundingBox() },
+      { id: '#versus-mode-cpu', size: await page.locator('#versus-mode-cpu').boundingBox() },
+    ];
+    for (const button of modeButtons) {
+      expect(button.size).not.toBeNull();
+      expect(button.size!.width).toBeGreaterThanOrEqual(44);
+      expect(button.size!.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.locator('#versus-mode-cpu').click();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+    await page.locator('#versus-seat-p1').click();
+    await page.locator('#versus-card-worker').click();
+    await page.locator('#versus-ready-p1').click();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
+    if (size.width === 390) {
+      await expect(page.locator('#versus-launch')).toHaveText('Lineup: Worker versus Worker');
+      await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Worker');
+    }
+    const helpSize = await page.locator('.versus-select-help').evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+    expect(helpSize).toBeGreaterThanOrEqual(16);
+    if (size.width === 390 || size.width === 844 || size.width === 1366) {
+      await page.screenshot({
+        path: path.join(shots, `cpu-ready-${size.width}x${size.height}-${size.width === 390 ? 'en' : 'ru'}.jpg`),
+        type: 'jpeg',
+        quality: 80,
+      });
+    }
+  }
+
+  // The mode row itself on one desktop and one compact viewport.
+  for (const [size, lang, name] of [
+    [{ width: 1366, height: 768 }, 'ru', 'mode-row-1366x768-ru'],
+    [{ width: 390, height: 844 }, 'en', 'mode-row-390x844-en'],
+  ] as const) {
+    await page.setViewportSize(size);
+    await openSelect(page, lang);
+    await expect(page.locator('#versus-modes')).toBeVisible();
+    await page.screenshot({ path: path.join(shots, `${name}.jpg`), type: 'jpeg', quality: 80 });
+  }
 });

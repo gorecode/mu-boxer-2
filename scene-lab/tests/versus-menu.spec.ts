@@ -12,6 +12,7 @@ test('the menu opens local versus, the pause guide follows the fighter, and quit
   await openMenu(page);
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-seat-p2').click();
@@ -54,6 +55,7 @@ test('P2 worker fights from the numpad: relative thrust lands, buttons act, bloc
   test.setTimeout(120_000);
   await openMenu(page);
   await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-card-worker').click(); // the pointer seat is p2: worker against boxer
@@ -141,6 +143,7 @@ test('both workers throw the dirt clod from real keyboard recipes and the guide 
   test.setTimeout(120_000);
   await openMenu(page);
   await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-worker').click(); // pointer seat is p1: worker
   await page.locator('#versus-seat-p2').click();
@@ -189,6 +192,9 @@ test('P2 boxer drives from the numpad with English guide labels and walks into c
   await page.addInitScript(() => localStorage.setItem('mu-boxer.locale', 'en'));
   await openMenu(page);
   await page.locator('#versus').click();
+  await expect(page.locator('.versus-select-help')).toBeHidden();
+  await page.locator('#versus-mode-two').click();
+  await expect(page.locator('.versus-select-help')).toBeVisible();
   await expect(page.locator('.versus-select-help')).toContainText('Each player picks');
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-worker').click(); // the pointer seat is p1: worker against boxer

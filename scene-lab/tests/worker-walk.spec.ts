@@ -40,6 +40,7 @@ async function openVersus(page: Page): Promise<void> {
 
 /** Picks a character for each seat with the pointer and confirms both. */
 async function lineUp(page: Page, p1: 'boxer' | 'worker', p2: 'boxer' | 'worker'): Promise<void> {
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator(`#versus-card-${p1}`).click();
   await page.locator('#versus-seat-p2').click();
@@ -147,9 +148,11 @@ test('worker seats walk from two Gamepad API devices on the same route', async (
   });
   await openVersus(page);
 
-  // South joins, the same button after release confirms; dpad-right picks the worker.
+  // South joins, the next confirm answers the mode row, dpad-right picks the worker.
   await pressPad(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await pressPad(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
   await pressPad(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
   await pressPad(page, 0, 0);

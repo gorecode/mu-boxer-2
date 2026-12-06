@@ -1200,6 +1200,19 @@
 .versus-select-ready:disabled, .versus-select-cancel:disabled { cursor: default; opacity: .6; }
 .versus-select-ready[data-ready="true"]:disabled { opacity: 1; }
 .versus-select-seat[data-status="ready"] { box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px var(--seat-color); }
+.versus-select-modes {
+  position: absolute; inset: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px;
+  padding: 10px 12px; background: var(--ink);
+}
+.versus-select-mode {
+  min-width: 44px; min-height: 44px; padding: 8px 26px; border: 3px solid var(--paper);
+  font: inherit; font-size: clamp(16px, 2.2vw, 32px); line-height: 1; text-transform: uppercase;
+  color: var(--paper); background: var(--rust);
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+.versus-select-mode[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.versus-select-mode:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; filter: drop-shadow(0 0 2px var(--ink)); }
 .versus-select-roster { grid-area: roster; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-self: stretch; min-width: 0; min-height: 0; }
 .versus-select-card {
   position: relative; min-width: 0; padding: 4px; border: 3px solid var(--paper); background: var(--ink);

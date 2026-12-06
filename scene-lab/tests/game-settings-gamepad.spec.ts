@@ -252,6 +252,8 @@ test('the PvP pause remaps a live seat pad, the new button strikes and labels fo
   await slotTap(0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await slotTap(0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
+  await slotTap(0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
   await slotTap(1, 0);
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
