@@ -1,0 +1,38 @@
+/*
+ * The local return card shown by Escape on the DEV pages and the scene viewer.
+ * It floats over the page until a second Escape, an outside press or a chosen
+ * action; the actions are ordinary links, so the way home never depends on
+ * browser history.
+ */
+.return-panel {
+  position: fixed;
+  top: 64px;
+  inset-inline-end: 16px;
+  z-index: 90;
+  display: grid;
+  gap: 6px;
+  min-width: 178px;
+  padding: 12px 14px 14px;
+  border: 1px solid #67484a;
+  background: #1b131cf7;
+  box-shadow: 0 16px 44px #000a;
+}
+.return-panel[hidden] { display: none; }
+.return-panel .return-title { margin: 0 0 4px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #d9a18b; }
+.return-panel .return-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #574041;
+  background: #241a22;
+  color: #e8cbb7;
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  text-decoration: none;
+}
+.return-panel .return-action:hover { border-color: #b77963; color: #ffe0c2; }
+.return-panel .return-action:focus-visible { outline: 2px solid #f9bf86; outline-offset: 3px; }
+@media (max-width: 620px) {
+  .return-panel { top: 56px; inset-inline-end: 10px; min-width: 168px; }
+}

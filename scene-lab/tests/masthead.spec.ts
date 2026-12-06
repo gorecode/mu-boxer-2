@@ -41,7 +41,8 @@ async function readMasthead(page: Page): Promise<MastheadMetrics> {
 
 function expectReadableHeader(metrics: MastheadMetrics, viewport: { width: number; height: number }): void {
   expect(metrics.pageOverflow, 'page must not scroll horizontally').toBe(false);
-  expect(metrics.links.length, 'wordmark and the game link are present').toBe(2);
+  expect(metrics.links.length, 'wordmark and the two game links are present').toBe(3);
+  expect(metrics.links.map((link) => link.text), 'wordmark, menu and play links').toEqual(['МЕСТЬ БОКСЁРА II', 'В МЕНЮ', 'Играть']);
   for (const link of metrics.links) {
     expect(link.width, `${link.text} is a 44px touch target`).toBeGreaterThanOrEqual(44);
     expect(link.height, `${link.text} is a 44px touch target`).toBeGreaterThanOrEqual(44);
@@ -123,7 +124,7 @@ test('keyboard focus reaches every narrow masthead action with a visible outline
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./scenes.html');
   const focused: string[] = [];
-  for (let index = 0; index < 3; index += 1) {
+  for (let index = 0; index < 4; index += 1) {
     await page.keyboard.press('Tab');
     const state = await page.evaluate(() => {
       const element = document.activeElement as HTMLElement | null;
@@ -140,7 +141,7 @@ test('keyboard focus reaches every narrow masthead action with a visible outline
       };
     });
     expect(state).not.toBeNull();
-    expect(state!.tag).toBe(index < 2 ? 'A' : 'BUTTON');
+    expect(state!.tag).toBe(index < 3 ? 'A' : 'BUTTON');
     expect(state!.outlineStyle).not.toBe('none');
     expect(state!.outlineWidth).toBeGreaterThanOrEqual(2);
     expect(state!.left).toBeGreaterThanOrEqual(0);
@@ -149,7 +150,7 @@ test('keyboard focus reaches every narrow masthead action with a visible outline
     expect(state!.bottom).toBeLessThanOrEqual(state!.viewportHeight);
     focused.push(state!.text);
   }
-  expect(focused).toEqual(['МЕСТЬ БОКСЁРА II', 'Играть', 'Компактный вид']);
+  expect(focused).toEqual(['МЕСТЬ БОКСЁРА II', 'В МЕНЮ', 'Играть', 'Компактный вид']);
 });
 
 test('rotating an open scene keeps the masthead separated and the transport in view', async ({ page }) => {

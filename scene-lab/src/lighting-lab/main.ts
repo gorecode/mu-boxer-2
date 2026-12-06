@@ -4,10 +4,15 @@ import { ARENA } from './world.ts';
 import { lightPresets, type LightPreset, type LightSettings, type PointLight, type DirectionalLight } from './lights.ts';
 import { createLightingLab, type LightingLab } from './lab.ts';
 import { durationTicks, STEP } from '../lab-common/scenario-script.ts';
-import { initLabPanel } from '../lab-common/lab-panel.ts';
+import { initLabPanel, labPanelEscapeLayers } from '../lab-common/lab-panel.ts';
+import { installEscapeReturnPanel } from '../return-panel.ts';
 import { scenarios } from './scenarios.ts';
 
 initLabPanel();
+installEscapeReturnPanel({
+  actions: [{ label: 'В МЕНЮ ↗', href: './index.html' }, { label: 'К БОЮ ↗', href: './fight.html' }],
+  layers: labPanelEscapeLayers(),
+});
 const must = <T extends Element>(selector: string): T => {
   const node = document.querySelector<T>(selector);
   if (!node) throw new Error(`Не найден элемент: ${selector}`);
