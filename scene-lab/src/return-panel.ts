@@ -2,7 +2,8 @@
  * The local return panel of the DEV pages and the scene viewer: the fixed card
  * the shared Escape route shows at the top level. The actions are ordinary
  * links, so leaving for the menu never depends on browser history. An outside
- * pointer press dismisses the card.
+ * pointer press dismisses the card, and a keyboard close hands the focus back
+ * to the element focused before the panel opened.
  */
 import './return-panel.css';
 import { type EscapeLayer, routeEscapeKey } from './escape-route.ts';
@@ -44,12 +45,22 @@ export function createReturnPanel(doc: Document, options: {
     root.append(link);
   }
   doc.body.append(root);
+  // The element to hand the focus back to when the panel closes; hiding the
+  // card would otherwise drop the focus on BODY (issue #351).
+  let returnFocus: HTMLElement | null = null;
   const open = (): void => {
+    returnFocus = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
     root.hidden = false;
     root.querySelector('a')?.focus({ preventScroll: true });
   };
   const close = (): void => {
+    if (root.hidden) return;
     root.hidden = true;
+    const target = returnFocus;
+    returnFocus = null;
+    // Focus returns to the element focused before the panel; a removed or
+    // non-focusable one keeps the browser default (the page itself).
+    target?.focus({ preventScroll: true });
   };
   const dismiss = (event: PointerEvent): void => {
     if (root.hidden) return;
@@ -87,6 +98,7 @@ export function installEscapeReturnPanel(options: {
     if (doc.fullscreenElement) return;
     const active = layers.find(layer => layer.isActive());
     const consumed = routeEscapeKey(event.target, {
+      repeat: event.repeat,
       panelOpen: panel.isOpen(),
       layerOpen: active !== undefined,
       openPanel: () => panel.open(),

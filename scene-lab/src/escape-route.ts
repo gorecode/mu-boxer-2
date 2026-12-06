@@ -42,13 +42,17 @@ export function isFormField(target: EventTarget | null): boolean {
 export interface EscapeRouteOptions {
   panelOpen: boolean;
   layerOpen: boolean;
+  /** A held key's OS autorepeat: one press, one action, repeats act as nothing. */
+  repeat?: boolean;
   openPanel(): void;
   closePanel(): void;
   closeLayer(): void;
 }
 
-/** Resolves one Escape press through {@link escapeDecision}; true when consumed. */
+/** Resolves one Escape press through {@link escapeDecision}; true when consumed.
+ * A repeat keydown is not a press: it never opens, closes or jumps a layer. */
 export function routeEscapeKey(target: EventTarget | null, options: EscapeRouteOptions): boolean {
+  if (options.repeat) return false;
   const decision = escapeDecision({
     panelOpen: options.panelOpen,
     layerOpen: options.layerOpen,

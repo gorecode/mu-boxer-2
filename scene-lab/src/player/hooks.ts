@@ -99,6 +99,7 @@ export function usePlayerLifecycle(
         // is the page's own layer and takes the first press.
         if (document.fullscreenElement) return;
         const consumed = routeEscapeKey(event.target, {
+          repeat: event.repeat,
           panelOpen: panel.isOpen(),
           layerOpen: current.expanded && !document.fullscreenElement,
           openPanel: () => panel.open(),

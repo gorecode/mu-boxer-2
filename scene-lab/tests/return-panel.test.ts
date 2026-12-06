@@ -30,6 +30,11 @@ describe('escapeDecision priority', () => {
 
 describe('routeEscapeKey', () => {
   const calls = (): { open: number; closePanel: number; closeLayer: number } => ({ open: 0, closePanel: 0, closeLayer: 0 });
+  const routed = (route: { panelOpen: boolean; layerOpen: boolean; repeat?: boolean }, effect: ReturnType<typeof calls>): boolean =>
+    routeEscapeKey(null, {
+      ...route,
+      openPanel: () => effect.open++, closePanel: () => effect.closePanel++, closeLayer: () => effect.closeLayer++,
+    });
 
   it('consumes the press and calls exactly one side effect', () => {
     const effect = calls();
@@ -60,5 +65,23 @@ describe('routeEscapeKey', () => {
     assert.deepEqual(effect, { open: 0, closePanel: 0, closeLayer: 0 });
     assert.equal(isFormField(null), false);
     assert.equal(isFormField({} as EventTarget), false);
+  });
+
+  it('a held key (issue #351): an autorepeat opens, closes and jumps nothing in any state', () => {
+    for (const panelOpen of [false, true]) {
+      for (const layerOpen of [false, true]) {
+        const effect = calls();
+        assert.equal(routed({ panelOpen, layerOpen, repeat: true }, effect), false);
+        assert.deepEqual(effect, { open: 0, closePanel: 0, closeLayer: 0 });
+      }
+    }
+  });
+
+  it('one fresh press after the release still acts: the repeat flag does not latch', () => {
+    const effect = calls();
+    assert.equal(routed({ panelOpen: true, layerOpen: false, repeat: true }, effect), false);
+    assert.deepEqual(effect, { open: 0, closePanel: 0, closeLayer: 0 });
+    assert.equal(routed({ panelOpen: true, layerOpen: false }, effect), true);
+    assert.deepEqual(effect, { open: 0, closePanel: 1, closeLayer: 0 });
   });
 });
