@@ -291,6 +291,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   }
 
   function setPanel(next: 'menu' | 'guide' | 'devices' | 'settings'): void {
+    const leaving = panel;
     panel = next;
     guideOpen = next === 'guide';
     pauseCard?.setAttribute('data-panel', next);
@@ -305,6 +306,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
         onBack: () => setPanel('menu'),
         padSnapshotOf: seat => pair.padSnapshotOf(seat),
       }));
+    }
+    // A closed panel hands focus back to the pause layer at the toggle that opened it.
+    if (leaving !== 'menu' && next === 'menu') {
+      const toggle = query<HTMLButtonElement>(
+        leaving === 'guide' ? 'pause-guide' : leaving === 'settings' ? 'versus-settings-toggle' : 'versus-devices-toggle',
+      );
+      toggle?.focus({ preventScroll: true });
     }
   }
 
