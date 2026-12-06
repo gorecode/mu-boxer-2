@@ -19,7 +19,7 @@ import { NATURAL_DISTANCE, STEP, type FixtureSpec, type Scenario, type Technicia
 export const OBSERVATION_DELAY_MS = 150;
 export const DECISION_INTERVAL_MS = 100;
 
-export type SparringPolicyId = 'idle' | 'jab-pressure' | 'guard' | 'mixed' | 'combo';
+export type SparringPolicyId = 'idle' | 'jab-pressure' | 'guard' | 'mixed' | 'combo' | 'whiff-punish';
 
 /**
  * Fast-set policies in report order. The soak reuses the same declaration and
@@ -428,11 +428,64 @@ class MixedPolicy implements SparringPolicy {
   }
 }
 
+/**
+ * Дистанция/промах→ответ (#288): держит пояс чуть за досягаемостью чужого
+ * быстрого удара и отступает, пока чужой приём виден. Ответ — light-нажатие —
+ * только когда отложенное наблюдение показало завершившийся приём без контакта
+ * по себе (свой reaction пуст). Своего RNG нет: решение выводится из
+ * наблюдения, ввод — обычный семантический directions/press.
+ */
+class WhiffPunishPolicy implements SparringPolicy {
+  readonly id = 'whiff-punish' as const;
+  private forward = false;
+  private back = false;
+  private pendingPress: PressButton | undefined;
+  private sawAttack = false;
+  /** Окна ответа и перезарядки в модельных секундах; тикают на каждом решении. */
+  private punish = 0;
+  private cooldown = 0;
+
+  decide(observation: SparringObservation): void {
+    const range = distance(observation);
+    this.cooldown = Math.max(0, this.cooldown - DECISION_INTERVAL_MS / 1000);
+    this.punish = Math.max(0, this.punish - DECISION_INTERVAL_MS / 1000);
+    // Отложенное наблюдение: чужой приём виден, пока его action не пуст.
+    if (observation.worker.action !== '') {
+      this.sawAttack = true;
+      this.forward = false;
+      this.back = true;
+      return;
+    }
+    if (this.sawAttack) {
+      this.sawAttack = false;
+      // Приём завершился, а наш reaction пуст — контакта по нам не было: промах.
+      if (observation.player.reaction === '') this.punish = 1.6;
+    }
+    this.forward = this.punish > 0 ? range > 300 : range > 460;
+    this.back = this.punish === 0 && range < 345;
+    if (this.punish > 0 && range <= 300 && this.cooldown === 0 && free(observation)) {
+      this.pendingPress = 'light';
+      this.punish = 0;
+      this.cooldown = .5;
+    }
+  }
+
+  input(): SparringInput {
+    const press = this.pendingPress;
+    this.pendingPress = undefined;
+    return {
+      directions: { forward: this.forward, back: this.back, down: false, up: false, block: false },
+      ...(press ? { press } : {}),
+    };
+  }
+}
+
 export function createPolicy(id: SparringPolicyId): SparringPolicy {
   if (id === 'idle') return new IdlePolicy();
   if (id === 'jab-pressure') return new JabPressurePolicy();
   if (id === 'guard') return new GuardPolicy();
   if (id === 'combo') return new ComboPolicy();
+  if (id === 'whiff-punish') return new WhiffPunishPolicy();
   return new MixedPolicy();
 }
 

@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import { runPvPScenario, SEAT_SEED_OFFSET, type PvPArrangement } from './bots/pvp.ts';
 import {
   buildPvPPlan, buildPvPReport, catalogPvPRules, collectEpisode, formatPvPMarkdown,
+  parsePairings, PVP_BASELINE_PAIRINGS,
   type PvPEpisode, type PvPMeta,
 } from './bots/pvp-balance.ts';
 
@@ -131,6 +132,79 @@ test('pvp balance: unknown plan axes are damaged meta, not silent incompleteness
   assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ pairings: ['sniper+guard'] })), /unknown value "sniper\+guard"/);
   assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ matchups: ['bx', 'bb'] })), /unknown value "bx"/);
   assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ arrangements: ['p1-top'] as unknown as PvPArrangement[] })), /arrangements has unknown value "p1-top"/);
+});
+
+test('pvp balance: the baseline plan keeps both cross permutations and the whiff pair (#308)', () => {
+  // Штатные оси baseline-сбора: обе перестановки jab/guard и обе перестановки
+  // пары «давление/промах→ответ» обязаны быть ячейками плана, а не чужими эпизодами.
+  const pairings = parsePairings(PVP_BASELINE_PAIRINGS.join(','));
+  const keys = pairings.map(pair => `${pair.p1}+${pair.p2}`);
+  assert.ok(keys.includes('jab-pressure+guard') && keys.includes('guard+jab-pressure'),
+    `both jab/guard permutations must be in the baseline plan: ${keys.join(', ')}`);
+  assert.ok(keys.includes('jab-pressure+whiff-punish') && keys.includes('whiff-punish+jab-pressure'),
+    `both whiff-punish permutations must be in the baseline plan: ${keys.join(', ')}`);
+  const plan = buildPvPPlan({
+    matchups: [{ p1: 'boxer', p2: 'boxer' }],
+    pairings, arrangements: ['p1-left', 'p1-right'], seeds: [9011], timeoutSeconds: 100,
+  });
+  const ids = new Set(plan.map(entry => entry.id));
+  for (const pair of ['jab-pressure+guard', 'guard+jab-pressure', 'jab-pressure+whiff-punish', 'whiff-punish+jab-pressure']) {
+    for (const side of ['L', 'R']) {
+      assert.ok(ids.has(`pvp-bb-${pair}-${side}-s9011`), `missing plan cell pvp-bb-${pair}-${side}-s9011`);
+    }
+  }
+});
+
+test('pvp balance: the whiff-punish pair runs as a complete small matrix', () => {
+  // Профильная регрессия (#308): маленькая полная матрица новой пары в обоих
+  // расположениях сходится в coverage и играет до финальных исходов.
+  const plan = buildPvPPlan({
+    matchups: [{ p1: 'boxer', p2: 'boxer' }],
+    pairings: [{ p1: 'jab-pressure', p2: 'whiff-punish' }, { p1: 'whiff-punish', p2: 'jab-pressure' }],
+    arrangements: ['p1-left', 'p1-right'], seeds: [9011], timeoutSeconds: 100,
+  });
+  const episodes = plan.map(entry => collectEpisode(runPvPScenario({
+    id: entry.id,
+    title: `whiff pair regression ${entry.pair.p1} vs ${entry.pair.p2} (${entry.arrangement}, seed ${entry.seed})`,
+    timeout: entry.timeoutSeconds + 15,
+    options: {
+      matchup: entry.matchup, strategies: entry.pair, seed: entry.seed,
+      arrangement: entry.arrangement, timeoutSeconds: entry.timeoutSeconds,
+    },
+  }), entry, 'testrev'));
+  const whiffMeta: ReportMeta = {
+    command: 'node tests/bots/pvp-balance-cli.ts (whiff regression)',
+    commit: 'testrev',
+    rules: catalogPvPRules(),
+    observation: { delayMs: 150, decisionIntervalMs: 100, seatSeedOffset: SEAT_SEED_OFFSET },
+    plan: {
+      matchups: ['bb'],
+      pairings: ['jab-pressure+whiff-punish', 'whiff-punish+jab-pressure'],
+      arrangements: ['p1-left', 'p1-right'],
+      seeds: [9011], timeoutSeconds: 100, requested: 4, episodes: 4,
+    },
+    diagnostic: false,
+  };
+  const report = buildPvPReport(episodes, whiffMeta);
+  assert.equal(report.meta.complete, true, JSON.stringify(report.meta.coverage));
+  // Сценарий промаха реально сыгран: у наказующей стороны есть свои попадания,
+  // у давления — свои промахи, в обеих перестановках мест.
+  for (const episode of episodes) {
+    const punisher = episode.pair.p1 === 'whiff-punish' ? episode.metrics!.p1 : episode.metrics!.p2;
+    const jabber = episode.pair.p1 === 'jab-pressure' ? episode.metrics!.p1 : episode.metrics!.p2;
+    assert.ok(jabber.misses >= 1, `${episode.id}: the jabber must whiff (got ${jabber.misses})`);
+    assert.ok(punisher.hits >= 1, `${episode.id}: the punisher must land an answer (got ${punisher.hits})`);
+  }
+  // Перестановка мест остаётся точным зеркалом: пары L/R совпадают по метрикам.
+  const bySide = (side: string) => episodes.filter(episode => episode.id.endsWith(side));
+  const [left, right] = [bySide('-L'), bySide('-R')];
+  assert.equal(left.length, right.length);
+  for (const episode of left) {
+    const mirror = right.find(candidate => candidate.pair.p1 === episode.pair.p1)!;
+    assert.equal(mirror.metrics!.p1.hits, episode.metrics!.p1.hits, `${episode.id}: L/R hits must mirror`);
+    assert.equal(mirror.metrics!.p2.hits, episode.metrics!.p2.hits, `${episode.id}: L/R hits must mirror`);
+    assert.equal(mirror.outcome, episode.outcome, `${episode.id}: L/R outcomes must mirror`);
+  }
 });
 
 test('pvp balance CLI: full run aggregates back, truncated and damaged reports never pass as complete', () => {

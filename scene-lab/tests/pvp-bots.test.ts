@@ -3,9 +3,9 @@
  * против друга теми же политиками, что и PvE-спарринг, поверх production
  * `PvPRound`. Быстрый набор — все четыре состава с одинаковыми стратегиями,
  * перестановка мест реально выполняется, помеченные fixture для стен, двух
- * комков, host-паузы и K.O.-размена. Судья сверяет контракт каждого эпизода;
- * инварианты мест проверяются зеркальным и обменным реплеем записанных
- * сэмплов на той же ревизии.
+ * комков, host-паузы, K.O.-размена и упражнения «дистанция → промах → ответ».
+ * Судья сверяет контракт каждого эпизода; инварианты мест проверяются
+ * зеркальным и обменным реплеем записанных сэмплов на той же ревизии.
  *
  * Запуск: `node --test tests/pvp-bots.test.ts` (входит в `npm test`).
  */
@@ -15,11 +15,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { combatData, WORKER_ATTACK_IDS } from '../src/fight/combat-data.ts';
 import { characterHp } from '../src/fight/character.ts';
-import { runPvPScenario, macroPlayer, mirrorInput, type PvPResult, type PvPSeatMetrics } from './bots/pvp.ts';
+import { runPvPScenario, macroPlayer, mirrorInput, STEP, type PvPResult, type PvPSeatMetrics } from './bots/pvp.ts';
 import { mirrorMismatch, validatePvPEpisodes, collectEpisode, type PvPEpisode } from './bots/pvp-balance.ts';
-import { pvpScenarios, pvpNaturalScenarios } from './bots/pvp-scenarios.ts';
+import { pvpScenarios, pvpNaturalScenarios, pvpFixtureScenarios } from './bots/pvp-scenarios.ts';
 import { buildReport, exitCode, validateReport } from './bots/report.ts';
-import { MACROS, type MacroStep, type SparringInput } from './bots/sparring.ts';
+import { MACROS, OBSERVATION_DELAY_MS, type MacroStep, type SparringInput } from './bots/sparring.ts';
 
 const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
 
@@ -234,6 +234,45 @@ test('pvp bots: a seat input never drives the other seat', () => {
   assert.equal(thrown(p2.seats.p1), 0, 'the idle seat must never act from foreign input');
   for (const contact of mirrored.trace.contacts) {
     if (contact.type === 'miss') assert.equal(contact.target, 'worker', 'a whiff belongs to its own seat');
+  }
+});
+
+test('pvp bots: the whiff fixture shows a real whiff answered through delayed observation', () => {
+  // Детерминированное покрытие «дистанция → промах → ответ» (#288, #308):
+  // наказующая сторона играет политикой whiff-punish — только отложенное
+  // наблюдение и семантический ввод, без scripted-подсказок и attack-инъекций.
+  const scenario = pvpFixtureScenarios().find(item => item.id === 'pvp-fixture-whiff-punish')!;
+  const run = runPvPScenario(scenario);
+  assert.equal(run.result, 'pass', JSON.stringify(run.violations));
+  assert.equal(run.category, 'fixture', 'the pinned start distance keeps the episode a labelled fixture');
+  const p = run.pvp!;
+  assert.equal(p.start.phase, 'menu', 'the round entry stays production: menu → countdown');
+  assert.ok(p.seats.p1.misses >= 1, 'the jabber must really whiff from the pinned distance');
+  assert.ok(p.seats.p2.hits >= 1, 'the punisher must land its own answer');
+  assert.equal(p.seats.p2.misses, 0, 'the punisher presses only in its landing band');
+  const contacts = run.trace.contacts;
+  const whiff = contacts.find(contact => contact.type === 'miss' && contact.target === 'player');
+  assert.ok(whiff, 'the trace must carry the jabber miss');
+  const answer = contacts.find(contact =>
+    contact.type === 'hit' && contact.target === 'player' && contact.time >= whiff.time);
+  assert.ok(answer, 'a landed punisher hit must follow the observed whiff');
+  // Ответ не бывает прозорливым: до первого промаха наказующая сторона не жмёт
+  // атаки, а первый ответ не раньше, чем промах мог стать видимым (150 мс).
+  // Hitstop раздвигает шаги относительно времени, поэтому время/STEP — нижняя
+  // граница настоящего шага контакта: через неё сравнение звучит в любую сторону.
+  const presses = run.trace.inputs.filter(input =>
+    input.seat === 'p2' && input.events.some(event => event.startsWith('press:')));
+  assert.ok(presses.length >= 1, 'the answer must travel as a semantic press');
+  const whiffStepLowerBound = whiff.time / STEP;
+  const delaySteps = Math.round(OBSERVATION_DELAY_MS / 1000 / STEP);
+  const firstPress = presses[0]!;
+  assert.ok(
+    firstPress.step >= whiffStepLowerBound + delaySteps,
+    `the first answer press (step ${firstPress.step}) must follow the whiff observation window (whiff ≥ step ${whiffStepLowerBound.toFixed(0)}, delay ${delaySteps} steps)`,
+  );
+  for (const input of run.trace.inputs) {
+    assert.ok(input.events.every(event => event === 'directions' || event.startsWith('press:')),
+      `${input.seat} input events must stay semantic directions/press`);
   }
 });
 

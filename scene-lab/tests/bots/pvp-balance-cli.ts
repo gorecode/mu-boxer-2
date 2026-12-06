@@ -25,6 +25,7 @@ import { runPvPScenario, SEAT_SEED_OFFSET } from './pvp.ts';
 import {
   buildPvPPlan, buildPvPReport, catalogPvPRules, collectEpisode, formatPvPMarkdown,
   parseArrangements, parsePairings, parsePvPEpisodes, parseMatchups, parseSeeds,
+  PVP_BASELINE_PAIRINGS,
   type PvPMeta, type PvPBalanceReport, type PvPEpisode,
 } from './pvp-balance.ts';
 
@@ -71,8 +72,7 @@ function aggregate(path: string, format: string): number {
 
 function collect(format: string): number {
   const matchups = parseMatchups(option('matchups', 'bb,bw,wb,ww'));
-  const pairings = parsePairings(option('pairings',
-    'jab-pressure+jab-pressure,guard+guard,mixed+mixed,combo+combo,jab-pressure+guard'));
+  const pairings = parsePairings(option('pairings', PVP_BASELINE_PAIRINGS.join(',')));
   const arrangements = parseArrangements(option('arrangements', 'p1-left,p1-right'));
   const seeds = parseSeeds(option('seeds', '9011,9023,9037'));
   const timeoutSeconds = Number(option('timeout', '100'));
