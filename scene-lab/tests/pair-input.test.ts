@@ -308,6 +308,71 @@ test('a host-marked CPU seat takes no device until cleared', () => {
   poll();
 });
 
+test('marking a seat CPU releases a keyboard group that joined it early (#347)', () => {
+  const { adapter, input } = fixture();
+  adapter.setMenu(true);
+  // While the mode row is still unanswered, the second keyboard group takes p2.
+  adapter.keyDown('ArrowLeft');
+  assert.deepEqual(adapter.drainEvents(), [{ type: 'join', seat: 'p2', device: { kind: 'keys', group: 'keys-p2' } }]);
+  adapter.keyUp('ArrowLeft');
+  // A fresh press of the same group is seated input and a queued menu edge.
+  adapter.keyDown('ArrowLeft');
+  assert.equal(input('p2').held.left, true);
+
+  adapter.setCpuSeat('p2');
+  assert.equal(adapter.seatStatus('p2').device, null, 'the early join leaves with the CPU mark');
+  assert.equal(adapter.seatStatus('p2').lost, false);
+  assert.deepEqual(adapter.drainMenu(), [], 'the released seat queues no menu edges');
+  assert.deepEqual(adapter.drainEvents(), [], 'the released seat queues no device events');
+  assert.equal(input('p2').held.left, false, 'the seat keeps no held input');
+
+  // The still-held foreign key joins nothing and gates no pause.
+  adapter.keyDown('ArrowLeft');
+  assert.deepEqual(adapter.drainEvents(), [{ type: 'declined', device: { kind: 'keys', group: 'keys-p2' }, reason: 'taken' }]);
+  assert.equal(adapter.resumeSafe(), true, 'the held foreign key does not block the resume');
+  assert.equal(adapter.handsReleased(), true);
+  assert.equal(input('p2').held.left, false);
+  adapter.keyUp('ArrowLeft');
+
+  // Clearing the mark hands the seat back to devices.
+  adapter.setCpuSeat(null);
+  adapter.keyDown('Digit1');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p2']);
+  adapter.keyUp('Digit1');
+});
+
+test('a pad that joined p2 before the CPU mark is freed, and its hold and loss stay silent (#347)', () => {
+  const stray = gamepad({ id: 'DualSense Wireless Controller', index: 2 });
+  const { adapter, set, poll } = fixture(stray);
+  adapter.setMenu(true);
+  assert.deepEqual(poll(), [], 'the pad is seen holding nothing');
+  // The human keyboard owns p1; the second device takes the remaining seat.
+  adapter.keyDown('KeyJ');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p1']);
+  setButton(stray, 0, true);
+  assert.deepEqual(joins(poll()), ['p2'], 'before the mode answers, the pad takes p2');
+  setButton(stray, 0, false);
+  poll();
+
+  adapter.setCpuSeat('p2');
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device), [{ kind: 'keys', group: 'keys-p1' }, null]);
+  assert.equal(adapter.seatStatus('p2').lost, false);
+
+  // A held face button finds no seat: the CPU slot is not a home for the pad.
+  setButton(stray, 3, true);
+  const declined = poll();
+  assert.equal(declined.length, 1);
+  assert.equal(declined[0].type, 'declined');
+  assert.equal((declined[0] as { reason: string }).reason, 'full');
+  assert.deepEqual(adapter.drainMenu(), []);
+
+  // The now-unassigned pad vanishing holds nobody and marks nobody lost.
+  set([]);
+  assert.deepEqual(poll(), []);
+  assert.equal(adapter.seatStatus('p2').lost, false);
+  setButton(stray, 3, false);
+});
+
 test('a third device is declined once both seats are taken', () => {
   const keysPad = gamepad({ index: 0 });
   const extra = gamepad({ id: 'DualSense Wireless Controller', index: 2 });

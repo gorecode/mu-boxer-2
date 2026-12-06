@@ -168,15 +168,29 @@ export class PairInputAdapter {
   }
 
   /**
-   * Marks a seat as CPU-owned. A device sitting there is released, pads skip the
-   * seat when looking for a home, and the seat's keyboard group declines its
-   * claim. `null` opens the seat for devices again.
+   * Marks a seat as CPU-owned. The mark releases any device already sitting
+   * there — an early join included — together with its held input, lost mark
+   * and queued menu edges. Pads skip the seat when looking for a home, and the
+   * seat's keyboard group declines its claim. `null` opens the seat again.
    */
   setCpuSeat(seat: Seat | null): void {
     if (this.disposed || this.cpuSeat === seat) return;
     const previous = this.cpuSeat;
     this.cpuSeat = seat;
-    if (previous) this.releaseSeat(previous);
+    const released = new Set<Seat>();
+    if (previous) {
+      this.releaseSeat(previous);
+      released.add(previous);
+    }
+    if (seat) {
+      this.releaseSeat(seat);
+      released.add(seat);
+    }
+    if (released.size === 0) return;
+    // The released seats' queued edges belong to the old ownership: neither the
+    // menus nor the hosts may still answer them.
+    this.events = this.events.filter(event => !('seat' in event) || !released.has(event.seat));
+    this.menuPulses = this.menuPulses.filter(pulse => !released.has(pulse.seat));
   }
 
   /** Keyboard listener gate: combat, the menu, or a paused rebind. */
@@ -206,9 +220,10 @@ export class PairInputAdapter {
     return this.join(device) !== null;
   }
 
-  /** True when no seat is still holding the control that joined it or a combat button. */
+  /** True when no device seat is still holding the control that joined it or a combat button. */
   handsReleased(): boolean {
     return SEATS.every(seat => {
+      if (seat === this.cpuSeat) return true;
       const state = this.seats[seat];
       if (state.keys.size > 0 || state.suppressedKeys.size > 0 || state.padHeld.size > 0) return false;
       return DIRECTION_KEYS.every(key => !state.padDirections[key]);
@@ -218,9 +233,11 @@ export class PairInputAdapter {
   /**
    * Resume gate. Directions and strikes still block; South/East may be down
    * because that press is the explicit resume and is swallowed on the way in.
+   * The CPU seat owns no device and never gates.
    */
   resumeSafe(): boolean {
     return SEATS.every(seat => {
+      if (seat === this.cpuSeat) return true;
       const state = this.seats[seat];
       if (state.suppressedKeys.size > 0) return false;
       if (DIRECTION_KEYS.some(key => state.padDirections[key])) return false;
