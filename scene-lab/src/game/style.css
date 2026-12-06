@@ -538,6 +538,86 @@
   .cutscene-hint-text { max-width: 156px; }
   .cutscene-hint-track { width: 100%; }
 }
+/* The compact pause entry: a corner chip in the free top-left of the picture,
+   in the same paper-and-ink language as the hold hint. It stays above the
+   loading and error overlays so the menu is reachable in every state. */
+.cutscene-menu-toggle {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #211915e8;
+  color: #f4e2cb;
+  border: 1px solid #896447;
+  box-shadow: 0 3px 0 #090707;
+  cursor: pointer;
+}
+.cutscene-menu-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 2px #000c);
+}
+.cutscene-menu-toggle:hover { background: #322319f2; color: #fff7ea; }
+.cutscene-menu-toggle:focus-visible { outline: 2px solid #fff4dc; outline-offset: 1px; background: #322319f2; }
+.cutscene-menu-toggle::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  padding: 4px 8px;
+  border: 1px solid #594032;
+  background: #201916f2;
+  color: #f4e2cb;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-2px);
+  transition: opacity .12s ease, transform .12s ease, visibility .12s;
+  pointer-events: none;
+}
+.cutscene-menu-toggle:hover::after,
+.cutscene-menu-toggle:focus-visible::after { opacity: 1; visibility: visible; transform: none; }
+/* The opened menu: a dim over the frame with the two story actions, mirroring
+   the recovery column. The scrim keeps the gestures beneath it blocked. */
+.cutscene-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #100b09d9;
+}
+.cutscene-menu-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  text-align: center;
+}
+.cutscene-menu-card .primary { min-width: 200px; min-height: 44px; }
+.cutscene-menu-card .text-button { min-height: 44px; padding: 10px 6px; font-size: 12px; }
+/* Narrow frames keep the two actions comfortably readable and touchable,
+   like the versus pause card does on phones. */
+@media (max-width: 540px) {
+  .cutscene-menu-card { gap: 10px; }
+  .cutscene-menu-card .primary { min-width: 176px; min-height: 48px; font-size: 16px; }
+  .cutscene-menu-card .text-button { min-height: 44px; font-size: 14px; }
+}
 /* Game subtitles: a paper nameplate and a heavier shadow keep the line
    readable on the drawn art without turning it into a speech bubble. */
 .game-scene .subtitle {

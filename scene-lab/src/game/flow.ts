@@ -13,6 +13,8 @@ export interface IntroScreen {
   token: number;
   context: IntroContext;
   load: LoadState;
+  /** Set by the compact pause menu; the flow only clears it with an explicit resume. */
+  paused: boolean;
 }
 
 export type MenuFocus = 'dev' | 'settings' | 'practice' | 'backstory' | 'versus';
@@ -94,6 +96,8 @@ export type FlowAction =
   | { type: 'intro-ready'; token: number }
   | { type: 'intro-error'; token: number }
   | { type: 'intro-retry' }
+  | { type: 'intro-pause'; token: number }
+  | { type: 'intro-resume'; token: number }
   | { type: 'intro-skip'; token: number }
   | { type: 'intro-end'; token: number }
   | { type: 'stage-ready'; token: number }
@@ -156,7 +160,7 @@ function cutscene(stage: StageId, token: number): CutsceneScreen {
 }
 
 function intro(context: IntroContext, token: number): IntroScreen {
-  return { kind: 'intro', token, context, load: 'loading' };
+  return { kind: 'intro', token, context, load: 'loading', paused: false };
 }
 
 function finishIntro(state: FlowState, screen: IntroScreen): FlowState {
@@ -229,13 +233,25 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
       return launched(state, (token) => intro(screen.context, token));
     }
 
+    case 'intro-pause': {
+      if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.paused) return state;
+      return { ...state, screen: { ...screen, paused: true } };
+    }
+
+    case 'intro-resume': {
+      if (screen.kind !== 'intro' || !matches(screen, action.token) || !screen.paused) return state;
+      return { ...state, screen: { ...screen, paused: false } };
+    }
+
     case 'intro-skip': {
-      if (screen.kind !== 'intro' || !matches(screen, action.token)) return state;
+      if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.paused) return state;
       return finishIntro(state, screen);
     }
 
     case 'intro-end': {
-      if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.load !== 'ready') return state;
+      if (screen.kind !== 'intro' || !matches(screen, action.token) || screen.load !== 'ready' || screen.paused) {
+        return state;
+      }
       return finishIntro(state, screen);
     }
 
@@ -298,7 +314,7 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
     }
 
     case 'quit-to-menu': {
-      if (screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
+      if (screen.kind !== 'intro' && screen.kind !== 'cutscene' && screen.kind !== 'fight') return state;
       if (!matches(screen, action.token)) return state;
       return toMenu(state);
     }
