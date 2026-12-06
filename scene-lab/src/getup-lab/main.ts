@@ -5,7 +5,8 @@ import { idleInput, pauseFight, resumeFight, sessionOf, stepFight, type Fight, t
 import type { FightInput } from '../fight/control-input.ts';
 import { FightRenderer, loadAssets } from '../fight/render.ts';
 import { pad, padLayoutText, padStatusText } from '../input/gamepad.ts';
-import { initLabPanel } from '../lab-common/lab-panel.ts';
+import { initLabPanel, labPanelEscapeLayers } from '../lab-common/lab-panel.ts';
+import { installEscapeReturnPanel } from '../return-panel.ts';
 import { GETUP_DEFAULTS, STEP, arena, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
 
 export interface GetupLab {
@@ -24,6 +25,10 @@ interface Counters { knockdown: boolean; ready: boolean; hits: number; blocks: n
 interface Pane { id: 'baseline' | 'experiment'; variant: Variant; canvas: HTMLCanvasElement; frame: HTMLElement; state: HTMLOutputElement; summary: HTMLElement; renderer?: FightRenderer; fight: Fight; lab: LabFight | null; counters: Counters }
 
 initLabPanel();
+installEscapeReturnPanel({
+  actions: [{ label: 'В МЕНЮ ↗', href: './index.html' }, { label: 'К БОЮ ↗', href: './fight.html' }],
+  layers: labPanelEscapeLayers(),
+});
 const must = <T extends Element>(selector: string): T => {
   const node = document.querySelector<T>(selector);
   if (!node) throw new Error(`Не найден элемент: ${selector}`);

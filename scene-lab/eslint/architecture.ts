@@ -120,6 +120,8 @@ const FILES: Readonly<Record<string, Layer>> = {
   'observable-timeline.ts': 'presentation',
   'prologue-scene.ts': 'presentation',
   'queue-scene.ts': 'presentation',
+  'escape-route.ts': 'presentation',
+  'return-panel.ts': 'presentation',
   'scene.ts': 'presentation',
   'scenes.ts': 'presentation',
   'service-scene.ts': 'presentation',
