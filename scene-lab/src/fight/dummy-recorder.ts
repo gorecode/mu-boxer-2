@@ -159,6 +159,41 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
 };
 
 /**
+ * The recording seat's step input (#349): every attack injection is expanded into the
+ * screen-space events of its move command for `facing`, so the seat's own recognizer
+ * resolves the move exactly like a playback step and a foreign kind cannot bypass
+ * recognition through touch. An injection under a held block stays itself: the model
+ * skips it like any press under block and the storage keeps nothing for it. The
+ * diagnostic `trace` rides the resolving press; a step without injections returns as is.
+ */
+export function routedDummySeatInput(frame: FightInput, facing: number): FightInput {
+  const side = facingOf(facing);
+  if (!frame.events.some(event => event.type === 'attack')) return frame;
+  const events: InputEvent[] = [];
+  let tracked = frame.held;
+  for (const event of frame.events) {
+    if (event.type !== 'attack') {
+      if (event.type === 'directions') tracked = event.frame;
+      events.push(event);
+      continue;
+    }
+    if (tracked.block) { events.push(event); continue; }
+    const command = COMMAND_EVENTS[event.kind];
+    for (let index = 0; index < command.length; index++) {
+      const semantic = command[index]!;
+      if (semantic.type === 'directions') {
+        events.push({ type: 'directions', frame: screenFrame(semantic.frame, side) });
+      } else {
+        events.push(event.trace === undefined
+          ? { type: 'press', button: semantic.button }
+          : { type: 'press', button: semantic.button, trace: event.trace });
+      }
+    }
+  }
+  return { ...frame, events };
+}
+
+/**
  * The single recording slot of one host. Instances are independent; the mechanism owns no
  * clock and no session, so pause and focus loss consume neither recorded nor played steps.
  */
