@@ -12,6 +12,8 @@
  *
  * Keyboard groups are seats: `keys-p1` is always P1 and `keys-p2` is always P2,
  * even when P2 presses first. A pad takes a lost seat, then the first free one.
+ * A host-marked CPU seat takes no device: pads skip it and its keyboard group
+ * declines until the host clears the mark.
  *
  * Tested against the API surface, not physical hardware. Identical `Gamepad.id`
  * strings are distinct devices. A reorder of different ids keeps each owner.
@@ -26,7 +28,7 @@ import { MENU_PAD_PROFILE } from '../game/controls.ts';
 import { FixedPadReader, neutralDirections, type PadDirections, type PadSnapshot, type PadSupplier } from './gamepad.ts';
 import { padCaptureSink } from './pad-capture.ts';
 import {
-  defaultKeyGroups, defaultPadProfiles, devicesEqual, freeSeat, keyboardActionOf, SEATS,
+  defaultKeyGroups, defaultPadProfiles, devicesEqual, keyboardActionOf, SEATS,
   type KeyBinding, type PairAction, type PairDeviceId, type PairKeyGroups, type PairPadProfiles,
 } from './pair-seats.ts';
 
@@ -131,6 +133,8 @@ export class PairInputAdapter {
   private menu = false;
   /** Set by the versus host. `null` keeps the constructor `active` callback. */
   private combat: boolean | null = null;
+  /** Host-marked CPU seat: no device may join it until cleared (#324). */
+  private cpuSeat: Seat | null = null;
 
   constructor(options: PairInputOptions = {}) {
     this.source = options.source ?? defaultPads;
@@ -161,6 +165,18 @@ export class PairInputAdapter {
   /** Pause, result and the character select read menu edges instead of strikes. */
   setMenu(open: boolean): void {
     this.menu = open;
+  }
+
+  /**
+   * Marks a seat as CPU-owned. A device sitting there is released, pads skip the
+   * seat when looking for a home, and the seat's keyboard group declines its
+   * claim. `null` opens the seat for devices again.
+   */
+  setCpuSeat(seat: Seat | null): void {
+    if (this.disposed || this.cpuSeat === seat) return;
+    const previous = this.cpuSeat;
+    this.cpuSeat = seat;
+    if (previous) this.releaseSeat(previous);
   }
 
   /** Keyboard listener gate: combat, the menu, or a paused rebind. */
@@ -419,8 +435,8 @@ export class PairInputAdapter {
     const seat = device.kind === 'keys'
       ? (device.group === 'keys-p1' ? 'p1' : 'p2')
       : this.padSeat();
-    if (!seat || this.seats[seat].device) {
-      const full = SEATS.every(occupied => this.seats[occupied].device !== null);
+    if (!seat || seat === this.cpuSeat || this.seats[seat].device) {
+      const full = SEATS.every(occupied => this.seats[occupied].device !== null || occupied === this.cpuSeat);
       this.emit({ type: 'declined', device, reason: full ? 'full' : 'taken' });
       return null;
     }
@@ -430,9 +446,10 @@ export class PairInputAdapter {
   }
 
   private padSeat(): Seat | null {
-    const lost = SEATS.find(seat => this.seats[seat].lost && this.seats[seat].device === null);
+    const claimable = SEATS.filter(seat => seat !== this.cpuSeat);
+    const lost = claimable.find(seat => this.seats[seat].lost && this.seats[seat].device === null);
     if (lost) return lost;
-    return freeSeat(SEATS.filter(occupied => this.seats[occupied].device !== null));
+    return claimable.find(seat => this.seats[seat].device === null) ?? null;
   }
 
   private acceptsJoin(): boolean {

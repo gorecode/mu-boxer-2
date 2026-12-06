@@ -381,7 +381,7 @@ export function GameApp({
         versusSession && (
           <VersusSelectScreen
             adapter={versusSession.adapter}
-            onLaunch={launch => dispatch({ type: 'versus-launch', lineup: launch.lineup })}
+            onLaunch={launch => dispatch({ type: 'versus-launch', lineup: launch.lineup, p2Controller: launch.p2Controller })}
             onExit={() => dispatch({ type: 'versus-exit' })}
           />
         )

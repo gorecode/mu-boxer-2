@@ -169,6 +169,7 @@ test('PvP resolves the shared keyboard after the reset: Digit1 is P1, Numpad7 is
   await page.addInitScript(`localStorage.setItem('mu-boxer.settings', ${JSON.stringify(saved)})`);
   await page.goto(`${gameUrl}?renderScale=0.25`);
   await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-card-worker').click();
@@ -269,6 +270,7 @@ test('the PvP pause settings rebind a live seat and the match survives the apply
   await page.addInitScript(`localStorage.setItem('mu-boxer.settings', ${JSON.stringify(saved)})`);
   await page.goto(`${gameUrl}?renderScale=0.25`);
   await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-card-worker').click();

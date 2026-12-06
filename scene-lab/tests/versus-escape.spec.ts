@@ -24,6 +24,7 @@ async function openSelect(page: Page): Promise<void> {
 }
 
 async function joinBoth(page: Page): Promise<void> {
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');

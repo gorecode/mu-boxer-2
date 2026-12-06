@@ -2,15 +2,17 @@ import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEven
 import { useTranslation } from 'react-i18next';
 import { typingTarget } from '../fight/device-input.ts';
 import type { Seat } from '../fight/types.ts';
-import type { PairInputAdapter } from '../input/pair-input.ts';
+import { settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
 import { deviceKey } from '../input/pair-seats.ts';
 import {
+  VERSUS_CPU_CHARACTER,
   VERSUS_ROSTER,
   VERSUS_SEATS,
   createVersusSelectState,
   reduceVersusSelect,
   versusCharacter,
   type VersusLaunch,
+  type VersusMode,
   type VersusSelectEvent,
   type VersusSelectState,
 } from './versus-select.ts';
@@ -95,6 +97,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     const take = (): void => {
       for (const event of adapter.drainEvents()) {
         if (event.type === 'join') {
+          // The CPU seat is no device slot; a stray join stays a no-op.
+          if (event.seat === 'p2' && stateRef.current.mode === 'cpu') continue;
           const sourceId = deviceKey(event.device);
           const seatState = stateRef.current.seats[event.seat];
           if (seatState.joined && seatState.sourceId === sourceId) continue;
@@ -109,7 +113,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
           setLost(current => ({ ...current, [event.seat]: true }));
         }
       }
-      for (const pulse of adapter.drainMenu()) {
+      const pulses = adapter.drainMenu();
+      if (stateRef.current.mode === null) {
+        modeMenu(pulses);
+        return;
+      }
+      for (const pulse of pulses) {
+        if (pulse.seat === 'p2' && stateRef.current.mode === 'cpu') continue;
         const token = tokens.current[pulse.seat];
         const seatState = stateRef.current.seats[pulse.seat];
         if (token === null || !seatState.joined) continue;
@@ -126,6 +136,24 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
         }
         if (pulse.confirm) dispatch({ type: 'confirm', seat: pulse.seat, token });
       }
+    };
+    /** Pad edges on the mode row: left/right move the focus, confirm answers. */
+    const modeMenu = (pulses: readonly PairMenuPulse[]): void => {
+      const settled = settleMenuPulses(pulses);
+      if (!settled.move && !settled.confirm) return;
+      const buttons = ['versus-mode-two', 'versus-mode-cpu']
+        .map(id => document.getElementById(id))
+        .filter((node): node is HTMLElement => node !== null);
+      if (!buttons.length) return;
+      const active = document.activeElement instanceof HTMLElement && buttons.includes(document.activeElement)
+        ? document.activeElement
+        : null;
+      const index = active ? buttons.indexOf(active) : -1;
+      const next = index < 0
+        ? buttons[settled.move < 0 ? buttons.length - 1 : 0]!
+        : buttons[(index + settled.move + buttons.length) % buttons.length]!;
+      next.focus({ preventScroll: true });
+      if (settled.confirm) next.click();
     };
     takeRef.current = take;
     for (const status of adapter.seatStatuses()) {
@@ -149,6 +177,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     };
   }, [adapter]);
 
+  useEffect(() => {
+    if (!adapter) return;
+    // The CPU visit keeps every device off seat p2; leaving the screen hands the
+    // seat back (the fight host sets its own mark from the launch).
+    adapter.setCpuSeat(state.mode === 'cpu' ? 'p2' : null);
+  }, [adapter, state.mode]);
+
   const join = (seat: Seat): void => {
     const token = (tokens.current[seat] ?? 0) + 1;
     tokens.current[seat] = token;
@@ -160,6 +195,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   const joinSeat = (seat: Seat): void => {
     setPointerSeat(seat);
     if (state.seats[seat].joined) return;
+    if (state.mode === null) return;
+    if (seat === 'p2' && state.mode === 'cpu') return;
     if (adapter) {
       adapter.claimKeyboard(seat);
       takeRef.current();
@@ -167,6 +204,18 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     }
     join(seat);
   };
+
+  const chooseMode = (mode: VersusMode): void => {
+    if (state.mode === mode) return;
+    dispatch({ type: 'mode', mode });
+  };
+
+  // A fresh mode hands the keyboard to the seat the human answers.
+  useEffect(() => {
+    if (state.mode === null || state.launch) return;
+    if (state.seats.p1.joined) return;
+    document.getElementById('versus-seat-p1')?.focus({ preventScroll: true });
+  }, [state.mode, state.launch, state.seats.p1.joined]);
 
   const exit = useCallback((): void => {
     dispatch({ type: 'exit' });
@@ -188,6 +237,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
         exit();
         return;
       }
+      // Closing the whole selection re-opens the unanswered mode door.
       for (const seat of VERSUS_SEATS) {
         if (!current.seats[seat].joined) continue;
         const token = tokens.current[seat];
@@ -195,6 +245,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
         adapter?.releaseSeat(seat);
         tokens.current[seat] = null;
       }
+      dispatch({ type: 'reset' });
       setLost({ p1: false, p2: false });
     };
     document.addEventListener('keydown', onKey);
@@ -220,9 +271,14 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     dispatch({ type: 'point', seat: pointerSeat, token, index });
   };
 
-  const waiting = VERSUS_SEATS.some(seat => !state.seats[seat].joined);
+  // The mode row is the unanswered door: once a mode answers, the seats open.
+  const modeOpen = state.mode === null;
+  const cpuSeat = (seat: Seat): boolean => seat === 'p2' && state.mode === 'cpu';
+  const cpuVisit = state.mode === 'cpu';
   const seatStatus = (seat: Seat): string => {
     const cursor = state.seats[seat];
+    // The CPU slot names itself in the source line: «CPU · Рабочий» must survive any width.
+    if (cpuSeat(seat)) return '';
     if (lost[seat] && !cursor.joined) return t('game:versus.lost');
     if (!cursor.joined) return t('game:versus.join');
     if (cursor.ready) return t('game:versus.ready');
@@ -230,7 +286,15 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   };
 
   return (
-    <main className="versus-select" id="versus-select" data-exited={state.exited ? 'true' : 'false'} data-launch-id={state.launch?.id ?? ''} data-pointer={pointerSeat}>
+    <main
+      className="versus-select"
+      id="versus-select"
+      data-exited={state.exited ? 'true' : 'false'}
+      data-launch-id={state.launch?.id ?? ''}
+      data-mode={state.mode ?? ''}
+      data-controller={state.launch?.p2Controller ?? ''}
+      data-pointer={pointerSeat}
+    >
       <header className="versus-select-head">
         <button type="button" id="versus-exit" className="versus-select-exit" data-pad-back onClick={exit}>
           {t('game:versus.exit')}
@@ -260,14 +324,16 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
       <div className="versus-select-dock">
         {VERSUS_SEATS.map(seat => {
           const cursor = state.seats[seat];
+          const cpu = cpuSeat(seat);
           const name = t(`game:versus.characters.${versusCharacter(state, seat)}`);
           return (
-            <section key={seat} className={`versus-select-seat versus-select-seat-${seat}`} data-status={lost[seat] && !cursor.joined ? 'lost' : cursor.ready ? 'ready' : cursor.joined ? 'choosing' : 'waiting'} aria-label={seat.toUpperCase()}>
+            <section key={seat} className={`versus-select-seat versus-select-seat-${seat}`} data-status={cpu ? 'cpu' : lost[seat] && !cursor.joined ? 'lost' : cursor.ready ? 'ready' : cursor.joined ? 'choosing' : 'waiting'} data-cpu={cpu ? 'true' : 'false'} aria-label={seat.toUpperCase()}>
               <button
                 type="button"
                 id={`versus-seat-${seat}`}
                 className="versus-select-seat-button"
                 aria-pressed={pointerSeat === seat}
+                disabled={modeOpen || cpu}
                 data-joined={cursor.joined ? 'true' : 'false'}
                 data-ready={cursor.ready ? 'true' : 'false'}
                 data-character={cursor.joined ? versusCharacter(state, seat) : ''}
@@ -278,7 +344,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                 <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
                 <span className="versus-select-seat-copy">
                   <span className="versus-select-seat-name">{name}</span>
-                  <span className="versus-select-source">{t(sourceKey(cursor.sourceId))}</span>
+                  <span className="versus-select-source">{t(cpu ? 'game:versus.cpuSeat' : sourceKey(cursor.sourceId))}</span>
                 </span>
                 <span className="versus-select-status">{seatStatus(seat)}</span>
               </button>
@@ -287,7 +353,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                   type="button"
                   id={`versus-ready-${seat}`}
                   className="versus-select-ready"
-                  disabled={!cursor.joined || cursor.ready || state.exited || state.launch !== null}
+                  disabled={modeOpen || cpu || !cursor.joined || cursor.ready || state.exited || state.launch !== null}
                   data-ready={cursor.ready ? 'true' : 'false'}
                   onKeyDown={event => { if (event.repeat) event.preventDefault(); }}
                   onClick={() => {
@@ -302,7 +368,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                   type="button"
                   id={`versus-cancel-${seat}`}
                   className="versus-select-cancel"
-                  disabled={!cursor.joined || state.exited || state.launch !== null}
+                  disabled={modeOpen || cpu || !cursor.joined || state.exited || state.launch !== null}
                   onClick={() => {
                     const token = tokens.current[seat];
                     if (token === null) return;
@@ -322,6 +388,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
         <div className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
           {VERSUS_ROSTER.map((character, index) => {
             const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
+            const cpuMark = cpuSeat('p2') && character === VERSUS_CPU_CHARACTER;
             return (
               <button
                 key={character}
@@ -330,8 +397,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                 id={`versus-card-${character}`}
                 className="versus-select-card"
                 data-p1={state.seats.p1.joined && state.seats.p1.index === index ? 'cursor' : ''}
-                data-p2={state.seats.p2.joined && state.seats.p2.index === index ? 'cursor' : ''}
+                data-p2={cpuMark || state.seats.p2.joined && state.seats.p2.index === index ? 'cursor' : ''}
                 aria-label={t('game:versus.characters.' + character)}
+                disabled={modeOpen}
                 onClick={() => pointAt(index)}
               >
                 <div className="versus-select-art versus-select-card-art">
@@ -339,6 +407,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                 </div>
                 <span className="versus-select-name">{t(`game:versus.characters.${character}`)}</span>
                 <span className="versus-select-marks">
+                  {cpuMark && <span className="versus-select-mark versus-select-mark-p2">CPU</span>}
                   {marked.map(seat => (
                     <span key={seat} className={`versus-select-mark versus-select-mark-${seat}`}>
                       {seat.toUpperCase()}
@@ -349,8 +418,36 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
             );
           })}
         </div>
+        {modeOpen && (
+          <div className="versus-select-modes" id="versus-modes" role="group" aria-label={t('game:versus.modeTitle')}>
+            <button
+              type="button"
+              id="versus-mode-two"
+              className="versus-select-mode"
+              aria-pressed={state.mode === 'two'}
+              onClick={() => chooseMode('two')}
+            >
+              {t('game:versus.modeTwo')}
+            </button>
+            <button
+              type="button"
+              id="versus-mode-cpu"
+              className="versus-select-mode"
+              aria-pressed={state.mode === 'cpu'}
+              onClick={() => chooseMode('cpu')}
+            >
+              {t('game:versus.modeCpu')}
+            </button>
+          </div>
+        )}
       </div>
-      <p className="versus-select-help" hidden={!waiting || state.launch !== null}>{t('game:versus.help')}</p>
+      <p
+        className="versus-select-help"
+        hidden={state.launch !== null || state.mode === null
+          || !(cpuVisit ? !state.seats.p1.ready : VERSUS_SEATS.some(seat => !state.seats[seat].joined))}
+      >
+        {cpuVisit ? t('game:versus.cpuHelp') : t('game:versus.help')}
+      </p>
       <p id="versus-launch" className="versus-select-launch" role="status" data-count={state.launch ? '1' : '0'}>
         {state.launch
           ? t('game:versus.launch', {

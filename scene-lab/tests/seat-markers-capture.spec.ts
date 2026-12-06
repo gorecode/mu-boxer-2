@@ -43,6 +43,7 @@ async function openFight(page: Page): Promise<void> {
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
@@ -109,6 +110,7 @@ test('capture the versus fight with the seat plates at the acceptance sizes and 
   await camera.clock.install({ time: new Date('2026-12-05T09:00:00Z') });
   await camera.goto(`${harness.previewBase}/game.html`);
   await camera.locator('#versus').click();
+  await camera.locator('#versus-mode-two').click();
   await camera.locator('#versus-seat-p1').click();
   await camera.locator('#versus-seat-p2').click();
   await camera.locator('#versus-ready-p1').click();

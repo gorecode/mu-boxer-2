@@ -348,6 +348,7 @@ test('a difficulty change from the versus pause keeps the match and stores the c
   test.skip(info.project.name === 'mobile', 'desktop versus pause route');
   await page.goto(`${gameUrl}?renderScale=0.25`);
   await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-card-worker').click();

@@ -1,3 +1,4 @@
+import type { ControllerKind } from '../fight/types.ts';
 import type { VersusLineup } from './versus-match.ts';
 import { firstStageId, stageById, type StageId } from './route.ts';
 
@@ -70,6 +71,8 @@ export interface VersusScreen {
   token: number;
   load: LoadState;
   lineup: VersusLineup;
+  /** Controller of seat p2 for the whole match; the CPU seat is the AI Worker. */
+  p2Controller: ControllerKind;
 }
 
 export type Screen =
@@ -119,7 +122,7 @@ export type FlowAction =
   | { type: 'settings-back' }
   | { type: 'open-versus' }
   | { type: 'versus-exit' }
-  | { type: 'versus-launch'; lineup: VersusLineup }
+  | { type: 'versus-launch'; lineup: VersusLineup; p2Controller: ControllerKind }
   | { type: 'versus-ready'; token: number }
   | { type: 'versus-error'; token: number }
   | { type: 'versus-retry' }
@@ -176,8 +179,8 @@ function toMenu(state: FlowState, focus?: MenuFocus): FlowState {
   return { ...state, screen: focus ? { kind: 'menu', focus } : { kind: 'menu' } };
 }
 
-function versusFight(lineup: VersusLineup, token: number): VersusScreen {
-  return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 } };
+function versusFight(lineup: VersusLineup, p2Controller: ControllerKind, token: number): VersusScreen {
+  return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 }, p2Controller };
 }
 
 function advance(state: FlowState, stage: StageId): FlowState {
@@ -363,7 +366,11 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
       if (screen.kind !== 'versus-select') return state;
       if (action.lineup.p1 !== 'boxer' && action.lineup.p1 !== 'worker') return state;
       if (action.lineup.p2 !== 'boxer' && action.lineup.p2 !== 'worker') return state;
-      return launched(state, (token) => versusFight(action.lineup, token));
+      // The match contract rejects a CPU seat without its own AI profile; the
+      // Worker is the only one today (docs/COMBAT_CONTRACTS.md, #323).
+      const cpu = action.p2Controller === 'ai' && action.lineup.p2 === 'worker';
+      if (!cpu && action.p2Controller !== 'human') return state;
+      return launched(state, (token) => versusFight(action.lineup, cpu ? 'ai' : 'human', token));
     }
 
     case 'versus-ready': {
@@ -378,7 +385,7 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
 
     case 'versus-retry': {
       if (screen.kind !== 'versus' || screen.load !== 'error') return state;
-      return launched(state, (token) => versusFight(screen.lineup, token));
+      return launched(state, (token) => versusFight(screen.lineup, screen.p2Controller, token));
     }
 
     case 'versus-quit': {

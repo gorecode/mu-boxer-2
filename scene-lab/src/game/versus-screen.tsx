@@ -38,6 +38,7 @@ export function VersusScreen({ screen, soundEnabled, showHitboxes, cameraEnabled
     const app = createVersusFight({
       root: node,
       lineup,
+      p2Controller: screen.p2Controller,
       soundEnabled: soundAtLaunch.current,
       showHitboxes: hitboxesAtLaunch.current,
       cameraEnabled: cameraAtLaunch.current,
@@ -53,7 +54,7 @@ export function VersusScreen({ screen, soundEnabled, showHitboxes, cameraEnabled
       fight.current = undefined;
       app.close();
     };
-  }, [token, lineup, adapter]);
+  }, [token, lineup, screen.p2Controller, adapter]);
   useEffect(() => { fight.current?.setSound(soundEnabled); }, [soundEnabled]);
   useEffect(() => { if (screen.load === 'error') fight.current?.close(); }, [screen.load]);
   return (
