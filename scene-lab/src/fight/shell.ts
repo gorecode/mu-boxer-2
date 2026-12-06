@@ -4,6 +4,8 @@
  * its own sections; the guide and result cards belong to the fight host.
  */
 import { combatData } from './combat-data.ts';
+import { i18n } from '../i18n/index.ts';
+import type { CharacterId } from './types.ts';
 
 export interface FightShellOptions {
   /** Page masthead; the embedded game host has none. */
@@ -31,8 +33,8 @@ export interface FightShellOptions {
 
 const playerStartHp = combatData.fighters.player.hp;
 const workerStartHp = combatData.fighters.worker.hp;
-const PLAYER_HUD = `<div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">${playerStartHp} / ${playerStartHp}</span></div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="${playerStartHp}" aria-valuenow="${playerStartHp}" data-i18n-aria="hud:aria.playerHealth"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.playerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>`;
-const WORKER_HUD = `<div class="fighter-hud worker-hud"><div class="name-row"><strong data-i18n="hud:names.worker">РАБОЧИЙ</strong><span id="worker-hp">${workerStartHp} / ${workerStartHp}</span></div><div class="health-track"><div id="worker-health" role="progressbar" aria-label="Здоровье Рабочего" aria-valuemin="0" aria-valuemax="${workerStartHp}" aria-valuenow="${workerStartHp}" data-i18n-aria="hud:aria.workerHealth"></div></div><div class="guard-track"><div id="worker-guard" role="progressbar" aria-label="Защита Рабочего" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.workerGuard"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="worker-guard-value">100%</span></div></div>`;
+const PLAYER_HUD = `<div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">${playerStartHp} / ${playerStartHp}</span></div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="${playerStartHp}" aria-valuenow="${playerStartHp}" data-i18n-aria="hud:aria.health.boxer"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.guard.boxer"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>`;
+const WORKER_HUD = `<div class="fighter-hud worker-hud"><div class="name-row"><strong data-i18n="hud:names.worker">РАБОЧИЙ</strong><span id="worker-hp">${workerStartHp} / ${workerStartHp}</span></div><div class="health-track"><div id="worker-health" role="progressbar" aria-label="Здоровье Рабочего" aria-valuemin="0" aria-valuemax="${workerStartHp}" aria-valuenow="${workerStartHp}" data-i18n-aria="hud:aria.health.worker"></div></div><div class="guard-track"><div id="worker-guard" role="progressbar" aria-label="Защита Рабочего" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.guard.worker"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="worker-guard-value">100%</span></div></div>`;
 const GUARD_STATE = `  <p id="guard-state" role="status" aria-live="polite" data-state="idle" hidden></p>`;
 const PAD_STATUS = `  <p class="pad-status" id="gamepad-state" role="status" aria-live="polite" hidden></p>`;
 const PLAYER_TECHNIQUE = `  <p id="player-technique" class="player-technique" aria-live="off" hidden></p>`;
@@ -134,4 +136,30 @@ export function fightShell(options: FightShellOptions): string {
     `${TOUCH_CONTROLS_HEAD}${TOUCH_CONTROLS_TAIL}`,
   ];
   return parts.join('\n') + '\n';
+}
+
+/**
+ * Points the two HUD seats at the characters actually sitting in them: the name
+ * row and the accessible health/guard labels follow the seat, not the original
+ * story pair. The `data-i18n` keys are rewritten too, so a later locale change
+ * re-applies the same seat characters.
+ */
+export function applyHudFighters(root: ParentNode, left: CharacterId, right: CharacterId): void {
+  const paint = (seat: 'player' | 'worker', character: CharacterId): void => {
+    const name = root.querySelector(`.${seat}-hud strong`);
+    if (name) {
+      const key = `hud:names.${character}`;
+      name.setAttribute('data-i18n', key);
+      name.textContent = i18n.t(key);
+    }
+    for (const track of ['health', 'guard'] as const) {
+      const bar = root.querySelector(`#${seat}-${track}`);
+      if (!bar) continue;
+      const key = `hud:aria.${track}.${character}`;
+      bar.setAttribute('data-i18n-aria', key);
+      bar.setAttribute('aria-label', i18n.t(key));
+    }
+  };
+  paint('player', left);
+  paint('worker', right);
 }
