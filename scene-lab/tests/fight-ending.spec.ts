@@ -17,6 +17,12 @@ test('reduced motion keeps the ordered knockout and restart cancels the entire e
   for (let i = 0; i < 40 && await arena.getAttribute('data-ending') === 'fall'; i++) await page.clock.runFor(50);
   await expect(arena).toHaveAttribute('data-ending', 'ko'); await expect(title).toHaveText('K.O.'); await expect(title).toBeVisible();
   const matrix = await title.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).a); expect(matrix).toBe(1);
+  // The centered callout contract is shared with the versus host (#314): solo keeps it via its inline transform.
+  const shellBox = (await page.locator('.arena-shell').boundingBox())!;
+  const titleBox = (await title.boundingBox())!;
+  expect(titleBox.x + titleBox.width / 2).toBeCloseTo(shellBox.x + shellBox.width / 2, 0);
+  expect(titleBox.x).toBeGreaterThanOrEqual(shellBox.x - 1);
+  expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(shellBox.x + shellBox.width + 1);
   await page.clock.runFor(150); expect(await title.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).a)).toBe(1);
   await expect(page.locator('#result-card')).toBeHidden(); await expect(fade).toHaveCSS('opacity', '0');
   for (let i = 0; i < 60 && await arena.getAttribute('data-ending') === 'ko'; i++) await page.clock.runFor(20);

@@ -411,6 +411,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (guideOpen) renderGuide();
     if (!view) return;
     canvas.dataset.phase = view.phase;
+    canvas.dataset.ending = view.ending?.stage ?? '';
     // The projection the last drawn frame used; tests recompute the plate
     // rects through it (#310), the same observable contract as render-scale.
     const projection = camera.view();
