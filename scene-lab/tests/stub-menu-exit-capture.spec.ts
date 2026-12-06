@@ -32,7 +32,7 @@ async function reachStub(page: Page): Promise<void> {
     soundEnabled: true,
     difficulty: 'warmup',
     dev: { showHitboxes: false, combatCameraEnabled: true },
-  })), { locale });
+  })), { locale: locale as SettingsLocale['locale'] });
   await installPad(page);
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(`${harness.previewBase}/game.html`);
