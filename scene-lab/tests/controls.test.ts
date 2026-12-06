@@ -13,6 +13,7 @@ import {
   keyboardButtonLabels,
   keyboardCodeMap,
   keyLabel,
+  MENU_PAD_PROFILE,
   normalizeKeyboardPair,
   normalizeKeyboardProfile,
   normalizePadProfile,
@@ -20,6 +21,7 @@ import {
   padButtonLabel,
   padButtonLabels,
   padButtonMap,
+  PAD_COMBAT_ACTIONS,
   padProfilesEqual,
   soloKeyBindings,
   type KeyboardProfile,
@@ -369,5 +371,16 @@ describe('pad profiles', () => {
     assert.deepEqual(padButtonLabels(normalizePadProfile(padWith({ light: [6], block: [5] }), DEFAULT_PAD_PROFILE)), {
       light: 'LT', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'RB',
     });
+  });
+
+  it('the fixed menu profile keeps confirm and back on the physical South and East buttons', () => {
+    assert.deepEqual(MENU_PAD_PROFILE.light, [0], 'menu confirm is the physical South button');
+    assert.deepEqual(MENU_PAD_PROFILE.leadKick, [1], 'menu back is the physical East button');
+    for (const action of PAD_COMBAT_ACTIONS) {
+      assert.ok(MENU_PAD_PROFILE[action].length > 0, `${action} keeps a menu button`);
+    }
+    // A rebound seat profile never leaks into the fixed menu layer.
+    assert.notEqual(MENU_PAD_PROFILE, DEFAULT_PAD_PROFILE);
+    assert.equal(padProfilesEqual(MENU_PAD_PROFILE, DEFAULT_PAD_PROFILE), true, 'the shipped default matches it today');
   });
 });
