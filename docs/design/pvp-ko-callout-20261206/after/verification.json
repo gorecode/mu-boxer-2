@@ -1,0 +1,72 @@
+{
+  "issue": 314,
+  "label": "after fix@a3731a24 (dist of a1f60c6)",
+  "frames": [
+    {
+      "name": "timeup-1280x670-ru-appear",
+      "text": "ВРЕМЯ!",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "deltaPx": 0,
+      "insideArena": true
+    },
+    {
+      "name": "timeup-1280x670-ru-fade",
+      "text": "ВРЕМЯ!",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "deltaPx": 0,
+      "insideArena": true
+    },
+    {
+      "name": "timeup-844x390-ru-reduced",
+      "text": "ВРЕМЯ!",
+      "arenaCenterX": 422,
+      "calloutCenterX": 422,
+      "deltaPx": 0,
+      "insideArena": true
+    },
+    {
+      "name": "timeup-1280x670-en-appear",
+      "text": "TIME!",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "deltaPx": 0,
+      "insideArena": true
+    },
+    {
+      "name": "ko-1280x670-ru-windowed",
+      "text": "K.O.",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "deltaPx": 0,
+      "insideArena": true
+    },
+    {
+      "name": "ko-1280x670-ru-fullscreen",
+      "text": "K.O.",
+      "arenaCenterX": 640,
+      "calloutCenterX": 640,
+      "deltaPx": 0,
+      "insideArena": true
+    }
+  ],
+  "messageVariants": [
+    {
+      "text": "K.O.",
+      "delta": -0.0078125,
+      "clipped": false
+    },
+    {
+      "text": "DOUBLE K.O.",
+      "delta": -0.0078125,
+      "clipped": false
+    },
+    {
+      "text": "ВРЕМЯ!",
+      "delta": -0.0078125,
+      "clipped": false
+    }
+  ],
+  "fullscreenCaptured": true
+}
