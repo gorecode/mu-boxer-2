@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
-import { arenaSeatMarkers, seatMarkerViewport, SEAT_MARKER, type SeatMarkerViewport } from '../src/fight/slot-draw.ts';
+import { arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, SEAT_MARKER_MIN_TEXT, type SeatMarkerViewport } from '../src/fight/slot-draw.ts';
 import { fighterAnchor } from '../src/fight/sprite.ts';
 import type { FighterView } from '../src/fight/types.ts';
 
 const arena = combatData.arena;
 const visible: SeatMarkerViewport = seatMarkerViewport({ scale: 1, x: 0, y: 0 }, arena);
+/** Narrow portrait: a 320 CSS px wide arena. */
+const cssPerLogical = 320 / arena.width;
 
 function fighter(patch: Partial<FighterView> = {}): FighterView {
   return {
@@ -94,6 +96,78 @@ describe('arenaSeatMarkers', () => {
     const view = seatMarkerViewport({ scale: 1.16, x: 0, y: arena.height - (820 + 52) * 1.16 }, arena);
     const boxes = arenaSeatMarkers({ p1: { x: 400, y: 820 }, p2: { x: 1100, y: 820 } }, view);
     assert.ok(Math.abs(view.bottom - (820 + 52)) < 1e-9);
+    assert.ok(boxes.p1.top + boxes.p1.height <= view.bottom + 1e-9);
+  });
+});
+
+describe('seatMarkerCompensation', () => {
+  it('keeps the logical size where the world already renders the text readably', () => {
+    // 1365 CSS px of arena: the 30px text renders at ~25 CSS px.
+    assert.equal(seatMarkerCompensation(1, 1365.3 / arena.width), 1);
+    assert.equal(seatMarkerCompensation(1.16, 1365.3 / arena.width), 1);
+  });
+
+  it('lifts the plate so the text meets the screen floor on a narrow portrait', () => {
+    const compensation = seatMarkerCompensation(1, cssPerLogical);
+    assert.ok(compensation > 1, `expected a lift, got ${compensation}`);
+    assert.ok(Math.abs(SEAT_MARKER.text * compensation * cssPerLogical - SEAT_MARKER_MIN_TEXT) < 1e-9);
+  });
+
+  it('counts the camera zoom, never lifting more than the floor needs', () => {
+    const zoomed = seatMarkerCompensation(1.16, cssPerLogical);
+    const plain = seatMarkerCompensation(1, cssPerLogical);
+    assert.ok(zoomed < plain, `zoomed ${zoomed} must be lighter than plain ${plain}`);
+    assert.ok(SEAT_MARKER.text * zoomed * 1.16 * cssPerLogical >= SEAT_MARKER_MIN_TEXT - 1e-9);
+  });
+
+  it('an unlaid-out canvas keeps the plain logical size', () => {
+    assert.equal(seatMarkerCompensation(1, 0), 1);
+    assert.equal(seatMarkerCompensation(1, -5), 1);
+  });
+});
+
+describe('arenaSeatMarkers with the screen compensation', () => {
+  const scale = seatMarkerCompensation(1, cssPerLogical);
+
+  it('scales every metric so the compensated plate keeps its proportions', () => {
+    const boxes = arenaSeatMarkers({ p1: { x: 400, y: 820 }, p2: { x: 1100, y: 820 } }, visible, scale);
+    // The strong lift makes the plate taller than the room under the anchor,
+    // so the bottom clamp lifts it into the visible window instead of cutting it.
+    const top = Math.min(820 + SEAT_MARKER.gap * scale, visible.bottom - SEAT_MARKER.pad * scale - SEAT_MARKER.height * scale);
+    for (const box of [boxes.p1, boxes.p2]) {
+      assert.ok(Math.abs(box.width - SEAT_MARKER.width * scale) < 1e-9);
+      assert.ok(Math.abs(box.height - SEAT_MARKER.height * scale) < 1e-9);
+      assert.equal(box.top, top);
+    }
+  });
+
+  it('near anchors push the compensated plates apart so both stay readable', () => {
+    const boxes = arenaSeatMarkers({ p1: { x: 798, y: 820 }, p2: { x: 802, y: 820 } }, visible, scale);
+    const gap = center(boxes.p2) - center(boxes.p1);
+    assert.ok(gap >= SEAT_MARKER.width * scale - 1, `plates overlap: centers ${center(boxes.p1)} vs ${center(boxes.p2)}`);
+    assert.ok(center(boxes.p1) < center(boxes.p2));
+    // The pushed-apart pair still fits the whole 320 px portrait window.
+    assert.ok(boxes.p1.left >= visible.left);
+    assert.ok(boxes.p1.left + boxes.p1.width <= visible.right);
+    assert.ok(boxes.p2.left >= visible.left);
+    assert.ok(boxes.p2.left + boxes.p2.width <= visible.right);
+  });
+
+  it('an arena-edge anchor clamps the compensated plate into the visible world', () => {
+    const left = arenaSeatMarkers({ p1: { x: arena.minX, y: 820 }, p2: { x: 1100, y: 820 } }, visible, scale);
+    assert.ok(left.p1.left >= visible.left);
+    assert.ok(left.p1.left + left.p1.width <= visible.right);
+    const right = arenaSeatMarkers({ p1: { x: 400, y: 820 }, p2: { x: arena.maxX, y: 820 } }, visible, scale);
+    assert.ok(right.p2.left >= visible.left);
+    assert.ok(right.p2.left + right.p2.width <= visible.right);
+  });
+
+  it('the compensated plate fits the zoomed camera window too', () => {
+    const view = seatMarkerViewport({ scale: 1.16, x: 0, y: -124 }, arena);
+    const compensation = seatMarkerCompensation(1.16, cssPerLogical);
+    const boxes = arenaSeatMarkers({ p1: { x: 30, y: 820 }, p2: { x: 1560, y: 820 } }, view, compensation);
+    assert.ok(boxes.p1.left >= view.left);
+    assert.ok(boxes.p2.left + boxes.p2.width <= view.right + 1e-9);
     assert.ok(boxes.p1.top + boxes.p1.height <= view.bottom + 1e-9);
   });
 });

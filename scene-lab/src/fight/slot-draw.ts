@@ -22,7 +22,14 @@ export interface ArenaSlotPlan {
  * Compact P1/P2 plate of the PvP seat markers (#290) in logical arena pixels;
  * the plan below and the renderer draw from the same constants.
  */
-export const SEAT_MARKER = { width: 84, height: 40, gap: 6, pad: 8 } as const;
+export const SEAT_MARKER = { width: 84, height: 40, text: 30, gap: 6, pad: 8 } as const;
+
+/**
+ * Readable floor for the seat text (#310): on a narrow portrait viewport the
+ * world scale shrinks the world-anchored plates below legibility, so the
+ * renderer lifts them until the text renders at least this many CSS px.
+ */
+export const SEAT_MARKER_MIN_TEXT = 16;
 
 export interface SeatAnchor { x: number; y: number }
 export interface SeatMarkerBox { left: number; top: number; width: number; height: number }
@@ -42,13 +49,29 @@ export function seatMarkerViewport(view: { scale: number; x: number; y: number }
 }
 
 /**
+ * Screen-size compensation for the plates (#310): CSS px per logical arena px
+ * times the camera scale would render the text below `SEAT_MARKER_MIN_TEXT`
+ * on small viewports; the returned factor scales a plate up in world space so
+ * its on-screen size (text included) never drops under the floor. A laid-out
+ * canvas gives `cssPerLogical > 0`; anything else (detached canvas, mocks)
+ * keeps the plain logical size.
+ */
+export function seatMarkerCompensation(viewScale: number, cssPerLogical: number): number {
+  const screen = viewScale * cssPerLogical;
+  return screen > 0 ? Math.max(1, SEAT_MARKER_MIN_TEXT / (SEAT_MARKER.text * screen)) : 1;
+}
+
+/**
  * Plate rectangles for both seats (#290): each plate sits under its own seat's
  * anchor — never «left = P1» — near anchors push apart so both stay readable
  * (the leftward seat keeps the left plate), and every plate is clamped into the
- * visible world so the screen edge never cuts it.
+ * visible world so the screen edge never cuts it. `scale` carries the screen
+ * compensation (#310): every metric grows together, so the compensated plate
+ * keeps the same proportions and on-screen margins.
  */
-export function arenaSeatMarkers(anchors: { p1: SeatAnchor; p2: SeatAnchor }, visible: SeatMarkerViewport): { p1: SeatMarkerBox; p2: SeatMarkerBox } {
-  const { width, height, gap, pad } = SEAT_MARKER;
+export function arenaSeatMarkers(anchors: { p1: SeatAnchor; p2: SeatAnchor }, visible: SeatMarkerViewport, scale = 1): { p1: SeatMarkerBox; p2: SeatMarkerBox } {
+  const width = SEAT_MARKER.width * scale, height = SEAT_MARKER.height * scale;
+  const gap = SEAT_MARKER.gap * scale, pad = SEAT_MARKER.pad * scale;
   const half = width / 2;
   let p1x = anchors.p1.x, p2x = anchors.p2.x;
   const overlap = width + pad * 2 - Math.abs(p2x - p1x);

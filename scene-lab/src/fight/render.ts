@@ -3,7 +3,7 @@ import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
-import { arenaSlotPlan, arenaSeatMarkers, seatMarkerViewport, type SeatMarkerBox } from './slot-draw.ts';
+import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
 import { fighterSprites, fighterAnchor } from './sprite.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
@@ -306,27 +306,31 @@ export class FightRenderer {
    * to the scene, clamped into the visible window, and always static (reduced
    * motion adds nothing). Ink-bordered seat-color plates with the seat text —
    * the small version of the versus HUD badges; P1/P2 are the same marks in
-   * every locale, so no i18n lookup joins the draw path.
+   * every locale, so no i18n lookup joins the draw path. A viewport that would
+   * shrink the text under the screen floor lifts the whole plate (#310).
    */
   private drawSeatMarkers(s: Fight, view: ViewTransform): void {
     const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
+    // CSS px per logical arena px from the live layout; 0 keeps the plain size.
+    const cssWidth = this.ctx.canvas?.clientWidth ?? 0;
+    const scale = seatMarkerCompensation(view.scale, cssWidth > 0 ? cssWidth / logicalArena.width : 0);
     const boxes = arenaSeatMarkers({
       p1: fighterAnchor(s.player, s.ending, flight?.victim === 'player' ? flight.progress : undefined),
       p2: fighterAnchor(s.worker, s.ending, flight?.victim === 'worker' ? flight.progress : undefined),
-    }, seatMarkerViewport(view, logicalArena));
-    const c = this.ctx, ink = '#171416', skew = -.21;
+    }, seatMarkerViewport(view, logicalArena), scale);
+    const c = this.ctx, ink = '#171416', skew = -.21, border = 4 * scale, inset = 3 * scale;
     for (const seat of ['p1', 'p2'] as const) {
       const box: SeatMarkerBox = boxes[seat];
       c.save();
       c.translate(box.left + box.width / 2, box.top + box.height / 2);
       c.transform(1, 0, skew, 1, 0, 0);
       c.fillStyle = seat === 'p1' ? '#e4a64c' : '#69a4ba';
-      c.strokeStyle = ink; c.lineWidth = 4;
-      c.fillRect(-box.width / 2 + 3, -box.height / 2 + 3, box.width - 6, box.height - 6);
-      c.strokeRect(-box.width / 2 + 3, -box.height / 2 + 3, box.width - 6, box.height - 6);
-      c.font = 'bold 30px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.strokeStyle = ink; c.lineWidth = border;
+      c.fillRect(-box.width / 2 + inset, -box.height / 2 + inset, box.width - inset * 2, box.height - inset * 2);
+      c.strokeRect(-box.width / 2 + inset, -box.height / 2 + inset, box.width - inset * 2, box.height - inset * 2);
+      c.font = `bold ${SEAT_MARKER.text * scale}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = ink;
-      c.fillText(seat.toUpperCase(), 0, 2);
+      c.fillText(seat.toUpperCase(), 0, 2 * scale);
       c.restore();
     }
   }
