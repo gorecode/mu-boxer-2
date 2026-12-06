@@ -603,6 +603,18 @@ export function seatSplits(episodes: readonly PvPEpisode[]): SeatSplit[] {
     matchupKey(a.matchup).localeCompare(matchupKey(b.matchup)) || pairKey(a.pair).localeCompare(pairKey(b.pair)));
 }
 
+/** Пересчитанное покрытие заявленной матрицы плана эпизодами отчёта. */
+export interface PvPCoverage {
+  /** Ячеек в полной матрице плана: произведение осей, без усечения max-episodes. */
+  requested: number;
+  /** Ячеек, представленных эпизодами. */
+  covered: number;
+  /** Заявленные, но не донесённые ячейки. */
+  missing: string[];
+  /** Эпизоды вне заявленной матрицы. */
+  foreign: string[];
+}
+
 export interface PvPMeta {
   /** Точная команда сбора; восстанавливает план и seed любого эпизода. */
   command: string;
@@ -620,7 +632,12 @@ export interface PvPMeta {
   };
   /** Диагностический прогон помечен явно и за итоговый baseline не проходит. */
   diagnostic: boolean;
-  /** false, когда есть timeout/invalid: такой отчёт не считается полным. */
+  /** Покрытие заявленной матрицы: пересчитывается при каждой сборке отчёта. */
+  coverage: PvPCoverage;
+  /**
+   * Полный прогон: матрица плана покрыта точно (без пропусков и чужих ячеек,
+   * счётчики плана сходятся) и каждый эпизод донёс финальный исход.
+   */
   complete: boolean;
 }
 
@@ -634,11 +651,58 @@ export interface PvPBalanceReport {
 const isFinished = (episode: PvPEpisode): boolean =>
   episode.outcome === 'p1' || episode.outcome === 'p2' || episode.outcome === 'draw';
 
-/** Отчёт = meta + эпизоды + сводка; полнота пересчитывается, а не принимается на слово. */
-export function buildPvPReport(episodes: readonly PvPEpisode[], meta: Omit<PvPMeta, 'complete'>): PvPBalanceReport {
+const matchupByAxis = new Map(PVP_MATCHUPS.map(matchup => [matchupKey(matchup), matchup]));
+const pairByAxis = new Map(PVP_STRATEGIES.flatMap(p1 => PVP_STRATEGIES.map(p2 => [pairKey({ p1, p2 }), { p1, p2 } as StrategyPair])));
+
+/**
+ * Заявленная матрица из осей `meta.plan`: всегда полная, усечение max-episodes
+ * сюда не входит. Неизвестное значение оси — повреждение meta, а не пустая
+ * ячейка, поэтому отвергается явно.
+ */
+function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
+  const matchups = plan.matchups.map(axis => {
+    const matchup = matchupByAxis.get(axis);
+    if (!matchup) throw new Error(`pvp sample: meta.plan.matchups has unknown value "${axis}"`);
+    return matchup;
+  });
+  const pairings = plan.pairings.map(axis => {
+    const pair = pairByAxis.get(axis);
+    if (!pair) throw new Error(`pvp sample: meta.plan.pairings has unknown value "${axis}"`);
+    return pair;
+  });
+  const arrangements = plan.arrangements.map(axis => {
+    if (!PVP_ARRANGEMENTS.includes(axis)) throw new Error(`pvp sample: meta.plan.arrangements has unknown value "${axis}"`);
+    return axis;
+  });
+  return buildPvPPlan({ matchups, pairings, arrangements, seeds: plan.seeds, timeoutSeconds: plan.timeoutSeconds });
+}
+
+/**
+ * Отчёт = meta + эпизоды + сводка; полнота пересчитывается, а не принимается
+ * на слово. Полный прогон — это точное покрытие заявленной матрицы плана
+ * (без пропусков и чужих ячеек, сходящиеся счётчики плана) и финальный исход
+ * каждого эпизода. Усечённый параметром план, потерянная или подменённая
+ * ячейка и timeout/invalid дают неполный отчёт, а не успех.
+ */
+export function buildPvPReport(
+  episodes: readonly PvPEpisode[],
+  meta: Omit<PvPMeta, 'complete' | 'coverage'>,
+): PvPBalanceReport {
   validatePvPEpisodes(episodes);
+  const expected = expectedPlanCells(meta.plan);
+  const expectedIds = new Set(expected.map(entry => entry.id));
+  const presentIds = new Set(episodes.map(episode => episode.id));
+  const missing = expected.filter(entry => !presentIds.has(entry.id)).map(entry => entry.id);
+  const foreign = episodes.filter(episode => !expectedIds.has(episode.id)).map(episode => episode.id);
+  const coverage: PvPCoverage = {
+    requested: expected.length,
+    covered: expected.length - missing.length,
+    missing, foreign,
+  };
+  const planCountsHonest = meta.plan.requested === coverage.requested && meta.plan.episodes === episodes.length;
+  const complete = !missing.length && !foreign.length && planCountsHonest && episodes.every(isFinished);
   return {
-    meta: { ...meta, complete: episodes.every(isFinished) },
+    meta: { ...meta, coverage, complete },
     episodes: [...episodes],
     summary: summarizePvPEpisodes(episodes),
     seats: seatSplits(episodes),
@@ -660,10 +724,17 @@ export function formatPvPMarkdown(report: PvPBalanceReport): string {
   lines.push(`- Наблюдение: ${meta.observation.delayMs} мс · решения раз в ${meta.observation.decisionIntervalMs} мс · seed места p2 = seed + ${meta.observation.seatSeedOffset}`);
   lines.push(`- Команда: \`${meta.command}\``);
   lines.push(`- План: ${meta.plan.episodes} из ${meta.plan.requested} · составы ${meta.plan.matchups.join(',')} · пары ${meta.plan.pairings.join(', ')} · расположения ${meta.plan.arrangements.join(', ')} · seed: ${meta.plan.seeds.join(', ')} · бюджет ${meta.plan.timeoutSeconds} c`);
+  const { coverage } = meta;
+  const defects: string[] = [];
+  if (coverage.missing.length) defects.push(`нет ячеек: ${coverage.missing.length}`);
+  if (coverage.foreign.length) defects.push(`чужих эпизодов: ${coverage.foreign.length}`);
+  if (summary.total.outcomes.timeout) defects.push(`${summary.total.outcomes.timeout} timeout`);
+  if (summary.total.outcomes.invalid) defects.push(`${summary.total.outcomes.invalid} invalid`);
+  const coverageNote = `${coverage.covered}/${coverage.requested} ячеек плана`;
   const state = meta.complete
-    ? 'полная'
-    : `НЕПОЛНАЯ (${summary.total.outcomes.timeout} timeout, ${summary.total.outcomes.invalid} invalid) — не production baseline`;
-  lines.push(`- Выборка: ${meta.diagnostic ? 'диагностическая, ' : ''}${state}`);
+    ? `полный прогон (${coverageNote}, все исходы финальные)${meta.diagnostic ? ', диагностический запуск' : ''}`
+    : `НЕПОЛНАЯ (${coverageNote}${defects.length ? `; ${defects.join(', ')}` : ''}) — диагностическая подвыборка, не production baseline${meta.diagnostic ? ', прогон помечен --diagnostic' : ''}`;
+  lines.push(`- Выборка: ${state}`);
   lines.push('');
   lines.push('## Группы');
   lines.push('');

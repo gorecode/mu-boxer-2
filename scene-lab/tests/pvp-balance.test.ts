@@ -1,0 +1,230 @@
+/**
+ * Проверки инструмента баланса PvP-ботов: полнота отчёта пересчитывается по
+ * покрытию заявленной матрицы плана и допустимым исходам, а не по количеству
+ * переданных эпизодов. Усечённый `--max-episodes` план, пропуск или чужая
+ * ячейка, подменённые счётчики плана, timeout/invalid и пустая выборка не
+ * выдают полный успех; диагностический прогон остаётся удобным, но помечен
+ * и в meta, и в читаемой сводке.
+ *
+ * Запуск: `node --test tests/pvp-balance.test.ts` (входит в `npm test`).
+ */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { runPvPScenario, SEAT_SEED_OFFSET, type PvPArrangement } from './bots/pvp.ts';
+import {
+  buildPvPPlan, buildPvPReport, catalogPvPRules, collectEpisode, formatPvPMarkdown,
+  type PvPEpisode, type PvPMeta,
+} from './bots/pvp-balance.ts';
+
+type ReportMeta = Omit<PvPMeta, 'complete' | 'coverage'>;
+
+const jabAxes = {
+  matchups: ['bb'], pairings: ['jab-pressure+jab-pressure'],
+  arrangements: ['p1-left', 'p1-right'] as PvPArrangement[], seeds: [9011], timeoutSeconds: 100,
+};
+
+const meta = (planOverrides: Partial<PvPMeta['plan']> = {}, diagnostic = false): ReportMeta => ({
+  command: 'node tests/bots/pvp-balance-cli.ts (regression)',
+  commit: 'testrev',
+  rules: catalogPvPRules(),
+  observation: { delayMs: 150, decisionIntervalMs: 100, seatSeedOffset: SEAT_SEED_OFFSET },
+  plan: { ...jabAxes, requested: 2, episodes: 2, ...planOverrides },
+  diagnostic,
+});
+
+let jabCache: PvPEpisode[] | null = null;
+
+/** Два реальных завершённых эпизода плана bb · jab-jab (детерминированный взаимный KO). */
+function realJabEpisodes(): PvPEpisode[] {
+  if (!jabCache) {
+    const plan = buildPvPPlan({
+      matchups: [{ p1: 'boxer', p2: 'boxer' }],
+      pairings: [{ p1: 'jab-pressure', p2: 'jab-pressure' }],
+      arrangements: ['p1-left', 'p1-right'], seeds: [9011], timeoutSeconds: 100,
+    });
+    jabCache = plan.map(entry => collectEpisode(runPvPScenario({
+      id: entry.id,
+      title: `balance regression ${entry.pair.p1} vs ${entry.pair.p2} (${entry.arrangement}, seed ${entry.seed})`,
+      timeout: entry.timeoutSeconds + 15,
+      options: {
+        matchup: entry.matchup, strategies: entry.pair, seed: entry.seed,
+        arrangement: entry.arrangement, timeoutSeconds: entry.timeoutSeconds,
+      },
+    }), entry, 'testrev'));
+  }
+  return jabCache;
+}
+
+test('pvp balance: a full plan of finished episodes is a complete run', () => {
+  const report = buildPvPReport(realJabEpisodes(), meta());
+  assert.equal(report.meta.complete, true, JSON.stringify(report.meta.coverage));
+  assert.deepEqual(report.meta.coverage, { requested: 2, covered: 2, missing: [], foreign: [] });
+  assert.ok(report.episodes.every(episode => ['p1', 'p2', 'draw'].includes(episode.outcome)));
+  const markdown = formatPvPMarkdown(report);
+  assert.ok(markdown.includes('полный прогон (2/2 ячеек плана, все исходы финальные)'), markdown);
+  assert.ok(!markdown.includes('НЕПОЛНАЯ'), markdown);
+});
+
+test('pvp balance: a truncated plan is a diagnostic subsample, never a complete run', () => {
+  const [only] = realJabEpisodes();
+  // Стиль collect при --max-episodes 1: счётчик плана честно уменьшен, матрица урезана.
+  const truncated = buildPvPReport([only!], meta({ requested: 2, episodes: 1 }));
+  assert.equal(truncated.meta.complete, false);
+  assert.deepEqual(truncated.meta.coverage.missing, ['pvp-bb-jab-pressure+jab-pressure-R-s9011']);
+  const truncatedMarkdown = formatPvPMarkdown(truncated);
+  assert.ok(truncatedMarkdown.includes('НЕПОЛНАЯ (1/2 ячеек плана; нет ячеек: 1)'), truncatedMarkdown);
+  assert.ok(truncatedMarkdown.includes('диагностическая подвыборка, не production baseline'), truncatedMarkdown);
+
+  // Стиль подменённого файла: полный meta утверждает обе ячейки, донесена одна.
+  const substituted = buildPvPReport([only!], meta());
+  assert.equal(substituted.meta.complete, false, 'a lost episode must not pass as a full run');
+  assert.ok(substituted.meta.coverage.missing.length === 1);
+
+  // Развёрнутый диагностический прогон остаётся удобным: неполный, но помеченный.
+  const diagnosticMarkdown = formatPvPMarkdown(buildPvPReport([only!], meta({ episodes: 1 }, true)));
+  assert.ok(diagnosticMarkdown.includes('прогон помечен --diagnostic'), diagnosticMarkdown);
+
+  // Полное покрытие, но солгавший счётчик requested — тоже не полный прогон.
+  const staleRequested = buildPvPReport(realJabEpisodes(), meta({ requested: 4 }));
+  assert.equal(staleRequested.meta.complete, false);
+});
+
+test('pvp balance: a foreign cell, a timeout and an empty sample are not a full success', () => {
+  const episodes = realJabEpisodes();
+  const foreignCell = structuredClone(episodes[1]!);
+  foreignCell.id = 'pvp-bb-jab-pressure+jab-pressure-R-s7777';
+  foreignCell.seed = 7777;
+  const withForeign = buildPvPReport([episodes[0]!, foreignCell], meta());
+  assert.equal(withForeign.meta.complete, false);
+  assert.deepEqual(withForeign.meta.coverage.foreign, ['pvp-bb-jab-pressure+jab-pressure-R-s7777']);
+  assert.deepEqual(withForeign.meta.coverage.missing, ['pvp-bb-jab-pressure+jab-pressure-R-s9011']);
+  assert.ok(formatPvPMarkdown(withForeign).includes('чужих эпизодов: 1'));
+
+  // Реальный тайм-аут: покрытие полное, но исход не финальный — отчёт неполный.
+  const idleEntry = buildPvPPlan({
+    matchups: [{ p1: 'boxer', p2: 'boxer' }],
+    pairings: [{ p1: 'idle', p2: 'idle' }],
+    arrangements: ['p1-left'], seeds: [9011], timeoutSeconds: 2,
+  })[0]!;
+  const timedOut = collectEpisode(runPvPScenario({
+    id: idleEntry.id, title: 'balance regression idle timeout', timeout: idleEntry.timeoutSeconds + 15,
+    options: {
+      matchup: idleEntry.matchup, strategies: idleEntry.pair, seed: idleEntry.seed,
+      arrangement: idleEntry.arrangement, timeoutSeconds: idleEntry.timeoutSeconds,
+    },
+  }), idleEntry, 'testrev');
+  assert.equal(timedOut.outcome, 'timeout', timedOut.outcomeReason ?? '');
+  const timeoutReport = buildPvPReport([timedOut], meta({
+    matchups: ['bb'], pairings: ['idle+idle'], arrangements: ['p1-left'], requested: 1, episodes: 1,
+  }));
+  assert.equal(timeoutReport.meta.complete, false);
+  assert.deepEqual(timeoutReport.meta.coverage, { requested: 1, covered: 1, missing: [], foreign: [] });
+  assert.ok(formatPvPMarkdown(timeoutReport).includes('1 timeout'));
+
+  assert.throws(() => buildPvPReport([], meta()), /sample is empty/);
+});
+
+test('pvp balance: unknown plan axes are damaged meta, not silent incompleteness', () => {
+  assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ pairings: ['sniper+guard'] })), /unknown value "sniper\+guard"/);
+  assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ matchups: ['bx', 'bb'] })), /unknown value "bx"/);
+  assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ arrangements: ['p1-top'] as unknown as PvPArrangement[] })), /arrangements has unknown value "p1-top"/);
+});
+
+test('pvp balance CLI: full run aggregates back, truncated and damaged reports never pass as complete', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Полный штатный прогон маленькой матрицы: exit 0, coverage сходится, агрегация согласна.
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const full = JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke.json'), 'utf8')) as { meta: PvPMeta };
+  assert.equal(full.meta.complete, true);
+  assert.deepEqual(full.meta.coverage, { requested: 2, covered: 2, missing: [], foreign: [] });
+  const aggregateRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke.json')]);
+  assert.equal(aggregateRun.status, 0, aggregateRun.stderr);
+  assert.ok(aggregateRun.stdout.includes('полный прогон (2/2 ячеек плана'), aggregateRun.stdout);
+
+  // Обрезка до одного эпизода без диагностики: не полный успех, отчёт написан для разбора.
+  const shortRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--max-episodes', '1',
+    '--out', join(artifactDir, 'pvp-balance-smoke-short.json'),
+  ]);
+  assert.equal(shortRun.status, 1, shortRun.stderr);
+  assert.ok(shortRun.stderr.includes('sample is incomplete: 1/2 plan cells'), shortRun.stderr);
+  const short = JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke-short.json'), 'utf8')) as { meta: PvPMeta };
+  assert.equal(short.meta.complete, false);
+  assert.equal(short.meta.plan.episodes, 1);
+
+  // Та же обрезка с --diagnostic: удобный диагностический режим сохранён.
+  const diagnosticRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--max-episodes', '1', '--diagnostic',
+    '--out', join(artifactDir, 'pvp-balance-smoke-short-diagnostic.json'),
+  ]);
+  assert.equal(diagnosticRun.status, 0, diagnosticRun.stderr);
+  const diagnostic = JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke-short-diagnostic.json'), 'utf8')) as { meta: PvPMeta };
+  assert.equal(diagnostic.meta.diagnostic, true);
+  assert.equal(diagnostic.meta.complete, false);
+
+  // Подменённый отчёт (наблюдение issue #307): полный meta + один эпизод, без summary/seats.
+  // Хранимое покрытие полного прогона расходится с пересчётом по донесённым эпизодам —
+  // файл повреждён и отвергается явно, как и расходящиеся summary/seats.
+  const substituted = JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke.json'), 'utf8')) as Record<string, unknown>;
+  substituted.episodes = (substituted.episodes as unknown[]).slice(0, 1);
+  delete substituted.summary;
+  delete substituted.seats;
+  const substitutedPath = join(artifactDir, 'pvp-balance-smoke-substituted.json');
+  writeFileSync(substitutedPath, JSON.stringify(substituted, null, 1));
+  const substitutedRun = run(['--aggregate', substitutedPath]);
+  assert.equal(substitutedRun.status, 2, substitutedRun.stderr);
+  assert.ok(substitutedRun.stderr.includes('stored coverage does not match the recomputed plan coverage'), substitutedRun.stderr);
+
+  // Подмена с подогнанным coverage, но без диагностической метки: неполная выборка, exit 1.
+  const adjusted = structuredClone(substituted) as { meta: PvPMeta };
+  adjusted.meta = structuredClone(full).meta;
+  adjusted.meta.plan.episodes = 1;
+  adjusted.meta.coverage = { requested: 2, covered: 1, missing: ['pvp-bb-jab-pressure+jab-pressure-R-s9011'], foreign: [] };
+  const adjustedPath = join(artifactDir, 'pvp-balance-smoke-adjusted.json');
+  writeFileSync(adjustedPath, JSON.stringify(adjusted, null, 1));
+  const adjustedRun = run(['--aggregate', adjustedPath]);
+  assert.equal(adjustedRun.status, 1, adjustedRun.stderr);
+  assert.ok(adjustedRun.stdout.includes('НЕПОЛНАЯ (1/2 ячеек плана'), adjustedRun.stdout);
+
+  // Пустая и повреждённая выборка, тайм-аут: явные отказы, а не успех.
+  const emptyPath = join(artifactDir, 'pvp-balance-smoke-empty.json');
+  writeFileSync(emptyPath, JSON.stringify({ ...substituted, episodes: [] }, null, 1));
+  const emptyRun = run(['--aggregate', emptyPath]);
+  assert.equal(emptyRun.status, 2, emptyRun.stderr);
+  assert.ok(emptyRun.stderr.includes('sample is empty'), emptyRun.stderr);
+
+  const foreignAxes = structuredClone(full);
+  foreignAxes.meta = { ...foreignAxes.meta, plan: { ...foreignAxes.meta.plan, pairings: ['sniper+guard'] } };
+  const foreignAxesPath = join(artifactDir, 'pvp-balance-smoke-bad-axes.json');
+  writeFileSync(foreignAxesPath, JSON.stringify(foreignAxes, null, 1));
+  const foreignAxesRun = run(['--aggregate', foreignAxesPath]);
+  assert.equal(foreignAxesRun.status, 2, foreignAxesRun.stderr);
+  assert.ok(foreignAxesRun.stderr.includes('unknown value "sniper+guard"'), foreignAxesRun.stderr);
+
+  const timeoutRun = run([
+    '--matchups', 'bb', '--pairings', 'idle+idle',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--timeout', '2',
+    '--out', join(artifactDir, 'pvp-balance-smoke-timeout.json'),
+  ]);
+  assert.equal(timeoutRun.status, 1, timeoutRun.stderr);
+  assert.ok(timeoutRun.stderr.includes('1 timeout'), timeoutRun.stderr);
+});
