@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { copyFightInput, idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { commandState } from '../src/fight/commands.ts';
-import { DummyRecorder } from '../src/fight/dummy-recorder.ts';
+import { DummyRecorder, routedDummySeatInput } from '../src/fight/dummy-recorder.ts';
 import { prepareFreePractice } from '../src/fight/free-practice.ts';
 import { idleInput, sessionOf } from '../src/fight/model.ts';
 import { createFightState, legacyMatch } from '../src/fight/state.ts';
@@ -23,12 +23,15 @@ function free(player: CharacterId = 'boxer', dummy: CharacterId = 'worker'): Fre
   const fight = prepareFreePractice({ player, dummy }, 'idle');
   return { fight, session: sessionOf(fight), rec: new DummyRecorder() };
 }
-/** One executed directed step: the host contract of #292 recording (submit, step, record). */
-function step(f: Free, input: FightInput): void {
-  // The encoding facing is the dummy's pre-step facing, like the fixed host (#311).
+/** One executed directed step: the host contract of #292 recording (route, step, record). */
+function step(f: Free, input: FightInput): FightInput {
+  // The encoding facing is the dummy's pre-step facing, like the fixed host (#311);
+  // the host routes touch macros into the seat's own commands before both consumers (#349).
   const facing = f.fight.worker.facing;
-  f.session.stepDummyRecording(input);
-  f.rec.record(input, facing);
+  const routed = routedDummySeatInput(input, facing);
+  f.session.stepDummyRecording(routed);
+  f.rec.record(routed, facing);
+  return routed;
 }
 /** One executed playback step: the host contract of #292 playback (sample, step both seats). */
 function play(f: Free, player: FightInput): void {
@@ -359,5 +362,130 @@ test('a touch-recorded long straight counts one honest take and replays in singl
   }
   assert.ok(loopLongs >= 2, `the loop repeats the long straight (${loopLongs} times)`);
   f.rec.stopPlayback();
+  f.session.dispose();
+});
+
+test('routed input expands a foreign tap into the seat command and keeps the diagnostic trace (#349)', () => {
+  const plain = frame({}, [press('light')]);
+  assert.equal(routedDummySeatInput(plain, 1), plain, 'a step without injections returns as is');
+  // The old «Длинный прямой» tap: the injection expands into the very command a
+  // playback of the stored tap replays, so both sides of the slot agree.
+  const tap = frame({}, [dir(), { type: 'attack', kind: 'long', trace: 7 }]);
+  const routed = routedDummySeatInput(tap, -1);
+  assert.equal(routed.events.some(event => event.type === 'attack'), false, 'no injection survives outside a held block');
+  const forwardLeft = { left: true, right: false, down: false, up: false, block: false };
+  assert.deepEqual(routed.events.slice(1), [
+    { type: 'directions', frame: { ...neutral } },
+    { type: 'directions', frame: forwardLeft },
+    { type: 'directions', frame: { ...neutral } },
+    { type: 'directions', frame: forwardLeft },
+    { type: 'press', button: 'heavy', trace: 7 },
+  ], 'the expansion is the move command for the dummy facing, the trace rides the resolving press');
+  // Under a held block the injection stays itself: the model skips it like any
+  // press under block and the storage keeps nothing for it.
+  const blocked = routedDummySeatInput(
+    frame({ block: true }, [dir({ block: true }), { type: 'attack', kind: 'long', trace: 3 }]), 1);
+  assert.deepEqual(blocked.events, [
+    { type: 'directions', frame: { ...neutral, block: true } },
+    { type: 'attack', kind: 'long', trace: 3 },
+  ]);
+});
+
+test('a routed tap under a held block stays inert and stores no attack (#349)', () => {
+  const f = free('boxer', 'worker');
+  f.rec.startRecording('worker');
+  const blockedTap = frame({ block: true }, [dir({ block: true }), { type: 'attack', kind: 'spin' }]);
+  for (let i = 0; i < 20; i++) step(f, i === 0 ? blockedTap : frame({ block: true }));
+  assert.equal(f.fight.worker.action?.kind ?? '', '', 'the held block keeps the injected move inert');
+  f.rec.finishRecording();
+  assert.equal(f.rec.info.steps, 20);
+  f.rec.startPlayback('worker');
+  const replayed = f.rec.sample(-1);
+  assert.equal(replayed.events.some(event => event.type === 'press'), false, 'the blocked injection stored nothing');
+  f.rec.stopPlayback();
+  f.session.dispose();
+});
+
+test('a routed touch tap gives the worker dummy its own spin and the slot replays the same contact (#349)', () => {
+  const f = free('boxer', 'worker');
+  f.rec.startRecording('worker');
+  const submitted: FightInput[] = [];
+  let liveHit = false;
+  const feed = (input: FightInput): void => {
+    submitted.push(step(f, input));
+    liveHit ||= f.fight.events.some(event => event.type === 'hit' && event.target === 'player' && event.attack === 'spin');
+  };
+  // The dummy closes to the marks' working distance like a recorded approach.
+  for (let i = 0; i < 100 && Math.abs(f.fight.worker.x - f.fight.player.x) > 141; i++) feed(frame(forward(-1)));
+  feed(frame(forward(-1)));
+  // The «Длинный прямой» tap of the old panel: one directions event, then the injection.
+  feed(frame({}, [dir(), { type: 'attack', kind: 'long' }]));
+  assert.equal(f.fight.worker.action?.kind, 'spin', 'the worker dummy resolves the routed tap into its own spin, not the foreign long');
+  assert.equal(f.fight.player.action?.kind ?? '', '', 'the controlled fighter stays neutral during the routed take');
+  for (let i = 0; i < 100; i++) feed(frame());
+  f.rec.finishRecording();
+  assert.equal(f.rec.info.steps, submitted.length, 'the slot keeps exactly the executed routed steps');
+  f.rec.startPlayback('worker');
+  // A fresh identical arrangement replays the same stream and must come out the same.
+  const replay = prepareFreePractice({ player: 'boxer', dummy: 'worker' }, 'idle');
+  const replaySession = sessionOf(replay);
+  let spin = false, replayHit = false;
+  for (let i = 0; i < submitted.length; i++) {
+    const step = f.rec.sample(replay.worker.facing);
+    assert.deepEqual(step, submitted[i], `step ${i}: the replay equals the routed submitted input`);
+    replaySession.stepDummyPlayback({ p1: idleFightInput(), p2: step });
+    spin ||= replay.worker.action?.kind === 'spin';
+    replayHit ||= replay.events.some(event => event.type === 'hit' && event.target === 'player' && event.attack === 'spin');
+  }
+  assert.equal(spin, true, 'the replay performs the same spin from the same take');
+  assert.equal(replayHit, liveHit, 'the replay produces the same spin contact as the take');
+  assert.equal(replay.player.hp, f.fight.player.hp, 'the fighter paid the same hp in take and replay');
+  assert.equal(replay.worker.hp, f.fight.worker.hp, 'the dummy paid the same hp in take and replay');
+  assert.equal(replay.worker.x, f.fight.worker.x, 'the dummy ended in the same spot');
+  replaySession.dispose();
+  f.session.dispose();
+});
+
+test('mirrored pair: the routed taps drive a boxer dummy through plain and directed moves and replay identically (#349)', () => {
+  const f = free('worker', 'boxer');
+  f.rec.startRecording('boxer');
+  const submitted: FightInput[] = [];
+  let liveHits = 0;
+  const feed = (input: FightInput): void => {
+    submitted.push(step(f, input));
+    liveHits += f.fight.events.filter(event => event.type === 'hit' && event.target === 'player').length;
+  };
+  for (let i = 0; i < 100 && Math.abs(f.fight.worker.x - f.fight.player.x) > 141; i++) feed(frame(forward(-1)));
+  feed(frame(forward(-1)));
+  // The plain route: the same «УДАР» button the worker panel shows.
+  feed(frame({}, [dir(), press('light')]));
+  assert.equal(f.fight.worker.action?.kind, 'jab', 'the boxer dummy answers the plain tap with its own jab');
+  // The jab ends before the directed tap, so the long starts from a quiet seat.
+  for (let i = 0; i < 120 && (f.fight.worker.action || f.fight.p2.buffered); i++) feed(frame());
+  assert.equal(f.fight.worker.action?.kind ?? '', '', 'the jab ended before the directed tap');
+  // The directed route: «Длинный прямой» from the panel the recording seat now shows.
+  feed(frame({}, [dir(), { type: 'attack', kind: 'long' }]));
+  assert.equal(f.fight.worker.action?.kind, 'long', 'the boxer dummy resolves the directed tap into its own long');
+  for (let i = 0; i < 150; i++) feed(frame());
+  f.rec.finishRecording();
+  assert.equal(f.rec.info.steps, submitted.length);
+  f.rec.startPlayback('boxer');
+  const replay = prepareFreePractice({ player: 'worker', dummy: 'boxer' }, 'idle');
+  const replaySession = sessionOf(replay);
+  let jab = false, long = false, replayHits = 0;
+  for (let i = 0; i < submitted.length; i++) {
+    const step = f.rec.sample(replay.worker.facing);
+    assert.deepEqual(step, submitted[i], `step ${i}: the replay equals the routed submitted input`);
+    replaySession.stepDummyPlayback({ p1: idleFightInput(), p2: step });
+    jab ||= replay.worker.action?.kind === 'jab';
+    long ||= replay.worker.action?.kind === 'long';
+    replayHits += replay.events.filter(event => event.type === 'hit' && event.target === 'player').length;
+  }
+  assert.equal(jab, true, 'the replay repeats the plain jab');
+  assert.equal(long, true, 'the replay repeats the directed long');
+  assert.equal(replayHits, liveHits, 'the replay produces the same contacts as the take');
+  assert.equal(replay.player.hp, f.fight.player.hp, 'the fighter paid the same hp in take and replay');
+  assert.equal(replay.worker.hp, f.fight.worker.hp, 'the dummy paid the same hp in take and replay');
+  replaySession.dispose();
   f.session.dispose();
 });

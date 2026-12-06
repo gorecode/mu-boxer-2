@@ -2,7 +2,7 @@ import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
 import { CHARACTER_IDS, hasAiProfile } from './character.ts';
 import { type FightInput } from './control-input.ts';
-import { DummyRecorder, DummyRecordingLimitError, MAX_DUMMY_RECORDING_STEPS } from './dummy-recorder.ts';
+import { DummyRecorder, DummyRecordingLimitError, MAX_DUMMY_RECORDING_STEPS, routedDummySeatInput } from './dummy-recorder.ts';
 import { FreePracticeTrainer, prepareFreePractice } from './free-practice.ts';
 import { commandText } from './guide.ts';
 import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
@@ -179,10 +179,11 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     }
   }
   function markControls(choice: PracticeChoice): void {
-    // The panel follows the fighter the free session drives (#303): its own
-    // macros and labels show, the other fighter's stay hidden. Lessons keep
-    // their fixed Boxer sets.
-    const fighter = choice === 'free' ? freePlayer : 'boxer';
+    // The panel follows the fighter the human drives: in a free session the chosen
+    // fighter, while a take records the dummy seat (#349), lessons the Boxer.
+    const fighter = choice === 'free'
+      ? recorder.info.state === 'recording' ? freeDummy : freePlayer
+      : 'boxer';
     const token = `${choice}|${fighter}`;
     if (marked === token) return;
     marked = token;
@@ -399,20 +400,24 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     canvas.dataset.freeRecorderPosition = String(info.position);
     canvas.dataset.freeRecorderLoop = String(info.loop);
   }
-  /** Rebuilds the guide rows only when the fighter, locale, device or side changed. */
+  /** Rebuilds the guide rows only when the driven seat, locale, device or side changed. */
   function renderFreeGuide(fight: FightView): void {
     const device = activeGuideDevice();
-    const facing = fight.player.facing;
+    // The catalog repeats the commands of the seat the human drives (#303): while
+    // a take records that seat is the dummy, so its facing reads the commands too (#349).
+    const recording = recorder.info.state === 'recording';
+    const driven = recording ? freeDummy : freePlayer;
+    const facing = recording ? fight.worker.facing : fight.player.facing;
     const open = !freeGuideList.hidden;
     const toggleLabel = i18n.t(open ? 'practice:free.guideBack' : 'practice:free.guide');
     if (freeGuideToggle.textContent !== toggleLabel) freeGuideToggle.textContent = toggleLabel;
     freeGuideToggle.setAttribute('aria-expanded', String(open));
-    const name = characterName(freePlayer);
+    const name = characterName(driven);
     if (freeGuideName.textContent !== name) freeGuideName.textContent = name;
-    const token = `${freePlayer}|${i18n.language}|${device}|${facing}`;
+    const token = `${driven}|${i18n.language}|${device}|${facing}`;
     if (!open || token === freeGuideToken) return;
     freeGuideToken = token;
-    freeGuideList.replaceChildren(...versusGuideEntries(freePlayer).map(entry => {
+    freeGuideList.replaceChildren(...versusGuideEntries(driven).map(entry => {
       const item = document.createElement('div');
       item.className = 'practice-free-guide-item';
       const move = document.createElement('span');
@@ -854,9 +859,13 @@ export function mountPractice(host: PracticeHost): PracticeTools {
         // facing, so the encoding uses that same facing: a side swap inside
         // the step must not flip the recorded directions (#311).
         const facing = fight.worker.facing;
-        session.stepDummyRecording(input);
+        // The human drives the dummy seat: touch macros are expanded into the
+        // dummy's own semantic commands, so the seat's recognizer resolves the
+        // move and the stored step equals the step a playback hands back (#349).
+        const routed = routedDummySeatInput(input, facing);
+        session.stepDummyRecording(routed);
         try {
-          recorder.record(input, facing);
+          recorder.record(routed, facing);
           takeSteps++;
         } catch (error) {
           // Both refusals cancelled the take inside the mechanism: the model-minute
