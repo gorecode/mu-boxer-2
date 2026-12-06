@@ -328,7 +328,7 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
     }
 
     case 'back-to-menu': {
-      if (screen.kind !== 'completed') return state;
+      if (screen.kind !== 'completed' && screen.kind !== 'stub') return state;
       return toMenu(state);
     }
 

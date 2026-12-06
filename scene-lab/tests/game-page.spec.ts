@@ -272,6 +272,57 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   expect(errors).toEqual([]);
 });
 
+test('an intermediate stub card exits to the menu by pad, Escape and the button; each new entry restarts the story', async ({ page }) => {
+  test.setTimeout(180_000);
+  await installPad(page);
+  await openGame(page);
+
+  /** Starts a new run from the menu, plays it into the first stub card and reports the intro token. */
+  const reachPrecinctStub = async (): Promise<number> => {
+    await page.locator('#new-game').click();
+    await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+    const introToken = Number(await body(page).getAttribute('data-token'));
+    await skipIntro(page);
+    await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
+    await playStage(page, 'prologue', { screen: 'cutscene', stage: 'worker' });
+    await playStage(page, 'worker', { screen: 'fight', stage: 'worker' });
+    await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+    await page.clock.runFor(1800);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await winFight(page);
+    await page.clock.runFor(3000);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+    await expect(body(page)).toHaveAttribute('data-result', 'win');
+    await page.locator('#fight-continue').click();
+    await playStage(page, 'precinct', { screen: 'stub', stage: 'precinct' });
+    return introToken;
+  };
+
+  const token = await reachPrecinctStub();
+  await expect(page.locator('#stub-continue')).toHaveText('Продолжить историю');
+  await expect(page.locator('#stub-back-to-menu')).toHaveText('В главное меню');
+  await expectQuickCornerClear(page, '#stub-back-to-menu');
+  await expectReachable(page, '#stub-back-to-menu');
+
+  // The pad back button leaves the card for the menu.
+  await press(page, 1);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+
+  // A re-entry starts the story over, not the abandoned chapter.
+  const secondToken = await reachPrecinctStub();
+  expect(secondToken).toBeGreaterThan(token);
+  await page.keyboard.press('Escape');
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+
+  // The visible button is the shared route out of every intermediate card.
+  const thirdToken = await reachPrecinctStub();
+  expect(thirdToken).toBeGreaterThan(secondToken);
+  await page.locator('#stub-back-to-menu').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await page.locator('#new-game').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+});
+
 test('the game host keeps the full arena raster unless a test opts into the reduced backing store', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'device-independent host raster contract');
   test.setTimeout(60_000);

@@ -49,6 +49,7 @@ function Harness() {
       <main id="stub">
         <p>ЗАГЛУШКА: {encounter()}</p>
         <button id="stub-continue" onClick={() => dispatch({ type: 'stub-continue' })}>Дальше</button>
+        <button id="stub-back-to-menu" onClick={() => dispatch({ type: 'back-to-menu' })}>В меню</button>
       </main>
     );
   } else {

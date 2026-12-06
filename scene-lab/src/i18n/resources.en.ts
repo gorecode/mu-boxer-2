@@ -195,6 +195,7 @@ export const game = {
   stub: {
     eyebrow: 'THE FIGHT IS STILL AHEAD',
     continue: 'Continue the story',
+    back: 'Main menu',
   },
   completed: {
     eyebrow: 'STORY COMPLETE',
