@@ -577,6 +577,11 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(page.locator('#practice-state')).toHaveText('СВОБОДНАЯ ПРАКТИКА');
   await expect(page.locator('#practice-hint')).toContainText('БОКСЁР');
+  // The HUD names the fighters actually sitting in the seats (#302).
+  const leftName = page.locator('.fighter-hud.player-hud strong');
+  const rightName = page.locator('.fighter-hud.worker-hud strong');
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('РАБОЧИЙ');
   await expect(page.locator('#practice-free-actions')).toBeVisible();
   await expect(page.locator('#practice-demo-toggle')).toBeHidden();
 
@@ -607,6 +612,11 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'boxer');
   // The boxer dummy has no AI profile: the mode falls back and stays honestly refused.
   await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'idle');
+  // The right seat follows the changed dummy; the left seat keeps its fighter (#302).
+  await expect(rightName).toHaveText('БОКСЁР');
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Боксёра');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-label', 'Защита Боксёра');
   await page.keyboard.press('Escape');
   await expect(setup.locator('[data-mode=cpu]')).toBeDisabled();
   await expect(page.locator('#practice-free-ai-note')).toBeVisible();
@@ -626,6 +636,10 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   await expect(guideList).toBeHidden();
   await page.locator('#resume').click();
   await page.locator('#fight-lang-en').click();
+  // The seat labels re-localize on the changed keys, not the story pair (#302).
+  await expect(leftName).toHaveText('BOXER');
+  await expect(rightName).toHaveText('BOXER');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Boxer health');
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-guide').click();
   await expect(guideList).toContainText('JAB');
@@ -654,6 +668,10 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
   await expect(arena(page)).toHaveAttribute('data-lesson-scenario', 'combo');
   await expect(page.locator('#practice-lesson')).toHaveValue('combo');
+  // Returning to the lesson restores the story pair in the HUD (#302).
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('РАБОЧИЙ');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Рабочего');
   // Returning to the lesson restores its guidance and hides the whole free setup.
   await expect(page.locator('#practice-hint')).toContainText('НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР');
   expect(await page.locator('#practice-hint').textContent()).not.toContain('манекена');
@@ -675,6 +693,89 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   expect(await page.locator('#practice-hint').textContent()).not.toContain('манекена');
   await expect(page.locator('#practice-free-actions')).toBeHidden();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(errors).toEqual([]);
+});
+
+test('free practice: the HUD follows every seat across compositions, sides and the return to the lesson (#302)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const leftName = page.locator('.fighter-hud.player-hud strong');
+  const rightName = page.locator('.fighter-hud.worker-hud strong');
+  const runTo = async (read: () => Promise<string>, want: string): Promise<void> => {
+    for (let i = 0; i < 400 && await read() !== want; i++) await page.clock.runFor(20);
+  };
+  const freeAttr = async (key: string) => attr(page, `free-${key}`);
+  const pickSeat = async (group: 'player' | 'dummy', value: string, key: string): Promise<void> => {
+    await page.keyboard.press('Escape');
+    await page.locator(`#practice-free-setup button[data-${group}=${value}]`).click();
+    await runTo(() => freeAttr(key), value);
+  };
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page);
+
+  // The reported route: a Worker against a Worker must name both seats Worker.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await pickSeat('player', 'worker', 'player');
+  await pickSeat('dummy', 'worker', 'dummy');
+  // A setup change rebuilds and resumes at once; the pause card closes itself.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(leftName).toHaveText('РАБОЧИЙ');
+  await expect(rightName).toHaveText('РАБОЧИЙ');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-label', 'Здоровье Рабочего');
+  await expect(page.locator('#player-guard')).toHaveAttribute('aria-label', 'Защита Рабочего');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Рабочего');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-label', 'Защита Рабочего');
+  await page.screenshot({ path: info.outputPath('practice-hud-worker-worker-320x568-ru.png') });
+
+  // Every composition names the sitting fighters; two identical ones stay allowed.
+  await pickSeat('dummy', 'boxer', 'dummy');
+  await expect(leftName).toHaveText('РАБОЧИЙ');
+  await expect(rightName).toHaveText('БОКСЁР');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Боксёра');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.screenshot({ path: info.outputPath('practice-hud-worker-boxer-1366x768-ru.png') });
+  await pickSeat('player', 'boxer', 'player');
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('БОКСЁР');
+
+  // The side swap moves the marks, not the seats: each block keeps its fighter.
+  await page.locator('#practice-free-swap').click();
+  await runTo(() => freeAttr('side'), 'right');
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('БОКСЁР');
+
+  // EN re-localizes the same seats; RU returns them unchanged.
+  await page.locator('#fight-lang-en').click();
+  await expect(leftName).toHaveText('BOXER');
+  await expect(rightName).toHaveText('BOXER');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-label', 'Boxer health');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-label', 'Boxer guard');
+  await page.locator('#fight-lang-ru').click();
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('БОКСЁР');
+
+  await pickSeat('dummy', 'worker', 'dummy');
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('РАБОЧИЙ');
+
+  // Returning to the lesson restores the story pair; a new free visit keeps the chosen seats.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-lesson=combo]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'lesson');
+  await page.clock.runFor(50);
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('РАБОЧИЙ');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Рабочего');
+  await expect(page.locator('#player-guard')).toHaveAttribute('aria-label', 'Защита Боксёра');
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(leftName).toHaveText('БОКСЁР');
+  await expect(rightName).toHaveText('РАБОЧИЙ');
   expect(errors).toEqual([]);
 });
 

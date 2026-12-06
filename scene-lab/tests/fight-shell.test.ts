@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { fightHost, fightShell } from '../src/fight/shell.ts';
 import { trainingPanelMarkup } from '../src/fight/training.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle } from '../src/fight/practice-markup.ts';
+import { hud as hudRu } from '../src/i18n/resources.ts';
+import { hud as hudEn } from '../src/i18n/resources.en.ts';
 
 const root = path.join(import.meta.dirname, '..');
 const ids = (markup: string): string[] => [...markup.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
@@ -112,5 +114,23 @@ test('the page documents hold only the mount point, not copies of the shared she
     assert.match(html, /<main class="fight-page" id="fight-page"><\/main>/, page);
     for (const id of sharedIds) assert.ok(!html.includes(`id="${id}"`), `${page} still copies #${id}`);
     assert.ok(!html.includes('data-input='), `${page} still copies the touch controls`);
+  }
+});
+
+test('the HUD seat labels are keyed per character so the practice host can reseat them (#302)', () => {
+  for (const [name, markup] of [['fight', fight], ['practice', practice], ['game', game]] as const) {
+    assert.match(markup, /fighter-hud player-hud".*?data-i18n="hud:names\.boxer"/s, `${name} player seat name key`);
+    assert.match(markup, /fighter-hud worker-hud".*?data-i18n="hud:names\.worker"/s, `${name} worker seat name key`);
+    assert.match(markup, /id="player-health"[^>]*data-i18n-aria="hud:aria\.health\.boxer"/, `${name} player health key`);
+    assert.match(markup, /id="player-guard"[^>]*data-i18n-aria="hud:aria\.guard\.boxer"/, `${name} player guard key`);
+    assert.match(markup, /id="worker-health"[^>]*data-i18n-aria="hud:aria\.health\.worker"/, `${name} worker health key`);
+    assert.match(markup, /id="worker-guard"[^>]*data-i18n-aria="hud:aria\.guard\.worker"/, `${name} worker guard key`);
+    assert.ok(!markup.includes('hud:aria.playerHealth') && !markup.includes('hud:aria.workerGuard'), `${name} keeps no seat-fixed aria keys`);
+  }
+  for (const [locale, aria] of [['ru', hudRu.aria], ['en', hudEn.aria]] as const) {
+    for (const track of ['health', 'guard'] as const) {
+      assert.ok(aria[track].boxer && aria[track].worker, `${locale} ${track} names both characters`);
+      assert.notEqual(aria[track].boxer, aria[track].worker, `${locale} ${track} distinguishes the characters`);
+    }
   }
 });

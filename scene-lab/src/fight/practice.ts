@@ -16,6 +16,7 @@ import { LessonDemo } from './lesson-demo.ts';
 import { sessionOf, type Fight, type FightView, type FightSession } from './model.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
+import { applyHudFighters } from './shell.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { versusGuideEntries } from '../game/versus-guide.ts';
@@ -81,6 +82,8 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   let freeDummyMode: (typeof dummyModes)[number] = 'idle';
   let freeTrainer: FreePracticeTrainer | undefined;
   let freeGuideToken = '';
+  /** Last seat pair the HUD was painted with; a change rewrites the seat labels. */
+  let hudSeatToken = '';
 
   // Lesson example: its own isolated session, rendered on a private canvas.
   const demoToggle = get<HTMLButtonElement>('practice-demo-toggle');
@@ -538,6 +541,15 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     if (locale !== i18n.language) { locale = i18n.language; options(); }
     const choice = chosen();
     const free = choice === 'free';
+    // The HUD names the fighters actually sitting in the seats (#302): free
+    // practice follows the chosen pair, a lesson restores the story pair. The
+    // rewritten data-i18n keys keep a later locale change on the same seats.
+    const seatToken = `${free ? `${freePlayer}|${freeDummy}` : 'boxer|worker'}|${i18n.language}`;
+    if (seatToken !== hudSeatToken) {
+      hudSeatToken = seatToken;
+      const [left, right] = seatToken.split('|') as [CharacterId, CharacterId];
+      if (pageRoot) applyHudFighters(pageRoot, left, right);
+    }
     const progress = trainer?.progress;
     // The setup block follows the mode in both branches: leaving free must
     // hide it, not just entering free must show it.
