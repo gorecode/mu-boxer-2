@@ -358,6 +358,168 @@ async function expectReachableExit(page: Page): Promise<void> {
   expect(reachable, 'the pause exit must stay reachable').toBe(true);
 }
 
+test.describe('touch route at a phone viewport', () => {
+  test.use({ hasTouch: true });
+
+  test('touch: a recorded «Длинный прямой» tap replays the move in single and loop with a monotonic counter', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'touch route at a phone viewport');
+    const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFree(page);
+    const hpFresh = await page.locator('#player-hp').textContent();
+
+    // The dummy becomes a Boxer so the panel's «Длинный прямой» macro resolves on its seat.
+    await page.keyboard.press('Escape');
+    await page.locator('#practice-free-setup [data-dummy=boxer]').click();
+    await runUntil(page, () => attr(page, 'free-dummy'), 'boxer');
+    await expect(arena(page)).toHaveAttribute('data-free-dummy', 'boxer');
+    await page.screenshot({ path: info.outputPath('free-rec-touch-boxer-dummy-390x844-ru.png') });
+
+    // Recording starts; the old bug reset the counter and dropped the move (#313).
+    await page.keyboard.press('Escape');
+    await recButton(page, 'record').click();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder', 'recording');
+    await page.clock.runFor(300);
+    const before = Number(await attr(page, 'free-recorder-steps'));
+
+    await page.locator('[data-input=long]').tap();
+    await runUntil(page, () => attr(page, 'worker-action'), 'long');
+    await expect(arena(page)).toHaveAttribute('data-worker-action', 'long');
+    // The counter grows through the tap and never resets while the move plays out.
+    let monotonic = true, previous = before;
+    for (let i = 0; i < 30; i++) {
+      await page.clock.runFor(25);
+      const steps = Number(await attr(page, 'free-recorder-steps'));
+      monotonic &&= steps >= previous && steps > before;
+      previous = steps;
+    }
+    expect(monotonic, 'the counter stays monotonic through the touch macro').toBe(true);
+    await page.screenshot({ path: info.outputPath('free-rec-touch-long-recording-390x844-ru.png') });
+
+    await page.keyboard.press('Escape');
+    await recButton(page, 'finish').click();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+    await expect(arena(page)).toHaveAttribute('data-free-recorder-slot', 'boxer');
+    const slotSteps = await attr(page, 'free-recorder-steps');
+    expect(Number(slotSteps)).toBeGreaterThan(before);
+    await page.clock.runFor(2500); // the dummy rests; no leftover animation counts as the replay
+    await expect(arena(page)).toHaveAttribute('data-worker-action', '');
+
+    // The recording long hit the fighter and knocked them back; the page reset
+    // restages the marks and restores the vitals, so the replay starts like the take did.
+    await page.locator('#practice-free-reset').click();
+    const hpFull = hpFresh!;
+    await runUntil(page, () => page.locator('#player-hp').textContent().then(t => t === hpFull ? 'full' : 'drained'), 'full');
+
+
+    // Single playback: the encoded taps resolve the long again and it lands for real.
+    await page.keyboard.press('Escape');
+    await recButton(page, 'play').click();
+    const hpValue = (t: string | null): number => Number((t ?? '').split('/')[0]?.trim() || '0');
+    let sawLong = false, landed = false, hpNow = hpValue(hpFresh);
+    for (let i = 0; i < 600 && await attr(page, 'free-recorder') === 'playing'; i++) {
+      await page.clock.runFor(20);
+      sawLong ||= await attr(page, 'worker-action') === 'long';
+      const hp = hpValue(await page.locator('#player-hp').textContent());
+      if (hp < hpNow) { landed = true; hpNow = hp; }
+    }
+    await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+    expect(sawLong, 'the single replay performs the long straight again').toBe(true);
+    expect(landed, 'the single replay long lands for real on the fighter').toBe(true);
+    await page.screenshot({ path: info.outputPath('free-rec-touch-long-single-replay-390x844-ru.png') });
+    await page.clock.runFor(1500);
+
+    // Loop: the same take repeats the move and lands it again; stopping leaves a quiet dummy.
+    await page.locator('#practice-free-reset').click();
+    await runUntil(page, () => page.locator('#player-hp').textContent().then(t => t === hpFresh ? 'full' : 'drained'), 'full');
+    await page.keyboard.press('Escape');
+    await recButton(page, 'loop').click();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder-loop', 'true');
+    let loopLongs = 0, last = '', hits = 0, hpLoop = hpValue(hpFresh);
+    for (let i = 0; i < 160; i++) {
+      await page.clock.runFor(25);
+      const action = await attr(page, 'worker-action');
+      if (action === 'long' && last !== 'long') loopLongs++;
+      last = action;
+      const hp = hpValue(await page.locator('#player-hp').textContent());
+      if (hp < hpLoop) { hits++; hpLoop = hp; }
+    }
+    expect(loopLongs, 'the loop replays the touch-recorded long again and again').toBeGreaterThanOrEqual(2);
+    expect(hits, 'the loop replays land for real').toBeGreaterThanOrEqual(1);
+    await page.keyboard.press('Escape');
+    await recButton(page, 'stop').click();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+    await page.clock.runFor(1200);
+    await expect(arena(page)).toHaveAttribute('data-worker-action', '');
+
+    // The second accepted route: a directed technique from the panel — the heel
+    // slide (НАЗАД → ВПЕРЁД + N) — records, replays and lands the same way.
+    await page.locator('#practice-free-reset').click();
+    await runUntil(page, () => page.locator('#player-hp').textContent().then(t => t === hpFresh ? 'full' : 'drained'), 'full');
+    await page.keyboard.press('Escape');
+    await recButton(page, 'record').click();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder', 'recording');
+    await page.clock.runFor(300);
+    await page.locator('[data-input=heelSlide]').tap();
+    await runUntil(page, () => attr(page, 'worker-action'), 'heelSlide');
+    await expect(arena(page)).toHaveAttribute('data-worker-action', 'heelSlide');
+    const slideSteps = Number(await attr(page, 'free-recorder-steps'));
+    await page.clock.runFor(1500);
+    expect(Number(await attr(page, 'free-recorder-steps')), 'the counter keeps growing after the slide tap')
+      .toBeGreaterThanOrEqual(slideSteps);
+    await page.keyboard.press('Escape');
+    await recButton(page, 'finish').click();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder-slot', 'boxer');
+    await page.clock.runFor(2000);
+    await page.locator('#practice-free-reset').click();
+    await runUntil(page, () => page.locator('#player-hp').textContent().then(t => t === hpFresh ? 'full' : 'drained'), 'full');
+    await page.keyboard.press('Escape');
+    await recButton(page, 'loop').click();
+    let slideHits = 0, hpSlide = hpValue(hpFresh);
+    for (let i = 0; i < 200; i++) {
+      await page.clock.runFor(25);
+      const hp = hpValue(await page.locator('#player-hp').textContent());
+      if (hp < hpSlide) { slideHits++; hpSlide = hp; }
+      if ((await attr(page, 'free-recorder')) !== 'playing' && i > 40) break;
+    }
+    expect(slideHits, 'the looped heel slide from the touch panel lands for real').toBeGreaterThanOrEqual(1);
+    await page.keyboard.press('Escape');
+    await recButton(page, 'stop').click();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+    await page.screenshot({ path: info.outputPath('free-rec-touch-heelslide-loop-390x844-ru.png') });
+    await page.clock.runFor(1200);
+    await expect(arena(page)).toHaveAttribute('data-worker-action', '');
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+});
+
+test('the model-minute limit stops a recording by itself and the fighter keeps the control', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openFree(page);
+  await page.keyboard.press('Escape');
+  await recButton(page, 'record').click();
+  await expect(arena(page)).toHaveAttribute('data-free-recorder', 'recording');
+  // Recording past one model minute must cancel the take in the mechanism (#313).
+  for (let i = 0; i < 30 && await attr(page, 'free-recorder') === 'recording'; i++) await page.clock.runFor(2500);
+  await page.clock.runFor(500);
+  await expect(arena(page)).toHaveAttribute('data-free-recorder', 'idle');
+  // The counter and the slot agree: the cancelled take left no half-state.
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-steps', '0');
+  await expect(arena(page)).toHaveAttribute('data-free-recorder-slot', '');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(page.locator('#practice-rec-indicator')).toBeHidden();
+  await page.screenshot({ path: info.outputPath('free-rec-limit-self-stopped-1366x768-ru.png') });
+  // The same keys control the fighter again right after the limit.
+  await page.keyboard.press('j');
+  await runUntil(page, () => attr(page, 'player-action'), 'jab');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
 test('the recording panel stays reachable at phone portrait, low landscape and in EN', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'viewport matrix for the recording panel');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));

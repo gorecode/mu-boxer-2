@@ -2,7 +2,7 @@ import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
 import { CHARACTER_IDS, hasAiProfile } from './character.ts';
 import { type FightInput } from './control-input.ts';
-import { DummyRecorder, MAX_DUMMY_RECORDING_STEPS } from './dummy-recorder.ts';
+import { DummyRecorder, DummyRecordingLimitError, MAX_DUMMY_RECORDING_STEPS } from './dummy-recorder.ts';
 import { FreePracticeTrainer, prepareFreePractice } from './free-practice.ts';
 import { commandText } from './guide.ts';
 import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
@@ -855,12 +855,14 @@ export function mountPractice(host: PracticeHost): PracticeTools {
         // the step must not flip the recorded directions (#311).
         const facing = fight.worker.facing;
         session.stepDummyRecording(input);
-        takeSteps++;
         try {
           recorder.record(input, facing);
-        } catch {
-          // The take hit the model-minute limit: the mechanism cancelled it and
-          // the same input controls the fighter again from the next step.
+          takeSteps++;
+        } catch (error) {
+          // Both refusals cancelled the take inside the mechanism: the model-minute
+          // limit and a step input it cannot store. The counter, the seat tails and
+          // the recording UI reset together from the same fact (#313).
+          if (!(error instanceof DummyRecordingLimitError)) console.error('The dummy recorder refused a step', error);
           takeSteps = 0;
           session.training.clearDummyInput();
         }

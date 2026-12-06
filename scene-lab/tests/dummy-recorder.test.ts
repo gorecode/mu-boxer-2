@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DummyRecorder, MAX_DUMMY_RECORDING_STEPS } from '../src/fight/dummy-recorder.ts';
+import { ATTACK_IDS, type Attack } from '../src/fight/combat-data.ts';
+import { DummyRecorder, DummyRecordingInputError, DummyRecordingLimitError, MAX_DUMMY_RECORDING_STEPS } from '../src/fight/dummy-recorder.ts';
 import { createPvPRound, type PvPRound, type RoundMatchup } from '../src/fight/pvp.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { createFightState, idleInput, legacyMatch } from '../src/fight/state.ts';
@@ -126,10 +127,9 @@ test('explicit operations gate every state; failed takes never damage the finish
   assert.equal(rec.info.steps, 0);
 });
 
-test('invalid frames, facings and attack injections are refused before anything is stored', () => {
+test('invalid frames and facings are refused and cancel the take; the finished slot survives', () => {
   const rec = new DummyRecorder();
   assert.throws(() => rec.startRecording('robot' as CharacterId), RangeError);
-  rec.startRecording('worker');
   const bad: unknown[] = [
     null, undefined, 42, {},
     { ...frame(), jump: 1 },
@@ -137,14 +137,21 @@ test('invalid frames, facings and attack injections are refused before anything 
     { ...frame(), events: [{ type: 'press', button: 'unknown' }] },
     { ...frame(), events: [{ type: 'directions', frame: { left: 1 } }] },
     { ...frame(), extra: true },
-    { ...frame(), events: [{ type: 'attack', kind: 'poke' }] },
     { ...frame(), events: [{ type: 'press', button: 'light', trace: 1.5 }] },
   ];
-  for (const value of bad) assert.throws(() => rec.record(value as FightInput, 1), RangeError);
-  assert.throws(() => rec.record(frame(), 0), RangeError);
-  assert.throws(() => rec.record(frame(), 1.5), RangeError);
-  assert.throws(() => rec.record(frame(), Number.NaN), RangeError);
-  // The take survives invalid input; exactly the valid records land, diagnostic traces are stripped.
+  for (const value of bad) {
+    rec.startRecording('worker');
+    assert.throws(() => rec.record(value as FightInput, 1), DummyRecordingInputError);
+    assert.equal(rec.info.state, 'idle', `${JSON.stringify(value)}: the refusal cancelled the take`);
+  }
+  for (const facing of [0, 1.5, Number.NaN]) {
+    rec.startRecording('worker');
+    assert.throws(() => rec.record(frame(), facing), DummyRecordingInputError);
+    assert.equal(rec.info.state, 'idle', `${facing}: the refusal cancelled the take`);
+  }
+  // The finished slot survives every refused take untouched.
+  assert.equal(rec.info.character, null);
+  rec.startRecording('worker');
   rec.record(frame({ down: true }), 1);
   rec.record(frame({}, [{ type: 'press', button: 'heavy', trace: 3 }]), 1);
   rec.finishRecording();
@@ -153,6 +160,101 @@ test('invalid frames, facings and attack injections are refused before anything 
   assert.deepEqual(rec.sample(1).held, { left: false, right: false, down: true, up: false, block: false });
   assert.deepEqual(rec.sample(1).events, [{ type: 'press', button: 'heavy' }]);
   assert.throws(() => rec.stopPlayback(), /Playback is not active/);
+});
+
+test('every attack injection is stored as the semantic command of its move, never as a diagnostic', () => {
+  const injection = (kind: Attack): FightInput => frame({}, [dir(), { type: 'attack', kind }]);
+  const button: Record<Attack, PressButton> = {
+    jab: 'light', cross: 'light', heavy: 'heavy', low: 'light', upper: 'heavy',
+    rising: 'light', overhand: 'heavy', backfist: 'heavy', long: 'heavy', ram: 'light',
+    counter: 'light', leadKick: 'leadKick', rearKick: 'rearKick', doublePiston: 'leadKick',
+    heelSlide: 'leadKick', crouchKick: 'leadKick', crouchSweep: 'leadKick', poke: 'light',
+    shove: 'heavy', sweep: 'leadKick', overhead: 'rearKick', lowHigh: 'heavy',
+    thrust: 'light', spin: 'heavy', dirtFlick: 'light',
+  };
+  for (const kind of ATTACK_IDS) {
+    const rec = new DummyRecorder();
+    rec.startRecording('boxer');
+    rec.record(injection(kind), 1);
+    rec.finishRecording();
+    assert.equal(rec.info.steps, 1, `${kind}: the injection step is recorded like any other`);
+    rec.startPlayback('boxer');
+    const events = rec.sample(1).events;
+    assert.ok(events.every(event => event.type !== 'attack'), `${kind}: no diagnostic event is stored`);
+    const presses = events.filter(event => event.type === 'press');
+    assert.equal(presses.length, 1, `${kind}: exactly one press resolves the move`);
+    assert.equal(presses[0]!.type === 'press' ? presses[0]!.button : '', button[kind], `${kind}: the resolving press`);
+  }
+});
+
+test('the encoded commands match the recognizer: taps, back-forward and holds land their presses (#313)', () => {
+  // Facing 1: forward is right, back is left, like the screen keys.
+  const ev = (held: Partial<DirectionFrame> = {}): InputEvent => ({ type: 'directions', frame: { ...neutral(), ...held } });
+  const pr = (button: PressButton): InputEvent => ({ type: 'press', button });
+  const encoded = (kind: Attack) => {
+    const rec = new DummyRecorder();
+    rec.startRecording('boxer');
+    rec.record(frame({}, [dir(), { type: 'attack', kind }]), 1);
+    rec.finishRecording();
+    rec.startPlayback('boxer');
+    return rec.sample(1).events;
+  };
+  assert.deepEqual(encoded('long'), [ev(), ev(), ev({ right: true }), ev(), ev({ right: true }), pr('heavy')]);
+  assert.deepEqual(encoded('ram'), [ev(), ev(), ev({ right: true }), ev(), ev({ right: true }), pr('light')]);
+  assert.deepEqual(encoded('doublePiston'), [ev(), ev(), ev({ right: true }), ev(), ev({ right: true }), pr('leadKick')]);
+  assert.deepEqual(encoded('counter'), [ev(), ev(), ev({ left: true }), ev({ right: true }), pr('light')]);
+  assert.deepEqual(encoded('heelSlide'), [ev(), ev(), ev({ left: true }), ev({ right: true }), pr('leadKick')]);
+  assert.deepEqual(encoded('crouchSweep'), [ev(), ev({ left: true, down: true }), pr('leadKick')]);
+  assert.deepEqual(encoded('overhand'), [ev(), ev({ up: true }), pr('heavy')]);
+  assert.deepEqual(encoded('jab'), [ev(), pr('light')]);
+  assert.deepEqual(encoded('lowHigh'), [ev(), ev({ down: true }), pr('heavy')]);
+});
+
+test('an attack injection the model blocked stores nothing instead of inventing a move', () => {
+  const rec = new DummyRecorder();
+  rec.startRecording('boxer');
+  rec.record(frame({ block: true }, [dir({ block: true }), { type: 'attack', kind: 'long' }]), 1);
+  rec.finishRecording();
+  rec.startPlayback('boxer');
+  const replay = rec.sample(1);
+  assert.deepEqual(replay.events, [{ type: 'directions', frame: { ...neutral(), block: true } }],
+    'the block hold event is kept and nothing resolves the injection');
+  assert.equal(replay.held.block, true, 'the block hold itself is kept');
+});
+
+test('a recorded touch long straight replays as the same real move and contact (#313)', () => {
+  const rec = new DummyRecorder();
+  const { round, s } = startedRound({ p1: 'worker', p2: 'boxer' }, 170);
+  rec.startRecording(s.match.p2);
+  // The touch panel sends one directions event before the direct macro injection.
+  const tap: FightInput = frame({}, [dir(), { type: 'attack', kind: 'long' }]);
+  round.stepFrame({ p1: frame(), p2: tap });
+  rec.record(tap, s.worker.facing);
+  assert.equal(s.worker.action?.kind, 'long', 'the injection performs the long straight live');
+  let taken = 0, hitAt = -1;
+  for (let i = 0; i < 200 && hitAt === -1; i++) {
+    round.stepFrame({ p1: frame(), p2: frame() });
+    rec.record(frame(), s.worker.facing);
+    taken++;
+    if (s.events.some(event => event.type === 'hit' && event.target === 'player' && event.attack === 'long')) hitAt = i;
+  }
+  assert.ok(hitAt > 0, 'the recorded long must land for real in the recording round');
+  rec.finishRecording();
+  round.dispose();
+  // Playback into a fresh round: the semantic taps must resolve the same move again.
+  rec.startPlayback('boxer');
+  const { round: again, s: after } = startedRound({ p1: 'worker', p2: 'boxer' }, 170);
+  let replayLong = -1, replayHit = -1;
+  for (let i = 0; i < 1 + taken + 200 && (replayLong === -1 || replayHit === -1); i++) {
+    again.stepFrame({ p1: frame(), p2: rec.sample(after.worker.facing) });
+    if (replayLong === -1 && after.worker.action?.kind === 'long') replayLong = i;
+    if (replayHit === -1 && after.events.some(event => event.type === 'hit' && event.target === 'player' && event.attack === 'long')) replayHit = i;
+  }
+  assert.equal(replayLong, 0, 'the encoded command resolves the same move on the same step');
+  assert.ok(replayHit > 0, 'the replayed long lands for real');
+  assert.ok(after.player.hp < after.player.maxHp, 'the replayed touch move costs real hp');
+  assert.equal(rec.info.state, 'idle');
+  again.dispose();
 });
 
 test('zero-length takes are refused; the explicit limit cancels only the new take', () => {
@@ -169,7 +271,8 @@ test('zero-length takes are refused; the explicit limit cancels only the new tak
   assert.equal(rec.info.state, 'idle');
   rec.startRecording('boxer');
   for (let i = 0; i < MAX_DUMMY_RECORDING_STEPS; i++) rec.record(frame(), 1);
-  assert.throws(() => rec.record(frame(), 1), /limited to/);
+  assert.throws(() => rec.record(frame(), 1),
+    error => error instanceof DummyRecordingLimitError && /limited to/.test(error.message));
   assert.deepEqual(rec.info, { state: 'idle', character: 'worker', steps: MAX_DUMMY_RECORDING_STEPS, loop: false, position: 0 });
 });
 
