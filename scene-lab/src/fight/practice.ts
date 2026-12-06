@@ -267,7 +267,12 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       recorder.startRecording(freeDummy);
     } else if (action === 'finish') {
       if (info.state !== 'recording') return;
-      recorder.finishRecording();
+      try {
+        recorder.finishRecording();
+      } catch {
+        // The mechanism refused the take and has already reset itself; the
+        // re-sync below shows the kept slot instead of the stale take (#312).
+      }
       takeSteps = 0;
       clearDummyTails();
     } else if (action === 'cancel') {
@@ -362,7 +367,8 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       play: idle && hasSlot && compatible,
       loop: idle && hasSlot && compatible,
       clear: idle && hasSlot,
-      finish: info.state === 'recording', cancel: info.state === 'recording', stop: true,
+      // Finish waits for the first recorded step: the mechanism refuses an empty take (#312).
+    finish: info.state === 'recording' && takeSteps > 0, cancel: info.state === 'recording', stop: true,
     };
     for (const [action, button] of recButtons) {
       if (button.hidden !== !shown[action]) button.hidden = !shown[action];
