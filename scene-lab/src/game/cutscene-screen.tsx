@@ -120,7 +120,6 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   const [holdView, setHoldView] = useState<HoldView>({ active: false, progress: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
   menuOpenRef.current = menuOpen;
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const resumeRef = useRef<HTMLButtonElement>(null);
   const menuSession = useRef(false);
 
@@ -224,9 +223,11 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     menuActions.current = { openMenu, closeMenu, quitToMenu };
   });
 
-  // A closed panel hands focus back to the corner control that opened it; an
-  // opened one selects «Продолжить». Until a menu session exists the current
-  // focus stays, so a mount or a fresh launch steals nothing.
+  // A closed panel hands focus back to the picture: the scene gesture owns
+  // Space again exactly as before the pause, and the corner control stays one
+  // Shift+Tab away for the keyboard. An opened one selects «Продолжить».
+  // Until a menu session exists the current focus stays, so a mount or a
+  // fresh launch steals nothing.
   useEffect(() => {
     if (menuOpen) {
       menuSession.current = true;
@@ -234,7 +235,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       return;
     }
     if (!menuSession.current) return;
-    toggleRef.current?.focus({ preventScroll: true });
+    stage.current?.focus({ preventScroll: true });
   }, [menuOpen]);
 
   useEffect(() => {
@@ -494,7 +495,6 @@ export const CutsceneScreen = observer(function CutsceneScreen({
           type="button"
           className="cutscene-menu-toggle"
           id="cutscene-menu-toggle"
-          ref={toggleRef}
           aria-label={t('game:cutscene.menuToggle')}
           data-tip={t('game:cutscene.menuToggle')}
           data-pad-back={menuOpen ? undefined : true}

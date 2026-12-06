@@ -56,10 +56,103 @@ test('Escape pauses the intro at its frame and a second Escape continues from th
   await page.keyboard.press('Escape');
   await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
   await expect(page.locator('body')).toHaveAttribute('data-paused', 'false');
-  await expect(toggle(page)).toBeFocused();
+  await expect(page.locator('#stage')).toBeFocused();
   await page.clock.runFor(300);
   expect(await time(page)).toBeGreaterThan(frozen);
   await expect(sceneBox(page)).toHaveAttribute('data-playing', 'true');
+});
+
+test('after an Escape close a fresh short Space pages the scene instead of reopening the menu', async ({ page }) => {
+  await openBackstory(page);
+  await page.clock.runFor(600);
+  await page.keyboard.press('Escape');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
+  await page.keyboard.press('Escape');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+  // The picture takes the focus back, so the next Space belongs to the scene
+  // gesture: a focused pause button would eat it as its own activation.
+  await expect(page.locator('#stage')).toBeFocused();
+  await expect(sceneBox(page)).toHaveAttribute('data-cue', 'murder');
+  await page.keyboard.down('Space');
+  await page.clock.runFor(120);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(80);
+  await expect(sceneBox(page)).toHaveAttribute('data-cue', 'pistol');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+  await expect(sceneBox(page)).toHaveAttribute('data-playing', 'true');
+  // The accessible pause button stays one Shift+Tab away from the picture.
+  await page.keyboard.press('Shift+Tab');
+  await expect(toggle(page)).toBeFocused();
+});
+
+test('after an Escape close a held Space still performs the agreed skip', async ({ page }) => {
+  await openBackstory(page);
+  await page.clock.runFor(300);
+  await page.keyboard.press('Escape');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
+  await page.keyboard.press('Escape');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+  await expect(page.locator('#stage')).toBeFocused();
+  await page.keyboard.down('Space');
+  await page.clock.runFor(500);
+  await expect(page.locator('#cutscene-hint')).toBeVisible();
+  await page.clock.runFor(400);
+  // The hold crosses the skip threshold: the intro replay ends in the menu.
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await page.keyboard.up('Space');
+  await page.clock.runFor(80);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+});
+
+test('the prologue pages the same way after an Escape close', async ({ page }) => {
+  await openPrologue(page);
+  await page.clock.runFor(600);
+  await page.keyboard.press('Escape');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
+  await page.keyboard.press('Escape');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+  await expect(page.locator('#stage')).toBeFocused();
+  await expect(sceneBox(page)).toHaveAttribute('data-cue', 'training');
+  await page.keyboard.down('Space');
+  await page.clock.runFor(120);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(80);
+  await expect(sceneBox(page)).toHaveAttribute('data-cue', 'tomorrow');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+});
+
+test('a Space held into the pause stays absorbed until release and mouse resume returns the scene', async ({ page }) => {
+  await openBackstory(page);
+  await page.locator('#stage').focus();
+  await page.keyboard.down('Space');
+  await page.clock.runFor(300);
+  // Opening the menu over the held key latches it: the gesture is dropped and
+  // the key stays owned until its physical release.
+  await page.keyboard.press('Escape');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
+  await expect(sceneBox(page)).toHaveAttribute('data-hold', '');
+  await page.clock.runFor(700);
+  await expect(sceneBox(page)).toHaveAttribute('data-hold', '');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'intro');
+  const frozen = await time(page);
+  await page.clock.runFor(300);
+  expect(await time(page)).toBe(frozen);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(80);
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'intro');
+  // The mouse resume must not leave the key on an interactive control: the
+  // picture takes focus and a fresh short Space pages the scene again.
+  await page.locator('#cutscene-resume').click();
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+  await expect(page.locator('#stage')).toBeFocused();
+  await expect(sceneBox(page)).toHaveAttribute('data-cue', 'murder');
+  await page.keyboard.down('Space');
+  await page.clock.runFor(120);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(80);
+  await expect(sceneBox(page)).toHaveAttribute('data-cue', 'pistol');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
 });
 
 test('the corner button and the resume action work with the mouse and keep the frame', async ({ page }) => {
@@ -137,8 +230,11 @@ test('a failed story chapter opens the menu and closes it back onto the recovery
   await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
   await page.keyboard.press('Escape');
   await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+  // The picture takes the focus back; the recovery actions stay inside it and
+  // the corner control stays reachable.
+  await expect(page.locator('#stage')).toBeFocused();
   await expect(page.locator('#retry')).toBeVisible();
-  await expect(toggle(page)).toBeFocused();
+  await expect(toggle(page)).toBeVisible();
 });
 
 test('a held Space neither closes the menu nor launches anything after the quit', async ({ page }) => {
