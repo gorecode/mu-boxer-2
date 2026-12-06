@@ -429,6 +429,12 @@ export const hud = {
     long: 'LONG STRAIGHT',
     overhand: 'OVERHAND',
     backfist: 'BACKFIST',
+    workerSweep: 'SWEEP · N',
+    workerOverhead: 'OVERHEAD · M',
+    workerLowHigh: 'SWEEP → OVERHEAD · ↓ + K',
+    workerThrust: 'LUNGE · FORWARD ×2 + J',
+    workerSpin: 'SPIN · FORWARD ×2 + K',
+    workerDirtFlick: 'DIRT FLICK · BACK → FORWARD + J',
     moreMoves: 'MORE MOVES',
   },
 };

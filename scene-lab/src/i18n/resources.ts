@@ -432,6 +432,12 @@ export const hud = {
     long: 'ДЛИННЫЙ ПРЯМОЙ',
     overhand: 'СВЕРХУ',
     backfist: 'БЭКФИСТ',
+    workerSweep: 'ПОДСЕЧКА · N',
+    workerOverhead: 'СВЕРХУ · M',
+    workerLowHigh: 'ПОДСЕЧКА → СВЕРХУ · ↓ + K',
+    workerThrust: 'ВЫПАД · ВПЕРЁД ×2 + J',
+    workerSpin: 'ВЕРТУШКА · ВПЕРЁД ×2 + K',
+    workerDirtFlick: 'ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + J',
     moreMoves: 'ЕЩЁ ПРИЁМЫ',
   },
 };

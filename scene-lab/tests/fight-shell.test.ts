@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fightHost, fightShell } from '../src/fight/shell.ts';
+import { fightHost, fightShell, fighterTouchInputs } from '../src/fight/shell.ts';
 import { trainingPanelMarkup } from '../src/fight/training.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle } from '../src/fight/practice-markup.ts';
 import { hud as hudRu } from '../src/i18n/resources.ts';
@@ -131,6 +131,47 @@ test('the HUD seat labels are keyed per character so the practice host can resea
     for (const track of ['health', 'guard'] as const) {
       assert.ok(aria[track].boxer && aria[track].worker, `${locale} ${track} names both characters`);
       assert.notEqual(aria[track].boxer, aria[track].worker, `${locale} ${track} distinguishes the characters`);
+    }
+  }
+});
+
+test('the touch technique panel is owned per fighter so practice follows the driven seat (#303)', () => {
+  const touch = fight.slice(fight.indexOf('<section class="touch-controls"'));
+  const buttons = [...touch.matchAll(/<button data-input="([^"]+)"([^>]*)>/g)].map(match => ({
+    input: match[1],
+    owner: /data-fighter="([^"]+)"/.exec(match[2])?.[1] ?? '',
+  }));
+  const byInput = new Map(buttons.map(button => [button.input, button.owner]));
+  assert.equal(byInput.size, buttons.length, 'the touch panel repeats a data-input value');
+  // The shared semantic buttons stay unowned: both panels relabel and reuse them.
+  for (const input of ['left', 'down', 'right', 'up', 'dodge', 'block', 'light', 'heavy', 'leadKick', 'rearKick']) {
+    assert.equal(byInput.get(input), '', `${input} stays shared`);
+  }
+  for (const input of ['crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist']) {
+    assert.equal(byInput.get(input), 'boxer', `${input} belongs to the Boxer panel`);
+  }
+  for (const input of ['lowHigh', 'thrust', 'spin', 'dirtFlick']) {
+    assert.equal(byInput.get(input), 'worker', `${input} belongs to the Worker panel`);
+  }
+  // The per-fighter sets cover the whole markup: no orphan button, no missing arsenal.
+  const boxer = fighterTouchInputs('boxer'), worker = fighterTouchInputs('worker');
+  assert.deepEqual([...byInput.keys()].sort(), [...new Set([...boxer, ...worker])].sort());
+  for (const set of [boxer, worker]) {
+    for (const input of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick']) {
+      assert.ok(set.includes(input), `the shared ${input} stays in every panel`);
+    }
+  }
+  for (const input of ['up', 'dodge', ...buttons.filter(button => button.owner === 'boxer').map(button => button.input)]) {
+    assert.ok(!worker.includes(input), `the Worker panel drops the Boxer-only ${input}`);
+  }
+  for (const input of buttons.filter(button => button.owner === 'worker').map(button => button.input)) {
+    assert.ok(!boxer.includes(input), `the Boxer panel drops the Worker-only ${input}`);
+  }
+  // The leg buttons relabel per fighter through keys both locales spell out.
+  const locales = [['ru', hudRu.touch], ['en', hudEn.touch]] as const;
+  for (const [locale, labels] of locales) {
+    for (const key of ['workerSweep', 'workerOverhead', 'workerLowHigh', 'workerThrust', 'workerSpin', 'workerDirtFlick']) {
+      assert.ok(labels[key as keyof typeof labels], `${locale} labels the Worker touch macro ${key}`);
     }
   }
 });

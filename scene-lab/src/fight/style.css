@@ -124,6 +124,10 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 
 .technique-controls { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; gap: 6px; }
 .technique-controls button { width: auto; padding: 0 12px; font-size: 9px; }
+/* The Worker's recipe macros belong to a worker seat: hosts where the Boxer is
+   the human keep them out of the panel; the practice page shows them through
+   its own fighter picker (#303). */
+.technique-controls button[data-fighter="worker"] { display: none; }
 .control-group small { line-height: 1.7; }
 
 .player-technique { margin: 0; padding: 6px 0; color: #efd1b6; font-size: 11px; letter-spacing: .06em; overflow-wrap: anywhere; }
@@ -282,6 +286,10 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 .practice-page[data-practice-mode="free"] .direction-controls,
 .practice-page[data-practice-mode="free"] .attack-controls,
 .practice-page[data-practice-mode="free"] .technique-controls { align-content: start; }
+/* Free practice follows the driven fighter (#303): directions and buttons the
+   character cannot use leave the panel; visibility keeps the pad's geometry. */
+.practice-page[data-practice-mode="free"] .direction-controls button[data-lesson-needed="false"],
+.practice-page[data-practice-mode="free"] .attack-controls button[data-lesson-needed="false"] { visibility: hidden; }
 /* The lesson example: a modal over the page so opening it never reflows the card. */
 .practice-demo {
   position: fixed; inset: 0; z-index: 80;
