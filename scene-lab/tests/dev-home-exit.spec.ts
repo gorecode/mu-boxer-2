@@ -242,6 +242,104 @@ test.describe('the Escape contract', () => {
   }
 });
 
+test.describe('the Escape autorepeat contract (issue #351)', () => {
+  /** One OS autorepeat keydown for a key that is still physically held. */
+  const repeatEscape = (page: Page) => page.evaluate(() =>
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true, bubbles: true })));
+
+  for (const row of rows) {
+    test(`${row.name}: holding Escape opens the panel once, release and fresh presses act one by one`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'desktop hold route');
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await page.goto(row.url);
+      await expectPanelWired(page);
+      await homeLink(page).focus();
+
+      // The press opens the panel; the held key's autorepeat must not close it.
+      await page.keyboard.down('Escape');
+      await expectEscapePanel(page);
+      await repeatEscape(page);
+      await expectEscapePanel(page);
+      await page.keyboard.up('Escape');
+
+      // A separate press closes it and hands the focus back to the header link.
+      await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeHidden();
+      await expect(homeLink(page)).toBeFocused();
+
+      // One fresh press after the release performs the next ordinary action.
+      await page.keyboard.press('Escape');
+      await expectEscapePanel(page);
+      await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeHidden();
+    });
+
+    test(`${row.name}: an autorepeat never jumps the closed inner layer nor opens the panel`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop' || !row.layer, 'compact viewport layer route');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await row.layer!.init?.(page);
+      await page.goto(row.url);
+      await expectPanelWired(page);
+      await row.layer!.open(page);
+      await row.layer!.expectOpen(page);
+
+      await page.keyboard.down('Escape');
+      await row.layer!.expectClosed(page);
+      await repeatEscape(page);
+      await row.layer!.expectClosed(page);
+      await expect(panel(page)).toBeHidden();
+      await page.keyboard.up('Escape');
+
+      await page.keyboard.press('Escape');
+      await expectEscapePanel(page);
+      await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeHidden();
+    });
+
+    test(`${row.name}: a field keeps its Escape, the held key's autorepeat stays out of the page`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'desktop field route');
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await page.goto(row.url);
+      await expectPanelWired(page);
+      await page.locator(row.field).focus();
+      await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeHidden();
+      await repeatEscape(page);
+      await expect(panel(page)).toBeHidden();
+      expect(page.url(), 'Escape in a field never navigates').toContain(row.url.slice(1));
+    });
+  }
+
+  for (const host of [rows.find((entry) => entry.name === 'replay')!, rows.find((entry) => entry.name === 'scenes viewer')!]) {
+    test(`${host.name}: native fullscreen keeps the browser-owned Escape, an autorepeat does not leak`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'desktop guard route');
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await page.goto(host.url);
+      await expectPanelWired(page);
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'fullscreenElement', {
+          configurable: true,
+          get: () => document.documentElement,
+        });
+      });
+      await page.keyboard.down('Escape');
+      await expect(panel(page)).toBeHidden();
+      await repeatEscape(page);
+      await expect(panel(page)).toBeHidden();
+      await page.keyboard.up('Escape');
+
+      // Back out of the simulated fullscreen: a fresh press acts normally.
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => null });
+      });
+      await page.keyboard.press('Escape');
+      await expectEscapePanel(page);
+      await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeHidden();
+    });
+  }
+});
+
 test.describe('the workshop route', () => {
   for (const tool of devTools.filter((entry) => entry.href !== './fight.html')) {
     test(`${tool.key}: open from the DEV menu, leave through the Escape panel`, async ({ page }, info) => {
