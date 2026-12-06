@@ -20,8 +20,13 @@ export interface FightShellOptions {
   roundClock: string;
   /** Toolbar actions before the shared sound button. */
   toolbarLead?: string;
-  /** Pause actions around the shared restart button; the guide belongs to the fight host. */
-  pause?: { guide?: boolean };
+  /**
+   * Pause actions around the shared restart button; the guide belongs to the
+   * fight host. `menuExitHref` adds the explicit way home (#319): only the
+   * standalone page passes it, so the exit works where the masthead is hidden
+   * and in fullscreen. The game hosts keep their own quit route.
+   */
+  pause?: { guide?: boolean; menuExitHref?: string };
   // Host sections are inserted verbatim, so page hosts pass them with the page's two-space indent.
   /** Host section between the arena and the guard status (practice lesson card). */
   afterArena?: string;
@@ -90,6 +95,9 @@ const LOAD_STATUS = `<p class="load-note" id="load-status" role="status">Гот�
 const RESUME = `<button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button>`;
 const PAUSE_GUIDE = `<button id="pause-guide" class="text-button" data-i18n="hud:actions.guide">Приёмы</button>`;
 const PAUSE_RESTART = `<button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button>`;
+/** The standalone pause exit (#319): a real link, so East and Tab reach it like every other card exit. */
+const PAUSE_MENU_EXIT = (href: string): string =>
+  `<a class="text-button" href="${href}" data-pad-back data-i18n="hud:pause.menuExit">В главное меню</a>`;
 const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span>`;
 
 /** Difficulty select; only the standalone fight page owns it. */
@@ -124,7 +132,7 @@ export function fightShell(options: FightShellOptions): string {
     '    <div id="finish-fade" aria-hidden="true"></div>',
     '    <div id="overlay" class="overlay">',
     `      <div class="intro-card" id="intro-card">${options.intro}${START}${options.loadQuit ? LOAD_QUIT : ''}${LOAD_STATUS}</div>`,
-    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}</div>`,
+    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}${pause.menuExitHref ? PAUSE_MENU_EXIT(pause.menuExitHref) : ''}</div>`,
     ...(options.fightCards ? [GUIDE_CARD, RESULT_CARD] : []),
     '    </div>',
     '    <div class="arena-caption"><span id="fight-hint"></span></div>',

@@ -803,6 +803,13 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .fight-standalone .extra-technique-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* The pause card owns the way home (#319): its actions stay 44 px targets on
+   touch screens and inside the phone pause modal, like the practice card. */
+@media (pointer: coarse), (max-width: 600px) {
+  .fight-standalone .pause-card :is(button, a) { min-height: 44px; }
+  .fight-standalone .pause-card .text-button { display: flex; align-items: center; justify-content: center; }
+}
+
 /* 200% zoom on a phone leaves about 195 CSS px: two columns of 44 px targets
    still fit, four do not. */
 @media (max-width: 260px) {

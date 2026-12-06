@@ -16,7 +16,12 @@ const duplicates = (markup: string): string[] => {
 };
 
 // The three production hosts compose the same shell; only these options differ.
-const fight = fightShell({ ...fightHost(), intro: '', beforeTouch: trainingPanelMarkup() });
+const fight = fightShell({
+  ...fightHost(),
+  intro: '',
+  pause: { guide: true, menuExitHref: './index.html' },
+  beforeTouch: trainingPanelMarkup(),
+});
 const game = fightShell({ ...fightHost(), intro: '' });
 const practice = fightShell({
   masthead: '<header class="masthead"></header>',
@@ -66,6 +71,16 @@ test('the fight host keeps its guide, result and pause actions; the game drops t
   }
   assert.ok(!fight.includes('СКАЧАТЬ БОЙ') && !game.includes('СКАЧАТЬ БОЙ'), 'no export label in the shared pause card');
   assert.ok(!gameIds.has('training-panel'), 'the game host must not render the DEV editor');
+  assert.match(
+    fight,
+    /<a class="text-button" href="\.\/index\.html" data-pad-back data-i18n="hud:pause\.menuExit">[^<]*<\/a>/,
+    'the standalone pause keeps its own way home (#319)',
+  );
+  assert.ok(!game.includes('hud:pause.menuExit'), 'the game pause keeps its own quit route, not the page exit');
+  assert.ok(!practice.includes('hud:pause.menuExit'), 'the practice pause carries no fight exit');
+  for (const [locale, labels] of [['ru', hudRu.pause], ['en', hudEn.pause]] as const) {
+    assert.ok(labels.menuExit, `${locale} names the pause menu exit`);
+  }
   for (const text of ['Дверь рядом', 'ПРИДЁТСЯ', 'ПЕРЕДЫШКА', 'НЕ РАСХОДИТЬСЯ', 'ГЕЙМПАД НЕ ВИДЕН', 'ПРИЁМ: СТОЙКА']) {
     assert.ok(!game.includes(text) && !fight.includes(text), `the shell no longer carries the static text ${text}`);
   }
@@ -101,11 +116,16 @@ test('the lesson example has its own control over the arena and a dialog outside
 });
 
 test('the practice card exit is the fixed target and label the host passes', () => {
-  const fightCard = practiceCard({ href: './fight.html', labelKey: 'practice:exit.fight' });
+  const fightCard = practiceCard({ href: './fight.html', labelKey: 'practice:exit.fight', home: { href: './index.html?focus=practice', labelKey: 'practice:exit.menu' } });
   assert.match(fightCard, /<a class="text-button" href="\.\/fight\.html" data-practice-exit data-pad-back data-i18n="practice:exit\.fight">/);
+  // The fight entry adds the home action after its own exit; the pad back target stays the exit.
+  const exits = [...fightCard.matchAll(/<a class="text-button" href="([^"]+)"([^>]*)>/g)].map(match => ({ href: match[1]!, attrs: match[2]! }));
+  assert.deepEqual(exits.map(exit => exit.href), ['./fight.html', './index.html?focus=practice'], 'the home action follows the entry exit');
+  assert.equal(exits.filter(exit => exit.attrs.includes('data-pad-back')).length, 1, 'only the entry exit answers the pad back');
   const menuCard = practiceCard({ href: './index.html?focus=practice', labelKey: 'practice:exit.menu' });
   assert.match(menuCard, /href="\.\/index\.html\?focus=practice"/);
   assert.ok(!menuCard.includes('practice:exit.fight'));
+  assert.ok(!menuCard.includes('data-practice-home'), 'the menu entry keeps one exit');
 });
 
 test('the page documents hold only the mount point, not copies of the shared shell', () => {

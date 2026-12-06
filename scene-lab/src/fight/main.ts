@@ -71,8 +71,15 @@ page.innerHTML = fightShell({
   masthead,
   intro: difficultySelect,
   beforeTouch: trainingPanelMarkup(),
+  // The pause card keeps its own way home (#319): the masthead with the wordmark
+  // is hidden on short landscape screens and inside fullscreen.
+  pause: { guide: true, menuExitHref: homeHref },
 });
 layoutStandalone(page);
+// The intro screen carries the same explicit exit: before the fight and on a
+// failed art load the only other way home is the masthead, which short
+// landscape screens and fullscreen never show (#319).
+page.querySelector<HTMLButtonElement>('#load-quit')?.removeAttribute('hidden');
 
 // Opt-in reduced arena raster for browser tests that measure logic or input: only ?renderScale=0.25 is
 // supported and nothing is persisted, so an ordinary URL and every unmarked test keep the full backing store.
@@ -90,4 +97,7 @@ createFightApp({
   onSoundChange: enabled => updateSettings({ soundEnabled: enabled }),
   onHitboxesChange: enabled => updateSettings({ dev: { showHitboxes: enabled } }),
   onDifficultyChange: value => updateSettings({ difficulty: value }),
+  // The page owns both card exits (#319): the pause link and the intro button
+  // navigate to the game menu directly, without browser history.
+  onQuit: () => { window.location.assign(homeHref); },
 });

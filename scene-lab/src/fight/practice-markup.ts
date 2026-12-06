@@ -9,6 +9,13 @@ export interface PracticeExit {
   href: string;
   /** i18n key for the exit label: the menu or the standalone fight page. */
   labelKey: string;
+  /**
+   * The second way home beside the entry exit (#319). Only the fight entry
+   * adds it: there the compact layouts hide the masthead wordmark, so the menu
+   * keeps its own action next to «К бою». The pad back target stays the
+   * entry exit.
+   */
+  home?: { href: string; labelKey: string };
 }
 
 export function practiceCard(exit: PracticeExit): string {
@@ -25,6 +32,7 @@ export function practiceCard(exit: PracticeExit): string {
     <div class="practice-actions">
       <div class="practice-begin" id="practice-begin"></div>
       <a class="text-button" href="${exit.href}" data-practice-exit data-pad-back data-i18n="${exit.labelKey}">ВЫХОД ↗</a>
+      ${exit.home ? `<a class="text-button" href="${exit.home.href}" data-practice-home data-i18n="${exit.home.labelKey}">ВЫХОД ↗</a>` : ''}
     </div>
   </section>`;
 }
