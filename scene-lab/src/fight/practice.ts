@@ -827,11 +827,14 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       const fight = session.state;
       if (fight.phase !== 'fighting') return false;
       if (info.state === 'recording') {
+        // The model consumes the submitted frame with the dummy's pre-step
+        // facing, so the encoding uses that same facing: a side swap inside
+        // the step must not flip the recorded directions (#311).
+        const facing = fight.worker.facing;
         session.stepDummyRecording(input);
         takeSteps++;
         try {
-          // The submitted frame is recorded with the dummy's post-step facing.
-          recorder.record(input, fight.worker.facing);
+          recorder.record(input, facing);
         } catch {
           // The take hit the model-minute limit: the mechanism cancelled it and
           // the same input controls the fighter again from the next step.

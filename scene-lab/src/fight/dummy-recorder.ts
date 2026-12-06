@@ -13,19 +13,20 @@ import type { CharacterId, DirectionFrame, InputEvent, PressButton } from './typ
  * Host contract (recording a take):
  *   recorder.startRecording(dummyCharacter);
  *   // for every executed fixed step of the round, after the step:
- *   recorder.record(dummySeatInput, dummyFacing);
+ *   recorder.record(dummySeatInput, dummyFacingBeforeStep);
  *   recorder.finishRecording();            // or cancelRecording() to keep the old slot
  *
  * Host contract (playing the slot into the dummy seat):
  *   recorder.startPlayback(dummyCharacter, { loop: true });
  *   // for every executed fixed step, before the step:
- *   const frame = recorder.info.state === 'playing' ? recorder.sample(dummyFacing) : idleFightInput();
+ *   const frame = recorder.info.state === 'playing' ? recorder.sample(dummyFacingBeforeStep) : idleFightInput();
  *   session.stepRound({ p1: humanInput, p2: frame });
  *
  * `record` accepts the ordinary screen-space `FightInput` the dummy's controller produced
- * and stores horizontal directions relative to the fighter's facing passed for that step;
- * `sample` converts them back to screen space with the dummy's *current* facing, so
- * "forward" and "back" keep their meaning from either side and after a side swap.
+ * and stores horizontal directions relative to the dummy's facing before the executed
+ * step — the facing the model consumed the input with; `sample` converts them back to
+ * screen space with the same pre-step facing, so "forward" and "back" keep their meaning
+ * from either side and across a side swap inside a step (#311).
  * Scenario `attack` injections are diagnostics, not user input: `record` refuses them and
  * playback therefore always goes through the ordinary command recognizer.
  *
@@ -143,9 +144,10 @@ export class DummyRecorder {
   }
 
   /**
-   * Records the input of one executed fixed step and the recorded fighter's facing for
-   * that step. The frame is validated and copied; scenario `attack` injections are refused.
-   * Exceeding `MAX_DUMMY_RECORDING_STEPS` throws and cancels this take; the finished slot
+   * Records the input of one executed fixed step and the dummy's facing before that
+   * step — the facing the model consumed the input with. The frame is validated and
+   * copied; scenario `attack` injections are refused. Exceeding
+   * `MAX_DUMMY_RECORDING_STEPS` throws and cancels this take; the finished slot
    * and an in-progress take survive any invalid input.
    */
   record(frame: FightInput, facing: number): void {
