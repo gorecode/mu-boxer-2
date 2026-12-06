@@ -185,6 +185,9 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           <button className="game-menu-item" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
             {t('game:menu.newGame')}
           </button>
+          <button className="game-menu-item" id="versus" onClick={() => dispatch({ type: 'open-versus' })}>
+            {t('game:menu.versus')}
+          </button>
           <a className="game-menu-item" id="practice" href={practiceEntryHref('menu')}>
             <span className="game-menu-item-label">{t('game:menu.practice')}</span>
           </a>
@@ -196,9 +199,6 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           </button>
           <button className="game-menu-item" id="settings" onClick={() => dispatch({ type: 'open-settings' })}>
             {t('game:menu.settings')}
-          </button>
-          <button className="game-menu-item" id="versus" onClick={() => dispatch({ type: 'open-versus' })}>
-            {t('game:menu.versus')}
           </button>
         </nav>
       </div>

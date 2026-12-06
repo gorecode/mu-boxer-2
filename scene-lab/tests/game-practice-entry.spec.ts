@@ -44,6 +44,7 @@ test('keyboard goes menu → practice → a failed exercise → menu without a s
   await expect(page.locator('#practice')).toHaveText('Практика');
   await expect(page.locator('#practice .game-menu-item-note')).toHaveCount(0);
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#practice')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/practice\.html\?from=menu$/);
@@ -127,6 +128,7 @@ test('the Standard pad enters practice and returns to the focused item; browser 
   await page.clock.install({ time: new Date('2026-12-02T09:00:00Z') });
   await toMenu(page);
   await press(page, 0); // selects the controller; the press is consumed
+  await press(page, 13);
   await press(page, 13);
   await expect(page.locator('#practice')).toBeFocused();
   await padClick(page, 0, /practice\.html\?from=menu$/);

@@ -121,9 +121,9 @@ test('rebound combat buttons keep the physical menu keys from the main menu to t
 
   // Main menu: a South step proves presses register, then LT confirms nothing.
   await tap(page, 0, 13);
-  await expect(page.locator('#practice')).toBeFocused();
+  await expect(page.locator('#versus')).toBeFocused();
   await tap(page, 0, 6);
-  await expect(page.locator('#practice')).toBeFocused();
+  await expect(page.locator('#versus')).toBeFocused();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
 
   // South walks the focus and confirms: settings open without the mouse.
@@ -154,8 +154,9 @@ test('rebound combat buttons keep the physical menu keys from the main menu to t
   await pressUntil(page, 0, 1, () => screenIs(page, 'menu'));
   await settle(page);
 
-  // One step down sits on «Versus»; South opens the roster.
-  await walkTo(page, 0, 'versus', 2);
+  // Versus sits three South steps below the focused settings item (wrap
+  // through the fullscreen control); South opens the roster.
+  await walkTo(page, 0, 'versus', 3);
   await pressUntil(page, 0, 0, () => screenIs(page, 'versus-select'));
   await settle(page);
 

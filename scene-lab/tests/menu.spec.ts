@@ -52,9 +52,11 @@ test('the title screen opens with «Начать игру» selected and arrows 
   await toMenu(page);
   await expect(page.locator('#new-game')).toBeFocused();
   await expect.poll(() => markerOpacity(page, 'new-game')).toBe('1');
-  await expect.poll(() => markerOpacity(page, 'practice')).toBe('0');
-  await expect.poll(() => markerOpacity(page, 'backstory')).toBe('0');
+  await expect.poll(() => markerOpacity(page, 'versus')).toBe('0');
 
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#versus')).toBeFocused();
+  await expect.poll(() => markerOpacity(page, 'versus')).toBe('1');
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#practice')).toBeFocused();
   await expect.poll(() => markerOpacity(page, 'practice')).toBe('1');
@@ -66,15 +68,11 @@ test('the title screen opens with «Начать игру» selected and arrows 
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#settings')).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#versus')).toBeFocused();
-  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#game-fullscreen')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#new-game')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#game-fullscreen')).toBeFocused();
-  await page.keyboard.press('ArrowUp');
-  await expect(page.locator('#versus')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#settings')).toBeFocused();
   await page.keyboard.press('ArrowUp');
@@ -87,6 +85,22 @@ test('the title screen opens with «Начать игру» selected and arrows 
   expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
 });
 
+test('PvP sits right after «Новая игра»: one step down focuses it and Enter opens the select', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  await toMenu(page);
+  const order = await page.locator('.game-menu-actions > *')
+    .evaluateAll(elements => elements.map(element => element.id));
+  expect(order).toEqual(['new-game', 'versus', 'practice', 'backstory', 'dev-tools', 'settings']);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#versus')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(body(page)).toHaveAttribute('data-screen', 'versus-select');
+  await page.keyboard.press('Escape');
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#versus')).toBeFocused();
+});
+
 test('Enter confirms exactly once and a DEV round-trip refocuses the DEV item', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop keyboard route');
   await toMenu(page);
@@ -97,6 +111,7 @@ test('Enter confirms exactly once and a DEV round-trip refocuses the DEV item', 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-tools')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
@@ -104,6 +119,7 @@ test('Enter confirms exactly once and a DEV round-trip refocuses the DEV item', 
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#dev-tools')).toBeFocused();
 
+  await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
@@ -164,7 +180,7 @@ test('the title screen keeps the wordmark and every item visible in both languag
     await expect(page.locator('#versus')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-    const last = await page.locator('#versus').boundingBox();
+    const last = await page.locator('#settings').boundingBox();
     expect(last).not.toBeNull();
     expect(last!.y + last!.height).toBeLessThanOrEqual(height);
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-ru-${width}x${height}.png`) });
