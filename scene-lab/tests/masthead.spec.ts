@@ -41,7 +41,8 @@ async function readMasthead(page: Page): Promise<MastheadMetrics> {
 
 function expectReadableHeader(metrics: MastheadMetrics, viewport: { width: number; height: number }): void {
   expect(metrics.pageOverflow, 'page must not scroll horizontally').toBe(false);
-  expect(metrics.links.length, 'wordmark and the game link are present').toBe(2);
+  expect(metrics.links.length, 'wordmark and the two game links are present').toBe(3);
+  expect(metrics.links.map((link) => link.text), 'wordmark, menu and play links').toEqual(['МЕСТЬ БОКСЁРА II', 'В МЕНЮ', 'Играть']);
   for (const link of metrics.links) {
     expect(link.width, `${link.text} is a 44px touch target`).toBeGreaterThanOrEqual(44);
     expect(link.height, `${link.text} is a 44px touch target`).toBeGreaterThanOrEqual(44);
