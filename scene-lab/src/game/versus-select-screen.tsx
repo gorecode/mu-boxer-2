@@ -1,5 +1,6 @@
-import { useEffect, useReducer, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { typingTarget } from '../fight/device-input.ts';
 import type { Seat } from '../fight/types.ts';
 import type { PairInputAdapter } from '../input/pair-input.ts';
 import { deviceKey } from '../input/pair-seats.ts';
@@ -167,10 +168,38 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     join(seat);
   };
 
-  const exit = (): void => {
+  const exit = useCallback((): void => {
     dispatch({ type: 'exit' });
     onExit?.();
-  };
+  }, [onExit]);
+
+  useEffect(() => {
+    // Escape is the keyboard form of the visible back path: a joined selection
+    // closes as a whole first, an empty screen exits like the «Меню» button.
+    // A held key acts once, an armed launch is not ours to cancel, and Escape
+    // never confirms a seat or starts the match.
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || typingTarget(event.target)) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      const current = stateRef.current;
+      if (current.launch) return;
+      if (!VERSUS_SEATS.some(seat => current.seats[seat].joined)) {
+        exit();
+        return;
+      }
+      for (const seat of VERSUS_SEATS) {
+        if (!current.seats[seat].joined) continue;
+        const token = tokens.current[seat];
+        if (token !== null) dispatch({ type: 'disconnect', seat, token });
+        adapter?.releaseSeat(seat);
+        tokens.current[seat] = null;
+      }
+      setLost({ p1: false, p2: false });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [adapter, exit]);
 
   const onSeatKeyDown = (seat: Seat, event: ReactKeyboardEvent<HTMLButtonElement>): void => {
     if (event.repeat) {

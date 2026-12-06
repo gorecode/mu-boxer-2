@@ -114,4 +114,28 @@ describe('versus character select', () => {
     ]);
     assert.deepEqual(second.launched.map(launch => launch.id), [1, 2]);
   });
+
+  it('closes the whole local submode on disconnects: ready locks drop and a fresh join can launch', () => {
+    // The select screen plays this sequence for Escape over a joined selection.
+    const joined = run([join('p1', 1), join('p2', 2), confirm('p1', 1)]);
+    const closed = run([
+      { type: 'disconnect', seat: 'p1', token: 1 },
+      { type: 'disconnect', seat: 'p2', token: 2 },
+    ], joined.state);
+    assert.equal(closed.state.seats.p1.joined, false);
+    assert.equal(closed.state.seats.p1.ready, false);
+    assert.equal(closed.state.seats.p2.joined, false);
+    assert.equal(closed.launched.length, 0);
+
+    const stale = run([confirm('p1', 1), confirm('p2', 2)], closed.state);
+    assert.equal(stale.launched.length, 0);
+    assert.equal(stale.state.seats.p1.joined, false);
+
+    const exit = run([{ type: 'exit' }], closed.state);
+    assert.equal(exit.state.exited, true);
+
+    const again = run([join('p1', 7), join('p2', 8), confirm('p1', 7), confirm('p2', 8)], closed.state);
+    assert.deepEqual(again.launched.map(launch => launch.id), [1]);
+    assert.deepEqual(again.launched[0]?.lineup, { p1: 'boxer', p2: 'boxer' });
+  });
 });
