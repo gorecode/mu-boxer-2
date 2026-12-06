@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { scenes } from '../src/scenes.ts';
 import { installPad, winWithPad } from './gamepad-helpers.ts';
 import { skipIntro } from './cutscene-input.ts';
 
@@ -46,8 +47,7 @@ async function reachStub(page: Page): Promise<void> {
   await page.clock.runFor(scenes.find(scene => scene.id === 'prologue')!.duration + 500);
   await expect(cutscene).toHaveAttribute('data-scene', 'worker');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(scenes.find(scene => scene.id === 'worker')!.duration + 500);
-  const arena = page.locator('#arena');
+  await page.clock.runFor(scenes.find(scene => scene.id === 'worker')!.duration + 500);  const arena = page.locator('#arena');
   await expect(arena).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
