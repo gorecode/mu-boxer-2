@@ -25,11 +25,22 @@ export const PVP_MATCHUPS: readonly RoundMatchup[] = [
   { p1: 'worker', p2: 'worker' },
 ];
 export const PVP_ARRANGEMENTS: readonly PvPArrangement[] = ['p1-left', 'p1-right'];
-export const PVP_STRATEGIES: readonly SparringPolicyId[] = ['idle', 'jab-pressure', 'guard', 'mixed', 'combo'];
+export const PVP_STRATEGIES: readonly SparringPolicyId[] = ['idle', 'jab-pressure', 'guard', 'mixed', 'combo', 'whiff-punish'];
 export const PVP_OUTCOMES: readonly PvPOutcome[] = ['p1', 'p2', 'draw', 'timeout', 'invalid'];
 
 export type PvPOutcome = 'p1' | 'p2' | 'draw' | 'timeout' | 'invalid';
 export interface StrategyPair { p1: SparringPolicyId; p2: SparringPolicyId }
+
+/**
+ * Штатный план baseline-сбора (#288, #308): однотипные стратегии, обе
+ * перестановки перекрёстной пары давления/защиты и обе перестановки пары
+ * «давление/промах→ответ». Строка — аргумент `--pairings`.
+ */
+export const PVP_BASELINE_PAIRINGS: readonly string[] = [
+  'jab-pressure+jab-pressure', 'guard+guard', 'mixed+mixed', 'combo+combo',
+  'jab-pressure+guard', 'guard+jab-pressure',
+  'jab-pressure+whiff-punish', 'whiff-punish+jab-pressure',
+];
 
 /** Коды Судьи, означающие «бюджет закончился без результата», а не сломанный прогон. */
 const BUDGET_CODES: ReadonlySet<string> = new Set(['missing-result', 'timeout', 'budget']);

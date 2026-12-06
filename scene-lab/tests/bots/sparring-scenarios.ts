@@ -20,6 +20,7 @@ const SEEDS: Record<SparringPolicyId, number> = {
   guard: 3307,
   mixed: 4409,
   combo: 8801,
+  'whiff-punish': 5501,
 };
 
 function seedFor(policy: SparringPolicyId, difficulty: 'street' | 'warmup', facing: 1 | -1): number {

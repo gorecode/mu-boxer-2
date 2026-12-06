@@ -3,8 +3,9 @@
  * Boxer/Worker с одинаковыми стратегиями на обоих местах (обмен стратегиями
  * между p1/p2), production-расположение p1-слева — 16 natural-эпизодов, плюс
  * отдельно помеченные fixture: перестановка мест (p1-справа), разделение
- * профилей персонажей, стена, два комка от обоих Рабочих, host-пауза и
- * scripted-размен на помеченной редкой HP-фазе до K.O.
+ * профилей персонажей, стена, два комка от обоих Рабочих, host-пауза,
+ * scripted-размен на помеченной редкой HP-фазе до K.O. и упражнение
+ * «дистанция → промах → ответ» против политики whiff-punish.
  *
  * Natural-эпизоды не переписывают HP, позиции и не отключают production
  * вход в раунд: menu → countdown → fighting с каталожными HP по персонажу.
@@ -197,6 +198,31 @@ export function pvpFixtureScenarios(): PvPScenario[] {
       t.check('KO plays the full production ending', () =>
         JSON.stringify(stats.endingStages) === JSON.stringify(['fall', 'ko', 'fade']));
       t.check('the winner dealt the finishing hits', () => stats.seats.p1.hits >= 2);
+    },
+  });
+  // Детерминированное упражнение «дистанция → промах → ответ» (#288, #308):
+  // джеб-давление против политики промаха. Переписанная стартовая дистанция
+  // делает эпизод помеченным fixture; вход в раунд остаётся production
+  // (menu → countdown), наказующая сторона играет политикой через обычное
+  // отложенное наблюдение и семантический directions/press.
+  list.push({
+    id: 'pvp-fixture-whiff-punish',
+    title: 'whiff-punish keeps the distance and answers the observed jab whiff',
+    timeout: 40,
+    options: {
+      matchup: { p1: 'boxer', p2: 'boxer' },
+      strategies: { p1: 'jab-pressure', p2: 'whiff-punish' },
+      seed: 9751, distance: 400, timeoutSeconds: 25,
+    },
+    declare: t => { t.expectResult('whiff-punish fixture round result', 22); },
+    check: (t, stats) => {
+      t.check(`jabber really whiffed from the pinned distance: ${stats.seats.p1.misses} misses`, () =>
+        stats.seats.p1.misses >= 1);
+      t.check(`punisher answered with its own landed hit: ${stats.seats.p2.hits} hits`, () =>
+        stats.seats.p2.hits >= 1);
+      t.check('punisher never whiffed its own answer', () => stats.seats.p2.misses === 0);
+      t.check('the answer is a real light press through the seat input path', () =>
+        stats.seats.p2.actionsByKind['jab'] !== undefined);
     },
   });
   return list;
