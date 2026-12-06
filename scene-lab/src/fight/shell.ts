@@ -5,6 +5,8 @@
  */
 import { combatData } from './combat-data.ts';
 import { i18n } from '../i18n/index.ts';
+import { keyboardButtonLabels } from '../game/controls.ts';
+import { settings } from '../game/settings-store.ts';
 import type { CharacterId } from './types.ts';
 
 export interface FightShellOptions {
@@ -183,10 +185,31 @@ const TOUCH_LEG_KEYS: Record<CharacterId, { lead: string; rear: string }> = {
   worker: { lead: 'hud:touch.workerSweep', rear: 'hud:touch.workerOverhead' },
 };
 
+/** Keycaps of the solo keyboard seat: the primary code of every guide button, read fresh. */
+const touchKeycaps = (): Record<string, unknown> => keyboardButtonLabels(settings().controls.keyboard.p1);
+
+/**
+ * Binds the keycap hints visible on the touch technique buttons to the live
+ * keyboard profile (#305): the label keys carry `{{action}}` placeholders,
+ * resolved here from the same shared keycap resolver as the guide (#297).
+ * The params stay on the element, so a later locale switch re-applies them
+ * through the DOM translator without a fresh bind.
+ */
+export function applyTouchKeyHints(root: ParentNode): void {
+  const keycaps = touchKeycaps();
+  // The keys select the buttons, not their container: the standalone fight page
+  // re-homes part of the panel into its own details (#305).
+  for (const button of root.querySelectorAll<HTMLElement>('button[data-i18n^="hud:touch."]')) {
+    button.dataset.i18nParams = JSON.stringify(keycaps);
+    button.textContent = i18n.t(button.dataset.i18n!, keycaps);
+  }
+}
+
 /**
  * Relabels the shared leg buttons for the fighter the free-practice seat drives
  * (#303), the same rewrite the HUD seats use: the `data-i18n` key changes too,
- * so a later locale change re-applies the same fighter's technique names.
+ * so a later locale change re-applies the same fighter's technique names. The
+ * keycap part follows the live profile (#305) exactly like `applyTouchKeyHints`.
  */
 export function applyTouchFighter(root: ParentNode, character: CharacterId): void {
   const keys = TOUCH_LEG_KEYS[character];
@@ -194,7 +217,7 @@ export function applyTouchFighter(root: ParentNode, character: CharacterId): voi
     const button = root.querySelector(`[data-input="${input}"]`);
     if (!button) return;
     button.setAttribute('data-i18n', key);
-    button.textContent = i18n.t(key);
+    button.textContent = i18n.t(key, touchKeycaps());
   };
   paint('leadKick', keys.lead);
   paint('rearKick', keys.rear);
