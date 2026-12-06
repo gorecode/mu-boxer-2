@@ -1,0 +1,76 @@
+{
+  "issue": 309,
+  "label": "after 3a91dd58",
+  "rows": [
+    {
+      "name": "pause-card-1366x768-ru",
+      "viewport": "1366x768",
+      "locale": "ru",
+      "state": "story pause card",
+      "pausePhase": "paused",
+      "storedDifficulty": "warmup",
+      "settingsVisible": false,
+      "backInsideViewport": true
+    },
+    {
+      "name": "settings-open-1366x768-ru",
+      "viewport": "1366x768",
+      "locale": "ru",
+      "state": "settings open over the paused fight",
+      "pausePhase": "paused",
+      "storedDifficulty": "warmup",
+      "settingsVisible": true,
+      "backInsideViewport": true
+    },
+    {
+      "name": "settings-street-1366x768-ru",
+      "viewport": "1366x768",
+      "locale": "ru",
+      "state": "«Улица» picked, live fight untouched",
+      "pausePhase": "paused",
+      "storedDifficulty": "street",
+      "settingsVisible": true,
+      "backInsideViewport": true
+    },
+    {
+      "name": "pause-after-back-1366x768-ru",
+      "viewport": "1366x768",
+      "locale": "ru",
+      "state": "back on the pause card, focus on resume",
+      "pausePhase": "paused",
+      "storedDifficulty": "street",
+      "settingsVisible": false,
+      "backInsideViewport": true
+    },
+    {
+      "name": "settings-390x844-ru",
+      "viewport": "390x844",
+      "locale": "ru",
+      "state": "phone portrait, panel scrolls, exit visible",
+      "pausePhase": "paused",
+      "storedDifficulty": "street",
+      "settingsVisible": true,
+      "backInsideViewport": true
+    },
+    {
+      "name": "settings-844x390-ru",
+      "viewport": "844x390",
+      "locale": "ru",
+      "state": "phone landscape after rotating the open panel",
+      "pausePhase": "paused",
+      "storedDifficulty": "street",
+      "settingsVisible": true,
+      "backInsideViewport": true
+    },
+    {
+      "name": "settings-1366x768-en",
+      "viewport": "1366x768",
+      "locale": "en",
+      "state": "English panel over the same paused fight",
+      "pausePhase": "paused",
+      "storedDifficulty": "street",
+      "settingsVisible": true,
+      "backInsideViewport": true
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "issue": 309,
+  "label": "before main@579d5d9",
+  "rows": [
+    {
+      "name": "pause-card-1366x768-ru",
+      "viewport": "1366x768",
+      "locale": "ru",
+      "state": "story pause card",
+      "pausePhase": "paused",
+      "storedDifficulty": "warmup",
+      "settingsVisible": false,
+      "backInsideViewport": true
+    }
+  ]
+}
