@@ -5,11 +5,13 @@ import {
 } from './versus-ko-drive.ts';
 
 /**
- * The versus host never touches the shared #ko-callout transform (#314): solo
- * overrides it per frame, versus relies on the base CSS. These tests drive the
- * real versus rounds to their endings — a time-up and a real-input knockout —
- * and measure the callout against the visible arena (the .arena-shell box,
- * which already excludes the letterbox), at appear and during the fade.
+ * The versus host centers the shared #ko-callout on the visible arena on both
+ * axes: x through the base rule (#314), y through the versus-only 50% anchor
+ * (#353); solo overrides the transform per frame and keeps its 40% row. These
+ * tests drive the real versus rounds to their endings — a time-up and a
+ * real-input knockout — and measure the callout against the visible arena
+ * (the .arena-shell box, which already excludes the letterbox), at appear and
+ * during the fade.
  */
 test.beforeEach(({ }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports and keyboard seats are set explicitly');
@@ -34,7 +36,8 @@ test('the time-up callout centers on the desktop arena at appear and during the 
   await page.screenshot({ path: info.outputPath('ko-callout-timeup-1280x670-ru-fade.png') });
 
   for (const row of await variantReadings(page)) {
-    expect(Math.abs(row.delta), row.text).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.deltaX), row.text).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.deltaY), row.text).toBeLessThanOrEqual(1);
     expect(row.clipped, row.text).toBe(false);
   }
 });
@@ -81,7 +84,8 @@ test('the reduced-motion compact arena keeps the callout centered and unclipped'
   const fading = await measureCallout(page);
   expectCenteredOnArena(fading.ko, fading.shell, 'compact fade');
   for (const row of await variantReadings(page)) {
-    expect(Math.abs(row.delta), row.text).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.deltaX), row.text).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.deltaY), row.text).toBeLessThanOrEqual(1);
     expect(row.clipped, row.text).toBe(false);
   }
 });

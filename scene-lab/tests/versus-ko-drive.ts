@@ -8,7 +8,7 @@ import { harness } from '../browser-harness.ts';
  */
 export const origin = harness.previewBase;
 
-export interface Box { left: number; right: number; width: number; height: number }
+export interface Box { left: number; right: number; top: number; bottom: number; width: number; height: number }
 export interface Reading { shell: Box; ko: Box; text: string | null }
 
 const settings = (locale: 'ru' | 'en'): string => JSON.stringify({
@@ -79,22 +79,25 @@ export async function measureCallout(page: Page): Promise<Reading> {
     const ko = document.getElementById('ko-callout')!;
     const box = ko.getBoundingClientRect();
     return {
-      shell: { left: shell.left, right: shell.right, width: shell.width, height: shell.height },
-      ko: { left: box.left, right: box.right, width: box.width, height: box.height },
+      shell: { left: shell.left, right: shell.right, top: shell.top, bottom: shell.bottom, width: shell.width, height: shell.height },
+      ko: { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height },
       text: ko.textContent,
     };
   });
 }
 
 export function expectCenteredOnArena(ko: Box, shell: Box, label: string): void {
-  const shellCenter = shell.left + shell.width / 2;
-  const calloutCenter = ko.left + ko.width / 2;
-  // The half-cut message of #314 sat at ~97.5% of the arena width; centering is exact DOM math.
-  expect(Math.abs(calloutCenter - shellCenter), label).toBeLessThanOrEqual(Math.max(1, shell.width * .01));
+  // Centering is exact DOM math on both axes of the visible arena box (#314 x, #353 y).
+  expect(Math.abs(ko.left + ko.width / 2 - (shell.left + shell.width / 2)), label)
+    .toBeLessThanOrEqual(Math.max(1, shell.width * .01));
+  expect(Math.abs(ko.top + ko.height / 2 - (shell.top + shell.height / 2)), label)
+    .toBeLessThanOrEqual(Math.max(1, shell.height * .01));
   expect(ko.height, label).toBeGreaterThan(0);
-  // Clip: the whole message stays inside the visible arena on both sides.
+  // Clip: the whole message stays inside the visible arena on every side.
   expect(ko.left, label).toBeGreaterThanOrEqual(shell.left - 1);
   expect(ko.right, label).toBeLessThanOrEqual(shell.right + 1);
+  expect(ko.top, label).toBeGreaterThanOrEqual(shell.top - 1);
+  expect(ko.bottom, label).toBeLessThanOrEqual(shell.bottom + 1);
 }
 
 export async function waitFade(page: Page): Promise<void> {
@@ -121,17 +124,23 @@ export async function waitFighting(page: Page): Promise<void> {
 }
 
 /** Every message variant renders through the same centered element; measure them on a live ending. */
-export async function variantReadings(page: Page): Promise<Array<{ text: string; delta: number; clipped: boolean }>> {
+export async function variantReadings(page: Page): Promise<Array<{ text: string; deltaX: number; deltaY: number; clipped: boolean }>> {
   return page.evaluate(() => {
     const ko = document.getElementById('ko-callout')!;
     const shell = document.querySelector('.arena-shell')!.getBoundingClientRect();
-    const center = shell.left + shell.width / 2;
+    const centerX = shell.left + shell.width / 2;
+    const centerY = shell.top + shell.height / 2;
     const original = ko.textContent;
-    const rows: Array<{ text: string; delta: number; clipped: boolean }> = [];
+    const rows: Array<{ text: string; deltaX: number; deltaY: number; clipped: boolean }> = [];
     for (const text of ['K.O.', 'DOUBLE K.O.', 'ВРЕМЯ!']) {
       ko.textContent = text;
       const box = ko.getBoundingClientRect();
-      rows.push({ text, delta: box.left + box.width / 2 - center, clipped: box.left < shell.left - 1 || box.right > shell.right + 1 });
+      rows.push({
+        text,
+        deltaX: box.left + box.width / 2 - centerX,
+        deltaY: box.top + box.height / 2 - centerY,
+        clipped: box.left < shell.left - 1 || box.right > shell.right + 1 || box.top < shell.top - 1 || box.bottom > shell.bottom + 1,
+      });
     }
     ko.textContent = original;
     return rows;

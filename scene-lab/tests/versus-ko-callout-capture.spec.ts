@@ -26,7 +26,10 @@ interface Row {
   text: string | null;
   arenaCenterX: number;
   calloutCenterX: number;
-  deltaPx: number;
+  arenaCenterY: number;
+  calloutCenterY: number;
+  deltaX: number;
+  deltaY: number;
   insideArena: boolean;
 }
 
@@ -36,13 +39,20 @@ async function record(page: Page, name: string): Promise<void> {
   const reading = await measureCallout(page);
   const arenaCenterX = reading.shell.left + reading.shell.width / 2;
   const calloutCenterX = reading.ko.left + reading.ko.width / 2;
+  const arenaCenterY = reading.shell.top + reading.shell.height / 2;
+  const calloutCenterY = reading.ko.top + reading.ko.height / 2;
+  const round1 = (value: number): number => Math.round(value * 10) / 10;
   rows.push({
     name,
     text: reading.text,
-    arenaCenterX: Math.round(arenaCenterX * 10) / 10,
-    calloutCenterX: Math.round(calloutCenterX * 10) / 10,
-    deltaPx: Math.round((calloutCenterX - arenaCenterX) * 10) / 10,
-    insideArena: reading.ko.left >= reading.shell.left - 1 && reading.ko.right <= reading.shell.right + 1,
+    arenaCenterX: round1(arenaCenterX),
+    calloutCenterX: round1(calloutCenterX),
+    arenaCenterY: round1(arenaCenterY),
+    calloutCenterY: round1(calloutCenterY),
+    deltaX: round1(calloutCenterX - arenaCenterX),
+    deltaY: round1(calloutCenterY - arenaCenterY),
+    insideArena: reading.ko.left >= reading.shell.left - 1 && reading.ko.right <= reading.shell.right + 1
+      && reading.ko.top >= reading.shell.top - 1 && reading.ko.bottom <= reading.shell.bottom + 1,
   });
   await page.screenshot({ path: path.join(outDir, `${name}.jpg`), type: 'jpeg', quality: 85 });
 }
@@ -72,6 +82,12 @@ test('capture the versus K.O. callout endings at the acceptance sizes', async ({
   await driveToTimeUp(page);
   await record(page, 'timeup-1280x670-en-appear');
 
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openVersus(page, 'ru');
+  await driveToKnockout(page);
+  await record(page, 'ko-320x568-ru-windowed');
+
+  await page.setViewportSize({ width: 1280, height: 670 });
   await openVersus(page, 'ru');
   await driveToKnockout(page);
   await record(page, 'ko-1280x670-ru-windowed');
@@ -96,7 +112,7 @@ test('capture the versus K.O. callout endings at the acceptance sizes', async ({
   })();
   expect(rows.length).toBeGreaterThanOrEqual(5);
   writeFileSync(path.join(outDir, 'verification.json'), `${JSON.stringify({
-    issue: 314,
+    issue: Number(process.env.CAPTURE_ISSUE ?? 314),
     label: process.env.CAPTURE_LABEL ?? 'unlabeled',
     frames: rows,
     messageVariants: variants,
