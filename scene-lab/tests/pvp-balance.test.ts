@@ -4,7 +4,9 @@
  * переданных эпизодов. Усечённый `--max-episodes` план, пропуск или чужая
  * ячейка, подменённые счётчики плана, timeout/invalid и пустая выборка не
  * выдают полный успех; диагностический прогон остаётся удобным, но помечен
- * и в meta, и в читаемой сводке.
+ * и в meta, и в читаемой сводке. Строка с id ячейки плана обязана нести
+ * параметры этой ячейки: подмена seed/состава/стратегий/расположения при
+ * прежнем id — повреждённые данные, а не полный baseline (#352).
  *
  * Запуск: `node --test tests/pvp-balance.test.ts` (входит в `npm test`).
  */
@@ -13,6 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { characterHp } from '../src/fight/character.ts';
 import { runPvPScenario, SEAT_SEED_OFFSET, type PvPArrangement } from './bots/pvp.ts';
 import {
   buildPvPPlan, buildPvPReport, catalogPvPRules, collectEpisode, formatPvPMarkdown,
@@ -132,6 +135,46 @@ test('pvp balance: unknown plan axes are damaged meta, not silent incompleteness
   assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ pairings: ['sniper+guard'] })), /unknown value "sniper\+guard"/);
   assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ matchups: ['bx', 'bb'] })), /unknown value "bx"/);
   assert.throws(() => buildPvPReport(realJabEpisodes(), meta({ arrangements: ['p1-top'] as unknown as PvPArrangement[] })), /arrangements has unknown value "p1-top"/);
+});
+
+test('pvp balance: a plan id carrying foreign parameters is damaged data (#352)', () => {
+  const episodes = realJabEpisodes();
+
+  // Подменённый seed при прежнем id (наблюдение #352): план знает только 9011.
+  const reseeded = structuredClone(episodes[0]!);
+  reseeded.seed = 42;
+  assert.throws(() => buildPvPReport([reseeded, episodes[1]!], meta()),
+    /pvp-bb-jab-pressure\+jab-pressure-L-s9011: seed 42 does not match the plan cell \(seed 9011\)/);
+
+  // Неверное расположение при прежнем id: правая ячейка несёт левое.
+  const moved = structuredClone(episodes[1]!);
+  moved.arrangement = 'p1-left';
+  assert.throws(() => buildPvPReport([episodes[0]!, moved], meta()),
+    /-R-s9011: arrangement "p1-left" does not match the plan cell \("p1-right"\)/);
+
+  // Неверные стратегии при прежнем id.
+  const respair = structuredClone(episodes[0]!);
+  respair.pair = { p1: 'guard', p2: 'jab-pressure' };
+  assert.throws(() => buildPvPReport([respair, episodes[1]!], meta()),
+    /strategies guard\+jab-pressure do not match the plan cell \(jab-pressure\+jab-pressure\)/);
+
+  // Неверный состав при прежнем id: правила согласованы с подменой, так что
+  // доходит именно клеточная сверка с планом, а не проверка записи.
+  const rematched = structuredClone(episodes[0]!);
+  rematched.matchup = { p1: 'worker', p2: 'boxer' };
+  rematched.rules = {
+    ...rematched.rules,
+    p1Character: 'worker', p2Character: 'boxer',
+    p1MaxHp: characterHp('worker'), p2MaxHp: characterHp('boxer'),
+  };
+  assert.throws(() => buildPvPReport([rematched, episodes[1]!], meta()),
+    /-L-s9011: matchup wb does not match the plan cell \(bb\)/);
+
+  // Различие прогона и зеркального fixture сохраняется: у правой ячейки
+  // fixture-категория и сверка параметров её не трогает.
+  assert.equal(episodes[1]!.category, 'fixture');
+  assert.equal(episodes[0]!.category, 'natural');
+  assert.equal(buildPvPReport(episodes, meta()).meta.complete, true);
 });
 
 test('pvp balance: the baseline plan keeps both cross permutations and the whiff pair (#308)', () => {
@@ -301,4 +344,58 @@ test('pvp balance CLI: full run aggregates back, truncated and damaged reports n
   ]);
   assert.equal(timeoutRun.status, 1, timeoutRun.stderr);
   assert.ok(timeoutRun.stderr.includes('1 timeout'), timeoutRun.stderr);
+});
+
+test('pvp balance CLI: a plan id with foreign parameters is damaged data, not a baseline (#352)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: полный штатный прогон маленькой матрицы агрегируется как полный.
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke352.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const aggregateRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke352.json'), '--format', 'json']);
+  assert.equal(aggregateRun.status, 0, aggregateRun.stderr);
+
+  interface SmokeReport { episodes: Array<{ id: string; arrangement: string; pair: { p1: string; p2: string }; seed: number }> }
+  const readReport = (): SmokeReport =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke352.json'), 'utf8')) as SmokeReport;
+
+  // Подменённый seed при прежнем id (наблюдение #352): meta и episodes нетронуты,
+  // exit 2 и причина с параметрами без --diagnostic.
+  const reseeded = readReport();
+  reseeded.episodes[0]!.seed = 42;
+  const reseededPath = join(artifactDir, 'pvp-balance-smoke352-seed.json');
+  writeFileSync(reseededPath, JSON.stringify(reseeded, null, 1));
+  const reseededRun = run(['--aggregate', reseededPath]);
+  assert.equal(reseededRun.status, 2, reseededRun.stderr);
+  assert.ok(reseededRun.stderr.includes('pvp-bb-jab-pressure+jab-pressure-L-s9011: seed 42 does not match the plan cell (seed 9011)'), reseededRun.stderr);
+
+  // Неверное расположение при прежнем id.
+  const moved = readReport();
+  moved.episodes[1]!.arrangement = 'p1-left';
+  const movedPath = join(artifactDir, 'pvp-balance-smoke352-arrangement.json');
+  writeFileSync(movedPath, JSON.stringify(moved, null, 1));
+  const movedRun = run(['--aggregate', movedPath]);
+  assert.equal(movedRun.status, 2, movedRun.stderr);
+  assert.ok(movedRun.stderr.includes('arrangement "p1-left" does not match the plan cell ("p1-right")'), movedRun.stderr);
+
+  // Неверные стратегии при прежнем id.
+  const respair = readReport();
+  respair.episodes[0]!.pair = { p1: 'guard', p2: 'jab-pressure' };
+  const respairPath = join(artifactDir, 'pvp-balance-smoke352-pair.json');
+  writeFileSync(respairPath, JSON.stringify(respair, null, 1));
+  const respairRun = run(['--aggregate', respairPath]);
+  assert.equal(respairRun.status, 2, respairRun.stderr);
+  assert.ok(respairRun.stderr.includes('strategies guard+jab-pressure do not match the plan cell (jab-pressure+jab-pressure)'), respairRun.stderr);
 });
