@@ -1263,7 +1263,10 @@
   .versus-select-ready { padding: 4px; font-size: 16px; }
   .versus-select-cancel { font-family: Arial, sans-serif; font-size: 12px; padding: 0 3px; }
 }
-@media (max-height: 520px) and (orientation: landscape) {
+/* Laptop windows at 125% zoom (13" ≈ 536 CSS px) landed between the regular
+   dock and this compact block and clipped the seat cards at the viewport
+   edge; the compact variant owns every short landscape height up to 560. */
+@media (max-height: 560px) and (orientation: landscape) {
   .versus-select { grid-template-rows: minmax(0, 1fr) 115px; padding: 8px; }
   .versus-select-head { top: 10px; }
   .versus-select-kicker { display: none; }
