@@ -22,7 +22,7 @@ import type { FightInput } from '../fight/control-input.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { directionFrame, idleInput } from '../fight/model.ts';
 import type { DirectionFrame, InputEvent, PressButton, Seat } from '../fight/types.ts';
-import { DEFAULT_PAD_PROFILE } from '../game/controls.ts';
+import { MENU_PAD_PROFILE } from '../game/controls.ts';
 import { FixedPadReader, neutralDirections, type PadDirections, type PadSnapshot, type PadSupplier } from './gamepad.ts';
 import { padCaptureSink } from './pad-capture.ts';
 import {
@@ -346,7 +346,11 @@ export class PairInputAdapter {
       if (entry) {
         entry.index = pad.index;
         const owner = this.seatOf({ kind: 'pad', uid: entry.uid });
-        entry.reader.mapping = owner ? this.padLayouts()[owner] : DEFAULT_PAD_PROFILE;
+        // Combat samples through the seat's saved layout; menus and overlays
+        // read the fixed physical one, so confirm and back stay on South/East
+        // whatever a rebind assigns. The flip rearms the reader: a button held
+        // across the layer change waits for a fresh release.
+        entry.reader.mapping = owner && this.isActiveNow() ? this.padLayouts()[owner] : MENU_PAD_PROFILE;
         entry.reader.capture = owner ? padCaptureSink(owner) : null;
         entry.reader.poll(pad);
         claimed.add(entry.uid);

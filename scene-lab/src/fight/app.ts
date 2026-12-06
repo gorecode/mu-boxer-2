@@ -9,7 +9,7 @@ import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyTouchKeyHints } from './shell.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
-import { keyboardProfilesEqual, soloKeyBindings } from '../game/controls.ts';
+import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
 import type { FightInput } from './control-input.ts';
 import {
   FightSession, sessionOf, endingTiming,
@@ -374,9 +374,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     return null;
   }
   function pollPad(now: number): void {
-    // The saved P1 pad layout feeds every poll; a rebind rearms the reader so
-    // held buttons never strike under the old mapping.
-    pad.mapping = settings().controls.gamepad.p1;
+    // Overlays confirm on the fixed physical menu layout; the fight samples the
+    // saved P1 layout, and a rebind rearms the reader so held buttons never
+    // strike or confirm across the layer change.
+    const open = overlayCard() !== null;
+    pad.mapping = open ? MENU_PAD_PROFILE : settings().controls.gamepad.p1;
     const result = device.pollPad(fight.phase === 'fighting' || fight.phase === 'countdown');
     const snapshot = result.snapshot;
     updatePadPanel(snapshot);
@@ -386,7 +388,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (fight.phase === 'paused') resume();
       else if (fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending') setPause();
     }
-    const open = overlayCard() !== null;
     if (open !== overlayOpen) { overlayOpen = open; overlayNav.reset(); }
     if (open) overlayNav.handle(snapshot, now);
   }

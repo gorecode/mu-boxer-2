@@ -707,6 +707,86 @@ test('a saved pad layout drives each seat: the rebound P2 button strikes and P1 
   setButton(xbox, 0, false); poll();
 });
 
+test('menus confirm on the physical buttons whatever the seat profile assigns', () => {
+  const pad = gamepad({ index: 0 });
+  // The realistic post-override layout: light took LT from jump, the back kick
+  // took RB, and the physical South/East buttons drive no combat action.
+  const profiles = {
+    p1: normalizePadProfile({ light: [6], leadKick: [5], jump: [0], block: [4] }, DEFAULT_PAD_PROFILE),
+    p2: DEFAULT_PAD_PROFILE,
+  };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles, active: () => false });
+  adapter.setMenu(true);
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true);
+  assert.deepEqual(joins(poll()), ['p1']);
+  assert.deepEqual(adapter.drainMenu(), [], 'the join press is not a confirm');
+  setButton(pad, 0, false);
+  poll();
+  setButton(pad, 0, true);
+  poll();
+  assert.equal(adapter.drainMenu()[0]?.confirm, true, 'South confirms while light lives on LT');
+  setButton(pad, 0, false);
+  poll();
+  setButton(pad, 1, true);
+  poll();
+  assert.equal(adapter.drainMenu()[0]?.cancel, true, 'East cancels while the back kick lives on RB');
+  setButton(pad, 1, false);
+  poll();
+  setButton(pad, 6, true);
+  poll();
+  assert.deepEqual(adapter.drainMenu(), [], 'the rebound trigger confirms nothing in a menu');
+  setButton(pad, 6, false);
+  poll();
+});
+
+test('a held combat button waits for a release when the layer flips to the menu and back', () => {
+  const pad = gamepad({ index: 0 });
+  const profiles = { p1: normalizePadProfile({ light: [6] }, DEFAULT_PAD_PROFILE), p2: DEFAULT_PAD_PROFILE };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true);
+  poll();
+  setButton(pad, 0, false);
+  poll();
+
+  // Combat samples: LT is the seat's light and strikes.
+  setButton(pad, 6, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'LT strikes under the seat layout');
+  // The menu opens while LT is still held: the flip swallows it.
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  poll();
+  assert.deepEqual(adapter.input('p1').events, [], 'the held trigger does not strike in menu mode');
+  assert.deepEqual(adapter.drainMenu(), [], 'the held trigger does not confirm');
+  setButton(pad, 6, false);
+  poll();
+
+  // Back to combat: the reverse flip swallows what the menu held.
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  setButton(pad, 0, true);
+  poll();
+  assert.deepEqual(adapter.drainMenu(), []);
+  assert.deepEqual(presses(adapter.input('p1')), [], 'the button held into the flip does not strike');
+  setButton(pad, 0, false);
+  poll();
+  setButton(pad, 6, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'a fresh trigger press strikes after the flips');
+  setButton(pad, 6, false);
+  poll();
+});
+
 test('a seat-scoped capture records only that seat pad and the other seat keeps fighting', () => {
   const xbox = gamepad({ id: 'Xbox Wireless Controller', index: 0 });
   const dual = gamepad({ id: 'DualSense Wireless Controller', index: 1 });

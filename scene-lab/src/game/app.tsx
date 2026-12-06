@@ -17,8 +17,8 @@ import { useGameFullscreen, type GameFullscreen } from './fullscreen.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
+import { MENU_PAD_PROFILE } from './controls.ts';
 import { cutscenePadBound, feedCutscenePad } from './cutscene-hold.ts';
-import { settings } from './settings-store.ts';
 import './style.css';
 
 type Dispatch = (action: FlowAction) => void;
@@ -52,9 +52,10 @@ function usePadNavigation(active: boolean, key: string, layer: 'menu' | 'dev' | 
     });
     let frame = 0;
     const loop = (now: number): void => {
-      // The saved P1 pad layout feeds every poll; a settings capture pauses the
-      // menu handling so nothing behind the settings clicks or pages.
-      pad.mapping = settings().controls.gamepad.p1;
+      // The fixed physical menu layout feeds every poll: confirm and back stay
+      // on South/East whatever the combat profiles assign. A settings capture
+      // pauses the menu handling so nothing behind the settings clicks or pages.
+      pad.mapping = MENU_PAD_PROFILE;
       const snapshot = pad.poll();
       const status = document.getElementById('game-pad-status');
       if (status) {

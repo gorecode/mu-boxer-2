@@ -257,7 +257,7 @@ test('the PvP pause remaps a live seat pad, the new button strikes and labels fo
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
   await slotTap(1, 15); // D-pad right: directions never remap
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await slotTap(1, 6); // P2 confirms with its rebound light
+  await slotTap(1, 0); // the physical South confirms whatever the seat profile assigns
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
 
