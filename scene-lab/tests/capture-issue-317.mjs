@@ -25,7 +25,7 @@ async function withPage(width, height, fn) {
   await context.close();
 }
 
-async function openIntro(page, context) {
+async function openIntro(page) {
   await page.locator('#new-game').click();
   await page.waitForSelector('#game-scene[data-load="ready"]', { timeout: 90_000 });
   await page.waitForSelector('#game-scene[data-playing="true"]');
@@ -34,7 +34,7 @@ async function openIntro(page, context) {
 
 for (const [label, width, height] of sizes) {
   await withPage(width, height, async (page) => {
-    await openIntro(page, label);
+    await openIntro(page);
     // 1. Playing intro with the corner toggle.
     await page.screenshot({ path: `${out}/intro-playing-${label}.png` });
     // 2. The pause menu open on the same intro.
