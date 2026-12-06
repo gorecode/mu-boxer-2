@@ -111,19 +111,23 @@ function axis(pad: Gamepad, index: number): number {
  * and press/release edges. The page `PadReader` and the pair adapter's
  * `FixedPadReader` both normalize through it, so a routed pad reads exactly
  * like a selected one. Combat actions resolve through the seat profile set
- * as `mapping`; a layout change rearms the reader so nothing held fires until
- * a fresh release. While a capture sink is armed, the probe reports button
- * fronts to it instead of acting.
+ * as `mapping`; a layout change keeps what the pad held at the previous read
+ * waiting for a release, while a front that rises with the new layout acts at
+ * once. While a capture sink is armed, the probe reports button fronts to it
+ * instead of acting.
  */
 class PadReading {
   private previous = new Set<PadAction>();
   private suppressed = new Set<PadAction>();
   private suppressedDirections = new Set<DirKey>();
+  /** Raw buttons and directions down at the previous read, across layout changes. */
+  private physical = new Set<number>();
+  private physicalDirections = new Set<DirKey>();
   private stick = { x: 0 as Sign, y: 0 as Sign };
   private analogHeld: Record<'jump' | 'dodge', boolean> = { jump: false, dodge: false };
   private last: PadSnapshot = { ...EMPTY, directions: neutralDirections() };
   private mappingProfile: PadProfile = DEFAULT_PAD_PROFILE;
-  /** A changed layout waits for the next read to swallow what the pad holds. */
+  /** A changed layout waits for the next read to carry the held state over. */
   private remapped = false;
   private captureSink: ((button: number) => void) | null = null;
   private captureHeld = new Set<number>();
@@ -159,6 +163,8 @@ class PadReading {
     this.previous.clear();
     this.suppressed.clear();
     this.suppressedDirections.clear();
+    this.physical.clear();
+    this.physicalDirections.clear();
     this.stick = { x: 0, y: 0 };
     this.analogHeld = { jump: false, dodge: false };
     this.remapped = false;
@@ -183,13 +189,12 @@ class PadReading {
   }
 
   read(pad: Gamepad): PadSnapshot {
+    const directions = this.rawDirections(pad);
     if (this.remapped) {
       this.remapped = false;
-      this.reset();
-      this.swallowHeld(pad);
+      this.carryAcrossLayout(pad, directions);
     }
     if (this.captureSink) return this.captureProbe(pad);
-    const directions = this.rawDirections(pad);
     for (const key of DIRECTION_KEYS) {
       if (directions[key] && this.suppressedDirections.has(key)) directions[key] = false;
       if (!directions[key]) this.suppressedDirections.delete(key);
@@ -203,7 +208,43 @@ class PadReading {
     const pressed = held.filter(action => !this.previous.has(action));
     const released = [...this.previous].filter(action => !held.includes(action));
     this.previous = new Set(held);
+    this.notePhysical(pad);
     return this.save({ status: 'ready', id: pad.id, family: padFamily(pad.id), directions, actions: held, pressed, released });
+  }
+
+  /**
+   * A layout change keeps what the pad already held at the previous read
+   * waiting for a release; a front that rises with the new layout acts at
+   * once. The old-layout press history is dropped, so held actions report
+   * fresh fronts.
+   */
+  private carryAcrossLayout(pad: Gamepad, directions: PadDirections): void {
+    for (const key of DIRECTION_KEYS) {
+      if (directions[key] && this.physicalDirections.has(key)) this.suppressedDirections.add(key);
+    }
+    for (const action of PAD_ORDER) {
+      const indexes = action === 'pause' ? [PAUSE_BUTTON] : this.mappingProfile[action];
+      const down = indexes.some(index => this.downAt(pad, index));
+      const fresh = indexes.some(index => this.downAt(pad, index) && !this.physical.has(index));
+      if (down && !fresh) this.suppressed.add(action);
+    }
+    this.previous.clear();
+  }
+
+  /** Raw, layout-independent down state of one physical button. */
+  private downAt(pad: Gamepad, index: number): boolean {
+    const state = button(pad, index);
+    return TRIGGER_BUTTONS.has(index) ? state.pressed || state.value >= PAD_ENGAGE : state.pressed || state.value >= 0.5;
+  }
+
+  /** Remembers the raw pad state, so a layout change can tell held buttons from fresh fronts. */
+  private notePhysical(pad: Gamepad): void {
+    this.physical.clear();
+    for (const index of PAD_ASSIGNABLE_BUTTONS) if (this.downAt(pad, index)) this.physical.add(index);
+    if (this.downAt(pad, PAUSE_BUTTON)) this.physical.add(PAUSE_BUTTON);
+    const raw = this.rawDirections(pad);
+    this.physicalDirections.clear();
+    for (const key of DIRECTION_KEYS) if (raw[key]) this.physicalDirections.add(key);
   }
 
   /** Everything the pad already holds waits for a release under the new layout. */
@@ -211,6 +252,7 @@ class PadReading {
     for (const action of this.rawActions(pad)) this.suppressed.add(action);
     const directions = this.rawDirections(pad);
     for (const key of DIRECTION_KEYS) if (directions[key]) this.suppressedDirections.add(key);
+    this.notePhysical(pad);
   }
 
   /**
@@ -222,9 +264,7 @@ class PadReading {
   private captureProbe(pad: Gamepad): PadSnapshot {
     const held = new Set<number>();
     for (const index of PAD_ASSIGNABLE_BUTTONS) {
-      const state = button(pad, index);
-      const down = TRIGGER_BUTTONS.has(index) ? state.pressed || state.value >= PAD_ENGAGE : digital(pad, index);
-      if (down) held.add(index);
+      if (this.downAt(pad, index)) held.add(index);
     }
     if (this.captureFresh) {
       this.captureFresh = false;
@@ -284,7 +324,7 @@ export class FixedPadReader {
 
   get snapshot(): PadSnapshot { return this.reading.snapshot; }
 
-  /** The seat's saved layout; a change rearms the reader so held buttons wait. */
+  /** The seat's saved layout; a change keeps buttons held at the previous read waiting. */
   get mapping(): PadProfile { return this.reading.mapping; }
   set mapping(profile: PadProfile) { this.reading.mapping = profile; }
 
@@ -328,7 +368,7 @@ export class PadReader {
 
   get snapshot(): PadSnapshot { return this.reading.snapshot; }
 
-  /** The solo seat's saved layout; a change rearms the reader so held buttons wait. */
+  /** The solo seat's saved layout; a change keeps buttons held at the previous read waiting. */
   get mapping(): PadProfile { return this.reading.mapping; }
   set mapping(profile: PadProfile) { this.reading.mapping = profile; }
 

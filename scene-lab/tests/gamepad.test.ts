@@ -277,8 +277,10 @@ test('the seat mapping drives the reading: a rebound button acts, the old one go
   // Light moves onto LB: block keeps RB, and the old face button stays unbound.
   const moved = normalizePadProfile(applyPadAssignment(DEFAULT_PAD_PROFILE, 'light', 4), DEFAULT_PAD_PROFILE);
   assert.ok(!padProfilesEqual(reader.mapping, moved), 'the fixture starts on the default layout');
-  reader.mapping = moved;
+  // A button the previous read saw held waits for a release across the change.
   setButton(pad, 4, true);
+  assert.ok(reader.poll().actions.includes('block'), 'LB blocks under the default layout');
+  reader.mapping = moved;
   let snapshot = reader.poll();
   assert.deepEqual(snapshot.pressed, [], 'a layout change swallows the button the pad already holds');
   setButton(pad, 4, false);
@@ -310,6 +312,14 @@ test('the seat mapping drives the reading: a rebound button acts, the old one go
   setButton(pad, 12, true);
   assert.ok(reader.poll().directions.up, 'D-pad directions never remap');
   setButton(pad, 12, false);
+  reader.poll();
+
+  // A front that rises after a layout change acts before any read under the
+  // new layout (#357).
+  reader.mapping = moved;
+  setButton(pad, 4, true);
+  assert.deepEqual(reader.poll().pressed, ['light'], 'a fresh front after the layout change strikes');
+  setButton(pad, 4, false);
   reader.poll();
 });
 
