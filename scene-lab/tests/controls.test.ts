@@ -13,6 +13,7 @@ import {
   keyboardButtonLabels,
   keyboardCodeMap,
   keyLabel,
+  normalizeKeyboardPair,
   normalizeKeyboardProfile,
   normalizePadProfile,
   padAssignmentConflict,
@@ -122,6 +123,106 @@ describe('keyboard profiles', () => {
     assert.equal(claimed.ArrowLeft, 'down', 'a claimed arrow stops being an alias');
     assert.equal(claimed.ArrowRight, 'light');
     assert.equal(claimed.ArrowUp, 'up', 'the free arrows keep the alias');
+  });
+});
+
+describe('keyboard seat pairs', () => {
+  const sharedCodes = (pair: { p1: KeyboardProfile; p2: KeyboardProfile }): string[] => {
+    const p1 = new Set(KEYBOARD_ACTIONS.flatMap(action => [...pair.p1[action]]));
+    return KEYBOARD_ACTIONS.flatMap(action => [...pair.p2[action]]).filter(code => p1.has(code));
+  };
+  const keepWorkingKeys = (pair: { p1: KeyboardProfile; p2: KeyboardProfile }): void => {
+    for (const seat of [pair.p1, pair.p2]) {
+      for (const action of KEYBOARD_ACTIONS) assert.ok(seat[action].length >= 1, `${action} keeps a code`);
+    }
+  };
+
+  it('a stored collision resolves in priority order and keeps the free aliases', () => {
+    const pair = normalizeKeyboardPair(
+      { p1: { light: ['Digit1'] }, p2: { light: ['Numpad7', 'Digit1'] } },
+      { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 },
+      ['p1', 'p2'],
+    );
+    assert.deepEqual(pair.p1.light, ['Digit1'], 'the priority seat keeps the code');
+    assert.deepEqual(pair.p2.light, ['Numpad7'], 'the stored collision loses its duplicate');
+    assert.deepEqual(pair.p2.heavy, DEFAULT_KEYBOARD_P2.heavy, 'a free historical alias survives');
+    assert.deepEqual(pair.p1.heavy, DEFAULT_KEYBOARD_P1.heavy);
+    assert.deepEqual(sharedCodes(pair), []);
+    keepWorkingKeys(pair);
+  });
+
+  it('a per-seat reset never reclaims an assignment of the untouched seat, both directions', () => {
+    // The observation: P1 holds Digit1 explicitly, P2 resets to its defaults
+    // that still carry the old Digit1 alias — the alias must stay dropped.
+    const current = {
+      p1: normalizeKeyboardProfile({ light: ['Digit1'] }, DEFAULT_KEYBOARD_P1),
+      p2: normalizeKeyboardProfile({ light: ['Numpad7'] }, DEFAULT_KEYBOARD_P2),
+    };
+    const resetP2 = normalizeKeyboardPair(
+      { p1: current.p1, p2: DEFAULT_KEYBOARD_P2 },
+      { p1: current.p1, p2: current.p2 },
+      ['p1', 'p2'],
+    );
+    assert.deepEqual(resetP2.p1.light, ['Digit1'], 'the untouched seat keeps its assignment');
+    assert.deepEqual(resetP2.p2.light, ['Numpad7'], 'the reset drops the colliding alias');
+    assert.deepEqual(resetP2.p2.heavy, DEFAULT_KEYBOARD_P2.heavy, 'free default aliases survive');
+    assert.deepEqual(sharedCodes(resetP2), []);
+    keepWorkingKeys(resetP2);
+
+    // The mirrored direction: P2 holds the P1 default block key, P1 resets —
+    // the untouched P2 keeps KeyL and the reset seat keeps a working key.
+    const mirrored = normalizeKeyboardPair(
+      { p1: DEFAULT_KEYBOARD_P1, p2: normalizeKeyboardProfile({ block: ['KeyL'] }, DEFAULT_KEYBOARD_P2) },
+      { p1: { ...DEFAULT_KEYBOARD_P1, block: ['Digit5'] }, p2: normalizeKeyboardProfile({ block: ['KeyL'] }, DEFAULT_KEYBOARD_P2) },
+      ['p2', 'p1'],
+    );
+    assert.deepEqual(mirrored.p2.block, ['KeyL'], 'the untouched seat keeps its assignment');
+    assert.deepEqual(mirrored.p1.block, ['Digit5'], 'the reset seat falls back to a working key');
+    assert.deepEqual(mirrored.p1.light, DEFAULT_KEYBOARD_P1.light, 'the free defaults return');
+    assert.deepEqual(sharedCodes(mirrored), []);
+    keepWorkingKeys(mirrored);
+  });
+
+  it('an explicit handover keeps the target seat and repairs the stripped action', () => {
+    // The override patch: P2 takes block KeyL, P1's lone block was stripped.
+    const patch = applyKeyboardAssignment(controlsOf(profile({}), DEFAULT_KEYBOARD_P2), 'p2', 'block', 'KeyL');
+    const pair = normalizeKeyboardPair(
+      { p1: patch.keyboard.p1, p2: patch.keyboard.p2 },
+      { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 },
+      ['p1', 'p2'],
+    );
+    assert.deepEqual(pair.p2.block, ['KeyL'], 'the explicit target keeps the code');
+    assert.notDeepEqual(pair.p1.block, [], 'the stripped action keeps a working key');
+    assert.deepEqual(sharedCodes(pair), []);
+    keepWorkingKeys(pair);
+  });
+
+  it('missing seats restore their full default lists and junk payloads fall back', () => {
+    const pair = normalizeKeyboardPair(
+      { p1: undefined, p2: undefined },
+      { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 },
+      ['p1', 'p2'],
+    );
+    assert.deepEqual(pair.p1, DEFAULT_KEYBOARD_P1);
+    assert.deepEqual(pair.p2, DEFAULT_KEYBOARD_P2);
+    const junk = normalizeKeyboardPair(
+      { p1: 'junk', p2: { light: [42, 'Escape', 'Numpad7', 'Numpad7'] } },
+      { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 },
+      ['p1', 'p2'],
+    );
+    assert.deepEqual(junk.p1, DEFAULT_KEYBOARD_P1);
+    assert.deepEqual(junk.p2.light, ['Numpad7'], 'garbage and duplicates fall to the first valid code');
+  });
+
+  it('the defaults themselves are cross-seat unique', () => {
+    const pair = normalizeKeyboardPair(
+      { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 },
+      { p1: DEFAULT_KEYBOARD_P1, p2: DEFAULT_KEYBOARD_P2 },
+      ['p1', 'p2'],
+    );
+    assert.deepEqual(pair.p1, DEFAULT_KEYBOARD_P1);
+    assert.deepEqual(pair.p2, DEFAULT_KEYBOARD_P2);
+    assert.deepEqual(sharedCodes(pair), []);
   });
 });
 
