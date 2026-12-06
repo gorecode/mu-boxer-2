@@ -435,7 +435,7 @@ test('the gamepad reaches and toggles the corner fullscreen control', async ({ p
   await expect(page.locator('#game-fullscreen')).toHaveAttribute('aria-pressed', 'false');
 
   await press(page, 12); // up: the menu selection continues from the corner control
-  await expect(page.locator('#versus')).toBeFocused();
+  await expect(page.locator('#settings')).toBeFocused();
 });
 
 test('a pending fullscreen request is never duplicated', async ({ page }, info) => {

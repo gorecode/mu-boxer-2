@@ -157,6 +157,8 @@ test('keyboard reaches the submenu, links open real pages and the game comes bac
   await toMenu(page);
   await page.locator('#new-game').focus();
   await page.keyboard.press('Tab');
+  await expect(page.locator('#versus')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.locator('#practice')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.locator('#backstory')).toBeFocused();
@@ -188,6 +190,7 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 13);
   await press(page, 13);
   await press(page, 13);
+  await press(page, 13);
   await expect(menuButton(page)).toBeFocused();
   await press(page, 0); // South opens the submenu
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
@@ -214,6 +217,7 @@ test('a held South opens the focused tool once and a stick does not take two ste
   await installPad(page);
   await openGame(page);
   await press(page, 0);
+  await press(page, 13);
   await press(page, 13);
   await press(page, 13);
   await press(page, 13);
