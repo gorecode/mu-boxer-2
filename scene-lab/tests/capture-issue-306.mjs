@@ -42,11 +42,11 @@ const setButton = (page, slot, index, pressed) =>
   }, [slot, index, pressed]);
 
 async function frames(page, count = 4) {
-  await page.evaluate(async times => {
-    for (let i = 0; i < times; i += 1) {
+  await page.evaluate(async countValue => {
+    for (let i = 0; i < countValue; i += 1) {
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
     }
-  }, times);
+  }, count);
 }
 
 async function tap(page, slot, index) {
@@ -67,10 +67,6 @@ const settle = page => frames(page, 3);
 
 const screenIs = (page, screen) => page.evaluate(value => document.body.dataset.screen === value, screen);
 const focused = (page, id) => page.evaluate(target => document.activeElement?.id === target, id);
-const waitScreen = async (page, screen) => {
-  for (let i = 0; i < 200 && !(await screenIs(page, screen)); i += 1) await page.waitForTimeout(50);
-  if (!(await screenIs(page, screen))) throw new Error(`screen never became ${screen}`);
-};
 const waitPhase = async (page, phase) => {
   for (let i = 0; i < 400 && await page.evaluate(want => document.querySelector('#arena')?.getAttribute('data-phase') !== want, phase); i += 1) {
     await page.waitForTimeout(50);
