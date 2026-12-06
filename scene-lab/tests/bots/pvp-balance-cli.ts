@@ -12,9 +12,11 @@
  * Чистая агрегация готового файла без прогона боя:
  * `npm run balance:pvp -- --aggregate test-results/combat-bots/pvp-balance.json`.
  *
- * Коды выхода: 0 — полная выборка (или диагностический прогон), 1 — есть
- * timeout/invalid (отчёт неполный и написан для разбора), 2 — неверные
- * аргументы или повреждённые данные. Инструмент собирает данные; выводы о
+ * Коды выхода: 0 — полный прогон заявленной матрицы без timeout/invalid
+ * (или явно помеченный диагностический прогон), 1 — выборка неполная:
+ * усечённый `--max-episodes` план, пропуск или чужая ячейка матрицы,
+ * timeout/invalid (отчёт написан для разбора), 2 — неверные аргументы
+ * или повреждённые данные. Инструмент собирает данные; выводы о
  * балансе делает отдельный документ PVP_BALANCE_BASELINE.md.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -54,6 +56,9 @@ function aggregate(path: string, format: string): number {
   }
   const episodes = parsePvPEpisodes(parsed.episodes);
   const report = buildPvPReport(episodes, parsed.meta);
+  if (parsed.meta.coverage !== undefined && JSON.stringify(parsed.meta.coverage) !== JSON.stringify(report.meta.coverage)) {
+    throw new Error(`${path}: stored coverage does not match the recomputed plan coverage`);
+  }
   if (parsed.summary !== undefined && JSON.stringify(parsed.summary) !== JSON.stringify(report.summary)) {
     throw new Error(`${path}: stored summary does not match the recomputed aggregation`);
   }
@@ -93,7 +98,7 @@ function collect(format: string): number {
     console.error(`pvp balance: ${episodes.length}/${plan.length} episodes collected (${entry.id})`);
   }
 
-  const meta: Omit<PvPMeta, 'complete'> = {
+  const meta: Omit<PvPMeta, 'complete' | 'coverage'> = {
     command: `node tests/bots/pvp-balance-cli.ts ${args.join(' ')}`.trim(),
     commit: episodes[0]?.commit ?? 'unknown',
     rules: catalogPvPRules(),
@@ -117,7 +122,13 @@ function collect(format: string): number {
   print(report, format);
   console.error(`pvp balance: report ${out}`);
   if (!report.meta.complete) {
-    console.error(`pvp balance: sample is incomplete (${report.summary.total.outcomes.timeout} timeout, ${report.summary.total.outcomes.invalid} invalid)`);
+    const { coverage } = report.meta;
+    const { timeout, invalid } = report.summary.total.outcomes;
+    console.error(`pvp balance: sample is incomplete: ${coverage.covered}/${coverage.requested} plan cells`
+      + ` (${coverage.missing.length} missing, ${coverage.foreign.length} foreign), ${timeout} timeout, ${invalid} invalid`);
+    if (plan.length < meta.plan.requested && !meta.diagnostic) {
+      console.error('pvp balance: the plan is truncated by --max-episodes; rerun with --diagnostic for a quick check or drop the flag for the full matrix');
+    }
   }
   return exitCode(report.meta);
 }
