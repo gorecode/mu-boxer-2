@@ -257,6 +257,7 @@ export const hud = {
     title: 'Paused',
     settings: 'Settings',
     settingsBack: 'Back to pause',
+    toMenu: 'Main menu',
   },
   actions: {
     resume: 'RESUME',

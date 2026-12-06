@@ -90,6 +90,8 @@ const LOAD_STATUS = `<p class="load-note" id="load-status" role="status">Гот�
 const RESUME = `<button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button>`;
 const PAUSE_GUIDE = `<button id="pause-guide" class="text-button" data-i18n="hud:actions.guide">Приёмы</button>`;
 const PAUSE_RESTART = `<button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button>`;
+/** Story hosts unhide the pause menu exit (#318); page-only hosts stay without it. */
+const PAUSE_QUIT = `<button id="pause-quit" class="text-button" data-pad-back hidden data-i18n="hud:pause.toMenu">В главное меню</button>`;
 const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span>`;
 
 /** Difficulty select; only the standalone fight page owns it. */
@@ -124,7 +126,7 @@ export function fightShell(options: FightShellOptions): string {
     '    <div id="finish-fade" aria-hidden="true"></div>',
     '    <div id="overlay" class="overlay">',
     `      <div class="intro-card" id="intro-card">${options.intro}${START}${options.loadQuit ? LOAD_QUIT : ''}${LOAD_STATUS}</div>`,
-    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}</div>`,
+    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}${PAUSE_QUIT}</div>`,
     ...(options.fightCards ? [GUIDE_CARD, RESULT_CARD] : []),
     '    </div>',
     '    <div class="arena-caption"><span id="fight-hint"></span></div>',

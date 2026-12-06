@@ -303,6 +303,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // pause card and closes back into the same fight.
   let settingsHost: HTMLElement | undefined;
   let settingsToggle: HTMLButtonElement | undefined;
+  const pauseQuit = query<HTMLButtonElement>('pause-quit');
   const audio = new FightAudio();
   const controller = new AbortController();
   const signal = controller.signal;
@@ -381,6 +382,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     settingsHost.id = 'fight-settings-host';
     settingsHost.hidden = true;
     query('pause-card')?.append(settingsToggle, settingsHost);
+    // The menu exit (#318) sits after the settings entry: the pause walk keeps
+    // resume → guide → settings and ends on the way out.
+    if (pauseQuit) {
+      pauseQuit.hidden = false;
+      query('pause-card')?.append(pauseQuit);
+    }
     settingsToggle.addEventListener('click', () => { if (settingsOpen) closeSettings(); else showSettings(); }, { signal });
   }
   let settingsOpen = false;
@@ -783,6 +790,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   continueButton?.addEventListener('click', () => options.onContinue?.(), { signal });
   quitButton?.addEventListener('click', () => options.onQuit?.(), { signal });
   loadQuit?.addEventListener('click', () => options.onQuit?.(), { signal });
+  pauseQuit?.addEventListener('click', () => options.onQuit?.(), { signal });
   soundButton?.addEventListener('click', async () => {
     try {
       soundEnabled = await audio.toggle();

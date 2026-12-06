@@ -257,6 +257,7 @@ export const hud = {
     title: 'Пауза',
     settings: 'Настройки',
     settingsBack: 'Назад к паузе',
+    toMenu: 'В главное меню',
   },
   actions: {
     resume: 'ПРОДОЛЖИТЬ',
