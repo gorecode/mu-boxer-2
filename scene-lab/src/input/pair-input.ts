@@ -381,8 +381,8 @@ export class PairInputAdapter {
         const owner = this.seatOf({ kind: 'pad', uid: entry.uid });
         // Combat samples through the seat's saved layout; menus and overlays
         // read the fixed physical one, so confirm and back stay on South/East
-        // whatever a rebind assigns. The flip rearms the reader: a button held
-        // across the layer change waits for a fresh release.
+        // whatever a rebind assigns. The flip keeps buttons held at the
+        // previous read waiting for a release; a fresh front strikes at once.
         entry.reader.mapping = owner && this.isActiveNow() ? this.padLayouts()[owner] : MENU_PAD_PROFILE;
         entry.reader.capture = owner ? padCaptureSink(owner) : null;
         entry.reader.poll(pad);

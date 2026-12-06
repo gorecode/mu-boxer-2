@@ -874,13 +874,31 @@ test('a held combat button waits for a release when the layer flips to the menu 
   setButton(pad, 6, false);
   poll();
 
-  // Back to combat: the reverse flip swallows what the menu held.
+  // Back to combat: a front pressed after the last menu read acts at the
+  // flip (#357); a hold the menu read observed waits for a release.
   adapter.setCombat(true);
   adapter.setMenu(false);
   setButton(pad, 0, true);
   poll();
   assert.deepEqual(adapter.drainMenu(), []);
-  assert.deepEqual(presses(adapter.input('p1')), [], 'the button held into the flip does not strike');
+  assert.equal(adapter.input('p1').jump, true, 'a front pressed after the last menu read acts at the flip');
+  setButton(pad, 0, false);
+  poll();
+
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  setButton(pad, 0, true);
+  poll(); // the menu reads the hold
+  assert.equal(adapter.drainMenu()[0]?.confirm, true, 'the menu still confirms on South');
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  poll();
+  assert.equal(adapter.input('p1').jump, false, 'the button held at the last menu read does not act');
+  setButton(pad, 0, false);
+  poll();
+  setButton(pad, 0, true);
+  poll();
+  assert.equal(adapter.input('p1').jump, true, 'a fresh press after release acts');
   setButton(pad, 0, false);
   poll();
   setButton(pad, 6, true);
@@ -917,4 +935,115 @@ test('a seat-scoped capture records only that seat pad and the other seat keeps 
   assert.deepEqual(presses(adapter.input('p1')), ['heavy'], 'the other seat keeps fighting during the capture');
   setButton(xbox, 2, false); poll();
   assert.equal(padCaptureActive(), false, 'the capture resolved with one button');
+});
+
+test('a fresh press between the last menu read and the first combat poll strikes (#357)', () => {
+  const p1 = gamepad({ id: 'Xbox Wireless Controller', index: 0 });
+  const p2 = gamepad({ id: 'DualSense Wireless Controller', index: 1 });
+  const profiles = { p1: DEFAULT_PAD_PROFILE, p2: normalizePadProfile({ light: [6] }, DEFAULT_PAD_PROFILE) };
+  const adapter = createPairInput({ source: () => [p1, p2], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(p1, 0, true); poll();
+  setButton(p1, 0, false); poll();
+  setButton(p2, 0, true); poll();
+  setButton(p2, 0, false); poll();
+
+  // Both seats pause into the menu and the last menu read stays neutral.
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  poll();
+
+  // The resume flips the layer; fronts pressed before the first combat poll
+  // are fresh: the rebound P2 light on LT and P1's own South both strike.
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  setButton(p2, 6, true);
+  setButton(p1, 0, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p2')), ['light'], 'the fresh P2 trigger strikes at the first combat poll');
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'the fresh P1 front strikes at the first combat poll');
+  setButton(p2, 6, false);
+  setButton(p1, 0, false);
+  poll();
+
+  setButton(p2, 6, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p2')), ['light'], 'the second press after release strikes');
+  setButton(p2, 6, false);
+  poll();
+});
+
+test('a button held across resume waits for a release, then strikes again (#357)', () => {
+  const pad = gamepad({ index: 0 });
+  const profiles = { p1: normalizePadProfile({ light: [6] }, DEFAULT_PAD_PROFILE), p2: DEFAULT_PAD_PROFILE };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+  adapter.input('p1');
+
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  setButton(pad, 6, true); // LT is held while paused
+  poll(); // the menu read observes the hold; it confirms nothing
+  assert.deepEqual(adapter.drainMenu(), []);
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  poll();
+  assert.deepEqual(adapter.drainMenu(), [], 'the resumed layer consumes no menu edges');
+  assert.deepEqual(presses(adapter.input('p1')), [], 'the hold carried across resume does not strike');
+  setButton(pad, 6, false);
+  poll();
+  setButton(pad, 6, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'the second press after release strikes');
+  setButton(pad, 6, false);
+  poll();
+});
+
+test('a fresh direction front walks at the flip and a held direction masks one read (#357)', () => {
+  const pad = gamepad({ index: 0 });
+  const profiles = { p1: normalizePadProfile({ light: [6] }, DEFAULT_PAD_PROFILE), p2: DEFAULT_PAD_PROFILE };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+  adapter.input('p1');
+
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  poll(); // neutral last menu read
+  setButton(pad, 14, true); // D-pad left pressed after the last menu read
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  poll();
+  assert.equal(adapter.input('p1').held.left, true, 'a fresh direction front walks at the first combat poll');
+  setButton(pad, 14, false);
+  poll();
+
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  setButton(pad, 14, true);
+  poll(); // the menu read sees the hold
+  assert.equal(adapter.drainMenu()[0]?.left, true, 'the menu still steps on a rising direction');
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  poll();
+  assert.equal(adapter.input('p1').held.left, false, 'the held direction is masked at the flip read');
+  poll();
+  assert.equal(adapter.input('p1').held.left, true, 'the still-held direction follows after the masked read');
+  setButton(pad, 14, false);
+  poll();
 });
