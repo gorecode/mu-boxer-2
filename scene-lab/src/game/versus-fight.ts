@@ -15,7 +15,7 @@ import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '.
 import { fightHost, fightShell, applyTouchKeyHints } from '../fight/shell.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
-import type { CharacterId, Seat } from '../fight/types.ts';
+import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 import {
   createVersusMatch,
   reduceVersusMatch,
@@ -47,6 +47,8 @@ function VersusPauseSettings({ onBack, padSnapshotOf }: {
 export interface VersusFightOptions {
   root: HTMLElement;
   lineup: VersusLineup;
+  /** Controller of seat p2 for the whole match; defaults to the two-human game. */
+  p2Controller?: ControllerKind;
   soundEnabled: boolean;
   showHitboxes: boolean;
   cameraEnabled: boolean;
@@ -104,7 +106,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   const camera = new FightCamera({ enabled: options.cameraEnabled, reducedMotion });
   const driver = new FixedStepDriver();
   let soundEnabled = options.soundEnabled;
-  let match: VersusMatchState = createVersusMatch({ lineup: options.lineup });
+  let match: VersusMatchState = createVersusMatch({ lineup: options.lineup, p2Controller: options.p2Controller });
   let round: PvPRound | undefined;
   let renderer: FightRenderer | undefined;
   let launchId: number | null = null;
@@ -489,11 +491,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (fade) fade.style.opacity = String(ending?.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0);
   }
 
-  function begin(nextLaunch: number, lineup: VersusLineup): void {
+  function begin(nextLaunch: number, lineup: VersusLineup, p2Controller: ControllerKind): void {
     round?.dispose();
     reported.clear();
     launchId = nextLaunch;
-    round = createPvPRound(lineup);
+    round = createPvPRound({ p1: lineup.p1, p2: lineup.p2, p2Controller });
     round.start();
     pair.clear();
     camera.reset(round.state);
@@ -514,7 +516,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   function apply(event: Parameters<typeof reduceVersusMatch>[1]): void {
     const step = reduceVersusMatch(match, event);
     match = step.state;
-    if (step.intent?.type === 'launch') begin(step.intent.launchId, step.intent.lineup);
+    if (step.intent?.type === 'launch') begin(step.intent.launchId, step.intent.lineup, step.intent.p2Controller);
     else if (step.intent?.type === 'exit') options.onQuit();
     else if (step.intent?.type === 'select') options.onReselect();
     else paintChrome();
@@ -555,7 +557,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   function tick(): boolean {
     if (!round || paused || match.phase !== 'round') return false;
     const viewBefore = round.state.phase;
-    round.stepFrame({ p1: pair.input('p1'), p2: pair.input('p2') });
+    if (round.p2Controller === 'ai') round.stepCpuRound(pair.input('p1'));
+    else round.stepFrame({ p1: pair.input('p1'), p2: pair.input('p2') });
     const view = round.state;
     if (viewBefore !== 'ending' && view.phase === 'ending') {
       pair.clear();

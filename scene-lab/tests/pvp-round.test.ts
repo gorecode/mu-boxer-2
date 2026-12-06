@@ -494,3 +494,80 @@ test('the legacy single-input path still runs and stepRound rejects an AI seat',
   assert.equal(legacy.player.action?.kind, 'jab');
   assert.throws(() => sessionOf(legacy).stepRound({ p1: seatFrame(), p2: seatFrame() }), /human seat p2/);
 });
+
+/** One CPU-round step; only the p1 sample exists by contract. */
+function stepCpu(cpu: PvPRound, p1: SeatScript = {}): void {
+  cpu.stepCpuRound(seatFrame(p1.held ?? {}, p1.events ?? (p1.held ? [dir(p1.held)] : [])));
+}
+/** A started CPU round past its countdown with a mutable fixture view. */
+function cpuRound(matchup: RoundMatchup, gap = 300): { round: PvPRound; s: Fight } {
+  const r = createPvPRound(matchup);
+  assert.equal(r.p2Controller, 'ai');
+  r.start();
+  const s = r.view() as unknown as Fight;
+  for (let i = 0; i < 300 && s.phase === 'countdown'; i++) stepCpu(r);
+  assert.equal(s.phase, 'fighting');
+  s.player.x = 800 - gap / 2; s.worker.x = 800 + gap / 2; s.player.facing = 1; s.worker.facing = -1;
+  return { round: r, s };
+}
+const runCpu = (cpu: PvPRound, seconds: number, p1: SeatScript = {}): void => {
+  for (let i = 0; i < Math.round(seconds / dt); i++) stepCpu(cpu, p1);
+};
+const waitCpu = (cpu: PvPRound, predicate: () => boolean, p1: SeatPlan = () => ({}), limit = 600): boolean => {
+  for (let i = 0; i < limit && !predicate(); i++) stepCpu(cpu, p1(i));
+  return predicate();
+};
+
+test('a CPU worker seat plays real actions from the p1 sample alone, with either p1 fighter', () => {
+  for (const p1 of ['boxer', 'worker'] as const) {
+    const { round: r, s } = cpuRound({ p1, p2: 'worker', p2Controller: 'ai' });
+    assert.deepEqual(s.match, { p1, p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
+    assert.equal(s.worker.maxHp, combatData.fighters.worker.hp);
+    const decisions = s.brain.decisions;
+    assert.equal(waitCpu(r, () => s.worker.action !== null), true, 'the CPU opens a real action on its own');
+    assert.ok(workerAttacks.includes(s.worker.action!.kind), `${s.worker.action?.kind} stays a worker move`);
+    assert.ok(s.brain.decisions > decisions, 'the brain memory ticks');
+    r.dispose();
+  }
+});
+
+test('the CPU round accepts no second sample and the human round no CPU step', () => {
+  const cpu = cpuRound({ p1: 'boxer', p2: 'worker', p2Controller: 'ai' });
+  assert.throws(
+    () => cpu.round.stepFrame({ p1: seatFrame(), p2: seatFrame({}, [press('light')]) }),
+    /no second sample/,
+  );
+  cpu.round.dispose();
+  const human = round({ p1: 'boxer', p2: 'worker' });
+  assert.equal(human.round.p2Controller, 'human');
+  assert.throws(() => human.round.stepCpuRound(seatFrame()), /requires a CPU seat/);
+  human.round.dispose();
+});
+
+test('a CPU seat needs its own AI profile and a known controller kind', () => {
+  assert.throws(
+    () => createPvPRound({ p1: 'worker', p2: 'boxer', p2Controller: 'ai' }),
+    /No AI profile for the CPU character "boxer"/,
+  );
+  assert.throws(
+    () => createPvPRound({ p1: 'boxer', p2: 'worker', p2Controller: 'bot' as unknown as 'ai' }),
+    /Unknown p2 controller/,
+  );
+});
+
+test('a paused CPU round spends no clock and the brain stays quiet until resume', () => {
+  const { round: r, s } = cpuRound({ p1: 'boxer', p2: 'worker', p2Controller: 'ai' });
+  assert.equal(waitCpu(r, () => s.worker.action === null && s.time > .5), true, 'the fight starts moving');
+  r.pause();
+  assert.equal(s.phase, 'paused');
+  const time = s.time, remaining = s.remaining, hp = s.player.hp, workerHp = s.worker.hp;
+  runCpu(r, 1.5);
+  assert.equal(s.time, time, 'pause spends no fight clock');
+  assert.equal(s.remaining, remaining, 'pause spends no round clock');
+  assert.equal(s.player.hp, hp); assert.equal(s.worker.hp, workerHp);
+  assert.equal(s.worker.action, null);
+  r.resume();
+  assert.equal(s.phase, 'fighting');
+  assert.equal(waitCpu(r, () => s.worker.action !== null), true, 'the CPU resumes acting');
+  r.dispose();
+});

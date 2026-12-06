@@ -1,6 +1,6 @@
-import { CHARACTER_IDS } from '../fight/character.ts';
+import { CHARACTER_IDS, hasAiProfile } from '../fight/character.ts';
 import type { RoundOutcome } from '../fight/pvp.ts';
-import type { CharacterId, Seat } from '../fight/types.ts';
+import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 
 /** MK3-style match length for the first local versus. */
 export const VERSUS_TARGET_WINS = 2;
@@ -20,6 +20,8 @@ export type VersusMatchPhase = 'between' | 'round' | 'result' | 'select' | 'exit
 
 export interface VersusMatchState {
   lineup: VersusLineup;
+  /** Who drives seat p2 for the whole match; seat p1 is always human. */
+  p2Controller: ControllerKind;
   score: Record<Seat, number>;
   targetWins: number;
   phase: VersusMatchPhase;
@@ -45,10 +47,10 @@ export type VersusMatchEvent =
   | { type: 'quit' }
   | { type: 'rematch' }
   | { type: 'reselect' }
-  | { type: 'confirm'; lineup: VersusLineup };
+  | { type: 'confirm'; lineup: VersusLineup; p2Controller?: ControllerKind };
 
 export type VersusMatchIntent =
-  | { type: 'launch'; launchId: number; lineup: VersusLineup; releaseHeld: true }
+  | { type: 'launch'; launchId: number; lineup: VersusLineup; p2Controller: ControllerKind; releaseHeld: true }
   | { type: 'exit' }
   | { type: 'select' };
 
@@ -59,6 +61,8 @@ export interface VersusMatchStep {
 
 export interface VersusMatchConfig {
   lineup: VersusLineup;
+  /** Controller of seat p2; defaults to 'human'. 'ai' requires the seat character's AI profile. */
+  p2Controller?: ControllerKind;
   devices?: Partial<VersusDevices>;
 }
 
@@ -87,9 +91,26 @@ function devicesOf(devices: Partial<VersusDevices> | undefined): VersusDevices {
   return { p1: devices?.p1 ?? null, p2: devices?.p2 ?? null };
 }
 
+/**
+ * Resolves the p2 controller of a lineup: a missing answer is the two-human game, an
+ * unknown kind and a CPU seat without its own AI profile are clear rejections.
+ */
+function controllerOf(kind: ControllerKind | undefined, lineup: VersusLineup): ControllerKind {
+  const resolved = kind ?? 'human';
+  if (resolved !== 'human' && resolved !== 'ai') {
+    throw new RangeError(`Unknown versus p2 controller: ${JSON.stringify(kind)}`);
+  }
+  if (resolved === 'ai' && !hasAiProfile(lineup.p2)) {
+    throw new RangeError(`No AI profile for the versus CPU character "${lineup.p2}"`);
+  }
+  return resolved;
+}
+
 export function createVersusMatch(config: VersusMatchConfig): VersusMatchState {
+  const lineup = assertLineup(config.lineup);
   return {
-    lineup: assertLineup(config.lineup),
+    lineup,
+    p2Controller: controllerOf(config.p2Controller, lineup),
     score: emptyScore(),
     targetWins: VERSUS_TARGET_WINS,
     phase: 'between',
@@ -120,7 +141,7 @@ function launch(state: VersusMatchState, lineup: VersusLineup, score: Record<Sea
       suspended: null,
       disconnected: null,
     },
-    intent: { type: 'launch', launchId, lineup, releaseHeld: true },
+    intent: { type: 'launch', launchId, lineup, p2Controller: state.p2Controller, releaseHeld: true },
   };
 }
 
@@ -199,7 +220,8 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
       };
     case 'confirm': {
       if (state.phase !== 'select' || state.suspended) return idle(state);
-      return launch(state, assertLineup(event.lineup), emptyScore());
+      const lineup = assertLineup(event.lineup);
+      return launch({ ...state, p2Controller: controllerOf(event.p2Controller, lineup) }, lineup, emptyScore());
     }
     default: {
       const unexpected: never = event;

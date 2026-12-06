@@ -182,4 +182,64 @@ describe('versus match', () => {
     assert.equal(late.intent, null);
     assert.equal(reduceVersusMatch(done.state, { type: 'start' }).intent, null);
   });
+
+  describe('cpu seat', () => {
+    const launchOf = (step: { intents: VersusMatchIntent[] }): VersusMatchIntent | undefined =>
+      step.intents.find(intent => intent.type === 'launch');
+
+    it('defaults to two humans and rejects a CPU seat without its own AI profile', () => {
+      assert.equal(createVersusMatch({ lineup }).p2Controller, 'human');
+      assert.throws(
+        () => createVersusMatch({ lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' }),
+        /No AI profile for the versus CPU character "boxer"/,
+      );
+      assert.throws(
+        () => createVersusMatch({ lineup, p2Controller: 'bot' as unknown as 'ai' }),
+        /Unknown versus p2 controller/,
+      );
+    });
+
+    it('keeps the CPU through round wins, draws and the rematch', () => {
+      const started = run([{ type: 'start' }], createVersusMatch({ lineup, p2Controller: 'ai' }));
+      const first = launchOf(started);
+      assert.ok(first?.type === 'launch' && first.p2Controller === 'ai');
+
+      const won = run([...finish(1, 'p1')], started.state);
+      const second = launchOf(won);
+      assert.ok(second?.type === 'launch' && second.p2Controller === 'ai');
+      assert.deepEqual(won.state.score, { p1: 1, p2: 0 });
+
+      const drawn = run([...finish(2, null, 'time')], won.state);
+      const third = launchOf(drawn);
+      assert.ok(third?.type === 'launch' && third.p2Controller === 'ai');
+      assert.deepEqual(drawn.state.score, { p1: 1, p2: 0 });
+
+      const closed = run([...finish(3, 'p1')], drawn.state);
+      assert.equal(closed.state.phase, 'result');
+      const rematch = run([{ type: 'rematch' }], closed.state);
+      assert.equal(rematch.state.p2Controller, 'ai');
+      assert.deepEqual(rematch.state.score, { p1: 0, p2: 0 });
+      const fourth = launchOf(rematch);
+      assert.ok(fourth?.type === 'launch' && fourth.p2Controller === 'ai');
+    });
+
+    it('confirm sets the p2 controller, defaults to humans and validates the lineup', () => {
+      const reselected = run([
+        { type: 'start' },
+        ...finish(1, 'p1'),
+        ...finish(2, 'p1'),
+        { type: 'reselect' },
+      ]);
+      const cpu = reduceVersusMatch(reselected.state, { type: 'confirm', lineup: { p1: 'worker', p2: 'worker' }, p2Controller: 'ai' });
+      assert.ok(cpu.intent?.type === 'launch' && cpu.intent.p2Controller === 'ai');
+      assert.equal(cpu.state.p2Controller, 'ai');
+      assert.throws(
+        () => reduceVersusMatch(reselected.state, { type: 'confirm', lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' }),
+        /No AI profile/,
+      );
+      const human = reduceVersusMatch(reselected.state, { type: 'confirm', lineup });
+      assert.ok(human.intent?.type === 'launch' && human.intent.p2Controller === 'human');
+      assert.equal(human.state.p2Controller, 'human');
+    });
+  });
 });
