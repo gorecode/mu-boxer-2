@@ -465,6 +465,10 @@
 .game-stub, .game-completed { width: 100%; max-width: none; height: 100%; margin: 0; padding: clamp(24px, 6vmin, 56px) 24px; display: grid; justify-items: center; align-content: center; text-align: center; gap: 10px; overflow-y: auto; }
 .game-stub-name { margin: 0; font-family: Impact, 'Arial Narrow', sans-serif; font-size: clamp(30px, 4.4vw, 54px); letter-spacing: 1px; color: #f4dec7; text-shadow: 0 3px 0 #150a08, 0 0 28px #e06b3933; }
 .game-stub-text { margin: 6px 0 16px; max-width: 420px; font-size: 14px; line-height: 1.6; color: #cbb7ab; }
+.game-stub .text-button { min-height: 44px; padding: 10px 6px; font-size: 12px; }
+@media (max-width: 540px) {
+  .game-stub .text-button { font-size: 14px; }
+}
 
 .game-fight {
   position: relative;
