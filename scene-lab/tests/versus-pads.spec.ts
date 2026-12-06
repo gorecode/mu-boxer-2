@@ -70,10 +70,13 @@ test('two emulated pads join, fight, pause and reclaim a lost seat without the m
   await expect(page.locator('#versus-select')).toBeVisible();
   await frames(page);
 
-  // South joins, the same button after release confirms. No mouse on the roster.
+  // South joins, the confirm after release answers the mode row, the next confirm
+  // readies the seat. No mouse on the roster.
   await press(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'pad:1');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
   await press(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
 
@@ -136,4 +139,81 @@ test('two emulated pads join, fight, pause and reclaim a lost seat without the m
   await expect(fight).toHaveAttribute('data-p2-device', /^pad:/);
   await press(page, 1, 9);
   await expect(page.locator('#pause-card')).toBeHidden();
+});
+
+test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pads on the desktop project');
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    const make = (id: string, index: number) => ({
+      id,
+      index,
+      connected: true,
+      mapping: 'standard',
+      timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    });
+    const pads = [make('Xbox Wireless Controller', 0), make('DualSense Wireless Controller', 1)];
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => pads.filter(pad => pad.connected),
+    });
+    (window as unknown as PadsWindow).__pads = {
+      setButton(slot, index, pressed) {
+        const state = pads[slot]!.buttons[index]!;
+        state.pressed = pressed;
+        state.value = pressed ? 1 : 0;
+      },
+      connect(slot, connected) { pads[slot]!.connected = connected; },
+    };
+  });
+  await page.goto(`${origin}/game.html?renderScale=0.25`);
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await frames(page);
+
+  // One pad drives the whole entry: join, walk the focus to «Против CPU», answer.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-mode-two')).toBeFocused();
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-mode-cpu')).toBeFocused();
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('#versus-modes')).toBeHidden();
+
+  // The second pad gets no seat: the CPU slot is not a device slot.
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
+  await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+
+  await press(page, 0, 0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+
+  const fight = page.locator('.versus-fight');
+  await expect(fight).toHaveAttribute('data-p1-device', 'pad:1');
+  await expect(fight).toHaveAttribute('data-p2-device', '');
+  await expect(page.locator('#versus-devices')).toHaveText(/^Клавиатура 1 · CPU$|Геймпад · CPU/);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
+
+  // The stray pad presses nothing into the match; the CPU fights on its own.
+  const workerX = () => page.locator('#arena').getAttribute('data-worker-x');
+  const before = await workerX();
+  await setButton(page, 1, 15, true);
+  await page.waitForTimeout(1200);
+  await setButton(page, 1, 15, false);
+  await page.waitForTimeout(100);
+  await expect.poll(workerX, { timeout: 8_000 }).not.toBe(before);
+
+  // Losing the human pad holds the match; the CPU seat owes no device.
+  await connect(page, 0, false);
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(fight).toHaveAttribute('data-p1-lost', 'true');
+  await expect(fight).toHaveAttribute('data-p2-lost', 'false');
+  await expect(page.locator('#versus-notice')).toContainText('P1');
+  await expect(page.locator('#versus-pause-devices span[data-seat="p2"]')).toContainText('CPU');
 });

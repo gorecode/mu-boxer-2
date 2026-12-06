@@ -27,6 +27,7 @@ export async function openVersus(page: Page, locale: 'ru' | 'en'): Promise<void>
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();

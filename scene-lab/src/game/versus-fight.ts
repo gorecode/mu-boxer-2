@@ -85,9 +85,10 @@ function mark(seat: Seat, character: CharacterId): string {
 }
 
 /**
- * Local versus on the shared arena: one driver, one round session, two human
- * seats. The story fight host is untouched. Touch strips stay hidden so a
- * single-seat boxer panel cannot fire into one chair.
+ * Local versus on the shared arena: one driver, one round session, two seats —
+ * both human, or the human seat against the CPU Worker. The story fight host is
+ * untouched. Touch strips stay hidden so a single-seat boxer panel cannot fire
+ * into one chair.
  */
 export function createVersusFight(options: VersusFightOptions): VersusFight {
   const page = shell();
@@ -247,6 +248,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     keys: () => keyGroupsOfProfiles(settings().controls.keyboard),
     pads: () => padProfilesOf(settings().controls.gamepad),
   });
+  // The CPU seat takes no device for the whole match: pads skip it, and only the
+  // human seat owes presence and released input.
+  pair.setCpuSeat(options.p2Controller === 'ai' ? 'p2' : null);
   if (!shared) attachPairKeyboard(document, pair, signal);
 
   function deviceOf(seat: Seat): PairDeviceId | null {
@@ -254,6 +258,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   }
 
   function deviceLabel(seat: Seat): string {
+    if (seat === 'p2' && match.p2Controller === 'ai') return i18n.t('game:versus.source.cpu');
     const device = deviceOf(seat);
     if (!device) return i18n.t('game:versus.source.waiting');
     if (device.kind === 'pad') return i18n.t('game:versus.source.pad');
@@ -730,6 +735,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
         pair.setCombat(false);
         pair.setMenu(false);
         pair.setRebind(false);
+        pair.setCpuSeat(null);
         pair.clear();
       } else pair.dispose();
       audio.dispose();

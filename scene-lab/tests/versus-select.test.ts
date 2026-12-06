@@ -9,7 +9,12 @@ import {
   type VersusSelectState,
 } from '../src/game/versus-select.ts';
 
-function run(events: VersusSelectEvent[], start = createVersusSelectState()): { state: VersusSelectState; launched: VersusLaunch[] } {
+/** The default runs answer the mode row like the screen does: «Два игрока». */
+function twoPlayers(): VersusSelectState {
+  return reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'two' }).state;
+}
+
+function run(events: VersusSelectEvent[], start = twoPlayers()): { state: VersusSelectState; launched: VersusLaunch[] } {
   const launched: VersusLaunch[] = [];
   let state = start;
   for (const event of events) {
@@ -36,7 +41,7 @@ describe('versus character select', () => {
     assert.equal(versusCharacter(state, 'p1'), 'worker');
     assert.equal(versusCharacter(state, 'p2'), 'boxer');
     assert.equal(state.seats.p2.index, 0);
-    assert.deepEqual(launched, [{ id: 1, lineup: { p1: 'worker', p2: 'boxer' } }]);
+    assert.deepEqual(launched, [{ id: 1, lineup: { p1: 'worker', p2: 'boxer' }, p2Controller: 'human' }]);
 
     const same = run([
       join('p1', 1), join('p2', 2),
@@ -44,6 +49,7 @@ describe('versus character select', () => {
       confirm('p1', 1), confirm('p2', 2),
     ]);
     assert.deepEqual(same.launched[0]?.lineup, { p1: 'boxer', p2: 'boxer' });
+    assert.equal(same.launched[0]?.p2Controller, 'human');
   });
 
   it('does not launch from join, a repeated confirm, or a locked cursor', () => {
@@ -102,14 +108,16 @@ describe('versus character select', () => {
     assert.equal(armed.state.exited, true);
     assert.equal(armed.launched.length, 0);
 
-    const reset = run([{ type: 'reset' }, join('p1', 3), join('p2', 4), confirm('p1', 3), confirm('p2', 4)], armed.state);
+    const reset = run([
+      { type: 'reset' }, { type: 'mode', mode: 'two' }, join('p1', 3), join('p2', 4), confirm('p1', 3), confirm('p2', 4),
+    ], armed.state);
     assert.equal(reset.state.exited, false);
     assert.equal(reset.launched.length, 1);
     assert.equal(reset.launched[0]?.id, 1);
 
     const second = run([
       join('p1', 1), join('p2', 2), confirm('p1', 1), confirm('p2', 2),
-      { type: 'reset' },
+      { type: 'reset' }, { type: 'mode', mode: 'two' },
       join('p1', 1), join('p2', 2), confirm('p1', 1), confirm('p2', 2),
     ]);
     assert.deepEqual(second.launched.map(launch => launch.id), [1, 2]);
@@ -137,5 +145,83 @@ describe('versus character select', () => {
     const again = run([join('p1', 7), join('p2', 8), confirm('p1', 7), confirm('p2', 8)], closed.state);
     assert.deepEqual(again.launched.map(launch => launch.id), [1]);
     assert.deepEqual(again.launched[0]?.lineup, { p1: 'boxer', p2: 'boxer' });
+  });
+});
+
+describe('versus mode: two players or CPU', () => {
+  it('launches the CPU Worker from one confirmed human seat', () => {
+    const { state, launched } = run([
+      { type: 'mode', mode: 'cpu' },
+      join('p1', 1),
+      confirm('p1', 1),
+    ], createVersusSelectState());
+    assert.equal(state.mode, 'cpu');
+    assert.deepEqual(launched, [{
+      id: 1,
+      lineup: { p1: 'boxer', p2: 'worker' },
+      p2Controller: 'ai',
+    }]);
+    // The p2 cursor sits on the CPU Worker for the roster and the plate.
+    assert.equal(versusCharacter(state, 'p2'), 'worker');
+  });
+
+  it('lets the human pick either fighter; the CPU seat stays the Worker', () => {
+    const workerPick = run([{ type: 'mode', mode: 'cpu' }, join('p1', 1), { type: 'move', seat: 'p1', token: 1, delta: 1 }, confirm('p1', 1)], createVersusSelectState());
+    assert.deepEqual(workerPick.launched[0]?.lineup, { p1: 'worker', p2: 'worker' });
+    assert.equal(workerPick.launched[0]?.p2Controller, 'ai');
+  });
+
+  it('rejects every device seat p2 join while the CPU owns it', () => {
+    const state = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }).state;
+    const step = reduceVersusSelect(state, join('p2', 7));
+    assert.equal(step.state.seats.p2.joined, false);
+    assert.equal(step.launched, null);
+    // The stray device cannot confirm, move or launch either.
+    const stuck = run([confirm('p2', 7), { type: 'move', seat: 'p2', token: 7, delta: 1 }, join('p1', 1), confirm('p1', 1), confirm('p2', 7)], step.state);
+    assert.equal(stuck.state.seats.p2.joined, false);
+    assert.deepEqual(stuck.launched[0]?.lineup.p2, 'worker');
+  });
+
+  it('refuses to launch before the mode answers, even with both seats confirmed', () => {
+    const modeless = run([join('p1', 1), join('p2', 2), confirm('p1', 1), confirm('p2', 2)], createVersusSelectState());
+    assert.equal(modeless.launched.length, 0);
+    assert.equal(modeless.state.launch, null);
+    // A mode answer after a confirmed seat would strand it, so it is rejected.
+    const switched = run([{ type: 'mode', mode: 'cpu' }], modeless.state);
+    assert.equal(switched.state.mode, null);
+    const two = run([{ type: 'mode', mode: 'two' }], modeless.state);
+    assert.equal(two.state.mode, null);
+    assert.equal(two.launched.length, 0);
+  });
+
+  it('switches mode while nobody confirmed and keeps the mode over a cancelled seat', () => {
+    const start = createVersusSelectState();
+    const toCpu = reduceVersusSelect(start, { type: 'mode', mode: 'cpu' }).state;
+    const back = reduceVersusSelect(toCpu, { type: 'mode', mode: 'two' }).state;
+    assert.equal(back.mode, 'two');
+    // The CPU pin on the p2 cursor does not outlive the mode switch.
+    assert.equal(versusCharacter(back, 'p2'), 'boxer');
+
+    const joined = run([join('p1', 3)], back).state;
+    const cancelled = run([{ type: 'cancel', seat: 'p1', token: 3 }], joined).state;
+    assert.equal(cancelled.mode, 'two');
+    assert.equal(cancelled.seats.p1.joined, false);
+    const relaunched = run([join('p1', 4), confirm('p1', 4), join('p2', 5), confirm('p2', 5)], cancelled);
+    assert.equal(relaunched.launched[0]?.p2Controller, 'human');
+  });
+
+  it('ignores an unknown mode and starts fresh after reset', () => {
+    const odd = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'solo' as never }).state;
+    assert.equal(odd.mode, null);
+    const played = run([
+      { type: 'mode', mode: 'cpu' }, join('p1', 1), confirm('p1', 1), { type: 'reset' },
+      join('p1', 2), confirm('p1', 2),
+    ], odd);
+    // The cpu launch before the reset counts; the reset wipes the mode, so the
+    // post-reset confirm cannot launch again until a mode answers.
+    assert.deepEqual(played.launched.map(launch => launch.id), [1]);
+    assert.equal(played.state.mode, null);
+    assert.equal(played.state.seats.p1.ready, true);
+    assert.equal(played.state.launch, null);
   });
 });

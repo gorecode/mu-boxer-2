@@ -270,6 +270,44 @@ test('pads join by deliberate press, one pad never owns two seats and identical 
   poll();
 });
 
+test('a host-marked CPU seat takes no device until cleared', () => {
+  const human = gamepad({ id: 'HJZ-045 Gamepad', index: 0 });
+  const stray = gamepad({ id: 'DualSense Wireless Controller', index: 2 });
+  const { adapter, poll } = fixture(human, stray);
+  adapter.setMenu(true);
+  adapter.setCpuSeat('p2');
+  assert.deepEqual(poll(), [], 'a pad holding nothing joins nobody');
+
+  // The human pad joins p1; the stray press finds no claimable seat and declines.
+  setButton(human, 0, true);
+  assert.deepEqual(joins(poll()), ['p1'], 'the human seat still joins');
+  setButton(human, 0, false);
+  poll();
+
+  setButton(stray, 0, true);
+  const decline = poll();
+  assert.equal(decline.length, 1);
+  assert.equal(decline[0].type, 'declined');
+  // The CPU seat is not a seat at all: the stray press finds nothing free.
+  assert.equal((decline[0] as { reason: string }).reason, 'full');
+  setButton(stray, 0, false);
+  poll();
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device?.kind ?? null), ['pad', null]);
+
+  // The CPU seat's own keyboard group is declined too.
+  adapter.setRebind(true);
+  assert.equal(adapter.claimKeyboard('p2'), false);
+  assert.equal(adapter.seatStatus('p2').device, null);
+  adapter.setRebind(false);
+
+  // A device that sat there before the mark is released by the transition.
+  adapter.setCpuSeat(null);
+  setButton(stray, 0, true);
+  assert.deepEqual(joins(poll()), ['p2'], 'clearing the mark opens the seat again');
+  setButton(stray, 0, false);
+  poll();
+});
+
 test('a third device is declined once both seats are taken', () => {
   const keysPad = gamepad({ index: 0 });
   const extra = gamepad({ id: 'DualSense Wireless Controller', index: 2 });

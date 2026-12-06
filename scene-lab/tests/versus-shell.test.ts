@@ -60,14 +60,38 @@ test('the worker pause guide does not promise boxer kicks', () => {
 test('versus leaves the menu on its own item and does not start the story', () => {
   const select = reduceFlow(createFlowState(), { type: 'open-versus' });
   assert.equal(select.screen.kind, 'versus-select');
-  const launched = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' } });
+  const launched = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'human' });
   assert.equal(launched.screen.kind, 'versus');
   if (launched.screen.kind !== 'versus') return;
   assert.deepEqual(launched.screen.lineup, { p1: 'boxer', p2: 'worker' });
+  assert.equal(launched.screen.p2Controller, 'human');
   const ready = reduceFlow(launched, { type: 'versus-ready', token: launched.screen.token });
   const back = reduceFlow(ready, { type: 'versus-quit', token: launched.screen.token });
   assert.deepEqual(back.screen, { kind: 'menu', focus: 'versus' });
   const again = reduceFlow(back, { type: 'open-versus' });
   assert.equal(reduceFlow(again, { type: 'versus-exit' }).screen.kind === 'menu' && reduceFlow(again, { type: 'versus-exit' }).screen.kind, 'menu');
   assert.equal(reduceFlow(createFlowState(), { type: 'new-game' }).screen.kind, 'intro');
+});
+
+test('the versus launch carries the CPU seat and the retry keeps it', () => {
+  const select = reduceFlow(createFlowState(), { type: 'open-versus' });
+  const cpu = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'ai' });
+  assert.equal(cpu.screen.kind, 'versus');
+  if (cpu.screen.kind !== 'versus') return;
+  assert.equal(cpu.screen.p2Controller, 'ai');
+  const errored = reduceFlow(cpu, { type: 'versus-error', token: cpu.screen.token });
+  const retried = reduceFlow(errored, { type: 'versus-retry' });
+  assert.equal(retried.screen.kind, 'versus');
+  if (retried.screen.kind !== 'versus') return;
+  assert.equal(retried.screen.p2Controller, 'ai');
+  assert.deepEqual(retried.screen.lineup, { p1: 'boxer', p2: 'worker' });
+});
+
+test('the versus launch rejects CPU kinds the match contract would decline', () => {
+  const select = reduceFlow(createFlowState(), { type: 'open-versus' });
+  // The Worker is the only character with an AI profile (#323).
+  const boxerCpu = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' });
+  assert.equal(boxerCpu.screen.kind, 'versus-select');
+  const unknown = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'robot' as never });
+  assert.equal(unknown.screen.kind, 'versus-select');
 });

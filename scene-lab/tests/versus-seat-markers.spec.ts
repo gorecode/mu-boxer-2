@@ -163,6 +163,7 @@ async function openIdentical(page: Page, characters: 'boxer' | 'worker'): Promis
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-two').click();
   // The pointer seat follows the last clicked seat button, so seat first,
   // card second assigns each seat its own character.
   await page.locator('#versus-seat-p1').click();
@@ -222,6 +223,7 @@ async function openMixed(page: Page): Promise<void> {
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-seat-p2').click();
@@ -250,6 +252,7 @@ async function openIdenticalWithCamera(page: Page): Promise<void> {
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-seat-p2').click();
