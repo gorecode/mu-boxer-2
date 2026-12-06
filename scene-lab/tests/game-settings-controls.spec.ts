@@ -128,6 +128,70 @@ test('the seat switcher, per-profile reset and the full reset keep their borders
   await expect(page.locator('#settings-tab-controls')).toHaveText('CONTROLS');
 });
 
+test('a per-seat reset never hands a shared key back to the other seat', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  await openControls(page);
+
+  // The observation setup: P1 takes Digit1, the old P2 alias is handed over
+  // through the explicit override.
+  await page.locator('#settings-key-p1-light').click();
+  await page.keyboard.press('Digit1');
+  await page.locator('#settings-controls-override').click();
+  expect((await storedControls(page)).p1.light).toEqual(['Digit1']);
+  expect((await storedControls(page)).p2.light).toEqual(['Numpad7']);
+
+  // Resetting P2 must not reclaim Digit1 behind the explicit handover.
+  await page.locator('#settings-controls-seat-p2').click();
+  await page.locator('#settings-controls-reset').click();
+  await expect(page.locator('#settings-key-p2-light')).toHaveText('Num 7');
+  const after = await storedControls(page);
+  expect(after.p2.light).toEqual(['Numpad7']);
+  expect(after.p1.light).toEqual(['Digit1']);
+
+  // The reload normalizes the stored snapshot the same way.
+  await page.reload();
+  await openControls(page, '1');
+  const reloaded = await storedControls(page);
+  expect(reloaded.p1.light).toEqual(['Digit1']);
+  expect(reloaded.p2.light).toEqual(['Numpad7']);
+});
+
+test('PvP resolves the shared keyboard after the reset: Digit1 is P1, Numpad7 is P2', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop two-keyboard-group route');
+  test.setTimeout(120_000);
+  const saved = JSON.stringify({
+    version: 1,
+    locale: 'ru',
+    soundEnabled: true,
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+    controls: { keyboard: { p1: profileWith({ light: ['Digit1'] }), p2: p2With({ light: ['Numpad7'] }) } },
+  });
+  await page.addInitScript(`localStorage.setItem('mu-boxer.settings', ${JSON.stringify(saved)})`);
+  await page.goto(`${gameUrl}?renderScale=0.25`);
+  await page.locator('#versus').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-seat-p2').click();
+  await page.locator('#versus-card-worker').click();
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
+
+  const technique = page.locator('#player-technique');
+  await page.keyboard.press('Digit1');
+  await expect(technique).toContainText('ДЖЕБ');
+  await expect(technique).toContainText('P1');
+  await expect(technique).toBeHidden({ timeout: 15_000 });
+
+  await page.keyboard.press('Numpad7');
+  await expect(technique).toContainText('ТЫЧОК');
+  await expect(technique).toContainText('P2');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#versus-quit').click();
+  await expect(page.locator('#menu')).toBeVisible();
+});
+
 test('the saved P1 keys walk, strike and throw the crouch special while the old key goes dead', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop keyboard route');
   test.setTimeout(120_000);
