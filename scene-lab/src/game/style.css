@@ -1301,7 +1301,7 @@
 .game-fight:has(.versus-fight) :is(.toolbar, #guard-state, .touch-controls, .arena-caption) { display: none; }
 .versus-fight .hud {
   top: 2%; left: 3%; right: 3%; height: auto; max-height: none; padding: 0;
-  grid-template-columns: minmax(0, 1fr) clamp(70px, 10vw, 160px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(70px, 10vw, 160px) minmax(0, 1fr) 44px;
   gap: 2%; align-items: start; background: none; font-family: inherit;
 }
 .versus-fight .name-row { display: flex; justify-content: flex-start; margin: 0 0 8px; padding: 0; border: 0; background: none; }
@@ -1328,8 +1328,8 @@
 .versus-fight .versus-pips i { width: clamp(12px, 1.7vw, 26px); height: clamp(12px, 1.7vw, 26px); background: var(--ink); border: 3px solid var(--paper); box-shadow: 0 0 0 3px var(--ink); transform: rotate(45deg); }
 .versus-fight .versus-pips i[data-won="true"] { background: var(--p1); }
 .versus-fight .versus-pips-p2 i[data-won="true"] { background: var(--p2); }
-.versus-fight #pause { position: absolute; top: 0; right: -2.6%; z-index: 4; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 3px solid var(--paper); border-radius: 6px; background: var(--ink); color: var(--paper); font-size: 0; pointer-events: auto; box-shadow: 0 0 0 3px var(--ink); }
-.versus-fight .worker-hud .name-row { padding-right: 28px; }
+/* The pause chip owns the fourth HUD column, clear of the P2 plate and HP bar (#355). */
+.versus-fight #pause { grid-column: 4; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 3px solid var(--paper); border-radius: 6px; background: var(--ink); color: var(--paper); font-size: 0; pointer-events: auto; box-shadow: 0 0 0 3px var(--ink); }
 .versus-fight #pause::before { content: 'Ⅱ'; font: 900 24px/1 Arial, sans-serif; }
 .versus-fight #pause kbd, .versus-fight .lang-switch, .versus-fight #sound, .versus-fight #fullscreen { display: none; }
 .versus-fight #player-technique { position: absolute; left: 8px; bottom: 8px; max-width: 80%; margin: 0; font-size: 13px; pointer-events: none; }
@@ -1447,8 +1447,6 @@
   .versus-fight .versus-pips i { width: 8px; height: 8px; border-width: 1px; box-shadow: 0 0 0 1px var(--ink); }
   .versus-fight .round-clock > #timer { padding: 2px 8px; border-width: 2px; font-size: 27px; }
   .versus-fight .round-clock small { font-size: 9px; padding: 2px 4px; }
-  .versus-fight #pause { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
-  .versus-fight .worker-hud .name-row { padding-right: 0; }
 }
 @media (max-height: 520px) {
   .versus-fight .pause-card, .versus-fight #versus-result { max-height: calc(100dvh - 20px); padding: 8px 16px; }
