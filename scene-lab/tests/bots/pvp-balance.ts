@@ -693,7 +693,11 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * на слово. Полный прогон — это точное покрытие заявленной матрицы плана
  * (без пропусков и чужих ячеек, сходящиеся счётчики плана) и финальный исход
  * каждого эпизода. Усечённый параметром план, потерянная или подменённая
- * ячейка и timeout/invalid дают неполный отчёт, а не успех.
+ * ячейка и timeout/invalid дают неполный отчёт, а не успех. Эпизод с id
+ * ячейки плана обязан нести параметры этой ячейки: seed, состав, стратегии
+ * и расположение сверяются с канонической ячейкой; категория natural/fixture
+ * остаётся свойством прогона и здесь не проверяется. Подмена параметров
+ * при прежнем id — повреждённые данные и отвергается явно.
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
@@ -701,10 +705,28 @@ export function buildPvPReport(
 ): PvPBalanceReport {
   validatePvPEpisodes(episodes);
   const expected = expectedPlanCells(meta.plan);
-  const expectedIds = new Set(expected.map(entry => entry.id));
+  const cellById = new Map(expected.map(entry => [entry.id, entry]));
+  const substituted: string[] = [];
+  for (const episode of episodes) {
+    const cell = cellById.get(episode.id);
+    if (!cell) continue; // чужой id ловит coverage.foreign
+    const wrong: string[] = [];
+    if (episode.seed !== cell.seed) wrong.push(`seed ${episode.seed} does not match the plan cell (seed ${cell.seed})`);
+    if (matchupKey(episode.matchup) !== matchupKey(cell.matchup)) {
+      wrong.push(`matchup ${matchupKey(episode.matchup)} does not match the plan cell (${matchupKey(cell.matchup)})`);
+    }
+    if (pairKey(episode.pair) !== pairKey(cell.pair)) {
+      wrong.push(`strategies ${pairKey(episode.pair)} do not match the plan cell (${pairKey(cell.pair)})`);
+    }
+    if (episode.arrangement !== cell.arrangement) {
+      wrong.push(`arrangement "${episode.arrangement}" does not match the plan cell ("${cell.arrangement}")`);
+    }
+    if (wrong.length) substituted.push(`${episode.id}: ${wrong.join(', ')}`);
+  }
+  if (substituted.length) fail(`episode parameters contradict the plan cells: ${substituted.join('; ')}`);
   const presentIds = new Set(episodes.map(episode => episode.id));
   const missing = expected.filter(entry => !presentIds.has(entry.id)).map(entry => entry.id);
-  const foreign = episodes.filter(episode => !expectedIds.has(episode.id)).map(episode => episode.id);
+  const foreign = episodes.filter(episode => !cellById.has(episode.id)).map(episode => episode.id);
   const coverage: PvPCoverage = {
     requested: expected.length,
     covered: expected.length - missing.length,
