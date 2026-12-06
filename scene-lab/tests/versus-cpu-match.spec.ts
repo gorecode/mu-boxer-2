@@ -21,7 +21,9 @@ async function openCpuMatch(page: Page): Promise<void> {
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
   // (#347) The second keyboard group answers no mode but takes seat p2 early.
+  // The paused fake clock needs a tick for the select loop to see the join.
   await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(100);
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
   await page.locator('#versus-mode-cpu').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
