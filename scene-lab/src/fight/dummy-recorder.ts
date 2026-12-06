@@ -1,5 +1,6 @@
 import { copyFightInput, type FightInput } from './control-input.ts';
 import { CHARACTER_IDS } from './character.ts';
+import type { Attack } from './moves.ts';
 import { SIMULATION_HZ } from './time.ts';
 import type { CharacterId, DirectionFrame, InputEvent, PressButton } from './types.ts';
 
@@ -27,8 +28,9 @@ import type { CharacterId, DirectionFrame, InputEvent, PressButton } from './typ
  * step — the facing the model consumed the input with; `sample` converts them back to
  * screen space with the same pre-step facing, so "forward" and "back" keep their meaning
  * from either side and across a side swap inside a step (#311).
- * Scenario `attack` injections are diagnostics, not user input: `record` refuses them and
- * playback therefore always goes through the ordinary command recognizer.
+ * Touch technique macros arrive as scenario `attack` injections (#313): `record` encodes
+ * each of them as the semantic directions and presses of its move command, so playback
+ * always goes through the ordinary command recognizer and performs the same move again.
  *
  * State machine: `idle` → (startRecording) → `recording` → (finish | cancel) → `idle`
  * and `idle` → (startPlayback) → `playing` → (stop | slot exhausted) → `idle`. Every
@@ -70,6 +72,12 @@ interface Slot {
 /** Recording length limit: one model minute of fixed steps; longer takes fail loudly. */
 export const MAX_DUMMY_RECORDING_STEPS = SIMULATION_HZ * 60;
 
+/** The take exceeded `MAX_DUMMY_RECORDING_STEPS`; the mechanism cancelled it and kept the finished slot. */
+export class DummyRecordingLimitError extends RangeError {}
+
+/** The step input is not storable as semantic input; the mechanism cancelled the take and kept the finished slot. */
+export class DummyRecordingInputError extends RangeError {}
+
 export type DummySlotState = 'idle' | 'recording' | 'playing';
 
 /** Read-only slot metadata for the host UI and the integrating task. */
@@ -110,6 +118,46 @@ function facingOf(facing: number): 1 | -1 {
   return facing;
 }
 
+const REL: SemanticFrame = { horizontal: 'neutral', down: false, up: false, block: false };
+const REL_FORWARD: SemanticFrame = { horizontal: 'forward', down: false, up: false, block: false };
+const REL_BACK: SemanticFrame = { horizontal: 'back', down: false, up: false, block: false };
+const REL_DOWN: SemanticFrame = { horizontal: 'neutral', down: true, up: false, block: false };
+const REL_DOWN_BACK: SemanticFrame = { horizontal: 'back', down: true, up: false, block: false };
+const REL_UP: SemanticFrame = { horizontal: 'neutral', down: false, up: true, block: false };
+const relDir = (frame: SemanticFrame): SemanticEvent => ({ type: 'directions', frame });
+const relPress = (button: PressButton): SemanticEvent => ({ type: 'press', button });
+/** Two release/press forward edges in one step: both taps stay inside the recognizer windows whatever was held. */
+const DOUBLE_FORWARD: readonly SemanticEvent[] =
+  [relDir(REL), relDir(REL_FORWARD), relDir(REL), relDir(REL_FORWARD)];
+/** Back→forward: the release clears a held back so both edges land inside the direction window. */
+const BACK_FORWARD: readonly SemanticEvent[] = [relDir(REL), relDir(REL_BACK), relDir(REL_FORWARD)];
+/**
+ * The semantic command of every attack injection: the directions and presses the model's own
+ * command recognizer resolves back to the injected move kind. One exhaustive entry per kind,
+ * so a new move cannot skip the encoding (#313); a blocked injection stores nothing at all,
+ * exactly like the model skips it.
+ */
+const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
+  jab: [relPress('light')], cross: [relPress('light')], heavy: [relPress('heavy')],
+  low: [relDir(REL_DOWN), relPress('light')], upper: [relDir(REL_DOWN), relPress('heavy')],
+  rising: [relDir(REL_UP), relPress('light')], overhand: [relDir(REL_UP), relPress('heavy')],
+  backfist: [relDir(REL_BACK), relPress('heavy')],
+  long: [...DOUBLE_FORWARD, relPress('heavy')],
+  ram: [...DOUBLE_FORWARD, relPress('light')],
+  counter: [...BACK_FORWARD, relPress('light')],
+  leadKick: [relPress('leadKick')], rearKick: [relPress('rearKick')],
+  doublePiston: [...DOUBLE_FORWARD, relPress('leadKick')],
+  heelSlide: [...BACK_FORWARD, relPress('leadKick')],
+  crouchKick: [relDir(REL_DOWN), relPress('leadKick')],
+  crouchSweep: [relDir(REL_DOWN_BACK), relPress('leadKick')],
+  poke: [relPress('light')], shove: [relPress('heavy')],
+  sweep: [relPress('leadKick')], overhead: [relPress('rearKick')],
+  lowHigh: [relDir(REL_DOWN), relPress('heavy')],
+  thrust: [...DOUBLE_FORWARD, relPress('light')],
+  spin: [...DOUBLE_FORWARD, relPress('heavy')],
+  dirtFlick: [...BACK_FORWARD, relPress('light')],
+};
+
 /**
  * The single recording slot of one host. Instances are independent; the mechanism owns no
  * clock and no session, so pause and focus loss consume neither recorded nor played steps.
@@ -146,31 +194,52 @@ export class DummyRecorder {
   /**
    * Records the input of one executed fixed step and the dummy's facing before that
    * step — the facing the model consumed the input with. The frame is validated and
-   * copied; scenario `attack` injections are refused. Exceeding
-   * `MAX_DUMMY_RECORDING_STEPS` throws and cancels this take; the finished slot
-   * and an in-progress take survive any invalid input.
+   * copied; an `attack` injection is stored as the semantic command of its move kind.
+   * Exceeding `MAX_DUMMY_RECORDING_STEPS` throws `DummyRecordingLimitError`, an
+   * unrecordable input throws `DummyRecordingInputError`; either cancels this take
+   * and keeps the finished slot (#313), so a take never outlives a refused step.
    */
   record(frame: FightInput, facing: number): void {
     if (this.mode !== 'recording' || !this.take) throw new Error('Recording has not started');
     if (this.take.steps.length >= MAX_DUMMY_RECORDING_STEPS) {
       this.take = null;
       this.mode = 'idle';
-      throw new RangeError(`A dummy recording is limited to ${MAX_DUMMY_RECORDING_STEPS} steps`);
+      throw new DummyRecordingLimitError(`A dummy recording is limited to ${MAX_DUMMY_RECORDING_STEPS} steps`);
     }
-    const side = facingOf(facing);
-    const owned = copyFightInput(frame);
+    let step: RecordedStep;
+    try {
+      step = this.encodeStep(copyFightInput(frame), facingOf(facing));
+    } catch (error) {
+      this.take = null;
+      this.mode = 'idle';
+      throw error instanceof DummyRecordingInputError ? error
+        : new DummyRecordingInputError('The step input is invalid and is not recordable', { cause: error });
+    }
+    this.take.steps.push(step);
+  }
+
+  /** Encodes one step: real directions and presses as themselves, an attack injection as its command. */
+  private encodeStep(owned: FightInput, side: 1 | -1): RecordedStep {
     const step: RecordedStep = {
       held: semanticFrame(owned.held, side),
       events: [],
       jump: owned.jump,
       dodge: owned.dodge,
     };
+    // The model reads the events in order against the frames they carry: the same
+    // tracked frame decides here whether an injection was blocked and must stay out.
+    let frame = owned.held;
     for (const event of owned.events) {
-      if (event.type === 'directions') step.events.push({ type: 'directions', frame: semanticFrame(event.frame, side) });
-      else if (event.type === 'press') step.events.push({ type: 'press', button: event.button });
-      else throw new RangeError('Scenario attack injections are diagnostics and are not recordable');
+      if (event.type === 'directions') {
+        frame = event.frame;
+        step.events.push({ type: 'directions', frame: semanticFrame(event.frame, side) });
+      } else if (event.type === 'press') {
+        step.events.push({ type: 'press', button: event.button });
+      } else if (!frame.block) {
+        step.events.push(...COMMAND_EVENTS[event.kind]);
+      }
     }
-    this.take.steps.push(step);
+    return step;
   }
 
   /** Promotes the take to the finished slot; an empty take is refused and discarded. */

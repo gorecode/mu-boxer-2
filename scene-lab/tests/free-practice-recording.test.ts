@@ -316,3 +316,48 @@ test('an ordinary take replayed after a manual side swap still means forward and
   session.dispose();
   f.session.dispose();
 });
+
+test('a touch-recorded long straight counts one honest take and replays in single and loop (#313)', () => {
+  const f = free('boxer', 'boxer');
+  f.rec.startRecording('boxer');
+  // The take length lives in the host counter while recording: info.steps shows the finished slot only.
+  let executed = 0;
+  const take = (input: FightInput): void => { step(f, input); executed++; };
+  for (let i = 0; i < 20; i++) take(frame());
+  // The approach closes in like a recorded direction hold, so the replay reaches from any rest state.
+  for (let i = 0; i < 100 && Math.abs(f.fight.worker.x - f.fight.player.x) > 141; i++) take(frame(forward(-1)));
+  // The direct macro tap the touch panel sends: one directions event, then the injection.
+  const stepsBeforeTap = executed;
+  take(frame({}, [dir(), { type: 'attack', kind: 'long' }]));
+  assert.equal(executed, stepsBeforeTap + 1, 'the injection step is counted like any other');
+  assert.equal(f.fight.worker.action?.kind, 'long', 'the live move is the long straight');
+  for (let i = 0; i < 60; i++) take(frame());
+  f.rec.finishRecording();
+  const slotSteps = f.rec.info.steps;
+  assert.equal(slotSteps, executed, 'the slot length is the real recorded step count');
+
+  // One-shot playback: the encoded taps resolve the long again and it lands for real.
+  const hpBefore = f.fight.player.hp;
+  f.rec.startPlayback('boxer');
+  let singleLong = false;
+  for (let i = 0; i < slotSteps + 200 && f.rec.info.state === 'playing'; i++) {
+    play(f, frame());
+    singleLong ||= f.fight.worker.action?.kind === 'long';
+  }
+  assert.equal(singleLong, true, 'the single replay performs the long straight again');
+  assert.equal(f.rec.info.state, 'idle', 'the one-shot released itself');
+  assert.ok(f.fight.player.hp < hpBefore, 'the replayed touch move costs real hp');
+
+  // Loop: the same take repeats its move without any counter reset.
+  f.rec.startPlayback('boxer', { loop: true });
+  let loopLongs = 0, last = '';
+  for (let i = 0; i < slotSteps * 2 + 100; i++) {
+    play(f, frame());
+    const kind = f.fight.worker.action?.kind ?? '';
+    if (kind === 'long' && last !== 'long') loopLongs++;
+    last = kind;
+  }
+  assert.ok(loopLongs >= 2, `the loop repeats the long straight (${loopLongs} times)`);
+  f.rec.stopPlayback();
+  f.session.dispose();
+});
