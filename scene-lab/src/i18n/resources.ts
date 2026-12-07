@@ -237,6 +237,12 @@ export const hud = {
   aria: {
     shell: 'Арена боя',
     arena: 'Бой с Рабочим.',
+    arenaVersus: {
+      'boxer-boxer': 'Бой: {{p1}} против Боксёра.',
+      'boxer-worker': 'Бой: Боксёр против Рабочего.',
+      'worker-boxer': 'Бой: Рабочий против Боксёра.',
+      'worker-worker': 'Бой: {{p1}} против Рабочего.',
+    },
     hud: 'Состояние боя',
     health: { boxer: 'Здоровье Боксёра', worker: 'Здоровье Рабочего' },
     guard: { boxer: 'Защита Боксёра', worker: 'Защита Рабочего' },

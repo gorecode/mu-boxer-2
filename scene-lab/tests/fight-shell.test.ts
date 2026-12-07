@@ -21,7 +21,7 @@ const game = fightShell({ ...fightHost(), intro: '' });
 const practice = fightShell({
   masthead: '<header class="masthead"></header>',
   intro: '',
-  arena: { label: 'Арена практического упражнения', ariaKey: 'practice:aria.shell', canvasLabel: 'Практическое упражнение.' },
+  arena: { label: 'Арена практического упражнения', ariaKey: 'practice:aria.shell', canvasLabel: 'Практическое упражнение.', canvasAriaKey: 'practice:aria.canvas' },
   roundClock: '<div class="round-clock" aria-hidden="true"></div>',
   afterArena: practiceCard({ href: './index.html?focus=practice', labelKey: 'practice:exit.menu' }),
 });
@@ -146,6 +146,31 @@ test('the HUD seat labels are keyed per character so the practice host can resea
       assert.notEqual(aria[track].boxer, aria[track].worker, `${locale} ${track} distinguishes the characters`);
     }
   }
+});
+
+test('the solo hosts keep the single-game arena name; versus paints the lineup one (#417)', () => {
+  // Story and standalone fight stay «Бой с Рабочим.»; practice keeps its lesson name.
+  for (const [name, markup] of [['fight', fight], ['game', game]] as const) {
+    assert.match(markup, /id="arena"[^>]*data-i18n-aria="hud:aria\.arena"/, `${name} canvas keeps the single-game key`);
+    assert.match(markup, /id="arena"[^>]*aria-label="Бой с Рабочим\."/, `${name} canvas keeps the single-game label`);
+    assert.ok(!markup.includes('hud:aria.arenaVersus'), `${name} canvas carries no versus key`);
+  }
+  assert.match(practice, /id="arena"[^>]*data-i18n-aria="practice:aria\.canvas"/, 'practice canvas keeps its own key');
+  // Every lineup pair spells its own declined fight name; the identical pairs
+  // take the seat-marked first fighter, the mixed pairs name both characters.
+  for (const [locale, aria] of [['ru', hudRu.aria], ['en', hudEn.aria]] as const) {
+    assert.deepEqual(Object.keys(aria.arenaVersus).sort(),
+      ['boxer-boxer', 'boxer-worker', 'worker-boxer', 'worker-worker'],
+      `${locale} versus arena names cover every lineup`);
+    for (const pair of ['boxer-boxer', 'worker-worker'] as const) {
+      assert.match(aria.arenaVersus[pair], /\{\{p1\}\}/, `${locale} ${pair} takes the seat-marked first fighter`);
+    }
+    for (const pair of ['boxer-worker', 'worker-boxer'] as const) {
+      assert.ok(!aria.arenaVersus[pair].includes('{{p1}}'), `${locale} ${pair} spells both fighters`);
+    }
+  }
+  assert.equal(hudRu.aria.arenaVersus['worker-boxer'], 'Бой: Рабочий против Боксёра.');
+  assert.equal(hudEn.aria.arenaVersus['worker-boxer'], 'Fight: Worker versus Boxer.');
 });
 
 test('the touch technique panel is owned per fighter so practice follows the driven seat (#303)', () => {

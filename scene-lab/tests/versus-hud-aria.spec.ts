@@ -9,8 +9,10 @@ import { harness } from '../browser-harness.ts';
  * lineup — identical fighters carry the seat mark, a mixed pair names the
  * characters — and every aria current/max value matches the visible HUD
  * before and after a real hit, a real block and a round change, in both
- * locales. The emulated matrix stays on the desktop project: the bar labels
- * and values do not depend on the viewport.
+ * locales. Issue #417: the arena canvas announces the same running lineup,
+ * while the single-game fight keeps its story name. The emulated matrix stays
+ * on the desktop project: the bar labels and values do not depend on the
+ * viewport.
  */
 const origin = harness.previewBase;
 const boxerMaxHp = combatData.fighters.player.hp;
@@ -24,8 +26,8 @@ const settings = (locale: 'ru' | 'en'): string => JSON.stringify({
   version: 1, locale, soundEnabled: false, dev: { showHitboxes: false, combatCameraEnabled: false },
 });
 
-/** One versus launch with an explicit per-seat character, frozen fake clock. */
-async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: string): Promise<void> {
+/** One versus launch with an explicit per-seat character and mode, frozen fake clock. */
+async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: string, mode: 'two' | 'cpu' = 'two'): Promise<void> {
   await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), settings(locale));
   await page.clock.install({ time: new Date('2026-12-06T09:00:00Z') });
   await page.goto(`${origin}/game.html?renderScale=0.25&lang=${locale}`);
@@ -33,14 +35,19 @@ async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: strin
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
-  await page.locator('#versus-mode-two').click();
+  await page.locator(mode === 'cpu' ? '#versus-mode-cpu' : '#versus-mode-two').click();
   // Seat first, card second: the pointer seat follows the last clicked seat button.
   await page.locator('#versus-seat-p1').click();
   await page.locator(`#versus-card-${p1}`).click();
-  await page.locator('#versus-seat-p2').click();
-  await page.locator(`#versus-card-${p2}`).click();
-  await page.locator('#versus-ready-p1').click();
-  await page.locator('#versus-ready-p2').click();
+  if (mode === 'two') {
+    await page.locator('#versus-seat-p2').click();
+    await page.locator(`#versus-card-${p2}`).click();
+    await page.locator('#versus-ready-p1').click();
+    await page.locator('#versus-ready-p2').click();
+  } else {
+    // The CPU seat is the fixed Worker; only the human seat readies up.
+    await page.locator('#versus-ready-p1').click();
+  }
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
@@ -215,4 +222,79 @@ test('a mixed lineup names the characters in both locales', async ({ page }) => 
   expect(enRight.healthMax, 'EN right announces the boxer max').toBe(String(boxerMaxHp));
   expectHealthAnnouncesVisible(enRight, 'EN right');
   expectGuardAnnouncesVisible(enRight, 'EN right');
+});
+
+/** What the arena canvas announces about the fight running on it (#417). */
+async function canvasAnnouncement(page: Page): Promise<{ label: string; key: string; params: string }> {
+  return page.evaluate(() => ({
+    label: document.getElementById('arena')?.getAttribute('aria-label') ?? '',
+    key: document.getElementById('arena')?.getAttribute('data-i18n-aria') ?? '',
+    params: document.getElementById('arena')?.getAttribute('data-i18n-params') ?? '',
+  }));
+}
+
+test('the canvas announces the fight the seats are running, the solo fight keeps its own', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // Identical pair in a real two-player match: the seat marks qualify the fighters.
+  await openVersus(page, 'ru');
+  expect(await canvasAnnouncement(page)).toEqual({
+    label: 'Бой: P1 · Боксёр против Боксёра.',
+    key: 'hud:aria.arenaVersus.boxer-boxer',
+    params: JSON.stringify({ p1: 'P1 · Боксёр', p2: 'Боксёр' }),
+  });
+  // A locale switch from the pause settings repaints the same lineup (#417):
+  // the versus toolbar hides the quick language buttons, so players change the
+  // language in the pause settings while the match holds.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#versus-settings-toggle').click();
+  await page.locator('#settings-lang-en').click();
+  expect(await canvasAnnouncement(page)).toEqual({
+    label: 'Fight: P1 · Boxer versus Boxer.',
+    key: 'hud:aria.arenaVersus.boxer-boxer',
+    params: JSON.stringify({ p1: 'P1 · Boxer', p2: 'Boxer' }),
+  });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  expect((await canvasAnnouncement(page)).label).toBe('Fight: P1 · Boxer versus Boxer.');
+
+  // A mixed pair names the characters, in both locales, from real matches.
+  await openLineup(page, 'ru', 'worker', 'boxer');
+  expect(await canvasAnnouncement(page)).toEqual({
+    label: 'Бой: Рабочий против Боксёра.',
+    key: 'hud:aria.arenaVersus.worker-boxer',
+    params: JSON.stringify({ p1: 'Рабочий', p2: 'Боксёр' }),
+  });
+  await openLineup(page, 'en', 'worker', 'boxer');
+  expect(await canvasAnnouncement(page)).toEqual({
+    label: 'Fight: Worker versus Boxer.',
+    key: 'hud:aria.arenaVersus.worker-boxer',
+    params: JSON.stringify({ p1: 'Worker', p2: 'Boxer' }),
+  });
+
+  // The CPU match announces the same mixed pair in EN from a real launch.
+  await openLineup(page, 'en', 'boxer', 'worker', 'cpu');
+  expect(await canvasAnnouncement(page)).toEqual({
+    label: 'Fight: Boxer versus Worker.',
+    key: 'hud:aria.arenaVersus.boxer-worker',
+    params: JSON.stringify({ p1: 'Boxer', p2: 'Worker' }),
+  });
+
+  // The counterexample: the single-game fight keeps the story name untouched.
+  // The stored choice is pinned back to RU because the pause-settings switch
+  // above changed it for the shared origin.
+  await page.addInitScript(() => {
+    localStorage.setItem('mu-boxer.locale', 'ru');
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false, combatCameraEnabled: false },
+    }));
+  });
+  await page.goto(`${origin}/fight.html`);
+  expect(await canvasAnnouncement(page)).toEqual({
+    label: 'Бой с Рабочим.',
+    key: 'hud:aria.arena',
+    params: '',
+  });
 });
