@@ -61,6 +61,7 @@ export class WorkerBrain {
         const away = Math.sign(w.x - p.x);
         brain.observedDistance = Math.abs(p.x - w.x);
         brain.observedAttack = action && action.time >= .06 ? action.kind : null;
+        brain.observedOutcome = action && action.time >= .06 ? action.result ?? null : null;
         brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
         // The visible phase of the observed execution refines the armed window's stance (#411):
         // the nearest contact the familiar move can still deliver decides the block level.
@@ -113,8 +114,10 @@ export class WorkerBrain {
       const prepared = brain.prepared, ranged = prepared.kind === 'dirtFlick';
       const inReach = ranged ? s.dirtFlick.active.some(clod => clod.owner === 'player') : distance <= moves[prepared.kind].range + HIT_MEMORY_REACH_MARGIN;
       if (!inReach) brain.prepared = null;
-      else if (brain.recovering && brain.observedAttack && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)) {
-        // The familiar move whiffed past: the existing answers take over at the real distance.
+      else if (brain.recovering && brain.observedAttack && !brain.observedOutcome && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)) {
+        // The familiar move whiffed past — the observed execution connected nothing (#412):
+        // the existing answers take over at the real distance. Recovery after a hit or a
+        // block keeps the window; a successful block answers through the regular counter.
         brain.prepared = null;
         if (distance <= 320) {
           const kind = distance <= moves.shove.range ? 'shove' : 'poke';

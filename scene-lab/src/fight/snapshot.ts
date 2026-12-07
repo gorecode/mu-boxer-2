@@ -89,7 +89,7 @@ const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'gu
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
-  'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq'] as const;
+  'observedOutcome', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq'] as const;
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
@@ -274,6 +274,8 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     // The observed attack is whatever the opposing seat really ran (#410 probe): any catalog move, not only the legacy boxer's.
     low: s.bool(b.low, 'low'), observedAttack: s.nullable(b.observedAttack, value => parseAttack(s, value, (Object.keys(moves) as Attack[]))),
     observedDistance: s.num(b.observedDistance, 0, 1170, 'observedDistance'), recovering: s.bool(b.recovering, 'recovering'),
+    // Files written before #412 carry no observed outcome: it loads as "nothing connected".
+    observedOutcome: b.observedOutcome === undefined ? null : s.nullable(b.observedOutcome, value => s.oneOf(value, ['hit', 'block'] as const, 'observedOutcome')),
     // Files written before #53 carry no adaptation memory: they load with both streaks empty.
     jabStreak: b.jabStreak === undefined ? 0 : s.int(b.jabStreak, 0, 99, 'jabStreak'),
     recoverStreak: b.recoverStreak === undefined ? 0 : s.int(b.recoverStreak, 0, 99, 'recoverStreak'),

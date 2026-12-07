@@ -90,7 +90,7 @@ export class ContactResolver {
       const exec = c.source.exec ?? ++s.actionSeq;
       c.source.exec = exec;
       recordOpponentHit(s, c.kind, m.level, c.strike, exec);
-      s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.low = m.level === 'low';
+      s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.observedOutcome = 'hit'; s.brain.low = m.level === 'low';
     }
     if (s.training.enabled && toSeat === 'p2') s.training.firstHit = true;
     event('hit', damage);

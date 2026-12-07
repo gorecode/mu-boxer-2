@@ -114,6 +114,8 @@ export interface Fight {
     defendUntil: number; counter: boolean; stage: 1 | 2 | 3; stageTime: number; pressure: number; crouching: number; waiting: number;
     observedCrouch: boolean; observedClosing: boolean; observedIdle: boolean; observedRetreat: boolean;
     response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
+    /** Observed contact result of the observed execution (#412); null while nothing has connected in it. */
+    observedOutcome: 'hit' | 'block' | null;
     jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number;
     /** Dirt-flick policy state (#260): the stored decision memory plus the intent of the current decision interval. */
     dirt: BrainDirt;
