@@ -115,8 +115,10 @@ function axis(pad: Gamepad, index: number): number {
  * waiting for a release, while a front that rises with the new layout acts at
  * once. Suppression tracks physical buttons, so a hold carried across a
  * boundary or a layout change locks only the actions it still drives and
- * never a fresh front of the action that takes the button over (#370). While
- * a capture sink is armed, the probe reports button fronts to it instead of
+ * never a fresh front of the action that takes the button over (#370). Trigger
+ * hysteresis tracks the physical trigger, so a layout swap keeps it with the
+ * pad instead of handing a held state to the action's new source. While a
+ * capture sink is armed, the probe reports button fronts to it instead of
  * acting.
  */
 class PadReading {
@@ -128,7 +130,8 @@ class PadReading {
   private physical = new Set<number>();
   private physicalDirections = new Set<DirKey>();
   private stick = { x: 0 as Sign, y: 0 as Sign };
-  private analogHeld: Record<'jump' | 'dodge', boolean> = { jump: false, dodge: false };
+  /** Analog hysteresis keyed by the physical trigger index, not the mapped action. */
+  private analogHeld: Record<number, boolean> = {};
   private last: PadSnapshot = { ...EMPTY, directions: neutralDirections() };
   private mappingProfile: PadProfile = DEFAULT_PAD_PROFILE;
   /** A changed layout waits for the next read to carry the held state over. */
@@ -170,7 +173,7 @@ class PadReading {
     this.physical.clear();
     this.physicalDirections.clear();
     this.stick = { x: 0, y: 0 };
-    this.analogHeld = { jump: false, dodge: false };
+    this.analogHeld = {};
     this.remapped = false;
     this.captureHeld.clear();
     this.captureFresh = true;
@@ -323,16 +326,19 @@ class PadReading {
   private rawAction(pad: Gamepad, action: PadAction): boolean {
     if (action === 'pause') return digital(pad, PAUSE_BUTTON);
     const buttons = this.mappingProfile[action];
-    if (action === 'jump' || action === 'dodge') return analog(this.analogHeld[action], pad, buttons[0]!);
+    if (action === 'jump' || action === 'dodge') {
+      const index = buttons[0]!;
+      const held = analog(this.analogHeld[index] ?? false, pad, index);
+      this.analogHeld[index] = held;
+      return held;
+    }
     return buttons.some(index => digital(pad, index));
   }
 
   private rawActions(pad: Gamepad): PadAction[] {
     const held: PadAction[] = [];
     for (const action of PAD_ORDER) {
-      const value = this.rawAction(pad, action);
-      if (action === 'jump' || action === 'dodge') this.analogHeld[action] = value;
-      if (value) held.push(action);
+      if (this.rawAction(pad, action)) held.push(action);
     }
     return held;
   }

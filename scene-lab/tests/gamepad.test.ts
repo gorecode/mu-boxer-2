@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PadReader, axisSign, padFamily, type PadAction } from '../src/input/gamepad.ts';
+import { FixedPadReader, PadReader, axisSign, padFamily, type PadAction } from '../src/input/gamepad.ts';
 import {
   DEFAULT_PAD_PROFILE,
   applyPadAssignment,
@@ -359,6 +359,80 @@ test('suppression follows the physical buttons across a layout change (#370)', (
   reader.poll();
 });
 
+test('trigger hysteresis stays with the physical trigger across a layout swap (#371)', () => {
+  const pad = gamepad();
+  const reader = new FixedPadReader();
+  reader.mapping = DEFAULT_PAD_PROFILE;
+  reader.poll(pad);
+  // LT is genuinely held; RT rests in the band between the thresholds.
+  setButton(pad, 6, false, 0.8);
+  assert.ok(reader.poll(pad).pressed.includes('jump'), 'LT rises into a real jump front');
+  setButton(pad, 7, false, 0.30);
+  assert.equal(reader.poll(pad).actions.includes('dodge'), false, 'RT in the band holds nothing');
+
+  // Swap the feet without touching the physical input: jump onto RT, dodge onto LT.
+  reader.mapping = normalizePadProfile({ jump: [7], dodge: [6] }, DEFAULT_PAD_PROFILE);
+  const swapped = reader.poll(pad);
+  assert.deepEqual(swapped.pressed, [], 'the first poll of the new layout invents no front');
+  assert.deepEqual(swapped.released, [], 'and reports no spurious release either');
+  assert.deepEqual(swapped.actions, [], 'the held LT waits for a release as the new dodge');
+
+  // Both sides of the engage threshold: RT below it stays dead, crossing it strikes.
+  setButton(pad, 7, false, 0.34);
+  assert.deepEqual(reader.poll(pad).pressed, [], 'below the threshold the new jump is still dead');
+  setButton(pad, 7, false, 0.35);
+  assert.ok(reader.poll(pad).pressed.includes('jump'), 'a genuine RT front acts at once');
+  assert.ok(reader.poll(pad).actions.includes('jump'), 'the front becomes a hold');
+  setButton(pad, 7, false, 0.26);
+  assert.ok(reader.poll(pad).actions.includes('jump'), 'hysteresis keeps the jump through the band');
+  setButton(pad, 7, false, 0.25);
+  assert.ok(reader.poll(pad).released.includes('jump'), 'the hold ends at the release threshold');
+  setButton(pad, 7, false, 0.5);
+  assert.ok(reader.poll(pad).pressed.includes('jump'), 'the second fresh front after the release passes');
+  setButton(pad, 7, false, 0);
+  reader.poll(pad);
+
+  // The carried LT hold releases and a fresh LT press acts as the new dodge.
+  setButton(pad, 6, false, 0.2);
+  assert.deepEqual(reader.poll(pad).actions, [], 'the carried dodge clears on a real release');
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+  setButton(pad, 6, false, 0.5);
+  assert.ok(reader.poll(pad).pressed.includes('dodge'), 'a fresh LT press strikes under the new layout');
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+});
+
+test('simultaneous A and LT holds swap feet without inventing fronts (#371)', () => {
+  const pad = gamepad();
+  const reader = new FixedPadReader();
+  reader.mapping = DEFAULT_PAD_PROFILE;
+  reader.poll(pad);
+  setButton(pad, 0, true);
+  setButton(pad, 6, false, 0.8);
+  setButton(pad, 7, false, 0.30);
+  const held = reader.poll(pad);
+  assert.deepEqual([...held.pressed].sort(), ['jump', 'light'], 'both fronts rise under the old layout');
+
+  // Swap the feet while A and LT stay held; light keeps South.
+  reader.mapping = normalizePadProfile({ jump: [7], dodge: [6] }, DEFAULT_PAD_PROFILE);
+  const swapped = reader.poll(pad);
+  assert.deepEqual(swapped.pressed, [], 'no front is invented from the carried holds');
+  assert.deepEqual(swapped.actions, [], 'both carried holds wait for a release');
+  setButton(pad, 0, false);
+  reader.poll(pad);
+  setButton(pad, 0, true);
+  assert.ok(reader.poll(pad).pressed.includes('light'), 'a repressed A strikes under the new layout');
+  setButton(pad, 0, false);
+  reader.poll(pad);
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+  setButton(pad, 6, false, 0.5);
+  assert.ok(reader.poll(pad).pressed.includes('dodge'), 'a repressed LT strikes as the new dodge');
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+});
+
 test('the capture probe records one rising button and suppresses the tail', () => {
   const pad = gamepad();
   const { reader } = fixture(pad);
@@ -437,6 +511,35 @@ test('simultaneous fronts stay ambiguous, a repeat needs a release and cancel cl
   setButton(pad, 7, false, 0.6);
   reader.poll();
   assert.deepEqual(cancelSeen, [], 'cancel never records');
+  setButton(pad, 7, false, 0);
+  reader.poll();
+});
+
+test('a settings capture records only the genuine trigger front and swallows its own press (#371)', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  setButton(pad, 6, false, 0.8);
+  reader.poll();
+  setButton(pad, 7, false, 0.30);
+  reader.poll();
+  reader.mapping = normalizePadProfile({ jump: [7], dodge: [6] }, DEFAULT_PAD_PROFILE);
+  assert.deepEqual(reader.poll().pressed, [], 'the swap invents no front before the capture');
+
+  const seen: number[] = [];
+  assert.ok(armPadCapture('page', button => seen.push(button)));
+  reader.poll(); // the arming baseline observes the LT hold and the band RT
+  setButton(pad, 6, false, 0);
+  reader.poll();
+  setButton(pad, 7, false, 0.6);
+  reader.poll();
+  assert.deepEqual(seen, [7], 'the genuine RT front records exactly once');
+  assert.equal(padCaptureActive(), false, 'the capture resolved itself');
+  assert.deepEqual(reader.poll().actions, [], 'the captured press never strikes');
+  setButton(pad, 7, false, 0);
+  reader.poll();
+  setButton(pad, 7, false, 0.5);
+  assert.ok(reader.poll().pressed.includes('jump'), 'jump acts again after the capture');
   setButton(pad, 7, false, 0);
   reader.poll();
 });
