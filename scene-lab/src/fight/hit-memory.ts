@@ -1,5 +1,6 @@
 import { difficultyProfiles } from './difficulty.ts';
 import type { Fight } from './types.ts';
+import { combatData } from './combat-data.ts';
 import { celAt, strikeMove, type Attack, type MoveCatalog, type MoveDefinition } from './moves.ts';
 
 /**
@@ -20,6 +21,9 @@ import { celAt, strikeMove, type Attack, type MoveCatalog, type MoveDefinition }
  * execution can still deliver (#411). A miss, a block and a guard break without
  * damage record nothing; the first contact of any kind ends the armed window,
  * and only a fresh taken hit at the reached threshold arms the next one.
+ * For the ranged threat the window lives on physical grounds (#413): the visible
+ * windup of a repeat throw and an approaching clod keep it, while a windup turned
+ * away, a clod past the Worker and the expired deadline end it as usual.
  */
 
 /** Cells in the rolling history; the seventh contact displaces the first. */
@@ -52,6 +56,29 @@ export function repeatApplications(history: readonly HitMemoryRecord[], base: At
 
 /** Drops the prepared window: its first contact, deadline or leaving threat always ends it. */
 export function clearPreparedDefense(s: Fight): void { s.brain.prepared = null; }
+
+/**
+ * Whether the player's dirt threat is physically live against the Worker right now (#413):
+ * a visible windup of a repeat throw whose release would fly toward him inside the arena,
+ * or an airborne clod still approaching his position. The thrower's facing and the arena
+ * bounds decide: a windup turned away from him or launched beyond the bounds, a clod
+ * already past him, flying away or outside the arena is no threat at all.
+ */
+export function inboundDirtThreat(s: Fight): boolean {
+  const p = s.player, w = s.worker, tuning = combatData.projectile.dirtFlick;
+  const left = combatData.arena.minX - tuning.radius, right = combatData.arena.maxX + tuning.radius;
+  const gone = (x: number): boolean => x < left || x > right;
+  const windup = s.dirtFlick.pending.player;
+  if (windup) {
+    if (p.facing * (w.x - p.x) <= 0) return false;
+    return !gone(p.x + p.facing * tuning.launchAhead);
+  }
+  for (const clod of s.dirtFlick.active) {
+    if (clod.owner !== 'player' || clod.facing * (w.x - clod.x) <= 0 || gone(clod.x)) continue;
+    return true;
+  }
+  return false;
+}
 
 /** The level of the nearest contact the execution at `time` can still deliver: the visible phase decides. */
 export function upcomingStrikeLevel(kind: Attack, time: number, catalog: MoveCatalog): HitLevel {

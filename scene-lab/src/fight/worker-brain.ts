@@ -2,7 +2,7 @@ import type { CombatContext } from './context.ts';
 import type { Attack } from './moves.ts';
 import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
 import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
-import { hitBaseCommand, HIT_MEMORY_BACKSTEP, HIT_MEMORY_REACH_MARGIN, observePreparedStance } from './hit-memory.ts';
+import { hitBaseCommand, HIT_MEMORY_BACKSTEP, HIT_MEMORY_REACH_MARGIN, inboundDirtThreat, observePreparedStance } from './hit-memory.ts';
 import { combatData } from './combat-data.ts';
 import { clamp } from './math.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -17,11 +17,12 @@ export class WorkerBrain {
     if (w.reaction !== 'guard' || w.stun <= 0) { w.blocking = false; w.crouch = false; }
     // The prepared window (#407) waits out everything the Worker may not act through —
     // stun, hurt reactions, air time, his own move and the HP-phase pause — so its short
-    // deadline counts from the first frame he holds agency again. While an opponent clod
-    // is actually inbound on a prepared ranged answer, the threat is present, not gone:
-    // the window stays alive until the clod contacts or leaves.
+    // deadline counts from the first frame he holds agency again. While the ranged threat
+    // is physically live (#413) — the visible windup of a repeat throw or an approaching
+    // clod — the threat is present, not gone: the window stays alive until the clod
+    // contacts, passes or the windup dies.
     if (brain.prepared) {
-      const inbound = brain.prepared.kind === 'dirtFlick' && s.dirtFlick.active.some(clod => clod.owner === 'player');
+      const inbound = brain.prepared.kind === 'dirtFlick' && inboundDirtThreat(s);
       if (s.time >= brain.prepared.until && !inbound) brain.prepared = null;
       else if (s.time >= brain.prepared.until) brain.prepared.until = s.time + profile.hitMemory.window;
       else if (w.action || brain.stageTime > 0 || w.stun > 0 || w.reaction !== null || w.y > 0)
@@ -108,13 +109,15 @@ export class WorkerBrain {
     // The prepared defense (#407) owns the step against any regular answer. In reach it
     // holds the stance the familiar threat requires — or, with room behind at the reach
     // edge, breaks the rhythm with a normal step back; against the wall the stance wins.
-    // The threat leaving, an observed whiff of the familiar move or the window deadline
-    // hand the step back to the existing answers at the real distance.
+    // For a clod the reach is physical (#413): the visible windup of the repeat throw and
+    // the approaching clod itself both hold the stance. The threat leaving, a whiff of a
+    // familiar melee move or the window deadline hand the step back to the existing
+    // answers at the real distance; a still-flying clod is never a whiff.
     if (brain.prepared && p.stun <= 0 && !p.reaction) {
       const prepared = brain.prepared, ranged = prepared.kind === 'dirtFlick';
-      const inReach = ranged ? s.dirtFlick.active.some(clod => clod.owner === 'player') : distance <= moves[prepared.kind].range + HIT_MEMORY_REACH_MARGIN;
+      const inReach = ranged ? inboundDirtThreat(s) : distance <= moves[prepared.kind].range + HIT_MEMORY_REACH_MARGIN;
       if (!inReach) brain.prepared = null;
-      else if (brain.recovering && brain.observedAttack && !brain.observedOutcome && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)) {
+      else if (!ranged && brain.recovering && brain.observedAttack && !brain.observedOutcome && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)) {
         // The familiar move whiffed past — the observed execution connected nothing (#412):
         // the existing answers take over at the real distance. Recovery after a hit or a
         // block keeps the window; a successful block answers through the regular counter.
