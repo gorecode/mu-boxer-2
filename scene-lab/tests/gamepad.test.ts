@@ -334,6 +334,31 @@ test('an identical layout assignment does not rearm the reader', () => {
   reader.poll();
 });
 
+test('suppression follows the physical buttons across a layout change (#370)', () => {
+  const pad = gamepad();
+  const { reader } = fixture(pad);
+  select(reader, pad);
+  // South is held at the suppression boundary and light takes LT afterwards,
+  // while jump takes South: the carried hold must not lock the fresh front.
+  setButton(pad, 0, true);
+  reader.poll();
+  reader.suppressHeld();
+  reader.mapping = normalizePadProfile({ light: [6], jump: [0] }, DEFAULT_PAD_PROFILE);
+  assert.deepEqual(reader.poll().actions, [], 'the carried South still waits under the new layout');
+  setButton(pad, 6, true);
+  const fresh = reader.poll();
+  assert.deepEqual(fresh.pressed, ['light'], 'the fresh trigger front strikes through the carried hold');
+  assert.deepEqual(fresh.actions, ['light'], 'the held South drives no action under the new layout');
+  setButton(pad, 6, false);
+  reader.poll();
+  setButton(pad, 0, false);
+  reader.poll();
+  setButton(pad, 0, true);
+  assert.deepEqual(reader.poll().pressed, ['jump'], 'the released button acts again under its new action');
+  setButton(pad, 0, false);
+  reader.poll();
+});
+
 test('trigger hysteresis stays with the physical trigger across a layout swap (#371)', () => {
   const pad = gamepad();
   const reader = new FixedPadReader();
