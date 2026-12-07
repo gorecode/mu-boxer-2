@@ -8,7 +8,9 @@
  * параметры этой ячейки: подмена seed/состава/стратегий/расположения при
  * прежнем id — повреждённые данные, а не полный baseline (#352), как и
  * переклейка категории natural/fixture вопреки каноническим условиям
- * ячейки (#375).
+ * ячейки (#375). Отчёт подписан одной ревизией: строки с чужим commit или
+ * смесь ревизий — не baseline (#376), единообразный локальный `unknown`
+ * остаётся допустимым.
  *
  * Запуск: `node --test tests/pvp-balance.test.ts` (входит в `npm test`).
  */
@@ -199,6 +201,31 @@ test('pvp balance: a relabeled category contradicts the canonical plan cell cond
   for (const episode of allNatural) episode.category = 'natural';
   assert.throws(() => buildPvPReport(allNatural, meta()),
     /pvp-bb-jab-pressure\+jab-pressure-R-s9011: category "natural" does not match the plan cell conditions \("fixture"\)/);
+});
+
+test('pvp balance: episodes mixing revisions are not one baseline (#376)', () => {
+  const episodes = realJabEpisodes();
+
+  // Одна строка с чужим commit при общем meta.commit (наблюдение #376).
+  const mixed = structuredClone(episodes);
+  mixed[1]!.commit = 'ffffff7';
+  assert.throws(() => buildPvPReport(mixed, meta()),
+    /pvp-bb-jab-pressure\+jab-pressure-R-s9011: commit "ffffff7" does not match the report revision \("testrev"\)/);
+
+  // Ревизия отчёта не совпадает ни с одной строкой: подпись лжива.
+  assert.throws(() => buildPvPReport(structuredClone(episodes), { ...meta(), commit: 'deadbee' }),
+    /-L-s9011: commit "testrev" does not match the report revision \("deadbee"\)/);
+
+  // Локальный прогон без Git: единообразный явный `unknown` остаётся допустимым.
+  const local = structuredClone(episodes);
+  for (const episode of local) episode.commit = 'unknown';
+  assert.equal(buildPvPReport(local, { ...meta(), commit: 'unknown' }).meta.complete, true);
+
+  // Смесь `unknown` и подписанных строк не проходит.
+  const halfLocal = structuredClone(episodes);
+  halfLocal[0]!.commit = 'unknown';
+  assert.throws(() => buildPvPReport(halfLocal, meta()),
+    /-L-s9011: commit "unknown" does not match the report revision \("testrev"\)/);
 });
 
 test('pvp balance: the baseline plan keeps both cross permutations and the whiff pair (#308)', () => {
@@ -487,4 +514,65 @@ test('pvp balance CLI: relabeled categories are damaged data, honest diagnostic 
   assert.ok(diagnostic.episodes.every(episode => episode.category === 'fixture'));
   const diagnosticAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke375-diagnostic.json')]);
   assert.equal(diagnosticAggregate.status, 0, diagnosticAggregate.stderr);
+});
+
+test('pvp balance CLI: a mixed-revision report is damaged data, uniform local unknown aggregates (#376)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: штатный сохранённый отчёт агрегируется как полный.
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke376.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const aggregateRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke376.json')]);
+  assert.equal(aggregateRun.status, 0, aggregateRun.stderr);
+  assert.ok(aggregateRun.stdout.includes('полный прогон (2/2 ячеек плана'), aggregateRun.stdout);
+
+  interface SmokeReport { meta: { commit: string }; episodes: Array<{ id: string; commit: string }> }
+  const readReport = (): SmokeReport =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke376.json'), 'utf8')) as SmokeReport;
+  const rowCommit = readReport().episodes[0]!.commit;
+
+  // Смешанная ревизия (наблюдение #376): у одной строки другой непустой commit
+  // при прежнем составе, ID и результатах — exit 2 с id строки и причиной.
+  const mixed = readReport();
+  mixed.episodes[1]!.commit = `${rowCommit}-previous`;
+  const mixedPath = join(artifactDir, 'pvp-balance-smoke376-mixed.json');
+  writeFileSync(mixedPath, JSON.stringify(mixed, null, 1));
+  const mixedRun = run(['--aggregate', mixedPath]);
+  assert.equal(mixedRun.status, 2, mixedRun.stderr);
+  assert.ok(mixedRun.stderr.includes(
+    `pvp-bb-jab-pressure+jab-pressure-R-s9011: commit "${rowCommit}-previous" does not match the report revision ("${rowCommit}")`,
+  ), mixedRun.stderr);
+
+  // Локальный прогон без Git: единообразный явный `unknown` агрегируется как полный.
+  const local = readReport();
+  local.meta.commit = 'unknown';
+  for (const episode of local.episodes) episode.commit = 'unknown';
+  const localPath = join(artifactDir, 'pvp-balance-smoke376-local-unknown.json');
+  writeFileSync(localPath, JSON.stringify(local, null, 1));
+  const localRun = run(['--aggregate', localPath]);
+  assert.equal(localRun.status, 0, localRun.stderr);
+  assert.ok(localRun.stdout.includes('полный прогон (2/2 ячеек плана'), localRun.stdout);
+
+  // Общая ревизия не совпадает со всеми строками: подпись отчёта лжива — exit 2.
+  const resigned = readReport();
+  resigned.meta.commit = 'deadbee';
+  const resignedPath = join(artifactDir, 'pvp-balance-smoke376-resigned.json');
+  writeFileSync(resignedPath, JSON.stringify(resigned, null, 1));
+  const resignedRun = run(['--aggregate', resignedPath]);
+  assert.equal(resignedRun.status, 2, resignedRun.stderr);
+  assert.ok(resignedRun.stderr.includes(
+    `commit "${rowCommit}" does not match the report revision ("deadbee")`,
+  ), resignedRun.stderr);
 });
