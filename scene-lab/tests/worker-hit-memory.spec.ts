@@ -1,14 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-
-/** The committed verification frames live next to the other gameplay prototypes (#405 pattern). */
-const VERIFICATION = new URL('../../assets/prototypes/gameplay/worker-hit-memory/verification/', import.meta.url).pathname;
+import { verificationFramePath } from './verification-frames.ts';
 
 /**
  * Production acceptance of the hit-history memory (#407): the real pages, real
  * keyboard input and the AI brain on street difficulty. The light jab/cross
  * pressure runs on «отдельный бой» (fight.html), the sweep stalling pattern on
  * «Против CPU» (game.html). Both run on the full raster so the saved frames show
- * the actual sprites, the held stance and the counter answer.
+ * the actual sprites, the held stance and the counter answer. Frames land in the
+ * run's own outputDir; to regenerate the committed verification frames, point
+ * WORKER_HIT_MEMORY_VERIFICATION_DIR at
+ * assets/prototypes/gameplay/worker-hit-memory/verification/ (#415).
  */
 const num = async (page: Page, key: string): Promise<number> => Number(await page.locator('#arena').getAttribute(`data-${key}`) ?? NaN);
 const hp = async (page: Page, who: 'player' | 'worker'): Promise<number> =>
@@ -60,13 +61,13 @@ test('light jab/cross pressure on «отдельный бой»: the worker read
       blocks++;
       if (!blockFrame) {
         blockFrame = true;
-        await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}02-light-pressure-blocked.png` });
+        await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '02-light-pressure-blocked.png') });
       }
     }
     if (playerAfter < playerBefore) counters++;
     if (counters > 0 && !counterFrame) {
       counterFrame = true;
-      await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}03-worker-counter-lands.png` });
+      await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '03-worker-counter-lands.png') });
     }
     // A short real step in keeps the next press inside the light reach after pushback.
     await page.keyboard.down('KeyD');
@@ -128,7 +129,7 @@ test('sweep pressure on «Против CPU»: the risen worker holds the low sta
       // The defended contact is on screen right now: capture the held stance, not the aftermath.
       if (!blockFrame && guardLow < guardBefore - 5 && (await hp(page, 'worker')) === workerBefore) {
         blockFrame = true;
-        await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}05-sweep-blocked-stance.png` });
+        await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '05-sweep-blocked-stance.png') });
       }
     }
     guardSeen = guardLow < guardBefore - 5;
@@ -142,13 +143,13 @@ test('sweep pressure on «Против CPU»: the risen worker holds the low sta
       blocks++;
       if (!blockFrame) {
         blockFrame = true;
-        await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}05-sweep-blocked-stance.png` });
+        await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '05-sweep-blocked-stance.png') });
       }
     }
     if (playerAfter < playerBefore) counters++;
     if (counters > 0 && !counterFrame) {
       counterFrame = true;
-      await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}06-worker-counter-lands.png` });
+      await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '06-worker-counter-lands.png') });
     }
     if (hits >= 2 && blocks > 0 && counters > 0) break;
   }
