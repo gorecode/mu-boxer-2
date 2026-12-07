@@ -1,0 +1,150 @@
+{
+ "900x650": {
+  "entry 900x650": {
+   "innerHeight": 650,
+   "scrollY": 0,
+   "arena": {
+    "top": 5,
+    "bottom": 500
+   },
+   "touch": {
+    "top": 427,
+    "bottom": 595
+   },
+   "touchHeight": 168,
+   "directionRow": {
+    "top": 427,
+    "bottom": 475
+   },
+   "directionRowHit": "canvas"
+  },
+  "walk 900x650": {
+   "movedPx": 107
+  },
+  "bottom 900x650": {
+   "acted": "backfist"
+  },
+  "after 900x650": {
+   "innerHeight": 650,
+   "scrollY": 0,
+   "arena": {
+    "top": 5,
+    "bottom": 500
+   },
+   "touch": {
+    "top": 427,
+    "bottom": 595
+   },
+   "touchHeight": 168,
+   "directionRow": {
+    "top": 169,
+    "bottom": 217
+   },
+   "directionRowHit": "canvas"
+  }
+ },
+ "900x661": {
+  "entry 900x661": {
+   "innerHeight": 661,
+   "scrollY": 0,
+   "arena": {
+    "top": 56,
+    "bottom": 551
+   },
+   "touch": {
+    "top": 585,
+    "bottom": 603
+   },
+   "touchHeight": 18,
+   "directionRow": {
+    "top": 585,
+    "bottom": 633
+   },
+   "directionRowHit": "main"
+  },
+  "walk 900x661": {
+   "movedPx": 107
+  },
+  "bottom 900x661": {
+   "acted": "backfist"
+  },
+  "after 900x661": {
+   "innerHeight": 661,
+   "scrollY": 0,
+   "arena": {
+    "top": 56,
+    "bottom": 551
+   },
+   "touch": {
+    "top": 585,
+    "bottom": 603
+   },
+   "touchHeight": 18,
+   "directionRow": {
+    "top": 192,
+    "bottom": 240
+   },
+   "directionRowHit": "canvas"
+  }
+ },
+ "901x650": {
+  "entry 901x650": {
+   "innerHeight": 650,
+   "scrollY": 0,
+   "arena": {
+    "top": 68,
+    "bottom": 323
+   },
+   "touch": {
+    "top": 330,
+    "bottom": 580
+   },
+   "touchHeight": 250,
+   "directionRow": {
+    "top": 330,
+    "bottom": 378
+   },
+   "directionRowHit": "button"
+  }
+ },
+ "1024x768": {
+  "entry 1024x768": {
+   "innerHeight": 768,
+   "scrollY": 0,
+   "arena": {
+    "top": 68,
+    "bottom": 382
+   },
+   "touch": {
+    "top": 389,
+    "bottom": 698
+   },
+   "touchHeight": 309,
+   "directionRow": {
+    "top": 389,
+    "bottom": 437
+   },
+   "directionRowHit": "button"
+  }
+ },
+ "390x844": {
+  "entry 390x844": {
+   "innerHeight": 844,
+   "scrollY": 0,
+   "arena": {
+    "top": 56,
+    "bottom": 264.1
+   },
+   "touch": {
+    "top": 533.1,
+    "bottom": 786
+   },
+   "touchHeight": 252.9,
+   "directionRow": {
+    "top": 533.1,
+    "bottom": 581.1
+   },
+   "directionRowHit": "button"
+  }
+ }
+}
