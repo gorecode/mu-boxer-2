@@ -119,7 +119,9 @@ function axis(pad: Gamepad, index: number): number {
  * hysteresis tracks the physical trigger, so a layout swap keeps it with the
  * pad instead of handing a held state to the action's new source; an engaged
  * trigger stays in the physical memory through the band between the
- * thresholds, until the actual release (#389). While a
+ * thresholds, until the actual release (#389). A carried hold unlocks only
+ * through a source the action itself reads as active, so a trigger resting
+ * between the thresholds without engaging counts for nothing (#390). While a
  * capture sink is armed, the probe reports button fronts to it instead of
  * acting.
  */
@@ -215,9 +217,12 @@ class PadReading {
     for (const action of this.rawActions(pad)) {
       const indexes = action === 'pause' ? [PAUSE_BUTTON] : this.mappingProfile[action];
       // An action waits while it is held only through carried buttons; a
-      // fresh front through any of its buttons strikes at once.
+      // fresh front through any of its buttons strikes at once. A front
+      // counts only when the action's own reading sees that source active,
+      // so a trigger resting in the release band without engaging never
+      // unlocks a carried hold (#390).
       const carried = indexes.some(index => this.stillHeld(pad, index) && this.suppressedButtons.has(index));
-      const fresh = indexes.some(index => this.stillHeld(pad, index) && !this.suppressedButtons.has(index));
+      const fresh = indexes.some(index => this.actionSourceDown(pad, action, index) && !this.suppressedButtons.has(index));
       if (carried && !fresh) continue;
       held.push(action);
     }
@@ -345,6 +350,18 @@ class PadReading {
     if (up || down) vertical = up && down ? 0 : down ? 1 : -1;
     else { this.stick.y = axisSign(this.stick.y, axis(pad, 1)); vertical = this.stick.y; }
     return { left: horizontal < 0, right: horizontal > 0, up: vertical < 0, down: vertical > 0 };
+  }
+
+  /**
+   * Whether the action's own reading sees one of its mapped sources as
+   * active now — the same conditions `rawAction` uses, so a fresh front
+   * unlocks a carried hold exactly when the action would read it (#390).
+   */
+  private actionSourceDown(pad: Gamepad, action: PadAction, index: number): boolean {
+    if (action === 'jump' || action === 'dodge') {
+      return index === this.mappingProfile[action][0] && this.triggerHeld(pad, index);
+    }
+    return digital(pad, index);
   }
 
   private rawAction(pad: Gamepad, action: PadAction): boolean {
