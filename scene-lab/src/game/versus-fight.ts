@@ -463,6 +463,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerY = view.worker.y.toFixed(1);
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
+    // The prepared-defense diagnostic (#414), the same contract the solo fight host keeps.
+    canvas.dataset.workerPrepared = view.brain.prepared?.kind ?? '';
     for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
       const hp = query(`${name}-hp`);
       if (hp) hp.textContent = `${fighter.hp} / ${fighter.maxHp}`;
