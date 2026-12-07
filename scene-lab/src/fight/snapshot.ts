@@ -61,6 +61,8 @@ export interface SnapshotState {
   lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean; series: Attack[];
   training: { dummy: Fight['training']['dummy']; firstHit: boolean; gap: boolean };
   brain: Fight['brain']; player: SnapshotFighter; worker: SnapshotFighter; transfer: Transfer | null; getup: Getup;
+  /** Last move-execution id issued to an attacking action (#410); a file before #410 carries no field and derives it. */
+  actionSeq?: number;
   /** Seat-p2 landed-hit bookkeeping (the AI worker); a file written before #249 carries no field and loads it zeroed. */
   p2?: SnapshotSeatRuntime;
   /** Flying dirt clods and the confirmed face stun (#259); a file written before #259 carries no field and loads them empty. */
@@ -84,14 +86,14 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action'] as const;
-const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq'] as const;
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'actionSeq'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -153,6 +155,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(v.lunge === undefined ? {} : { lunge: s.num(v.lunge, 0, 120, 'lunge') }),
     ...(v.hand === undefined ? {} : { hand: s.oneOf(v.hand, HANDS.hand, 'hand') }),
     ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
+    ...(v.exec === undefined ? {} : { exec: s.int(v.exec, 1, 1e9, 'exec') }),
     ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
   };
 }
@@ -268,7 +271,8 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     observedIdle: s.bool(b.observedIdle, 'observedIdle'),
     observedRetreat: b.observedRetreat === undefined ? false : s.bool(b.observedRetreat, 'observedRetreat'),
     response: s.nullable(b.response, value => s.oneOf(value, RESPONSES, 'response')),
-    low: s.bool(b.low, 'low'), observedAttack: s.nullable(b.observedAttack, value => parseAttack(s, value, boxerAttacks)),
+    // The observed attack is whatever the opposing seat really ran (#410 probe): any catalog move, not only the legacy boxer's.
+    low: s.bool(b.low, 'low'), observedAttack: s.nullable(b.observedAttack, value => parseAttack(s, value, (Object.keys(moves) as Attack[]))),
     observedDistance: s.num(b.observedDistance, 0, 1170, 'observedDistance'), recovering: s.bool(b.recovering, 'recovering'),
     // Files written before #53 carry no adaptation memory: they load with both streaks empty.
     jabStreak: b.jabStreak === undefined ? 0 : s.int(b.jabStreak, 0, 99, 'jabStreak'),
@@ -284,6 +288,10 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     hitSeq: b.hitSeq === undefined ? Math.max(0, ...brainHistory.map(r => r.application)) : s.int(b.hitSeq, 0, 1e9, 'hitSeq'),
   };
   if (brain.hitSeq < Math.max(0, ...brain.history.map(r => r.application))) s.bad('hitSeq');
+  // The execution counter (#410) never runs behind an id the moment still carries; a file
+  // written before #410 has no field and derives it from the restored actions and history.
+  const issued = Math.max(0, player.action?.exec ?? 0, worker.action?.exec ?? 0, ...brainHistory.map(r => r.exec ?? 0));
+  const actionSeq = v.actionSeq === undefined ? issued : s.int(v.actionSeq, issued, 1e9, 'actionSeq');
   return {
     difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
@@ -300,6 +308,7 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
     // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
     dirtFlick: parseDirtFlick(v.dirtFlick),
+    actionSeq,
   };
 }
 function parseOptions(raw: unknown): SnapshotOptions {
@@ -332,13 +341,15 @@ function parseHitHistory(raw: unknown, s: Scope): Fight['brain']['history'] {
   if (!Array.isArray(raw) || raw.length > HIT_HISTORY_LIMIT) s.bad('history');
   return (raw as unknown[]).map(entry => {
     const r = s.object(entry, 'history'), inner = scope('Снимок: память попаданий');
-    inner.keys(r, ['kind', 'level', 'strike', 'application']);
+    inner.keys(r, ['kind', 'level', 'strike', 'application', 'exec']);
     const kind = parseAttack(inner, r.kind, (Object.keys(moves) as Attack[]));
     return {
       kind,
       level: inner.oneOf(r.level, HIT_LEVELS, 'level'),
       strike: inner.int(r.strike, 0, maxStrike(kind), 'strike'),
       application: inner.int(r.application, 1, 1e9, 'application'),
+      // The delivering execution id (#410); a file written before #410 carries none and keeps projectile semantics.
+      exec: r.exec === undefined ? null : inner.int(r.exec, 1, 1e9, 'exec'),
     };
   });
 }
@@ -474,7 +485,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick),
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), actionSeq: copy.actionSeq,
   };
   const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
   return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, rules: currentRulesIdentity(), options: { ...options }, profile, state }, null, 2);
@@ -507,6 +518,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     training: { enabled: true, ...state.training },
     // The hit history (#407) is copied cell by cell: a restored moment keeps its memory and two restores of one file never share it.
     brain: { ...state.brain, history: state.brain.history.map(r => ({ ...r })), prepared: state.brain.prepared ? { ...state.brain.prepared } : null },
+    actionSeq: state.actionSeq ?? 0,
     player: fighter(state.player), worker: fighter(state.worker),
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],

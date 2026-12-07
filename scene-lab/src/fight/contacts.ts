@@ -1,7 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { comboDamage } from './commands.ts';
 import type { CombatContext } from './context.ts';
-import type { Fight, FightEvent, Seat } from './types.ts';
+import type { Fight, FightEvent, Fighter, Seat } from './types.ts';
 import { strikeAt, strikeMove, heelSlideOffset, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { difficultyProfiles } from './difficulty.ts';
@@ -11,6 +11,8 @@ import { seatRuntime } from './state.ts';
 interface Contact {
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
+  /** The live action that delivered the contact; the hit history groups by its identity (#410). */
+  source: NonNullable<Fighter['action']>;
 }
 const TRANSFER = { duration: .62, peak: 190, clearance: 200, low: 350, high: 1250 } as const;
 const seatOf = (slot: Contact['from']): Seat => slot === 'player' ? 'p1' : 'p2';
@@ -41,7 +43,7 @@ export class ContactResolver {
     const defended = b.blocking && facingAttacker && (m.level === 'low' ? b.crouch : m.level === 'overhead' ? !b.crouch : true);
     const hurt = target.hurt.find(b => overlaps(hit, b))!;
     return {
-      from, to, kind: attack.kind, direction: a.facing, defended, strike, chain: attack.chain ?? 0,
+      from, to, kind: attack.kind, direction: a.facing, defended, strike, chain: attack.chain ?? 0, source: attack,
       continuing: seatRuntime(s, seatOf(from)).comboActive && b.stun > 0, x: (Math.max(hit.left, hurt.left) + Math.min(hit.right, hurt.right)) / 2,
       y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2
     };
@@ -82,8 +84,12 @@ export class ContactResolver {
     attacker.linkDelay = combatData.commands.combo.delay;
     victim.comboQueue = []; victim.series = []; victim.comboActive = false; victim.combo = 0; victim.comboDamage = 0;
     if (toSeat === 'p2' && aiWorkerControlled(s)) {
-      // The damaging contact joins the hit history (#407) with its actual phase level before the regular post-hit guard.
-      recordOpponentHit(s, c.kind, m.level, c.strike);
+      // The damaging contact joins the hit history (#407) under the identity of the action that
+      // delivered it (#410): the first recorded contact issues the execution id, later contacts
+      // of the same action keep it, and the projectile records none.
+      const exec = c.source.exec ?? ++s.actionSeq;
+      c.source.exec = exec;
+      recordOpponentHit(s, c.kind, m.level, c.strike, exec);
       s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.low = m.level === 'low';
     }
     if (s.training.enabled && toSeat === 'p2') s.training.firstHit = true;
