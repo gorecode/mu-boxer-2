@@ -27,6 +27,13 @@ function setButton(pad: Gamepad, index: number, pressed: boolean): void {
   state.value = pressed ? 1 : 0;
 }
 
+/** Analog trigger level without a digital pressed flag. */
+function setTrigger(pad: Gamepad, index: number, value: number): void {
+  const state = pad.buttons[index] as { pressed: boolean; value: number };
+  state.pressed = false;
+  state.value = value;
+}
+
 interface Rig {
   adapter: PairInputAdapter;
   set: (next: Gamepad[]) => void;
@@ -1006,6 +1013,61 @@ test('a button held across resume waits for a release, then strikes again (#357)
   poll();
   assert.deepEqual(presses(adapter.input('p1')), ['light'], 'the second press after release strikes');
   setButton(pad, 6, false);
+  poll();
+});
+
+test('a layout swapped during pause keeps trigger hysteresis with the physical trigger (#371)', () => {
+  const pad = gamepad({ index: 0 });
+  let profiles = { p1: DEFAULT_PAD_PROFILE, p2: DEFAULT_PAD_PROFILE };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+
+  // LT holds a real jump; RT rests in the band between the thresholds.
+  setTrigger(pad, 6, 0.8);
+  poll();
+  const joined = adapter.input('p1');
+  assert.deepEqual(presses(joined), [], 'the trigger front is a jump, not a press button');
+  assert.equal(joined.jump, true, 'LT rises into a real jump under the default layout');
+  setTrigger(pad, 7, 0.30);
+  poll();
+  const idle = adapter.input('p1');
+  assert.equal(idle.jump, false, 'RT in the band jumps nowhere');
+
+  // Pause, swap the feet in the saved layout, and resume: the physical input never moves.
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  poll();
+  profiles = { p1: normalizePadProfile({ jump: [7], dodge: [6] }, DEFAULT_PAD_PROFILE), p2: DEFAULT_PAD_PROFILE };
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  poll();
+  const resumed = adapter.input('p1');
+  assert.deepEqual(presses(resumed), [], 'the resume invents no press from the carried holds');
+  assert.equal(resumed.jump, false, 'the band RT invents no fresh jump across the swap');
+  assert.equal(resumed.dodge, false, 'the carried LT hold waits for a release');
+
+  // The carried hold releases and a fresh LT press strikes as the new dodge.
+  setTrigger(pad, 6, 0);
+  poll();
+  setTrigger(pad, 6, 0.5);
+  poll();
+  const dodged = adapter.input('p1');
+  assert.deepEqual(presses(dodged), [], 'the fresh LT press is a dodge, not a press button');
+  assert.equal(dodged.dodge, true, 'the fresh LT press strikes as the new dodge');
+  setTrigger(pad, 6, 0);
+  poll();
+
+  // A genuine RT press jumps under the new layout.
+  setTrigger(pad, 7, 0.5);
+  poll();
+  assert.equal(adapter.input('p1').jump, true, 'the fresh RT press strikes as jump');
+  setTrigger(pad, 7, 0);
   poll();
 });
 
