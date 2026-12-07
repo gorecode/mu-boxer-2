@@ -165,7 +165,7 @@ test('Street observes an attack before guarding, and new worker cels are availab
   const before = structuredClone(moves.shove.cels);
   try {
     editCel('shove', 1, { pose: 12 }, moves); assert.equal(celAt('shove', .24, moves).cel.pose, 12);
-    assert.throws(() => editCel('shove', 1, { pose: 19 }, moves), RangeError);
+    assert.throws(() => editCel('shove', 1, { pose: 21 }, moves), RangeError);
     assert.equal(moves.shove.cels[1].pose, 12);
   } finally { resetCels(moves); }
   assert.deepEqual(moves.shove.cels, before);
@@ -175,7 +175,7 @@ test('runtime shove uses the approved source hashes and registration; old worker
   const root = new URL('../../', import.meta.url);
   const audit = JSON.parse(readFileSync(new URL('assets/prototypes/gameplay/worker-move-previews/runtime-assets.json', root), 'utf8'));
   const manifest = JSON.parse(readFileSync(new URL('scene-lab/public/art/fight/manifest.json', root), 'utf8'));
-  assert.equal(manifest.worker.length, 19);
+  assert.equal(manifest.worker.length, 21);
   assert.deepEqual(manifest.worker[12], { width: 500, height: 550, anchorX: 228, anchorY: 525, scale: 1.22 });
   const digest = (path: string) => createHash('sha256').update(readFileSync(new URL(path, root))).digest('hex');
   assert.equal(digest(audit.source), audit.source_sha256); assert.equal(digest(audit.runtime), audit.runtime_sha256);
