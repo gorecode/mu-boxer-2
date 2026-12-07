@@ -41,7 +41,7 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   // limits stay tied to the boxer/worker sets alone (worker now ends at the release pose).
   assert.ok(!('dirtClod' in combatData.geometry));
   assert.equal(setPoseLimit(false), 27);
-  assert.equal(setPoseLimit(true), 15);
+  assert.equal(setPoseLimit(true), 18);
   assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
   assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);
 });

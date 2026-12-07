@@ -121,7 +121,7 @@ test('new editor poses update hurt zones atomically, reject invalid data and res
     editCel('leadKick', 1, { pose: 19 }, moves); assert.deepEqual(moves.leadKick.cels[1].hurt, boxerHurtByPose[19]);
     const saved = structuredClone(moves.leadKick.cels[1]);
     for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('leadKick', 1, { pose }, moves), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 16 }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 19 }, moves), RangeError);
     assert.throws(() => editCel('rearKick', 2, { hit: [{ left: 55, bottom: 280, right: 366, top: 418 }] }, moves), RangeError);
     assert.deepEqual(moves.leadKick.cels[1], saved);
   } finally { resetCels(moves); }

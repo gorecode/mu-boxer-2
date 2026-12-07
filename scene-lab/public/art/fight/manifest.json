@@ -309,6 +309,27 @@
       "anchorX": 300,
       "anchorY": 620,
       "scale": 1.22
+    },
+    {
+      "width": 800,
+      "height": 700,
+      "anchorX": 424,
+      "anchorY": 667,
+      "scale": 1
+    },
+    {
+      "width": 800,
+      "height": 700,
+      "anchorX": 424,
+      "anchorY": 667,
+      "scale": 1
+    },
+    {
+      "width": 800,
+      "height": 700,
+      "anchorX": 424,
+      "anchorY": 667,
+      "scale": 1
     }
   ],
   "jab": [
