@@ -12,7 +12,7 @@ import { FightAudio } from '../fight/fight-audio.ts';
 import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
-import { fightHost, fightShell, applyTouchKeyHints } from '../fight/shell.ts';
+import { fightHost, fightShell, applyHudFighters, applyTouchKeyHints } from '../fight/shell.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
@@ -122,6 +122,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let panel: 'menu' | 'guide' | 'devices' | 'settings' = 'menu';
   let dropKeyboardMenu = false;
   let settingsRoot: Root | null = null;
+  // The HUD bar labels follow the seats once per composition/locale, the same
+  // token contract the practice host keeps (#302).
+  let hudSeats = '';
   let tabHidden = document.hidden;
   let windowBlurred = !document.hasFocus();
   const inactive = (): boolean => tabHidden || windowBlurred;
@@ -355,6 +358,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       name.textContent = seatName(character);
       node.append(badge, document.createTextNode(' '), name);
     };
+    // The four bars announce the fighters actually sitting in the seats (#395):
+    // a mixed pair names the characters, identical fighters carry the seat mark.
+    // Runs before the name rows are painted: the versus name row keeps its badge.
+    const seatsToken = `${lineup.p1}|${lineup.p2}|${i18n.language}`;
+    if (seatsToken !== hudSeats) {
+      hudSeats = seatsToken;
+      applyHudFighters(page, lineup.p1, lineup.p2, lineup.p1 === lineup.p2
+        ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
+        : undefined);
+    }
     paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
     paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
     score.textContent = `${match.score.p1}–${match.score.p2}`;
@@ -446,9 +459,21 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const hp = query(`${name}-hp`);
       if (hp) hp.textContent = `${fighter.hp} / ${fighter.maxHp}`;
       const health = query<HTMLElement>(`${name}-health`);
-      if (health) health.style.width = `${fighter.hp / fighter.maxHp * 100}%`;
+      if (health) {
+        health.style.width = `${fighter.hp / fighter.maxHp * 100}%`;
+        // The bar announces the values it displays (#395), the same contract as the solo host.
+        health.setAttribute('aria-valuemax', String(fighter.maxHp));
+        health.setAttribute('aria-valuenow', String(fighter.hp));
+      }
       const guard = query<HTMLElement>(`${name}-guard`);
-      if (guard) guard.style.width = `${fighter.guard}%`;
+      const guardPercent = Math.round(fighter.guard);
+      if (guard) {
+        guard.style.width = `${fighter.guard}%`;
+        guard.setAttribute('aria-valuenow', String(guardPercent));
+        guard.setAttribute('aria-valuetext', `${guardPercent}%${fighter.guard < 30 ? i18n.t('hud:guardLowSuffix') : ''}`);
+      }
+      const guardValue = query(`${name}-guard-value`);
+      if (guardValue) guardValue.textContent = `${guardPercent}%`;
     }
     const timer = query('timer');
     if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
