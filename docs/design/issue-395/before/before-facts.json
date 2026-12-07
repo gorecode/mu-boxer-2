@@ -1,0 +1,20 @@
+{
+  "player": {
+    "healthLabel": "Здоровье Боксёра",
+    "healthNow": "200",
+    "healthMax": "200",
+    "hpText": "200 / 200",
+    "guardLabel": "Защита Боксёра",
+    "guardNow": "100",
+    "guardValueText": "100%"
+  },
+  "worker": {
+    "healthLabel": "Здоровье Рабочего",
+    "healthNow": "240",
+    "healthMax": "240",
+    "hpText": "200 / 200",
+    "guardLabel": "Защита Рабочего",
+    "guardNow": "100",
+    "guardValueText": "100%"
+  }
+}

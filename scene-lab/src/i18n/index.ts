@@ -79,7 +79,7 @@ function domParams(element: HTMLElement): Record<string, unknown> | undefined {
 export function applyDomTranslations(root: ParentNode): void {
   for (const element of root.querySelectorAll<HTMLElement>('[data-i18n]')) element.textContent = i18n.t(element.dataset.i18n!, { ...domParams(element) });
   for (const element of root.querySelectorAll<HTMLElement>('[data-i18n-html]')) element.innerHTML = i18n.t(element.dataset.i18nHtml!);
-  for (const element of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) element.setAttribute('aria-label', i18n.t(element.dataset.i18nAria!));
+  for (const element of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) element.setAttribute('aria-label', i18n.t(element.dataset.i18nAria!, { ...domParams(element) }));
 }
 
 if (typeof document !== 'undefined') {
