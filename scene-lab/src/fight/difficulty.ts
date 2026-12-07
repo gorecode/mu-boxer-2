@@ -43,6 +43,16 @@ export interface DifficultyProfile {
    * static reach plus slide; both difficulties share those gaps and differ only in timing.
    */
   thrust: ThrustPolicyParams;
+  /** Hit-history memory (#407): how many distinct applications confirm a repeated threat and how long its answer may hold. */
+  hitMemory: HitMemoryPolicyParams;
+}
+
+/** Repeat recognition of the confirmed hit history (#407). */
+export interface HitMemoryPolicyParams {
+  /** Distinct applications of one base command inside the history that confirm the repeat. */
+  repeatHits: number;
+  /** Seconds of model time one prepared-defense window may hold the stance once the Worker may act. */
+  window: number;
 }
 
 /** Mid-range sliding thrust. Reach limits are shared; the timers are per difficulty. */

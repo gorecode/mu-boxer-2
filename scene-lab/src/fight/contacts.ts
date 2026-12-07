@@ -5,6 +5,7 @@ import type { Fight, FightEvent, Seat } from './types.ts';
 import { strikeAt, strikeMove, heelSlideOffset, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { difficultyProfiles } from './difficulty.ts';
+import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 import { clamp } from './math.ts';
 import { seatRuntime } from './state.ts';
 interface Contact {
@@ -56,7 +57,8 @@ export class ContactResolver {
       type, target: c.to, x: c.x, y: c.y, power, attack: c.kind, direction: c.direction, strike: c.strike,
     });
     if (c.defended) {
-      if (toSeat === 'p2' && s.match.controllers.p2 === 'ai' && (!s.training.enabled || s.training.dummy === 'cpu')) { s.brain.counter = true; s.brain.defendUntil = s.time + .85; }
+      // The first contact, blocked or not, ends a prepared window (#407); the block still earns the regular counter.
+      if (toSeat === 'p2' && aiWorkerControlled(s)) { clearPreparedDefense(s); s.brain.counter = true; s.brain.defendUntil = s.time + .85; }
       if (s.training.enabled && c.to === 'worker' && s.training.firstHit) s.training.gap = true;
       victim.blocked++;
       const held = this.context.fighter(c.to).defense.block(m.damage);
@@ -79,7 +81,9 @@ export class ContactResolver {
     attacker.comboTime = 1.05; attacker.comboActive = true;
     attacker.linkDelay = combatData.commands.combo.delay;
     victim.comboQueue = []; victim.series = []; victim.comboActive = false; victim.combo = 0; victim.comboDamage = 0;
-    if (toSeat === 'p2' && s.match.controllers.p2 === 'ai' && (!s.training.enabled || s.training.dummy === 'cpu')) {
+    if (toSeat === 'p2' && aiWorkerControlled(s)) {
+      // The damaging contact joins the hit history (#407) with its actual phase level before the regular post-hit guard.
+      recordOpponentHit(s, c.kind, m.level, c.strike);
       s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.low = m.level === 'low';
     }
     if (s.training.enabled && toSeat === 'p2') s.training.firstHit = true;

@@ -6,6 +6,7 @@ import { combatData } from './combat-data.ts';
 import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
+import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
@@ -86,7 +87,7 @@ const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'gu
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
-  'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt'] as const;
+  'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq'] as const;
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
@@ -258,6 +259,7 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
   if (training.gap && !training.firstHit) throw new SnapshotError('Снимок: разрыв серии без первого попадания.');
   const b = s.object(v.brain, 'brain');
   s.keys(b, BRAIN_FIELDS);
+  const brainHistory = parseHitHistory(b.history, s);
   const brain = {
     timer: s.num(b.timer, -1e4, 1e4, 'timer'), decisions: s.int(b.decisions, 0, 1e9, 'decisions'), intent: s.oneOf(b.intent, INTENTS, 'intent'),
     defendUntil: s.num(b.defendUntil, 0, 1e8, 'defendUntil'), counter: s.bool(b.counter, 'counter'), stage: s.oneOf(b.stage, [1, 2, 3] as const, 'stage'),
@@ -276,7 +278,12 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     retreatMemory: b.retreatMemory === undefined ? 0 : s.num(b.retreatMemory, 0, 2, 'retreatMemory'),
     // Files written before #261 carry no dirt-flick policy state: it loads fresh.
     dirt: parseDirtMemory(b.dirt, s),
+    // Files written before #407 carry no hit-history memory: it loads empty.
+    history: brainHistory,
+    prepared: b.prepared === undefined ? null : s.nullable(b.prepared, value => parsePreparedDefense(value, s)),
+    hitSeq: b.hitSeq === undefined ? Math.max(0, ...brainHistory.map(r => r.application)) : s.int(b.hitSeq, 0, 1e9, 'hitSeq'),
   };
+  if (brain.hitSeq < Math.max(0, ...brain.history.map(r => r.application))) s.bad('hitSeq');
   return {
     difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
@@ -310,14 +317,48 @@ function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'), linkDelay: s.num(v.linkDelay, 0, 2, 'linkDelay'),
   };
 }
+const HIT_LEVELS: readonly HitLevel[] = ['high', 'mid', 'low', 'overhead'];
+/** Strike indices of one catalog move: multi-contact moves count their phases, `spin` its two windows. */
+function maxStrike(kind: Attack): number {
+  return moves[kind].strikes ? moves[kind].strikes.length - 1 : kind === 'spin' ? 1 : 0;
+}
+/**
+ * The hit-history memory (#407): at most six cells of real catalog kinds with their contact
+ * levels and application ids inside the seq. A file written before #407 carries no field and
+ * loads empty; wrong volume or content rejects the whole file.
+ */
+function parseHitHistory(raw: unknown, s: Scope): Fight['brain']['history'] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > HIT_HISTORY_LIMIT) s.bad('history');
+  return (raw as unknown[]).map(entry => {
+    const r = s.object(entry, 'history'), inner = scope('Снимок: память попаданий');
+    inner.keys(r, ['kind', 'level', 'strike', 'application']);
+    const kind = parseAttack(inner, r.kind, (Object.keys(moves) as Attack[]));
+    return {
+      kind,
+      level: inner.oneOf(r.level, HIT_LEVELS, 'level'),
+      strike: inner.int(r.strike, 0, maxStrike(kind), 'strike'),
+      application: inner.int(r.application, 1, 1e9, 'application'),
+    };
+  });
+}
+/** The prepared defense (#407): a real catalog kind, a real level and a fight-time deadline. */
+function parsePreparedDefense(raw: unknown, s: Scope): Fight['brain']['prepared'] {
+  const p = s.object(raw, 'prepared'), inner = scope('Снимок: подготовленная защита');
+  inner.keys(p, ['kind', 'level', 'until']);
+  return {
+    kind: parseAttack(inner, p.kind, (Object.keys(moves) as Attack[])),
+    level: inner.oneOf(p.level, HIT_LEVELS, 'level'),
+    until: inner.num(p.until, 0, 1e7, 'until'),
+  };
+}
 /**
  * The dirt-flick policy state (#261): decision memory plus the current decision interval's intent.
  * A file written before #261 carries no field and loads fresh. The memory's cooldown and pursue
  * deadlines are fight-time values, so a restored moment keeps its throw cooldown without a new
  * launch; the pending action marker survives only inside one step, and a restored `throw` intent
  * re-fires at most once against the strict single-window rule of `Projectiles`.
- */
-function parseDirtMemory(raw: unknown, s: Scope): Fight['brain']['dirt'] {
+ */function parseDirtMemory(raw: unknown, s: Scope): Fight['brain']['dirt'] {
   if (raw === undefined) return { memory: initialDirtFlickMemory(), intent: 'defer', approachSpeed: 0, pendingAction: null };
   const d = s.object(raw, 'dirt'), inner = scope('Снимок: память подброса');
   inner.keys(d, ['memory', 'intent', 'approachSpeed', 'pendingAction']);
@@ -463,7 +504,10 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     ...s, phase: 'fighting', resume: 'fighting', ending: null, countdown: 0,
     time: state.time, remaining: state.remaining, hitstop: state.hitstop, aiWait: state.aiWait, aiTurn: state.aiTurn, combo: state.combo,
     comboTime: state.comboTime, comboDamage: state.comboDamage, linkDelay: state.linkDelay, hits: state.hits, blocked: state.blocked, lightHand: state.lightHand, heavyHand: state.heavyHand, comboActive: state.comboActive,
-    training: { enabled: true, ...state.training }, brain: { ...state.brain }, player: fighter(state.player), worker: fighter(state.worker),
+    training: { enabled: true, ...state.training },
+    // The hit history (#407) is copied cell by cell: a restored moment keeps its memory and two restores of one file never share it.
+    brain: { ...state.brain, history: state.brain.history.map(r => ({ ...r })), prepared: state.brain.prepared ? { ...state.brain.prepared } : null },
+    player: fighter(state.player), worker: fighter(state.worker),
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };

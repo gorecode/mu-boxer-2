@@ -1,5 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { difficultyProfiles } from './difficulty.ts';
+import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 import { fighterFaceZones, fighterGeometry } from './geometry.ts';
 import { seatRuntime } from './state.ts';
 import type { MoveDefinition } from './moves.ts';
@@ -179,6 +180,12 @@ export class Projectiles {
     const index = d.active.indexOf(clod);
     if (index >= 0) d.active.splice(index, 1);
     this.sweeps.delete(clod.id);
+    // The AI worker records a damaging clod at this contact, apart from the launch and
+    // whatever input produced it (#407); a blocked clod only ends a prepared window.
+    if (victimId === 'worker' && aiWorkerControlled(s)) {
+      if (contact.outcome === 'blocked') clearPreparedDefense(s);
+      else recordOpponentHit(s, 'dirtFlick', tuning.level, 0);
+    }
     const emit = (outcome: DirtFlickOutcome, power: number, stunRemaining?: number) => s.events.push({
       type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: clod.facing,
       projectile: { phase: 'contact', id: clod.id, owner: clod.owner, outcome, ...(stunRemaining === undefined ? {} : { stunRemaining }) },

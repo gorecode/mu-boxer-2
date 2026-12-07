@@ -8,6 +8,8 @@ import { runScenario } from './bots/technician.ts';
 // Captured from main@4e7fc69 before moving simulation responsibilities.
 // Re-captured for the #182 balance catalog and #192's finite series: the catalog numbers and the
 // series behavior are pinned against the current component model, scenario for scenario.
+// Re-captured `exercise-final-ko` for #407: the worker now recognizes the repeated heavy and
+// defends it, so the same scripted exercise ends with more blocks and a faster final KO.
 const expected = JSON.parse(readFileSync(new URL('./fixtures/combat-before-components.json', import.meta.url), 'utf8')) as Record<string, string>;
 test('component migration preserves pre-migration command, contact, phase and motion traces', () => {
   for (const scenario of scenarios()) {
