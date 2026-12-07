@@ -39,6 +39,18 @@ const melee = (events: FightEvent[], type: 'hit' | 'block' | 'break', attack?: s
 const clod = (events: FightEvent[], outcome: string): number => events.filter(e => e.type === 'projectile' && e.projectile?.outcome === outcome).length;
 /** Fresh read of the prepared window: keeps assertions free of control-flow narrowing across mutations. */
 const preparedOf = (s: Fight): Fight['brain']['prepared'] => s.brain.prepared;
+/** A street training fight where the human seat is a worker too, so the press path can drive lowHigh (#411). */
+function mirrorCpuFight(): Fight {
+  const s = createFightState('street', true, { p1: 'worker', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
+  new FightSession('street', true, s);
+  s.phase = 'fighting'; s.training.dummy = 'cpu';
+  s.worker.x = 900; s.player.x = 675;
+  s.player.facing = 1; s.worker.facing = -1;
+  s.aiWait = 0;
+  return s;
+}
+/** One real worker heavy press with the down direction: the command path resolves lowHigh. */
+const lowHighPress = (): Partial<Input> => ({ down: true, heavy: true });
 
 test('history keeps six cells, groups a move application, and displaces the oldest contact', () => {
   const s = cpuFight();
@@ -317,4 +329,75 @@ test('the held low stance really blocks the next sweep inside the window', () =>
   const active = advance(s, moves.crouchSweep.windup + .1);
   assert.equal(melee(windup, 'hit', 'crouchSweep') + melee(active, 'hit', 'crouchSweep'), 0);
   assert.ok(melee(windup, 'block', 'crouchSweep') + melee(active, 'block', 'crouchSweep') > 0, 'the held stance did not block the sweep');
+});
+
+test('the visible low phase of a familiar lowHigh refines the standing answer and really blocks the low', () => {
+  const s = mirrorCpuFight();
+  s.player.invulnerable = 999;
+  // Two upper applications arm the window on the standing stance.
+  recordOpponentHit(s, 'lowHigh', 'overhead', 1);
+  recordOpponentHit(s, 'lowHigh', 'overhead', 1);
+  assert.equal(preparedOf(s)?.level, 'overhead');
+  advance(s, .05);
+  assert.equal(s.worker.blocking, true);
+  assert.equal(s.worker.crouch, false, 'the past upper hits must hold the standing stance');
+  // The next execution shows the low windup: the stance reaches the crouch before the low contact.
+  const windup = advance(s, .1, lowHighPress());
+  const active = advance(s, .4);
+  const blocked = melee(windup, 'block', 'lowHigh') + melee(active, 'block', 'lowHigh');
+  const taken = melee(windup, 'hit', 'lowHigh') + melee(active, 'hit', 'lowHigh');
+  assert.equal(taken, 0, 'the visible low phase did not refine the stance in time');
+  assert.ok(blocked > 0, 'the refined stance did not really block the low strike');
+  assert.equal(s.worker.hp, s.worker.maxHp, 'a blocked low strike must not cost HP');
+  assert.equal(s.worker.guard, 100 - (8 + 13), 'the block consumes the guard');
+  assert.equal(preparedOf(s), null, 'the first contact ends the window');
+});
+
+test('the low-seeded stance keeps blocking the low phase of the next execution', () => {
+  const s = mirrorCpuFight();
+  s.player.invulnerable = 999;
+  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  assert.equal(preparedOf(s)?.level, 'low');
+  advance(s, .05);
+  assert.equal(s.worker.crouch, true);
+  const windup = advance(s, .1, lowHighPress());
+  const active = advance(s, .4);
+  assert.equal(melee(windup, 'hit', 'lowHigh') + melee(active, 'hit', 'lowHigh'), 0);
+  assert.ok(melee(windup, 'block', 'lowHigh') + melee(active, 'block', 'lowHigh') > 0, 'the low stance did not block the low strike');
+  assert.equal(s.worker.hp, s.worker.maxHp);
+});
+
+test('the visible upper phase stands the low answer up and really blocks the upper', () => {
+  const s = cpuFight();
+  s.player.invulnerable = 999;
+  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  advance(s, .05);
+  assert.equal(s.worker.blocking, true);
+  assert.equal(s.worker.crouch, true, 'the past low hits must hold the crouch');
+  // A live execution already past the settled low strike: only the upper windup is visible.
+  s.player.action = { kind: 'lowHigh', time: .64, connected: false };
+  advance(s, .06);
+  assert.equal(s.worker.crouch, false, 'the visible upper windup did not stand the stance up');
+  const upper = advance(s, .35);
+  assert.equal(melee(upper, 'hit', 'lowHigh'), 0);
+  assert.ok(melee(upper, 'block', 'lowHigh') > 0, 'the standing stance did not really block the upper strike');
+  assert.equal(s.worker.hp, s.worker.maxHp, 'a blocked upper strike must not cost HP');
+  assert.equal(s.worker.guard, 100 - (17 + 13), 'the upper block consumes the guard');
+});
+
+test('a level change with too little time to observe still beats the prepared stance', () => {
+  const s = cpuFight();
+  s.player.invulnerable = 999;
+  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  advance(s, .05);
+  // The upper becomes active within the same observation gap: no decision sees the windup in time.
+  s.player.action = { kind: 'lowHigh', time: .8, connected: false };
+  advance(s, .01);
+  assert.equal(s.worker.crouch, true, 'the stance must hold the last known level while nothing new is observed');
+  const upper = advance(s, .03);
+  assert.ok(melee(upper, 'hit', 'lowHigh') > 0, 'the unobservable level change must beat the stance');
+  assert.equal(s.worker.hp, s.worker.maxHp - 17);
 });
