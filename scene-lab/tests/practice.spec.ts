@@ -968,6 +968,107 @@ test('free practice: a bottom technique acts with the arena fully visible at pho
   expect(errors).toEqual([]);
 });
 
+test('free practice: the arena stays on screen when a bottom move acts on a touch tablet (#374)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const runTo = async (read: () => Promise<string>, want: string): Promise<void> => {
+    for (let i = 0; i < 400 && await read() !== want; i++) await page.clock.runFor(20);
+  };
+  const freeAttr = async (key: string) => attr(page, `free-${key}`);
+  /** The page fits, never scrolls, and the whole canvas stays on screen. */
+  const expectArenaIntact = async (state: string): Promise<void> => {
+    const metrics = await box(page, '.practice-page');
+    expect(metrics.pageHeight, `${state} page height`).toBeLessThanOrEqual(metrics.innerHeight);
+    expect(await page.evaluate(() => window.scrollY), `${state} the document never scrolls`).toBe(0);
+    await expectOnScreen(page, '#arena');
+    const arenaBox = await box(page, '#arena');
+    expect(arenaBox.height, `${state} the arena keeps its reading size`).toBeGreaterThanOrEqual(140);
+  };
+  /** Scrolls to the top, reaches the bottom row of the panel and acts it out on the visible arena. */
+  const tapBottomMove = async (input: string, kind: string, shot: string): Promise<void> => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectArenaIntact(`${input} at top`);
+    const button = page.locator(`[data-input=${input}]`);
+    await expect(button).toBeVisible();
+    await button.scrollIntoViewIfNeeded();
+    await button.tap();
+    await page.clock.runFor(120);
+    await expect(arena(page)).toHaveAttribute('data-player-action', kind);
+    await expectArenaIntact(`${input} acting`);
+    await page.screenshot({ path: info.outputPath(shot) });
+    await page.clock.runFor(2000);
+    await expect(arena(page)).toHaveAttribute('data-player-action', '');
+    await expectArenaIntact(`${input} recovered`);
+  };
+
+  // The reported tablet size: the Boxer drives, «Бэкфист» sits at the bottom of
+  // the arsenal column, and tapping it must not scroll the document (#374).
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page);
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expectArenaIntact('free at top');
+  await page.screenshot({ path: info.outputPath('free-top-1024x768-ru.png') });
+  await tapBottomMove('backfist', 'backfist', 'free-bottom-backfist-1024x768-ru.png');
+
+  // Composition change: the driven Worker answers its own bottom macro.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-free-setup button[data-player=worker]').click();
+  await runTo(() => freeAttr('player'), 'worker');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-free-player', 'worker');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await tapBottomMove('dirtFlick', 'dirtFlick', 'free-bottom-dirtflick-1024x768-ru.png');
+
+  // Live rotation of the same session: portrait and back stay one screen.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.waitForTimeout(60);
+  await expectArenaIntact('portrait rotation');
+  await tapBottomMove('dirtFlick', 'dirtFlick', 'free-bottom-dirtflick-768x1024-ru.png');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.waitForTimeout(60);
+  await expectArenaIntact('landscape rotation back');
+
+  // Pause and its exits stay reachable at the tablet size.
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  for (const selector of ['#resume', '#pause-card [data-practice-exit]']) {
+    await page.locator(selector).scrollIntoViewIfNeeded();
+    await expectReachable(page, selector);
+  }
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // A fixed lesson keeps its working layout on the wide touch screen.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-lesson=heelSwap]').click();
+  await runTo(() => attr(page, 'lesson-scenario'), 'heelSwap');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await tapBottomMove('leadKick', 'leadKick', 'lesson-heel-swap-leadkick-1024x768-ru.png');
+
+  // The main phone sizes keep the exit and the pause reachable after the change.
+  for (const [width, height] of [[320, 568], [844, 390], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(60);
+    await expectArenaIntact(`phone ${width}x${height}`);
+    await page.keyboard.press('Escape');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    for (const selector of ['#resume', '#pause-card [data-practice-exit]']) {
+      await page.locator(selector).scrollIntoViewIfNeeded();
+      await expectReachable(page, selector);
+    }
+    await page.locator('#resume').click();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('free practice: the touch panel follows the driven fighter and its real arsenal (#303)', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'touch route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
