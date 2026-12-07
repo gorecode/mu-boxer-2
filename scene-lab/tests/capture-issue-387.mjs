@@ -105,13 +105,13 @@ const hp = async page => ({
   await page.waitForTimeout(1200);
   await page.keyboard.up('KeyL');
   await page.keyboard.down('KeyD');
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(900);
   await page.keyboard.up('KeyD');
   // the jab from inside shovel range gets blocked -> the counter shove answers
   await page.keyboard.press('KeyJ');
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(350);
   await page.keyboard.down('KeyL');
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 20; i++) {
     await page.waitForTimeout(300);
     await arena.screenshot({ path: `${out}/a12-counter-${String(i).padStart(2, '0')}.png` });
   }
@@ -144,13 +144,14 @@ const hp = async page => ({
   await page.waitForTimeout(800);
   await arena.screenshot({ path: `${out}/b0-stance-mirrored.png` });
   await page.keyboard.press('KeyK');
-  // screenshot pacing (~300 ms each) spreads the burst across the 680 ms move:
-  // windup, contact, hold on the guard drawing, recovery and the return to stance
-  for (let i = 1; i <= 8; i++) {
+  // fast pacing (150 ms) catches windup, contact, hold on the guard drawing and
+  // the recovery across the 680 ms move, mirrored to the right
+  for (let i = 1; i <= 12; i++) {
     await arena.screenshot({ path: `${out}/b${i}-move.png` });
+    await page.waitForTimeout(150);
   }
   await page.waitForTimeout(1500);
-  await arena.screenshot({ path: `${out}/b9-stance-return.png` });
+  await arena.screenshot({ path: `${out}/b13-stance-return.png` });
   console.log('versus hp after the whiff from spawn distance:', JSON.stringify(await hp(page)));
   await context.close();
 }
