@@ -299,6 +299,35 @@ const isCharacter = (value: unknown): value is CharacterId => value === 'boxer' 
 const isSeatOrNull = (value: unknown): value is Seat | null => value === null || value === 'p1' || value === 'p2';
 
 /**
+ * Производственный контракт финала (#416): финальная фаза — исход раунда
+ * `win|loss|draw` из `Phase`, причина финала — `ko|time` из `Ending`
+ * (`src/fight/round.ts`: ko при обнулении HP, иначе time), время — конечное
+ * неотрицательное число (`fight.time` стартует с нуля и только растёт).
+ * Фаза и победитель согласуются, как их доносит `PvPRound.outcome()`:
+ * win→p1, loss→p2, draw→null.
+ */
+const TERMINAL_PHASE_WINNER: Readonly<Record<string, Seat | null>> = { win: 'p1', loss: 'p2', draw: null };
+
+/** Контракт самого terminal: фаза исхода, причина финала и допустимое время (#416). */
+function terminalContractDefect(episode: PvPEpisode): string | null {
+  if (episode.terminal === null) return null;
+  const terminal = episode.terminal;
+  if (typeof terminal.phase !== 'string' || !Object.hasOwn(TERMINAL_PHASE_WINNER, terminal.phase)) {
+    return `terminal.phase ${JSON.stringify(terminal.phase)} is not a final outcome phase (win|loss|draw)`;
+  }
+  if (terminal.reason !== 'ko' && terminal.reason !== 'time') {
+    return `terminal.reason ${JSON.stringify(terminal.reason)} is not a final reason (ko|time)`;
+  }
+  if (typeof terminal.at !== 'number' || !Number.isFinite(terminal.at) || terminal.at < 0) {
+    return `terminal.at ${JSON.stringify(terminal.at)} is not a non-negative number`;
+  }
+  if (terminal.winner !== TERMINAL_PHASE_WINNER[terminal.phase]) {
+    return `terminal.phase "${terminal.phase}" contradicts the terminal winner "${terminal.winner ?? 'null'}"`;
+  }
+  return null;
+}
+
+/**
  * Финальный исход обязан сходиться с донесённым финалом (#392): победа места —
  * с тем же победителем в terminal, ничья — с финалом без победителя. Сборщик
  * выводит исход из terminal, поэтому расхождение — повреждённая запись, а не
@@ -318,7 +347,7 @@ function outcomeTerminalDefect(episode: PvPEpisode): string | null {
   return null;
 }
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392). */
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392) и контракт terminal (#416). */
 export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -352,6 +381,10 @@ export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
     // Заявленный итог сверяется с финальным состоянием и победителем (#392).
     const terminalDefect = outcomeTerminalDefect(episode);
     if (terminalDefect) fail(`episode ${String(episode.id)}: ${terminalDefect}`);
+    // terminal обязан отвечать производственному контракту финала (#416):
+    // фаза исхода, причина ko|time, неотрицательное время и их согласованность.
+    const contractDefect = terminalContractDefect(episode);
+    if (contractDefect) fail(`episode ${String(episode.id)}: ${contractDefect}`);
     // Правила записи обязаны совпадать с составом: персонаж и HP каждого места из каталога.
     if (episode.rules.p1Character !== episode.matchup.p1 || episode.rules.p2Character !== episode.matchup.p2) {
       fail(`episode ${String(episode.id)}: rules characters must match the matchup seats`);
@@ -728,7 +761,10 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * смесь ревизий — не один baseline и отвергается с id конфликтных строк.
  * Строка, заявляющая финальный исход, обязана донести согласующийся финал:
  * без terminal или с другим победителем запись повреждена (#392), а
- * timeout/invalid остаются штатной неполной диагностикой. Продублированные
+ * timeout/invalid остаются штатной неполной диагностикой. Сам донесённый
+ * финал отвечает производственному контракту (#416): фаза — исход раунда
+ * win|loss|draw, согласованная с победителем, причина ko|time и конечное
+ * неотрицательное время; отказ называет поле и id строки. Продублированные
  * общие условия — режим наблюдения (задержка, интервал решений, смещение
  * seed места) и идентификатор правил (kind/version) — сверяются в каждой
  * строке с `meta`: расходящаяся строка или лживая общая метаинформация

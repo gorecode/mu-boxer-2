@@ -13,7 +13,9 @@
  * остаётся допустимым. Строка, заявляющая финальный исход, обязана донести
  * согласующийся финал: без terminal или с другим победителем — повреждённые
  * данные (#392), а timeout/invalid остаются штатной неполной диагностикой.
- * Продублированные общие условия — режим наблюдения
+ * Сам финал отвечает производственному контракту (#416): фаза — исход раунда,
+ * согласованная с победителем, причина ko|time и неотрицательное время,
+ * иначе строка отвергается с id и полем. Продублированные общие условия — режим наблюдения
  * и идентификатор правил — сверяются каждой строкой с meta: расходящаяся
  * строка или лживая общая метаинформация отвергается с id и полем (#391).
  *
@@ -293,6 +295,79 @@ test('pvp balance: a claimed final outcome must agree with the delivered termina
   }
   assert.doesNotThrow(() => buildPvPReport(invalidFinished, meta()));
   assert.equal(buildPvPReport(invalidFinished, meta()).meta.complete, false);
+});
+
+test('pvp balance: terminal must satisfy the production final contract (#416)', () => {
+  const episodes = realJabEpisodes();
+  assert.ok(episodes.every(episode => episode.terminal !== null), 'the fixture must carry terminals');
+  const rejects = (damaged: PvPEpisode[], id: string, fragment: RegExp): void => {
+    assert.throws(() => buildPvPReport(damaged, meta()), (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return message.includes(id) && fragment.test(message);
+    }, `expected a rejection naming ${id}`);
+  };
+  const rewrite = (mutate: (episode: PvPEpisode) => void): PvPEpisode[] => {
+    const local = structuredClone(episodes);
+    for (const episode of local) mutate(episode);
+    return local;
+  };
+
+  // Валидные финалы по производственному контракту: win/loss/draw по KO и по
+  // времени — фаза сходится с исходом и победителем, причина и время допустимы.
+  for (const [outcome, phase, winner] of [
+    ['p1', 'win', 'p1'], ['p2', 'loss', 'p2'], ['draw', 'draw', null],
+  ] as const) {
+    for (const reason of ['ko', 'time'] as const) {
+      const valid = rewrite(episode => {
+        episode.outcome = outcome;
+        episode.outcomeReason = null;
+        episode.terminal!.phase = phase;
+        episode.terminal!.winner = winner;
+        episode.terminal!.reason = reason;
+      });
+      assert.equal(buildPvPReport(valid, meta()).meta.complete, true, `${phase} by ${reason} must stay a full run`);
+    }
+  }
+
+  // Наблюдение #416, случай 1: финальная фаза, не являющаяся исходом раунда.
+  const fighting = rewrite(episode => { episode.terminal!.phase = 'fighting'; });
+  rejects(fighting, fighting[0]!.id, /terminal\.phase "fighting" is not a final outcome phase \(win\|loss\|draw\)/);
+
+  // Наблюдение #416, случай 2: противоположная финальная фаза при верном
+  // winner — исход p1 и победитель p1, но фаза loss.
+  const flipped = rewrite(episode => {
+    episode.outcome = 'p1';
+    episode.outcomeReason = null;
+    episode.terminal!.phase = 'loss';
+    episode.terminal!.winner = 'p1';
+  });
+  rejects(flipped, flipped[0]!.id, /terminal\.phase "loss" contradicts the terminal winner "p1"/);
+
+  // Наблюдение #416, случай 3: чужая причина финала — разрешены ko и time.
+  const unknownReason = rewrite(episode => { episode.terminal!.reason = 'unknown' as unknown as 'ko' | 'time'; });
+  rejects(unknownReason, unknownReason[0]!.id, /terminal\.reason "unknown" is not a final reason \(ko\|time\)/);
+
+  // Отрицательное и нечисловое время финала.
+  const negativeAt = rewrite(episode => { episode.terminal!.at = -10; });
+  rejects(negativeAt, negativeAt[0]!.id, /terminal\.at -10 is not a non-negative number/);
+  const stringAt = rewrite(episode => { episode.terminal!.at = '12' as unknown as number; });
+  rejects(stringAt, stringAt[0]!.id, /terminal\.at "12" is not a non-negative number/);
+
+  // Штатная частичная диагностика сохранена: timeout без финала и invalid
+  // с честным доигранным финалом контрактом terminal не отвергаются.
+  const timedOut = rewrite(episode => {
+    episode.outcome = 'timeout';
+    episode.outcomeReason = 'no round result within the model budget';
+    episode.terminal = null;
+    episode.violations = [{ code: 'timeout', message: 'budget' }];
+  });
+  assert.equal(buildPvPReport(timedOut, meta()).meta.complete, false);
+  const invalidFinished = rewrite(episode => {
+    episode.outcome = 'invalid';
+    episode.outcomeReason = 'failed-expectation: judge violation in a finished round';
+    episode.violations = [{ code: 'failed-expectation', message: 'judge violation in a finished round' }];
+  });
+  assert.doesNotThrow(() => buildPvPReport(invalidFinished, meta()));
 });
 
 test('pvp balance: rows contradicting the report observation or rules id are damaged data (#391)', () => {
@@ -779,6 +854,101 @@ test('pvp balance CLI: a final outcome without an agreeing terminal is damaged d
   const honestDrawRun = aggregateDamaged('honest-draw', honestDraw);
   assert.equal(honestDrawRun.status, 0, honestDrawRun.stderr);
   assert.ok(honestDrawRun.stdout.includes('полный прогон (2/2 ячеек плана, все исходы финальные)'), honestDrawRun.stdout);
+});
+
+test('pvp balance CLI: a terminal contradicting the production final contract is damaged data (#416)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: валидный полный отчёт агрегируется как полный, диагностическая
+  // усечённая выборка остаётся штатной (exit 0 с меткой).
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke416.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const controlRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke416.json')]);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  assert.ok(controlRun.stdout.includes('полный прогон (2/2 ячеек плана'), controlRun.stdout);
+  const truncatedRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--max-episodes', '1', '--diagnostic',
+    '--out', join(artifactDir, 'pvp-balance-smoke416-diagnostic.json'),
+  ]);
+  assert.equal(truncatedRun.status, 0, truncatedRun.stderr);
+  const truncatedAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke416-diagnostic.json')]);
+  assert.equal(truncatedAggregate.status, 0, truncatedAggregate.stderr);
+
+  interface Smoke416 {
+    episodes: Array<{
+      id: string; outcome: string;
+      terminal: { phase: string; winner: string | null; reason: string; at: number } | null;
+    }>;
+  }
+  const readReport = (): Smoke416 =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke416.json'), 'utf8')) as Smoke416;
+  const aggregateDamaged = (name: string, report: Smoke416): CliRun => {
+    const path = join(artifactDir, `pvp-balance-smoke416-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+
+  // Наблюдение #416, случай 1: финальная фаза «fighting» при верном победителе —
+  // exit 2 с id строки и полем.
+  const fighting = readReport();
+  const fightingRow = fighting.episodes[0]!;
+  fightingRow.terminal!.phase = 'fighting';
+  const fightingRun = aggregateDamaged('phase-fighting', fighting);
+  assert.equal(fightingRun.status, 2, fightingRun.stderr);
+  assert.ok(fightingRun.stderr.includes(fightingRow.id), fightingRun.stderr);
+  assert.ok(fightingRun.stderr.includes('terminal.phase "fighting" is not a final outcome phase'), fightingRun.stderr);
+
+  // Наблюдение #416, случай 2: противоположная финальная фаза при верном
+  // winner (исход p1, победитель p1, фаза loss) — exit 2.
+  const flipped = readReport();
+  const flippedRow = flipped.episodes[0]!;
+  flippedRow.outcome = 'p1';
+  flippedRow.terminal!.winner = 'p1';
+  flippedRow.terminal!.phase = 'loss';
+  const flippedRun = aggregateDamaged('phase-flipped', flipped);
+  assert.equal(flippedRun.status, 2, flippedRun.stderr);
+  assert.ok(flippedRun.stderr.includes(flippedRow.id), flippedRun.stderr);
+  assert.ok(flippedRun.stderr.includes('terminal.phase "loss" contradicts the terminal winner "p1"'), flippedRun.stderr);
+
+  // Наблюдение #416, случай 3: чужая причина финала — exit 2 с полем.
+  const unknownReason = readReport();
+  const reasonRow = unknownReason.episodes[0]!;
+  reasonRow.terminal!.reason = 'unknown';
+  const reasonRun = aggregateDamaged('reason-unknown', unknownReason);
+  assert.equal(reasonRun.status, 2, reasonRun.stderr);
+  assert.ok(reasonRun.stderr.includes(reasonRow.id), reasonRun.stderr);
+  assert.ok(reasonRun.stderr.includes('terminal.reason "unknown" is not a final reason'), reasonRun.stderr);
+
+  // Отрицательное время финала — exit 2 с полем.
+  const negativeAt = readReport();
+  const negativeRow = negativeAt.episodes[0]!;
+  negativeRow.terminal!.at = -10;
+  const negativeRun = aggregateDamaged('at-negative', negativeAt);
+  assert.equal(negativeRun.status, 2, negativeRun.stderr);
+  assert.ok(negativeRun.stderr.includes(negativeRow.id), negativeRun.stderr);
+  assert.ok(negativeRun.stderr.includes('terminal.at -10 is not a non-negative number'), negativeRun.stderr);
+
+  // Нечисловое время финала — exit 2 с полем.
+  const stringAt = readReport();
+  const stringRow = stringAt.episodes[0]!;
+  (stringRow.terminal!.at as unknown) = '12';
+  const stringRun = aggregateDamaged('at-string', stringAt);
+  assert.equal(stringRun.status, 2, stringRun.stderr);
+  assert.ok(stringRun.stderr.includes(stringRow.id), stringRun.stderr);
+  assert.ok(stringRun.stderr.includes('terminal.at "12" is not a non-negative number'), stringRun.stderr);
 });
 
 test('pvp balance CLI: an inconsistent observation row is damaged data, a consistent custom delay aggregates (#391)', () => {
