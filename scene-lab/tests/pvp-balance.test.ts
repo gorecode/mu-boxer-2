@@ -10,7 +10,9 @@
  * переклейка категории natural/fixture вопреки каноническим условиям
  * ячейки (#375). Отчёт подписан одной ревизией: строки с чужим commit или
  * смесь ревизий — не baseline (#376), единообразный локальный `unknown`
- * остаётся допустимым.
+ * остаётся допустимым. Продублированные общие условия — режим наблюдения
+ * и идентификатор правил — сверяются каждой строкой с meta: расходящаяся
+ * строка или лживая общая метаинформация отвергается с id и полем (#391).
  *
  * Запуск: `node --test tests/pvp-balance.test.ts` (входит в `npm test`).
  */
@@ -226,6 +228,49 @@ test('pvp balance: episodes mixing revisions are not one baseline (#376)', () =>
   halfLocal[0]!.commit = 'unknown';
   assert.throws(() => buildPvPReport(halfLocal, meta()),
     /-L-s9011: commit "unknown" does not match the report revision \("testrev"\)/);
+});
+
+test('pvp balance: rows contradicting the report observation or rules id are damaged data (#391)', () => {
+  const episodes = realJabEpisodes();
+
+  // Одна строка с чужой задержкой наблюдения при общих meta (наблюдение #391).
+  const delayed = structuredClone(episodes);
+  delayed[1]!.observation.delayMs = 999;
+  assert.throws(() => buildPvPReport(delayed, meta()),
+    /pvp-bb-jab-pressure\+jab-pressure-R-s9011: observation\.delayMs 999 does not match the report observation \(150\)/);
+
+  // Интервал решений и смещение seed места — те же продублированные условия.
+  const offset = structuredClone(episodes);
+  offset[0]!.observation.seatSeedOffset = 7;
+  assert.throws(() => buildPvPReport(offset, meta()),
+    /-L-s9011: observation\.seatSeedOffset 7 does not match the report observation \(/);
+  const interval = structuredClone(episodes);
+  interval[1]!.observation.decisionIntervalMs = 50;
+  assert.throws(() => buildPvPReport(interval, meta()),
+    /-R-s9011: observation\.decisionIntervalMs 50 does not match the report observation \(100\)/);
+
+  // Чужой идентификатор правил: версия и kind при прежнем составе мест.
+  const reversioned = structuredClone(episodes);
+  reversioned[1]!.rules.version = 999;
+  assert.throws(() => buildPvPReport(reversioned, meta()),
+    /-R-s9011: rules\.version 999 does not match the report rules \(1\)/);
+  const rekinded = structuredClone(episodes);
+  rekinded[0]!.rules.kind = 'other-combat';
+  assert.throws(() => buildPvPReport(rekinded, meta()),
+    /-L-s9011: rules\.kind "other-combat" does not match the report rules \("mu-boxer-combat"\)/);
+
+  // Порча общей метаинформации при честных строках: подпись отчёта лжива.
+  assert.throws(() => buildPvPReport(structuredClone(episodes), { ...meta(), observation: { ...meta().observation, delayMs: 999 } }),
+    /-L-s9011: observation\.delayMs 150 does not match the report observation \(999\)/);
+  assert.throws(() => buildPvPReport(structuredClone(episodes), { ...meta(), rules: { ...meta().rules, version: 999 } }),
+    /-L-s9011: rules\.version 1 does not match the report rules \(999\)/);
+
+  // Проверка — согласованность, а не конкретные значения: согласованный
+  // нестандартный режим наблюдения остаётся полным baseline.
+  const custom = structuredClone(episodes);
+  for (const episode of custom) episode.observation.delayMs = 250;
+  const customReport = buildPvPReport(custom, { ...meta(), observation: { ...meta().observation, delayMs: 250 } });
+  assert.equal(customReport.meta.complete, true);
 });
 
 test('pvp balance: the baseline plan keeps both cross permutations and the whiff pair (#308)', () => {
@@ -575,4 +620,144 @@ test('pvp balance CLI: a mixed-revision report is damaged data, uniform local un
   assert.ok(resignedRun.stderr.includes(
     `commit "${rowCommit}" does not match the report revision ("deadbee")`,
   ), resignedRun.stderr);
+});
+
+test('pvp balance CLI: an inconsistent observation row is damaged data, a consistent custom delay aggregates (#391)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: полный baseline разных составов (правила мест различаются,
+  // общие условия — нет) агрегируется как полный.
+  const fullRun = run([
+    '--matchups', 'bb,ww', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke391.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const aggregateRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke391.json')]);
+  assert.equal(aggregateRun.status, 0, aggregateRun.stderr);
+  assert.ok(aggregateRun.stdout.includes('полный прогон (4/4 ячеек плана'), aggregateRun.stdout);
+
+  interface SmokeReport {
+    meta: { observation: { delayMs: number; decisionIntervalMs: number } };
+    episodes: Array<{ id: string; observation: { delayMs: number; decisionIntervalMs: number } }>;
+  }
+  const readReport = (): SmokeReport =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke391.json'), 'utf8')) as SmokeReport;
+
+  // Одна строка с чужой задержкой наблюдения: exit 2 с id и полем.
+  const delayed = readReport();
+  delayed.episodes.find(episode => episode.id.includes('-R-'))!.observation.delayMs = 999;
+  const delayedPath = join(artifactDir, 'pvp-balance-smoke391-delay.json');
+  writeFileSync(delayedPath, JSON.stringify(delayed, null, 1));
+  const delayedRun = run(['--aggregate', delayedPath]);
+  assert.equal(delayedRun.status, 2, delayedRun.stderr);
+  assert.ok(delayedRun.stderr.includes(
+    'pvp-bb-jab-pressure+jab-pressure-R-s9011: observation.delayMs 999 does not match the report observation (150)',
+  ), delayedRun.stderr);
+
+  // Порча общей метаинформации при честных строках: exit 2.
+  const resigned = readReport();
+  resigned.meta.observation.delayMs = 999;
+  const resignedPath = join(artifactDir, 'pvp-balance-smoke391-meta-delay.json');
+  writeFileSync(resignedPath, JSON.stringify(resigned, null, 1));
+  const resignedRun = run(['--aggregate', resignedPath]);
+  assert.equal(resignedRun.status, 2, resignedRun.stderr);
+  assert.ok(resignedRun.stderr.includes(
+    'observation.delayMs 150 does not match the report observation (999)',
+  ), resignedRun.stderr);
+
+  // Согласованный нестандартный режим наблюдения везде — допустимый полный baseline.
+  const custom = readReport();
+  custom.meta.observation.delayMs = 250;
+  for (const episode of custom.episodes) episode.observation.delayMs = 250;
+  const customPath = join(artifactDir, 'pvp-balance-smoke391-custom-delay.json');
+  writeFileSync(customPath, JSON.stringify(custom, null, 1));
+  const customRun = run(['--aggregate', customPath]);
+  assert.equal(customRun.status, 0, customRun.stderr);
+});
+
+test('pvp balance CLI: inconsistent rules id is damaged data, local unknown and diagnostic runs aggregate (#391)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  const fullRun = run([
+    '--matchups', 'bb,ww', '--pairings', 'guard+guard',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke391-rules.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+
+  interface SmokeReport { meta: { rules: { kind: string; version: number } }; episodes: Array<{ id: string; rules: { kind: string; version: number } }> }
+  const readReport = (): SmokeReport =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke391-rules.json'), 'utf8')) as SmokeReport;
+
+  // Одна строка с чужой версией правил: exit 2 с id и полем.
+  const reversioned = readReport();
+  reversioned.episodes.find(episode => episode.id.includes('-R-'))!.rules.version = 999;
+  const reversionedPath = join(artifactDir, 'pvp-balance-smoke391-version.json');
+  writeFileSync(reversionedPath, JSON.stringify(reversioned, null, 1));
+  const reversionedRun = run(['--aggregate', reversionedPath]);
+  assert.equal(reversionedRun.status, 2, reversionedRun.stderr);
+  assert.ok(reversionedRun.stderr.includes(
+    'pvp-bb-guard+guard-R-s9011: rules.version 999 does not match the report rules (1)',
+  ), reversionedRun.stderr);
+
+  // Одна строка с чужим kind правил: exit 2.
+  const rekinded = readReport();
+  rekinded.episodes[0]!.rules.kind = 'other-combat';
+  const rekindedPath = join(artifactDir, 'pvp-balance-smoke391-kind.json');
+  writeFileSync(rekindedPath, JSON.stringify(rekinded, null, 1));
+  const rekindedRun = run(['--aggregate', rekindedPath]);
+  assert.equal(rekindedRun.status, 2, rekindedRun.stderr);
+  assert.ok(rekindedRun.stderr.includes(
+    'rules.kind "other-combat" does not match the report rules ("mu-boxer-combat")',
+  ), rekindedRun.stderr);
+
+  // Порченная общая метаинформация правил при честных строках: exit 2.
+  const resigned = readReport();
+  resigned.meta.rules.version = 999;
+  const resignedPath = join(artifactDir, 'pvp-balance-smoke391-meta-version.json');
+  writeFileSync(resignedPath, JSON.stringify(resigned, null, 1));
+  const resignedRun = run(['--aggregate', resignedPath]);
+  assert.equal(resignedRun.status, 2, resignedRun.stderr);
+  assert.ok(resignedRun.stderr.includes(
+    'rules.version 1 does not match the report rules (999)',
+  ), resignedRun.stderr);
+
+  // Локальный прогон без Git: единообразный `unknown` агрегируется как полный.
+  const local = JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke391-rules.json'), 'utf8')) as
+    { meta: { commit: string }; episodes: Array<{ commit: string }> };
+  local.meta.commit = 'unknown';
+  for (const episode of local.episodes) episode.commit = 'unknown';
+  const localPath = join(artifactDir, 'pvp-balance-smoke391-local-unknown.json');
+  writeFileSync(localPath, JSON.stringify(local, null, 1));
+  const localRun = run(['--aggregate', localPath]);
+  assert.equal(localRun.status, 0, localRun.stderr);
+  assert.ok(localRun.stdout.includes('полный прогон (4/4 ячеек плана'), localRun.stdout);
+
+  // Корректный диагностический fixture-прогон собирается и агрегируется.
+  const diagnosticRun = run([
+    '--matchups', 'ww', '--pairings', 'guard+guard',
+    '--arrangements', 'p1-right', '--seeds', '9011', '--diagnostic',
+    '--out', join(artifactDir, 'pvp-balance-smoke391-diagnostic.json'),
+  ]);
+  assert.equal(diagnosticRun.status, 0, diagnosticRun.stderr);
+  const diagnosticAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke391-diagnostic.json')]);
+  assert.equal(diagnosticAggregate.status, 0, diagnosticAggregate.stderr);
+  assert.ok(diagnosticAggregate.stdout.includes('полный прогон (1/1 ячеек плана'), diagnosticAggregate.stdout);
 });
