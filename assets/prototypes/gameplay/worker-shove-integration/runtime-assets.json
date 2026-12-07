@@ -1,0 +1,34 @@
+[
+ {
+  "key": "worker",
+  "index": 19,
+  "id": "worker-shove-guard",
+  "source": "handoff/worker-graphics/shove/guard.png",
+  "source_sha256": "4e2ae4a7076ed645d517899bc7caa4196e06534f7d0dc0863340a50dd6b468f8",
+  "runtime": "public/art/fight/worker-19.webp",
+  "runtime_sha256": "7b3646b490ad698620ed401ad2e1582b778cdb6d0237dd2b412e61888b03df12",
+  "registration": {
+   "width": 800,
+   "height": 700,
+   "anchorX": 424,
+   "anchorY": 667,
+   "scale": 1
+  }
+ },
+ {
+  "key": "worker",
+  "index": 20,
+  "id": "worker-shove-contact",
+  "source": "handoff/worker-graphics/shove/contact.png",
+  "source_sha256": "54778565b65b0d8bdc10755b60bb9ea5817bdbc2596664f79c064d204d33f6b3",
+  "runtime": "public/art/fight/worker-20.webp",
+  "runtime_sha256": "63ed4815c6d7b3935829d704706a33e370cb9c518bd9c78c34cc41a929c8fcd6",
+  "registration": {
+   "width": 800,
+   "height": 700,
+   "anchorX": 424,
+   "anchorY": 667,
+   "scale": 1
+  }
+ }
+]

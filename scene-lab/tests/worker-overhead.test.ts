@@ -21,7 +21,8 @@ interface OverheadRecord {
 const records = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/worker-overhead-integration/runtime-assets.json', import.meta.url), 'utf8')) as OverheadRecord[];
 
 test('the approved overhead extends the worker set at 16..18 with the exact registration', () => {
-  assert.equal(spriteSets.worker.count, 19);
+  // the shove integration (#387) grows the same set further with poses 19..20
+  assert.equal(spriteSets.worker.count, 21);
   assert.deepEqual(records.map(record => record.index), [16, 17, 18]);
   for (const index of [16, 17, 18]) assert.deepEqual(manifest.worker[index], { width: 800, height: 700, anchorX: 424, anchorY: 667, scale: 1 });
   for (const record of records) {
@@ -66,7 +67,8 @@ test('the old worker poses stay reserved for the other moves that use them', () 
   assert.deepEqual(moves.lowHigh.cels.map(cel => cel.pose), [7, 9, 7, 3, 8, 7, 0]);
   assert.ok(combatData.geometry.worker[7] && combatData.geometry.worker[8]);
   for (const kind of workerAttacks) {
-    if (kind === 'overhead' || kind === 'dirtFlick') continue;
+    // shove owns the registered guard/contact pair 19/20 (issue #387)
+    if (kind === 'overhead' || kind === 'dirtFlick' || kind === 'shove') continue;
     for (const cel of moves[kind].cels) assert.ok(cel.pose <= 12, `${kind}: pose ${cel.pose}`);
   }
 });
