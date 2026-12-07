@@ -1666,7 +1666,8 @@
        "contacts": [
         0
        ],
-       "result": "hit"
+       "result": "hit",
+       "exec": 1
       },
       "travel": 0,
       "walk": null,
@@ -2932,7 +2933,8 @@
        "contacts": [
         0
        ],
-       "result": "hit"
+       "result": "hit",
+       "exec": 1
       },
       "travel": 0,
       "walk": null,

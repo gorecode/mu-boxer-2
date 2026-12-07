@@ -6,19 +6,20 @@ import { celAt, strikeMove, type Attack, type MoveCatalog, type MoveDefinition }
  * Hit-history memory of the Worker brain (#407).
  *
  * Every confirmed unblocked damaging contact of the opponent lands in a rolling
- * six-cell history carried by the AI state. Cells group into applications: a
- * multi-contact move occupies one cell per landed contact, and a higher strike
- * index of the same move continues the running application while anything else
- * — including a projectile, recorded at its damaging contact apart from its
- * launch — starts a new one. When one base command (jab and cross merged) has
- * hit in enough distinct applications for the difficulty, the newest hit arms
- * one prepared defense: a short window in which the brain holds the stance the
- * repeated threat requires instead of its regular answers. While the window is
- * armed, the visible phase of an observed same-command execution refines the
- * stance's level to the nearest contact that execution can still deliver (#411).
- * A miss, a block and a guard break without damage record nothing; the first
- * contact of any kind ends the armed window, and only a fresh taken hit at the
- * reached threshold arms the next one.
+ * six-cell history carried by the AI state. Cells group into applications by the
+ * identity of the move execution that delivered them (#410): every contact of one
+ * started action carries the execution id issued to that action — including the
+ * phases after an unrelated projectile hit — while a projectile, recorded at its
+ * damaging contact apart from its launch, and the first contact of every new
+ * execution start a new application, whichever phases hit. When one base command
+ * (jab and cross merged) has hit in enough distinct applications for the
+ * difficulty, the newest hit arms one prepared defense: a short window in which
+ * the brain holds the stance the repeated threat requires instead of its regular
+ * answers. While the window is armed, the visible phase of an observed
+ * same-command execution refines the stance's level to the nearest contact that
+ * execution can still deliver (#411). A miss, a block and a guard break without
+ * damage record nothing; the first contact of any kind ends the armed window,
+ * and only a fresh taken hit at the reached threshold arms the next one.
  */
 
 /** Cells in the rolling history; the seventh contact displaces the first. */
@@ -30,7 +31,7 @@ export const HIT_MEMORY_BACKSTEP = 190;
 
 export type HitLevel = MoveDefinition['level'];
 /** One confirmed damaging opponent contact and the data that separates its application from the next. */
-export interface HitMemoryRecord { kind: Attack; level: HitLevel; strike: number; application: number }
+export interface HitMemoryRecord { kind: Attack; level: HitLevel; strike: number; application: number; exec: number | null }
 /** The one prepared answer: the familiar threat, the level its block requires and the model-time deadline. */
 export interface PreparedDefense { kind: Attack; level: HitLevel; until: number }
 
@@ -76,16 +77,21 @@ export function observePreparedStance(s: Fight, kind: Attack, time: number, cata
  * Records one confirmed unblocked damaging opponent contact: the newest cell wins, the
  * seventh displaces the first, and a hit by a base command whose distinct applications
  * reached the difficulty threshold arms the prepared-defense window on this hit.
+ * `exec` is the id of the started action that delivered the contact, null for a projectile.
  */
-export function recordOpponentHit(s: Fight, kind: Attack, level: HitLevel, strike: number): void {
+export function recordOpponentHit(s: Fight, kind: Attack, level: HitLevel, strike: number, exec: number | null): void {
   const brain = s.brain, profile = difficultyProfiles[s.difficulty].hitMemory;
   // The contact being recorded is itself the first contact: any armed window ends here.
   brain.prepared = null;
-  const last = brain.history.at(-1);
-  const continued = !!last && last.kind === kind && strike > last.strike;
-  const application = continued ? last!.application : brain.hitSeq + 1;
-  if (!continued) brain.hitSeq = application;
-  brain.history.push({ kind, level, strike, application });
+  // The delivering execution owns the application: its later contacts resume it even after an
+  // unrelated projectile hit, while any other contact — a fresh execution or a projectile —
+  // opens the next application, whichever phases of either move hit (#410).
+  const own = exec === null ? undefined : brain.history.find(r => r.exec === exec);
+  const application = own ? own.application : brain.hitSeq + 1;
+  if (!own) brain.hitSeq = application;
+  // The execution counter never runs behind an id the history carries, whatever path recorded the contact.
+  if (exec !== null && exec > s.actionSeq) s.actionSeq = exec;
+  brain.history.push({ kind, level, strike, application, exec });
   if (brain.history.length > HIT_HISTORY_LIMIT) brain.history.shift();
   if (repeatApplications(brain.history, hitBaseCommand(kind)) >= profile.repeatHits)
     brain.prepared = { kind, level, until: s.time + profile.window };

@@ -5,9 +5,10 @@ import { FightSession } from '../src/fight/session.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { difficultyProfiles } from '../src/fight/difficulty.ts';
-import { HIT_HISTORY_LIMIT, hitBaseCommand, recordOpponentHit } from '../src/fight/hit-memory.ts';
+import { HIT_HISTORY_LIMIT, hitBaseCommand, recordOpponentHit, type HitLevel } from '../src/fight/hit-memory.ts';
 import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
+import type { Attack } from '../src/fight/moves.ts';
 const dt = 1 / 120;
 /** A street (unless said otherwise) training fight with a CPU worker on the issue's repro positions. */
 function cpuFight(difficulty: 'street' | 'warmup' = 'street', mirror = false): Fight {
@@ -17,6 +18,38 @@ function cpuFight(difficulty: 'street' | 'warmup' = 'street', mirror = false): F
   s.player.facing = mirror ? -1 : 1; s.worker.facing = mirror ? 1 : -1;
   s.aiWait = 0;
   return s;
+}
+/** A street training fight whose human p1 seat runs the worker: the issue's lowHigh probe (#410). */
+function workerProbeFight(): Fight {
+  const state = createFightState('street', true, { p1: 'worker', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
+  state.phase = 'fighting'; state.training.dummy = 'cpu';
+  state.player.x = 675; state.worker.x = 900; state.player.facing = 1; state.worker.facing = -1;
+  state.aiWait = 0;
+  new FightSession('street', true, state);
+  return state;
+}
+/** One single-contact execution of a move: every call carries its own fresh execution id (#410). */
+let execSeq = 0;
+const hit = (s: Fight, kind: Attack, level: HitLevel, strike: number): void => { recordOpponentHit(s, kind, level, strike, ++execSeq); };
+/** A direct lowHigh attack event: works from any seat, including the boxer's legacy snapshot probe. */
+const injectedLowHigh = (): Partial<Input> => ({ events: [{ type: 'attack', kind: 'lowHigh' }] });
+/** The real human worker profile command: held down plus the heavy press resolves to lowHigh. */
+const workerLowHighPress = (): Partial<Input> => ({ down: true, heavy: true });
+/** Freezes the brain on one guard stance: `low` picks the crouching or the standing block. Values stay inside the snapshot ranges. */
+const forceGuard = (s: Fight, low: boolean): void => {
+  s.brain.defendUntil = s.time + 6; s.brain.intent = 'guard'; s.brain.low = low;
+  s.brain.counter = false; s.brain.response = null; s.brain.timer = 1e4; s.aiWait = 9e5;
+};
+/** Pins the probe marks so both lowHigh phases stay in reach after knockback. */
+const pinProbe = (s: Fight): void => { s.player.x = 675; s.worker.x = 900; s.aiWait = 9e5; };
+/** Advances until the first hit or block contact of the given attack, or times out. */
+function untilContact(s: Fight, kind: string): { stepEvents: FightEvent[]; timedOut: boolean } {
+  for (let i = 0; i < 400; i++) {
+    stepFight(s, { ...idleInput() }, dt);
+    const stepEvents: FightEvent[] = [...s.events];
+    if (stepEvents.some(e => (e.type === 'hit' || e.type === 'block') && e.attack === kind)) return { stepEvents, timedOut: false };
+  }
+  return { stepEvents: [], timedOut: true };
 }
 function advance(s: Fight, seconds: number, input: Partial<Input> = {}): FightEvent[] {
   const collected: FightEvent[] = [];
@@ -54,39 +87,63 @@ const lowHighPress = (): Partial<Input> => ({ down: true, heavy: true });
 
 test('history keeps six cells, groups a move application, and displaces the oldest contact', () => {
   const s = cpuFight();
-  for (let i = 0; i < 7; i++) recordOpponentHit(s, 'jab', 'mid', 0);
+  for (let i = 0; i < 7; i++) hit(s, 'jab', 'mid', 0);
   assert.equal(s.brain.history.length, HIT_HISTORY_LIMIT);
   assert.deepEqual(s.brain.history.map(r => r.application), [2, 3, 4, 5, 6, 7]);
   assert.equal(s.brain.hitSeq, 7);
   assert.equal(s.brain.prepared?.kind, 'jab');
   // Two contacts of one lowHigh execution stay one application: a multi-contact move alone never reaches the street threshold.
   const single = cpuFight();
-  recordOpponentHit(single, 'lowHigh', 'low', 0);
-  recordOpponentHit(single, 'lowHigh', 'mid', 1);
+  recordOpponentHit(single, 'lowHigh', 'low', 0, 1);
+  recordOpponentHit(single, 'lowHigh', 'overhead', 1, 1);
   assert.equal(single.brain.history.length, 2);
   assert.equal(preparedOf(single), null);
-  // The same move executed twice is recognized on the street by the second application.
-  recordOpponentHit(single, 'lowHigh', 'low', 0);
+  // The same move executed again is a new execution: a new application, whatever phase lands.
+  recordOpponentHit(single, 'lowHigh', 'low', 0, 2);
   assert.equal(preparedOf(single)?.kind, 'lowHigh');
   // A new application of a multi-contact move starts when its first contact lands again.
   const grouped = cpuFight();
-  recordOpponentHit(grouped, 'lowHigh', 'low', 0);
-  recordOpponentHit(grouped, 'lowHigh', 'mid', 1);
-  recordOpponentHit(grouped, 'lowHigh', 'low', 0);
+  recordOpponentHit(grouped, 'lowHigh', 'low', 0, 3);
+  recordOpponentHit(grouped, 'lowHigh', 'overhead', 1, 3);
+  recordOpponentHit(grouped, 'lowHigh', 'low', 0, 4);
   assert.deepEqual(grouped.brain.history.map(r => r.application), [1, 1, 2]);
+});
+
+test('two separate lowHigh executions stay two applications when only the second phase of the second lands (#410)', () => {
+  const s = cpuFight();
+  // First execution: the low lands, the overhead misses.
+  recordOpponentHit(s, 'lowHigh', 'low', 0, 1);
+  assert.equal(preparedOf(s), null, 'one application stays below the street threshold');
+  // Second execution: its blocked low records nothing, so the overhead is the first recorded
+  // contact. A higher strike index of the previous cell must not merge the two executions.
+  recordOpponentHit(s, 'lowHigh', 'overhead', 1, 2);
+  assert.deepEqual(s.brain.history.map(r => [r.strike, r.application, r.exec]), [[0, 1, 1], [1, 2, 2]]);
+  assert.equal(s.brain.hitSeq, 2);
+  assert.equal(preparedOf(s)?.kind, 'lowHigh');
+  assert.equal(preparedOf(s)?.level, 'overhead');
+});
+
+test('a projectile hit between the contacts of one execution keeps it one application (#410)', () => {
+  const s = cpuFight();
+  recordOpponentHit(s, 'lowHigh', 'low', 0, 1);
+  // An independent clod lands while the lowHigh execution continues: its application is its own.
+  recordOpponentHit(s, 'dirtFlick', combatData.projectile.dirtFlick.level, 0, null);
+  recordOpponentHit(s, 'lowHigh', 'overhead', 1, 1);
+  assert.deepEqual(s.brain.history.map(r => [r.kind, r.application]), [['lowHigh', 1], ['dirtFlick', 2], ['lowHigh', 1]]);
+  assert.equal(preparedOf(s), null, 'one lowHigh and one clod application never reach the street threshold');
 });
 
 test('street confirms a repeat from two applications, warmup needs three', () => {
   const street = cpuFight('street');
-  recordOpponentHit(street, 'crouchSweep', 'low', 0);
+  hit(street, 'crouchSweep', 'low', 0);
   assert.equal(preparedOf(street), null);
-  recordOpponentHit(street, 'crouchSweep', 'low', 0);
+  hit(street, 'crouchSweep', 'low', 0);
   assert.equal(preparedOf(street)?.level, 'low');
   assert.ok(preparedOf(street)!.until > street.time);
   const warmup = cpuFight('warmup');
-  for (let i = 0; i < 2; i++) recordOpponentHit(warmup, 'crouchSweep', 'low', 0);
+  for (let i = 0; i < 2; i++) hit(warmup, 'crouchSweep', 'low', 0);
   assert.equal(preparedOf(warmup), null);
-  recordOpponentHit(warmup, 'crouchSweep', 'low', 0);
+  hit(warmup, 'crouchSweep', 'low', 0);
   assert.equal(preparedOf(warmup)?.kind, 'crouchSweep');
   assert.equal(difficultyProfiles.warmup.hitMemory.repeatHits, 3);
 });
@@ -94,16 +151,16 @@ test('street confirms a repeat from two applications, warmup needs three', () =>
 test('jab and cross share one base command; other techniques count separately', () => {
   assert.equal(hitBaseCommand('cross'), 'jab');
   const merged = cpuFight();
-  recordOpponentHit(merged, 'jab', 'mid', 0);
+  hit(merged, 'jab', 'mid', 0);
   assert.equal(preparedOf(merged), null);
-  recordOpponentHit(merged, 'cross', 'mid', 0);
+  hit(merged, 'cross', 'mid', 0);
   assert.equal(preparedOf(merged)?.kind, 'cross');
   const separate = cpuFight();
   const applications = (base: string): number =>
     new Set(separate.brain.history.filter(r => hitBaseCommand(r.kind) === base).map(r => r.application)).size;
-  recordOpponentHit(separate, 'upper', 'overhead', 0);
-  recordOpponentHit(separate, 'low', 'low', 0);
-  recordOpponentHit(separate, 'upper', 'overhead', 0);
+  hit(separate, 'upper', 'overhead', 0);
+  hit(separate, 'low', 'low', 0);
+  hit(separate, 'upper', 'overhead', 0);
   assert.equal(preparedOf(separate)?.kind, 'upper');
   assert.equal(preparedOf(separate)?.level, 'overhead');
   assert.equal(applications('upper'), 2);
@@ -114,14 +171,14 @@ test('alternating two techniques arms on each familiar repeat, and varied single
   const s = cpuFight();
   const seen: string[] = [];
   for (const [kind, level] of [['crouchSweep', 'low'], ['upper', 'overhead'], ['crouchSweep', 'low'], ['upper', 'overhead']] as const) {
-    recordOpponentHit(s, kind, level, 0);
+    hit(s, kind, level, 0);
     seen.push(kind);
     const expected = seen.filter(k => k === kind).length >= difficultyProfiles.street.hitMemory.repeatHits ? kind : null;
     assert.equal(s.brain.prepared?.kind ?? null, expected, kind);
   }
   const varied = cpuFight();
   for (const [kind, level] of [['jab', 'mid'], ['heavy', 'mid'], ['low', 'low'], ['upper', 'overhead'], ['leadKick', 'mid'], ['rearKick', 'mid']] as const) {
-    recordOpponentHit(varied, kind, level, 0);
+    hit(varied, kind, level, 0);
     assert.equal(preparedOf(varied), null, kind);
   }
 });
@@ -167,12 +224,100 @@ test('a damaging clod joins the history with its combat-data level; a blocked cl
   sessionOf(s).training.launchDirtFlick('player');
   advance(s, .4);
   s.worker.action = null; s.brain.response = null; s.brain.waiting = 0; s.aiWait = 0;
-  recordOpponentHit(s, 'dirtFlick', tuning.level, 0);
+  recordOpponentHit(s, 'dirtFlick', tuning.level, 0, null);
   assert.equal(preparedOf(s)?.kind, 'dirtFlick');
   const second = advance(s, 1);
   assert.ok(clod(second, 'blocked') > 0, 'the held stance did not block the inbound clod');
   assert.equal(s.brain.history.length, 2);
   assert.equal(preparedOf(s), null, 'the blocked contact ended the window');
+});
+
+test('the street lowHigh probe: two separate executions arm the prepared defense (#410)', () => {
+  const s = workerProbeFight();
+  // First execution: the held standing guard cannot block the low, so strike 0 lands;
+  // the overhead after it never connects and records nothing.
+  pinProbe(s); forceGuard(s, false);
+  stepPress(s, workerLowHighPress());
+  const first = untilContact(s, 'lowHigh');
+  assert.ok(!first.timedOut, 'the first low strike never landed');
+  assert.equal(first.stepEvents.filter(e => e.type === 'hit').length, 1, 'the first contact was not a clean low hit');
+  assert.deepEqual(s.brain.history.map(r => [r.kind, r.strike, r.application]), [['lowHigh', 0, 1]]);
+  assert.equal(preparedOf(s), null, 'one application stays below the street threshold');
+  // The second phase is skipped: nothing else of the execution may join the memory.
+  s.brain.counter = false; s.worker.invulnerable = 1;
+  const skipped = untilContact(s, 'nothing-lands');
+  assert.ok(skipped.timedOut, 'the invulnerable worker took a second contact of the same execution');
+  assert.equal(s.brain.history.length, 1);
+  s.worker.invulnerable = 0;
+  assert.equal(s.worker.hp, 232);
+  // Second execution: the forced crouching guard blocks the low and cannot block the
+  // overhead, so only strike 1 lands — from a new execution, whatever the strike index says.
+  pinProbe(s); forceGuard(s, true);
+  stepPress(s, workerLowHighPress());
+  const blocked = untilContact(s, 'lowHigh');
+  assert.ok(!blocked.timedOut, 'the crouching guard never met the second low');
+  assert.equal(blocked.stepEvents.filter(e => e.type === 'block').length, 1, 'the crouching guard did not block the low');
+  assert.equal(s.brain.history.length, 1, 'a blocked contact recorded a cell');
+  s.brain.counter = false;
+  const second = untilContact(s, 'lowHigh');
+  assert.ok(!second.timedOut, 'the overhead never landed');
+  assert.equal(second.stepEvents.filter(e => e.type === 'hit').length, 1, 'the overhead did not pierce the crouching guard');
+  assert.deepEqual(s.brain.history.map(r => [r.strike, r.level, r.application]), [[0, 'low', 1], [1, 'overhead', 2]]);
+  const [firstExec, secondExec] = s.brain.history.map(r => r.exec);
+  assert.notEqual(firstExec, secondExec, 'two executions shared one id');
+  assert.notEqual(secondExec, null);
+  // On the street the second application of the familiar move arms the prepared defense;
+  // the held stance shows once the heavy reaction of the overhead lets the guard act again.
+  assert.equal(preparedOf(s)?.kind, 'lowHigh');
+  assert.equal(preparedOf(s)?.level, 'overhead');
+  assert.equal(s.worker.hp, 215);
+  advance(s, .6);
+  assert.equal(preparedOf(s)?.kind, 'lowHigh', 'the window dropped while the worker was still in reach');
+  assert.equal(s.worker.blocking, true);
+  assert.equal(s.worker.crouch, false);
+});
+
+test('a moment carries the probe; the restored fight repeats with the same result (#410)', () => {
+  // The legacy training fixture is the snapshot-supported seating: the probe lowHigh enters
+  // through the same command path as any press, so the memory contract runs end to end.
+  const s = cpuFight();
+  pinProbe(s); forceGuard(s, false);
+  stepPress(s, injectedLowHigh());
+  const first = untilContact(s, 'lowHigh');
+  assert.ok(!first.timedOut, 'the first low strike never landed');
+  assert.deepEqual(s.brain.history.map(r => [r.strike, r.application]), [[0, 1]]);
+  s.brain.counter = false; s.worker.invulnerable = 1;
+  untilContact(s, 'nothing-lands');
+  s.worker.invulnerable = 0;
+  pinProbe(s); forceGuard(s, true);
+  stepPress(s, injectedLowHigh());
+  const blocked = untilContact(s, 'lowHigh');
+  assert.ok(!blocked.timedOut, 'the crouching guard never met the second low');
+  s.brain.counter = false;
+  const second = untilContact(s, 'lowHigh');
+  assert.ok(!second.timedOut, 'the overhead never landed');
+  assert.deepEqual(s.brain.history.map(r => r.application), [1, 2]);
+  assert.equal(preparedOf(s)?.kind, 'lowHigh');
+  const carriedExecs = s.brain.history.map(r => r.exec ?? 0);
+  // The moment serializes only between executions: run the lowHigh out and let the
+  // armed window expire (it re-arms while the heavy reaction blocks the guard), then
+  // the whole carried memory must survive the roundtrip.
+  for (let i = 0; i < 400 && (s.player.action || preparedOf(s)); i++) stepFight(s, { ...idleInput() }, dt);
+  assert.equal(s.player.action, null, 'the second execution never finished');
+  assert.equal(preparedOf(s), null, 'the window did not expire on its own');
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
+  assert.deepEqual(restored.brain.history, s.brain.history);
+  assert.deepEqual(restored.brain.prepared, s.brain.prepared);
+  assert.ok(restored.actionSeq >= Math.max(...carriedExecs), 'the restored counter runs behind the carried executions');
+  // A repeat on the restored fight opens the next application under a fresh execution id.
+  pinProbe(restored); forceGuard(restored, false);
+  stepPress(restored, injectedLowHigh());
+  const third = untilContact(restored, 'lowHigh');
+  assert.ok(!third.timedOut, 'the restored fight never repeated the low');
+  const last = restored.brain.history.at(-1);
+  assert.deepEqual([last?.strike, last?.application], [0, 3]);
+  assert.ok(last!.exec! > Math.max(...carriedExecs), 'the restored counter reissued a carried execution id');
+  assert.equal(restored.brain.prepared?.level, 'low');
 });
 test('the sweep stalling probe breaks: the risen worker blocks a familiar sweep and survives', () => {
   for (const mirror of [false, true]) {
@@ -195,8 +340,8 @@ test('the sweep stalling probe breaks: the risen worker blocks a familiar sweep 
 test('the prepared stance matches the level, drops on deadline and when the threat leaves', () => {
   const s = cpuFight();
   s.player.invulnerable = 999;
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
   advance(s, .05);
   assert.equal(s.worker.blocking, true);
   assert.equal(s.worker.crouch, true);
@@ -209,8 +354,8 @@ test('the prepared stance matches the level, drops on deadline and when the thre
   s.worker.action = null; s.worker.reaction = null; s.worker.stun = 0;
   s.player.x = 675; s.worker.x = 900; s.aiWait = 0;
   // A fresh overhead repeat re-arms standing: the stance re-targets across contacts.
-  recordOpponentHit(s, 'upper', 'overhead', 0);
-  recordOpponentHit(s, 'upper', 'overhead', 0);
+  hit(s, 'upper', 'overhead', 0);
+  hit(s, 'upper', 'overhead', 0);
   advance(s, .05);
   assert.equal(s.worker.blocking, true);
   assert.equal(s.worker.crouch, false);
@@ -223,8 +368,8 @@ test('the prepared stance matches the level, drops on deadline and when the thre
 
 test('an observed whiff of the familiar move ends the window and answers in close', () => {
   const s = cpuFight();
-  recordOpponentHit(s, 'jab', 'mid', 0);
-  recordOpponentHit(s, 'jab', 'mid', 0);
+  hit(s, 'jab', 'mid', 0);
+  hit(s, 'jab', 'mid', 0);
   assert.ok(preparedOf(s));
   // The previous observation carries the familiar jab already recovering: it missed.
   s.brain.observedAttack = 'jab'; s.brain.recovering = true;
@@ -239,8 +384,8 @@ test('an observed whiff of the familiar move ends the window and answers in clos
 
 test('pause preserves the memory, a fresh fight and the practice resets clear it', () => {
   const s = cpuFight();
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
   const cells = s.brain.history.length;
   pauseFight(s);
   assert.equal(s.brain.history.length, cells);
@@ -254,8 +399,8 @@ test('pause preserves the memory, a fresh fight and the practice resets clear it
   assert.equal(preparedOf(s), null);
   assert.equal(s.brain.hitSeq, 0);
   // Free practice marks and a new fight do the same.
-  recordOpponentHit(s, 'jab', 'mid', 0);
-  recordOpponentHit(s, 'jab', 'mid', 0);
+  hit(s, 'jab', 'mid', 0);
+  hit(s, 'jab', 'mid', 0);
   stageFreePracticeMarks(s, false);
   assert.equal(s.brain.history.length, 0);
   assert.equal(preparedOf(s), null);
@@ -264,14 +409,14 @@ test('pause preserves the memory, a fresh fight and the practice resets clear it
 
 test('a moment carries the memory; restores of one file never share it', () => {
   const s = cpuFight();
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
   const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
   assert.deepEqual(restored.brain.history, s.brain.history);
   assert.deepEqual(restored.brain.prepared, s.brain.prepared);
   assert.equal(restored.brain.hitSeq, s.brain.hitSeq);
   const second = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
-  recordOpponentHit(restored, 'jab', 'mid', 0);
+  hit(restored, 'jab', 'mid', 0);
   assert.equal(restored.brain.history.length, s.brain.history.length + 1);
   assert.equal(second.brain.history.length, s.brain.history.length);
   assert.notEqual(second.brain.prepared, null);
@@ -279,8 +424,8 @@ test('a moment carries the memory; restores of one file never share it', () => {
 
 test('import validates the volume and content of the history', () => {
   const s = cpuFight();
-  recordOpponentHit(s, 'jab', 'mid', 0);
-  recordOpponentHit(s, 'jab', 'mid', 0);
+  hit(s, 'jab', 'mid', 0);
+  hit(s, 'jab', 'mid', 0);
   const base = JSON.parse(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }));
   const rejected = (mutate: (draft: typeof base) => void): boolean => {
     const draft = structuredClone(base);
@@ -292,17 +437,29 @@ test('import validates the volume and content of the history', () => {
   assert.equal(rejected(d => { d.state.brain.history[0]!.level = 'sideways'; }), true, 'an unknown level must be rejected');
   assert.equal(rejected(d => { d.state.brain.history[0]!.application = 0; }), true, 'application 0 must be rejected');
   assert.equal(rejected(d => { d.state.brain.hitSeq = 1; }), true, 'an application beyond the seq must be rejected');
+  assert.equal(rejected(d => { d.state.brain.history[0]!.exec = 0; }), true, 'a zero execution id must be rejected');
+  assert.equal(rejected(d => { d.state.actionSeq = 0; }), true, 'a counter behind a carried execution must be rejected');
   assert.equal(rejected(d => { d.state.brain.prepared = { kind: 'nope', level: 'low', until: 1 }; }), true, 'a prepared defense of an unknown kind must be rejected');
   assert.equal(rejected(d => { d.state.brain.prepared = { kind: 'jab', level: 'low', until: 'soon' }; }), true, 'a non-numeric deadline must be rejected');
-  // A moment written before the memory carries no fields and loads with an empty history.
+  // A moment written before the memory carries no fields and loads with an empty history;
+  // the execution counter of a pre-#410 moment derives from whatever the file still carries.
   const old = structuredClone(base);
   delete (old.state.brain as Partial<typeof old.state.brain>).history;
   delete (old.state.brain as Partial<typeof old.state.brain>).prepared;
   delete (old.state.brain as Partial<typeof old.state.brain>).hitSeq;
+  delete (old.state as Partial<typeof old.state>).actionSeq;
   const parsed = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(old)));
   assert.equal(parsed.brain.history.length, 0);
   assert.equal(parsed.brain.prepared, null);
   assert.equal(parsed.brain.hitSeq, 0);
+  assert.equal(parsed.actionSeq, 0);
+  // A file written before #410 keeps its records without execution ids and still loads.
+  const legacyCells = structuredClone(base);
+  delete (legacyCells.state as Partial<typeof legacyCells.state>).actionSeq;
+  for (const cell of legacyCells.state.brain.history) delete (cell as Partial<typeof cell>).exec;
+  const carried = parseTrainingSnapshot(JSON.stringify(legacyCells));
+  assert.deepEqual(carried.state.brain.history.map(r => r.exec), [null, null]);
+  assert.equal(carried.state.actionSeq, 0);
 });
 
 test('a human seat p2 and non-CPU dummies keep their contract without the memory', () => {
@@ -322,8 +479,8 @@ test('a human seat p2 and non-CPU dummies keep their contract without the memory
 test('the held low stance really blocks the next sweep inside the window', () => {
   const s = cpuFight();
   s.player.invulnerable = 999;
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
-  recordOpponentHit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
+  hit(s, 'crouchSweep', 'low', 0);
   assert.ok(preparedOf(s), 'two applications arm the window');
   const windup = advance(s, .02, sweepPress(s));
   const active = advance(s, moves.crouchSweep.windup + .1);
@@ -335,8 +492,8 @@ test('the visible low phase of a familiar lowHigh refines the standing answer an
   const s = mirrorCpuFight();
   s.player.invulnerable = 999;
   // Two upper applications arm the window on the standing stance.
-  recordOpponentHit(s, 'lowHigh', 'overhead', 1);
-  recordOpponentHit(s, 'lowHigh', 'overhead', 1);
+  hit(s, 'lowHigh', 'overhead', 1);
+  hit(s, 'lowHigh', 'overhead', 1);
   assert.equal(preparedOf(s)?.level, 'overhead');
   advance(s, .05);
   assert.equal(s.worker.blocking, true);
@@ -356,8 +513,8 @@ test('the visible low phase of a familiar lowHigh refines the standing answer an
 test('the low-seeded stance keeps blocking the low phase of the next execution', () => {
   const s = mirrorCpuFight();
   s.player.invulnerable = 999;
-  recordOpponentHit(s, 'lowHigh', 'low', 0);
-  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  hit(s, 'lowHigh', 'low', 0);
+  hit(s, 'lowHigh', 'low', 0);
   assert.equal(preparedOf(s)?.level, 'low');
   advance(s, .05);
   assert.equal(s.worker.crouch, true);
@@ -371,8 +528,8 @@ test('the low-seeded stance keeps blocking the low phase of the next execution',
 test('the visible upper phase stands the low answer up and really blocks the upper', () => {
   const s = cpuFight();
   s.player.invulnerable = 999;
-  recordOpponentHit(s, 'lowHigh', 'low', 0);
-  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  hit(s, 'lowHigh', 'low', 0);
+  hit(s, 'lowHigh', 'low', 0);
   advance(s, .05);
   assert.equal(s.worker.blocking, true);
   assert.equal(s.worker.crouch, true, 'the past low hits must hold the crouch');
@@ -390,8 +547,8 @@ test('the visible upper phase stands the low answer up and really blocks the upp
 test('a level change with too little time to observe still beats the prepared stance', () => {
   const s = cpuFight();
   s.player.invulnerable = 999;
-  recordOpponentHit(s, 'lowHigh', 'low', 0);
-  recordOpponentHit(s, 'lowHigh', 'low', 0);
+  hit(s, 'lowHigh', 'low', 0);
+  hit(s, 'lowHigh', 'low', 0);
   advance(s, .05);
   // The upper becomes active within the same observation gap: no decision sees the windup in time.
   s.player.action = { kind: 'lowHigh', time: .8, connected: false };

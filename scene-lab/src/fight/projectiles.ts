@@ -184,7 +184,7 @@ export class Projectiles {
     // whatever input produced it (#407); a blocked clod only ends a prepared window.
     if (victimId === 'worker' && aiWorkerControlled(s)) {
       if (contact.outcome === 'blocked') clearPreparedDefense(s);
-      else recordOpponentHit(s, 'dirtFlick', tuning.level, 0);
+      else recordOpponentHit(s, 'dirtFlick', tuning.level, 0, null);
     }
     const emit = (outcome: DirtFlickOutcome, power: number, stunRemaining?: number) => s.events.push({
       type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: clod.facing,
