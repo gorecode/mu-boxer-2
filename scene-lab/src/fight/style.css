@@ -379,25 +379,45 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .practice-page #practice-tally { display: none; }
   .practice-page .practice-pick select { min-height: 44px; }
   .practice-page .practice-actions .text-button { min-height: 44px; font-size: 10px; }
-  /* Free mode: the arsenal list scrolls inside a bounded touch block, the
-     card with the quick marks keeps its own share of the first screen.
-     Wrapping would move the tall technique group into a second, clipped
-     column: the column stays single and scrolls vertically instead. */
-  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 168px; flex-wrap: nowrap; }
+  /* Free mode (#388): the arena row becomes the flexible band and the shell
+     caps its width against the height left for the toolbar, one full panel
+     row and the card band, so the 16:9 canvas can never paint over the panel
+     rows the way the full-width one did at 900x650. 16/15 is the 16:9 width
+     of the arena's 1.5fr share (3/5 of the two bands). The card scrolls as a
+     whole when its band cannot show the picker, the hint and the actions at
+     once; the arsenal keeps a 120px window with a full direction row and
+     scrolls the rest. Wrapping would move the tall technique group into a
+     second, clipped column: the column stays single and scrolls vertically. */
+  .practice-page[data-practice-mode="free"] {
+    grid-template-rows: auto minmax(0, 1.5fr) minmax(0, 1fr) auto auto;
+  }
+  .practice-page[data-practice-mode="free"] > .arena-shell {
+    width: min(100%, calc((100dvh - 190px) * 16 / 15));
+    align-self: center;
+  }
+  .practice-page[data-practice-mode="free"] > #practice-card { min-height: 0; overflow-y: auto; }
+  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 120px; flex-wrap: nowrap; }
   .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
 }
 @media (max-width: 900px) and (min-height: 661px) {
   /* Tall portrait phones and tablets: free practice keeps the same one-screen
-     contract the short layout already has (#356). The arena keeps its natural
-     height; the card and the arsenal share the rest and each scrolls inside
-     itself, so acting on a bottom button never moves the page or the arena. */
+     contract the short layout already has (#356). The arena row becomes the
+     flexible band with the width capped against the shared height (#388, the
+     250px budget is the masthead, toolbar, one full panel row, gaps and
+     padding), the card keeps its own band and scrolls inside itself, and the
+     arsenal shows a full direction row inside a bounded window, so acting on
+     a bottom button never moves the page or covers the panel rows. */
   .practice-page[data-practice-mode="free"] {
     height: 100dvh;
     overflow: hidden;
-    grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1.5fr) minmax(0, 1fr) auto auto;
+  }
+  .practice-page[data-practice-mode="free"] > .arena-shell {
+    width: min(100%, calc((100dvh - 250px) * 16 / 15));
+    align-self: center;
   }
   .practice-page[data-practice-mode="free"] > #practice-card { min-height: 0; overflow-y: auto; }
-  .practice-page[data-practice-mode="free"] > .touch-controls { min-height: 0; flex-wrap: nowrap; }
+  .practice-page[data-practice-mode="free"] > .touch-controls { max-height: 120px; flex-wrap: nowrap; }
   .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
 }
 @media (pointer: coarse) and (min-width: 901px) {
