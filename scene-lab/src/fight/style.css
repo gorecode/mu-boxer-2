@@ -400,6 +400,28 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .practice-page[data-practice-mode="free"] > .touch-controls { min-height: 0; flex-wrap: nowrap; }
   .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
 }
+@media (pointer: coarse) and (min-width: 901px) {
+  /* Wide touch tablets (#374): the free-mode one-screen contract follows the
+     touch controls, not the 900px threshold — coarse pointers show the arsenal
+     at any width, so an unbounded document let a bottom tap scroll the arena
+     half off the screen. The wide two-column grid stays: the arena and the card
+     share the first band, the arsenal scrolls inside the second, the toolbar
+     stays last. The arena keeps 16:9 by capping its width against its band:
+     head, bar and gaps take 140px and the two bands split the rest. */
+  .practice-page[data-practice-mode="free"] {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .practice-page[data-practice-mode="free"] > .arena-shell {
+    width: min(100%, calc((100vh - 140px) * 8 / 9));
+    width: min(100%, calc((100dvh - 140px) * 8 / 9));
+  }
+  .practice-page[data-practice-mode="free"] > #practice-card { min-height: 0; overflow-y: auto; }
+  .practice-page[data-practice-mode="free"] > .touch-controls { min-height: 0; flex-wrap: nowrap; }
+  .practice-page[data-practice-mode="free"] > .touch-controls > * { flex-shrink: 0; }
+}
 @media (max-height: 560px) and (min-width: 601px) {
   .practice-page {
     height: 100dvh;
