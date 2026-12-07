@@ -6,7 +6,9 @@
  * выдают полный успех; диагностический прогон остаётся удобным, но помечен
  * и в meta, и в читаемой сводке. Строка с id ячейки плана обязана нести
  * параметры этой ячейки: подмена seed/состава/стратегий/расположения при
- * прежнем id — повреждённые данные, а не полный baseline (#352).
+ * прежнем id — повреждённые данные, а не полный baseline (#352), как и
+ * переклейка категории natural/fixture вопреки каноническим условиям
+ * ячейки (#375).
  *
  * Запуск: `node --test tests/pvp-balance.test.ts` (входит в `npm test`).
  */
@@ -171,10 +173,32 @@ test('pvp balance: a plan id carrying foreign parameters is damaged data (#352)'
     /-L-s9011: matchup wb does not match the plan cell \(bb\)/);
 
   // Различие прогона и зеркального fixture сохраняется: у правой ячейки
-  // fixture-категория и сверка параметров её не трогает.
+  // fixture-категория канонична для p1-right, честные категории сверку проходят.
   assert.equal(episodes[1]!.category, 'fixture');
   assert.equal(episodes[0]!.category, 'natural');
   assert.equal(buildPvPReport(episodes, meta()).meta.complete, true);
+});
+
+test('pvp balance: a relabeled category contradicts the canonical plan cell conditions (#375)', () => {
+  const episodes = realJabEpisodes();
+
+  // Одна переклеенная категория (наблюдение #375): зеркальная ячейка, названная natural.
+  const relabeled = structuredClone(episodes);
+  relabeled[1]!.category = 'natural';
+  assert.throws(() => buildPvPReport(relabeled, meta()),
+    /pvp-bb-jab-pressure\+jab-pressure-R-s9011: category "natural" does not match the plan cell conditions \("fixture"\)/);
+
+  // Обратная переклейка: production-старт, названный fixture.
+  const demoted = structuredClone(episodes);
+  demoted[0]!.category = 'fixture';
+  assert.throws(() => buildPvPReport(demoted, meta()),
+    /pvp-bb-jab-pressure\+jab-pressure-L-s9011: category "fixture" does not match the plan cell conditions \("natural"\)/);
+
+  // Полная переустановка fixture→natural не проходит как полный baseline.
+  const allNatural = structuredClone(episodes);
+  for (const episode of allNatural) episode.category = 'natural';
+  assert.throws(() => buildPvPReport(allNatural, meta()),
+    /pvp-bb-jab-pressure\+jab-pressure-R-s9011: category "natural" does not match the plan cell conditions \("fixture"\)/);
 });
 
 test('pvp balance: the baseline plan keeps both cross permutations and the whiff pair (#308)', () => {
@@ -398,4 +422,69 @@ test('pvp balance CLI: a plan id with foreign parameters is damaged data, not a 
   const respairRun = run(['--aggregate', respairPath]);
   assert.equal(respairRun.status, 2, respairRun.stderr);
   assert.ok(respairRun.stderr.includes('strategies guard+jab-pressure do not match the plan cell (jab-pressure+jab-pressure)'), respairRun.stderr);
+});
+
+test('pvp balance CLI: relabeled categories are damaged data, honest diagnostic fixtures aggregate (#375)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: валидный исходный baseline с честными категориями агрегируется как полный.
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke375.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const aggregateRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke375.json')]);
+  assert.equal(aggregateRun.status, 0, aggregateRun.stderr);
+  assert.ok(aggregateRun.stdout.includes('полный прогон (2/2 ячеек плана'), aggregateRun.stdout);
+
+  interface SmokeReport { episodes: Array<{ id: string; category: string }> }
+  const readReport = (): SmokeReport =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke375.json'), 'utf8')) as SmokeReport;
+
+  // Одна неверная категория при прежнем id: явная причина, exit 2.
+  const relabeled = readReport();
+  relabeled.episodes.find(episode => episode.id.includes('-R-'))!.category = 'natural';
+  const relabeledPath = join(artifactDir, 'pvp-balance-smoke375-category.json');
+  writeFileSync(relabeledPath, JSON.stringify(relabeled, null, 1));
+  const relabeledRun = run(['--aggregate', relabeledPath]);
+  assert.equal(relabeledRun.status, 2, relabeledRun.stderr);
+  assert.ok(relabeledRun.stderr.includes(
+    'pvp-bb-jab-pressure+jab-pressure-R-s9011: category "natural" does not match the plan cell conditions ("fixture")',
+  ), relabeledRun.stderr);
+
+  // Полная переустановка fixture→natural (наблюдение #375): не полный baseline, exit 2.
+  const allNatural = readReport();
+  for (const episode of allNatural.episodes) episode.category = 'natural';
+  const allNaturalPath = join(artifactDir, 'pvp-balance-smoke375-all-natural.json');
+  writeFileSync(allNaturalPath, JSON.stringify(allNatural, null, 1));
+  const allNaturalRun = run(['--aggregate', allNaturalPath]);
+  assert.equal(allNaturalRun.status, 2, allNaturalRun.stderr);
+  assert.ok(allNaturalRun.stderr.includes(
+    'pvp-bb-jab-pressure+jab-pressure-R-s9011: category "natural" does not match the plan cell conditions ("fixture")',
+  ), allNaturalRun.stderr);
+
+  // Валидный диагностический fixture-прогон: зеркальная матрица с честными
+  // категориями собирается и агрегируется как полный помеченный прогон.
+  const diagnosticRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-right', '--seeds', '9011', '--diagnostic',
+    '--out', join(artifactDir, 'pvp-balance-smoke375-diagnostic.json'),
+  ]);
+  assert.equal(diagnosticRun.status, 0, diagnosticRun.stderr);
+  const diagnostic = JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke375-diagnostic.json'), 'utf8')) as
+    { meta: PvPMeta; episodes: Array<{ category: string }> };
+  assert.equal(diagnostic.meta.diagnostic, true);
+  assert.equal(diagnostic.meta.complete, true);
+  assert.ok(diagnostic.episodes.every(episode => episode.category === 'fixture'));
+  const diagnosticAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke375-diagnostic.json')]);
+  assert.equal(diagnosticAggregate.status, 0, diagnosticAggregate.stderr);
 });
