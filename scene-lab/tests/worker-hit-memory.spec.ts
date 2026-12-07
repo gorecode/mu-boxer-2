@@ -1,7 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-
-/** The committed verification frames live next to the other gameplay prototypes (#405 pattern). */
-const VERIFICATION = new URL('../../assets/prototypes/gameplay/worker-hit-memory/verification/', import.meta.url).pathname;
+import { verificationFramePath } from './verification-frames.ts';
 
 /**
  * Production acceptance of the hit-history memory (#407), tightened by #414: the asserted
@@ -15,7 +13,9 @@ const VERIFICATION = new URL('../../assets/prototypes/gameplay/worker-hit-memory
  * then the regular counter lands on the boxer. A plain block or a plain counter cannot
  * satisfy the middle step, because the diagnostic stays empty during their contact.
  * The technique-switch case is verified too: one confirmed application of a different
- * command must not arm or show a prepared defense of its kind.
+ * command must not arm or show a prepared defense of its kind. The acceptance frames
+ * land in the run's own outputDir (#415); WORKER_HIT_MEMORY_VERIFICATION_DIR redirects
+ * them to the committed verification folder for explicit manufacturing.
  */
 const arena = (page: Page): Locator => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => await arena(page).getAttribute(`data-${key}`) ?? '';
@@ -180,7 +180,7 @@ test('light jab/cross pressure on «отдельный бой»: confirmed repea
       track.landedAtMet = track.landed;
       if (!blockFrame) {
         blockFrame = true;
-        await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}02-light-pressure-blocked.png` });
+        await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '02-light-pressure-blocked.png') });
       }
     }
     if (track.met && !track.counter && (outcome.defended || outcome.landed)) {
@@ -189,7 +189,7 @@ test('light jab/cross pressure on «отдельный бой»: confirmed repea
         track.counter = true;
         if (!counterFrame) {
           counterFrame = true;
-          await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}03-worker-counter-lands.png` });
+          await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '03-worker-counter-lands.png') });
         }
       }
     } else if (outcome.landed) {
@@ -255,7 +255,7 @@ test('sweep pressure on «Против CPU»: confirmed sweeps land, the risen w
       track.landedAtMet = track.landed;
       if (!blockFrame) {
         blockFrame = true;
-        await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}05-sweep-blocked-stance.png` });
+        await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '05-sweep-blocked-stance.png') });
       }
     }
     if (track.met && !track.counter && (outcome.defended || outcome.landed)) {
@@ -264,7 +264,7 @@ test('sweep pressure on «Против CPU»: confirmed sweeps land, the risen w
         track.counter = true;
         if (!counterFrame) {
           counterFrame = true;
-          await page.locator('.arena-shell').screenshot({ path: `${VERIFICATION}06-worker-counter-lands.png` });
+          await page.locator('.arena-shell').screenshot({ path: verificationFramePath(info, '06-worker-counter-lands.png') });
         }
       }
     }
