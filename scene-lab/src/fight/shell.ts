@@ -146,10 +146,12 @@ export function fightShell(options: FightShellOptions): string {
  * Points the two HUD seats at the characters actually sitting in them: the name
  * row and the accessible health/guard labels follow the seat, not the original
  * story pair. The `data-i18n` keys are rewritten too, so a later locale change
- * re-applies the same seat characters.
+ * re-applies the same seat characters. Optional seat marks qualify the bar
+ * labels when both seats sit the same fighter and the character name alone
+ * cannot tell the two bars apart.
  */
-export function applyHudFighters(root: ParentNode, left: CharacterId, right: CharacterId): void {
-  const paint = (seat: 'player' | 'worker', character: CharacterId): void => {
+export function applyHudFighters(root: ParentNode, left: CharacterId, right: CharacterId, seats?: { left: string; right: string }): void {
+  const paint = (seat: 'player' | 'worker', character: CharacterId, mark?: string): void => {
     const name = root.querySelector(`.${seat}-hud strong`);
     if (name) {
       const key = `hud:names.${character}`;
@@ -159,13 +161,19 @@ export function applyHudFighters(root: ParentNode, left: CharacterId, right: Cha
     for (const track of ['health', 'guard'] as const) {
       const bar = root.querySelector(`#${seat}-${track}`);
       if (!bar) continue;
-      const key = `hud:aria.${track}.${character}`;
+      const key = mark ? `hud:aria.${track}Seat.${character}` : `hud:aria.${track}.${character}`;
       bar.setAttribute('data-i18n-aria', key);
-      bar.setAttribute('aria-label', i18n.t(key));
+      if (mark) {
+        bar.setAttribute('data-i18n-params', JSON.stringify({ seat: mark }));
+        bar.setAttribute('aria-label', i18n.t(key, { seat: mark }));
+      } else {
+        bar.removeAttribute('data-i18n-params');
+        bar.setAttribute('aria-label', i18n.t(key));
+      }
     }
   };
-  paint('player', left);
-  paint('worker', right);
+  paint('player', left, seats?.left);
+  paint('worker', right, seats?.right);
 }
 
 /** Semantic buttons both fighters answer; the panel of each fighter keeps them. */

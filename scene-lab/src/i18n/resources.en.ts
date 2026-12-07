@@ -240,6 +240,8 @@ export const hud = {
     hud: 'Fight state',
     health: { boxer: 'Boxer health', worker: 'Worker health' },
     guard: { boxer: 'Boxer guard', worker: 'Worker guard' },
+    healthSeat: { boxer: '{{seat}} Boxer health', worker: '{{seat}} Worker health' },
+    guardSeat: { boxer: '{{seat}} Boxer guard', worker: '{{seat}} Worker guard' },
     touch: 'Touch controls',
   },
   guardLowSuffix: ' · low guard',
