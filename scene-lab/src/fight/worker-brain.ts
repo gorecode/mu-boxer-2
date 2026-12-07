@@ -2,7 +2,7 @@ import type { CombatContext } from './context.ts';
 import type { Attack } from './moves.ts';
 import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
 import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
-import { hitBaseCommand, HIT_MEMORY_BACKSTEP, HIT_MEMORY_REACH_MARGIN } from './hit-memory.ts';
+import { hitBaseCommand, HIT_MEMORY_BACKSTEP, HIT_MEMORY_REACH_MARGIN, observePreparedStance } from './hit-memory.ts';
 import { combatData } from './combat-data.ts';
 import { clamp } from './math.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -62,6 +62,9 @@ export class WorkerBrain {
         brain.observedDistance = Math.abs(p.x - w.x);
         brain.observedAttack = action && action.time >= .06 ? action.kind : null;
         brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
+        // The visible phase of the observed execution refines the armed window's stance (#411):
+        // the nearest contact the familiar move can still deliver decides the block level.
+        if (action && action.time >= .06) observePreparedStance(s, action.kind, action.time, moves);
         brain.jabStreak = brain.observedAttack === 'jab' ? Math.min(brain.jabStreak + 1, 99) : 0;
         brain.recoverStreak = brain.recovering ? Math.min(brain.recoverStreak + 1, 99) : 0;
         brain.observedCrouch = p.crouch;
