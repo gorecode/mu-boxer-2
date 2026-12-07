@@ -5,7 +5,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { difficultyProfiles } from '../src/fight/difficulty.ts';
-import { HIT_HISTORY_LIMIT, hitBaseCommand, recordOpponentHit, type HitLevel } from '../src/fight/hit-memory.ts';
+import { HIT_HISTORY_LIMIT, hitBaseCommand, inboundDirtThreat, recordOpponentHit, type HitLevel } from '../src/fight/hit-memory.ts';
 import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
 import type { Attack } from '../src/fight/moves.ts';
@@ -84,6 +84,25 @@ function mirrorCpuFight(): Fight {
 }
 /** One real worker heavy press with the down direction: the command path resolves lowHigh. */
 const lowHighPress = (): Partial<Input> => ({ down: true, heavy: true });
+/** A street training fight parked on the ranged marks: the frozen CPU worker stands `distance` away and never walks, attacks or throws back. */
+function dirtFight(distance: number, mirror = false): Fight {
+  const s = cpuFight('street', mirror);
+  s.player.x = mirror ? s.worker.x + distance : s.worker.x - distance;
+  s.brain.timer = 1e4; s.aiWait = 9e5;
+  return s;
+}
+/** Arms the dirtFlick application the way a real clod contact records it: no execution id. */
+const clodHit = (s: Fight): void => { recordOpponentHit(s, 'dirtFlick', combatData.projectile.dirtFlick.level, 0, null); };
+/** Launches one real dirt throw and steps until the clod contacts something; that step's events. */
+function throwUntilContact(s: Fight): { events: FightEvent[]; landed: boolean } {
+  sessionOf(s).training.launchDirtFlick('player');
+  for (let i = 0; i < 400; i++) {
+    stepFight(s, { ...idleInput() }, dt);
+    const stepEvents: FightEvent[] = [...s.events];
+    if (stepEvents.some(e => e.type === 'projectile' && e.projectile?.phase === 'contact')) return { events: stepEvents, landed: true };
+  }
+  return { events: [], landed: false };
+}
 
 test('history keeps six cells, groups a move application, and displaces the oldest contact', () => {
   const s = cpuFight();
@@ -655,4 +674,167 @@ test('a level change with too little time to observe still beats the prepared st
   const upper = advance(s, .03);
   assert.ok(melee(upper, 'hit', 'lowHigh') > 0, 'the unobservable level change must beat the stance');
   assert.equal(s.worker.hp, s.worker.maxHp - 17);
+});
+
+test('the issue probe: two real clods teach, the third visible windup keeps the defense (#413)', () => {
+  for (const mirror of [false, true]) for (const distance of [540, 570]) {
+    const s = dirtFight(distance, mirror);
+    // Two real throws at the marks: each releases, flies and lands on the unprepared worker.
+    const first = throwUntilContact(s);
+    assert.ok(first.landed, `the first clod never reached the worker (mirror=${mirror} distance=${distance})`);
+    assert.ok(clod(first.events, 'body') > 0, 'the first contact was not a body hit');
+    assert.equal(s.brain.history.length, 1);
+    assert.equal(preparedOf(s), null, 'one clod application stays below the street threshold');
+    const second = throwUntilContact(s);
+    assert.ok(second.landed, 'the second clod never reached the worker');
+    assert.equal(s.brain.history.length, 2);
+    assert.equal(preparedOf(s)?.kind, 'dirtFlick', 'the repeat did not arm the prepared defense');
+    assert.equal(preparedOf(s)?.level, combatData.projectile.dirtFlick.level);
+    assert.equal(s.worker.hp, s.worker.maxHp - 8, 'the two hits must be the only damage so far');
+    // The third throw opens with a visible windup: the armed defense must survive it,
+    // the release and the whole flight, and really meet the clod.
+    sessionOf(s).training.launchDirtFlick('player');
+    let windupHeld = false, flightHeld = false;
+    let stepEvents: FightEvent[] = [], landed = false;
+    for (let i = 0; i < 400; i++) {
+      stepFight(s, { ...idleInput() }, dt);
+      stepEvents = [...s.events];
+      if (s.dirtFlick.pending.player) windupHeld ||= preparedOf(s)?.kind === 'dirtFlick' && s.worker.blocking && !s.worker.crouch;
+      else if (s.dirtFlick.active.some(clod => clod.owner === 'player')) flightHeld ||= preparedOf(s)?.kind === 'dirtFlick' && s.worker.blocking && !s.worker.crouch;
+      if (stepEvents.some(e => e.type === 'projectile' && e.projectile?.phase === 'contact')) { landed = true; break; }
+    }
+    assert.ok(landed, 'the third clod never flew');
+    assert.ok(windupHeld, `the visible windup did not keep the defense (mirror=${mirror} distance=${distance})`);
+    assert.ok(flightHeld, `the flying clod did not keep the defense (mirror=${mirror} distance=${distance})`);
+    assert.ok(clod(stepEvents, 'blocked') > 0, 'the held stance did not block the third clod');
+    assert.equal(s.worker.hp, s.worker.maxHp - 8, 'the third clod was not defended');
+    assert.equal(s.worker.guard, 100 - (combatData.projectile.dirtFlick.damage + 13), 'the held block did not consume the guard');
+    assert.equal(s.brain.history.length, 2, 'a blocked clod recorded a cell');
+    assert.equal(preparedOf(s), null, 'the first contact ends the window');
+  }
+});
+
+test('a live threat carries the window past its deadline, the empty sky closes it (#413)', () => {
+  const s = dirtFight(540);
+  clodHit(s); clodHit(s);
+  // The third throw starts at once, so its clod is already inbound when the armed
+  // deadline (.3 from the arming hit) runs out mid-flight.
+  sessionOf(s).training.launchDirtFlick('player');
+  advance(s, .35);
+  assert.ok(s.dirtFlick.active.some(clod => clod.owner === 'player'), 'the clod did not release');
+  assert.ok(preparedOf(s), 'the flying clod did not carry the window past its deadline');
+  assert.equal(s.worker.blocking, true);
+  // The same deadline closes the window once nothing is inbound anymore.
+  advance(s, 1.5);
+  assert.equal(preparedOf(s), null);
+  assert.equal(s.worker.blocking, false);
+});
+
+test('a cancelled windup closes the window within its bound (#413)', () => {
+  const s = dirtFight(540);
+  clodHit(s); clodHit(s);
+  sessionOf(s).training.launchDirtFlick('player');
+  advance(s, .1);
+  assert.ok(s.dirtFlick.pending.player, 'the windup never opened');
+  assert.equal(preparedOf(s)?.kind, 'dirtFlick');
+  assert.equal(s.worker.blocking, true);
+  // A counter-hit interrupts the thrower: the release window dies with him, no clod ever appears.
+  Object.assign(s.player, { reaction: 'light', stun: .3, action: null });
+  advance(s, .05);
+  assert.equal(s.dirtFlick.pending.player, null, 'the interrupted windup survived');
+  advance(s, .4);
+  assert.equal(preparedOf(s), null, 'the cancelled threat must not hold the window');
+  assert.equal(s.worker.blocking, false);
+});
+
+test('a clod flying past the Worker ends the held window without contact (#413)', () => {
+  const s = dirtFight(540);
+  clodHit(s); clodHit(s);
+  assert.equal(preparedOf(s)?.kind, 'dirtFlick');
+  // The invulnerable worker lets the clod sail through and past him.
+  s.worker.invulnerable = 999;
+  sessionOf(s).training.launchDirtFlick('player');
+  advance(s, .3);
+  assert.equal(preparedOf(s)?.kind, 'dirtFlick', 'the window dropped while the clod was still inbound');
+  assert.equal(s.worker.blocking, true);
+  let passed = false;
+  for (let i = 0; i < 300; i++) {
+    stepFight(s, { ...idleInput() }, dt);
+    const clods = s.dirtFlick.active.filter(clod => clod.owner === 'player');
+    if (clods.length && clods.every(clod => clod.facing * (s.worker.x - clod.x) <= 0)) { passed = true; break; }
+  }
+  assert.ok(passed, 'the clod never passed the worker');
+  advance(s, .05);
+  assert.equal(preparedOf(s), null, 'the passing clod must not keep the window');
+  assert.equal(s.worker.blocking, false);
+  assert.equal(s.brain.history.length, 2, 'a passing clod recorded a cell');
+});
+
+test('the ranged threat reads direction, ownership and arena bounds (#413)', () => {
+  const s = dirtFight(540);
+  const tuning = combatData.projectile.dirtFlick;
+  assert.equal(inboundDirtThreat(s), false, 'an empty sky is no threat');
+  // An approaching player clod is the threat; the same clod past the Worker, flying away, beyond the arena or thrown by the Worker is none.
+  s.dirtFlick.active.push({ id: 1, owner: 'player', facing: 1, x: s.worker.x - 200, y: 500, vx: tuning.forwardSpeed, vy: 0, age: 0 });
+  assert.equal(inboundDirtThreat(s), true, 'an approaching clod must threaten');
+  s.dirtFlick.active[0]!.x = s.worker.x + 200;
+  assert.equal(inboundDirtThreat(s), false, 'a clod flying away must not threaten');
+  s.dirtFlick.active[0]!.x = combatData.arena.maxX + tuning.radius + 1;
+  assert.equal(inboundDirtThreat(s), false, 'a clod beyond the arena must not threaten');
+  s.dirtFlick.active[0]!.owner = 'worker'; s.dirtFlick.active[0]!.x = s.worker.x - 200;
+  assert.equal(inboundDirtThreat(s), false, 'a clod thrown by the Worker must not threaten him');
+  s.dirtFlick.active.length = 0;
+  // The visible windup threatens only while the release would fly toward the Worker.
+  s.dirtFlick.pending.player = { owner: 'player', remaining: tuning.startup };
+  assert.equal(inboundDirtThreat(s), true, 'a windup toward the Worker must threaten');
+  s.player.facing = -1;
+  assert.equal(inboundDirtThreat(s), false, 'a windup turned away must not threaten');
+  s.player.facing = 1; s.player.x = combatData.arena.maxX - 100; s.worker.x = combatData.arena.maxX - 400;
+  assert.equal(inboundDirtThreat(s), false, 'a windup facing the wall must not threaten');
+  s.player.facing = -1;
+  assert.equal(inboundDirtThreat(s), true, 'the same windup toward the Worker threatens');
+  s.dirtFlick.pending.player = null;
+  s.dirtFlick.pending.worker = { owner: 'worker', remaining: tuning.startup };
+  assert.equal(inboundDirtThreat(s), false, 'the Worker own windup threatens nobody');
+  s.dirtFlick.pending.worker = null;
+  // With nothing inbound the armed window still ends at its finite deadline.
+  clodHit(s); clodHit(s);
+  assert.ok(preparedOf(s));
+  advance(s, difficultyProfiles.street.hitMemory.window + 2 * dt);
+  assert.equal(preparedOf(s), null, 'the bounded window did not expire on the empty sky');
+});
+
+test('a depleted guard still breaks on the held stance: the regular penetration (#413)', () => {
+  const s = dirtFight(540);
+  clodHit(s); clodHit(s);
+  // The throw starts at once, so the armed stance really meets the clod.
+  s.worker.guard = 16;
+  const first = throwUntilContact(s);
+  assert.ok(clod(first.events, 'blocked') > 0, 'the held stance did not meet the clod');
+  assert.equal(s.worker.guard, 0, 'the block did not consume the last guard');
+  assert.ok(s.worker.stun >= .79, 'the standard guard-break stun is missing');
+  assert.equal(s.worker.hp, s.worker.maxHp, 'a defended clod must not cost HP');
+  assert.equal(preparedOf(s), null, 'the contact ended the window');
+  // The next clod meets the open worker: the standard hit lands through the broken guard.
+  const second = throwUntilContact(s);
+  assert.ok(clod(second.events, 'face') + clod(second.events, 'body') > 0, 'the open worker did not take the clod');
+  assert.ok(s.worker.hp < s.worker.maxHp, 'the open worker lost no HP to the clod');
+});
+
+test('a contactless recovery of the observed throw never reads as a whiff while the clod flies (#413)', () => {
+  const s = dirtFight(540);
+  clodHit(s); clodHit(s);
+  sessionOf(s).training.launchDirtFlick('player');
+  advance(s, .3);
+  assert.ok(s.dirtFlick.active.some(clod => clod.owner === 'player'), 'the clod did not release');
+  // The observation pair carries the familiar dirtFlick execution already recovering, contactless —
+  // its clod is still inbound, so this is not the melee whiff of #412.
+  s.player.action = { kind: 'dirtFlick', time: moves.dirtFlick.windup + moves.dirtFlick.active + .05, connected: false };
+  s.brain.observedAttack = 'dirtFlick'; s.brain.recovering = true; s.brain.observedOutcome = null;
+  s.brain.timer = .01;
+  advance(s, .05);
+  assert.equal(s.brain.observedAttack, 'dirtFlick');
+  assert.equal(s.brain.recovering, true);
+  assert.equal(preparedOf(s)?.kind, 'dirtFlick', 'the flying clod was spent on the whiff branch');
+  assert.equal(s.worker.blocking, true);
 });
