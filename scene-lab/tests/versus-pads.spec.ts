@@ -313,3 +313,83 @@ test('a CPU visit frees a pad that joined p2 early: its hold and loss change not
   await expect(page.locator('#pause-card')).toBeHidden();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
 });
+test('a fresh LT strike fires while the resume button is still held (#370)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pads on the desktop project');
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    // P1 keeps light on LT and jump takes South, so the resume button keeps
+    // driving a combat action under the fight layout.
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1,
+      difficulty: 'warmup',
+      controls: {
+        gamepad: { p1: { light: [6], heavy: [2], leadKick: [1], rearKick: [3], block: [4, 5], jump: [0], dodge: [7] } },
+      },
+    }));
+    const make = (id: string, index: number) => ({
+      id,
+      index,
+      connected: true,
+      mapping: 'standard',
+      timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    });
+    const pads = [make('Xbox Wireless Controller', 0)];
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => pads.filter(pad => pad.connected),
+    });
+    (window as unknown as PadsWindow).__pads = {
+      setButton(slot, index, pressed) {
+        const state = pads[slot]!.buttons[index]!;
+        state.pressed = pressed;
+        state.value = pressed ? 1 : 0;
+      },
+      connect(slot, connected) { pads[slot]!.connected = connected; },
+    };
+  });
+  await page.goto(`${origin}/game.html?renderScale=0.25`);
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await frames(page);
+
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-mode-two')).toBeFocused();
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-mode-cpu')).toBeFocused();
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await press(page, 0, 0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
+
+  // Pause and resume with South held: the confirm press never becomes a strike.
+  await press(page, 0, 9);
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await setButton(page, 0, 0, true);
+  await expect(page.locator('#pause-card')).toBeHidden();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+
+  // The LT front right after the flip strikes while South is still held.
+  await setButton(page, 0, 6, true);
+  await expect(arena).toHaveAttribute('data-player-action', 'jab', { timeout: 3_000 });
+  // Holding both buttons repeats nothing: the jab ends and stays ended.
+  await expect(arena).toHaveAttribute('data-player-action', '', { timeout: 8_000 });
+  await frames(page, 8);
+  await expect(arena).toHaveAttribute('data-player-action', '');
+  await setButton(page, 0, 6, false);
+  await frames(page, 3);
+  await expect(arena).toHaveAttribute('data-player-action', '');
+
+  // The released resume button acts again under its own combat action.
+  await setButton(page, 0, 0, false);
+  await frames(page, 2);
+  await setButton(page, 0, 0, true);
+  await expect.poll(async () => Number(await arena.getAttribute('data-player-y')), { timeout: 5_000 }).toBeGreaterThan(0);
+  await setButton(page, 0, 0, false);
+  await frames(page, 3);
+});

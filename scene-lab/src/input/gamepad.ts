@@ -113,12 +113,16 @@ function axis(pad: Gamepad, index: number): number {
  * like a selected one. Combat actions resolve through the seat profile set
  * as `mapping`; a layout change keeps what the pad held at the previous read
  * waiting for a release, while a front that rises with the new layout acts at
- * once. While a capture sink is armed, the probe reports button fronts to it
- * instead of acting.
+ * once. Suppression tracks physical buttons, so a hold carried across a
+ * boundary or a layout change locks only the actions it still drives and
+ * never a fresh front of the action that takes the button over (#370). While
+ * a capture sink is armed, the probe reports button fronts to it instead of
+ * acting.
  */
 class PadReading {
   private previous = new Set<PadAction>();
-  private suppressed = new Set<PadAction>();
+  /** Buttons held across a boundary or layout change; each waits for a release. */
+  private suppressedButtons = new Set<number>();
   private suppressedDirections = new Set<DirKey>();
   /** Raw buttons and directions down at the previous read, across layout changes. */
   private physical = new Set<number>();
@@ -161,7 +165,7 @@ class PadReading {
   /** Forgets hysteresis, suppression and probe memory; used when the pad leaves or a new one appears. */
   reset(): void {
     this.previous.clear();
-    this.suppressed.clear();
+    this.suppressedButtons.clear();
     this.suppressedDirections.clear();
     this.physical.clear();
     this.physicalDirections.clear();
@@ -174,7 +178,10 @@ class PadReading {
 
   /** The next poll reports nothing for anything currently held; each needs a release. */
   suppressHeld(): void {
-    for (const action of this.last.actions) this.suppressed.add(action);
+    // Suppression follows the held buttons, not the actions they drove at the
+    // last read: a layout change then cannot lock a fresh front of the action
+    // that takes a button over (#370).
+    for (const index of this.physical) this.suppressedButtons.add(index);
     for (const key of DIRECTION_KEYS) if (this.last.directions[key]) this.suppressedDirections.add(key);
     this.previous.clear();
   }
@@ -201,10 +208,17 @@ class PadReading {
     }
     const held: PadAction[] = [];
     for (const action of this.rawActions(pad)) {
-      if (this.suppressed.has(action)) continue;
+      const indexes = action === 'pause' ? [PAUSE_BUTTON] : this.mappingProfile[action];
+      // An action waits while it is held only through carried buttons; a
+      // fresh front through any of its buttons strikes at once.
+      const carried = indexes.some(index => this.stillHeld(pad, index) && this.suppressedButtons.has(index));
+      const fresh = indexes.some(index => this.stillHeld(pad, index) && !this.suppressedButtons.has(index));
+      if (carried && !fresh) continue;
       held.push(action);
     }
-    for (const action of this.suppressed) if (!this.rawAction(pad, action)) this.suppressed.delete(action);
+    for (const index of [...this.suppressedButtons]) {
+      if (!this.stillHeld(pad, index)) this.suppressedButtons.delete(index);
+    }
     const pressed = held.filter(action => !this.previous.has(action));
     const released = [...this.previous].filter(action => !held.includes(action));
     this.previous = new Set(held);
@@ -222,11 +236,8 @@ class PadReading {
     for (const key of DIRECTION_KEYS) {
       if (directions[key] && this.physicalDirections.has(key)) this.suppressedDirections.add(key);
     }
-    for (const action of PAD_ORDER) {
-      const indexes = action === 'pause' ? [PAUSE_BUTTON] : this.mappingProfile[action];
-      const down = indexes.some(index => this.downAt(pad, index));
-      const fresh = indexes.some(index => this.downAt(pad, index) && !this.physical.has(index));
-      if (down && !fresh) this.suppressed.add(action);
+    for (const index of this.physical) {
+      if (this.downAt(pad, index)) this.suppressedButtons.add(index);
     }
     this.previous.clear();
   }
@@ -235,6 +246,12 @@ class PadReading {
   private downAt(pad: Gamepad, index: number): boolean {
     const state = button(pad, index);
     return TRIGGER_BUTTONS.has(index) ? state.pressed || state.value >= PAD_ENGAGE : state.pressed || state.value >= 0.5;
+  }
+
+  /** Whether one physical button still reads as held, with the trigger release threshold. */
+  private stillHeld(pad: Gamepad, index: number): boolean {
+    const state = button(pad, index);
+    return TRIGGER_BUTTONS.has(index) ? state.pressed || state.value > PAD_RELEASE : state.pressed || state.value >= 0.5;
   }
 
   /** Remembers the raw pad state, so a layout change can tell held buttons from fresh fronts. */
@@ -247,12 +264,14 @@ class PadReading {
     for (const key of DIRECTION_KEYS) if (raw[key]) this.physicalDirections.add(key);
   }
 
-  /** Everything the pad already holds waits for a release under the new layout. */
+  /** Everything the pad already holds waits for a release under the current layout. */
   private swallowHeld(pad: Gamepad): void {
-    for (const action of this.rawActions(pad)) this.suppressed.add(action);
+    // rawActions keeps the trigger hysteresis continuous with the held buttons.
+    this.rawActions(pad);
+    this.notePhysical(pad);
+    for (const index of this.physical) this.suppressedButtons.add(index);
     const directions = this.rawDirections(pad);
     for (const key of DIRECTION_KEYS) if (directions[key]) this.suppressedDirections.add(key);
-    this.notePhysical(pad);
   }
 
   /**

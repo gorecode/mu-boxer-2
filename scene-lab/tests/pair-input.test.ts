@@ -1047,3 +1047,161 @@ test('a fresh direction front walks at the flip and a held direction masks one r
   setButton(pad, 14, false);
   poll();
 });
+
+test('a fresh trigger front strikes while the resume confirm is still held (#370)', () => {
+  // The post-override layout from the report: light took LT and jump took
+  // South, so the resume button keeps driving a combat action.
+  const pad = gamepad({ index: 0 });
+  const profiles = {
+    p1: normalizePadProfile({ light: [6], jump: [0] }, DEFAULT_PAD_PROFILE),
+    p2: DEFAULT_PAD_PROFILE,
+  };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+  adapter.input('p1');
+
+  // The pause menu reads the South press as the resume confirm and the host
+  // clears the adapter on the way out; the button stays held.
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  poll();
+  adapter.drainMenu();
+  setButton(pad, 0, true);
+  poll();
+  assert.equal(adapter.drainMenu()[0]?.confirm, true, 'the menu confirms the resume on South');
+  adapter.clear();
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  setButton(pad, 6, true); // LT front after the last menu read, South still held
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'the fresh trigger strikes while the resume button holds');
+  const frame = adapter.input('p1');
+  assert.equal(frame.jump, false, 'the held South fires no jump');
+  assert.deepEqual(adapter.padSnapshotOf('p1')!.actions, ['light'], 'the held South holds no action under the combat layout');
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), [], 'the held trigger does not repeat the strike');
+  setButton(pad, 6, false);
+  poll();
+  assert.deepEqual(adapter.input('p1').events, [], 'releasing the trigger keeps the carried South silent');
+  setButton(pad, 0, false);
+  poll();
+  setButton(pad, 0, true);
+  poll();
+  assert.equal(adapter.input('p1').jump, true, 'a fresh press of the resume button acts after release');
+  setButton(pad, 0, false);
+  poll();
+});
+
+test('the held resume press still waits for a release under the default layout (#370)', () => {
+  const pad = gamepad({ index: 0 });
+  const profiles = { p1: DEFAULT_PAD_PROFILE, p2: DEFAULT_PAD_PROFILE };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+  adapter.input('p1');
+
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  setButton(pad, 0, true);
+  poll();
+  assert.equal(adapter.drainMenu()[0]?.confirm, true, 'the menu confirms the resume on South');
+  adapter.clear();
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  poll();
+  const frame = adapter.input('p1');
+  assert.deepEqual(frame.events, [], 'the held resume press does not strike light');
+  assert.deepEqual(adapter.padSnapshotOf('p1')!.actions, [], 'the carried hold holds nothing');
+  setButton(pad, 0, false);
+  poll();
+  setButton(pad, 0, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'a fresh press after release strikes');
+  setButton(pad, 0, false);
+  poll();
+});
+
+test('a resume without a pad press leaves the pad free to strike at once (#370)', () => {
+  const pad = gamepad({ index: 0 });
+  const profiles = { p1: normalizePadProfile({ light: [6] }, DEFAULT_PAD_PROFILE), p2: DEFAULT_PAD_PROFILE };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+  adapter.input('p1');
+
+  // The mouse resumes, so the last menu read stays neutral and the adapter
+  // still clears on the way out.
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  poll();
+  assert.deepEqual(adapter.drainMenu(), []);
+  adapter.clear();
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  setButton(pad, 6, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'the fresh trigger strikes after a mouse resume');
+  setButton(pad, 6, false);
+  poll();
+});
+
+test('an alias pair strikes through the fresh button while the other alias holds across resume (#370)', () => {
+  const pad = gamepad({ index: 0 });
+  const profiles = { p1: normalizePadProfile({ light: [6, 0] }, DEFAULT_PAD_PROFILE), p2: DEFAULT_PAD_PROFILE };
+  const adapter = createPairInput({ source: () => [pad], pads: () => profiles });
+  const poll = (): PairEvent[] => {
+    adapter.pollPads();
+    return adapter.drainEvents();
+  };
+  poll();
+  setButton(pad, 0, true); poll();
+  setButton(pad, 0, false); poll();
+  adapter.input('p1');
+
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  setButton(pad, 0, true);
+  poll();
+  assert.equal(adapter.drainMenu()[0]?.confirm, true, 'the menu confirms the resume on South');
+  adapter.clear();
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  setButton(pad, 6, true); // LT presses after the last menu read, South still held
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'the fresh LT alias strikes while the South alias holds');
+  setButton(pad, 6, false);
+  setButton(pad, 0, false);
+  poll();
+
+  // The mirror: LT holds into the menu and South presses after the flip.
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  setButton(pad, 6, true);
+  poll();
+  assert.deepEqual(adapter.drainMenu(), [], 'the LT hold confirms nothing in the menu');
+  adapter.clear();
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  setButton(pad, 0, true);
+  poll();
+  assert.deepEqual(presses(adapter.input('p1')), ['light'], 'the fresh South alias strikes while the LT alias holds');
+  setButton(pad, 0, false);
+  setButton(pad, 6, false);
+  poll();
+});
