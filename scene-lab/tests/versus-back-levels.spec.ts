@@ -8,6 +8,9 @@ import { harness } from '../browser-harness.ts';
  * level. Real keyboard, one API-emulated pad — no physical controller.
  * Issue #372: East/B follows the same contract past a ready lock, and a
  * confirm sharing the pulse with Back never starts the match.
+ * Issue #394: the shared confirm+Back fronts rise in one browser call, so one
+ * pad read sees them together — the test tracks that read; a confirm on its
+ * own poll still launches the match.
  */
 const origin = harness.previewBase;
 
@@ -17,10 +20,29 @@ interface PadsWindow extends Window {
   };
 }
 
+/** `twoPads` also exposes the pad reads that saw its slot-1 South and East held together (#394). */
+interface TrackedPadsWindow extends Window {
+  __pads: PadsWindow['__pads'] & { sharedReads(): number };
+}
+
 const setButton = (page: Page, slot: number, index: number, pressed: boolean): Promise<void> =>
   page.evaluate(({ slot, index, pressed }) => {
     (window as unknown as PadsWindow).__pads.setButton(slot, index, pressed);
   }, { slot, index, pressed });
+
+/** Sets every front in one browser call, so no frame can see one button without the other (#394). */
+const setButtons = (
+  page: Page,
+  presses: ReadonlyArray<{ slot: number; index: number; pressed: boolean }>,
+): Promise<void> =>
+  page.evaluate(items => {
+    const pads = (window as unknown as PadsWindow).__pads;
+    for (const { slot, index, pressed } of items) pads.setButton(slot, index, pressed);
+  }, presses);
+
+/** Pad-list reads that saw the tracked pair held together; zero means no shared poll (#394). */
+const sharedReads = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as unknown as TrackedPadsWindow).__pads.sharedReads());
 
 async function frames(page: Page, count = 3): Promise<void> {
   await page.evaluate(async (times: number) => {
@@ -222,16 +244,25 @@ const twoPads = async (page: Page): Promise<void> => {
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
     });
     const pads = [make('Xbox Wireless Controller', 0), make('DualSense Wireless Controller', 1)];
+    // Every pad-list read that finds slot 1 holding South and East together
+    // counts: the shared front must exist for the Back-win pulse to be real (#394).
+    let shared = 0;
     Object.defineProperty(navigator, 'getGamepads', {
       configurable: true,
-      value: () => pads.filter(pad => pad.connected),
+      value: () => {
+        const south = pads[1]!.buttons[0]!;
+        const east = pads[1]!.buttons[1]!;
+        if (south.pressed && east.pressed) shared += 1;
+        return pads.filter(pad => pad.connected);
+      },
     });
-    (window as unknown as PadsWindow).__pads = {
+    (window as unknown as TrackedPadsWindow).__pads = {
       setButton(slot, index, pressed) {
         const state = pads[slot]!.buttons[index]!;
         state.pressed = pressed;
         state.value = pressed ? 1 : 0;
       },
+      sharedReads: () => shared,
     };
   });
 };
@@ -330,14 +361,19 @@ test('confirm and cancel on one pad never start the match: Back wins and the mod
   await press(page, 1, 0);
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
 
-  // South and East land in one poll: the confirm would complete the launch,
-  // the Back sharing the pulse must win and the stale confirm dies on the
-  // reset token.
-  await setButton(page, 1, 0, true);
-  await setButton(page, 1, 1, true);
+  // South and East land in one poll: the fronts rise in one browser call, so
+  // no frame can see the confirm without the Back (#394). The tracker pins
+  // the shared read the Back-win pulse needs.
+  await setButtons(page, [
+    { slot: 1, index: 0, pressed: true },
+    { slot: 1, index: 1, pressed: true },
+  ]);
   await frames(page);
-  await setButton(page, 1, 0, false);
-  await setButton(page, 1, 1, false);
+  expect(await sharedReads(page)).toBeGreaterThan(0);
+  await setButtons(page, [
+    { slot: 1, index: 0, pressed: false },
+    { slot: 1, index: 1, pressed: false },
+  ]);
   await frames(page);
 
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
@@ -348,4 +384,25 @@ test('confirm and cancel on one pad never start the match: Back wins and the mod
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'false');
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
+});
+
+test('a confirm on its own poll still starts the match: only the shared front is guarded (#394)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pads on the desktop project');
+  await twoPads(page);
+  await openSelect(page);
+  await frames(page);
+
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
+
+  // The same South front without a shared East confirms on its own poll and
+  // the match starts: the arena replaces the select.
+  await press(page, 1, 0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
 });
