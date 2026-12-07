@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createFight, copyTraining, idleInput, pauseFight, resumeFight, stepFight, type Fight, type Input } from '../src/fight/model.ts';
-import { celAt, createMoveCatalog, strikeAt, workerAttacks } from '../src/fight/moves.ts';
+import { createMoveCatalog, strikeAt, workerAttacks } from '../src/fight/moves.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { workerPose, spriteSelection } from '../src/fight/boxer-animation.ts';
@@ -12,7 +12,6 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
 
 const moves = createMoveCatalog();
 const manifest = validateSpriteManifest(manifestJson);
-const sha256 = (path: URL): string => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 interface OverheadRecord {
   key: 'worker'; index: number; id: string;
