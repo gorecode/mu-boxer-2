@@ -134,13 +134,10 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
         const back = (pulse.left || pulse.up) && !(pulse.right || pulse.down);
         if (forward) dispatch({ type: 'move', seat: pulse.seat, token, delta: 1 });
         if (back) dispatch({ type: 'move', seat: pulse.seat, token, delta: -1 });
-        if (pulse.cancel) {
-          // The ready lock is one level: East/B lifts it and the seat stays.
-          // An unconfirmed seat gives way to the same Back that closes into
-          // the mode row.
-          if (seatState.ready) dispatch({ type: 'cancel', seat: pulse.seat, token });
-          else stepBackRef.current();
-        }
+        // One Back closes one level whatever the seat answered (#348): East/B
+        // re-opens the mode row joined, ready or empty, and the stale confirm
+        // that shares the pulse dies on the reset token.
+        if (pulse.cancel) stepBackRef.current();
         if (pulse.confirm) dispatch({ type: 'confirm', seat: pulse.seat, token });
       }
     };
