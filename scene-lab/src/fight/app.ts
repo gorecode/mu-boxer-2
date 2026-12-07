@@ -655,6 +655,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.text('callout', callout);
     const attack = fight.worker.action, brain = fight.brain;
     hud.dataset('workerStage', String(brain.stage)); hud.dataset('workerStageTime', String(brain.stageTime));
+    // The prepared-defense diagnostic (#414): the familiar kind the memory is currently meeting with a held stance.
+    hud.dataset('workerPrepared', brain.prepared?.kind ?? '');
     // Only an actual threat or a real opening is worth a line; idle advice is gone.
     const hint = attack ? workerAttackHint(attack.kind, attack.time, session.moves)
       : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : '';
