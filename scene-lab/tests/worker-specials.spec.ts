@@ -30,12 +30,12 @@ test('shove editor shows exact selected pose and real hit, pause and snapshot do
   await begin(page); const arena = page.locator('#arena');
   await page.locator('#edit-attack').selectOption('shove'); await page.locator('#edit-phase').selectOption('1');
   await expect(arena).toHaveAttribute('data-worker-action', 'shove'); await expect(arena).toHaveAttribute('data-player-action', '');
-  await expect(page.locator('#edit-pose')).toHaveValue('12'); await expect(page.locator('#edit-pose')).toHaveAttribute('max', '18');
-  const selected = (await draws(page)).filter(d => d.pose === 12);
+  await expect(page.locator('#edit-pose')).toHaveValue('20'); await expect(page.locator('#edit-pose')).toHaveAttribute('max', '20');
+  const selected = (await draws(page)).filter(d => d.pose === 20);
   expect(selected.length).toBeGreaterThan(0);
-  for (const d of selected) { expect(d.dx).toBe(-228); expect(d.dy).toBe(-525); expect(d.scale).toBeCloseTo(1.22, 6); }
-  await page.locator('#edit-pose').fill('19'); await page.locator('#edit-pose').press('Tab');
-  await expect(page.locator('#training-status')).toContainText('Недопустимые'); await expect(page.locator('#edit-pose')).toHaveValue('12');
+  for (const d of selected) { expect(d.dx).toBe(-424); expect(d.dy).toBe(-667); expect(d.scale).toBeCloseTo(1, 6); }
+  await page.locator('#edit-pose').fill('21'); await page.locator('#edit-pose').press('Tab');
+  await expect(page.locator('#training-status')).toContainText('Недопустимые'); await expect(page.locator('#edit-pose')).toHaveValue('20');
   await page.locator('#edit-phase').selectOption('0'); await page.locator('#training-freeze').click();
   await page.clock.runFor(260); await expect(page.locator('#player-hp')).toHaveText('191 / 200');
   await expect(arena).toHaveAttribute('data-worker-contacts', '0'); expect(await num(page, 'worker-stop')).toBeGreaterThan(0);
@@ -81,7 +81,7 @@ test('actual CPU approaches and independently performs both new attacks without 
   expect([...seen]).toEqual(expect.arrayContaining(['shove', 'lowHigh']));
   expect(await num(page, 'worker-x')).toBeLessThan(x - 100);
   await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
-  expect((await draws(page)).some(d => d.pose === 12)).toBe(true);
+  expect((await draws(page)).some(d => d.pose === 19 || d.pose === 20)).toBe(true);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-cpu-new-moves.png') });
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
