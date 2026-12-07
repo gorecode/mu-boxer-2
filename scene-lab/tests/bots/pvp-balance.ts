@@ -728,7 +728,12 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * смесь ревизий — не один baseline и отвергается с id конфликтных строк.
  * Строка, заявляющая финальный исход, обязана донести согласующийся финал:
  * без terminal или с другим победителем запись повреждена (#392), а
- * timeout/invalid остаются штатной неполной диагностикой.
+ * timeout/invalid остаются штатной неполной диагностикой. Продублированные
+ * общие условия — режим наблюдения (задержка, интервал решений, смещение
+ * seed места) и идентификатор правил (kind/version) — сверяются в каждой
+ * строке с `meta`: расходящаяся строка или лживая общая метаинформация
+ * означают смешанный прогон и отвергаются с id и полем (#391), тогда как
+ * состав и HP правил остаются по-местными и проверяются записью.
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
@@ -768,6 +773,23 @@ export function buildPvPReport(
     }
   }
   if (revised.length) fail(`episodes mix revisions and are not one baseline: ${revised.join('; ')}`);
+  const mismatched: string[] = [];
+  for (const episode of episodes) {
+    const wrong: string[] = [];
+    for (const field of ['delayMs', 'decisionIntervalMs', 'seatSeedOffset'] as const) {
+      if (episode.observation[field] !== meta.observation[field]) {
+        wrong.push(`observation.${field} ${episode.observation[field]} does not match the report observation (${meta.observation[field]})`);
+      }
+    }
+    if (episode.rules.kind !== meta.rules.kind) {
+      wrong.push(`rules.kind "${episode.rules.kind}" does not match the report rules ("${meta.rules.kind}")`);
+    }
+    if (episode.rules.version !== meta.rules.version) {
+      wrong.push(`rules.version ${episode.rules.version} does not match the report rules (${meta.rules.version})`);
+    }
+    if (wrong.length) mismatched.push(`${episode.id}: ${wrong.join(', ')}`);
+  }
+  if (mismatched.length) fail(`episodes contradict the report conditions: ${mismatched.join('; ')}`);
   const presentIds = new Set(episodes.map(episode => episode.id));
   const missing = expected.filter(entry => !presentIds.has(entry.id)).map(entry => entry.id);
   const foreign = episodes.filter(episode => !cellById.has(episode.id)).map(episode => episode.id);
