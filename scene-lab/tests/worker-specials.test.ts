@@ -179,6 +179,7 @@ test('runtime shove uses the approved source hashes and registration; old worker
   assert.deepEqual(manifest.worker[12], { width: 500, height: 550, anchorX: 228, anchorY: 525, scale: 1.22 });
   const digest = (path: string) => createHash('sha256').update(readFileSync(new URL(path, root))).digest('hex');
   assert.equal(digest(audit.source), audit.source_sha256); assert.equal(digest(audit.runtime), audit.runtime_sha256);
-  assert.equal(Object.keys(audit.unchanged_worker_sha256).length, 12);
+  // worker-9 left this list when the approved sweep palette replaced it (worker-sweep-palette audit).
+  assert.equal(Object.keys(audit.unchanged_worker_sha256).length, 11);
   for (const [name, hash] of Object.entries(audit.unchanged_worker_sha256)) assert.equal(digest(`scene-lab/public/art/fight/${name}`), hash);
 });

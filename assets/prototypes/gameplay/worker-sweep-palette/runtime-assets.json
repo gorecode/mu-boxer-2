@@ -1,0 +1,53 @@
+{
+  "source": "assets/prototypes/gameplay/worker-sweep-palette/frames/contact.png",
+  "source_sha256": "5f688d5eab4a2a1cd05292c7e65bc35cd193dae788c32aa027a3e096f9376685",
+  "approved_variant": "A",
+  "source_url": "https://raw.githubusercontent.com/gorecode/mu-boxer-2/f52df802537573630fbdfa2d166e85a1bed10a0e/handoff/worker-graphics/sweep/contact.png",
+  "runtime": "scene-lab/public/art/fight/worker-9.webp",
+  "runtime_sha256": "2acd28be36f5e03a247d1e75efeec04e6eae90483897c17398a172cbbdf737ce",
+  "rgba_matches_source": true,
+  "registration": {
+    "width": 647,
+    "height": 314,
+    "anchorX": 405,
+    "anchorY": 314,
+    "scale": 1.1
+  },
+  "opaque_bounds": [
+    1,
+    2,
+    647,
+    313
+  ],
+  "previous_opaque_bounds": [
+    1,
+    4,
+    647,
+    313
+  ],
+  "shovel_tip_arena": {
+    "image_x": 1,
+    "arena_x": 444.4,
+    "arena_y": [
+      42.9,
+      48.4
+    ]
+  },
+  "unchanged_worker_sha256": {
+    "worker-0.webp": "b0db4eb58a12047833da6b58cc68325b88c4a805f729aea2f86b93733bedf05f",
+    "worker-1.webp": "3f98846c7db23e549b6a829906e077ef613d4c04d8f192fd012d098cb1ad84f8",
+    "worker-10.webp": "8c6293573a72b31c66e0773f9ac1292dc2b5d8b8a448a9c81279a28e3a667b97",
+    "worker-11.webp": "2c478c008d5b02e96308cb4b89cc1eeb818f5cee98e7805866b94d2e7613cdaa",
+    "worker-12.webp": "96a87495d4b494ec00f58700c06c34917d7dd37f159439f43a67495015785f93",
+    "worker-13.webp": "bf89106203a1e4b0a3084ed94b6ca74b614ec7a5097d6391478b328ed2fe4c54",
+    "worker-14.webp": "f7b0a323cc6c34a75e8b6e5d37822c7ac60dd38f69c7aa4d3408650a7815da2a",
+    "worker-15.webp": "5c90ca580bad0e2740bf85ad53acafe44f08e9a07ba4f2ee8858fea935f64bf3",
+    "worker-2.webp": "27b7e169cd17a1fb5b0a91dfc787358d0741b32405f91a984b4d425cebf8befc",
+    "worker-3.webp": "c444c8022caa7a6a1c15113ee34069920ea210c806fed25f0cdc5390812ede97",
+    "worker-4.webp": "40259295fa2e8034184dc0c42284c56138456e52e01fb816a706c159c68aca76",
+    "worker-5.webp": "a880d3e68921f884486fd38722c2cffaddb161dac591c401490ceaba7c97e1ab",
+    "worker-6.webp": "293f24f45131dbe5412376b0c54b2b5393572d0367b1fbe4347181802c4f989b",
+    "worker-7.webp": "adcbf1f12a2b01ea4f3bd9d9b4fdb04c179f83ed6893832c07a5bd166e48e775",
+    "worker-8.webp": "b8436422de467e2b2e86f5056065aa068869e3131ebcf6f74cc1058565599678"
+  }
+}
