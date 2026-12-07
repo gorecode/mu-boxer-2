@@ -90,37 +90,29 @@ const hp = async page => ({
   await page.keyboard.up('KeyL');
   await page.waitForTimeout(2500);
 
-  // Counter shove: the cpu answers a jab that it blocks. The first jab lands
-  // clean (the worker is recovering), which raises its guard for ~0.85 s; the
-  // second jab inside that window is defended and brain.counter fires the real
-  // counter shove (distance 200 is inside the 215 shove range). Re-guarding in
-  // between keeps the player safe and the counter shove itself blocked.
+  // Counter shove: the cpu answers a defended jab with brain.counter, and the
+  // choice lands on the shove when the exchange happens inside the 215 px shove
+  // range. Standing block only: crouching would feed the sweep response, and an
+  // attack from within its range+60 turns the worker's intent to guard, so the
+  // worker blocks the jab and immediately answers with the approved shove.
   await page.locator('#edit-attack').selectOption('shove');
   await page.locator('#edit-phase').selectOption('0');
   await page.locator('#edit-preview').click();
   await page.locator('#training-dummy').selectOption('cpu');
-  await page.keyboard.down('KeyS');
   await page.keyboard.down('KeyL');
   await page.locator('#training-freeze').click();
-  await page.waitForFunction(() => (document.querySelector('#training-stats')?.textContent ?? '').includes('возврат'), null, { timeout: 15000 });
-  // jab 1: clean hit on the recovering worker, then guard again
-  await page.keyboard.up('KeyS');
+  // close the gap below the retreat threshold (the worker backs off under 210)
+  await page.waitForTimeout(1200);
   await page.keyboard.up('KeyL');
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('KeyD');
+  // the jab from inside shovel range gets blocked -> the counter shove answers
   await page.keyboard.press('KeyJ');
-  const jabTime = Date.now();
-  await page.waitForTimeout(350);
-  await page.keyboard.down('KeyS');
+  await page.waitForTimeout(300);
   await page.keyboard.down('KeyL');
-  // jab 2 inside the worker's guard window: defended -> counter shove
-  await page.waitForTimeout(Math.max(0, 1000 - (Date.now() - jabTime)));
-  await page.keyboard.up('KeyS');
-  await page.keyboard.up('KeyL');
-  await page.keyboard.press('KeyJ');
-  await page.waitForTimeout(350);
-  await page.keyboard.down('KeyS');
-  await page.keyboard.down('KeyL');
-  for (let i = 0; i < 15; i++) {
-    await page.waitForTimeout(350);
+  for (let i = 0; i < 16; i++) {
+    await page.waitForTimeout(300);
     await arena.screenshot({ path: `${out}/a12-counter-${String(i).padStart(2, '0')}.png` });
   }
   await page.keyboard.up('KeyL');
