@@ -23,6 +23,10 @@
  * либо с другим победителем (#392). Инструмент собирает данные; выводы
  * о балансе делает отдельный
  * документ PVP_BALANCE_BASELINE.md.
+ *
+ * Отчёт дописывается в stdout до завершения процесса: код ставится через
+ * `process.exitCode`, и pipe получает весь машинный отчёт, а не обрыв
+ * на ёмкости трубы (#393).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -149,8 +153,8 @@ function main(): number {
 }
 
 try {
-  process.exit(main());
+  process.exitCode = main();
 } catch (error) {
   console.error(`pvp balance: ${error instanceof Error ? error.message : error}`);
-  process.exit(2);
+  process.exitCode = 2;
 }

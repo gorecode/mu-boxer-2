@@ -21,7 +21,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { characterHp } from '../src/fight/character.ts';
@@ -919,4 +919,98 @@ test('pvp balance CLI: inconsistent rules id is damaged data, local unknown and 
   const diagnosticAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke391-diagnostic.json')]);
   assert.equal(diagnosticAggregate.status, 0, diagnosticAggregate.stderr);
   assert.ok(diagnosticAggregate.stdout.includes('полный прогон (1/1 ячеек плана'), diagnosticAggregate.stdout);
+});
+
+test('pvp balance CLI: the machine report arrives intact through a piped stdout (#393)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], {
+      cwd: sceneRoot, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Baseline крупнее трубы stdout: полный план на 192 ячейки собирается без
+  // запуска модели — две реальные строки размножаются по seed-оси плана,
+  // каждая ячейка получает честные параметры (id, seed, категорию места).
+  const seeds = Array.from({ length: 96 }, (_, index) => 9011 + index * 2);
+  const plan = buildPvPPlan({
+    matchups: [{ p1: 'boxer', p2: 'boxer' }],
+    pairings: [{ p1: 'jab-pressure', p2: 'jab-pressure' }],
+    arrangements: ['p1-left', 'p1-right'],
+    seeds, timeoutSeconds: 100,
+  });
+  assert.equal(plan.length, 192);
+  const prototypes = new Map(realJabEpisodes().map(episode => [episode.arrangement, episode]));
+  const episodes = plan.map(entry => {
+    const prototype = prototypes.get(entry.arrangement)!;
+    return { ...structuredClone(prototype), id: entry.id, seed: entry.seed };
+  });
+  const large = buildPvPReport(episodes, meta({ seeds, requested: 192, episodes: 192 }));
+  assert.equal(large.meta.complete, true, JSON.stringify(large.meta.coverage));
+  const largePath = join(artifactDir, 'pvp-balance-smoke393.json');
+  writeFileSync(largePath, JSON.stringify(large, null, 1));
+
+  // Машинный отчёт через pipe stdout: дочерний процесс дописывает весь JSON,
+  // парсинг даёт все 192 эпизода и код 0 (наблюдение #393: обрыв на 65 536 байтах).
+  const jsonRun = run(['--aggregate', largePath, '--format', 'json']);
+  assert.equal(jsonRun.status, 0, jsonRun.stderr);
+  const jsonBytes = Buffer.byteLength(jsonRun.stdout);
+  assert.ok(jsonBytes > 128 * 1024, `report via pipe is ${jsonBytes} bytes, must exceed 128 KiB`);
+  const piped = JSON.parse(jsonRun.stdout) as { meta: PvPMeta; episodes: Array<{ id: string }> };
+  assert.equal(piped.meta.complete, true);
+  assert.deepEqual(piped.meta.coverage, { requested: 192, covered: 192, missing: [], foreign: [] });
+  assert.equal(piped.episodes.length, 192);
+  assert.equal(new Set(piped.episodes.map(episode => episode.id)).size, 192);
+
+  // Читаемая сводка через pipe: тот же полный прогон, без потерь.
+  const markdownRun = run(['--aggregate', largePath]);
+  assert.equal(markdownRun.status, 0, markdownRun.stderr);
+  assert.ok(markdownRun.stdout.includes('полный прогон (192/192 ячеек плана'), markdownRun.stdout.slice(0, 400));
+
+  // Перенаправление stdout прямо в файл: сборка маленькой матрицы с --format json.
+  const redirectedPath = join(artifactDir, 'pvp-balance-smoke393-stdout.json');
+  const fd = openSync(redirectedPath, 'w');
+  const fileRun = spawnSync(process.execPath, [cli,
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--format', 'json',
+    '--out', join(artifactDir, 'pvp-balance-smoke393-out.json'),
+  ], { cwd: sceneRoot, stdio: ['ignore', fd, 'pipe'] });
+  closeSync(fd);
+  assert.equal(fileRun.status, 0, fileRun.stderr?.toString() ?? '');
+  const redirected = JSON.parse(readFileSync(redirectedPath, 'utf8')) as { meta: PvPMeta; episodes: unknown[] };
+  assert.equal(redirected.meta.complete, true);
+  assert.equal(redirected.meta.plan.episodes, 2);
+  assert.equal(redirected.episodes.length, 2);
+
+  // Усечённый прогон через pipe: код 1, читаемая причина в stderr,
+  // донесённый JSON остаётся пригодным для парсинга.
+  const truncatedRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--max-episodes', '1',
+    '--format', 'json',
+    '--out', join(artifactDir, 'pvp-balance-smoke393-short.json'),
+  ]);
+  assert.equal(truncatedRun.status, 1, truncatedRun.stderr);
+  assert.ok(truncatedRun.stderr.includes('sample is incomplete: 1/2 plan cells'), truncatedRun.stderr);
+  const truncated = JSON.parse(truncatedRun.stdout) as { meta: PvPMeta };
+  assert.equal(truncated.meta.complete, false);
+  assert.equal(truncated.meta.plan.episodes, 1);
+
+  // Ошибка валидации через pipe: хранимое покрытие расходится с пересчётом —
+  // код 2 и читаемое сообщение, а не усечённый «успешный» отчёт.
+  const damaged = structuredClone(large) as unknown as { episodes: unknown[]; summary?: unknown; seats?: unknown };
+  damaged.episodes = damaged.episodes.slice(0, 100);
+  delete damaged.summary;
+  delete damaged.seats;
+  const damagedPath = join(artifactDir, 'pvp-balance-smoke393-damaged.json');
+  writeFileSync(damagedPath, JSON.stringify(damaged, null, 1));
+  const damagedRun = run(['--aggregate', damagedPath, '--format', 'json']);
+  assert.equal(damagedRun.status, 2, damagedRun.stderr);
+  assert.ok(damagedRun.stderr.includes('stored coverage does not match the recomputed plan coverage'), damagedRun.stderr);
 });
