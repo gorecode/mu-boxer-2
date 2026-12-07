@@ -433,6 +433,140 @@ test('simultaneous A and LT holds swap feet without inventing fronts (#371)', ()
   reader.poll(pad);
 });
 
+test('a held trigger stays suppressed through the band and never repeats its front (#389)', () => {
+  const pad = gamepad();
+  const reader = new FixedPadReader();
+  reader.adopt(pad);
+  // Engage LT, let it sink into the band: the hold keeps with no new front.
+  setButton(pad, 6, false, 0.8);
+  assert.ok(reader.poll(pad).pressed.includes('jump'), 'LT rises into a real jump front');
+  setButton(pad, 6, false, 0.30);
+  let snapshot = reader.poll(pad);
+  assert.ok(snapshot.actions.includes('jump'), 'hysteresis holds the jump inside the band');
+  assert.deepEqual(snapshot.pressed, [], 'the hold repeats nothing');
+
+  // Suppression while the trigger sits in the band locks it until a real release.
+  reader.suppressHeld();
+  snapshot = reader.poll(pad);
+  assert.deepEqual(snapshot.actions, [], 'the engaged trigger waits for a release');
+  assert.deepEqual(snapshot.pressed, [], 'and invents no fresh front out of the hold (#389)');
+  setButton(pad, 6, false, 0.34);
+  assert.deepEqual(reader.poll(pad).pressed, [], 'band wiggles never rearm the trigger');
+  setButton(pad, 6, false, 0.26);
+  assert.deepEqual(reader.poll(pad).actions, [], 'still locked at the top of the band');
+  setButton(pad, 6, false, 0.25);
+  assert.deepEqual(reader.poll(pad).actions, [], 'the hold ends at the release threshold');
+  setButton(pad, 6, false, 0.5);
+  assert.ok(reader.poll(pad).pressed.includes('jump'), 'a genuine front after the release passes');
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+
+  // A held A never blocks a genuine trigger front; the other trigger keeps its neutrality (#371).
+  setButton(pad, 0, true);
+  assert.ok(reader.poll(pad).pressed.includes('light'), 'A rises on its own');
+  setButton(pad, 7, false, 0.30);
+  assert.deepEqual(reader.poll(pad).pressed, [], 'RT resting in the band without engaging stays neutral');
+  setButton(pad, 6, false, 0.8);
+  snapshot = reader.poll(pad);
+  assert.ok(snapshot.pressed.includes('jump'), 'the fresh LT front passes while A is held');
+  assert.ok(snapshot.actions.includes('light'), 'the held A keeps acting');
+  setButton(pad, 6, false, 0);
+  setButton(pad, 7, false, 0);
+  setButton(pad, 0, false);
+  reader.poll(pad);
+});
+
+test('a trigger held in the band keeps waiting across a layout swap (#389)', () => {
+  const pad = gamepad();
+  const reader = new FixedPadReader();
+  reader.mapping = DEFAULT_PAD_PROFILE;
+  reader.poll(pad);
+  setButton(pad, 6, false, 0.8);
+  assert.ok(reader.poll(pad).pressed.includes('jump'), 'LT engages under the old layout');
+  setButton(pad, 6, false, 0.30);
+  assert.ok(reader.poll(pad).actions.includes('jump'), 'the hold sinks into the band');
+
+  // Swap the feet while LT only sits in the band, never releasing: no fresh dodge.
+  reader.mapping = normalizePadProfile({ jump: [7], dodge: [6] }, DEFAULT_PAD_PROFILE);
+  const swapped = reader.poll(pad);
+  assert.deepEqual(swapped.pressed, [], 'the band hold invents no front under the new layout (#389)');
+  assert.deepEqual(swapped.actions, [], 'the carried trigger waits for a release');
+  setButton(pad, 7, false, 0.8);
+  assert.ok(reader.poll(pad).pressed.includes('jump'), 'the untouched RT strikes under the new layout');
+  setButton(pad, 7, false, 0);
+  reader.poll(pad);
+  setButton(pad, 6, false, 0.2);
+  assert.deepEqual(reader.poll(pad).actions, [], 'the carried dodge clears on the real release');
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+  setButton(pad, 6, false, 0.5);
+  assert.ok(reader.poll(pad).pressed.includes('dodge'), 'a repressed LT strikes as the new dodge');
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+});
+
+test('a suppressed hold unlocks only through a source the action actually reads (#390)', () => {
+  const pad = gamepad();
+  const reader = new FixedPadReader();
+  reader.mapping = DEFAULT_PAD_PROFILE;
+  reader.poll(pad);
+  // LB is held at the suppression boundary; the layout then adds LT to block
+  // as its alias and moves jump onto RB.
+  setButton(pad, 4, true);
+  assert.ok(reader.poll(pad).pressed.includes('block'), 'LB rises into a block front first');
+  reader.suppressHeld();
+  reader.mapping = normalizePadProfile({ block: [4, 6], jump: [5] }, DEFAULT_PAD_PROFILE);
+
+  // LT crawling upward without ever engaging reads as held by the release
+  // threshold only: it must unlock nothing and invent no front.
+  for (const value of [0.2, 0.3, 0.49]) {
+    setButton(pad, 6, false, value);
+    const snapshot = reader.poll(pad);
+    assert.deepEqual(snapshot.pressed, [], `LT at ${value} invents no front`);
+    assert.deepEqual(snapshot.actions, [], `LT at ${value} unlocks the carried hold for nothing`);
+  }
+
+  // The actual digital activation strikes exactly once, with LB still held.
+  setButton(pad, 6, false, 0.5);
+  let snapshot = reader.poll(pad);
+  assert.deepEqual(snapshot.pressed, ['block'], 'the real LT activation strikes once');
+  assert.deepEqual(snapshot.actions, ['block'], 'the carried LB and the active alias coexist');
+  assert.deepEqual(reader.poll(pad).pressed, [], 'the hold repeats nothing');
+
+  // Releasing the original button leaves the alias in charge with no new front.
+  setButton(pad, 4, false);
+  snapshot = reader.poll(pad);
+  assert.deepEqual(snapshot.actions, ['block'], 'the alias keeps the action on its own');
+  assert.deepEqual(snapshot.pressed, [], 'and invents no second front');
+
+  setButton(pad, 6, false, 0);
+  assert.ok(reader.poll(pad).released.includes('block'), 'the alias hold ends at the release');
+  setButton(pad, 4, true);
+  assert.deepEqual(reader.poll(pad).pressed, ['block'], 'the released original button acts again');
+  setButton(pad, 4, false);
+  reader.poll(pad);
+});
+
+test('a genuine analog trigger front still strikes through a carried hold (#370)', () => {
+  const pad = gamepad();
+  const reader = new FixedPadReader();
+  reader.mapping = DEFAULT_PAD_PROFILE;
+  reader.poll(pad);
+  // The #370 scenario with a real analog LT rise: South is carried at the
+  // boundary and light takes LT afterwards.
+  setButton(pad, 0, true);
+  reader.poll(pad);
+  reader.suppressHeld();
+  reader.mapping = normalizePadProfile({ light: [6], jump: [0] }, DEFAULT_PAD_PROFILE);
+  assert.deepEqual(reader.poll(pad).actions, [], 'the carried South still waits under the new layout');
+  setButton(pad, 6, false, 0.34);
+  assert.deepEqual(reader.poll(pad).pressed, [], 'LT below the engage threshold stays dead');
+  setButton(pad, 6, false, 0.8);
+  assert.deepEqual(reader.poll(pad).pressed, ['light'], 'the genuine analog LT front strikes');
+  setButton(pad, 6, false, 0);
+  reader.poll(pad);
+});
+
 test('the capture probe records one rising button and suppresses the tail', () => {
   const pad = gamepad();
   const { reader } = fixture(pad);

@@ -10,13 +10,18 @@
  * переклейка категории natural/fixture вопреки каноническим условиям
  * ячейки (#375). Отчёт подписан одной ревизией: строки с чужим commit или
  * смесь ревизий — не baseline (#376), единообразный локальный `unknown`
- * остаётся допустимым.
+ * остаётся допустимым. Строка, заявляющая финальный исход, обязана донести
+ * согласующийся финал: без terminal или с другим победителем — повреждённые
+ * данные (#392), а timeout/invalid остаются штатной неполной диагностикой.
+ * Продублированные общие условия — режим наблюдения
+ * и идентификатор правил — сверяются каждой строкой с meta: расходящаяся
+ * строка или лживая общая метаинформация отвергается с id и полем (#391).
  *
  * Запуск: `node --test tests/pvp-balance.test.ts` (входит в `npm test`).
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { characterHp } from '../src/fight/character.ts';
@@ -226,6 +231,111 @@ test('pvp balance: episodes mixing revisions are not one baseline (#376)', () =>
   halfLocal[0]!.commit = 'unknown';
   assert.throws(() => buildPvPReport(halfLocal, meta()),
     /-L-s9011: commit "unknown" does not match the report revision \("testrev"\)/);
+});
+
+test('pvp balance: a claimed final outcome must agree with the delivered terminal (#392)', () => {
+  const episodes = realJabEpisodes();
+  assert.ok(episodes.every(episode => episode.terminal !== null), 'the fixture must carry terminals');
+  // Причина отвержения обязана называть id строки; id ищется как подстрока,
+  // потому что знак `+` в id не должен превращаться в квантор RegExp.
+  const rejects = (damaged: PvPEpisode[], id: string, fragment: RegExp): void => {
+    assert.throws(() => buildPvPReport(damaged, meta()), (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return message.includes(id) && fragment.test(message);
+    }, `expected a rejection naming ${id}`);
+  };
+
+  // Наблюдение #392, случай 1: у строки с финальным исходом стёрт terminal.
+  const noFinal = structuredClone(episodes);
+  const erased = noFinal[0]!;
+  erased.terminal = null;
+  rejects(noFinal, erased.id, new RegExp(`outcome "${erased.outcome}" claims a final result without a terminal state`));
+
+  // Наблюдение #392, случай 2: заявлен победой p1, а финал отдаёт победу p2.
+  const swapped = structuredClone(episodes);
+  const conflicted = swapped[1]!;
+  conflicted.outcome = 'p1';
+  conflicted.outcomeReason = null;
+  conflicted.terminal!.winner = 'p2';
+  rejects(swapped, conflicted.id, /outcome "p1" contradicts the terminal winner "p2"/);
+
+  // Ничья с победителем в финале противоречива, а согласованная ничья
+  // (финал без победителя, двойной KO или по времени) остаётся валидной.
+  const claimedDraw = structuredClone(episodes);
+  const drawRow = claimedDraw[0]!;
+  drawRow.outcome = 'draw';
+  drawRow.outcomeReason = null;
+  drawRow.terminal!.winner = 'p1';
+  rejects(claimedDraw, drawRow.id, /outcome "draw" contradicts the terminal winner "p1"/);
+  const honestDraw = structuredClone(episodes);
+  for (const episode of honestDraw) {
+    episode.outcome = 'draw';
+    episode.outcomeReason = null;
+    episode.terminal!.winner = null;
+  }
+  assert.equal(buildPvPReport(honestDraw, meta()).meta.complete, true);
+
+  // Штатная частичная диагностика сохранена: timeout без финала (бюджет) и
+  // invalid в доигранном раунде (нарушение судьи) не отвергаются записью.
+  const timedOut = structuredClone(episodes);
+  for (const [index, episode] of timedOut.entries()) {
+    episode.outcome = 'timeout';
+    episode.outcomeReason = 'no round result within the model budget';
+    episode.terminal = null;
+    episode.violations = [{ code: 'timeout', message: `budget ${index}` }];
+  }
+  assert.equal(buildPvPReport(timedOut, meta()).meta.complete, false);
+  const invalidFinished = structuredClone(episodes);
+  for (const episode of invalidFinished) {
+    episode.outcome = 'invalid';
+    episode.outcomeReason = 'failed-expectation: judge violation in a finished round';
+    episode.violations = [{ code: 'failed-expectation', message: 'judge violation in a finished round' }];
+  }
+  assert.doesNotThrow(() => buildPvPReport(invalidFinished, meta()));
+  assert.equal(buildPvPReport(invalidFinished, meta()).meta.complete, false);
+});
+
+test('pvp balance: rows contradicting the report observation or rules id are damaged data (#391)', () => {
+  const episodes = realJabEpisodes();
+
+  // Одна строка с чужой задержкой наблюдения при общих meta (наблюдение #391).
+  const delayed = structuredClone(episodes);
+  delayed[1]!.observation.delayMs = 999;
+  assert.throws(() => buildPvPReport(delayed, meta()),
+    /pvp-bb-jab-pressure\+jab-pressure-R-s9011: observation\.delayMs 999 does not match the report observation \(150\)/);
+
+  // Интервал решений и смещение seed места — те же продублированные условия.
+  const offset = structuredClone(episodes);
+  offset[0]!.observation.seatSeedOffset = 7;
+  assert.throws(() => buildPvPReport(offset, meta()),
+    /-L-s9011: observation\.seatSeedOffset 7 does not match the report observation \(/);
+  const interval = structuredClone(episodes);
+  interval[1]!.observation.decisionIntervalMs = 50;
+  assert.throws(() => buildPvPReport(interval, meta()),
+    /-R-s9011: observation\.decisionIntervalMs 50 does not match the report observation \(100\)/);
+
+  // Чужой идентификатор правил: версия и kind при прежнем составе мест.
+  const reversioned = structuredClone(episodes);
+  reversioned[1]!.rules.version = 999;
+  assert.throws(() => buildPvPReport(reversioned, meta()),
+    /-R-s9011: rules\.version 999 does not match the report rules \(1\)/);
+  const rekinded = structuredClone(episodes);
+  rekinded[0]!.rules.kind = 'other-combat';
+  assert.throws(() => buildPvPReport(rekinded, meta()),
+    /-L-s9011: rules\.kind "other-combat" does not match the report rules \("mu-boxer-combat"\)/);
+
+  // Порча общей метаинформации при честных строках: подпись отчёта лжива.
+  assert.throws(() => buildPvPReport(structuredClone(episodes), { ...meta(), observation: { ...meta().observation, delayMs: 999 } }),
+    /-L-s9011: observation\.delayMs 150 does not match the report observation \(999\)/);
+  assert.throws(() => buildPvPReport(structuredClone(episodes), { ...meta(), rules: { ...meta().rules, version: 999 } }),
+    /-L-s9011: rules\.version 1 does not match the report rules \(999\)/);
+
+  // Проверка — согласованность, а не конкретные значения: согласованный
+  // нестандартный режим наблюдения остаётся полным baseline.
+  const custom = structuredClone(episodes);
+  for (const episode of custom) episode.observation.delayMs = 250;
+  const customReport = buildPvPReport(custom, { ...meta(), observation: { ...meta().observation, delayMs: 250 } });
+  assert.equal(customReport.meta.complete, true);
 });
 
 test('pvp balance: the baseline plan keeps both cross permutations and the whiff pair (#308)', () => {
@@ -575,4 +685,332 @@ test('pvp balance CLI: a mixed-revision report is damaged data, uniform local un
   assert.ok(resignedRun.stderr.includes(
     `commit "${rowCommit}" does not match the report revision ("deadbee")`,
   ), resignedRun.stderr);
+});
+
+test('pvp balance CLI: a final outcome without an agreeing terminal is damaged data (#392)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: валидный полный отчёт агрегируется как полный, диагностическая
+  // усечённая выборка остаётся штатной (exit 0 с меткой).
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke392.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const controlRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke392.json')]);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  assert.ok(controlRun.stdout.includes('полный прогон (2/2 ячеек плана'), controlRun.stdout);
+  const truncatedRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--max-episodes', '1', '--diagnostic',
+    '--out', join(artifactDir, 'pvp-balance-smoke392-diagnostic.json'),
+  ]);
+  assert.equal(truncatedRun.status, 0, truncatedRun.stderr);
+  const truncatedAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke392-diagnostic.json')]);
+  assert.equal(truncatedAggregate.status, 0, truncatedAggregate.stderr);
+
+  interface Smoke392 {
+    episodes: Array<{
+      id: string; outcome: string; outcomeReason: string | null;
+      terminal: { winner: string | null } | null;
+    }>;
+    summary?: unknown;
+    seats?: unknown;
+  }
+  const readReport = (): Smoke392 =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke392.json'), 'utf8')) as Smoke392;
+  const aggregateDamaged = (name: string, report: Smoke392): CliRun => {
+    const path = join(artifactDir, `pvp-balance-smoke392-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+
+  // Наблюдение #392, случай 1: у строки с финальным исходом стёрт terminal —
+  // exit 2 с id строки.
+  const noFinal = readReport();
+  const erased = noFinal.episodes[0]!;
+  erased.terminal = null;
+  const noFinalRun = aggregateDamaged('no-final', noFinal);
+  assert.equal(noFinalRun.status, 2, noFinalRun.stderr);
+  assert.ok(noFinalRun.stderr.includes(erased.id), noFinalRun.stderr);
+  assert.ok(noFinalRun.stderr.includes(`outcome "${erased.outcome}" claims a final result without a terminal state`), noFinalRun.stderr);
+
+  // Наблюдение #392, случай 2: заявлен победой p1, а финал отдаёт победу p2 —
+  // exit 2 с id строки и причиной.
+  const swapped = readReport();
+  const conflicted = swapped.episodes[0]!;
+  conflicted.outcome = 'p1';
+  conflicted.outcomeReason = null;
+  conflicted.terminal!.winner = 'p2';
+  const swappedRun = aggregateDamaged('winner-conflict', swapped);
+  assert.equal(swappedRun.status, 2, swappedRun.stderr);
+  assert.ok(swappedRun.stderr.includes(conflicted.id), swappedRun.stderr);
+  assert.ok(swappedRun.stderr.includes('outcome "p1" contradicts the terminal winner "p2"'), swappedRun.stderr);
+
+  // Ничья с победителем в финале: тоже противоречие, exit 2.
+  const claimedDraw = readReport();
+  const drawRow = claimedDraw.episodes[1]!;
+  drawRow.outcome = 'draw';
+  drawRow.outcomeReason = null;
+  drawRow.terminal!.winner = 'p1';
+  const claimedDrawRun = aggregateDamaged('draw-conflict', claimedDraw);
+  assert.equal(claimedDrawRun.status, 2, claimedDrawRun.stderr);
+  assert.ok(claimedDrawRun.stderr.includes(drawRow.id), claimedDrawRun.stderr);
+  assert.ok(claimedDrawRun.stderr.includes('outcome "draw" contradicts the terminal winner "p1"'), claimedDrawRun.stderr);
+
+  // Согласованная ничья (финал без победителя) валидна: отчёт остаётся полным.
+  const honestDraw = readReport();
+  delete honestDraw.summary;
+  delete honestDraw.seats;
+  for (const episode of honestDraw.episodes) {
+    episode.outcome = 'draw';
+    episode.outcomeReason = null;
+    episode.terminal!.winner = null;
+  }
+  const honestDrawRun = aggregateDamaged('honest-draw', honestDraw);
+  assert.equal(honestDrawRun.status, 0, honestDrawRun.stderr);
+  assert.ok(honestDrawRun.stdout.includes('полный прогон (2/2 ячеек плана, все исходы финальные)'), honestDrawRun.stdout);
+});
+
+test('pvp balance CLI: an inconsistent observation row is damaged data, a consistent custom delay aggregates (#391)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: полный baseline разных составов (правила мест различаются,
+  // общие условия — нет) агрегируется как полный.
+  const fullRun = run([
+    '--matchups', 'bb,ww', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke391.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const aggregateRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke391.json')]);
+  assert.equal(aggregateRun.status, 0, aggregateRun.stderr);
+  assert.ok(aggregateRun.stdout.includes('полный прогон (4/4 ячеек плана'), aggregateRun.stdout);
+
+  interface SmokeReport {
+    meta: { observation: { delayMs: number; decisionIntervalMs: number } };
+    episodes: Array<{ id: string; observation: { delayMs: number; decisionIntervalMs: number } }>;
+  }
+  const readReport = (): SmokeReport =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke391.json'), 'utf8')) as SmokeReport;
+
+  // Одна строка с чужой задержкой наблюдения: exit 2 с id и полем.
+  const delayed = readReport();
+  delayed.episodes.find(episode => episode.id.includes('-R-'))!.observation.delayMs = 999;
+  const delayedPath = join(artifactDir, 'pvp-balance-smoke391-delay.json');
+  writeFileSync(delayedPath, JSON.stringify(delayed, null, 1));
+  const delayedRun = run(['--aggregate', delayedPath]);
+  assert.equal(delayedRun.status, 2, delayedRun.stderr);
+  assert.ok(delayedRun.stderr.includes(
+    'pvp-bb-jab-pressure+jab-pressure-R-s9011: observation.delayMs 999 does not match the report observation (150)',
+  ), delayedRun.stderr);
+
+  // Порча общей метаинформации при честных строках: exit 2.
+  const resigned = readReport();
+  resigned.meta.observation.delayMs = 999;
+  const resignedPath = join(artifactDir, 'pvp-balance-smoke391-meta-delay.json');
+  writeFileSync(resignedPath, JSON.stringify(resigned, null, 1));
+  const resignedRun = run(['--aggregate', resignedPath]);
+  assert.equal(resignedRun.status, 2, resignedRun.stderr);
+  assert.ok(resignedRun.stderr.includes(
+    'observation.delayMs 150 does not match the report observation (999)',
+  ), resignedRun.stderr);
+
+  // Согласованный нестандартный режим наблюдения везде — допустимый полный baseline.
+  const custom = readReport();
+  custom.meta.observation.delayMs = 250;
+  for (const episode of custom.episodes) episode.observation.delayMs = 250;
+  const customPath = join(artifactDir, 'pvp-balance-smoke391-custom-delay.json');
+  writeFileSync(customPath, JSON.stringify(custom, null, 1));
+  const customRun = run(['--aggregate', customPath]);
+  assert.equal(customRun.status, 0, customRun.stderr);
+});
+
+test('pvp balance CLI: inconsistent rules id is damaged data, local unknown and diagnostic runs aggregate (#391)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  const fullRun = run([
+    '--matchups', 'bb,ww', '--pairings', 'guard+guard',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke391-rules.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+
+  interface SmokeReport { meta: { rules: { kind: string; version: number } }; episodes: Array<{ id: string; rules: { kind: string; version: number } }> }
+  const readReport = (): SmokeReport =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke391-rules.json'), 'utf8')) as SmokeReport;
+
+  // Одна строка с чужой версией правил: exit 2 с id и полем.
+  const reversioned = readReport();
+  reversioned.episodes.find(episode => episode.id.includes('-R-'))!.rules.version = 999;
+  const reversionedPath = join(artifactDir, 'pvp-balance-smoke391-version.json');
+  writeFileSync(reversionedPath, JSON.stringify(reversioned, null, 1));
+  const reversionedRun = run(['--aggregate', reversionedPath]);
+  assert.equal(reversionedRun.status, 2, reversionedRun.stderr);
+  assert.ok(reversionedRun.stderr.includes(
+    'pvp-bb-guard+guard-R-s9011: rules.version 999 does not match the report rules (1)',
+  ), reversionedRun.stderr);
+
+  // Одна строка с чужим kind правил: exit 2.
+  const rekinded = readReport();
+  rekinded.episodes[0]!.rules.kind = 'other-combat';
+  const rekindedPath = join(artifactDir, 'pvp-balance-smoke391-kind.json');
+  writeFileSync(rekindedPath, JSON.stringify(rekinded, null, 1));
+  const rekindedRun = run(['--aggregate', rekindedPath]);
+  assert.equal(rekindedRun.status, 2, rekindedRun.stderr);
+  assert.ok(rekindedRun.stderr.includes(
+    'rules.kind "other-combat" does not match the report rules ("mu-boxer-combat")',
+  ), rekindedRun.stderr);
+
+  // Порченная общая метаинформация правил при честных строках: exit 2.
+  const resigned = readReport();
+  resigned.meta.rules.version = 999;
+  const resignedPath = join(artifactDir, 'pvp-balance-smoke391-meta-version.json');
+  writeFileSync(resignedPath, JSON.stringify(resigned, null, 1));
+  const resignedRun = run(['--aggregate', resignedPath]);
+  assert.equal(resignedRun.status, 2, resignedRun.stderr);
+  assert.ok(resignedRun.stderr.includes(
+    'rules.version 1 does not match the report rules (999)',
+  ), resignedRun.stderr);
+
+  // Локальный прогон без Git: единообразный `unknown` агрегируется как полный.
+  const local = JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke391-rules.json'), 'utf8')) as
+    { meta: { commit: string }; episodes: Array<{ commit: string }> };
+  local.meta.commit = 'unknown';
+  for (const episode of local.episodes) episode.commit = 'unknown';
+  const localPath = join(artifactDir, 'pvp-balance-smoke391-local-unknown.json');
+  writeFileSync(localPath, JSON.stringify(local, null, 1));
+  const localRun = run(['--aggregate', localPath]);
+  assert.equal(localRun.status, 0, localRun.stderr);
+  assert.ok(localRun.stdout.includes('полный прогон (4/4 ячеек плана'), localRun.stdout);
+
+  // Корректный диагностический fixture-прогон собирается и агрегируется.
+  const diagnosticRun = run([
+    '--matchups', 'ww', '--pairings', 'guard+guard',
+    '--arrangements', 'p1-right', '--seeds', '9011', '--diagnostic',
+    '--out', join(artifactDir, 'pvp-balance-smoke391-diagnostic.json'),
+  ]);
+  assert.equal(diagnosticRun.status, 0, diagnosticRun.stderr);
+  const diagnosticAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke391-diagnostic.json')]);
+  assert.equal(diagnosticAggregate.status, 0, diagnosticAggregate.stderr);
+  assert.ok(diagnosticAggregate.stdout.includes('полный прогон (1/1 ячеек плана'), diagnosticAggregate.stdout);
+});
+
+test('pvp balance CLI: the machine report arrives intact through a piped stdout (#393)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], {
+      cwd: sceneRoot, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Baseline крупнее трубы stdout: полный план на 192 ячейки собирается без
+  // запуска модели — две реальные строки размножаются по seed-оси плана,
+  // каждая ячейка получает честные параметры (id, seed, категорию места).
+  const seeds = Array.from({ length: 96 }, (_, index) => 9011 + index * 2);
+  const plan = buildPvPPlan({
+    matchups: [{ p1: 'boxer', p2: 'boxer' }],
+    pairings: [{ p1: 'jab-pressure', p2: 'jab-pressure' }],
+    arrangements: ['p1-left', 'p1-right'],
+    seeds, timeoutSeconds: 100,
+  });
+  assert.equal(plan.length, 192);
+  const prototypes = new Map(realJabEpisodes().map(episode => [episode.arrangement, episode]));
+  const episodes = plan.map(entry => {
+    const prototype = prototypes.get(entry.arrangement)!;
+    return { ...structuredClone(prototype), id: entry.id, seed: entry.seed };
+  });
+  const large = buildPvPReport(episodes, meta({ seeds, requested: 192, episodes: 192 }));
+  assert.equal(large.meta.complete, true, JSON.stringify(large.meta.coverage));
+  const largePath = join(artifactDir, 'pvp-balance-smoke393.json');
+  writeFileSync(largePath, JSON.stringify(large, null, 1));
+
+  // Машинный отчёт через pipe stdout: дочерний процесс дописывает весь JSON,
+  // парсинг даёт все 192 эпизода и код 0 (наблюдение #393: обрыв на 65 536 байтах).
+  const jsonRun = run(['--aggregate', largePath, '--format', 'json']);
+  assert.equal(jsonRun.status, 0, jsonRun.stderr);
+  const jsonBytes = Buffer.byteLength(jsonRun.stdout);
+  assert.ok(jsonBytes > 128 * 1024, `report via pipe is ${jsonBytes} bytes, must exceed 128 KiB`);
+  const piped = JSON.parse(jsonRun.stdout) as { meta: PvPMeta; episodes: Array<{ id: string }> };
+  assert.equal(piped.meta.complete, true);
+  assert.deepEqual(piped.meta.coverage, { requested: 192, covered: 192, missing: [], foreign: [] });
+  assert.equal(piped.episodes.length, 192);
+  assert.equal(new Set(piped.episodes.map(episode => episode.id)).size, 192);
+
+  // Читаемая сводка через pipe: тот же полный прогон, без потерь.
+  const markdownRun = run(['--aggregate', largePath]);
+  assert.equal(markdownRun.status, 0, markdownRun.stderr);
+  assert.ok(markdownRun.stdout.includes('полный прогон (192/192 ячеек плана'), markdownRun.stdout.slice(0, 400));
+
+  // Перенаправление stdout прямо в файл: сборка маленькой матрицы с --format json.
+  const redirectedPath = join(artifactDir, 'pvp-balance-smoke393-stdout.json');
+  const fd = openSync(redirectedPath, 'w');
+  const fileRun = spawnSync(process.execPath, [cli,
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--format', 'json',
+    '--out', join(artifactDir, 'pvp-balance-smoke393-out.json'),
+  ], { cwd: sceneRoot, stdio: ['ignore', fd, 'pipe'] });
+  closeSync(fd);
+  assert.equal(fileRun.status, 0, fileRun.stderr?.toString() ?? '');
+  const redirected = JSON.parse(readFileSync(redirectedPath, 'utf8')) as { meta: PvPMeta; episodes: unknown[] };
+  assert.equal(redirected.meta.complete, true);
+  assert.equal(redirected.meta.plan.episodes, 2);
+  assert.equal(redirected.episodes.length, 2);
+
+  // Усечённый прогон через pipe: код 1, читаемая причина в stderr,
+  // донесённый JSON остаётся пригодным для парсинга.
+  const truncatedRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--max-episodes', '1',
+    '--format', 'json',
+    '--out', join(artifactDir, 'pvp-balance-smoke393-short.json'),
+  ]);
+  assert.equal(truncatedRun.status, 1, truncatedRun.stderr);
+  assert.ok(truncatedRun.stderr.includes('sample is incomplete: 1/2 plan cells'), truncatedRun.stderr);
+  const truncated = JSON.parse(truncatedRun.stdout) as { meta: PvPMeta };
+  assert.equal(truncated.meta.complete, false);
+  assert.equal(truncated.meta.plan.episodes, 1);
+
+  // Ошибка валидации через pipe: хранимое покрытие расходится с пересчётом —
+  // код 2 и читаемое сообщение, а не усечённый «успешный» отчёт.
+  const damaged = structuredClone(large) as unknown as { episodes: unknown[]; summary?: unknown; seats?: unknown };
+  damaged.episodes = damaged.episodes.slice(0, 100);
+  delete damaged.summary;
+  delete damaged.seats;
+  const damagedPath = join(artifactDir, 'pvp-balance-smoke393-damaged.json');
+  writeFileSync(damagedPath, JSON.stringify(damaged, null, 1));
+  const damagedRun = run(['--aggregate', damagedPath, '--format', 'json']);
+  assert.equal(damagedRun.status, 2, damagedRun.stderr);
+  assert.ok(damagedRun.stderr.includes('stored coverage does not match the recomputed plan coverage'), damagedRun.stderr);
 });

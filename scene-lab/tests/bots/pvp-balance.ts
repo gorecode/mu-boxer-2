@@ -298,7 +298,27 @@ function assertFiniteDeep(value: unknown, path: string): void {
 const isCharacter = (value: unknown): value is CharacterId => value === 'boxer' || value === 'worker';
 const isSeatOrNull = (value: unknown): value is Seat | null => value === null || value === 'p1' || value === 'p2';
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа. */
+/**
+ * Финальный исход обязан сходиться с донесённым финалом (#392): победа места —
+ * с тем же победителем в terminal, ничья — с финалом без победителя. Сборщик
+ * выводит исход из terminal, поэтому расхождение — повреждённая запись, а не
+ * данные прогона. timeout/invalid остаются штатной неполнотой: отсутствие
+ * финала объясняется бюджетом, а нарушения судьи возможны и в доигранном
+ * раунде, поэтому при таких исходах финал не сверяется.
+ */
+function outcomeTerminalDefect(episode: PvPEpisode): string | null {
+  if (episode.outcome === 'timeout' || episode.outcome === 'invalid') return null;
+  if (episode.terminal === null) {
+    return `outcome "${episode.outcome}" claims a final result without a terminal state`;
+  }
+  const expectedWinner = episode.outcome === 'draw' ? null : episode.outcome;
+  if (episode.terminal.winner !== expectedWinner) {
+    return `outcome "${episode.outcome}" contradicts the terminal winner "${episode.terminal.winner ?? 'null'}"`;
+  }
+  return null;
+}
+
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392). */
 export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -329,6 +349,9 @@ export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
     if (episode.terminal !== null && !isSeatOrNull(episode.terminal.winner)) {
       fail(`episode ${String(episode.id)}: terminal winner must be p1, p2 or null`);
     }
+    // Заявленный итог сверяется с финальным состоянием и победителем (#392).
+    const terminalDefect = outcomeTerminalDefect(episode);
+    if (terminalDefect) fail(`episode ${String(episode.id)}: ${terminalDefect}`);
     // Правила записи обязаны совпадать с составом: персонаж и HP каждого места из каталога.
     if (episode.rules.p1Character !== episode.matchup.p1 || episode.rules.p2Character !== episode.matchup.p2) {
       fail(`episode ${String(episode.id)}: rules characters must match the matchup seats`);
@@ -703,6 +726,14 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * и отвергается явно. Ревизия каждой строки обязана сходиться с общей
  * ревизией отчёта `meta.commit` (вне Git — единообразный явный `unknown`):
  * смесь ревизий — не один baseline и отвергается с id конфликтных строк.
+ * Строка, заявляющая финальный исход, обязана донести согласующийся финал:
+ * без terminal или с другим победителем запись повреждена (#392), а
+ * timeout/invalid остаются штатной неполной диагностикой. Продублированные
+ * общие условия — режим наблюдения (задержка, интервал решений, смещение
+ * seed места) и идентификатор правил (kind/version) — сверяются в каждой
+ * строке с `meta`: расходящаяся строка или лживая общая метаинформация
+ * означают смешанный прогон и отвергаются с id и полем (#391), тогда как
+ * состав и HP правил остаются по-местными и проверяются записью.
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
@@ -742,6 +773,23 @@ export function buildPvPReport(
     }
   }
   if (revised.length) fail(`episodes mix revisions and are not one baseline: ${revised.join('; ')}`);
+  const mismatched: string[] = [];
+  for (const episode of episodes) {
+    const wrong: string[] = [];
+    for (const field of ['delayMs', 'decisionIntervalMs', 'seatSeedOffset'] as const) {
+      if (episode.observation[field] !== meta.observation[field]) {
+        wrong.push(`observation.${field} ${episode.observation[field]} does not match the report observation (${meta.observation[field]})`);
+      }
+    }
+    if (episode.rules.kind !== meta.rules.kind) {
+      wrong.push(`rules.kind "${episode.rules.kind}" does not match the report rules ("${meta.rules.kind}")`);
+    }
+    if (episode.rules.version !== meta.rules.version) {
+      wrong.push(`rules.version ${episode.rules.version} does not match the report rules (${meta.rules.version})`);
+    }
+    if (wrong.length) mismatched.push(`${episode.id}: ${wrong.join(', ')}`);
+  }
+  if (mismatched.length) fail(`episodes contradict the report conditions: ${mismatched.join('; ')}`);
   const presentIds = new Set(episodes.map(episode => episode.id));
   const missing = expected.filter(entry => !presentIds.has(entry.id)).map(entry => entry.id);
   const foreign = episodes.filter(episode => !cellById.has(episode.id)).map(episode => episode.id);

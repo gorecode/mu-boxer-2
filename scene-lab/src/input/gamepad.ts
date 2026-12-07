@@ -117,7 +117,11 @@ function axis(pad: Gamepad, index: number): number {
  * boundary or a layout change locks only the actions it still drives and
  * never a fresh front of the action that takes the button over (#370). Trigger
  * hysteresis tracks the physical trigger, so a layout swap keeps it with the
- * pad instead of handing a held state to the action's new source. While a
+ * pad instead of handing a held state to the action's new source; an engaged
+ * trigger stays in the physical memory through the band between the
+ * thresholds, until the actual release (#389). A carried hold unlocks only
+ * through a source the action itself reads as active, so a trigger resting
+ * between the thresholds without engaging counts for nothing (#390). While a
  * capture sink is armed, the probe reports button fronts to it instead of
  * acting.
  */
@@ -126,7 +130,7 @@ class PadReading {
   /** Buttons held across a boundary or layout change; each waits for a release. */
   private suppressedButtons = new Set<number>();
   private suppressedDirections = new Set<DirKey>();
-  /** Raw buttons and directions down at the previous read, across layout changes. */
+  /** Raw buttons and directions held at the previous read, across layout changes; triggers follow hysteresis. */
   private physical = new Set<number>();
   private physicalDirections = new Set<DirKey>();
   private stick = { x: 0 as Sign, y: 0 as Sign };
@@ -213,9 +217,12 @@ class PadReading {
     for (const action of this.rawActions(pad)) {
       const indexes = action === 'pause' ? [PAUSE_BUTTON] : this.mappingProfile[action];
       // An action waits while it is held only through carried buttons; a
-      // fresh front through any of its buttons strikes at once.
+      // fresh front through any of its buttons strikes at once. A front
+      // counts only when the action's own reading sees that source active,
+      // so a trigger resting in the release band without engaging never
+      // unlocks a carried hold (#390).
       const carried = indexes.some(index => this.stillHeld(pad, index) && this.suppressedButtons.has(index));
-      const fresh = indexes.some(index => this.stillHeld(pad, index) && !this.suppressedButtons.has(index));
+      const fresh = indexes.some(index => this.actionSourceDown(pad, action, index) && !this.suppressedButtons.has(index));
       if (carried && !fresh) continue;
       held.push(action);
     }
@@ -240,7 +247,7 @@ class PadReading {
       if (directions[key] && this.physicalDirections.has(key)) this.suppressedDirections.add(key);
     }
     for (const index of this.physical) {
-      if (this.downAt(pad, index)) this.suppressedButtons.add(index);
+      if (this.physicallyDown(pad, index)) this.suppressedButtons.add(index);
     }
     this.previous.clear();
   }
@@ -251,16 +258,38 @@ class PadReading {
     return TRIGGER_BUTTONS.has(index) ? state.pressed || state.value >= PAD_ENGAGE : state.pressed || state.value >= 0.5;
   }
 
+  /**
+   * Whether one physical button reads as down now: triggers through their
+   * hysteresis memory, digital buttons raw. Memory reads, not the raw
+   * threshold, decide what a hold carries across a boundary or a swap (#389).
+   */
+  private physicallyDown(pad: Gamepad, index: number): boolean {
+    return TRIGGER_BUTTONS.has(index) ? this.triggerHeld(pad, index) : this.downAt(pad, index);
+  }
+
   /** Whether one physical button still reads as held, with the trigger release threshold. */
   private stillHeld(pad: Gamepad, index: number): boolean {
     const state = button(pad, index);
     return TRIGGER_BUTTONS.has(index) ? state.pressed || state.value > PAD_RELEASE : state.pressed || state.value >= 0.5;
   }
 
+  /**
+   * Advances and returns the hysteresis state of one physical trigger: engaged
+   * at PAD_ENGAGE, held through the band between the thresholds, released at
+   * PAD_RELEASE or below. The memory is keyed by the button, so the hold
+   * belongs to the trigger no matter which action — or none — the layout maps
+   * to it (#389).
+   */
+  private triggerHeld(pad: Gamepad, index: number): boolean {
+    const held = analog(this.analogHeld[index] ?? false, pad, index);
+    this.analogHeld[index] = held;
+    return held;
+  }
+
   /** Remembers the raw pad state, so a layout change can tell held buttons from fresh fronts. */
   private notePhysical(pad: Gamepad): void {
     this.physical.clear();
-    for (const index of PAD_ASSIGNABLE_BUTTONS) if (this.downAt(pad, index)) this.physical.add(index);
+    for (const index of PAD_ASSIGNABLE_BUTTONS) if (this.physicallyDown(pad, index)) this.physical.add(index);
     if (this.downAt(pad, PAUSE_BUTTON)) this.physical.add(PAUSE_BUTTON);
     const raw = this.rawDirections(pad);
     this.physicalDirections.clear();
@@ -323,14 +352,24 @@ class PadReading {
     return { left: horizontal < 0, right: horizontal > 0, up: vertical < 0, down: vertical > 0 };
   }
 
+  /**
+   * Whether the action's own reading sees one of its mapped sources as
+   * active now — the same conditions `rawAction` uses, so a fresh front
+   * unlocks a carried hold exactly when the action would read it (#390).
+   */
+  private actionSourceDown(pad: Gamepad, action: PadAction, index: number): boolean {
+    if (action === 'jump' || action === 'dodge') {
+      return index === this.mappingProfile[action][0] && this.triggerHeld(pad, index);
+    }
+    return digital(pad, index);
+  }
+
   private rawAction(pad: Gamepad, action: PadAction): boolean {
     if (action === 'pause') return digital(pad, PAUSE_BUTTON);
     const buttons = this.mappingProfile[action];
     if (action === 'jump' || action === 'dodge') {
-      const index = buttons[0]!;
-      const held = analog(this.analogHeld[index] ?? false, pad, index);
-      this.analogHeld[index] = held;
-      return held;
+      // The action reads the same physical hysteresis the suppression memory uses.
+      return this.triggerHeld(pad, buttons[0]!);
     }
     return buttons.some(index => digital(pad, index));
   }
