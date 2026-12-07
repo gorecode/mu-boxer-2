@@ -14,7 +14,7 @@ import { combatData, WORKER_ATTACK_IDS } from '../../src/fight/combat-data.ts';
 import { characterHp } from '../../src/fight/character.ts';
 import type { CharacterId, Seat } from '../../src/fight/types.ts';
 import type { RoundMatchup } from '../../src/fight/pvp.ts';
-import { SEAT_SEED_OFFSET, type PvPArrangement, type PvPStats, type PvPTrace, type PvPTraceContact, type PvPResult, type PvPSeatMetrics } from './pvp.ts';
+import { SEAT_SEED_OFFSET, categoryOf, type PvPArrangement, type PvPStats, type PvPTrace, type PvPTraceContact, type PvPResult, type PvPSeatMetrics } from './pvp.ts';
 import { currentCommit } from './report.ts';
 import type { SparringPolicyId } from './sparring.ts';
 
@@ -694,10 +694,12 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * (без пропусков и чужих ячеек, сходящиеся счётчики плана) и финальный исход
  * каждого эпизода. Усечённый параметром план, потерянная или подменённая
  * ячейка и timeout/invalid дают неполный отчёт, а не успех. Эпизод с id
- * ячейки плана обязан нести параметры этой ячейки: seed, состав, стратегии
- * и расположение сверяются с канонической ячейкой; категория natural/fixture
- * остаётся свойством прогона и здесь не проверяется. Подмена параметров
- * при прежнем id — повреждённые данные и отвергается явно.
+ * ячейки плана обязан нести параметры этой ячейки: seed, состав, стратегии,
+ * расположение и категория сверяются с каноническими условиями ячейки
+ * (`categoryOf`: natural — только production-старт без переписанной геометрии,
+ * зеркальная расстановка и прочие явные условия — fixture). Подмена параметров
+ * при прежнем id, включая переклейку категории, — повреждённые данные
+ * и отвергается явно.
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
@@ -720,6 +722,12 @@ export function buildPvPReport(
     }
     if (episode.arrangement !== cell.arrangement) {
       wrong.push(`arrangement "${episode.arrangement}" does not match the plan cell ("${cell.arrangement}")`);
+    }
+    const canonicalCategory = categoryOf({
+      matchup: cell.matchup, strategies: cell.pair, seed: cell.seed, arrangement: cell.arrangement,
+    });
+    if (episode.category !== canonicalCategory) {
+      wrong.push(`category "${episode.category}" does not match the plan cell conditions ("${canonicalCategory}")`);
     }
     if (wrong.length) substituted.push(`${episode.id}: ${wrong.join(', ')}`);
   }
