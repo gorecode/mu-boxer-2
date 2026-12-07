@@ -43,7 +43,8 @@ export interface Input { left: boolean; right: boolean; down: boolean; block: bo
 export interface Fighter {
   x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
-  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number } | null;
+  // `exec` is the execution id issued to a started move when its first damaging contact joins the worker's hit history (#410).
+  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number } | null;
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
 }
 export interface FightEvent {
@@ -124,6 +125,8 @@ export interface Fight {
     hitSeq: number;
   };
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
+  /** Last move-execution id issued to an attacking action; the next execution always gets the next one (#410). Lives outside the brain: a memory reset must not reissue ids of in-flight actions. */
+  actionSeq: number;
   /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */
   p2: SeatRuntime;
 }

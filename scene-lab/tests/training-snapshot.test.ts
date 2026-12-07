@@ -220,7 +220,8 @@ test('invalid numbers, versions, relations and oversized files are rejected befo
     data => { data.state.hitstop = -1; }, data => { data.state.combo = 1.5; }, data => { data.state.comboTime = 2; }, data => { data.state.hits = -1; },
     data => { data.state.lightHand = 'left'; }, data => { data.state.heavyHand = 'jab'; }, data => { data.state.comboActive = 'yes'; },
     data => { data.state.training.dummy = 'none'; }, data => { data.state.training.enabled = false; }, data => { data.state.training.gap = true; data.state.training.firstHit = false; },
-    data => { data.state.brain.intent = 'x'; }, data => { data.state.brain.stage = 4; }, data => { data.state.brain.observedAttack = 'poke'; },
+    data => { data.state.brain.intent = 'x'; }, data => { data.state.brain.stage = 4; }, data => { data.state.brain.observedAttack = 'notAMove'; },
+    // The observed attack may be any catalog move since #410: the opposing seat can run either character.
     data => { data.state.brain.response = 'jab'; }, data => { data.state.brain.pressure = 3; }, data => { data.state.brain.stageTime = 2; }, data => { data.state.brain.decisions = .5; },
     data => { data.state.player.hp = 0; }, data => { data.state.player.hp = 201; }, data => { data.state.player.hp = 50.5; }, data => { data.state.player.maxHp = 201; },
     data => { data.state.worker.hp = 0; }, data => { data.state.worker.hp = 241; },
