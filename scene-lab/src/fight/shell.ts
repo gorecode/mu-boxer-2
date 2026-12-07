@@ -176,6 +176,28 @@ export function applyHudFighters(root: ParentNode, left: CharacterId, right: Cha
   paint('worker', right, seats?.right);
 }
 
+/**
+ * Names the arena canvas after the fight actually running on it (#417): the
+ * versus host lists the two seated fighters — identical ones carry the seat
+ * marks — while the story and page hosts keep the single-game name. Each
+ * lineup pair picks its own declined string, the way the per-character bar
+ * labels do; the key and the interpolation params stay on the element, so a
+ * later locale change re-applies the same lineup through the DOM translator.
+ */
+export function applyArenaCanvasName(root: ParentNode, left: CharacterId, right: CharacterId, seats?: { left: string; right: string }): void {
+  const canvas = root.querySelector('#arena');
+  if (!canvas) return;
+  const params = {
+    p1: seats?.left
+      ? i18n.t('game:versus.sameMark', { seat: seats.left, name: i18n.t(`game:versus.characters.${left}`) })
+      : i18n.t(`game:versus.characters.${left}`),
+    p2: i18n.t(`game:versus.characters.${right}`),
+  };
+  canvas.setAttribute('data-i18n-aria', `hud:aria.arenaVersus.${left}-${right}`);
+  canvas.setAttribute('data-i18n-params', JSON.stringify(params));
+  canvas.setAttribute('aria-label', i18n.t(`hud:aria.arenaVersus.${left}-${right}`, params));
+}
+
 /** Semantic buttons both fighters answer; the panel of each fighter keeps them. */
 const SHARED_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'];
 /** Jump, dodge and the direct macros exist only in the Boxer's arsenal. */

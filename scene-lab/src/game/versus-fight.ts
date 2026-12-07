@@ -12,7 +12,7 @@ import { FightAudio } from '../fight/fight-audio.ts';
 import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
-import { fightHost, fightShell, applyHudFighters, applyTouchKeyHints } from '../fight/shell.ts';
+import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from '../fight/shell.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
@@ -69,10 +69,15 @@ export interface VersusFight {
 const artLoadTimeoutMs = 20_000;
 const STAGES: readonly VersusRoundStage[] = ['fall', 'ko', 'fade'];
 
-function shell(): HTMLElement {
+function shell(lineup: VersusLineup): HTMLElement {
   const view = document.createElement('main');
   view.className = 'fight-page versus-fight';
   view.innerHTML = fightShell({ ...fightHost(), intro: '' });
+  // The canvas opens with the running lineup's name (#417); identical
+  // fighters carry the seat marks, the same rule the HUD bars keep.
+  applyArenaCanvasName(view, lineup.p1, lineup.p2, lineup.p1 === lineup.p2
+    ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
+    : undefined);
   return view;
 }
 
@@ -91,7 +96,7 @@ function mark(seat: Seat, character: CharacterId): string {
  * into one chair.
  */
 export function createVersusFight(options: VersusFightOptions): VersusFight {
-  const page = shell();
+  const page = shell(options.lineup);
   options.root.replaceChildren(page);
   const query = <T extends HTMLElement>(id: string): T | null => page.querySelector<T>(`#${id}`);
   const required = <T extends HTMLElement>(id: string): T => {
@@ -364,9 +369,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const seatsToken = `${lineup.p1}|${lineup.p2}|${i18n.language}`;
     if (seatsToken !== hudSeats) {
       hudSeats = seatsToken;
-      applyHudFighters(page, lineup.p1, lineup.p2, lineup.p1 === lineup.p2
+      const marks = lineup.p1 === lineup.p2
         ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
-        : undefined);
+        : undefined;
+      applyHudFighters(page, lineup.p1, lineup.p2, marks);
+      // The canvas announces the same lineup through the same repaint (#417).
+      applyArenaCanvasName(page, lineup.p1, lineup.p2, marks);
     }
     paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
     paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
