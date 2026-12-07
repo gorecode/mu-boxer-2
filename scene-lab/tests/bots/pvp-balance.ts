@@ -298,7 +298,27 @@ function assertFiniteDeep(value: unknown, path: string): void {
 const isCharacter = (value: unknown): value is CharacterId => value === 'boxer' || value === 'worker';
 const isSeatOrNull = (value: unknown): value is Seat | null => value === null || value === 'p1' || value === 'p2';
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа. */
+/**
+ * Финальный исход обязан сходиться с донесённым финалом (#392): победа места —
+ * с тем же победителем в terminal, ничья — с финалом без победителя. Сборщик
+ * выводит исход из terminal, поэтому расхождение — повреждённая запись, а не
+ * данные прогона. timeout/invalid остаются штатной неполнотой: отсутствие
+ * финала объясняется бюджетом, а нарушения судьи возможны и в доигранном
+ * раунде, поэтому при таких исходах финал не сверяется.
+ */
+function outcomeTerminalDefect(episode: PvPEpisode): string | null {
+  if (episode.outcome === 'timeout' || episode.outcome === 'invalid') return null;
+  if (episode.terminal === null) {
+    return `outcome "${episode.outcome}" claims a final result without a terminal state`;
+  }
+  const expectedWinner = episode.outcome === 'draw' ? null : episode.outcome;
+  if (episode.terminal.winner !== expectedWinner) {
+    return `outcome "${episode.outcome}" contradicts the terminal winner "${episode.terminal.winner ?? 'null'}"`;
+  }
+  return null;
+}
+
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392). */
 export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -329,6 +349,9 @@ export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
     if (episode.terminal !== null && !isSeatOrNull(episode.terminal.winner)) {
       fail(`episode ${String(episode.id)}: terminal winner must be p1, p2 or null`);
     }
+    // Заявленный итог сверяется с финальным состоянием и победителем (#392).
+    const terminalDefect = outcomeTerminalDefect(episode);
+    if (terminalDefect) fail(`episode ${String(episode.id)}: ${terminalDefect}`);
     // Правила записи обязаны совпадать с составом: персонаж и HP каждого места из каталога.
     if (episode.rules.p1Character !== episode.matchup.p1 || episode.rules.p2Character !== episode.matchup.p2) {
       fail(`episode ${String(episode.id)}: rules characters must match the matchup seats`);
@@ -703,6 +726,9 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * и отвергается явно. Ревизия каждой строки обязана сходиться с общей
  * ревизией отчёта `meta.commit` (вне Git — единообразный явный `unknown`):
  * смесь ревизий — не один baseline и отвергается с id конфликтных строк.
+ * Строка, заявляющая финальный исход, обязана донести согласующийся финал:
+ * без terminal или с другим победителем запись повреждена (#392), а
+ * timeout/invalid остаются штатной неполной диагностикой.
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
