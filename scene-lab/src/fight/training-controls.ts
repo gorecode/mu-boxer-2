@@ -90,6 +90,8 @@ export class TrainingControls {
     if (!Number.isFinite(gap) || gap <= 0) throw new RangeError('Unknown exercise gap');
     Object.assign(s.player, { x: 600, y: 0, vy: 0, facing: 1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0 });
     Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+    // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
+    s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
   }
   /**
@@ -131,6 +133,8 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.p2.comboQueue = []; s.p2.buffered = null; s.p2.series = []; s.p2.linkDelay = 0;
   s.p2.combo = 0; s.p2.comboTime = 0; s.p2.comboDamage = 0; s.p2.comboActive = false;
   s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
+  // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
+  s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
   s.dirtFlick.pending.player = null; s.dirtFlick.pending.worker = null;
   s.dirtFlick.active.length = 0;
   s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;

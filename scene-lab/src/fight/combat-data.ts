@@ -1,7 +1,7 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move } from './moves.ts';
 import { poseLimit, spriteSets } from './sprite-sets.ts';
-import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, ThrustPolicyParams } from './difficulty.ts';
+import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
 export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'] as const;
@@ -155,7 +155,7 @@ export function validateCombatData(value: unknown): CombatData {
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {
-    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dirtFlick', 'thrust'], id);
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dirtFlick', 'thrust', 'hitMemory'], id);
     const thrustRaw = object(d.thrust, ['minGap', 'maxGap', 'closeMin', 'closeMax', 'pressure', 'recoverAfter', 'retreatSpeed', 'retreat', 'cooldown'], `${id}.thrust`);
     const minGap = num(thrustRaw.minGap, `${id}.thrust.minGap`, 100, 2000);
     const maxGap = num(thrustRaw.maxGap, `${id}.thrust.maxGap`, 100, 2000);
@@ -183,11 +183,17 @@ export function validateCombatData(value: unknown): CombatData {
       confirmObservations: integer(flickRaw.confirmObservations, `${id}.dirtFlick.confirmObservations`, 1, 8),
       approachSpeed: num(flickRaw.approachSpeed, `${id}.dirtFlick.approachSpeed`, 1, 2000), engageRange,
     };
+    const memoryRaw = object(d.hitMemory, ['repeatHits', 'window'], `${id}.hitMemory`);
+    // The repeat bound may not exceed the six-cell history itself (#407).
+    const hitMemory: HitMemoryPolicyParams = {
+      repeatHits: integer(memoryRaw.repeatHits, `${id}.hitMemory.repeatHits`, 1, 6),
+      window: num(memoryRaw.window, `${id}.hitMemory.window`, 1 / simulationHz, 2),
+    };
     return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
       actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
       approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
-      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), dirtFlick, thrust };
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), dirtFlick, thrust, hitMemory };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap

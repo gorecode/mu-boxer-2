@@ -109,6 +109,10 @@
         "confirmObservations": 2,
         "approachSpeed": 540,
         "engageRange": 320
+      },
+      "hitMemory": {
+        "repeatHits": 3,
+        "window": 0.3
       }
     },
     "street": {
@@ -144,6 +148,10 @@
         "confirmObservations": 1,
         "approachSpeed": 540,
         "engageRange": 320
+      },
+      "hitMemory": {
+        "repeatHits": 2,
+        "window": 0.3
       }
     }
   },

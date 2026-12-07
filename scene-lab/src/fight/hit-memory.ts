@@ -1,0 +1,70 @@
+import { difficultyProfiles } from './difficulty.ts';
+import type { Fight } from './types.ts';
+import type { Attack, MoveDefinition } from './moves.ts';
+
+/**
+ * Hit-history memory of the Worker brain (#407).
+ *
+ * Every confirmed unblocked damaging contact of the opponent lands in a rolling
+ * six-cell history carried by the AI state. Cells group into applications: a
+ * multi-contact move occupies one cell per landed contact, and a higher strike
+ * index of the same move continues the running application while anything else
+ * — including a projectile, recorded at its damaging contact apart from its
+ * launch — starts a new one. When one base command (jab and cross merged) has
+ * hit in enough distinct applications for the difficulty, the newest hit arms
+ * one prepared defense: a short window in which the brain holds the stance the
+ * repeated threat requires instead of its regular answers. A miss, a block and
+ * a guard break without damage record nothing; the first contact of any kind
+ * ends the armed window, and only a fresh taken hit at the reached threshold
+ * arms the next one.
+ */
+
+/** Cells in the rolling history; the seventh contact displaces the first. */
+export const HIT_HISTORY_LIMIT = 6;
+/** Reach margin shared with the brain's own `threatened` observation. */
+export const HIT_MEMORY_REACH_MARGIN = 60;
+/** Speed of the optional step away from a confirmed threat at the reach edge, in px/s. */
+export const HIT_MEMORY_BACKSTEP = 190;
+
+export type HitLevel = MoveDefinition['level'];
+/** One confirmed damaging opponent contact and the data that separates its application from the next. */
+export interface HitMemoryRecord { kind: Attack; level: HitLevel; strike: number; application: number }
+/** The one prepared answer: the familiar threat, the level its block requires and the model-time deadline. */
+export interface PreparedDefense { kind: Attack; level: HitLevel; until: number }
+
+/** jab and cross are variants of one base command; every other kind counts as itself. */
+export function hitBaseCommand(kind: Attack): Attack { return kind === 'cross' ? 'jab' : kind; }
+
+/** Whether the AI brain actually drives the Worker in this fight: never under a human seat or a non-CPU dummy. */
+export function aiWorkerControlled(s: Fight): boolean {
+  return s.match.controllers.p2 === 'ai' && (!s.training.enabled || s.training.dummy === 'cpu');
+}
+
+/** Distinct applications of one base command inside the current history. */
+export function repeatApplications(history: readonly HitMemoryRecord[], base: Attack): number {
+  const seen = new Set<number>();
+  for (let i = history.length - 1; i >= 0; i--) if (hitBaseCommand(history[i]!.kind) === base) seen.add(history[i]!.application);
+  return seen.size;
+}
+
+/** Drops the prepared window: its first contact, deadline or leaving threat always ends it. */
+export function clearPreparedDefense(s: Fight): void { s.brain.prepared = null; }
+
+/**
+ * Records one confirmed unblocked damaging opponent contact: the newest cell wins, the
+ * seventh displaces the first, and a hit by a base command whose distinct applications
+ * reached the difficulty threshold arms the prepared-defense window on this hit.
+ */
+export function recordOpponentHit(s: Fight, kind: Attack, level: HitLevel, strike: number): void {
+  const brain = s.brain, profile = difficultyProfiles[s.difficulty].hitMemory;
+  // The contact being recorded is itself the first contact: any armed window ends here.
+  brain.prepared = null;
+  const last = brain.history.at(-1);
+  const continued = !!last && last.kind === kind && strike > last.strike;
+  const application = continued ? last!.application : brain.hitSeq + 1;
+  if (!continued) brain.hitSeq = application;
+  brain.history.push({ kind, level, strike, application });
+  if (brain.history.length > HIT_HISTORY_LIMIT) brain.history.shift();
+  if (repeatApplications(brain.history, hitBaseCommand(kind)) >= profile.repeatHits)
+    brain.prepared = { kind, level, until: s.time + profile.window };
+}

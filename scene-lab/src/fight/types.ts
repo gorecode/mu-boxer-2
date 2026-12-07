@@ -1,6 +1,7 @@
 import type { CommandState } from './commands.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { DirtFlickIntent, DirtFlickMemory } from './dirt-flick-policy.ts';
+import type { HitMemoryRecord, PreparedDefense } from './hit-memory.ts';
 import type { Attack, Move } from './moves.ts';
 export type Outcome = 'win' | 'loss' | 'draw';
 export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Outcome;
@@ -115,6 +116,12 @@ export interface Fight {
     jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number;
     /** Dirt-flick policy state (#260): the stored decision memory plus the intent of the current decision interval. */
     dirt: BrainDirt;
+    /** Hit-history memory (#407): up to six confirmed unblocked damaging opponent contacts, newest last. */
+    history: HitMemoryRecord[];
+    /** The one prepared defense (#407) after a confirmed repeat; null while none is armed. */
+    prepared: PreparedDefense | null;
+    /** Last distinct-application id issued by the hit history; a new application always gets the next one. */
+    hitSeq: number;
   };
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
   /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */

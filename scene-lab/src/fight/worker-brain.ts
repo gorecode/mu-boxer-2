@@ -2,6 +2,7 @@ import type { CombatContext } from './context.ts';
 import type { Attack } from './moves.ts';
 import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
 import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
+import { hitBaseCommand, HIT_MEMORY_BACKSTEP, HIT_MEMORY_REACH_MARGIN } from './hit-memory.ts';
 import { combatData } from './combat-data.ts';
 import { clamp } from './math.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -14,6 +15,18 @@ export class WorkerBrain {
     const w = s.worker, p = s.player, brain = s.brain;
     const profile = difficultyProfiles[s.difficulty];
     if (w.reaction !== 'guard' || w.stun <= 0) { w.blocking = false; w.crouch = false; }
+    // The prepared window (#407) waits out everything the Worker may not act through —
+    // stun, hurt reactions, air time, his own move and the HP-phase pause — so its short
+    // deadline counts from the first frame he holds agency again. While an opponent clod
+    // is actually inbound on a prepared ranged answer, the threat is present, not gone:
+    // the window stays alive until the clod contacts or leaves.
+    if (brain.prepared) {
+      const inbound = brain.prepared.kind === 'dirtFlick' && s.dirtFlick.active.some(clod => clod.owner === 'player');
+      if (s.time >= brain.prepared.until && !inbound) brain.prepared = null;
+      else if (s.time >= brain.prepared.until) brain.prepared.until = s.time + profile.hitMemory.window;
+      else if (w.action || brain.stageTime > 0 || w.stun > 0 || w.reaction !== null || w.y > 0)
+        brain.prepared.until = s.time + profile.hitMemory.window;
+    }
     w.velocity = 0;
     if (brain.thrustCooldown > 0) brain.thrustCooldown = Math.max(0, brain.thrustCooldown - dt);
     if (!s.training.enabled || s.training.dummy === 'cpu') {
@@ -88,6 +101,33 @@ export class WorkerBrain {
       s.aiWait = .35; return;
     }
     const distance = Math.abs(p.x - w.x), sign = Math.sign(p.x - w.x);
+    // The prepared defense (#407) owns the step against any regular answer. In reach it
+    // holds the stance the familiar threat requires — or, with room behind at the reach
+    // edge, breaks the rhythm with a normal step back; against the wall the stance wins.
+    // The threat leaving, an observed whiff of the familiar move or the window deadline
+    // hand the step back to the existing answers at the real distance.
+    if (brain.prepared && p.stun <= 0 && !p.reaction) {
+      const prepared = brain.prepared, ranged = prepared.kind === 'dirtFlick';
+      const inReach = ranged ? s.dirtFlick.active.some(clod => clod.owner === 'player') : distance <= moves[prepared.kind].range + HIT_MEMORY_REACH_MARGIN;
+      if (!inReach) brain.prepared = null;
+      else if (brain.recovering && brain.observedAttack && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)) {
+        // The familiar move whiffed past: the existing answers take over at the real distance.
+        brain.prepared = null;
+        if (distance <= 320) {
+          const kind = distance <= moves.shove.range ? 'shove' : 'poke';
+          this.context.fighter('worker').action.begin(kind);
+          s.aiWait = profile.counterDelay;
+          return;
+        }
+        if (brain.thrustCooldown <= 0 && distance > profile.thrust.minGap && distance <= profile.thrust.maxGap) brain.response = 'thrust';
+      } else if (ranged) { w.blocking = true; w.crouch = prepared.level === 'low'; return; }
+      else {
+        const atWall = (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4);
+        if (distance > moves[prepared.kind].range && !atWall) this.context.fighter('worker').motion.move(-sign * HIT_MEMORY_BACKSTEP, dt);
+        else { w.blocking = true; w.crouch = prepared.level === 'low'; }
+        return;
+      }
+    }
     if (this.dirtAct(profile, distance, sign, dt)) return;
     if (s.time >= brain.defendUntil) brain.counter = false;
     if (brain.counter && distance <= 320) {
