@@ -629,6 +629,7 @@ export interface PvPCoverage {
 export interface PvPMeta {
   /** Точная команда сбора; восстанавливает план и seed любого эпизода. */
   command: string;
+  /** Ревизия сбора; каждая строка обязана нести тот же commit (вне Git — единообразный `unknown`). */
   commit: string;
   rules: PvPEpisodeRules;
   observation: { delayMs: number; decisionIntervalMs: number; seatSeedOffset: number };
@@ -699,7 +700,9 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * (`categoryOf`: natural — только production-старт без переписанной геометрии,
  * зеркальная расстановка и прочие явные условия — fixture). Подмена параметров
  * при прежнем id, включая переклейку категории, — повреждённые данные
- * и отвергается явно.
+ * и отвергается явно. Ревизия каждой строки обязана сходиться с общей
+ * ревизией отчёта `meta.commit` (вне Git — единообразный явный `unknown`):
+ * смесь ревизий — не один baseline и отвергается с id конфликтных строк.
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
@@ -732,6 +735,13 @@ export function buildPvPReport(
     if (wrong.length) substituted.push(`${episode.id}: ${wrong.join(', ')}`);
   }
   if (substituted.length) fail(`episode parameters contradict the plan cells: ${substituted.join('; ')}`);
+  const revised: string[] = [];
+  for (const episode of episodes) {
+    if (episode.commit !== meta.commit) {
+      revised.push(`${episode.id}: commit "${episode.commit}" does not match the report revision ("${meta.commit}")`);
+    }
+  }
+  if (revised.length) fail(`episodes mix revisions and are not one baseline: ${revised.join('; ')}`);
   const presentIds = new Set(episodes.map(episode => episode.id));
   const missing = expected.filter(entry => !presentIds.has(entry.id)).map(entry => entry.id);
   const foreign = episodes.filter(episode => !cellById.has(episode.id)).map(episode => episode.id);
