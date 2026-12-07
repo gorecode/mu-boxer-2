@@ -8,7 +8,7 @@
  */
 export const spriteSets = {
   boxer: { count: 28 },
-  worker: { count: 16 },
+  worker: { count: 19 },
   jab: { count: 2 },
   cross: { count: 1 },
   walk: { count: 4 },
