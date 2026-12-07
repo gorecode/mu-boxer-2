@@ -1,0 +1,28 @@
+name: LFS objects
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  objects:
+    name: LFS objects available
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Test the LFS gate
+        run: python3 -m unittest discover -s tests/factory -p 'test_lfs_gate.py'
+      - name: Verify the changed LFS objects
+        env:
+          LFS_USERNAME: ${{ secrets.LFS_USERNAME }}
+          LFS_PASSWORD: ${{ secrets.LFS_PASSWORD }}
+        run: python3 scripts/factory/lfs_gate.py verify --ci --base HEAD^1
