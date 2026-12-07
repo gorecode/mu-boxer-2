@@ -17,7 +17,14 @@ test('worker-9 carries the exact approved sweep palette; registration and the ot
   assert.equal(audit.source_sha256, APPROVED_SOURCE_SHA256);
   assert.equal(audit.rgba_matches_source, true);
   const digest = (path: string) => createHash('sha256').update(readFileSync(new URL(path, root))).digest('hex');
-  assert.equal(digest(audit.source), audit.source_sha256);
+  // The pages CI hydrates only listed LFS paths, so an unhydrated source stays
+  // a pointer whose oid is the same SHA-256 by the LFS contract.
+  const raw = readFileSync(new URL(audit.source, root));
+  const sourceDigest = raw.subarray(0, 23).toString() === 'version https://git-lfs'
+    ? /oid sha256:([0-9a-f]{64})/.exec(raw.toString())?.[1]
+    : digest(audit.source);
+  assert.ok(sourceDigest, `LFS pointer without oid: ${audit.source}`);
+  assert.equal(sourceDigest, audit.source_sha256);
   assert.equal(digest(audit.runtime), audit.runtime_sha256);
   assert.equal(digest('scene-lab/public/art/fight/worker-9.webp'), audit.runtime_sha256);
   assert.deepEqual(manifest.worker[9], SWEEP_REGISTRATION);
