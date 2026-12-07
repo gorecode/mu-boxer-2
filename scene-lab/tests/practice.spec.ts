@@ -1069,6 +1069,121 @@ test('free practice: the arena stays on screen when a bottom move acts on a touc
   expect(errors).toEqual([]);
 });
 
+test('free practice: the 900px boundary keeps the touch panel above the canvas and reachable (#388)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const runTo = async (read: () => Promise<string>, want: string): Promise<void> => {
+    for (let i = 0; i < 400 && await read() !== want; i++) await page.clock.runFor(20);
+  };
+  const num = async (key: string) => Number(await arena(page).getAttribute(`data-${key}`));
+  /** One screen, no scroll, whole arena above an untouched panel: the reported
+      defects were the canvas painting over the direction row (900x650) and an
+      18px sliver of the bottom row (900x661). */
+  const expectFrameIntact = async (state: string): Promise<void> => {
+    const metrics = await box(page, '.practice-page');
+    expect(metrics.pageHeight, `${state} page height`).toBeLessThanOrEqual(metrics.innerHeight);
+    expect(await page.evaluate(() => window.scrollY), `${state} the document never scrolls`).toBe(0);
+    await expectOnScreen(page, '#arena');
+    const arenaBox = await box(page, '#arena');
+    expect(arenaBox.height, `${state} the arena keeps its reading size`).toBeGreaterThanOrEqual(140);
+    const touchBox = await box(page, '.touch-controls');
+    expect(arenaBox.bottom, `${state} the canvas ends above the panel rows`).toBeLessThanOrEqual(touchBox.top + 2);
+  };
+  /** The neutral state also hit-tests a full direction row: while a technique
+      plays the panel follows the fighter (#303) and the directions leave it. */
+  /** The neutral state also hit-tests a full direction row: while a technique
+      plays the panel follows the fighter (#303) and the directions leave it,
+      and after an arsenal scroll they come back with the window. */
+  const expectPanelIntact = async (state: string): Promise<void> => {
+    await expectFrameIntact(state);
+    for (const input of ['left', 'right']) {
+      await page.locator(`[data-input=${input}]`).scrollIntoViewIfNeeded();
+      const button = await box(page, `[data-input=${input}]`);
+      expect(button.top, `${state} ${input} row top`).toBeGreaterThanOrEqual(-0.5);
+      expect(button.bottom, `${state} ${input} row bottom`).toBeLessThanOrEqual(button.innerHeight + 0.5);
+      await expectReachable(page, `[data-input=${input}]`);
+    }
+  };
+  /** Holds the direction like a finger does and confirms the fighter walked. */
+  const walk = async (input: string, atLeast: number): Promise<void> => {
+    const before = await num('player-x');
+    const button = page.locator(`[data-input=${input}]`);
+    await button.dispatchEvent('pointerdown', { pointerId: 7 });
+    await page.clock.runFor(300);
+    await button.dispatchEvent('pointerup', { pointerId: 7 });
+    await page.clock.runFor(30);
+    const moved = Math.abs(await num('player-x') - before);
+    expect(moved, `${input} moves the fighter`).toBeGreaterThanOrEqual(atLeast);
+  };
+  /** Scrolls the arsenal window to a bottom macro and acts it with the arena intact. */
+  const actBottom = async (input: string, kind: string, shot: string): Promise<void> => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectPanelIntact(`${input} at top`);
+    const button = page.locator(`[data-input=${input}]`);
+    await expect(button).toBeVisible();
+    await button.scrollIntoViewIfNeeded();
+    await button.tap();
+    await page.clock.runFor(120);
+    await expect(arena(page)).toHaveAttribute('data-player-action', kind);
+    await expectFrameIntact(`${input} acting`);
+    await page.screenshot({ path: info.outputPath(shot) });
+    await page.clock.runFor(2000);
+    await expect(arena(page)).toHaveAttribute('data-player-action', '');
+    await expectPanelIntact(`${input} recovered`);
+  };
+  /** The pause layer and its exits stay reachable at the current size. */
+  const pauseReachable = async (state: string): Promise<void> => {
+    await page.keyboard.press('Escape');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    for (const selector of ['#resume', '#pause-card [data-practice-exit]']) {
+      await page.locator(selector).scrollIntoViewIfNeeded();
+      await expectReachable(page, selector);
+    }
+    await page.screenshot({ path: info.outputPath(`${state}-pause-ru.png`) });
+    await page.locator('#resume').click();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  };
+
+  // The reported short boundary: the full-width canvas covered the direction
+  // row and «Идти вправо» taps hit-tested to the canvas (900x650).
+  await page.setViewportSize({ width: 900, height: 650 });
+  await open(page);
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expectPanelIntact('free at 900x650');
+  await page.screenshot({ path: info.outputPath('free-top-900x650-ru.png') });
+  await walk('right', 40);
+  await actBottom('backfist', 'backfist', 'free-bottom-backfist-900x650-ru.png');
+  await pauseReachable('free-900x650');
+
+  // The taller neighbour that left an 18px sliver of the bottom row: the same
+  // session reflows live, the panel keeps a full row and scrolls the arsenal.
+  await page.setViewportSize({ width: 900, height: 661 });
+  await page.waitForTimeout(60);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expectPanelIntact('free at 900x661');
+  await page.screenshot({ path: info.outputPath('free-top-900x661-ru.png') });
+  await walk('left', 40);
+  await actBottom('overhand', 'overhand', 'free-bottom-overhand-900x661-ru.png');
+  await pauseReachable('free-900x661');
+
+  // The neighbours keep their accepted layouts: just above the width boundary
+  // (#374's tablet range) and the main phone portrait.
+  for (const [width, height] of [[901, 650], [1024, 768], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(60);
+    await expectPanelIntact(`free at ${width}x${height}`);
+    await pauseReachable(`free-${width}x${height}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+
 test('free practice: the touch panel follows the driven fighter and its real arsenal (#303)', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'touch route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
