@@ -698,6 +698,84 @@ test('pvp balance CLI: a final outcome without an agreeing terminal is damaged d
     return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
   };
 
+  // Контроль: валидный полный отчёт агрегируется как полный, диагностическая
+  // усечённая выборка остаётся штатной (exit 0 с меткой).
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke392.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const controlRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke392.json')]);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  assert.ok(controlRun.stdout.includes('полный прогон (2/2 ячеек плана'), controlRun.stdout);
+  const truncatedRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011', '--max-episodes', '1', '--diagnostic',
+    '--out', join(artifactDir, 'pvp-balance-smoke392-diagnostic.json'),
+  ]);
+  assert.equal(truncatedRun.status, 0, truncatedRun.stderr);
+  const truncatedAggregate = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke392-diagnostic.json')]);
+  assert.equal(truncatedAggregate.status, 0, truncatedAggregate.stderr);
+
+  interface Smoke392 {
+    episodes: Array<{
+      id: string; outcome: string; outcomeReason: string | null;
+      terminal: { winner: string | null } | null;
+    }>;
+    summary?: unknown;
+    seats?: unknown;
+  }
+  const readReport = (): Smoke392 =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke392.json'), 'utf8')) as Smoke392;
+  const aggregateDamaged = (name: string, report: Smoke392): CliRun => {
+    const path = join(artifactDir, `pvp-balance-smoke392-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+
+  // Наблюдение #392, случай 1: у строки с финальным исходом стёрт terminal —
+  // exit 2 с id строки.
+  const noFinal = readReport();
+  const erased = noFinal.episodes[0]!;
+  erased.terminal = null;
+  const noFinalRun = aggregateDamaged('no-final', noFinal);
+  assert.equal(noFinalRun.status, 2, noFinalRun.stderr);
+  assert.ok(noFinalRun.stderr.includes(erased.id), noFinalRun.stderr);
+  assert.ok(noFinalRun.stderr.includes(`outcome "${erased.outcome}" claims a final result without a terminal state`), noFinalRun.stderr);
+
+  // Наблюдение #392, случай 2: заявлен победой p1, а финал отдаёт победу p2 —
+  // exit 2 с id строки и причиной.
+  const swapped = readReport();
+  const conflicted = swapped.episodes[0]!;
+  conflicted.outcome = 'p1';
+  conflicted.outcomeReason = null;
+  conflicted.terminal!.winner = 'p2';
+  const swappedRun = aggregateDamaged('winner-conflict', swapped);
+  assert.equal(swappedRun.status, 2, swappedRun.stderr);
+  assert.ok(swappedRun.stderr.includes(conflicted.id), swappedRun.stderr);
+  assert.ok(swappedRun.stderr.includes('outcome "p1" contradicts the terminal winner "p2"'), swappedRun.stderr);
+
+  // Ничья с победителем в финале: тоже противоречие, exit 2.
+  const claimedDraw = readReport();
+  const drawRow = claimedDraw.episodes[1]!;
+  drawRow.outcome = 'draw';
+  drawRow.outcomeReason = null;
+  drawRow.terminal!.winner = 'p1';
+  const claimedDrawRun = aggregateDamaged('draw-conflict', claimedDraw);
+  assert.equal(claimedDrawRun.status, 2, claimedDrawRun.stderr);
+  assert.ok(claimedDrawRun.stderr.includes(drawRow.id), claimedDrawRun.stderr);
+  assert.ok(claimedDrawRun.stderr.includes('outcome "draw" contradicts the terminal winner "p1"'), claimedDrawRun.stderr);
+
+  // Согласованная ничья (финал без победителя) валидна: отчёт остаётся полным.
+  const honestDraw = readReport();
+  delete honestDraw.summary;
+  delete honestDraw.seats;
+  for (const episode of honestDraw.episodes) {
+    episode.outcome = 'draw';
+    episode.outcomeReason = null;
+    episode.terminal!.winner = null;
+  }
   const honestDrawRun = aggregateDamaged('honest-draw', honestDraw);
   assert.equal(honestDrawRun.status, 0, honestDrawRun.stderr);
   assert.ok(honestDrawRun.stdout.includes('полный прогон (2/2 ячеек плана, все исходы финальные)'), honestDrawRun.stdout);
