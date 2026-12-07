@@ -1,6 +1,6 @@
 import { difficultyProfiles } from './difficulty.ts';
 import type { Fight } from './types.ts';
-import type { Attack, MoveDefinition } from './moves.ts';
+import { celAt, strikeMove, type Attack, type MoveCatalog, type MoveDefinition } from './moves.ts';
 
 /**
  * Hit-history memory of the Worker brain (#407).
@@ -13,10 +13,12 @@ import type { Attack, MoveDefinition } from './moves.ts';
  * launch — starts a new one. When one base command (jab and cross merged) has
  * hit in enough distinct applications for the difficulty, the newest hit arms
  * one prepared defense: a short window in which the brain holds the stance the
- * repeated threat requires instead of its regular answers. A miss, a block and
- * a guard break without damage record nothing; the first contact of any kind
- * ends the armed window, and only a fresh taken hit at the reached threshold
- * arms the next one.
+ * repeated threat requires instead of its regular answers. While the window is
+ * armed, the visible phase of an observed same-command execution refines the
+ * stance's level to the nearest contact that execution can still deliver (#411).
+ * A miss, a block and a guard break without damage record nothing; the first
+ * contact of any kind ends the armed window, and only a fresh taken hit at the
+ * reached threshold arms the next one.
  */
 
 /** Cells in the rolling history; the seventh contact displaces the first. */
@@ -49,6 +51,26 @@ export function repeatApplications(history: readonly HitMemoryRecord[], base: At
 
 /** Drops the prepared window: its first contact, deadline or leaving threat always ends it. */
 export function clearPreparedDefense(s: Fight): void { s.brain.prepared = null; }
+
+/** The level of the nearest contact the execution at `time` can still deliver: the visible phase decides. */
+export function upcomingStrikeLevel(kind: Attack, time: number, catalog: MoveCatalog): HitLevel {
+  const m = catalog[kind];
+  if (!m.strikes) return m.level;
+  const current = celAt(kind, time, catalog).index;
+  let strike = 0;
+  for (let i = 0; i < m.cels.length; i++) {
+    if (m.cels[i]!.phase !== 'active') continue;
+    if (i >= current) return strikeMove(kind, strike, catalog).level;
+    strike++;
+  }
+  return strikeMove(kind, strike - 1, catalog).level;
+}
+
+/** Refines the armed window's stance: the visible phase of an observed same-command execution sets the level. */
+export function observePreparedStance(s: Fight, kind: Attack, time: number, catalog: MoveCatalog): void {
+  const prepared = s.brain.prepared;
+  if (prepared && hitBaseCommand(kind) === hitBaseCommand(prepared.kind)) prepared.level = upcomingStrikeLevel(kind, time, catalog);
+}
 
 /**
  * Records one confirmed unblocked damaging opponent contact: the newest cell wins, the
