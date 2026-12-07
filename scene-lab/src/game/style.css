@@ -1320,10 +1320,13 @@
 .versus-fight .guard-track { width: 47%; height: clamp(6px, 1vw, 13px); padding: 2px; margin: 6px 2px 0; background: var(--paper); border: 2px solid var(--ink); transform: skewX(-15deg); }
 .versus-fight .guard-track > div { background: #8db4bb; }
 .versus-fight .worker-hud .guard-track { margin-left: auto; }
-.versus-fight .round-clock { position: static; }
+/* The marks share the clock's axis (#373): the clock is the positioning box, so
+   the plate centers on the middle column and scales with it instead of the HUD
+   center that the pause chip's fourth column (#355) displaces. */
+.versus-fight .round-clock { position: relative; }
 .versus-fight .round-clock > #timer { padding: 6px 15px; border: 4px solid var(--paper); background: var(--ink); color: var(--paper); font: italic 900 clamp(32px, 4.7vw, 76px)/.95 'Workshop Display', Arial, sans-serif; transform: skewX(-10deg); box-shadow: 0 0 0 3px var(--ink); }
 .versus-fight .round-clock small { display: inline-block; margin-top: 6px; padding: 3px 10px; background: var(--paper); color: var(--ink); font-size: clamp(10px, 1.3vw, 21px); letter-spacing: 0; text-transform: uppercase; transform: skewX(-10deg); }
-.versus-fight .versus-pips { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; justify-content: space-between; width: 27%; pointer-events: none; }
+.versus-fight .versus-pips { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; justify-content: space-between; width: 254%; pointer-events: none; }
 .versus-fight .versus-pips span { display: inline-flex; gap: 10px; }
 .versus-fight .versus-pips i { width: clamp(12px, 1.7vw, 26px); height: clamp(12px, 1.7vw, 26px); background: var(--ink); border: 3px solid var(--paper); box-shadow: 0 0 0 3px var(--ink); transform: rotate(45deg); }
 .versus-fight .versus-pips i[data-won="true"] { background: var(--p1); }
@@ -1442,7 +1445,12 @@
   .versus-fight .versus-badge { padding: 4px; font-size: 10px; }
   .versus-fight .health-track { padding: 2px; border-width: 2px; }
   .versus-fight .guard-track { margin-top: 3px; padding: 1px; border-width: 1px; }
-  .versus-fight .versus-pips { top: 2px; width: 24%; }
+  /* The flank room beside the digits does not exist at this width: the marks
+     drop to their own centered row between the digits and the round note (#373). */
+  .versus-fight .round-clock { display: flex; flex-direction: column; align-items: center; }
+  .versus-fight .round-clock > #timer { order: 1; }
+  .versus-fight .round-clock > small { order: 3; }
+  .versus-fight .versus-pips { position: static; order: 2; margin: 3px 0 0; justify-content: center; gap: 14px; width: auto; transform: none; }
   .versus-fight .versus-pips span { gap: 4px; }
   .versus-fight .versus-pips i { width: 8px; height: 8px; border-width: 1px; box-shadow: 0 0 0 1px var(--ink); }
   .versus-fight .round-clock > #timer { padding: 2px 8px; border-width: 2px; font-size: 27px; }
