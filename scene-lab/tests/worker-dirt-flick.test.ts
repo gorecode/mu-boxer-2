@@ -20,7 +20,7 @@ const sha256 = (path: URL): string => createHash('sha256').update(readFileSync(p
 const manifest = validateSpriteManifest(manifestJson);
 
 test('the approved dirt flick extends the worker set at 13..15 and registers the clod as a standalone VFX set', () => {
-  assert.equal(spriteSets.worker.count, 19);
+  assert.equal(spriteSets.worker.count, 21);
   assert.equal(spriteSets.dirtClod.count, 1);
   assert.deepEqual(records.map(record => [record.key, record.index]),
     [['worker', 13], ['worker', 14], ['worker', 15], ['dirtClod', 0]]);
@@ -55,22 +55,23 @@ test('previously integrated art is byte-identical to the locked originals', () =
   }
 });
 
-test('only the integrated dirt flick and overhead reach the prepared drawings; every other move stays on the old set', () => {
+test('only the integrated dirt flick, overhead and shove reach the prepared drawings; every other move stays on the old set', () => {
   const fight = createFight('street', true, moves);
   fight.phase = 'fighting';
   for (const kind of ATTACK_IDS) {
     const worker = WORKER_ATTACK_IDS.includes(kind), fighter = worker ? fight.worker : fight.player;
     let time = 0;
     for (const cel of moves[kind].cels) {
-      if (worker && kind !== 'dirtFlick' && kind !== 'overhead') assert.ok(cel.pose <= 12, `${kind}: pose ${cel.pose} reaches the prepared drawings`);
+      if (worker && kind !== 'dirtFlick' && kind !== 'overhead' && kind !== 'shove') assert.ok(cel.pose <= 12, `${kind}: pose ${cel.pose} reaches the prepared drawings`);
       if (kind === 'dirtFlick') assert.ok(cel.pose === 0 || (cel.pose >= 13 && cel.pose <= 15), `dirtFlick: pose ${cel.pose}`);
       if (kind === 'overhead') assert.ok(cel.pose >= 16 && cel.pose <= 18, `overhead: pose ${cel.pose}`);
+      if (kind === 'shove') assert.ok(cel.pose === 0 || (cel.pose >= 19 && cel.pose <= 20), `shove: pose ${cel.pose}`);
       fighter.action = { kind, time: time + cel.duration / 2, connected: false };
       assert.notEqual(spriteSelection(fighter, worker, false, moves).category, 'dirtClod', kind);
       time += cel.duration;
     }
     fighter.action = null;
   }
-  for (const pose of Object.keys(combatData.geometry.worker)) assert.ok(Number(pose) <= 18, `geometry.worker.${pose}`);
+  for (const pose of Object.keys(combatData.geometry.worker)) assert.ok(Number(pose) <= 20, `geometry.worker.${pose}`);
   assert.equal(spriteSets.boxer.count, 28);
 });
