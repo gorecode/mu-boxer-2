@@ -5,7 +5,7 @@ import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
 import { STEP_SECONDS, validateStep } from './time.ts';
 import { copyFightInput, heldInput, idleFightInput, type FightInput } from './control-input.ts';
-import { createFightState, idleInput, stepSeatGetup } from './state.ts';
+import { createFightState, idleInput, identifyLiveExecutions, stepSeatGetup } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { Fight, FightEvent, Input, FightView, Seat } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
@@ -171,6 +171,8 @@ export class FightSession {
       if (!s.countdown) { s.phase = 'fighting'; this.emit('start', 'player'); }
       return;
     }
+    // Every live execution owns an id before this step observes or answers anything (#446).
+    identifyLiveExecutions(s);
     sample();
     // Walk cycles belong to every seat: the boxer draws its four-step strip, the worker
     // plays the approved six-pose walk A by its own stride. `workerPose` reads the

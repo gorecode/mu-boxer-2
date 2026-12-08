@@ -34,8 +34,12 @@ import { combatData } from './combat-data.ts';
  * Version 13 is that bump for the side-change dash (#441): every fighter and both seats
  * gained the three-phase dash past a close opponent, the fighter state carries it, and
  * the CPU Worker may choose it as an escape from being pinned.
+ * Version 14 is that bump for naming the observed whiff by its execution (#446): every started
+ * execution carries its id from its first frame, and the prepared counter answers only the very
+ * execution the poll observed — a fresh move begun on the old one's completion step no longer
+ * spends the prepared defense.
  */
-export const RULES_IDENTITY_VERSION = 13;
+export const RULES_IDENTITY_VERSION = 14;
 
 export interface RulesIdentity { version: number; digest: string }
 

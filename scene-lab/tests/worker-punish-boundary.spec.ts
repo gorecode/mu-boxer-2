@@ -191,3 +191,38 @@ test('an imported heavy whiff answers on the last live recovery step: the freed 
   expect(await attr(page, 'worker-prepared')).toBe('');
   expect(errors).toEqual([]);
 });
+
+/**
+ * The #446 boundary with the real device path: the sixth press completes the imported whiff,
+ * and a real attack key pressed before it starts a fresh execution on that very step. The
+ * fresh heavy shares the base command of the observed whiff and the drifted deadline still
+ * sits ahead of the clock, so only the identity of the observed execution keeps the prepared
+ * defense. A different move on the same step must not spend it either.
+ */
+for (const [label, key, kind] of [['heavy', 'KeyK', 'heavy'], ['jab', 'KeyJ', 'jab']] as const) {
+  test(`a fresh ${label} pressed on the completion step of the imported whiff keeps the prepared defense (#446)`, async ({ page }, info) => {
+    const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+    await begin(page);
+    const path = info.outputPath(`fresh-${label}-on-completion.json`);
+    await writeFile(path, heavyMoment(6));
+    await importMoment(page, path, 'heavy');
+    await step(page, 5);
+    expect(await attr(page, 'player-action')).toBe('heavy');
+    expect(await attr(page, 'worker-action')).toBe('poke');
+    expect(await attr(page, 'worker-prepared')).toBe('heavy');
+    // The real key press, then the completion step: the fresh execution starts at time zero on
+    // the step the old whiff ends, and the Worker must keep the stance instead of answering.
+    await page.locator('#arena').focus();
+    await page.keyboard.press(key);
+    await page.locator('#training-step').click();
+    expect(await attr(page, 'player-action')).toBe(kind);
+    expect(await num(page, 'player-action-time')).toBe(0);
+    expect(await attr(page, 'worker-action')).toBe('');
+    expect(await attr(page, 'worker-prepared')).toBe('heavy');
+    // One more press: the old whiff stays unanswered, the held stance meets the fresh windup.
+    await page.locator('#training-step').click();
+    expect(await attr(page, 'worker-action')).toBe('');
+    expect(await attr(page, 'worker-prepared')).toBe('heavy');
+    expect(errors).toEqual([]);
+  });
+}

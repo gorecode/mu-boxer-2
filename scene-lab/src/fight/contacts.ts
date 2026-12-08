@@ -86,12 +86,13 @@ export class ContactResolver {
     victim.comboQueue = []; victim.series = []; victim.comboActive = false; victim.combo = 0; victim.comboDamage = 0;
     if (toSeat === 'p2' && aiWorkerControlled(s)) {
       // The damaging contact joins the hit history (#407) under the identity of the action that
-      // delivered it (#410): the first recorded contact issues the execution id, later contacts
-      // of the same action keep it, and the projectile records none.
+      // delivered it (#410): every started action already carries its execution id (#446), the
+      // fallback issues one for an action that has none, later contacts of the same action keep it,
+      // and the projectile records none.
       const exec = c.source.exec ?? ++s.actionSeq;
       c.source.exec = exec;
       recordOpponentHit(s, c.kind, m.level, c.strike, exec);
-      s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.observedOutcome = 'hit'; s.brain.low = m.level === 'low';
+      s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.observedOutcome = 'hit'; s.brain.observedExec = exec; s.brain.low = m.level === 'low';
     }
     if (s.training.enabled && toSeat === 'p2') s.training.firstHit = true;
     event('hit', damage);
