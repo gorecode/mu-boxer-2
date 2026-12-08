@@ -68,6 +68,9 @@ export class WorkerBrain {
         brain.observedDistance = Math.abs(p.x - w.x);
         brain.observedAttack = action && action.time >= .06 ? action.kind : null;
         brain.observedOutcome = action && action.time >= .06 ? action.result ?? null : null;
+        // The observed attack is one specific execution (#446): its id travels with the observation,
+        // so the armed window can only be spent on the execution it actually saw.
+        brain.observedExec = action && action.time >= .06 ? action.exec ?? null : null;
         brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
         // The whiff punish (#412) rides the exact observed execution (#428): it arms only on a
         // contactless recovering observation and dies at that execution's own model-time end,
@@ -146,12 +149,13 @@ export class WorkerBrain {
       // waiting for the next observation instead of answering it. The deadline alone
       // cannot decide the boundary (#442): s.time and the action timer accumulate in
       // separate float sums, so on the completion step the drifted deadline can still
-      // sit an epsilon ahead of the clock. The live action must still be the observed
-      // execution: FightSession's own cleanup step closes the window, while every live
-      // recovery step — the last one included — may answer.
+      // sit an epsilon ahead of the clock. The live action must still be the very
+      // execution the poll observed (#446): the same base command is not enough, because a
+      // fresh heavy begun on the completion step of the old one passes that check. An
+      // execution with no id can never be answered — identity, not resemblance, opens the window.
       else if (!ranged && brain.recovering && brain.observedAttack && !brain.observedOutcome
         && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)
-        && p.action && hitBaseCommand(p.action.kind) === hitBaseCommand(brain.observedAttack)
+        && brain.observedExec !== null && p.action?.exec === brain.observedExec
         && s.time < brain.punishUntil) {
         brain.prepared = null;
         if (distance <= 320) {

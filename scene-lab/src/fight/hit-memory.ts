@@ -9,10 +9,11 @@ import { celAt, strikeMove, type Attack, type MoveCatalog, type MoveDefinition }
  * Every confirmed unblocked damaging contact of the opponent lands in a rolling
  * six-cell history carried by the AI state. Cells group into applications by the
  * identity of the move execution that delivered them (#410): every contact of one
- * started action carries the execution id issued to that action — including the
- * phases after an unrelated projectile hit — while a projectile, recorded at its
- * damaging contact apart from its launch, and the first contact of every new
- * execution start a new application, whichever phases hit. When one base command
+ * started action carries the execution id issued to that action when it began
+ * (#446) — including the phases after an unrelated projectile hit — while a
+ * projectile, recorded at its damaging contact apart from its launch, and the first
+ * contact of every new execution start a new application, whichever phases hit. When
+ * one base command
  * (jab and cross merged) has hit in enough distinct applications for the
  * difficulty, the newest hit arms one prepared defense: a short window in which
  * the brain holds the stance the repeated threat requires instead of its regular

@@ -90,7 +90,7 @@ const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'gu
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
-  'observedOutcome', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
+  'observedOutcome', 'observedExec', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
@@ -288,6 +288,9 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     observedDistance: s.num(b.observedDistance, 0, 1170, 'observedDistance'), recovering: s.bool(b.recovering, 'recovering'),
     // Files written before #412 carry no observed outcome: it loads as "nothing connected".
     observedOutcome: b.observedOutcome === undefined ? null : s.nullable(b.observedOutcome, value => s.oneOf(value, ['hit', 'block'] as const, 'observedOutcome')),
+    // Files written before #446 carry no observed execution id: it loads unknown, so an armed
+    // window can only be answered by a fresh observation.
+    observedExec: b.observedExec === undefined ? null : s.nullable(b.observedExec, value => s.int(value, 1, 1e9, 'observedExec')),
     // Files written before #428 carry no whiff-punish deadline: it loads disarmed until the next observation.
     punishUntil: b.punishUntil === undefined ? 0 : s.num(b.punishUntil, 0, 1e8, 'punishUntil'),
     // Files written before #53 carry no adaptation memory: they load with both streaks empty.
