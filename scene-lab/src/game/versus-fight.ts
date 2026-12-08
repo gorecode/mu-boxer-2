@@ -599,7 +599,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (!paused) {
       round.pause();
       round.clearInput();
-      pair.clear();
+      // The pause drops the combat input but keeps the touch pointer records:
+      // a finger still on a panel button keeps the resume gated until release (#464).
+      pair.suspend();
       audio.stop();
       driver.reset();
     }

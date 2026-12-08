@@ -89,8 +89,21 @@ function touchFinger(page: Page, cdp: CDPSession): {
   };
 }
 
-/** First fully visible non-leg macro the finger can really hit, with its centre point. */
-function visibleTechnique(page: Page): Promise<{ name: string; x: number; y: number } | null> {
+/**
+ * Slides the held finger onto the pause notice — a neutral spot of the card —
+ * and lifts it there. The pause hides the panel under `visibility: hidden`, so
+ * a lift from the captured button lets Chrome synthesize its touch click with a
+ * fresh hit test, which would press whatever pause-card control sits at the
+ * finger's position (#464).
+ */
+async function liftOnNotice(page: Page, finger: ReturnType<typeof touchFinger>): Promise<void> {
+  const notice = await page.locator('#versus-notice').boundingBox();
+  expect(notice, '#versus-notice has a box').not.toBeNull();
+  await finger.moveTo(notice!.x + notice!.width / 2, notice!.y + notice!.height / 2);
+  await finger.up();
+}
+
+/** First fully visible non-leg macro the finger can really hit, with its centre point. */function visibleTechnique(page: Page): Promise<{ name: string; x: number; y: number } | null> {
   return page.evaluate(() => {
     const list = document.querySelector('.versus-fight .technique-controls');
     if (!list) return null;
@@ -354,6 +367,76 @@ test.describe('touch-only versus', () => {
       second = (await arena.getAttribute('data-player-action')) !== '';
     }
     expect(second, 'the tap queued exactly one move').toBe(false);
+  });
+
+  test('a finger held across pause keeps the round paused until it lifts (#464)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openTouchCpuMatch(page);
+    const arena = page.locator('#arena');
+    const cdp = await page.context().newCDPSession(page);
+    const finger = touchFinger(page, cdp);
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+
+    // The issue route: a held movement finger, Escape, then a mouse click on Resume.
+    const beforeWalk = Number(await arena.getAttribute('data-player-x'));
+    await finger.down(panel('right'));
+    await page.clock.runFor(200);
+    expect(Number(await arena.getAttribute('data-player-x')), 'the held finger walks').toBeGreaterThan(beforeWalk);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await page.clock.runFor(100);
+
+    // The held pointer keeps the release gate closed: the notice asks for a
+    // release, Resume announces disabled, and a physical mouse click on it
+    // (the issue route) is refused by the host.
+    await expect(page.locator('#versus-notice')).toBeVisible();
+    await expect(page.locator('#versus-notice')).toContainText('Отпустите');
+    await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
+    const resumeBox = await page.locator('#resume').boundingBox();
+    expect(resumeBox, '#resume has a box').not.toBeNull();
+    await page.mouse.click(resumeBox!.x + resumeBox!.width / 2, resumeBox!.y + resumeBox!.height / 2);
+    await page.clock.runFor(400);
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(arena).toHaveAttribute('data-phase', 'paused');
+
+    // Lifting the finger opens the gate and the fresh resume succeeds. The
+    // finger slides onto the notice first: the card covers the hidden panel,
+    // and the touch's synthesized click lands on nothing clickable.
+    await liftOnNotice(page, finger);
+    await page.clock.runFor(100);
+    await expect(page.locator('#versus-notice')).toBeHidden();
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+
+    // Same contract for the held block: the gate refuses the mouse resume until
+    // the finger lifts off the captured button.
+    expect(await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-blocking')) === 'false'), 'the guard is down').toBe(true);
+    await finger.down(panel('block'));
+    const raised = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
+    expect(raised, 'the block finger raises the guard').toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
+    const blockedBox = await page.locator('#resume').boundingBox();
+    expect(blockedBox, '#resume has a box').not.toBeNull();
+    await page.mouse.click(blockedBox!.x + blockedBox!.width / 2, blockedBox!.y + blockedBox!.height / 2);
+    await page.clock.runFor(400);
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await liftOnNotice(page, finger);
+    await page.clock.runFor(100);
+    await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'false');
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+
+    // The suspended holds replay nothing after the resume, and a fresh press acts.
+    await page.clock.runFor(300);
+    expect(await arena.getAttribute('data-player-blocking'), 'the held block does not replay after the resume').toBe('false');
+    await finger.down(panel('block'));
+    const fresh = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
+    await finger.up();
+    expect(fresh, 'a fresh touch block works after the resume').toBe(true);
   });
 
   test('the panel and the pause guide follow the fighter the touch seat picked', async ({ page }, info) => {

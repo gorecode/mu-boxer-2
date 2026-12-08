@@ -1368,3 +1368,53 @@ test('a touch seat keeps its device through clear, gates the resume and records 
   assert.deepEqual(input('p1').events, []);
   adapter.touchUp(5);
 });
+
+test('a finger held across pause keeps gating the resume until the pointer frees (#464)', () => {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+
+  // Two fingers walk and strike; the pause suspends the combat input.
+  adapter.touchDown(1, 'left');
+  adapter.touchDown(2, 'light');
+  const live = input('p1');
+  assert.equal(live.held.left, true);
+  assert.deepEqual(presses(live), ['light']);
+
+  adapter.suspend();
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  // The queued press is gone; the hold itself stays visible, the way a menu
+  // read sees a seated hold (#455). Nothing replays: the host clears on resume
+  // and the gate below only opens once the fingers are up.
+  const suspended = input('p1');
+  assert.deepEqual(presses(suspended), [], 'the suspended round replays no queued press');
+  assert.equal(suspended.held.left, true, 'the hold itself stays visible while the finger is down');
+  assert.deepEqual(adapter.drainMenu(), [], 'the panel never answers a menu');
+
+  // The pointer records stay: the still-down fingers keep the resume blocked.
+  assert.equal(adapter.resumeSafe(), false, 'a finger held across the pause blocks the resume');
+  assert.equal(adapter.handsReleased(), false);
+  assert.equal(adapter.touchSeat(), 'p1', 'the panel keeps its seat through the pause');
+
+  // Each release frees its share of the gate; the last one opens the resume.
+  adapter.touchUp(1);
+  assert.equal(adapter.resumeSafe(), false, 'the second finger still holds');
+  adapter.touchUp(2);
+  assert.equal(adapter.resumeSafe(), true, 'the released hands open the resume');
+  assert.equal(adapter.handsReleased(), true);
+
+  // A finger pressed during the pause records for the gate and strikes nothing.
+  adapter.touchDown(3, 'heavy');
+  assert.equal(adapter.resumeSafe(), false, 'a finger pressed during the pause blocks again');
+  assert.deepEqual(input('p1').events, [], 'a paused press queues no strike');
+  assert.deepEqual(adapter.drainMenu(), [], 'a paused press confirms nothing');
+  adapter.touchUp(3);
+  assert.equal(adapter.resumeSafe(), true);
+
+  // The full clear keeps its round-start contract: held pointers are dropped.
+  adapter.touchDown(4, 'block');
+  adapter.clear();
+  assert.equal(adapter.resumeSafe(), true, 'the round-start clear drops held pointers');
+  adapter.touchUp(4);
+});
