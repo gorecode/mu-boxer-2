@@ -84,7 +84,7 @@ const GUIDE_CARD = `      <div id="guide-card" class="guide-card" hidden>
         </div>
       </div>`;
 const RESULT_CARD = `      <div id="result-card" class="result-card" hidden><span class="eyebrow" id="result-label">БОЙ ОКОНЧЕН</span><h2 id="result-title"></h2><p id="result-copy"></p><div class="result-stats" id="result-stats"></div><button id="restart" class="primary" data-pad-default data-i18n="hud:actions.again">ЕЩЁ РАЗ</button><button id="fight-continue" class="primary" data-pad-default hidden data-i18n="hud:actions.continue">ПРОДОЛЖИТЬ →</button><a href="./scenes.html#scene=precinct&t=0" id="next-scene" data-i18n="hud:actions.nextScene">Дальше — к участковому ↗</a><button id="fight-quit" class="text-button" data-pad-back hidden data-i18n="hud:actions.toMenu">В МЕНЮ</button></div>`;
-const START = `<button id="start" class="primary" data-pad-default disabled>ЗАГРУЗКА РИСУНКОВ…</button>`;
+const START = `<button id="start" class="primary" data-pad-default data-i18n="hud:load.art" disabled>ЗАГРУЗКА РИСУНКОВ…</button>`;
 const LOAD_QUIT = `<button id="load-quit" class="text-button" data-pad-back hidden data-i18n="hud:actions.toMenu">В МЕНЮ</button>`;
 const LOAD_STATUS = `<p class="load-note" id="load-status" role="status">Готовим двор и бойцов.</p>`;
 const RESUME = `<button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button>`;

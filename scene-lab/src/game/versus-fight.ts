@@ -725,6 +725,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const timeout = setTimeout(() => loadAbort.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
     const status = query('load-status');
     if (status) status.textContent = i18n.t('hud:load.prepare');
+    // The shell marks the start button with the loading key (#456); the text is
+    // painted here too because this host never re-runs the DOM translator on mount.
+    const start = query<HTMLButtonElement>('start');
+    if (start) start.textContent = i18n.t('hud:load.art');
     try {
       const assets = await loadAssets({ signal: loadAbort.signal });
       if (closed || generation !== loadGeneration) return;
