@@ -1,6 +1,9 @@
 import type { PairDeviceId } from '../input/pair-seats.ts';
+import { i18n } from '../i18n/index.ts';
 import {
+  guideCopy,
   guideEntries,
+  guideEntryById,
   keyboardLabels,
   padLabels,
   type GuideEntry,
@@ -16,6 +19,9 @@ const blank = (label: string): GuideEntry['copy'] => ({
   en: { label, use: '', limit: '' },
 });
 
+/** The shared catalog's localized copy: the worker block and dash are the same moves. */
+const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
+
 /**
  * Human Worker profile only: shovel and shaft, no Boxer kicks or specials.
  * Buttons are the shared four plus block; the label is the worker move.
@@ -29,8 +35,8 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'spin', group: 'punches', move: 'spin', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }], copy: blank('spin') },
   { id: 'sweep', group: 'punches', move: 'sweep', steps: [{ button: 'leadKick' }], copy: blank('sweep') },
   { id: 'overhead', group: 'punches', move: 'overhead', steps: [{ button: 'rearKick' }], copy: blank('overhead') },
-  { id: 'block', group: 'defense', steps: [{ button: 'block' }], copy: blank('block') },
-  { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: blank('dash') },
+  { id: 'block', group: 'defense', steps: [{ button: 'block' }], copy: sharedCopy('block') },
+  { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: sharedCopy('dash') },
 ];
 
 /** Pause reference for the fighter on that seat. The Boxer keeps the shared catalog. */
@@ -62,4 +68,13 @@ function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string
 export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1): string {
   const labels = versusRecipeLabels(device, seat, facing);
   return entry.steps.map(step => stepText(step, labels, facing)).join(entry.alternatives ? ' / ' : ' → ');
+}
+
+/**
+ * Row label of the pause reference: attack moves print their hud name, the
+ * composition cards (series, block, dash) print the shared catalog's localized
+ * name — the story guide's wording — so the dash is not the block label.
+ */
+export function versusEntryName(entry: GuideEntry, language: string): string {
+  return entry.move ? i18n.t(`hud:moves.${entry.move}`) : guideCopy(entry, language).label;
 }

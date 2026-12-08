@@ -19,7 +19,7 @@ import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './m
 import { applyHudFighters, applyTouchFighter, fighterTouchInputs } from './shell.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
-import { versusGuideEntries } from '../game/versus-guide.ts';
+import { versusEntryName, versusGuideEntries } from '../game/versus-guide.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
 import type { CharacterId } from './types.ts';
 
@@ -421,7 +421,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       const item = document.createElement('div');
       item.className = 'practice-free-guide-item';
       const move = document.createElement('span');
-      move.textContent = entry.move ? i18n.t(`hud:moves.${entry.move}`) : i18n.t('hud:touch.block');
+      move.textContent = versusEntryName(entry, i18n.language);
       const command = document.createElement('span');
       command.textContent = commandText(entry, device, facing);
       item.append(move, command);
