@@ -804,6 +804,64 @@ test('the ranged threat reads direction, ownership and arena bounds (#413)', () 
   assert.equal(preparedOf(s), null, 'the bounded window did not expire on the empty sky');
 });
 
+test('a flying clod stays the threat under a new opposite windup and its cancellation (#427)', () => {
+  for (const mirror of [false, true]) {
+    const s = dirtFight(540, mirror);
+    const tuning = combatData.projectile.dirtFlick;
+    const toward = Math.sign(s.worker.x - s.player.x) as 1 | -1;
+    const away: 1 | -1 = toward === 1 ? -1 : 1;
+    s.dirtFlick.active.push({ id: 1, owner: 'player', facing: toward, x: s.worker.x - toward * 200, y: 500, vx: toward * tuning.forwardSpeed, vy: 0, age: 0 });
+    assert.equal(inboundDirtThreat(s), true, 'an approaching clod must threaten');
+    // The new windup turned away from the Worker must not hide the already flying clod.
+    s.player.facing = away;
+    s.dirtFlick.pending.player = { owner: 'player', remaining: tuning.startup };
+    assert.equal(inboundDirtThreat(s), true, `the new opposite windup must not reset the flying clod (mirror=${mirror})`);
+    // Cancelling that windup changes nothing about the live clod either.
+    s.dirtFlick.pending.player = null;
+    assert.equal(inboundDirtThreat(s), true, 'the cancelled windup must not reset the flying clod');
+    // Once the clod passes the Worker, the turned-away windup alone is no threat.
+    s.dirtFlick.active[0]!.x = s.worker.x + toward * 200;
+    s.dirtFlick.pending.player = { owner: 'player', remaining: tuning.startup };
+    assert.equal(inboundDirtThreat(s), false, `a clod past the Worker under a turned-away windup is no threat (mirror=${mirror})`);
+    // The same windup toward the Worker threatens again.
+    s.player.facing = toward;
+    assert.equal(inboundDirtThreat(s), true, 'the windup toward the Worker threatens again');
+  }
+});
+
+test('a new opposite windup holds the prepared defense and really blocks the flying clod (#427)', () => {
+  for (const mirror of [false, true]) {
+    const s = dirtFight(540, mirror);
+    const tuning = combatData.projectile.dirtFlick;
+    const toward = Math.sign(s.worker.x - s.player.x) as 1 | -1;
+    const away: 1 | -1 = toward === 1 ? -1 : 1;
+    clodHit(s); clodHit(s);
+    assert.equal(preparedOf(s)?.kind, 'dirtFlick');
+    // The third throw releases; mid-flight the player turns away and opens a new windup.
+    sessionOf(s).training.launchDirtFlick('player');
+    advance(s, tuning.startup + dt);
+    assert.ok(s.dirtFlick.active.some(c => c.owner === 'player'), 'the clod did not release');
+    assert.equal(s.dirtFlick.pending.player, null);
+    s.player.facing = away;
+    // A long-held windup: it stays visible through the whole flight without releasing.
+    s.dirtFlick.pending.player = { owner: 'player', remaining: 99 };
+    assert.equal(inboundDirtThreat(s), true, 'the flying clod must stay the threat under the new opposite windup');
+    let held = false, contact: FightEvent[] = [];
+    for (let i = 0; i < 400; i++) {
+      stepFight(s, { ...idleInput() }, dt);
+      if (s.dirtFlick.pending.player && s.dirtFlick.active.some(c => c.owner === 'player'))
+        held ||= preparedOf(s)?.kind === 'dirtFlick' && s.worker.blocking && !s.worker.crouch;
+      const stepEvents: FightEvent[] = [...s.events];
+      if (stepEvents.some(e => e.type === 'projectile' && e.projectile?.phase === 'contact')) { contact = stepEvents; break; }
+    }
+    assert.ok(held, `the opposite windup dropped the prepared defense (mirror=${mirror})`);
+    assert.ok(clod(contact, 'blocked') > 0, `the held stance did not really block the flying clod (mirror=${mirror})`);
+    assert.equal(s.worker.hp, s.worker.maxHp, 'the blocked clod must not cost HP');
+    assert.equal(s.worker.guard, 100 - (tuning.damage + 13), 'the held block did not consume the guard');
+    assert.equal(preparedOf(s), null, 'the first contact ends the window');
+  }
+});
+
 test('a depleted guard still breaks on the held stance: the regular penetration (#413)', () => {
   const s = dirtFight(540);
   clodHit(s); clodHit(s);
