@@ -34,8 +34,11 @@ import { combatData } from './combat-data.ts';
  * Version 13 is that bump for the side-change dash (#441): every fighter and both seats
  * gained the three-phase dash past a close opponent, the fighter state carries it, and
  * the CPU Worker may choose it as an escape from being pinned.
+ * Version 14 is that bump for the CPU dash's exclusive control (#447): while the Worker's
+ * escape dash is in flight its brain neither guards, steps nor strikes, so a moment taken
+ * before the fix replays with a different escape.
  */
-export const RULES_IDENTITY_VERSION = 13;
+export const RULES_IDENTITY_VERSION = 14;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -72,15 +72,24 @@ const counter = (s: Fight, step: number, state: { answered: boolean }): Partial<
   return jabSpam(s, step);
 };
 
-interface Run { dashes: number; swaps: number; workerHits: number; playerHits: number; events: FightEvent[]; last: Fight }
+interface Run { dashes: number; swaps: number; finished: number; caught: number; workerHits: number; playerHits: number; events: FightEvent[]; last: Fight }
 function run(script: (s: Fight, step: number) => Partial<Input>, seconds = 5, mirror = false): Run {
   const s = clamped(mirror);
-  let dashes = 0, swaps = 0, workerHits = 0, playerHits = 0, lastOrder = Math.sign(s.worker.x - s.player.x);
+  let dashes = 0, swaps = 0, finished = 0, caught = 0, workerHits = 0, playerHits = 0, lastOrder = Math.sign(s.worker.x - s.player.x);
   const events: FightEvent[] = [];
+  let dashLive = false, orderAtDashStart = lastOrder;
   for (let i = 0; i < Math.round(seconds / dt); i++) {
     const wasDashing = s.worker.dash !== null;
+    const orderBefore = Math.sign(s.worker.x - s.player.x);
     stepFight(s, { ...idleInput(), ...script(s, i) }, dt);
-    if (!wasDashing && s.worker.dash) dashes++;
+    if (!wasDashing && s.worker.dash) { dashes++; dashLive = true; orderAtDashStart = orderBefore; }
+    if (dashLive && s.worker.dash === null) {
+      dashLive = false;
+      // #447: the committed dash guards nothing — a strike that connects cancels it (caught),
+      // only an attempt no strike touches finishes on the other side of the pinned start.
+      if (s.worker.reaction !== null) caught++;
+      else if (Math.sign(s.worker.x - s.player.x) !== orderAtDashStart) finished++;
+    }
     const order = Math.sign(s.worker.x - s.player.x);
     if (order !== lastOrder) { swaps++; lastOrder = order; }
     for (const event of s.events) {
@@ -89,22 +98,41 @@ function run(script: (s: Fight, step: number) => Partial<Input>, seconds = 5, mi
       if (event.type === 'hit' && event.target === 'player') playerHits++;
     }
   }
-  return { dashes, swaps, workerHits, playerHits, events, last: s };
+  return { dashes, swaps, finished, caught, workerHits, playerHits, events, last: s };
 }
 
-test('a really clamped CPU worker escapes at both walls under repeated jabs, repeated sweeps and mixed pressure', () => {
+/** Pressure with a real gap between strikes: one execution, then silence longer than a whole dash. */
+const jabRest = (_s: Fight, step: number): Partial<Input> => (step % 130 === 0 ? { attackPressed: 'jab' } : {});
+const sweepRest = (_s: Fight, step: number): Partial<Input> => (step % 130 === 0 ? { attackPressed: 'crouchSweep' } : {});
+const mixedRest = (_s: Fight, step: number): Partial<Input> =>
+  (step % 90 === 0 ? { attackPressed: (['jab', 'leadKick', 'heavy', 'low'] as const)[Math.floor(step / 90) % 4] } : {});
+
+test('a really clamped CPU worker tries the dash under continuous pressure, and the stream catches every attempt', () => {
   for (const [label, script] of [['jabs', jabSpam], ['sweeps', sweepSpam], ['mixed', mixed]] as const) {
     for (const mirror of [false, true]) {
       const result = run(script, 5, mirror);
       assert.ok(result.dashes >= 1, `${label}${mirror ? ' (left wall)' : ''}: the pinned worker tries the dash`);
-      assert.ok(result.swaps >= 1, `${label}${mirror ? ' (left wall)' : ''}: it really gets out to the other side`);
       assert.equal(result.last.worker.dash, null);
       assert.ok(result.workerHits > 0, 'the pressure was real');
+      // #447: the dash owns no stance, so the uninterrupted stream of strikes connects and cancels it.
+      assert.ok(result.caught >= 1, `${label}${mirror ? ' (left wall)' : ''}: the unguarded attempt is caught`);
     }
   }
   // Without pressure the worker never spends the dash on its own.
   const quiet = run(() => ({}), 3);
   assert.equal(quiet.dashes, 0);
+});
+
+test('a clamped CPU worker really escapes to the other side when the pressure has a gap (#447)', () => {
+  for (const [label, script] of [['jabs', jabRest], ['sweeps', sweepRest], ['mixed', mixedRest]] as const) {
+    for (const mirror of [false, true]) {
+      const result = run(script, 5, mirror);
+      assert.ok(result.dashes >= 1, `${label}${mirror ? ' (left wall)' : ''}: the pinned worker tries the dash`);
+      assert.ok(result.finished >= 1, `${label}${mirror ? ' (left wall)' : ''}: the uninterrupted escape reaches the other side`);
+      assert.ok(result.workerHits > 0, 'the pressure before the escape was real');
+      assert.equal(result.last.worker.dash, null);
+    }
+  }
 });
 
 test('the escape is not free: the same position with a changed rhythm catches the attempt', () => {

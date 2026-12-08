@@ -121,6 +121,10 @@ export class WorkerBrain {
       s.aiWait = .35; return;
     }
     const distance = Math.abs(p.x - w.x), sign = Math.sign(p.x - w.x);
+    // While a dash is in flight (#447) it owns the body through all three phases, like the
+    // human seat's controller: no guard, no step, no strike and no repeat of the escape until
+    // the recovery is over — or a taken hit cancels the dash and the ordinary answers resume.
+    if (w.dash) return;
     // An escape decision of the last poll (#441) is tried once, here: the attempt starts now
     // or it is dropped, exactly like the human command. A started dash owns the step.
     if (brain.dash.intent) {
