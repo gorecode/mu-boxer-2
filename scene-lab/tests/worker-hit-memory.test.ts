@@ -809,10 +809,11 @@ test('a flying clod stays the threat under a new opposite windup and its cancell
     const s = dirtFight(540, mirror);
     const tuning = combatData.projectile.dirtFlick;
     const toward = Math.sign(s.worker.x - s.player.x) as 1 | -1;
+    const away: 1 | -1 = toward === 1 ? -1 : 1;
     s.dirtFlick.active.push({ id: 1, owner: 'player', facing: toward, x: s.worker.x - toward * 200, y: 500, vx: toward * tuning.forwardSpeed, vy: 0, age: 0 });
     assert.equal(inboundDirtThreat(s), true, 'an approaching clod must threaten');
     // The new windup turned away from the Worker must not hide the already flying clod.
-    s.player.facing = -toward;
+    s.player.facing = away;
     s.dirtFlick.pending.player = { owner: 'player', remaining: tuning.startup };
     assert.equal(inboundDirtThreat(s), true, `the new opposite windup must not reset the flying clod (mirror=${mirror})`);
     // Cancelling that windup changes nothing about the live clod either.
@@ -833,6 +834,7 @@ test('a new opposite windup holds the prepared defense and really blocks the fly
     const s = dirtFight(540, mirror);
     const tuning = combatData.projectile.dirtFlick;
     const toward = Math.sign(s.worker.x - s.player.x) as 1 | -1;
+    const away: 1 | -1 = toward === 1 ? -1 : 1;
     clodHit(s); clodHit(s);
     assert.equal(preparedOf(s)?.kind, 'dirtFlick');
     // The third throw releases; mid-flight the player turns away and opens a new windup.
@@ -840,7 +842,7 @@ test('a new opposite windup holds the prepared defense and really blocks the fly
     advance(s, tuning.startup + dt);
     assert.ok(s.dirtFlick.active.some(c => c.owner === 'player'), 'the clod did not release');
     assert.equal(s.dirtFlick.pending.player, null);
-    s.player.facing = -toward;
+    s.player.facing = away;
     // A long-held windup: it stays visible through the whole flight without releasing.
     s.dirtFlick.pending.player = { owner: 'player', remaining: 99 };
     assert.equal(inboundDirtThreat(s), true, 'the flying clod must stay the threat under the new opposite windup');
