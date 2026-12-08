@@ -577,6 +577,101 @@ test('the heavy window closes on its completion step despite the drifted accumul
   assert.equal(preparedOf(last), null, 'the answer did not spend the prepared window');
 });
 
+test('a fresh heavy begun on the completion step of the old one never spends the prepared defense (#446)', () => {
+  const end = moves.heavy.windup + moves.heavy.active + moves.heavy.recovery; // .65
+  // The audited moment of #442 and #446: two confirmed heavy hits, the contactless recovering
+  // whiff at progress 0.6000000000000003 300px away, the sim clock at 1.7583333333333295 and a
+  // Worker busy with an old poke. The poll on the first step arms the drifted deadline, so on the
+  // completion step it still sits ahead of the clock.
+  const moment = (agencyStep: number): Fight => {
+    const s = cpuFight();
+    s.player.invulnerable = 999; s.worker.invulnerable = 999;
+    s.player.x = 600; s.worker.x = 900;
+    s.time = 1.7583333333333295;
+    hit(s, 'heavy', 'mid', 0);
+    hit(s, 'heavy', 'mid', 0);
+    s.player.action = { kind: 'heavy', time: 0.6000000000000003, connected: false };
+    s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - agencyStep * dt + 1e-9, connected: false };
+    s.brain.timer = 0;
+    return s;
+  };
+  /** Five idle steps: the poll arms the window and names the observed execution; the Worker stays busy. */
+  const armed = (agencyStep = 6): Fight => {
+    const s = moment(agencyStep);
+    for (let i = 0; i < 5; i++) stepFight(s, { ...idleInput() }, dt);
+    assert.equal(s.brain.observedAttack, 'heavy', 'the poll missed the whiff');
+    assert.equal(s.brain.observedOutcome, null, 'the whiff was not contactless');
+    assert.equal(s.brain.recovering, true, 'the whiff was not read as recovering');
+    assert.ok(s.brain.punishUntil > s.time, 'the poll did not arm the punish window');
+    assert.equal(preparedOf(s)?.kind, 'heavy', 'the busy steps lost the window');
+    return s;
+  };
+  // The issue's repro: a real heavy press on the very step the old heavy completes. The fresh
+  // execution starts at time zero on that step, so the base-command check of #442 still reads it
+  // as the old execution — the identity of the observed whiff must decide instead.
+  const s = armed();
+  const observed = s.brain.observedExec;
+  assert.ok(observed !== null, 'the observation did not name the execution it saw');
+  assert.equal(s.player.action?.exec, observed, 'the observed id is not the live whiff');
+  stepFight(s, { ...idleInput(), heavy: true }, dt);
+  assert.equal(s.player.action?.kind, 'heavy', 'the fresh heavy did not start on the completion step');
+  assert.equal(s.player.action!.time, 0, 'the fresh heavy did not start at time zero');
+  assert.notEqual(s.player.action!.exec, observed, 'the fresh heavy reused the observed execution id');
+  assert.ok(s.brain.punishUntil > s.time, 'the fixture lost the clock drift the issue reported');
+  assert.equal(s.worker.action, null, 'the Worker answered the stale whiff under the fresh heavy');
+  assert.equal(preparedOf(s)?.kind, 'heavy', 'the completion step spent the prepared defense');
+  // The next observation reads the fresh windup: the held stance keeps meeting it, no punish.
+  stepFight(s, { ...idleInput() }, dt);
+  assert.equal(s.worker.action, null, 'the Worker answered a step later');
+  assert.equal(preparedOf(s)?.kind, 'heavy', 'the window did not hold under the fresh heavy');
+  // A different move begun on that same completion step is a fresh execution too.
+  for (const follow of ['jab', 'cross'] as const) {
+    const f = armed();
+    stepFight(f, { ...idleInput(), attackPressed: follow }, dt);
+    assert.equal(f.player.action?.kind, follow, `${follow} did not start on the completion step`);
+    assert.notEqual(f.player.action!.exec, f.brain.observedExec, `${follow} reused the observed execution id`);
+    assert.equal(f.worker.action, null, `the Worker answered the stale whiff under ${follow}`);
+    assert.equal(preparedOf(f)?.kind, 'heavy', `the completion step spent the window under ${follow}`);
+  }
+  // One step earlier the original execution is still live and the freed Worker still punishes it:
+  // identity must not cost the boundary of #438.
+  const last = moment(5);
+  for (let i = 0; i < 4; i++) stepFight(last, { ...idleInput() }, dt);
+  assert.equal(last.worker.action?.kind, 'poke', 'the busy poke ran out early');
+  stepFight(last, { ...idleInput() }, dt);
+  assert.ok(last.player.action, 'the whiff did not stay live into the agency step');
+  const remaining = end - last.player.action!.time;
+  assert.ok(remaining > 0 && remaining <= dt + 1e-9, 'the answer did not start on the last live recovery step');
+  assert.equal(last.worker.action?.kind, 'poke', 'the Worker missed the last live recovery step');
+  assert.ok(last.worker.action!.time <= dt, 'the close answer was not a fresh poke');
+  assert.equal(preparedOf(last), null, 'the answer did not spend the prepared window');
+});
+
+test('every started execution carries its own id, contact or no contact (#446)', () => {
+  const s = cpuFight();
+  s.player.invulnerable = 999; s.worker.invulnerable = 999;
+  s.player.x = 300; s.worker.x = 900; s.aiWait = 9e5; s.brain.timer = 1e4;
+  // A whiff from far outside the reach: the execution never makes contact, yet it is one identity.
+  stepPress(s, { heavy: true });
+  const first = s.player.action;
+  assert.equal(first?.kind, 'heavy');
+  assert.ok(first!.exec !== undefined && first!.exec > 0, 'a contactless execution got no id');
+  assert.equal(s.actionSeq, first!.exec, 'the counter does not follow the issued id');
+  assert.equal(s.brain.history.length, 0, 'a whiff must not join the hit history');
+  for (let i = 0; i < 400 && s.player.action; i++) stepFight(s, { ...idleInput() }, dt);
+  // The next execution gets the next id, whatever it is.
+  stepPress(s, { heavy: true });
+  const second = s.player.action;
+  assert.equal(second?.kind, 'heavy');
+  assert.equal(second!.exec, first!.exec! + 1, 'the second execution reused an id');
+  // A hand-authored execution is named before the step observes it, so the window can still answer it.
+  const authored = cpuFight();
+  authored.player.action = { kind: 'heavy', time: .2, connected: false };
+  stepFight(authored, { ...idleInput() }, dt);
+  assert.ok(authored.player.action!.exec !== undefined, 'a hand-authored execution stayed anonymous');
+  assert.equal(authored.actionSeq, authored.player.action!.exec);
+});
+
 test('the issue probe: recovery of a connected familiar strike keeps the window (#412)', () => {
   const s = cpuFight();
   s.player.invulnerable = 999;

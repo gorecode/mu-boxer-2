@@ -5,9 +5,10 @@ export class ActionComponent {
   private readonly state: Fighter;
   private readonly catalog: () => MoveCatalog;
   private readonly armDirt: (startedAt: number) => void;
+  private readonly issueExec: () => number;
   private get moves(): MoveCatalog { return this.catalog(); }
-  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void = () => undefined) {
-    this.state = state; this.catalog = catalog; this.armDirt = armDirt;
+  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, issueExec: () => number) {
+    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.issueExec = issueExec;
   }
   begin(kind: Attack, time = 0): void {
     const f = this.state;
@@ -15,7 +16,9 @@ export class ActionComponent {
   }
   play(kind: Attack, options: Partial<Pick<NonNullable<Fighter['action']>, 'time' | 'chain' | 'lunge' | 'hand'>> = {}): void {
     const f = this.state;
-    f.action = { kind, time: 0, connected: false, ...options }; f.blocking = false; f.velocity = 0;
+    // Every started execution carries its own id from its first frame (#446), so an attack that
+    // never makes contact is still one identifiable execution.
+    f.action = { kind, time: 0, connected: false, ...options, exec: this.issueExec() }; f.blocking = false; f.velocity = 0;
     // The ranged launch rides the action: the window opens with the move, so a clod never spawns from a bare pose change.
     if (kind === 'dirtFlick') this.armDirt(options.time ?? 0);
   }

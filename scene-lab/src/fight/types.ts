@@ -45,7 +45,8 @@ export interface Input { left: boolean; right: boolean; down: boolean; block: bo
 export interface Fighter {
   x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
-  // `exec` is the execution id issued to a started move when its first damaging contact joins the worker's hit history (#410).
+  // `exec` identifies one started move execution (#446): the id is issued when the action begins,
+  // so an execution that never makes contact is one identifiable execution too; the hit history groups by it (#410).
   guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number } | null;
   /**
    * The side-change dash in flight (#441): elapsed time, the committed travel window and the
@@ -125,6 +126,8 @@ export interface Fight {
     response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
     /** Observed contact result of the observed execution (#412); null while nothing has connected in it. */
     observedOutcome: 'hit' | 'block' | null;
+    /** Execution id of the observed attack (#446); null while nothing is observed or the execution carries no id. */
+    observedExec: number | null;
     /** Model-time end of the observed contactless execution that may still be punished (#428); 0 while no punish window is armed. */
     punishUntil: number;
     jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number;

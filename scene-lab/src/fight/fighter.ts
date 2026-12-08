@@ -21,7 +21,8 @@ export class FighterEntity {
   constructor(id: FighterId, state: Fighter, context: CombatContext) {
     this.id = id; this.state = state; this.context = context;
     this.motion = new MotionComponent(state, () => context.moves);
-    this.action = new ActionComponent(state, () => context.moves, startedAt => context.projectiles.launchForAction(this.id, startedAt));
+    this.action = new ActionComponent(state, () => context.moves, startedAt => context.projectiles.launchForAction(this.id, startedAt),
+      () => ++context.state.actionSeq);
     this.defense = new DefenseComponent(state); this.reaction = new ReactionComponent(state); this.vitality = new VitalityComponent(state);
     this.dash = new DashComponent(state, this.motion);
   }
