@@ -215,3 +215,53 @@ test('a retreating opponent is not snapped on the dash exit, through both keyboa
   expect(swapped, 'the Boxer passed the retreating Worker and the pair settled apart').toBe(true);
   expect(maxBackward, `the retreating Worker never jumps against its input: ${maxBackward} px`).toBeLessThanOrEqual(20);
 });
+
+test('a retreating opponent is not snapped when the dash recovery expires against the wall, through both keyboard seats', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  test.setTimeout(180_000);
+  await openVersus(page, 'ru');
+  // Both seats walk into the issue's reproduction spot: P2 near the right wall, P1 in dash reach.
+  await page.keyboard.down('ArrowRight');
+  for (let i = 0; i < 400 && (await num(page, 'worker-x')) < 1210; i++) await page.clock.runFor(8);
+  await page.keyboard.up('ArrowRight');
+  await page.clock.runFor(40);
+  await page.keyboard.down('KeyD');
+  for (let i = 0; i < 400 && (await num(page, 'worker-x')) - (await num(page, 'player-x')) > 320; i++) await page.clock.runFor(8);
+  await page.keyboard.up('KeyD');
+  await page.clock.runFor(40);
+  const before = await order(page);
+  // P2 keeps retreating into the wall; P1 dashes through; P2 presses its own dodge about 200 ms in.
+  await page.keyboard.down('ArrowRight');
+  await page.clock.runFor(8);
+  await page.keyboard.down('KeyD');
+  await page.clock.runFor(8);
+  await page.keyboard.down('KeyU');
+  // The recovery expires on a still overlapped pair: the one-step layout used to close the
+  // remaining gap at once, which moved the retreating P2 from 1263.6 to 1245 against its input.
+  // A rendered sample covers at most two model steps, so the gap may grow by two settle budgets.
+  const budget = 2 * 900 / 120 + .5;
+  let previousGap = Math.abs((await num(page, 'worker-x')) - (await num(page, 'player-x'))), maxGrowth = 0, minGap = previousGap;
+  let crossed = false, settled = false;
+  for (let i = 0; i < 400 && !settled; i++) {
+    await page.clock.runFor(8);
+    if (i === 24) await page.keyboard.down('NumpadDecimal');
+    if (i === 28) await page.keyboard.up('NumpadDecimal');
+    if (i === 6) await page.keyboard.up('KeyD');
+    const worker = await num(page, 'worker-x'), player = await num(page, 'player-x'), gap = Math.abs(worker - player);
+    maxGrowth = Math.max(maxGrowth, gap - previousGap);
+    previousGap = gap; minGap = Math.min(minGap, gap);
+    crossed ||= Math.sign(worker - player) === -before;
+    settled = crossed && gap >= 140 - 1e-6;
+  }
+  await page.keyboard.up('KeyU');
+  await page.keyboard.up('ArrowRight');
+  expect(minGap, 'the bodies really crossed inside the dash').toBeLessThan(100);
+  expect(settled, 'the pair reaches the body gap after the dash').toBe(true);
+  expect(await order(page), 'the dasher really passed the retreating opponent').toBe(-before);
+  expect(maxGrowth, `the leftover overlap separates at the bounded speed: ${maxGrowth} px between samples`).toBeLessThanOrEqual(budget);
+  const player = await num(page, 'player-x'), worker = await num(page, 'worker-x');
+  expect(player, 'the dasher stays inside the arena').toBeGreaterThanOrEqual(215);
+  expect(player, 'the dasher stays inside the arena').toBeLessThanOrEqual(1385);
+  expect(worker, 'the opponent stays inside the arena').toBeGreaterThanOrEqual(215);
+  expect(worker, 'the opponent stays inside the arena').toBeLessThanOrEqual(1385);
+});

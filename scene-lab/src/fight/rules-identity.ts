@@ -44,8 +44,11 @@ import { combatData } from './combat-data.ts';
  * Version 16 is that bump for the bounded separation after a side-change dash (#448): a pair that
  * is still overlapped when the committed travel ends now separates over several steps from the
  * positions both bodies really have, instead of jumping to the symmetric layout in one step.
+ * Version 17 is that bump for keeping that bounded separation responsible for the leftover
+ * overlap until the pair is apart (#461): the dash's recovery timer expiring no longer hands a
+ * still overlapped pair back to the one-step layout, which snapped a retreating body at a wall.
  */
-export const RULES_IDENTITY_VERSION = 16;
+export const RULES_IDENTITY_VERSION = 17;
 
 export interface RulesIdentity { version: number; digest: string }
 

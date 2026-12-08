@@ -116,6 +116,12 @@ export interface Fight {
   /** Kinds landed by the hero in the current hash-confirmed series; the next link must extend a recipe prefix. */
   series: Attack[];
   hits: number; blocked: number; events: FightEvent[]; transfer: Transfer | null; getup: Getup;
+  /**
+   * Whether the pair is still separating the overlap a side-change dash left behind (#461):
+   * the bounded rule keeps owning that leftover overlap until the bodies are a body gap apart,
+   * also after the dash's own recovery timer has expired. Every other overlap is instant.
+   */
+  dashResidual: boolean;
   /** Scenario-launched dirt clods (#259); empty and inert until a training/scenario operation starts one. */
   dirtFlick: DirtFlickState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
