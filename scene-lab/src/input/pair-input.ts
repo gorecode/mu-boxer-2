@@ -241,7 +241,8 @@ export class PairInputAdapter {
    * Resume gate. Directions and strikes still block; South/East may be down
    * because that press is the explicit resume and is swallowed on the way in.
    * The CPU seat owns no device and never gates. A finger still down on a panel
-   * button always blocks: the touch resume is a separate press on the pause card.
+   * button always blocks: the touch resume is a separate press on the pause
+   * card, and the pointer record survives the pause's combat clear (#464).
    */
   resumeSafe(): boolean {
     return SEATS.every(seat => {
@@ -641,6 +642,26 @@ export class PairInputAdapter {
     this.menuPulses = [];
     this.heldKeys.clear();
     for (const seat of SEATS) resetSeatInput(this.seats[seat]);
+    for (const entry of this.pads.values()) entry.reader.suppressHeld();
+  }
+
+  /**
+   * Pause-side clear: drops the combat input of both seats — held keys and pad
+   * holds, queued presses — so a resumed round replays nothing, while keeping
+   * the touch pointer records the release gate reads. A finger still down on a
+   * panel button keeps the round paused until the pointer is released,
+   * cancelled or loses capture (#464).
+   */
+  suspend(): void {
+    this.events = [];
+    this.menuPulses = [];
+    this.heldKeys.clear();
+    for (const seat of SEATS) {
+      const state = this.seats[seat];
+      const pointers = [...state.touch];
+      resetSeatInput(state);
+      for (const [pointerId, action] of pointers) state.touch.set(pointerId, action);
+    }
     for (const entry of this.pads.values()) entry.reader.suppressHeld();
   }
 
