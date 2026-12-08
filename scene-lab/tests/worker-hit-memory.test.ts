@@ -385,20 +385,73 @@ test('the prepared stance matches the level, drops on deadline and when the thre
   assert.equal(s.worker.blocking, false);
 });
 
-test('an observed whiff of the familiar move ends the window and answers in close', () => {
+test('a genuine whiff answers in close while the observed recovery is still unfinished (#412, #428)', () => {
   const s = cpuFight();
+  s.worker.invulnerable = 999;
   hit(s, 'jab', 'mid', 0);
   hit(s, 'jab', 'mid', 0);
   assert.ok(preparedOf(s));
-  // The previous observation carries the familiar jab already recovering: it missed.
-  s.brain.observedAttack = 'jab'; s.brain.recovering = true;
-  advance(s, .05);
-  assert.equal(preparedOf(s), null);
+  // The poll observes the familiar jab contactless and recovering: the punish window arms
+  // to that execution's own end and the close answer starts inside the unfinished recovery.
+  s.player.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + .02, connected: false };
+  s.brain.timer = .01;
+  advance(s, .04);
+  assert.equal(s.brain.observedAttack, 'jab');
+  assert.equal(s.brain.observedOutcome, null);
+  assert.equal(s.brain.recovering, true);
+  assert.ok(s.brain.punishUntil > s.time, 'the poll did not arm the punish window');
+  assert.equal(preparedOf(s), null, 'the genuine whiff did not hand the step to the counter');
   assert.ok(s.worker.action?.kind === 'shove' || s.worker.action?.kind === 'poke', 'no close answer after the whiff');
+  assert.ok(s.player.action, 'the answer started only after the observed execution had ended');
   // The answer lands as a real contact on the boxer.
   const hp = s.player.hp;
   advance(s, .6);
   assert.ok(s.player.hp < hp, 'the worker made no counter contact after the whiff');
+});
+
+test('a next execution begun between polls never inherits the stale whiff punish (#428)', () => {
+  for (const follow of ['jab', 'cross'] as const) {
+    const s = cpuFight();
+    s.player.invulnerable = 999; s.worker.invulnerable = 999;
+    hit(s, 'jab', 'mid', 0);
+    hit(s, 'jab', 'mid', 0);
+    assert.ok(preparedOf(s));
+    // The poll observes jab #1 contactless and recovering while the worker is still busy
+    // with his own move: the punish window arms to that execution's own model-time end.
+    s.player.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + .02, connected: false };
+    s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + .04, connected: false };
+    s.brain.timer = .01;
+    advance(s, .04);
+    assert.equal(s.brain.observedAttack, 'jab');
+    assert.equal(s.brain.recovering, true);
+    assert.equal(s.brain.observedOutcome, null);
+    assert.ok(s.brain.punishUntil > s.time, 'the poll did not arm the punish window');
+    assert.ok(preparedOf(s), 'the busy worker lost the armed window');
+    // No poll may refresh the pair in the tail: acting on the stale observation is the point.
+    s.brain.timer = 1e4;
+    // Jab #1 runs out and the worker regains agency before the next execution begins;
+    // then an independent jab or cross opens inside the same observation gap.
+    for (let i = 0; i < 400 && (s.player.action || s.worker.action); i++) stepFight(s, { ...idleInput() }, dt);
+    assert.equal(s.player.action, null, 'jab #1 never finished');
+    assert.equal(s.worker.action, null, 'the worker never regained agency');
+    assert.ok(s.brain.punishUntil <= s.time, 'the punish window outlived the observed execution');
+    s.player.action = { kind: follow, time: .0083, connected: false };
+    const guard = s.worker.guard;
+    advance(s, .06);
+    assert.equal(preparedOf(s)?.kind, 'jab', 'the stale whiff spent the prepared window');
+    assert.equal(s.worker.action, null, 'the worker answered the stale whiff');
+    assert.equal(s.worker.blocking, true, 'the held stance did not keep meeting the fresh threat');
+    assert.equal(s.worker.guard, guard, 'the fresh windup reached the worker during the probe');
+    // The next observation reads the new execution as a windup: still no punish, the stance holds.
+    s.brain.timer = .01;
+    advance(s, .04);
+    assert.equal(s.brain.observedAttack, follow);
+    assert.equal(s.brain.recovering, false, 'the fresh windup was read as a recovery');
+    assert.equal(s.brain.punishUntil, 0, 'a windup observation must not arm the punish window');
+    assert.equal(s.worker.action, null);
+    assert.equal(s.worker.blocking, true);
+    assert.equal(s.worker.guard, guard);
+  }
 });
 
 test('the issue probe: recovery of a connected familiar strike keeps the window (#412)', () => {
@@ -536,6 +589,26 @@ test('a moment carries the memory; restores of one file never share it', () => {
   assert.notEqual(second.brain.prepared, null);
 });
 
+test('an armed whiff-punish deadline rides the moment; older files load it disarmed (#428)', () => {
+  const s = cpuFight();
+  s.worker.invulnerable = 5;
+  hit(s, 'jab', 'mid', 0);
+  hit(s, 'jab', 'mid', 0);
+  // The poll observes the jab contactless and recovering: the deadline is live state.
+  s.player.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + .02, connected: false };
+  s.brain.timer = .01;
+  advance(s, .03);
+  assert.ok(s.brain.punishUntil > s.time, 'the poll did not arm the punish window');
+  const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(text));
+  assert.equal(restored.brain.punishUntil, s.brain.punishUntil);
+  // A file written before #428 carries no deadline and loads disarmed.
+  const legacy = JSON.parse(text);
+  delete (legacy.state.brain as Partial<typeof legacy.state.brain>).punishUntil;
+  const carried = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(legacy)));
+  assert.equal(carried.brain.punishUntil, 0);
+});
+
 test('import validates the volume and content of the history', () => {
   const s = cpuFight();
   hit(s, 'jab', 'mid', 0);
@@ -556,6 +629,7 @@ test('import validates the volume and content of the history', () => {
   assert.equal(rejected(d => { d.state.brain.prepared = { kind: 'nope', level: 'low', until: 1 }; }), true, 'a prepared defense of an unknown kind must be rejected');
   assert.equal(rejected(d => { d.state.brain.prepared = { kind: 'jab', level: 'low', until: 'soon' }; }), true, 'a non-numeric deadline must be rejected');
   assert.equal(rejected(d => { d.state.brain.observedOutcome = 'miss'; }), true, 'an unknown observed outcome must be rejected');
+  assert.equal(rejected(d => { d.state.brain.punishUntil = 'soon'; }), true, 'a non-numeric punish deadline must be rejected');
   // A moment written before the memory carries no fields and loads with an empty history;
   // the execution counter of a pre-#410 moment derives from whatever the file still carries.
   const old = structuredClone(base);
@@ -563,12 +637,14 @@ test('import validates the volume and content of the history', () => {
   delete (old.state.brain as Partial<typeof old.state.brain>).prepared;
   delete (old.state.brain as Partial<typeof old.state.brain>).hitSeq;
   delete (old.state.brain as Partial<typeof old.state.brain>).observedOutcome;
+  delete (old.state.brain as Partial<typeof old.state.brain>).punishUntil;
   delete (old.state as Partial<typeof old.state>).actionSeq;
   const parsed = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(old)));
   assert.equal(parsed.brain.history.length, 0);
   assert.equal(parsed.brain.prepared, null);
   assert.equal(parsed.brain.hitSeq, 0);
   assert.equal(parsed.brain.observedOutcome, null);
+  assert.equal(parsed.brain.punishUntil, 0);
   assert.equal(parsed.actionSeq, 0);
   // A file written before #410 keeps its records without execution ids and still loads.
   const legacyCells = structuredClone(base);
