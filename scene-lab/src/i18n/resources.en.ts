@@ -333,6 +333,7 @@ export const hud = {
       leadKick: 'FRONT LEG',
       rearKick: 'REAR LEG',
       block: 'BLOCK',
+      dodge: 'DODGE',
     },
   },
   result: {

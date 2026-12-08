@@ -69,8 +69,8 @@ export class FightSession {
   clearInput(): void {
     this.alive();
     const s = this.mutable;
-    s.commands = commandState(); s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0;
-    s.p2.commands = commandState(); s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0;
+    s.commands = commandState(); s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0; s.dashRequested = false;
+    s.p2.commands = commandState(); s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0; s.p2.dashRequested = false;
   }
   pause(): void {
     this.alive(); const s = this.mutable;

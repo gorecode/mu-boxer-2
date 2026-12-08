@@ -6,6 +6,7 @@ import { combatData } from './combat-data.ts';
 import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun } from './model.ts';
 import { workerAttacks, type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
+import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
@@ -85,11 +86,11 @@ const DUMMIES = ['idle', 'guard', 'after-hit', 'cpu'] as const;
 const DIFFICULTIES = ['warmup', 'street'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
-  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action'] as const;
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action', 'dash', 'dashCooldown'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
-  'observedOutcome', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq'] as const;
+  'observedOutcome', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
@@ -170,14 +171,25 @@ function parseFighter(where: string, v: Data, boxer: boolean, maxHp: number, pro
     dodge: s.num(v.dodge, 0, 1, 'dodge'), dodgeCooldown: s.num(v.dodgeCooldown, 0, 1, 'dodgeCooldown'),
     dodgeDirection: s.oneOf(v.dodgeDirection, [-1, 0, 1] as const, 'dodgeDirection'), stun: s.num(v.stun, 0, 5, 'stun'),
     invulnerable: s.num(v.invulnerable, 0, 5, 'invulnerable'),
+    // The dash in flight (#441); a file written before it carries no field and loads without one.
+    dash: v.dash === undefined || v.dash === null ? null : parseDash(v.dash, s),
+    dashCooldown: v.dashCooldown === undefined ? 0 : s.num(v.dashCooldown, 0, combatData.dash.cooldown, 'dashCooldown'),
     action: v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), boxer ? boxerAttacks : workerAttacks, profile),
     travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, boxer ? walkStride : workerWalkStride, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
     stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
   };
 }
-function parseTransfer(v: Data): Transfer {
-  const s = scope('Снимок: перелёт');
+/** One dash in flight (#441): its elapsed time, the committed travel window and the direction it moves in. */
+function parseDash(raw: unknown, s: Scope): NonNullable<Fighter['dash']> {
+  const d = s.object(raw, 'dash'), inner = scope('Снимок: рывок');
+  inner.keys(d, ['time', 'travel', 'direction']);
+  const tuning = combatData.dash;
+  const time = inner.num(d.time, 0, tuning.startup + 5, 'time');
+  const travel = inner.num(d.travel, 1 / combatData.simulationHz, (tuning.maxGap + tuning.clearance) / tuning.speed + 1e-6, 'travel');
+  return { time, travel, direction: inner.oneOf(d.direction, [1, -1] as const, 'direction') };
+}
+function parseTransfer(v: Data): Transfer {  const s = scope('Снимок: перелёт');
   s.keys(v, TRANSFER_FIELDS);
   const duration = s.num(v.duration, 1e-6, 5, 'duration');
   return {
@@ -290,6 +302,8 @@ function parseState(raw: unknown, profile: CelsSnapshot): SnapshotState {
     history: brainHistory,
     prepared: b.prepared === undefined ? null : s.nullable(b.prepared, value => parsePreparedDefense(value, s)),
     hitSeq: b.hitSeq === undefined ? Math.max(0, ...brainHistory.map(r => r.application)) : s.int(b.hitSeq, 0, 1e9, 'hitSeq'),
+    // Files written before #441 carry no escape memory: it loads unpinned and without an attempt.
+    dash: b.dash === undefined ? initialDashMemory() : parseDashMemory(b.dash, s),
   };
   if (brain.hitSeq < Math.max(0, ...brain.history.map(r => r.application))) s.bad('hitSeq');
   // The execution counter (#410) never runs behind an id the moment still carries; a file
@@ -356,6 +370,12 @@ function parseHitHistory(raw: unknown, s: Scope): Fight['brain']['history'] {
       exec: r.exec === undefined ? null : inner.int(r.exec, 1, 1e9, 'exec'),
     };
   });
+}
+/** The escape memory of the CPU Worker (#441): the pinned meter and one attempt marker of a decision interval. */
+function parseDashMemory(raw: unknown, s: Scope): Fight['brain']['dash'] {
+  const d = s.object(raw, 'dash'), inner = scope('Снимок: память рывка');
+  inner.keys(d, ['clamp', 'intent']);
+  return { clamp: inner.int(d.clamp, 0, DASH_CLAMP_LIMIT, 'clamp'), intent: inner.bool(d.intent, 'intent') };
 }
 /** The prepared defense (#407): a real catalog kind, a real level and a fight-time deadline. */
 function parsePreparedDefense(raw: unknown, s: Scope): Fight['brain']['prepared'] {

@@ -35,14 +35,15 @@ function jabScenario(difficulty: Difficulty, facing: 1 | -1): { kind: string | u
 test('difficulty profiles pin the behavior table and a fresh fight starts with empty memory', () => {
   const flick = { minRange: 520, maxRange: 950, cooldown: 3, approachSpeed: 540, engageRange: 320 };
   const band = { minGap: 320, maxGap: 600, closeMin: 320, closeMax: 600, retreatSpeed: 80 };
-  assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65, passivePoseWaiting: true, dirtFlick: { ...flick, throwEvery: 4, confirmObservations: 2 }, thrust: { ...band, pressure: 1.2, recoverAfter: 2, retreat: 1.44, cooldown: 3.6 }, hitMemory: { repeatHits: 3, window: .3 } });
-  assert.deepEqual(difficultyProfiles.street, { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1, passivePoseWaiting: false, dirtFlick: { ...flick, throwEvery: 2, confirmObservations: 1 }, thrust: { ...band, pressure: .85, recoverAfter: 1, retreat: .4, cooldown: 2.2 }, hitMemory: { repeatHits: 2, window: .3 } });
+  assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65, passivePoseWaiting: true, dirtFlick: { ...flick, throwEvery: 4, confirmObservations: 2 }, thrust: { ...band, pressure: 1.2, recoverAfter: 2, retreat: 1.44, cooldown: 3.6 }, hitMemory: { repeatHits: 3, window: .3 }, dash: { closeGap: 260, clamp: 3, repeatBonus: 1 } });
+  assert.deepEqual(difficultyProfiles.street, { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1, passivePoseWaiting: false, dirtFlick: { ...flick, throwEvery: 2, confirmObservations: 1 }, thrust: { ...band, pressure: .85, recoverAfter: 1, retreat: .4, cooldown: 2.2 }, hitMemory: { repeatHits: 2, window: .3 }, dash: { closeGap: 260, clamp: 2, repeatBonus: 1 } });
   for (const difficulty of ['warmup', 'street'] as const) {
     const s = createFight(difficulty);
     assert.equal(s.brain.timer, difficultyProfiles[difficulty].decideEvery);
     assert.equal(s.brain.jabStreak, 0); assert.equal(s.brain.recoverStreak, 0); assert.equal(s.brain.decisions, 0);
     assert.equal(s.brain.thrustCooldown, 0); assert.equal(s.brain.retreatMemory, 0); assert.equal(s.brain.observedRetreat, false);
     assert.deepEqual(s.brain.history, []); assert.equal(s.brain.prepared, null); assert.equal(s.brain.hitSeq, 0);
+    assert.deepEqual(s.brain.dash, { clamp: 0, intent: false });
   }
 });
 

@@ -24,7 +24,7 @@ export class ReactionComponent {
   hit(move: MoveDefinition, direction: number, invulnerable: number): void {
     const f = this.state;
     f.stun = move.hitstun; f.dodge = 0; f.hurt = .28; f.invulnerable = invulnerable;
-    f.action = null; f.blocking = false; f.crouch = false;
+    f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
     f.reaction = move.reaction; f.knockback = direction * move.push * 12;
     if (move.lift) { f.vy = move.lift; f.y = Math.max(.1, f.y); }
   }

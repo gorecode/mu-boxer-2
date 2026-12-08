@@ -7,7 +7,7 @@ import type { Attack } from './moves.ts';
  * Timings and zones live in moves.ts; nothing here duplicates them.
  */
 export type GuideDevice = 'keyboard' | 'pad' | 'touch';
-export type GuideButton = 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block';
+export type GuideButton = 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block' | 'dodge';
 export type GuideDirection = 'forward' | 'back' | 'up' | 'down';
 export type GuideGroup = 'punches' | 'kicks' | 'series' | 'defense';
 
@@ -53,7 +53,7 @@ const labelDirections = (facing: 1 | -1): RecipeLabels['directions'] => ({
 
 /** The standard WASD keycaps, printed when no profile is handed in. */
 export const DEFAULT_KEYBOARD_BUTTONS: Record<GuideButton, string> = {
-  light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L',
+  light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L', dodge: 'U',
 };
 
 /** Keyboard command labels; letters come from the current seat profile, arrows follow the current side. */
@@ -67,7 +67,7 @@ export const keyboardLabels = (
 
 /** The standard pad mapping, printed when no profile is handed in. */
 export const DEFAULT_PAD_BUTTONS: Record<GuideButton, string> = {
-  light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'LB/RB',
+  light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'LB/RB', dodge: 'RT/R2',
 };
 
 /** Pad command labels; button names come from the current seat profile. */
@@ -214,6 +214,13 @@ const entries: GuideEntry[] = [
     copy: {
       ru: { label: 'Блок', use: 'Держи блок стоя от ударов в голову и корпус; с приседом — низкий блок против ударов по ногам и подсечек.', limit: 'Шкала защиты пустеет — блок ломается; удары сверху проходят под низкий блок.' },
       en: { label: 'Block', use: 'Hold block standing against head and body hits; with crouch it guards legs and sweeps.', limit: 'The guard breaks when its meter empties; overhead hits beat a crouching block.' },
+    },
+  },
+  {
+    id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }],
+    copy: {
+      ru: { label: 'Рывок со сменой сторон', use: 'Короткий рывок мимо близкого соперника: выход из зажима у стены и смена стороны.', limit: 'Нужны свободное состояние на земле, близкий соперник впереди и место за ним; удар ловит на старте и на выходе.' },
+      en: { label: 'Side-change dash', use: 'A short dash past a close opponent: leaves a wall clamp and swaps sides.', limit: 'Needs a free ground state, a close opponent ahead and room behind it; a strike catches the start and the exit.' },
     },
   },
 ];

@@ -203,8 +203,8 @@ const SHARED_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'light', 'heavy',
 /** Jump, dodge and the direct macros exist only in the Boxer's arsenal. */
 const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
   'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist'];
-/** The Worker panel: the same semantic core plus its own recipe macros (#303). */
-const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
+/** The Worker panel: the same semantic core plus its own recipe macros (#303) and the shared dash (#441). */
+const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
 
 /** Touch inputs of the panel that follows one controlled fighter (#303). */
 export function fighterTouchInputs(character: CharacterId): readonly string[] {

@@ -12,7 +12,7 @@ export class DefenseComponent {
   block(damage: number): boolean {
     const f = this.state;
     f.guard = Math.max(0, f.guard - (damage + 13)); f.guardDelay = .65;
-    if (f.guard === 0) { f.blocking = false; f.stun = .8; f.action = null; f.hurt = .35; f.reaction = 'heavy'; return false; }
+    if (f.guard === 0) { f.blocking = false; f.stun = .8; f.action = null; f.dash = null; f.hurt = .35; f.reaction = 'heavy'; return false; }
     f.stun = .12; f.reaction = 'guard'; return true;
   }
   restore(): void { this.state.guard = 100; this.state.guardDelay = 0; }

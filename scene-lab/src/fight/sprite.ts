@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
+import { dashPhase, dashProgress } from './dash.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { FighterView as Fighter, FightView as Fight } from './types.ts';
@@ -92,7 +93,13 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   }
   let offsetX = 0, rotation = 0;
   if (!reducedMotion) {
-    if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh' && f.action.kind !== 'thrust') {
+    if (f.dash) {
+      // The dash reads on existing frames: a coil lean in the startup, a turn lean that
+      // settles while the recovery stands on the new side.
+      const phase = dashPhase(f.dash), progress = dashProgress(f.dash);
+      if (phase === 'startup') { offsetX = -14 * progress; rotation = offsetX * .002; }
+      else if (phase === 'recovery') rotation = -.09 * (1 - progress);
+    } else if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh' && f.action.kind !== 'thrust') {
       const m = catalog[f.action.kind], t = f.action.time;
       offsetX = t < m.windup ? -8 * Math.sin(t / m.windup * Math.PI / 2) : 10 * Math.max(0, 1 - (t - m.windup) / (m.active + m.recovery));
       rotation = offsetX * .002;

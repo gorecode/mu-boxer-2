@@ -1,5 +1,6 @@
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt } from './moves.ts';
+import { dashPhase, dashProgress } from './dash.ts';
 import type { SpriteCategory } from './sprite-sets.ts';
 import type { FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
@@ -22,7 +23,7 @@ export function workerWalkPose(walk: number): number {
 }
 
 export function canWalk(f: Fighter): boolean {
-  return f.hp > 0 && !f.action && !f.reaction && f.hurt <= 0 && f.stun <= 0 && f.dodge <= 0 && !f.blocking && !f.crouch && f.y === 0;
+  return f.hp > 0 && !f.action && !f.reaction && f.hurt <= 0 && f.stun <= 0 && f.dodge <= 0 && !f.dash && !f.blocking && !f.crouch && f.y === 0;
 }
 
 export function walkFrame(f: Fighter, catalog: MoveCatalog = baselineMoves): number | null {
@@ -46,6 +47,8 @@ export function boxerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): num
     if (f.action.kind === 'heavy' && cel.pose === 12 && f.action.hand === 'right') return 13;
     return cel.phase === 'recovery' && cel.pose === 0 && f.crouch ? 5 : cel.pose;
   }
+  // The dash coils in the crouch drawing and stands in the stance drawing once it has turned.
+  if (f.dash) return dashPhase(f.dash) === 'startup' ? 5 : 0;
   if (f.dodge > 0) return 1;
   if (f.blocking) return f.crouch ? 25 : 4;
   if (f.crouch) return 5;
@@ -97,6 +100,8 @@ export function workerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): nu
     }
     return celAt(f.action.kind, f.action.time, catalog).cel.pose;
   }
+  // The dash coils in the crouch drawing and stands in the stance drawing once it has turned.
+  if (f.dash) return dashPhase(f.dash) === 'startup' ? 7 : 0;
   if (f.dodge > 0) return 7;
   if (f.blocking) return 5;
   if (f.crouch) return 7;
@@ -105,9 +110,23 @@ export function workerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): nu
   return 0;
 }
 
+/**
+ * The travel phase of a dash draws the approved walk cycle, rearranged over the committed
+ * window: the Boxer's four walk drawings and the Worker's six walk A poses in turn. The
+ * startup and the recovery keep the base set, so the whole dash reads on existing frames.
+ */
+export function dashSprite(f: Fighter, worker: boolean): SpriteSelection | null {
+  if (!f.dash || dashPhase(f.dash) !== 'travel') return null;
+  const progress = dashProgress(f.dash);
+  if (worker) return { category: 'worker', index: workerWalkBase + Math.min(5, Math.floor(progress * 6)) };
+  return { category: 'walk', index: Math.min(3, Math.floor(progress * 4)) };
+}
+
 export interface SpriteSelection { category: SpriteCategory; index: number }
 /** Тот же рисунок, что выбирает рендер боя; общий с просмотрщиком анимаций. */
 export function spriteSelection(f: Fighter, worker: boolean, changing = false, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+  const dash = dashSprite(f, worker);
+  if (dash) return dash;
   const index = changing && !f.reaction ? 5 : worker ? workerPose(f, catalog) : boxerPose(f, catalog);
   const clip = worker ? null : jabFrame(f, catalog);
   const cross = worker ? null : crossFrame(f, catalog);
