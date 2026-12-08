@@ -76,12 +76,16 @@ export const padProfilesOf = (profiles: { p1: PadProfile; p2: PadProfile }): Pai
   p2: normalizePadProfile(profiles.p2, DEFAULT_PAD_PROFILE),
 });
 
-/** One input source: a keyboard group of the shared keyboard or an individual pad. */
-export type PairDeviceId = { kind: 'keys'; group: PairKeyboardGroup } | { kind: 'pad'; uid: number };
+/**
+ * One input source: a keyboard group of the shared keyboard, an individual pad,
+ * or the screen's own touch panel. The panel is a single device: one screen
+ * drives one seat (#455).
+ */
+export type PairDeviceId = { kind: 'keys'; group: PairKeyboardGroup } | { kind: 'pad'; uid: number } | { kind: 'touch' };
 
 /** Stable identity key; equal `Gamepad.id` strings are different devices. */
 export const deviceKey = (device: PairDeviceId): string =>
-  device.kind === 'keys' ? device.group : `pad:${device.uid}`;
+  device.kind === 'keys' ? device.group : device.kind === 'pad' ? `pad:${device.uid}` : 'touch';
 
 export const devicesEqual = (a: PairDeviceId | null, b: PairDeviceId | null): boolean =>
   a !== null && b !== null && deviceKey(a) === deviceKey(b);

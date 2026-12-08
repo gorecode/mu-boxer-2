@@ -164,6 +164,7 @@ export const game = {
       keysP1: 'Keyboard 1',
       keysP2: 'Keyboard 2',
       pad: 'Gamepad',
+      touch: 'Touch',
       cpu: 'CPU',
     },
     sameMark: '{{seat}} · {{name}}',

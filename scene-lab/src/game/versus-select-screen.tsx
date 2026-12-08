@@ -36,8 +36,14 @@ function step(state: VersusSelectState, event: VersusSelectEvent): VersusSelectS
 function sourceKey(sourceId: string | null): string {
   if (sourceId === 'keys-p1') return 'game:versus.source.keysP1';
   if (sourceId === 'keys-p2') return 'game:versus.source.keysP2';
+  if (sourceId === 'touch') return 'game:versus.source.touch';
   if (sourceId?.startsWith('pad:')) return 'game:versus.source.pad';
   return 'game:versus.source.waiting';
+}
+
+/** A finger or a pen answers with the screen's own controls; a mouse or a key keeps the keyboard group. */
+function touchPointer(kind: string): boolean {
+  return kind === 'touch' || kind === 'pen';
 }
 
 export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectScreenProps) {
@@ -50,6 +56,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   const stateRef = useRef(state);
   const takeRef = useRef<() => void>(() => {});
   const stepBackRef = useRef<() => void>(() => {});
+  /** Pointer kind of the answer that is about to click a seat button; a key clears it. */
+  const pointerKind = useRef('');
   /** The mode row hands the focus back to the button that answered last. */
   const returnMode = useRef<VersusMode | null>(null);
   useEffect(() => {
@@ -193,25 +201,29 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     adapter.setCpuSeat(state.mode === 'cpu' ? 'p2' : null);
   }, [adapter, state.mode]);
 
-  const join = (seat: Seat): void => {
+  const join = (seat: Seat, sourceId: string): void => {
     const token = (tokens.current[seat] ?? 0) + 1;
     tokens.current[seat] = token;
     setPointerSeat(seat);
     setLost(current => ({ ...current, [seat]: false }));
-    dispatch({ type: 'join', seat, token, sourceId: seat === 'p1' ? 'keys-p1' : 'keys-p2' });
+    dispatch({ type: 'join', seat, token, sourceId });
   };
 
-  const joinSeat = (seat: Seat): void => {
+  const joinSeat = (seat: Seat, kind: string): void => {
     setPointerSeat(seat);
     if (state.seats[seat].joined) return;
     if (state.mode === null) return;
     if (seat === 'p2' && state.mode === 'cpu') return;
+    // A finger answers the CPU seat with the screen's own controls; every other
+    // answer keeps that seat's keyboard group (#455).
+    const touch = state.mode === 'cpu' && touchPointer(kind);
     if (adapter) {
-      adapter.claimKeyboard(seat);
+      if (touch) adapter.claimTouch(seat);
+      else adapter.claimKeyboard(seat);
       takeRef.current();
       return;
     }
-    join(seat);
+    join(seat, touch ? 'touch' : seat === 'p1' ? 'keys-p1' : 'keys-p2');
   };
 
   const chooseMode = (mode: VersusMode): void => {
@@ -284,6 +296,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   }, []);
 
   const onSeatKeyDown = (seat: Seat, event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+    // A key answers through the keyboard group whatever a pointer left behind.
+    pointerKind.current = '';
     if (event.repeat) {
       event.preventDefault();
       return;
@@ -369,7 +383,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                 data-ready={cursor.ready ? 'true' : 'false'}
                 data-character={cursor.joined ? versusCharacter(state, seat) : ''}
                 data-source={cursor.sourceId ?? ''}
-                onClick={() => joinSeat(seat)}
+                onPointerDown={event => { pointerKind.current = event.pointerType; }}
+                onClick={() => {
+                  const kind = pointerKind.current;
+                  pointerKind.current = '';
+                  joinSeat(seat, kind);
+                }}
                 onKeyDown={event => onSeatKeyDown(seat, event)}
               >
                 <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
