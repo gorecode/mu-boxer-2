@@ -125,3 +125,46 @@ test('one keyboard plays «Против CPU» to the result, rematch and a two-p
   await page.clock.runFor(3600);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
 });
+
+/**
+ * The reported route (#456): Settings → EN, Play Together → Against CPU →
+ * P1 → Ready, with the art list request held back. The whole loading card —
+ * button, note and exit — answers in the Settings language before the match
+ * starts, and the match still starts once the art arrives.
+ */
+test('the versus loading card follows the Settings language while the art list is delayed', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'the CPU route is driven on the desktop viewport');
+  let release!: () => void;
+  const released = new Promise<void>(resolve => { release = resolve; });
+  let held = true;
+  await page.route('**/art/fight/manifest.json', async route => {
+    if (!held) { await route.continue().catch(() => undefined); return; }
+    held = false;
+    await released;
+    await route.continue().catch(() => undefined);
+  });
+  await page.goto(`${origin}/game.html?renderScale=0.25`);
+  await page.locator('#settings').click();
+  await page.locator('#settings-lang-en').click();
+  await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-back').click();
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await page.locator('#versus-seat-p1').click();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await page.locator('#versus-ready-p1').click();
+
+  const card = page.locator('#intro-card');
+  await expect(card).toBeVisible();
+  await expect(page.locator('#start')).toHaveText('LOADING ARTWORK…');
+  await expect(page.locator('#start')).toBeDisabled();
+  await expect(page.locator('#load-status')).toHaveText('Preparing the yard and the fighters.');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.screenshot({ path: info.outputPath('versus-loading-en.png') });
+
+  release();
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
+  await expect(card).toBeHidden();
+});

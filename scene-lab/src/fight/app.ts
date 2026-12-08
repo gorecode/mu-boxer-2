@@ -31,8 +31,8 @@ export interface FightAppOptions {
   root?: ParentNode;
   /** Standalone page wiring: difficulty select, internal retry and next-scene link. */
   page?: boolean;
-  /** Standalone start button label after the art has loaded. */
-  startLabel?: string;
+  /** Translation key of the standalone start button label shown after the art has loaded. */
+  startLabelKey?: string;
   /**
    * DEV training editor mount (fight/training.ts). Only the standalone fight
    * page passes it; the game host never passes it, so editor DOM code stays out
@@ -695,6 +695,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
     if (startButton) {
       startButton.disabled = true;
+      // The loading label keeps its translation key on the element (#456): a
+      // locale change while the art downloads re-applies the same label.
+      startButton.dataset.i18n = 'hud:load.art';
       startButton.textContent = i18n.t('hud:load.art');
       startButton.hidden = false;
     }
@@ -708,8 +711,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       renderer.draw(session.view(), hitboxes?.checked ?? false, camera.view());
       if (startButton) {
+        const startKey = options.startLabelKey ?? (page ? 'hud:load.startPage' : 'hud:load.reload');
         startButton.disabled = false;
-        startButton.textContent = options.startLabel ?? (page ? i18n.t('hud:load.startPage') : i18n.t('hud:load.reload'));
+        startButton.dataset.i18n = startKey;
+        startButton.textContent = i18n.t(startKey);
         startButton.hidden = !page;
       }
       // A successful load needs no standing instruction: the start button already says what to do.
@@ -722,6 +727,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (loadStatus) { loadStatus.hidden = false; loadStatus.textContent = message; }
       if (startButton) {
         startButton.disabled = false;
+        startButton.dataset.i18n = 'hud:load.reload';
         startButton.textContent = i18n.t('hud:load.reload');
         startButton.hidden = false;
       }
