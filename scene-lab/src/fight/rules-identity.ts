@@ -19,8 +19,10 @@ import { combatData } from './combat-data.ts';
  * simulation mechanics — the step order, contact resolution, movement, command
  * recognition, the worker brain or getup logic — must bump `RULES_IDENTITY_VERSION`
  * here in the same change; there is no automatic check that compares code to code.
+ * Version 8 is that bump for the worker's hit-history adaptation (#407–#414), which
+ * changed the brain's behavior while the catalog digest stayed the same (#426).
  */
-export const RULES_IDENTITY_VERSION = 7;
+export const RULES_IDENTITY_VERSION = 8;
 
 export interface RulesIdentity { version: number; digest: string }
 

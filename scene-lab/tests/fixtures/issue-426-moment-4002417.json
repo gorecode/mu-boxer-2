@@ -1,0 +1,1642 @@
+{
+  "kind": "mu-boxer-training-snapshot",
+  "version": 1,
+  "rules": {
+    "version": 7,
+    "digest": "7a57360a8a50c51d"
+  },
+  "options": {
+    "speed": 1,
+    "hitboxes": false
+  },
+  "profile": {
+    "kind": "mu-boxer-moves",
+    "version": 2,
+    "moves": {
+      "jab": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.08,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.08,
+            "pose": 2,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 420,
+                "right": 273,
+                "top": 493
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.08,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.1,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "cross": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.11,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 3,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 397,
+                "right": 245,
+                "top": 469
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.08,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.12,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "heavy": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.25,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 12,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 397,
+                "right": 178,
+                "top": 525
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.09,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.19,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "low": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.17,
+            "pose": 5,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.1,
+            "pose": 8,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 153,
+                "right": 338,
+                "top": 223
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.09,
+            "pose": 5,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.15,
+            "pose": 5,
+            "hit": []
+          }
+        ]
+      },
+      "upper": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.2,
+            "pose": 5,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 9,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 210,
+                "right": 223,
+                "top": 548
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.09,
+            "pose": 9,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.31,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "leadKick": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.08,
+            "pose": 16,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 17,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 285,
+                "right": 218,
+                "top": 420
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 16,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.2,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "rearKick": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.08,
+            "pose": 18,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 19,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 280,
+                "right": 366,
+                "top": 418
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 18,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.32,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "crouchKick": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.08,
+            "pose": 21,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 22,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 60,
+                "right": 256,
+                "top": 170
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 21,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.2,
+            "pose": 5,
+            "hit": []
+          }
+        ]
+      },
+      "crouchSweep": {
+        "topology": {
+          "phases": [
+            "windup",
+            "windup",
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.05,
+            "pose": 23,
+            "hit": []
+          },
+          {
+            "phase": "windup",
+            "duration": 0.06,
+            "pose": 26,
+            "hit": []
+          },
+          {
+            "phase": "windup",
+            "duration": 0.04,
+            "pose": 27,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.1,
+            "pose": 24,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 5,
+                "right": 379,
+                "top": 95
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.06,
+            "pose": 23,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.31,
+            "pose": 5,
+            "hit": []
+          }
+        ]
+      },
+      "doublePiston": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "settle",
+            "settle",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 2
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.08,
+            "pose": 16,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 17,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 285,
+                "right": 218,
+                "top": 420
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 16,
+            "hit": []
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "settle",
+            "duration": 0.08,
+            "pose": 18,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.16,
+            "pose": 19,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 280,
+                "right": 366,
+                "top": 418
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 18,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.28,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "heelSlide": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.08,
+            "pose": 5,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.48,
+            "pose": 20,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 0,
+                "right": 332,
+                "top": 104
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.16,
+            "pose": 5,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.3,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "rising": {
+        "topology": {
+          "phases": [
+            "windup",
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.04,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "windup",
+            "duration": 0.04,
+            "pose": 14,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.14,
+            "pose": 15,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 400,
+                "right": 175,
+                "top": 540
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.02,
+            "pose": 14,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.3,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "long": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.23,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.09,
+            "pose": 2,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 435,
+                "right": 273,
+                "top": 493
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.1,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.27,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "overhand": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.38,
+            "pose": 4,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 3,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 205,
+                "right": 245,
+                "top": 490
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.12,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.34,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "backfist": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.2,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.1,
+            "pose": 3,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 397,
+                "right": 245,
+                "top": 469
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.1,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.32,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "ram": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "settle",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 2
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.04,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.32,
+            "pose": 2,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 420,
+                "right": 273,
+                "top": 493
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.06,
+            "pose": 2,
+            "hit": []
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 3,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 397,
+                "right": 251,
+                "top": 469
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.12,
+            "pose": 3,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.26,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "counter": {
+        "topology": {
+          "phases": [
+            "windup",
+            "windup",
+            "windup",
+            "active",
+            "settle",
+            "settle",
+            "settle",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 2
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.1,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "windup",
+            "duration": 0.2,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "windup",
+            "duration": 0.02,
+            "pose": 3,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.08,
+            "pose": 3,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 397,
+                "right": 245,
+                "top": 469
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.02,
+            "pose": 3,
+            "hit": []
+          },
+          {
+            "phase": "settle",
+            "duration": 0.04,
+            "pose": 0,
+            "hit": []
+          },
+          {
+            "phase": "settle",
+            "duration": 0.02,
+            "pose": 12,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 12,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 397,
+                "right": 178,
+                "top": 525
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.06,
+            "pose": 12,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.24,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "poke": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.22,
+            "pose": 1,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 2,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 330,
+                "right": 255,
+                "top": 410
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.09,
+            "pose": 2,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.21,
+            "pose": 7,
+            "hit": []
+          }
+        ]
+      },
+      "sweep": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.5,
+            "pose": 7,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.14,
+            "pose": 9,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 0,
+                "right": 432,
+                "top": 65
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.09,
+            "pose": 9,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.37,
+            "pose": 7,
+            "hit": []
+          }
+        ]
+      },
+      "thrust": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "active",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.08,
+            "pose": 1,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.04,
+            "pose": 2,
+            "hit": [
+              {
+                "left": 186,
+                "bottom": 328,
+                "right": 295,
+                "top": 408
+              }
+            ]
+          },
+          {
+            "phase": "active",
+            "duration": 0.32,
+            "pose": 2,
+            "hit": [
+              {
+                "left": 186,
+                "bottom": 328,
+                "right": 295,
+                "top": 408
+              }
+            ]
+          },
+          {
+            "phase": "active",
+            "duration": 0.18,
+            "pose": 2,
+            "hit": [
+              {
+                "left": 186,
+                "bottom": 328,
+                "right": 295,
+                "top": 408
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.08,
+            "pose": 1,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.65,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "spin": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.65,
+            "pose": 3,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.9,
+            "pose": 4,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 125,
+                "right": 255,
+                "top": 400
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.16,
+            "pose": 1,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.65,
+            "pose": 7,
+            "hit": []
+          }
+        ]
+      },
+      "overhead": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.6,
+            "pose": 16,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.12,
+            "pose": 17,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 0,
+                "right": 356,
+                "top": 490
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.09,
+            "pose": 17,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.41,
+            "pose": 18,
+            "hit": []
+          }
+        ]
+      },
+      "shove": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.24,
+            "pose": 19,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.16,
+            "pose": 20,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 230,
+                "right": 150,
+                "top": 440
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.08,
+            "pose": 19,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.2,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "lowHigh": {
+        "topology": {
+          "phases": [
+            "windup",
+            "active",
+            "settle",
+            "windup",
+            "active",
+            "settle",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "strikes": 2
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.32,
+            "pose": 7,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.16,
+            "pose": 9,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 0,
+                "right": 432,
+                "top": 65
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.08,
+            "pose": 7,
+            "hit": []
+          },
+          {
+            "phase": "windup",
+            "duration": 0.28,
+            "pose": 3,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.16,
+            "pose": 8,
+            "hit": [
+              {
+                "left": 55,
+                "bottom": 0,
+                "right": 356,
+                "top": 490
+              }
+            ]
+          },
+          {
+            "phase": "settle",
+            "duration": 0.16,
+            "pose": 7,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.28,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      },
+      "dirtFlick": {
+        "topology": {
+          "phases": [
+            "windup",
+            "windup",
+            "active",
+            "recovery"
+          ],
+          "contacts": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "strikes": 0
+        },
+        "cels": [
+          {
+            "phase": "windup",
+            "duration": 0.16,
+            "pose": 13,
+            "hit": []
+          },
+          {
+            "phase": "windup",
+            "duration": 0.12,
+            "pose": 14,
+            "hit": []
+          },
+          {
+            "phase": "active",
+            "duration": 0.16,
+            "pose": 15,
+            "hit": []
+          },
+          {
+            "phase": "recovery",
+            "duration": 0.14,
+            "pose": 0,
+            "hit": []
+          }
+        ]
+      }
+    }
+  },
+  "state": {
+    "difficulty": "street",
+    "time": 1.1749999999999983,
+    "remaining": 90,
+    "hitstop": 0,
+    "aiWait": 0.32,
+    "aiTurn": 1,
+    "combo": 0,
+    "comboTime": 0,
+    "comboDamage": 0,
+    "linkDelay": 0,
+    "hits": 0,
+    "blocked": 0,
+    "lightHand": "jab",
+    "heavyHand": "left",
+    "comboActive": false,
+    "series": [],
+    "training": {
+      "dummy": "cpu",
+      "firstHit": false,
+      "gap": false
+    },
+    "brain": {
+      "timer": 0.09166666666666667,
+      "decisions": 11,
+      "intent": "attack",
+      "defendUntil": 0,
+      "counter": false,
+      "stage": 1,
+      "stageTime": 0,
+      "pressure": 0,
+      "crouching": 0,
+      "waiting": 0,
+      "observedCrouch": false,
+      "observedClosing": false,
+      "observedIdle": false,
+      "observedRetreat": false,
+      "response": null,
+      "low": false,
+      "observedAttack": null,
+      "observedDistance": 298.7258297004564,
+      "recovering": false,
+      "jabStreak": 0,
+      "recoverStreak": 0,
+      "thrustCooldown": 0,
+      "retreatMemory": 0,
+      "dirt": {
+        "memory": {
+          "cooldownUntil": 0,
+          "consumedOutcomeId": null,
+          "mode": "idle",
+          "pursueUntil": 0,
+          "opportunities": 0,
+          "confirms": 0,
+          "windowLatched": false,
+          "facingSign": -1,
+          "hpPhase": 1
+        },
+        "intent": "defer",
+        "approachSpeed": 0,
+        "pendingAction": null
+      },
+      "history": [
+        {
+          "kind": "lowHigh",
+          "level": "overhead",
+          "strike": 1,
+          "application": 1
+        },
+        {
+          "kind": "lowHigh",
+          "level": "overhead",
+          "strike": 1,
+          "application": 2
+        }
+      ],
+      "prepared": {
+        "kind": "lowHigh",
+        "level": "overhead",
+        "until": 1.4749999999999983
+      },
+      "hitSeq": 2
+    },
+    "player": {
+      "x": 561.1594202425388,
+      "y": 0,
+      "vy": 0,
+      "velocity": -13.770006840577203,
+      "facing": 1,
+      "hp": 187,
+      "maxHp": 200,
+      "guard": 100,
+      "crouch": false,
+      "blocking": false,
+      "guardDelay": 0,
+      "dodge": 0,
+      "dodgeCooldown": 0,
+      "dodgeDirection": 0,
+      "stun": 0.05999999999999969,
+      "invulnerable": 0,
+      "action": null,
+      "travel": 38.84057975746123,
+      "walk": null,
+      "hurt": 0,
+      "stop": 0,
+      "knockback": -12.459617435965377,
+      "reaction": "light"
+    },
+    "worker": {
+      "x": 860,
+      "y": 0,
+      "vy": 0,
+      "velocity": 0,
+      "facing": -1,
+      "hp": 240,
+      "maxHp": 240,
+      "guard": 100,
+      "crouch": false,
+      "blocking": false,
+      "guardDelay": 0,
+      "dodge": 0,
+      "dodgeCooldown": 0,
+      "dodgeDirection": 0,
+      "stun": 0,
+      "invulnerable": 0,
+      "action": {
+        "kind": "poke",
+        "time": 0.5500000000000005,
+        "connected": true,
+        "contacts": [
+          0
+        ],
+        "result": "hit"
+      },
+      "travel": 0,
+      "walk": null,
+      "hurt": 0,
+      "stop": 0,
+      "knockback": 0,
+      "reaction": null
+    },
+    "transfer": null,
+    "getup": {
+      "policy": {
+        "window": 0.5,
+        "max": 0.8,
+        "getup": 0.25
+      },
+      "state": null
+    },
+    "p2": {
+      "combo": 1,
+      "comboTime": 0.7500000000000011,
+      "comboDamage": 13,
+      "comboActive": true,
+      "hits": 1,
+      "blocked": 0,
+      "linkDelay": 0.045
+    },
+    "dirtFlick": {
+      "pending": {
+        "player": null,
+        "worker": null
+      },
+      "active": [],
+      "faceStun": {
+        "player": null,
+        "worker": null
+      }
+    }
+  }
+}
