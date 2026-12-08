@@ -14,7 +14,7 @@ import { combatData, WORKER_ATTACK_IDS } from '../../src/fight/combat-data.ts';
 import { characterHp } from '../../src/fight/character.ts';
 import type { CharacterId, Seat } from '../../src/fight/types.ts';
 import type { RoundMatchup } from '../../src/fight/pvp.ts';
-import { SEAT_SEED_OFFSET, categoryOf, type PvPArrangement, type PvPStats, type PvPTrace, type PvPTraceContact, type PvPResult, type PvPSeatMetrics } from './pvp.ts';
+import { SEAT_SEED_OFFSET, STEP, categoryOf, type PvPArrangement, type PvPStats, type PvPTrace, type PvPTraceContact, type PvPResult, type PvPSeatMetrics } from './pvp.ts';
 import { currentCommit } from './report.ts';
 import type { SparringPolicyId } from './sparring.ts';
 
@@ -331,12 +331,19 @@ function terminalContractDefect(episode: PvPEpisode): string | null {
  * Финальный исход обязан сходиться с донесённым финалом (#392): победа места —
  * с тем же победителем в terminal, ничья — с финалом без победителя. Сборщик
  * выводит исход из terminal, поэтому расхождение — повреждённая запись, а не
- * данные прогона. timeout/invalid остаются штатной неполнотой: отсутствие
- * финала объясняется бюджетом, а нарушения судьи возможны и в доигранном
- * раунде, поэтому при таких исходах финал не сверяется.
+ * данные прогона. Тайм-аут утверждает «результата в бюджете нет» (#429),
+ * поэтому донесённый terminal противоречит ему. invalid остаётся штатной
+ * неполнотой: нарушения судьи возможны и в доигранном раунде, поэтому при
+ * таком исходе финал не сверяется.
  */
 function outcomeTerminalDefect(episode: PvPEpisode): string | null {
-  if (episode.outcome === 'timeout' || episode.outcome === 'invalid') return null;
+  if (episode.outcome === 'invalid') return null;
+  if (episode.outcome === 'timeout') {
+    if (episode.terminal !== null) {
+      return 'outcome "timeout" claims no round result but carries a terminal state';
+    }
+    return null;
+  }
   if (episode.terminal === null) {
     return `outcome "${episode.outcome}" claims a final result without a terminal state`;
   }
@@ -347,7 +354,42 @@ function outcomeTerminalDefect(episode: PvPEpisode): string | null {
   return null;
 }
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392) и контракт terminal (#416). */
+/**
+ * Причина финала и исход обязаны быть достижимы из конечных HP произведённого
+ * раунда (#429). Производство (`RoundLifecycle.finish`): причина ko — только
+ * при обнулённом HP одного из мест, иначе time; исход — по доле HP от
+ * максимума каталога. KO при двух положительных HP, выживший проигравший или
+ * time при нулевом HP противоречат сыгранному раунду, а не описывают его.
+ * timeout не имеет финала, invalid доносит честные HP доигранного раунда,
+ * поэтому оба не сверяются.
+ */
+function finalHpDefect(episode: PvPEpisode): string | null {
+  if (episode.outcome === 'timeout' || episode.outcome === 'invalid') return null;
+  if (episode.terminal === null || episode.hp === null) return null;
+  const { p1Final, p2Final } = episode.hp;
+  const hp = `final HP p1 ${p1Final}, p2 ${p2Final}`;
+  if (episode.terminal.reason === 'ko') {
+    const standing = (winner: Seat): string =>
+      `terminal.reason "ko" with winner ${winner} contradicts the ${hp}`;
+    if (episode.terminal.winner === 'p1' && !(p1Final > 0 && p2Final === 0)) return standing('p1');
+    if (episode.terminal.winner === 'p2' && !(p2Final > 0 && p1Final === 0)) return standing('p2');
+    if (episode.terminal.winner === null && !(p1Final === 0 && p2Final === 0)) {
+      return `terminal.reason "ko" without a winner contradicts the ${hp}`;
+    }
+    return null;
+  }
+  // Производство ставит ko при любом нулевом HP, поэтому time означает двух живых.
+  if (p1Final <= 0 || p2Final <= 0) return `terminal.reason "time" contradicts the ${hp}`;
+  const p1Share = p1Final / episode.rules.p1MaxHp;
+  const p2Share = p2Final / episode.rules.p2MaxHp;
+  const shares = `HP shares p1 ${p1Share}, p2 ${p2Share}`;
+  if (episode.terminal.winner === 'p1' && !(p1Share > p2Share)) return `outcome "p1" contradicts the ${shares}`;
+  if (episode.terminal.winner === 'p2' && !(p2Share > p1Share)) return `outcome "p2" contradicts the ${shares}`;
+  if (episode.terminal.winner === null && p1Share !== p2Share) return `outcome "draw" contradicts the ${shares}`;
+  return null;
+}
+
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392), контракт terminal (#416) и достижимость финала из HP (#429). */
 export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -385,6 +427,10 @@ export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
     // фаза исхода, причина ko|time, неотрицательное время и их согласованность.
     const contractDefect = terminalContractDefect(episode);
     if (contractDefect) fail(`episode ${String(episode.id)}: ${contractDefect}`);
+    // Причина и исход обязаны сходиться с конечными HP раунда (#429):
+    // KO только при нулевом HP, время — при двух живых, исход — по доле HP.
+    const hpDefect = finalHpDefect(episode);
+    if (hpDefect) fail(`episode ${String(episode.id)}: ${hpDefect}`);
     // Правила записи обязаны совпадать с составом: персонаж и HP каждого места из каталога.
     if (episode.rules.p1Character !== episode.matchup.p1 || episode.rules.p2Character !== episode.matchup.p2) {
       fail(`episode ${String(episode.id)}: rules characters must match the matchup seats`);
@@ -769,7 +815,11 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * seed места) и идентификатор правил (kind/version) — сверяются в каждой
  * строке с `meta`: расходящаяся строка или лживая общая метаинформация
  * означают смешанный прогон и отвергаются с id и полем (#391), тогда как
- * состав и HP правил остаются по-местными и проверяются записью.
+ * состав и HP правил остаются по-местными и проверяются записью. Причина и
+ * исход финала достигаемы из конечных HP строки (#429): ko — только при
+ * нулёвом HP, время — при двух живых, исход — по доле HP, тайм-аут не несёт
+ * финала, а время финала укладывается в бюджет плана и длительность активного
+ * боя с допуском шага симуляции.
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
@@ -826,6 +876,23 @@ export function buildPvPReport(
     if (wrong.length) mismatched.push(`${episode.id}: ${wrong.join(', ')}`);
   }
   if (mismatched.length) fail(`episodes contradict the report conditions: ${mismatched.join('; ')}`);
+  // Время финала обязано быть достижимо в произведённом раунде (#429): шаг
+  // модели укладывается в бюджет плана (цикл ограничен `round(timeout/STEP)`
+  // шагами), а часы боя не идут в countdown/ending и заморожены в hitstop,
+  // поэтому terminal.at не превышает и длительности активного боя. Допуск —
+  // один шаг симуляции на округление предела цикла и ошибку float.
+  const budgetBound = meta.plan.timeoutSeconds + STEP;
+  const overdues: string[] = [];
+  for (const episode of episodes) {
+    if (episode.terminal === null) continue;
+    if (episode.terminal.at > budgetBound) {
+      overdues.push(`${episode.id}: terminal.at ${episode.terminal.at} exceeds the plan budget ${meta.plan.timeoutSeconds}s`);
+    }
+    if (episode.activeFightingSeconds !== null && episode.terminal.at > episode.activeFightingSeconds + STEP) {
+      overdues.push(`${episode.id}: terminal.at ${episode.terminal.at} exceeds the episode fighting duration ${episode.activeFightingSeconds}s`);
+    }
+  }
+  if (overdues.length) fail(`terminal time exceeds the produced round: ${overdues.join('; ')}`);
   const presentIds = new Set(episodes.map(episode => episode.id));
   const missing = expected.filter(entry => !presentIds.has(entry.id)).map(entry => entry.id);
   const foreign = episodes.filter(episode => !cellById.has(episode.id)).map(episode => episode.id);

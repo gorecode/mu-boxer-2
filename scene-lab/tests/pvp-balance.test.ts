@@ -15,7 +15,11 @@
  * данные (#392), а timeout/invalid остаются штатной неполной диагностикой.
  * Сам финал отвечает производственному контракту (#416): фаза — исход раунда,
  * согласованная с победителем, причина ko|time и неотрицательное время,
- * иначе строка отвергается с id и полем. Продублированные общие условия — режим наблюдения
+ * иначе строка отвергается с id и полем. Финал обязан быть достижимым из
+ * произведённого раунда (#429): KO — только при нулёвом HP одного из мест,
+ * time — при двух живых, исход — по доле HP от максимума каталога, тайм-аут
+ * не несёт финала, а время финала укладывается в бюджет плана и длительность
+ * активного боя с допуском шага симуляции. Продублированные общие условия — режим наблюдения
  * и идентификатор правил — сверяются каждой строкой с meta: расходящаяся
  * строка или лживая общая метаинформация отвергается с id и полем (#391).
  *
@@ -312,21 +316,25 @@ test('pvp balance: terminal must satisfy the production final contract (#416)', 
     return local;
   };
 
-  // Валидные финалы по производственному контракту: win/loss/draw по KO и по
-  // времени — фаза сходится с исходом и победителем, причина и время допустимы.
+  // Валидные финалы по производственному контракту: win/loss/draw по KO —
+  // фаза сходится с исходом и победителем, время допустимо, а HP согласованы
+  // с победой (выживший победитель, оба нуля в двойном KO). Причина "time"
+  // при обнулённом HP противоречит произведённому раунду и отвергается (#429).
   for (const [outcome, phase, winner] of [
     ['p1', 'win', 'p1'], ['p2', 'loss', 'p2'], ['draw', 'draw', null],
   ] as const) {
-    for (const reason of ['ko', 'time'] as const) {
-      const valid = rewrite(episode => {
-        episode.outcome = outcome;
-        episode.outcomeReason = null;
-        episode.terminal!.phase = phase;
-        episode.terminal!.winner = winner;
-        episode.terminal!.reason = reason;
-      });
-      assert.equal(buildPvPReport(valid, meta()).meta.complete, true, `${phase} by ${reason} must stay a full run`);
-    }
+    const valid = rewrite(episode => {
+      episode.outcome = outcome;
+      episode.outcomeReason = null;
+      episode.terminal!.phase = phase;
+      episode.terminal!.winner = winner;
+      episode.terminal!.reason = 'ko';
+      episode.hp!.p1Final = winner === 'p1' ? episode.hp!.p1Start : 0;
+      episode.hp!.p2Final = winner === 'p2' ? episode.hp!.p2Start : 0;
+      episode.hp!.p1Dealt = episode.hp!.p2Start - episode.hp!.p2Final;
+      episode.hp!.p2Dealt = episode.hp!.p1Start - episode.hp!.p1Final;
+    });
+    assert.equal(buildPvPReport(valid, meta()).meta.complete, true, `${phase} by ko must stay a full run`);
   }
 
   // Наблюдение #416, случай 1: финальная фаза, не являющаяся исходом раунда.
@@ -368,6 +376,100 @@ test('pvp balance: terminal must satisfy the production final contract (#416)', 
     episode.violations = [{ code: 'failed-expectation', message: 'judge violation in a finished round' }];
   });
   assert.doesNotThrow(() => buildPvPReport(invalidFinished, meta()));
+});
+
+test('pvp balance: the final must be reachable from the delivered HP and time (#429)', () => {
+  const episodes = realJabEpisodes();
+  assert.ok(episodes.every(episode => episode.hp !== null), 'the fixture must carry HP');
+  const rejects = (damaged: PvPEpisode[], id: string, fragment: RegExp): void => {
+    assert.throws(() => buildPvPReport(damaged, meta()), (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return message.includes(id) && fragment.test(message);
+    }, `expected a rejection naming ${id}`);
+  };
+  const rewrite = (mutate: (episode: PvPEpisode) => void): PvPEpisode[] => {
+    const local = structuredClone(episodes);
+    for (const episode of local) mutate(episode);
+    return local;
+  };
+
+  // Наблюдение #429, случай 1: KO при двух положительных HP (ничья без победителя).
+  const phantomKo = rewrite(episode => {
+    episode.terminal!.reason = 'ko';
+    episode.hp!.p1Final = episode.hp!.p1Start;
+    episode.hp!.p2Final = episode.hp!.p2Start;
+    episode.hp!.p1Dealt = 0;
+    episode.hp!.p2Dealt = 0;
+  });
+  rejects(phantomKo, phantomKo[0]!.id, /terminal\.reason "ko" without a winner contradicts the final HP/);
+
+  // KO-победа с выжившим проигравшим: winner p1 при положительных HP обоих мест.
+  const standingLoser = rewrite(episode => {
+    episode.outcome = 'p1';
+    episode.outcomeReason = null;
+    episode.terminal!.phase = 'win';
+    episode.terminal!.winner = 'p1';
+    episode.terminal!.reason = 'ko';
+    episode.hp!.p1Final = episode.hp!.p1Start;
+    episode.hp!.p2Final = episode.hp!.p2Start;
+    episode.hp!.p1Dealt = 0;
+    episode.hp!.p2Dealt = 0;
+  });
+  rejects(standingLoser, standingLoser[0]!.id, /terminal\.reason "ko" with winner p1 contradicts the final HP/);
+
+  // time при обнулённом HP: производство ставит ko при любом нулевом HP.
+  const timeAtZeroHp = rewrite(episode => { episode.terminal!.reason = 'time'; });
+  rejects(timeAtZeroHp, timeAtZeroHp[0]!.id, /terminal\.reason "time" contradicts the final HP/);
+
+  // Исход, недостижимый из долей HP при честном time: победа места с меньшей долей.
+  const losingWinner = rewrite(episode => {
+    episode.outcome = 'p2';
+    episode.outcomeReason = null;
+    episode.terminal!.phase = 'loss';
+    episode.terminal!.winner = 'p2';
+    episode.terminal!.reason = 'time';
+    episode.hp!.p1Final = 160;
+    episode.hp!.p2Final = 120;
+  });
+  rejects(losingWinner, losingWinner[0]!.id, /outcome "p2" contradicts the HP shares/);
+
+  // Тайм-аут с донесённым финалом: утверждение «результата нет» против конечных данных.
+  const timeoutWithFinal = rewrite(episode => {
+    episode.outcome = 'timeout';
+    episode.outcomeReason = 'no round result within the model budget';
+    episode.violations = [{ code: 'timeout', message: 'budget' }];
+  });
+  rejects(timeoutWithFinal, timeoutWithFinal[0]!.id, /outcome "timeout" claims no round result but carries a terminal state/);
+
+  // Наблюдение #429, случай 2: время финала за бюджетом плана.
+  const overdue = rewrite(episode => { episode.terminal!.at = 1000000; });
+  rejects(overdue, overdue[0]!.id, /terminal\.at 1000000 exceeds the plan budget 100s/);
+
+  // Время в бюджете, но за длительностью активного боя эпизода.
+  const stretched = rewrite(episode => { episode.terminal!.at = 95; });
+  rejects(stretched, stretched[0]!.id, /terminal\.at 95 exceeds the episode fighting duration/);
+
+  // Штатные данные проходят: честная ничья по времени с двумя живыми местами
+  // и равными долями HP остаётся полным прогоном.
+  const timeDraw = rewrite(episode => {
+    episode.terminal!.reason = 'time';
+    episode.hp!.p1Final = episode.hp!.p1Start;
+    episode.hp!.p2Final = episode.hp!.p2Start;
+    episode.hp!.p1Dealt = 0;
+    episode.hp!.p2Dealt = 0;
+  });
+  assert.equal(buildPvPReport(timeDraw, meta()).meta.complete, true);
+
+  // Диагностика без метрик сохранена: timeout без финала и HP — неполный, но валидный.
+  const diagnostic = rewrite(episode => {
+    episode.outcome = 'timeout';
+    episode.outcomeReason = 'no round result within the model budget';
+    episode.terminal = null;
+    episode.hp = null;
+    episode.metrics = null;
+    episode.violations = [{ code: 'timeout', message: 'budget' }];
+  });
+  assert.equal(buildPvPReport(diagnostic, meta()).meta.complete, false);
 });
 
 test('pvp balance: rows contradicting the report observation or rules id are damaged data (#391)', () => {
@@ -949,6 +1051,75 @@ test('pvp balance CLI: a terminal contradicting the production final contract is
   assert.equal(stringRun.status, 2, stringRun.stderr);
   assert.ok(stringRun.stderr.includes(stringRow.id), stringRun.stderr);
   assert.ok(stringRun.stderr.includes('terminal.at "12" is not a non-negative number'), stringRun.stderr);
+});
+
+test('pvp balance CLI: an unreachable KO or completion time is damaged data (#429)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: штатный прогон (реальные KO-ничьи) собирается и агрегируется.
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left,p1-right', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke429.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+
+  interface Smoke429 {
+    episodes: Array<{
+      id: string; outcome: string;
+      terminal: { phase: string; winner: string | null; reason: string; at: number } | null;
+      hp: { p1Start: number; p1Final: number; p2Start: number; p2Final: number; p1Dealt: number; p2Dealt: number } | null;
+    }>;
+  }
+  const readReport = (): Smoke429 =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke429.json'), 'utf8')) as Smoke429;
+  const aggregateDamaged = (name: string, report: Smoke429): CliRun => {
+    const path = join(artifactDir, `pvp-balance-smoke429-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+
+  // Наблюдение #429, случай 1: KO при двух положительных HP — exit 2 с id строки.
+  const phantomKo = readReport();
+  const koRow = phantomKo.episodes[0]!;
+  koRow.terminal!.reason = 'ko';
+  koRow.hp!.p1Final = koRow.hp!.p1Start;
+  koRow.hp!.p2Final = koRow.hp!.p2Start;
+  const koRun = aggregateDamaged('ko-phantom', phantomKo);
+  assert.equal(koRun.status, 2, koRun.stderr);
+  assert.ok(koRun.stderr.includes(koRow.id), koRun.stderr);
+  assert.ok(koRun.stderr.includes('terminal.reason "ko" without a winner contradicts the final HP'), koRun.stderr);
+
+  // Наблюдение #429, случай 2: время финала за бюджетом плана — exit 2 с id.
+  const overdue = readReport();
+  const overdueRow = overdue.episodes[0]!;
+  overdueRow.terminal!.at = 1000000;
+  const overdueRun = aggregateDamaged('at-over-budget', overdue);
+  assert.equal(overdueRun.status, 2, overdueRun.stderr);
+  assert.ok(overdueRun.stderr.includes(overdueRow.id), overdueRun.stderr);
+  assert.ok(overdueRun.stderr.includes('exceeds the plan budget 100s'), overdueRun.stderr);
+
+  // Тайм-аут с донесённым финалом — конечные данные противоречат тайм-ауту: exit 2.
+  const timeoutWithFinal = readReport();
+  const timeoutRow = timeoutWithFinal.episodes[0]!;
+  timeoutRow.outcome = 'timeout';
+  const timeoutRun = aggregateDamaged('timeout-with-final', timeoutWithFinal);
+  assert.equal(timeoutRun.status, 2, timeoutRun.stderr);
+  assert.ok(timeoutRun.stderr.includes(timeoutRow.id), timeoutRun.stderr);
+  assert.ok(timeoutRun.stderr.includes('outcome "timeout" claims no round result but carries a terminal state'), timeoutRun.stderr);
+
+  // Контроль: неизменённый отчёт агрегируется как полный прогон (exit 0).
+  const controlRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke429.json')]);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  assert.ok(controlRun.stdout.includes('полный прогон (2/2 ячеек плана'), controlRun.stdout);
 });
 
 test('pvp balance CLI: an inconsistent observation row is damaged data, a consistent custom delay aggregates (#391)', () => {
