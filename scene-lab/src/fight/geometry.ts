@@ -1,7 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
-import { boxerPose, jabFrame, crossFrame, walkFrame } from './boxer-animation.ts';
+import { boxerPose, jabFrame, crossFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
 import type { FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
 export interface Geometry { hurt: Box[]; hit: Box[] }
@@ -14,15 +14,17 @@ export function overlaps(a: Box, b: Box): boolean {
  * hurt boxes they refine. A pose without an entry has no face: the clod then reads as a body hit instead
  * of inventing a face above the drawn figure. Hair, the back of the head and raised arms stay outside.
  */
-export function fighterFaceZones(f: Fighter, catalog: MoveCatalog = baselineMoves): Box[] {
+export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves): Box[] {
   const face = combatData.geometry.face;
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
-  const frame = jabFrame(f, catalog), step = walkFrame(f, catalog);
+  const frame = worker ? null : jabFrame(f, catalog), step = worker ? null : walkFrame(f, catalog);
+  const workerStep = worker ? workerWalkFrame(f) : null;
   const local = f.reaction === 'down' ? []
     : f.reaction === 'getup' ? face.crouching
     : frame !== null ? face.jab[frame]
     : crossFrame(f, catalog) !== null ? face.cross
     : step !== null ? face.walk[step]
+    : workerStep !== null ? face.worker[workerStep] ?? []
     : f.action?.kind === 'heavy' && cel?.pose === 12 ? face.boxer[boxerPose(f, catalog)] ?? []
     : f.action?.kind === 'jab' && cel?.phase === 'recovery' && f.crouch ? face.crouching
     : cel ? (workerAttacks.includes(f.action!.kind) ? face.worker[cel.pose] : face.boxer[cel.pose]) ?? []
@@ -33,15 +35,17 @@ export function fighterFaceZones(f: Fighter, catalog: MoveCatalog = baselineMove
   });
   return local.map(world);
 }
-export function fighterGeometry(f: Fighter, catalog: MoveCatalog = baselineMoves): Geometry {
+export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves): Geometry {
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
-  const frame = jabFrame(f, catalog);
-  const step = walkFrame(f, catalog);
+  const frame = worker ? null : jabFrame(f, catalog);
+  const step = worker ? null : walkFrame(f, catalog);
+  const workerStep = worker ? workerWalkFrame(f) : null;
   const hurt = f.reaction === 'down' && f.y === 0 ? [{ left: -105, bottom: 0, right: 105, top: 85 }]
     : f.reaction === 'getup' ? crouching
     : frame !== null ? jabHurtByFrame[frame]
     : crossFrame(f, catalog) !== null ? crossHurt
     : step !== null ? walkHurtByFrame[step]
+    : workerStep !== null ? combatData.geometry.worker[workerStep] ?? standing
     : f.action?.kind === 'heavy' && cel?.pose === 12 ? boxerHurtByPose[boxerPose(f, catalog)] ?? cel.hurt
     : f.action?.kind === 'jab' && cel?.phase === 'recovery' && f.crouch ? crouching
     : cel?.hurt ?? (f.crouch ? crouching : standing);

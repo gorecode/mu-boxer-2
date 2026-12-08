@@ -1,6 +1,6 @@
 import { FightSession, sessionOf } from './session.ts';
 import { createMoveCatalog } from './moves.ts';
-import { walkStride } from './boxer-animation.ts';
+import { walkStride, workerWalkStride } from './boxer-animation.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
 import { copyTraining, createFight, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun } from './model.ts';
@@ -171,7 +171,7 @@ function parseFighter(where: string, v: Data, boxer: boolean, maxHp: number, pro
     dodgeDirection: s.oneOf(v.dodgeDirection, [-1, 0, 1] as const, 'dodgeDirection'), stun: s.num(v.stun, 0, 5, 'stun'),
     invulnerable: s.num(v.invulnerable, 0, 5, 'invulnerable'),
     action: v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), boxer ? boxerAttacks : workerAttacks, profile),
-    travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, walkStride, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
+    travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, boxer ? walkStride : workerWalkStride, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
     stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
   };

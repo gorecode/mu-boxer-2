@@ -32,7 +32,7 @@ test('both kicks play selected preparation/contact/quick return at exact phase b
     for (const [time, pose, active] of [[0,first,false],[.079999,first,false],[.08,first+1,true],[.199999,first+1,true],[.2,first,false],[.239999,first,false],[.24,0,false],[total-dt,0,false]] as const) {
       f.action = { kind, time, connected: false };
       assert.equal(boxerPose(f, moves), pose);
-      const g = fighterGeometry(f, moves), c = celAt(kind, time, moves).cel;
+      const g = fighterGeometry(f, false, moves), c = celAt(kind, time, moves).cel;
       assert.equal(g.hit.length, active ? 1 : 0);
       assert.deepEqual(c.hurt, pose === 0 ? moves[kind].cels[3].hurt : boxerHurtByPose[pose]);
       if (active) {
@@ -121,7 +121,7 @@ test('new editor poses update hurt zones atomically, reject invalid data and res
     editCel('leadKick', 1, { pose: 19 }, moves); assert.deepEqual(moves.leadKick.cels[1].hurt, boxerHurtByPose[19]);
     const saved = structuredClone(moves.leadKick.cels[1]);
     for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('leadKick', 1, { pose }, moves), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 21 }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 27 }, moves), RangeError);
     assert.throws(() => editCel('rearKick', 2, { hit: [{ left: 55, bottom: 280, right: 366, top: 418 }] }, moves), RangeError);
     assert.deepEqual(moves.leadKick.cels[1], saved);
   } finally { resetCels(moves); }

@@ -164,8 +164,8 @@ test('entry resolves identically for mirrored, vertical and frozen motion, and p
 test('face zones follow the pose: stance, crouch, getup, down, facing and action cels', () => {
   const { s } = stage(620);
   const f = s.player, catalog = moves;
-  const zones = () => fighterFaceZones(f, catalog);
-  const hurt = () => fighterGeometry(f, catalog).hurt;
+  const zones = () => fighterFaceZones(f, false, catalog);
+  const hurt = () => fighterGeometry(f, false, catalog).hurt;
   const insideHurt = () => zones().every(zone => hurt().some(box =>
     zone.left >= box.left - 1e-9 && zone.right <= box.right + 1e-9 && zone.bottom >= box.bottom - 1e-9 && zone.top <= box.top + 1e-9));
   assert.ok(zones().length > 0 && insideHurt(), 'the stance face sits inside the standing hurt');
@@ -187,9 +187,9 @@ test('face zones follow the pose: stance, crouch, getup, down, facing and action
   const spinCels = moves.spin.cels;
   s.worker.facing = -1;
   s.worker.action = { kind: 'spin', time: spinCels[0]!.duration / 2, connected: false };
-  assert.equal(fighterFaceZones(s.worker, catalog).length, 0, 'a pose without an entry has no face');
+  assert.equal(fighterFaceZones(s.worker, true, catalog).length, 0, 'a pose without an entry has no face');
   s.worker.action = { kind: 'spin', time: spinCels[0]!.duration + 0.01, connected: false };
-  assert.ok(fighterFaceZones(s.worker, catalog).length > 0, 'the catalogued worker pose shows its face');
+  assert.ok(fighterFaceZones(s.worker, true, catalog).length > 0, 'the catalogued worker pose shows its face');
   s.worker.action = null;
 });
 

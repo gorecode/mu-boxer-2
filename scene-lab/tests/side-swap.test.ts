@@ -181,7 +181,7 @@ test('the thrown worker cannot be hit before landing and a grounded attack ignor
   const before = s.worker.hp;
   advance(s, .05);
   assert.equal(s.worker.hp, before); assert.equal(s.hits, 1);
-  const overlap = fighterGeometry(s.worker).hurt.some((box) => box.left < 760 && box.right > 545);
+  const overlap = fighterGeometry(s.worker, true).hurt.some((box) => box.left < 760 && box.right > 545);
   assert.equal(overlap, true, 'the attack really overlaps the lying hurt box');
 });
 

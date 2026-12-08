@@ -4,11 +4,12 @@
  * and manifest metadata check all read this registry. Resource paths and browser images
  * stay in the loader adapter (`render.ts`). Only the `boxer` and `worker` sets own
  * fighter pose indices; the remaining sets are extra fighter drawings or standalone
- * VFX sprites that no pose geometry follows.
+ * VFX sprites that no pose geometry follows. Worker poses 21..26 are the approved
+ * walk A «Ровный шаг» cycle.
  */
 export const spriteSets = {
   boxer: { count: 28 },
-  worker: { count: 21 },
+  worker: { count: 27 },
   jab: { count: 2 },
   cross: { count: 1 },
   walk: { count: 4 },

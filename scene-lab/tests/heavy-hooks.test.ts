@@ -47,7 +47,7 @@ test('both hooks use only idle and their selected contact on exact phase boundar
     const f = createFight(undefined, undefined, moves).player;
     for (const [time, expected] of [[0,0],[.249999,0],[.25,pose],[.369999,pose],[.37,0],[.46,0],[.65,0]]) {
       f.action = { kind: 'heavy', time, connected: false, hand };
-      assert.equal(boxerPose(f, moves), expected); assert.equal(fighterGeometry(f, moves).hit.length, expected === pose ? 1 : 0);
+      assert.equal(boxerPose(f, moves), expected); assert.equal(fighterGeometry(f, false, moves).hit.length, expected === pose ? 1 : 0);
     }
     f.action!.time = .25; f.reaction = 'guard'; assert.equal(boxerPose(f, moves), 4);
     f.reaction = 'heavy'; assert.equal(boxerPose(f, moves), 6);
@@ -60,7 +60,7 @@ test('per-hand hurt zones and generous fist hitboxes mirror and follow airborne 
   for (const [hand, pose, visibleTip] of [['left',12,139.23],['right',13,155.89]] as const) for (const facing of [1,-1] as const) {
     const f = createFight(undefined, undefined, moves).player; Object.assign(f, { x: 700, y: 30, facing });
     f.action = { kind: 'heavy', time: .25, connected: false, hand };
-    const geometry = fighterGeometry(f, moves);
+    const geometry = fighterGeometry(f, false, moves);
     const transform = (b: { left: number; right: number; bottom: number; top: number }) => ({
       left: 700 + (facing === 1 ? b.left : -b.right), right: 700 + (facing === 1 ? b.right : -b.left), bottom: b.bottom + 30, top: b.top + 30,
     });

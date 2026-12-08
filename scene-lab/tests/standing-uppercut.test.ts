@@ -46,14 +46,14 @@ test('selected three drawings and per-key boxes follow exact phase boundaries wi
   const f = createFight(undefined, undefined, moves).player;
   for (const [time, pose, active] of [[0,0,false],[.039999,0,false],[.04,14,false],[.079999,14,false],[.08,15,true],[.219999,15,true],[.22,14,false],[.239999,14,false],[.24,0,false],[.539999,0,false]] as const) {
     f.action = { kind: 'rising', time, connected: false };
-    assert.equal(boxerPose(f, moves), pose); assert.equal(fighterGeometry(f, moves).hit.length, active ? 1 : 0);
+    assert.equal(boxerPose(f, moves), pose); assert.equal(fighterGeometry(f, false, moves).hit.length, active ? 1 : 0);
     if (pose !== 0) assert.deepEqual(celAt('rising', time, moves).cel.hurt, boxerHurtByPose[pose]);
   }
   assert.equal(moves.rising.windup, .08); assert.equal(moves.rising.active, .14); assert.equal(moves.rising.recovery, .32);
   for (const facing of [1, -1] as const) {
     f.facing = facing; f.x = 700; f.y = 30;
     f.action = { kind: 'rising', time: .08, connected: false };
-    const g = fighterGeometry(f, moves);
+    const g = fighterGeometry(f, false, moves);
     assert.deepEqual(g.hit, [{ left: 700 + (facing === 1 ? 55 : -175), right: 700 + (facing === 1 ? 175 : -55), bottom: 430, top: 570 }]);
     assert.equal(g.hurt.length, 7);
   }
@@ -106,7 +106,7 @@ test('hop shares the action clock and boxes, lands on idle, and interruption res
     assert.equal(s.worker.hp, s.worker.maxHp - moves.upper.damage, `extended edge still hits during hop at ${time}`);
     assert.ok(Math.abs(s.player.y - risingHop(time, moves)) < 1e-8);
     const height = s.player.y, clock = s.player.action!.time;
-    const g = fighterGeometry(s.player, moves);
+    const g = fighterGeometry(s.player, false, moves);
     assert.equal(g.hit[0].bottom, 400 + height); assert.equal(g.hurt[0].bottom, height);
     advance(s, .025); assert.equal(s.player.y, height); assert.equal(s.player.action?.time, clock);
     pauseFight(s); advance(s, .2); assert.equal(s.player.y, height);
@@ -145,7 +145,7 @@ test('pause, hitstop, snapshot, interruption and editor changes preserve the cor
     editCel('rising', 2, { pose: 14 }, moves); assert.deepEqual(moves.rising.cels[2].hurt, boxerHurtByPose[14]);
     editCel('rising', 2, { pose: 15 }, moves);
     assert.throws(() => editCel('rising', 2, { pose: 28 }, moves), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 21 }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 27 }, moves), RangeError);
   } finally { resetCels(moves); }
 });
 

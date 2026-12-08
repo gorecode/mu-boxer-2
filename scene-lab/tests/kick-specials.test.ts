@@ -76,7 +76,7 @@ test('double piston keeps the exact chosen drawing order and two independent con
     [.2,16,-1],[.24,0,-1],[.28,18,-1],[.359999,18,-1],[.36,19,1],[.519999,19,1],[.52,18,-1],[.56,0,-1]] as const) {
     f.action = { kind: 'doublePiston', time, connected: false };
     assert.equal(boxerPose(f, moves), pose); assert.equal(strikeAt('doublePiston', time, moves), strike);
-    assert.equal(fighterGeometry(f, moves).hit.length, strike < 0 ? 0 : 1);
+    assert.equal(fighterGeometry(f, false, moves).hit.length, strike < 0 ? 0 : 1);
   }
   assert.deepEqual(moves.doublePiston.cels.map(c => c.pose), [16,17,16,0,18,19,18,0]);
 });
@@ -166,7 +166,7 @@ test('new hitboxes follow actual cels, padded boots and facing; endpoints hit ex
     const f = ready().player; f.facing = facing; let t = 0;
     for (const c of moves[kind].cels) {
       f.action = { kind, time: t + c.duration / 2, connected: false };
-      const g = fighterGeometry(f, moves);
+      const g = fighterGeometry(f, false, moves);
       if (c.phase === 'active') {
         const b = g.hit[0], edge = facing === 1 ? b.right : b.left;
         const target = { left: facing === 1 ? edge : edge - 10, right: facing === 1 ? edge + 10 : edge, bottom: b.bottom, top: b.top };
@@ -230,7 +230,7 @@ test('new editor key retains its hurt zones, validates max pose and resets witho
     assert.equal(celAt('doublePiston', .36, moves).cel.pose, 19);
     assert.throws(() => editCel('heelSlide', 1, { pose: 28 }, moves), RangeError);
     assert.throws(() => editCel('heelSlide', 2, { hit: [{ left: 55, right: 332, bottom: 0, top: 104 }] }, moves), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 21 }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 27 }, moves), RangeError);
   } finally { resetCels(moves); }
   assert.deepEqual(moves.heelSlide.cels.map(c => c.pose), [5,20,5,0]); assert.equal(moves.heelSlide.active, .48);
 });

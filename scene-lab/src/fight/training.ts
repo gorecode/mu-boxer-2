@@ -172,7 +172,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   };
   canvas.addEventListener('pointerdown', e => {
     if (!active() || !frozen || !hitboxes.checked || catalog()[kind()].cels[index()].phase !== 'active' || actor().action?.kind !== kind() || celAt(kind(), actor().action!.time, catalog()).index !== index()) return;
-    const p = point(e), b = fighterGeometry(actor(), catalog()).hit[0];
+    const p = point(e), b = fighterGeometry(actor(), workerAttacks.includes(kind()), catalog()).hit[0];
     if (!b || p.x < b.left || p.x > b.right || p.y < b.bottom || p.y > b.top) return;
     e.preventDefault(); canvas.setPointerCapture(e.pointerId);
     invalidateImports();

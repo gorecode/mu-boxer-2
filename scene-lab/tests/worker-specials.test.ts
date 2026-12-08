@@ -91,10 +91,10 @@ test('low-high blocks only with the appropriate level at each separate contact',
 test('low-high has a real interruptible gap and no hitboxes on either windup or return', () => {
   const s = ready(300); s.worker.action = { kind: 'lowHigh', time: 0, connected: false };
   for (const time of [0, .31, .49, .55, .60, .83, 1.01, 1.43]) {
-    s.worker.action.time = time; assert.equal(fighterGeometry(s.worker, moves).hit.length, 0, `time=${time}`);
+    s.worker.action.time = time; assert.equal(fighterGeometry(s.worker, true, moves).hit.length, 0, `time=${time}`);
   }
   for (const [time, strike] of [[.32, 0], [.84, 1]] as const) {
-    s.worker.action.time = time; assert.equal(strikeAt('lowHigh', time, moves), strike); assert.equal(fighterGeometry(s.worker, moves).hit.length, 1);
+    s.worker.action.time = time; assert.equal(strikeAt('lowHigh', time, moves), strike); assert.equal(fighterGeometry(s.worker, true, moves).hit.length, 1);
   }
   s.worker.action.time = 0;
   until(s, () => s.worker.action!.time >= .56, { block: true, down: true });
@@ -165,7 +165,7 @@ test('Street observes an attack before guarding, and new worker cels are availab
   const before = structuredClone(moves.shove.cels);
   try {
     editCel('shove', 1, { pose: 12 }, moves); assert.equal(celAt('shove', .24, moves).cel.pose, 12);
-    assert.throws(() => editCel('shove', 1, { pose: 21 }, moves), RangeError);
+    assert.throws(() => editCel('shove', 1, { pose: 27 }, moves), RangeError);
     assert.equal(moves.shove.cels[1].pose, 12);
   } finally { resetCels(moves); }
   assert.deepEqual(moves.shove.cels, before);
@@ -175,7 +175,7 @@ test('runtime shove uses the approved source hashes and registration; old worker
   const root = new URL('../../', import.meta.url);
   const audit = JSON.parse(readFileSync(new URL('assets/prototypes/gameplay/worker-move-previews/runtime-assets.json', root), 'utf8'));
   const manifest = JSON.parse(readFileSync(new URL('scene-lab/public/art/fight/manifest.json', root), 'utf8'));
-  assert.equal(manifest.worker.length, 21);
+  assert.equal(manifest.worker.length, 27);
   assert.deepEqual(manifest.worker[12], { width: 500, height: 550, anchorX: 228, anchorY: 525, scale: 1.22 });
   const digest = (path: string) => createHash('sha256').update(readFileSync(new URL(path, root))).digest('hex');
   assert.equal(digest(audit.source), audit.source_sha256); assert.equal(digest(audit.runtime), audit.runtime_sha256);

@@ -1,0 +1,53 @@
+{
+  "variant": "A · ровный шаг",
+  "canvas": {
+    "width": 760,
+    "height": 650
+  },
+  "anchor": {
+    "x": 390,
+    "y": 610
+  },
+  "scale": 1,
+  "sourceFaces": "left",
+  "cycleDistance": 376,
+  "previewSpeed": 320,
+  "phases": [
+    {
+      "file": "pose-1.png",
+      "distanceStartInclusive": 0,
+      "distanceEndExclusive": 54,
+      "supportSampleX": 292
+    },
+    {
+      "file": "pose-2.png",
+      "distanceStartInclusive": 54,
+      "distanceEndExclusive": 130,
+      "supportSampleX": 354
+    },
+    {
+      "file": "pose-3.png",
+      "distanceStartInclusive": 130,
+      "distanceEndExclusive": 188,
+      "supportSampleX": 438
+    },
+    {
+      "file": "pose-4.png",
+      "distanceStartInclusive": 188,
+      "distanceEndExclusive": 254,
+      "supportSampleX": 295
+    },
+    {
+      "file": "pose-5.png",
+      "distanceStartInclusive": 254,
+      "distanceEndExclusive": 333,
+      "supportSampleX": 377
+    },
+    {
+      "file": "pose-6.png",
+      "distanceStartInclusive": 333,
+      "distanceEndExclusive": 376,
+      "supportSampleX": 446
+    }
+  ]
+}

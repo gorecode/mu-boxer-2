@@ -5,6 +5,21 @@ import type { FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
 export const walkStride = 134;
+/**
+ * The approved worker walk A «Ровный шаг» (handoff walk-a @6019924): six drawings
+ * over 376 game pixels of directed ground. Phases advance on resolved forward
+ * displacement and play in reverse on retreat, so the pose index below comes straight
+ * from the registration table.
+ */
+export const workerWalkStride = 376;
+const workerWalkBands = [0, 54, 130, 188, 254, 333, 376] as const;
+/** The worker's walk drawings sit right after the last registered attack pose. */
+export const workerWalkBase = 21;
+/** Registration table of walk A: the phase band a walked distance falls into. */
+export function workerWalkPose(walk: number): number {
+  const phase = ((walk % workerWalkStride) + workerWalkStride) % workerWalkStride;
+  return workerWalkBase + workerWalkBands.findIndex((edge, index) => index > 0 && phase < edge) - 1;
+}
 
 export function canWalk(f: Fighter): boolean {
   return f.hp > 0 && !f.action && !f.reaction && f.hurt <= 0 && f.stun <= 0 && f.dodge <= 0 && !f.blocking && !f.crouch && f.y === 0;
@@ -65,6 +80,11 @@ export function crossFrame(f: Fighter, catalog: MoveCatalog = baselineMoves): nu
   return null;
 }
 
+/** The worker's walk pose for the current cycle phase, or null while it keeps no walk cycle. */
+export function workerWalkFrame(f: Fighter): number | null {
+  return f.walk !== null && canWalk(f) ? workerWalkPose(f.walk) : null;
+}
+
 export function workerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): number {
   if (f.hp === 0) return 11;
   if (f.reaction === 'guard') return 5;
@@ -81,7 +101,7 @@ export function workerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): nu
   if (f.blocking) return 5;
   if (f.crouch) return 7;
   if (f.y > 0) return 7;
-  if (Math.abs(f.velocity) > 1) return Math.floor(f.travel / 67) % 2 ? 1 : 10;
+  if (f.walk !== null) return workerWalkPose(f.walk);
   return 0;
 }
 

@@ -22,10 +22,10 @@ test('held down plus block shows selected A; releasing either input returns imme
   for (const facing of [1, -1] as const) {
     const s = ready(facing), step = (down: boolean, block: boolean) => stepFight(s, { ...idleInput(), down, block }, dt);
     step(true, false); assert.equal(boxerPose(s.player, moves), 5);
-    const geometry = fighterGeometry(s.player, moves);
+    const geometry = fighterGeometry(s.player, false, moves);
     for (let i = 0; i < 30; i++) step(true, true);
     assert.equal(boxerPose(s.player, moves), 25); assert.equal(s.player.x, 800); assert.equal(s.player.y, 0);
-    assert.deepEqual(fighterGeometry(s.player, moves), geometry);
+    assert.deepEqual(fighterGeometry(s.player, false, moves), geometry);
     assert.equal(jabFrame(s.player, moves), null); assert.equal(crossFrame(s.player, moves), null); assert.equal(walkFrame(s.player, moves), null);
     step(true, false); assert.equal(boxerPose(s.player, moves), 5);
     step(true, true); assert.equal(boxerPose(s.player, moves), 25);

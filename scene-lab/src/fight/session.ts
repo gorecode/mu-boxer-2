@@ -1,5 +1,5 @@
 import { commandState } from './commands.ts';
-import { canWalk, walkStride } from './boxer-animation.ts';
+import { canWalk, walkStride, workerWalkStride } from './boxer-animation.ts';
 import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMoves, type Attack, type Cel, type MoveCatalog, type CelsSnapshot } from './moves.ts';
 import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
@@ -172,11 +172,10 @@ export class FightSession {
       return;
     }
     sample();
-    // Walk cycles belong to boxer seats. A worker seat walks too, but its pose reads
-    // velocity/travel directly (`workerPose`), so it keeps no walk-cycle bookkeeping.
-    const walkers: FighterId[] = [];
-    if (s.match.p1 === 'boxer') walkers.push('player');
-    if (s.match.p2 === 'boxer') walkers.push('worker');
+    // Walk cycles belong to every seat: the boxer draws its four-step strip, the worker
+    // plays the approved six-pose walk A by its own stride. `workerPose` reads the
+    // worker's phase from `walk`, so both seats keep the same bookkeeping here.
+    const walkers: FighterId[] = ['player', 'worker'];
     const beforeWalk = new Map(walkers.map(id => [id, s[id].x]));
     const frozen = s.hitstop > 0;
     s.hitstop = Math.max(0, s.hitstop - dt);
@@ -199,7 +198,7 @@ export class FightSession {
     }
     this.contacts.separate();
     if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);
-    if (workerReady && s.match.p2 === 'boxer') this.updateWalk(s, 'worker', beforeWalk.get('worker')!);
+    if (workerReady) this.updateWalk(s, 'worker', beforeWalk.get('worker')!);
     this.contacts.resolve();
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
     this.contacts.separate(); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
@@ -207,8 +206,13 @@ export class FightSession {
   /** Advances one seat's walk cycle from the resolved displacement of this step. */
   private updateWalk(s: Fight, id: FighterId, before: number): void {
     const f = s[id], delta = f.x - before;
-    f.walk = canWalk(f) && Math.abs(f.velocity) > 1 && Math.abs(delta) > 1e-9
-      ? (((f.walk ?? 0) + delta * f.facing) % walkStride + walkStride) % walkStride : null;
+    const worker = s.match[id === 'player' ? 'p1' : 'p2'] === 'worker';
+    const stride = worker ? workerWalkStride : walkStride;
+    // The worker cycles only on real ground in the commanded direction: pressing into a
+    // wall or the opponent's body, and passive body separation, keep the stance.
+    const moved = worker ? delta * Math.sign(f.velocity) > 1e-9 : Math.abs(delta) > 1e-9;
+    f.walk = canWalk(f) && Math.abs(f.velocity) > 1 && moved
+      ? (((f.walk ?? 0) + delta * f.facing) % stride + stride) % stride : null;
   }
 }
 

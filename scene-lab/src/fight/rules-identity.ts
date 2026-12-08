@@ -22,9 +22,11 @@ import { combatData } from './combat-data.ts';
  * Version 8 is that bump for the worker's hit-history adaptation (#407–#414), which
  * changed the brain's behavior while the catalog digest stayed the same (#426).
  * Version 9 is that bump for tying the whiff punish to the observed execution's
- * own end (#428).
+ * own end (#428). Version 10 is that bump for the worker's approved walk A cycle
+ * (#434): worker seats now keep a directed walk phase in the state, the walk pose
+ * carries its own hurt and face zones, and moment files record the wider phase range.
  */
-export const RULES_IDENTITY_VERSION = 9;
+export const RULES_IDENTITY_VERSION = 10;
 
 export interface RulesIdentity { version: number; digest: string }
 

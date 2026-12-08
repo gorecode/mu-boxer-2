@@ -178,7 +178,7 @@ test('the blade box is the visible shovel, mirrored, and not the whole slide', (
   assert.ok(Math.max(...cel.hurt.map(box => box.right)) < cel.hit[0].right);
   const mirrored = fight(700, -1);
   advance(mirrored, 0.09);
-  const box = fighterGeometry(mirrored.worker).hit[0];
+  const box = fighterGeometry(mirrored.worker, true).hit[0];
   assert.ok(box.left > mirrored.worker.x);
-  assert.equal(fighterGeometry(fight(700).worker).hit.length, 0);
+  assert.equal(fighterGeometry(fight(700).worker, true).hit.length, 0);
 });

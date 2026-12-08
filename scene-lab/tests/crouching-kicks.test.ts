@@ -46,10 +46,10 @@ test('chosen keys have exact timing, crouched recovery, mirrored hit zones and n
     for (const [time, pose, active] of samples) {
       f.action = { kind, time, connected: false };
       assert.equal(boxerPose(f, moves), pose);
-      assert.equal(fighterGeometry(f, moves).hit.length, active ? 1 : 0);
+      assert.equal(fighterGeometry(f, false, moves).hit.length, active ? 1 : 0);
       if (pose !== 5) assert.deepEqual(celAt(kind, time, moves).cel.hurt, boxerHurtByPose[pose]);
       if (active) {
-        const hit = fighterGeometry(f, moves).hit[0];
+        const hit = fighterGeometry(f, false, moves).hit[0];
         assert.equal(facing === 1 ? hit.right - f.x : f.x - hit.left, kind === 'crouchKick' ? 256 : 379);
       }
     }
@@ -118,7 +118,7 @@ test('editor accepts new poses, rejects out-of-range poses, and restores selecte
     editCel('crouchKick', 1, { pose: 24 }, moves); assert.deepEqual(moves.crouchKick.cels[1].hurt, boxerHurtByPose[24]);
     editCel('crouchSweep', 1, { pose: 26 }, moves); assert.deepEqual(moves.crouchSweep.cels[1].hurt, boxerHurtByPose[26]);
     for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('crouchKick', 1, { pose }, moves), RangeError);
-    assert.throws(() => editCel('sweep', 1, { pose: 24 }, moves), RangeError);
+    assert.throws(() => editCel('sweep', 1, { pose: 27 }, moves), RangeError);
   } finally { resetCels(moves); }
   assert.deepEqual(moves.crouchKick.cels.map(c => c.pose), [21, 22, 21, 5]);
   assert.deepEqual(moves.crouchSweep.cels.map(c => c.pose), [23, 26, 27, 24, 23, 5]);

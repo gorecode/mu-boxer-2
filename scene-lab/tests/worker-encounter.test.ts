@@ -55,10 +55,10 @@ test('spin has two separated contact windows and blocks twice, never once per fr
     }
     assert.equal(blocks, 2); assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.guard, 100 - 2 * (moves.spin.damage + 13)); assert.equal(s.worker.action, null);
     const f = ready(200, facing, false).worker; f.action = { kind: 'spin', time: moves.spin.windup - .01, connected: false };
-    assert.equal(fighterGeometry(f).hit.length, 0);
+    assert.equal(fighterGeometry(f, true).hit.length, 0);
     for (const [fraction, count] of [[.15, 1], [.5, 0], [.75, 1], [1.01, 0]] as const) {
       f.action.time = moves.spin.windup + moves.spin.active * fraction;
-      assert.equal(fighterGeometry(f).hit.length, count, `fraction=${fraction}`);
+      assert.equal(fighterGeometry(f, true).hit.length, count, `fraction=${fraction}`);
     }
   }
 });

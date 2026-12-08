@@ -79,7 +79,7 @@ test('a profile edit changes actual timing, pose and contacts only in its sessio
     assert.equal(jabFrame(edited.view().player, edited.moves), null);
     steps(edited, 14); assert.equal(edited.state.hits, 1);
     assert.equal(edited.state.worker.hp, edited.state.worker.maxHp - moves.jab.damage);
-    const geometry = fighterGeometry(edited.view().player, edited.moves);
+    const geometry = fighterGeometry(edited.view().player, false, edited.moves);
     assert.equal(geometry.hit.length, 1);
   }
 });

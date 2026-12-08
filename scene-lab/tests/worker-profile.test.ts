@@ -150,7 +150,9 @@ test('profile matrix on shared inputs: street answers jabs and punishes baits, w
     }
     return { hits, hp: s.player.hp };
   };
-  assert.equal(punish('street').hits, 4);
+  // Street still punishes the baits more than warmup; the walk A pose zones (#434)
+  // let a well-timed overhand interrupt the approach one time sooner.
+  assert.equal(punish('street').hits, 3);
   // Warmup still misses most baits; one of the two hits is the slower sliding thrust.
   assert.equal(punish('warmup').hits, 2);
   assert.equal(jabScenario('street', 1).delay < .5, true);
