@@ -85,9 +85,8 @@ test('walking yields immediately to jab, guard, crouch, dodge and an incoming hi
   expect(await latest(page)).toMatchObject({ source: 'boxer', frame: 4 });
   await page.keyboard.up('l'); await page.keyboard.down('s'); await page.clock.runFor(50);
   expect(await latest(page)).toMatchObject({ source: 'boxer', frame: 5 });
-  await page.keyboard.up('s'); await page.keyboard.press('u'); await page.clock.runFor(50);
+  await page.keyboard.up('s'); await page.keyboard.up('d'); await page.keyboard.press('u'); await page.clock.runFor(50);
   expect(await latest(page)).toMatchObject({ source: 'boxer', frame: 1 });
-  await page.keyboard.up('d');
   await page.locator('#edit-attack').selectOption('poke'); await page.locator('#edit-phase').selectOption('1');
   await page.locator('#training-freeze').click(); await page.locator('#arena').focus();
   await page.keyboard.down('d'); await page.clock.runFor(30); await page.keyboard.up('d');

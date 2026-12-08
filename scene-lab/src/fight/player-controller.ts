@@ -9,6 +9,7 @@ import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
 import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { humanProfile } from './character.ts';
+import { startDash } from './dash.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 const BUFFER_TIME = combatData.commands.buffer;
 
@@ -149,6 +150,8 @@ export class PlayerCommandSource {
   }
   private prepare(input: Input, dt: number): void {
     const s = this.context.state, p = this.me(s), rt = this.rt(s);
+    // A dash request lives for exactly one step: an attempt that could not start is dropped here.
+    rt.dashRequested = false;
     rebaseDirections(rt.commands, input, p.facing);
     if (rt.buffered && p.stop <= 0) {
       rt.buffered.remaining -= dt;
@@ -175,11 +178,22 @@ export class PlayerCommandSource {
     this.consume(s, frame, input);
     this.rt(s).held = input;
   }
+  /** True when this step's held direction points at the opponent: the dash half of the dodge press. */
+  private toward(s: Fight, input: Input): boolean {
+    const facing = this.me(s).facing;
+    return facing === 1 ? input.right && !input.left : input.left && !input.right;
+  }
   private consume(s: Fight, frame: FightInput, input: Input): void {
     const accepted = this.readEvents(s, frame.events, input);
-    if (!this.boxer(s)) return; // The Worker has no jump or dodge: those requests fail safely without a hidden action.
-    if (frame.dodge) this.acceptAttack(s, 'dodge');
-    else if (!accepted && frame.jump) this.acceptAttack(s, 'jump');
+    if (frame.dodge) {
+      // One command, one action: toward the opponent the press asks for the dash, anywhere else
+      // for the Boxer's back dodge. The Worker has no back dodge, so its request fails safely.
+      if (this.toward(s, input)) this.rt(s).dashRequested = true;
+      else if (this.boxer(s)) this.acceptAttack(s, 'dodge');
+      return;
+    }
+    if (!this.boxer(s)) return; // The Worker has no jump: the request fails safely without a hidden action.
+    if (!accepted && frame.jump) this.acceptAttack(s, 'jump');
   }
   sampleLegacy(input: Input, dt: number): void {
     const s = this.context.state;
@@ -190,7 +204,13 @@ export class PlayerCommandSource {
         jump: input.jump && !this.rt(s).held.jump, dodge: !!input.dodge && !this.rt(s).held.dodge }, input);
     } else {
       observeDirections(this.rt(s).commands, input, this.me(s).facing, s.time);
-      for (const kind of legacyRequests(s, input, button => this.commandFor(s, button, input))) this.acceptAttack(s, kind);
+      const dash = !!input.dodge && !this.rt(s).held.dodge && this.toward(s, input);
+      if (dash) this.rt(s).dashRequested = true;
+      for (const kind of legacyRequests(s, input, button => this.commandFor(s, button, input))) {
+        // A dodge press toward the opponent is the dash; the back dodge belongs to the Boxer alone.
+        if (kind === 'dodge' && (dash || !this.boxer(s))) continue;
+        this.acceptAttack(s, kind);
+      }
     }
     this.rt(s).held = { ...input, events: undefined };
   }
@@ -201,6 +221,13 @@ export class PlayerCommandSource {
   act(input: Input, dt: number): void {
     const s = this.context.state;
     const p = this.me(s), rt = this.rt(s), opponent = this.opponent(s);
+    // The dash request of this very step (#441): it starts now or never, and it owns the step.
+    if (rt.dashRequested) {
+      rt.dashRequested = false;
+      if (startDash(s, this.seat)) { p.blocking = false; p.crouch = false; return; }
+    }
+    // A dash in flight owns the body: no block, no crouch, no walk and no buffered action.
+    if (p.dash) { p.blocking = false; p.crouch = false; return; }
     if (this.stepGetup(s, input, dt)) { p.blocking = false; p.crouch = false; return; }
     if (p.stun > 0 || p.reaction) { p.blocking = p.reaction === 'guard' && input.block && p.y === 0; if (p.reaction !== 'guard') p.crouch = false; return; }
     p.crouch = input.down && p.y === 0;
@@ -211,7 +238,8 @@ export class PlayerCommandSource {
     const requested = queued ? rt.comboQueue[0] : rt.buffered?.kind;
     if (requested && !p.blocking) {
       if (requested === 'dodge') {
-        if (p.y === 0 && !p.action && p.dodgeCooldown <= 0) {
+        // The back dodge belongs to the Boxer's profile only; the Worker seat refuses it without a hidden action.
+        if (this.boxer(s) && p.y === 0 && !p.action && p.dodgeCooldown <= 0) {
           p.dodge = .18; p.dodgeCooldown = .65; p.dodgeDirection = -p.facing; p.invulnerable = Math.max(p.invulnerable, .08);
           p.crouch = false; rt.buffered = null;
         }

@@ -5,6 +5,7 @@ import { ActionComponent } from './components/action.ts';
 import { DefenseComponent } from './components/defense.ts';
 import { ReactionComponent } from './components/reaction.ts';
 import { VitalityComponent } from './components/vitality.ts';
+import { DashComponent } from './components/dash.ts';
 import { seatRuntime } from './state.ts';
 
 export class FighterEntity {
@@ -15,19 +16,21 @@ export class FighterEntity {
   readonly defense: DefenseComponent;
   readonly reaction: ReactionComponent;
   readonly vitality: VitalityComponent;
+  readonly dash: DashComponent;
   private readonly context: CombatContext;
   constructor(id: FighterId, state: Fighter, context: CombatContext) {
     this.id = id; this.state = state; this.context = context;
     this.motion = new MotionComponent(state, () => context.moves);
     this.action = new ActionComponent(state, () => context.moves, startedAt => context.projectiles.launchForAction(this.id, startedAt));
     this.defense = new DefenseComponent(state); this.reaction = new ReactionComponent(state); this.vitality = new VitalityComponent(state);
+    this.dash = new DashComponent(state, this.motion);
   }
   private get seatGetup() { return seatRuntime(this.context.state, this.id === 'player' ? 'p1' : 'p2').getup; }
   step(dt: number): boolean {
     const s = this.context.state;
     if (this.reaction.frozen(dt)) return false;
     if (s.transfer?.victim === this.id) { this.context.contacts.advanceTransfer(dt); return true; }
-    this.reaction.advance(dt); this.defense.advance(dt); this.reaction.dodge(dt);
+    this.reaction.advance(dt); this.defense.advance(dt); this.reaction.dodge(dt); this.dash.advance(dt);
     if (this.motion.flight(dt)) {
       this.context.emit('land', this.id);
       const getup = this.seatGetup.state;

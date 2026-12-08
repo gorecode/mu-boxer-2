@@ -1242,9 +1242,9 @@ test('free practice: the touch panel follows the driven fighter and its real ars
   await expect(page.locator('[data-input=thrust]')).toBeVisible();
   await expect(page.locator('[data-input=thrust]')).toHaveText('ВЫПАД · ВПЕРЁД ×2 + J');
   await expect(page.locator('[data-input=dirtFlick]')).toHaveText('ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + J');
-  // Directions and requests the Worker cannot answer leave the panel.
+  // Directions and requests the Worker cannot answer leave the panel; the shared dash (#441) stays.
   await expect(await padVisibility('up')).toBe('hidden');
-  await expect(await padVisibility('dodge')).toBe('hidden');
+  await expect(await padVisibility('dodge')).toBe('visible');
   // Every shown Worker action fires its own technique on a real tap.
   await tapMove('thrust', 'thrust');
   await tapMove('dirtFlick', 'dirtFlick');

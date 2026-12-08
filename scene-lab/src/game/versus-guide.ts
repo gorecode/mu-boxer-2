@@ -30,6 +30,7 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'sweep', group: 'punches', move: 'sweep', steps: [{ button: 'leadKick' }], copy: blank('sweep') },
   { id: 'overhead', group: 'punches', move: 'overhead', steps: [{ button: 'rearKick' }], copy: blank('overhead') },
   { id: 'block', group: 'defense', steps: [{ button: 'block' }], copy: blank('block') },
+  { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: blank('dash') },
 ];
 
 /** Pause reference for the fighter on that seat. The Boxer keeps the shared catalog. */

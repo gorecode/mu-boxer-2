@@ -2,6 +2,8 @@ import type { CombatContext } from './context.ts';
 import type { Attack } from './moves.ts';
 import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
 import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
+import { decideDash, initialDashMemory, type DashObservation } from './dash-policy.ts';
+import { dashAvailable, startDash } from './dash.ts';
 import { hitBaseCommand, HIT_MEMORY_BACKSTEP, HIT_MEMORY_REACH_MARGIN, inboundDirtThreat, observePreparedStance } from './hit-memory.ts';
 import { combatData } from './combat-data.ts';
 import { clamp } from './math.ts';
@@ -13,6 +15,8 @@ export class WorkerBrain {
   step(dt: number): void {
     const s = this.context.state, moves = this.context.moves;
     const w = s.worker, p = s.player, brain = s.brain;
+    // An escape decision lives for exactly one step (#441): a poll that could not act drops it.
+    brain.dash.intent = false;
     const profile = difficultyProfiles[s.difficulty];
     if (w.reaction !== 'guard' || w.stun <= 0) { w.blocking = false; w.crouch = false; }
     // The prepared window (#407) waits out everything the Worker may not act through —
@@ -46,6 +50,7 @@ export class WorkerBrain {
         brain.waiting = accumulate(brain.waiting, brain.observedIdle && distance > 320);
         brain.retreatMemory = accumulate(brain.retreatMemory, brain.observedRetreat && mid);
         const mistake = brain.decisions % profile.mistakeEvery === 0;
+        this.decideEscape(profile, mistake);
         const threatened = !!(brain.observedAttack && distance <= moves[brain.observedAttack].range + 60);
         // A jab string keeps the existing anti-jab answer; the thrust does not replace it.
         const thrustDue = brain.thrustCooldown <= 0 && mid && brain.jabStreak === 0 && brain.observedAttack !== 'jab'
@@ -116,6 +121,12 @@ export class WorkerBrain {
       s.aiWait = .35; return;
     }
     const distance = Math.abs(p.x - w.x), sign = Math.sign(p.x - w.x);
+    // An escape decision of the last poll (#441) is tried once, here: the attempt starts now
+    // or it is dropped, exactly like the human command. A started dash owns the step.
+    if (brain.dash.intent) {
+      brain.dash.intent = false;
+      if (startDash(s, 'p2')) { brain.dash.clamp = 0; s.aiWait = profile.actDelay[brain.stage - 1]; return; }
+    }
     // The prepared defense (#407) owns the step against any regular answer. In reach it
     // holds the stance the familiar threat requires — or, with room behind at the reach
     // edge, breaks the rhythm with a normal step back; against the wall the stance wins.
@@ -193,6 +204,29 @@ export class WorkerBrain {
         s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
       }
     }
+  }
+  /**
+   * One escape decision per brain decision (#441), built from the previous observation step,
+   * the pair's position, the Worker's own defend clock and its hit history. The memory rides
+   * on the DTO, so moments and replays keep the pinned meter.
+   */
+  private decideEscape(profile: DifficultyProfile, mistake: boolean): void {
+    const s = this.context.state, brain = s.brain, p = s.player, w = s.worker;
+    const sign = Math.sign(p.x - w.x) || 1;
+    const observation: DashObservation = {
+      time: s.time,
+      distance: Math.abs(p.x - w.x),
+      atWall: (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4),
+      selfCanAct: w.hp > 0 && !w.action && !w.reaction && w.stun <= 0 && w.y === 0 && !w.dash,
+      available: dashAvailable(s, 'p2'),
+      whiffWindow: brain.recovering && !!brain.observedAttack && !brain.observedOutcome,
+      defendWindow: s.time < brain.defendUntil,
+      repeatConfirmed: brain.prepared !== null,
+      historyHits: brain.history.length,
+      opponentAttacking: !!brain.observedAttack && !brain.recovering,
+      mistake,
+    };
+    brain.dash = decideDash(profile.dash, observation, brain.dash ?? initialDashMemory()).memory;
   }
   /**
    * One dirt-flick decision per brain decision, built only from the previous observation step

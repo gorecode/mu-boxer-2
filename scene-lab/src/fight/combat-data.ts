@@ -1,7 +1,7 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move } from './moves.ts';
 import { poseLimit, spriteSets } from './sprite-sets.ts';
-import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
+import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
 export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'] as const;
@@ -34,6 +34,13 @@ export interface CombatData {
   round: { seconds: number; countdown: number; ending: { fall: number; ko: number; fade: number } };
   /** Default delay policy of the hero after a non-lethal knockdown; `enabled: false` keeps the pre-#143 wake-up. */
   getup: { enabled: boolean; window: number; max: number; getup: number };
+  /**
+   * Side-change dash (#441): the three phases of one escape past a close opponent.
+   * `startup` and `recovery` are vulnerable, `speed` moves the body for the committed
+   * travel window, `clearance` is the room the landing needs behind the opponent and
+   * `maxGap` the reach of the attempt. `cooldown` counts from the start of the dash.
+   */
+  dash: { startup: number; speed: number; clearance: number; maxGap: number; recovery: number; cooldown: number };
   commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; combo: ComboData };
   difficulties: Record<Difficulty, DifficultyProfile>;
   /** Ballistic tuning of the dirt clod; the `dirtFlick` action in `moves` releases it through this section. */
@@ -113,7 +120,7 @@ function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
     reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
 }
 export function validateCombatData(value: unknown): CombatData {
-  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'commands', 'difficulties', 'geometry', 'projectile', 'moves'], 'root');
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'moves'], 'root');
   if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
   const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
   if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
@@ -131,6 +138,15 @@ export function validateCombatData(value: unknown): CombatData {
   const getupRaw = object(v.getup, ['enabled', 'window', 'max', 'getup'], 'getup');
   // The rise must last at least one model step, so `getup` never divides by zero.
   const getup = { enabled: bool(getupRaw.enabled, 'enabled'), window: num(getupRaw.window, 'window', 0, 2), max: num(getupRaw.max, 'max', 0, 3), getup: num(getupRaw.getup, 'getup', 1 / simulationHz, 2) };
+  const dashRaw = object(v.dash, ['startup', 'speed', 'clearance', 'maxGap', 'recovery', 'cooldown'], 'dash');
+  const dash = {
+    startup: num(dashRaw.startup, 'dash.startup', 1 / simulationHz, 1),
+    speed: num(dashRaw.speed, 'dash.speed', 1, 5000),
+    clearance: num(dashRaw.clearance, 'dash.clearance', 140, 600),
+    maxGap: num(dashRaw.maxGap, 'dash.maxGap', 1, 1170),
+    recovery: num(dashRaw.recovery, 'dash.recovery', 1 / simulationHz, 2),
+    cooldown: num(dashRaw.cooldown, 'dash.cooldown', 0, 10),
+  };
   const commandFields = ['directionWindow', 'specialWindow', 'modifierWindow', 'buffer', 'cancelWindow', 'maxChain'] as const;
   const commandRaw = object(v.commands, [...commandFields, 'combo'], 'commands');
   const commandNumbers = Object.fromEntries(commandFields.map(key => [key, num(commandRaw[key], key, 0, 10)])) as Omit<CombatData['commands'], 'combo'>;
@@ -155,7 +171,7 @@ export function validateCombatData(value: unknown): CombatData {
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {
-    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dirtFlick', 'thrust', 'hitMemory'], id);
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dirtFlick', 'thrust', 'hitMemory', 'dash'], id);
     const thrustRaw = object(d.thrust, ['minGap', 'maxGap', 'closeMin', 'closeMax', 'pressure', 'recoverAfter', 'retreatSpeed', 'retreat', 'cooldown'], `${id}.thrust`);
     const minGap = num(thrustRaw.minGap, `${id}.thrust.minGap`, 100, 2000);
     const maxGap = num(thrustRaw.maxGap, `${id}.thrust.maxGap`, 100, 2000);
@@ -189,11 +205,18 @@ export function validateCombatData(value: unknown): CombatData {
       repeatHits: integer(memoryRaw.repeatHits, `${id}.hitMemory.repeatHits`, 1, 6),
       window: num(memoryRaw.window, `${id}.hitMemory.window`, 1 / simulationHz, 2),
     };
+    // The escape policy (#441) only chooses when to try the shared dash; the dash itself keeps one catalog.
+    const dashPolicyRaw = object(d.dash, ['closeGap', 'clamp', 'repeatBonus'], `${id}.dash`);
+    const dashPolicy: DashPolicyParams = {
+      closeGap: num(dashPolicyRaw.closeGap, `${id}.dash.closeGap`, 1, 1170),
+      clamp: integer(dashPolicyRaw.clamp, `${id}.dash.clamp`, 1, 4),
+      repeatBonus: integer(dashPolicyRaw.repeatBonus, `${id}.dash.repeatBonus`, 0, 3),
+    };
     return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
       actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
       approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
-      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), dirtFlick, thrust, hitMemory };
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), dirtFlick, thrust, hitMemory, dash: dashPolicy };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap
@@ -268,7 +291,7 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, commands, difficulties, geometry, projectile, moves };
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, moves };
 }
 
 export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

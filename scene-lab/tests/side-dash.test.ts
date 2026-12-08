@@ -1,0 +1,358 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { combatData } from '../src/fight/combat-data.ts';
+import { dashPhase, dashTravelSeconds } from '../src/fight/dash.ts';
+import { copyTraining, createFight, idleInput, moves, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { createFightState } from '../src/fight/state.ts';
+import { createPvPRound } from '../src/fight/pvp.ts';
+import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
+import { RULES_IDENTITY_VERSION, currentRulesIdentity } from '../src/fight/rules-identity.ts';
+import { checkFightReplay, FightReplayRecorder, parseFightReplay, serializeFightReplay } from '../src/fight/replay.ts';
+
+const dt = 1 / 120;
+const tuning = combatData.dash;
+const order = (s: Fight): number => Math.sign(s.worker.x - s.player.x);
+const gap = (s: Fight): number => Math.abs(s.worker.x - s.player.x);
+
+/** A fighting-phase street fight on the issue's geometry; the AI is parked so only the scripted seats act. */
+function arena(facing: 1 | -1 = 1, distance = 140, x = 600): Fight {
+  const s = createFight('street', false);
+  s.phase = 'fighting';
+  s.player.x = x; s.worker.x = x + facing * distance;
+  s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
+  s.aiWait = 999; s.brain.timer = 999;
+  return s;
+}
+/** The dash command of the human seat: the direction toward the opponent and one fresh «dodge» press. */
+function press(s: Fight, dodge = true): void {
+  const forward = s.player.facing === 1 ? 'right' : 'left';
+  stepFight(s, { ...idleInput(), [forward]: true, dodge }, dt);
+}
+function advance(s: Fight, seconds: number, input: Partial<Input> = {}): Fight['events'] {
+  const events: Fight['events'] = [];
+  for (let i = 0; i < Math.round(seconds / dt); i++) { stepFight(s, { ...idleInput(), ...input }, dt); events.push(...s.events); }
+  return events;
+}
+/** Steps until the player's dash is over and reports the phases it went through. */
+function finishDash(s: Fight, input: Partial<Input> = {}): { phases: Set<string>; maxStep: number; seconds: number } {
+  const phases = new Set<string>();
+  let maxStep = 0, previous = s.player.x, seconds = 0;
+  for (let i = 0; i < 600 && (s.player.dash || i === 0); i++) {
+    stepFight(s, { ...idleInput(), ...input }, dt);
+    if (s.player.dash) { phases.add(dashPhase(s.player.dash)!); seconds += dt; }
+    maxStep = Math.max(maxStep, Math.abs(s.player.x - previous)); previous = s.player.x;
+  }
+  return { phases, maxStep, seconds };
+}
+
+test('a dash passes a close opponent, swaps sides and leaves both fighters turned to the new position', () => {
+  for (const facing of [1, -1] as const) {
+    for (const distance of [140, 220, tuning.maxGap]) {
+      const s = arena(facing, distance, facing === 1 ? 600 : 900), before = order(s);
+      press(s);
+      assert.notEqual(s.player.dash, null, `the press starts the dash at ${distance}`);
+      const run = finishDash(s);
+      assert.deepEqual([...run.phases], ['startup', 'travel', 'recovery']);
+      assert.equal(order(s), -before, 'the pair swapped sides');
+      assert.ok(Math.abs(gap(s) - tuning.clearance) < 1e-6, `landing clearance ${gap(s)}`);
+      assert.equal(s.player.facing, -facing); assert.equal(s.worker.facing, facing);
+      assert.equal(s.player.dash, null); assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.worker.hp, s.worker.maxHp);
+      assert.equal(s.hits, 0); assert.equal(s.blocked, 0);
+      assert.ok(run.maxStep <= tuning.speed * dt + 1e-6, `no teleport: ${run.maxStep} px per step`);
+      assert.ok(Math.abs(run.seconds - (tuning.startup + dashTravelSeconds(distance) + tuning.recovery)) < 2 * dt, `duration ${run.seconds}`);
+      // The command meaning follows the new position: a plain jab of the dasher now reaches the worker.
+      advance(s, .05);
+      stepFight(s, { ...idleInput(), attackPressed: 'jab' }, dt);
+      const events = advance(s, .2);
+      assert.equal(events.some(event => event.type === 'hit' && event.target === 'worker'), true);
+    }
+  }
+});
+
+test('the command needs the direction toward the opponent and never starts two actions at once', () => {
+  const back = arena(1);
+  stepFight(back, { ...idleInput(), dodge: true }, dt);
+  assert.equal(back.player.dash, null); assert.ok(back.player.dodge > 0, 'the Boxer keeps its back dodge');
+  assert.equal(back.player.action, null);
+  const forward = arena(1);
+  press(forward);
+  assert.notEqual(forward.player.dash, null); assert.equal(forward.player.dodge, 0, 'no back dodge beside the dash');
+  assert.equal(forward.player.action, null, 'no attack beside the dash');
+  const blocked = arena(1);
+  press(blocked);
+  assert.equal(blocked.player.blocking, false, 'the dash owns the step');
+  // The Worker has no back dodge: the same press away from the opponent fails safely.
+  const worker = createFightState('street', false, { p1: 'worker', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
+  worker.phase = 'fighting'; worker.player.x = 600; worker.worker.x = 740; worker.player.facing = 1; worker.worker.facing = -1;
+  worker.aiWait = 999; worker.brain.timer = 999;
+  new FightSession('street', false, worker);
+  stepFight(worker, { ...idleInput(), dodge: true }, dt);
+  assert.equal(worker.player.dash, null); assert.equal(worker.player.dodge, 0); assert.equal(worker.player.action, null);
+  assert.equal(worker.buffered, null, 'the Worker seat does not even buffer a back dodge');
+  stepFight(worker, idleInput(), dt);
+  press(worker);
+  assert.notEqual(worker.player.dash, null, 'the Worker runs the same dash');
+});
+
+test('without room behind the opponent the attempt is refused and nothing starts later', () => {
+  for (const [facing, x] of [[1, 1150], [-1, 450]] as const) {
+    const s = arena(facing, 140, x);
+    const landing = s.worker.x + facing * tuning.clearance;
+    assert.ok(landing > combatData.arena.maxX || landing < combatData.arena.minX, 'the landing really is outside the arena');
+    press(s);
+    assert.equal(s.player.dash, null);
+    assert.ok(Math.abs(s.player.x - x) <= 355 * dt + 1e-9, 'at most one walking step, no dash travel');
+    assert.equal(order(s), facing);
+    // The refused request dies with its step: a later free state does not resurrect it.
+    for (let i = 0; i < 90; i++) stepFight(s, { ...idleInput(), [facing === 1 ? 'right' : 'left']: true, dodge: i > 0 }, dt);
+    assert.equal(s.player.dash, null);
+    assert.equal(order(s), facing);
+  }
+});
+
+test('a dash cannot start from a hit, a knockdown, the rise, a stun, an own move, a running series or the air', () => {
+  const patches: Partial<Fight['player']>[] = [
+    { action: { kind: 'jab', time: 0, connected: false } },
+    { reaction: 'light', stun: .2 }, { reaction: 'heavy', stun: .3 }, { reaction: 'guard', stun: .12 },
+    { reaction: 'down', stun: .4 }, { reaction: 'getup', stun: .4 }, { stun: .1 }, { y: 40, vy: 300 },
+    { dashCooldown: .4 }, { hp: 0 },
+  ];
+  for (const patch of patches) {
+    const s = arena(); Object.assign(s.player, patch);
+    if (patch.hp === 0) s.phase = 'fighting';
+    press(s);
+    assert.equal(s.player.dash, null, JSON.stringify(patch));
+  }
+  // A running series is not cancelled by the dash: the queue keeps its links and nothing starts.
+  const series = arena();
+  series.series = ['jab']; series.player.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active, connected: true, result: 'hit', contacts: [0] };
+  series.comboQueue = ['cross'];
+  press(series);
+  assert.equal(series.player.dash, null); assert.equal(series.player.action?.kind, 'cross', 'the queued link still plays');
+  // A knocked-down or rising opponent is not a target to pass.
+  for (const reaction of ['down', 'getup'] as const) {
+    const s = arena(); s.worker.reaction = reaction; s.worker.stun = .4;
+    press(s);
+    assert.equal(s.player.dash, null, `opponent ${reaction}`);
+  }
+  // Outside the fighting phase nothing starts either.
+  for (const phase of ['menu', 'countdown', 'paused', 'win'] as const) {
+    const s = arena(); s.phase = phase;
+    press(s);
+    assert.equal(s.player.dash, null, phase);
+  }
+  const ending = arena();
+  ending.phase = 'ending'; ending.ending = { result: 'win', reason: 'ko', stage: 'fall', elapsed: 0 };
+  press(ending);
+  assert.equal(ending.player.dash, null, 'ending');
+});
+
+test('the dash opens in the window after a block and after a whiff, and the cooldown limits repeats', () => {
+  const blocked = arena();
+  blocked.player.reaction = 'guard'; blocked.player.stun = .12; blocked.player.blocking = true;
+  press(blocked);
+  assert.equal(blocked.player.dash, null, 'the guard reaction still owns the body');
+  advance(blocked, .13);
+  assert.equal(blocked.player.reaction, null);
+  press(blocked);
+  assert.notEqual(blocked.player.dash, null, 'the window after a block is open');
+  finishDash(blocked);
+  press(blocked);
+  assert.equal(blocked.player.dash, null, 'the cooldown refuses an immediate repeat');
+  advance(blocked, tuning.cooldown);
+  press(blocked);
+  assert.notEqual(blocked.player.dash, null, 'the cooldown expires');
+  // A whiff of the opponent is a window too: its own recovery does not block the dash.
+  const whiff = arena(1, 200);
+  whiff.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + .01, connected: false };
+  press(whiff);
+  assert.notEqual(whiff.player.dash, null);
+  // Holding the button does not repeat the command: one press starts exactly one dash.
+  const held = arena();
+  let starts = 0;
+  for (let i = 0; i < 240; i++) {
+    const before = held.player.dash !== null;
+    stepFight(held, { ...idleInput(), right: true, dodge: true }, dt);
+    if (!before && held.player.dash !== null) starts++;
+  }
+  assert.equal(starts, 1);
+});
+
+test('an ordinary strike catches the start, the crossing and the exit; the dash grants no invulnerability', () => {
+  // The start: an active strike in front of the dasher lands during its startup.
+  const start = arena();
+  press(start);
+  start.worker.action = { kind: 'poke', time: moves.poke.windup, connected: false };
+  const startEvents = advance(start, .05);
+  assert.equal(startEvents.some(event => event.type === 'hit' && event.target === 'player'), true);
+  assert.equal(start.player.dash, null, 'the taken hit cancels the dash');
+  assert.equal(order(start), 1, 'no side change from a caught start');
+  assert.ok(start.player.hp < start.player.maxHp);
+
+  // The crossing: a strike that becomes active while the body is still in front of it lands.
+  const crossing = arena();
+  press(crossing);
+  for (let i = 0; i < 40 && !(dashPhase(crossing.player.dash) === 'travel' && gap(crossing) > 120); i++) stepFight(crossing, idleInput(), dt);
+  assert.equal(dashPhase(crossing.player.dash), 'travel');
+  crossing.worker.action = { kind: 'poke', time: moves.poke.windup, connected: false };
+  const crossingEvents = advance(crossing, .03);
+  assert.equal(crossingEvents.some(event => event.type === 'hit' && event.target === 'player'), true);
+  assert.equal(crossing.player.dash, null);
+
+  // The exit: a strike that lands in the recovery still hits, and the dasher gets no free hit.
+  const exit = arena();
+  press(exit);
+  for (let i = 0; i < 200 && dashPhase(exit.player.dash) !== 'recovery'; i++) stepFight(exit, idleInput(), dt);
+  assert.equal(dashPhase(exit.player.dash), 'recovery');
+  assert.equal(order(exit), -1);
+  exit.worker.facing = 1;
+  exit.worker.action = { kind: 'poke', time: moves.poke.windup, connected: false };
+  const exitEvents = advance(exit, .04);
+  assert.equal(exitEvents.some(event => event.type === 'hit' && event.target === 'player'), true);
+
+  // No free hit after the swap: a queued attack does not start during the dash and the opponent can block.
+  const queued = arena();
+  queued.buffered = { kind: 'jab', remaining: .12 };
+  press(queued);
+  assert.equal(queued.buffered, null, 'the dash drops the buffered request');
+  assert.equal(queued.player.action, null);
+  for (let i = 0; i < 200 && queued.player.dash; i++) stepFight(queued, idleInput(), dt);
+  assert.equal(queued.player.action, null, 'no attack started inside the dash');
+  assert.equal(queued.worker.facing, 1, 'a free opponent has already turned to the new side');
+});
+
+test('a strike in progress never turns mid-execution and the bodies may cross only during travel', () => {
+  const s = arena(1, 180);
+  // The Worker's sweep is already recovering: the execution is still live, so it keeps its vector.
+  s.worker.action = { kind: 'sweep', time: moves.sweep.windup + moves.sweep.active + .01, connected: false };
+  press(s);
+  const facing = s.worker.facing;
+  let crossedInsideTravel = false, overlapOutsideTravel = false, crossed = false;
+  for (let i = 0; i < 400; i++) {
+    stepFight(s, idleInput(), dt);
+    if (s.worker.action) assert.equal(s.worker.facing, facing, 'the sweep keeps its vector');
+    const phase = dashPhase(s.player.dash);
+    if (phase === 'travel' && gap(s) < 140) crossedInsideTravel = true;
+    if (phase !== 'travel' && !s.player.dash && gap(s) < 140 - 1e-6 && Math.abs(s.player.y - s.worker.y) < 125) overlapOutsideTravel = true;
+    crossed ||= order(s) === -1;
+  }
+  assert.equal(crossedInsideTravel, true, 'the bodies really overlapped during travel');
+  assert.equal(overlapOutsideTravel, false, 'no overlap outside the travel phase');
+  assert.equal(crossed, true);
+  assert.ok(gap(s) >= 140 - 1e-6, `the pair ends apart: ${gap(s)}`);
+  assert.equal(s.player.dash, null); assert.equal(s.player.reaction, null);
+});
+
+test('an opponent that leaves the trajectory leaves the dasher where it really is, without a teleport or a stuck state', () => {
+  const s = arena(1, 200);
+  press(s);
+  for (let i = 0; i < 40 && dashPhase(s.player.dash) !== 'travel'; i++) stepFight(s, idleInput(), dt);
+  // The opponent leaves the trajectory mid-crossing: it ends up behind the dasher's start.
+  s.worker.x = s.player.x - 500; s.worker.reaction = 'light'; s.worker.stun = .3;
+  let previous = s.player.x, maxStep = 0;
+  for (let i = 0; i < 400 && (s.player.dash || i < 2); i++) {
+    stepFight(s, idleInput(), dt);
+    maxStep = Math.max(maxStep, Math.abs(s.player.x - previous)); previous = s.player.x;
+  }
+  assert.ok(maxStep <= tuning.speed * dt + 1e-6, `no teleport: ${maxStep}`);
+  assert.equal(s.player.dash, null, 'the dash still ends');
+  assert.equal(order(s), -1, 'the dasher is on the other side of where the opponent stood');
+  assert.equal(s.player.reaction, null);
+  // The dasher regains control: a jab starts right after the recovery.
+  stepFight(s, { ...idleInput(), attackPressed: 'jab' }, dt);
+  assert.equal(s.player.action?.kind, 'jab');
+});
+
+test('the round end clears a dash in flight and a KO inside a dash still resolves the round', () => {
+  const timeout = arena();
+  press(timeout);
+  timeout.remaining = 0;
+  advance(timeout, .02);
+  assert.equal(timeout.phase, 'ending'); assert.equal(timeout.player.dash, null);
+  const ko = arena();
+  press(ko);
+  ko.worker.hp = 0;
+  advance(ko, .02);
+  assert.equal(ko.phase, 'ending'); assert.equal(ko.player.dash, null);
+  assert.equal(ko.ending?.reason, 'ko');
+  // The frozen round never starts a dash from a leftover request.
+  const idle = arena();
+  idle.phase = 'win';
+  press(idle);
+  assert.equal(idle.player.dash, null);
+});
+
+test('both human seats of a two-seat round run the same dash, whatever character each one plays', () => {
+  for (const matchup of [{ p1: 'boxer', p2: 'worker' }, { p1: 'worker', p2: 'boxer' }, { p1: 'worker', p2: 'worker' }] as const) {
+    const round = createPvPRound({ ...matchup, p2Controller: 'human' });
+    round.start();
+    for (let i = 0; i < Math.round(1.7 / dt); i++) round.stepFrame({ p1: idleFightInput(), p2: idleFightInput() });
+    const s = round.view() as unknown as Fight;
+    s.player.x = 600; s.worker.x = 740; s.player.facing = 1; s.worker.facing = -1;
+    const dashInput = (): FightInput => ({ held: { left: true, right: false, down: false, up: false, block: false }, events: [], jump: false, dodge: true });
+    round.stepFrame({ p1: idleFightInput(), p2: dashInput() });
+    assert.notEqual(s.worker.dash, null, `${matchup.p1}/${matchup.p2}: seat p2 starts the dash`);
+    assert.equal(s.player.dash, null);
+    for (let i = 0; i < 400 && s.worker.dash; i++) round.stepFrame({ p1: idleFightInput(), p2: idleFightInput() });
+    assert.equal(order(s), -1, `${matchup.p1}/${matchup.p2}: the seats swapped`);
+    assert.equal(s.player.facing, -1); assert.equal(s.worker.facing, 1);
+    assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.worker.hp, s.worker.maxHp);
+    // The other seat may answer from its new side.
+    round.stepFrame({ p1: { held: { left: false, right: false, down: false, up: false, block: false }, events: [{ type: 'press', button: 'light' }], jump: false, dodge: false }, p2: idleFightInput() });
+    for (let i = 0; i < 60; i++) round.stepFrame({ p1: idleFightInput(), p2: idleFightInput() });
+    assert.ok(s.worker.hp < s.worker.maxHp || s.player.action !== null, 'the swap leaves a live exchange');
+  }
+});
+
+test('a training moment keeps a dash in flight and the rules identity names the new mechanics', () => {
+  const s = createFight('street', true);
+  s.phase = 'fighting'; s.player.x = 600; s.worker.x = 760; s.player.facing = 1; s.worker.facing = -1;
+  s.aiWait = 999; s.brain.timer = 999;
+  press(s);
+  for (let i = 0; i < 30; i++) stepFight(s, idleInput(), dt);
+  const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+  const parsed = parseTrainingSnapshot(text);
+  assert.equal(parsed.rules.version, RULES_IDENTITY_VERSION);
+  assert.equal(RULES_IDENTITY_VERSION, 13);
+  assert.equal(parsed.rules.digest, currentRulesIdentity().digest);
+  assert.notEqual(parsed.state.player.dash, null);
+  const restored = restoreTrainingSnapshot(parsed);
+  assert.deepEqual(restored.player.dash, s.player.dash);
+  // The copy continues exactly like the original.
+  for (let i = 0; i < 200; i++) { stepFight(s, idleInput(), dt); stepFight(restored, idleInput(), dt); }
+  assert.equal(restored.player.x, s.player.x); assert.equal(restored.worker.x, s.worker.x);
+  assert.equal(restored.player.dash, null);
+  // A moment of the previous mechanics is refused as a whole.
+  const older = JSON.parse(text) as { rules: { version: number } };
+  older.rules.version = RULES_IDENTITY_VERSION - 1;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(older)), SnapshotError);
+  // A copied training fight keeps the dash too.
+  const copy = copyTraining(s);
+  assert.deepEqual(copy.player.dash, s.player.dash);
+});
+
+test('a recorded fight with a dash replays the same way on the current model', () => {
+  const session = new FightSession('street', true);
+  session.training.setDummy('idle');
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training: true, dummy: 'idle', build: 'dash-test' }, session.profile());
+  session.start();
+  recorder.transition('start');
+  const idle = idleFightInput();
+  const forward: FightInput = { held: { left: false, right: true, down: false, up: false, block: false }, events: [], jump: false, dodge: false };
+  const step = (input: FightInput): void => { session.stepFrame(input); recorder.record(session.state, input); };
+  for (let i = 0; i < Math.round(1.7 / dt); i++) step(idle);
+  const s = session.state as unknown as Fight;
+  // Walk the recorded input into reach; the dummy keeps its mark, so the dash has room behind it.
+  for (let i = 0; i < 600 && s.worker.x - s.player.x > 300; i++) step(forward);
+  assert.equal(s.phase, 'fighting');
+  step({ ...forward, dodge: true });
+  assert.notEqual(s.player.dash, null, 'the recorded input really starts the dash');
+  for (let i = 0; i < 120; i++) step(idle);
+  assert.equal(order(s), -1);
+  const replay = parseFightReplay(serializeFightReplay(recorder.snapshot(s, session.profile())), { build: 'dash-test' });
+  const check = checkFightReplay(replay, { build: 'dash-test' });
+  assert.equal(check.ok, true, check.mismatches.join('; '));
+  assert.equal(check.final.player.x, s.player.x); assert.equal(check.final.worker.x, s.worker.x);
+});

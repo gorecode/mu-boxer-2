@@ -32,7 +32,7 @@ export class TrainingControls {
       throw new RangeError(`No AI profile for the dummy character "${seatCharacter(s, 'p2')}"`);
     }
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
-    Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+    Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, dash: null, dashCooldown: 0 });
   }
   previewAction(kind: Attack, index: number): void {
     this.requireAlive();
@@ -42,7 +42,7 @@ export class TrainingControls {
     this.context.state.commands = commandState(); this.context.state.comboQueue = []; this.context.state.buffered = null; this.context.state.held = idleInput();
     const time = m.cels.slice(0, index).reduce((sum, c) => sum + c.duration, 0);
     for (const [i, f] of [s.player, s.worker].entries()) {
-      Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : kind === 'dirtFlick' ? 250 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, blocking: false, crouch: false });
+      Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : kind === 'dirtFlick' ? 250 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, dash: null, dashCooldown: 0, blocking: false, crouch: false });
     }
     const actor = workerAttacks.includes(kind) ? s.worker : s.player;
     // The preview owns the whole stage: a leftover clod must not block the ranged launch or keep flying from an old scene.
@@ -88,8 +88,8 @@ export class TrainingControls {
     const s = this.context.state;
     if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
     if (!Number.isFinite(gap) || gap <= 0) throw new RangeError('Unknown exercise gap');
-    Object.assign(s.player, { x: 600, y: 0, vy: 0, facing: 1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0 });
-    Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false });
+    Object.assign(s.player, { x: 600, y: 0, vy: 0, facing: 1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, dash: null, dashCooldown: 0 });
+    Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, dash: null, dashCooldown: 0 });
     // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
     s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
@@ -124,7 +124,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   for (const [f, mark] of marks) {
     Object.assign(f, { ...mark, y: 0, vy: 0, velocity: 0, walk: null, knockback: 0,
       action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, guardDelay: 0,
-      blocking: false, crouch: false, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0 });
+      blocking: false, crouch: false, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0, dash: null, dashCooldown: 0 });
   }
   s.commands = commandState(); s.p2.commands = commandState();
   s.held = idleInput(); s.p2.held = idleInput();

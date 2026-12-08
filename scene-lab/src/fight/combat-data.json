@@ -43,6 +43,14 @@
     "max": 0.8,
     "getup": 0.25
   },
+  "dash": {
+    "startup": 0.06,
+    "speed": 1700,
+    "clearance": 150,
+    "maxGap": 340,
+    "recovery": 0.22,
+    "cooldown": 1.0
+  },
   "commands": {
     "directionWindow": 0.28,
     "specialWindow": 0.25,
@@ -113,6 +121,11 @@
       "hitMemory": {
         "repeatHits": 3,
         "window": 0.3
+      },
+      "dash": {
+        "closeGap": 260,
+        "clamp": 3,
+        "repeatBonus": 1
       }
     },
     "street": {
@@ -152,6 +165,11 @@
       "hitMemory": {
         "repeatHits": 2,
         "window": 0.3
+      },
+      "dash": {
+        "closeGap": 260,
+        "clamp": 2,
+        "repeatBonus": 1
       }
     }
   },

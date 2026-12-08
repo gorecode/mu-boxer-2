@@ -6,6 +6,7 @@ import { strikeAt, strikeMove, heelSlideOffset, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
+import { dashPhase } from './dash.ts';
 import { clamp } from './math.ts';
 import { seatRuntime } from './state.ts';
 interface Contact {
@@ -135,11 +136,19 @@ export class ContactResolver {
   separate(): void {
     const s = this.context.state;
     const p = s.player, w = s.worker, facing1 = p.facing, facing2 = w.facing;
-    if (!s.transfer && Math.abs(w.x - p.x) < 140 && Math.abs(p.y - w.y) < 125) {
+    // A body in the travel phase of a dash (#441) passes through the opponent: the pair may
+    // overlap for exactly that phase, and the ordinary separation resumes right after it.
+    const crossing = dashPhase(p.dash) === 'travel' || dashPhase(w.dash) === 'travel';
+    if (!s.transfer && !crossing && Math.abs(w.x - p.x) < 140 && Math.abs(p.y - w.y) < 125) {
       const delta = w.x - p.x, direction = delta >= 0 ? 1 : -1, middle = clamp((p.x + w.x) / 2, 285, 1315);
       p.x = middle - direction * 70; w.x = middle + direction * 70;
     }
-    for (const [f, other] of [[p, w], [w, p]]) if (!f.action && f.reaction !== 'down') f.facing = other.x >= f.x ? 1 : -1;
+    // A dashing fighter keeps the vector it committed to until its recovery, where it turns
+    // to the new side like any free fighter. A strike in progress never turns mid-execution.
+    for (const [f, other] of [[p, w], [w, p]]) {
+      if (f.dash && dashPhase(f.dash) !== 'recovery') continue;
+      if (!f.action && f.reaction !== 'down') f.facing = other.x >= f.x ? 1 : -1;
+    }
     // A side change invalidates the seat's planned links and buffered request, per seat.
     if (p.facing !== facing1) { seatRuntime(s, 'p1').comboQueue = []; seatRuntime(s, 'p1').buffered = null; }
     if (w.facing !== facing2) { seatRuntime(s, 'p2').comboQueue = []; seatRuntime(s, 'p2').buffered = null; }

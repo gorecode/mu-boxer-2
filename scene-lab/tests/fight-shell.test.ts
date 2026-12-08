@@ -195,11 +195,11 @@ test('the touch technique panel is owned per fighter so practice follows the dri
   const boxer = fighterTouchInputs('boxer'), worker = fighterTouchInputs('worker');
   assert.deepEqual([...byInput.keys()].sort(), [...new Set([...boxer, ...worker])].sort());
   for (const set of [boxer, worker]) {
-    for (const input of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick']) {
+    for (const input of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'dodge']) {
       assert.ok(set.includes(input), `the shared ${input} stays in every panel`);
     }
   }
-  for (const input of ['up', 'dodge', ...buttons.filter(button => button.owner === 'boxer').map(button => button.input)]) {
+  for (const input of ['up', ...buttons.filter(button => button.owner === 'boxer').map(button => button.input)]) {
     assert.ok(!worker.includes(input), `the Worker panel drops the Boxer-only ${input}`);
   }
   for (const input of buttons.filter(button => button.owner === 'worker').map(button => button.input)) {

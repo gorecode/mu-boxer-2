@@ -12,7 +12,7 @@ export class RoundLifecycle {
     s.ending = { result: delta > 0 ? 'win' : delta < 0 ? 'loss' : 'draw', reason: p.hp === 0 || w.hp === 0 ? 'ko' : 'time', stage: 'fall', elapsed: 0 };
     s.phase = 'ending';
     for (const [name, f] of [['player', p], ['worker', w]] as const) {
-      f.blocking = false; f.velocity = 0; f.crouch = false; f.dodge = 0;
+      f.blocking = false; f.velocity = 0; f.crouch = false; f.dodge = 0; f.dash = null;
       if (f.hp === 0) {
         f.action = null; f.reaction = 'down';
         if (s.transfer?.victim !== name) { f.y = Math.max(.1, f.y); f.vy = Math.max(420, f.vy); }

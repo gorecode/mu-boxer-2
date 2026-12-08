@@ -74,16 +74,22 @@ test('pause, hitstop and detached training snapshots preserve the exact walking 
 test('attacks, guard, crouch, dodge, airborne, hurt, stun and defeat override walking immediately', () => {
   for (const patch of [
     { action: { kind: 'jab' as const, time: 0, connected: false } }, { blocking: true }, { crouch: true },
-    { dodge: .1 }, { y: 1 }, { hurt: .1 }, { stun: .1 }, { reaction: 'light' as const }, { hp: 0 },
+    { dodge: .1 }, { dash: { time: 0, travel: .2, direction: 1 as const } }, { y: 1 }, { hurt: .1 }, { stun: .1 }, { reaction: 'light' as const }, { hp: 0 },
   ]) {
     const f = ready().player; f.walk = 67; Object.assign(f, patch);
     assert.equal(canWalk(f), false); assert.equal(walkFrame(f), null);
   }
-  for (const input of [{ block: true }, { down: true }, { jump: true }, { dodge: true }, { light: true }]) {
+  for (const input of [{ block: true }, { down: true }, { jump: true }, { light: true }]) {
     const s = ready(); travel(s, 45);
     stepFight(s, { ...idleInput(), right: true, ...input }, 1/120);
     assert.equal(s.player.walk, null, JSON.stringify(input)); assert.equal(walkFrame(s.player), null);
   }
+  // A dodge press toward an opponent out of reach asks for the dash (#441): nothing starts,
+  // so the held direction keeps walking instead of stopping on a hidden back dodge.
+  const far = ready(); travel(far, 45);
+  stepFight(far, { ...idleInput(), right: true, dodge: true }, 1/120);
+  assert.equal(far.player.dash, null); assert.equal(far.player.dodge, 0);
+  assert.equal(far.player.walk !== null, true); assert.equal(walkFrame(far.player) !== null, true);
 });
 
 test('walking hurt zones follow both legs and the lowered head, mirror, and leave empty space between feet', () => {

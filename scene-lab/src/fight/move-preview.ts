@@ -1,5 +1,7 @@
 import { createFight, idleInput, type Fight } from './model.ts';
 import { moves, type Attack } from './moves.ts';
+import { combatData } from './combat-data.ts';
+import { dashTravelSeconds } from './dash.ts';
 import {
   contactDistance, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps, ScenePlayback,
   type IsolatedScene,
@@ -44,9 +46,29 @@ function blockScene(): PreviewScene {
   };
 }
 
-/** A move preview or the standing-block preview; the series card previews a jab. */
+/** The dash scene (#441): one press of «dodge» toward a close opponent, then the whole three-phase dash. */
+function dashScene(): PreviewScene {
+  const tuning = combatData.dash;
+  const distance = 180;
+  const press = previewSteps(.15);
+  return {
+    steps: press + previewSteps(tuning.startup + dashTravelSeconds(distance) + tuning.recovery + PREVIEW_TAIL_SECONDS),
+    input: step => step === press ? { ...idleInput(), right: true, dodge: true } : idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = PREVIEW_ACTOR_X + distance; fight.worker.facing = -1;
+      return fight;
+    },
+  };
+}
+
+/** A move preview, the standing-block preview or the dash preview; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
-  return id === 'block' ? blockScene() : attackScene(id === 'series' ? 'jab' : id as Attack);
+  if (id === 'block') return blockScene();
+  if (id === 'dash') return dashScene();
+  return attackScene(id === 'series' ? 'jab' : id as Attack);
 }
 
 /** Looping playback over one scene; the guide drops leftover time at the loop start. */

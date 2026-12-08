@@ -31,8 +31,11 @@ import { combatData } from './combat-data.ts';
  * completion step (#442): the answer also requires the live action to still be the
  * observed whiff, so the float drift between the separately accumulated s.time and
  * action timers can no longer punish an execution FightSession has cleaned up.
+ * Version 13 is that bump for the side-change dash (#441): every fighter and both seats
+ * gained the three-phase dash past a close opponent, the fighter state carries it, and
+ * the CPU Worker may choose it as an escape from being pinned.
  */
-export const RULES_IDENTITY_VERSION = 12;
+export const RULES_IDENTITY_VERSION = 13;
 
 export interface RulesIdentity { version: number; digest: string }
 

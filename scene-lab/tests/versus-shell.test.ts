@@ -51,7 +51,7 @@ test('swapped characters swap fist and shovel sounds', () => {
 
 test('the worker pause guide does not promise boxer kicks', () => {
   const worker = versusGuideEntries('worker').map(entry => entry.move ?? entry.id);
-  assert.deepEqual(worker, ['poke', 'shove', 'lowHigh', 'thrust', 'dirtFlick', 'spin', 'sweep', 'overhead', 'block']);
+  assert.deepEqual(worker, ['poke', 'shove', 'lowHigh', 'thrust', 'dirtFlick', 'spin', 'sweep', 'overhead', 'block', 'dash']);
   const boxer = versusGuideEntries('boxer').map(entry => entry.move ?? entry.id);
   assert.ok(boxer.includes('leadKick'));
   assert.ok(boxer.includes('heelSlide'));

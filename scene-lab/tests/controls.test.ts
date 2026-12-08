@@ -282,12 +282,12 @@ describe('key labels', () => {
   });
 
   it('guide buttons print the primary codes of the profile', () => {
-    assert.deepEqual(keyboardButtonLabels(DEFAULT_KEYBOARD_P1), { light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L' });
+    assert.deepEqual(keyboardButtonLabels(DEFAULT_KEYBOARD_P1), { light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L', dodge: 'U' });
     assert.deepEqual(keyboardButtonLabels(DEFAULT_KEYBOARD_P2), {
-      light: 'Num 7', heavy: 'Num 9', leadKick: 'Num 1', rearKick: 'Num 3', block: 'Num 5',
+      light: 'Num 7', heavy: 'Num 9', leadKick: 'Num 1', rearKick: 'Num 3', block: 'Num 5', dodge: 'Num .',
     });
     const moved = normalizeKeyboardProfile(profile({ light: ['KeyO'], block: ['Semicolon'] }), DEFAULT_KEYBOARD_P1);
-    assert.deepEqual(keyboardButtonLabels(moved), { light: 'O', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'Semicolon' });
+    assert.deepEqual(keyboardButtonLabels(moved), { light: 'O', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'Semicolon', dodge: 'U' });
   });
 });
 
@@ -366,10 +366,10 @@ describe('pad profiles', () => {
     assert.equal(padButtonLabel(9), 'Menu');
     assert.equal(padButtonLabel(42), '#42');
     assert.deepEqual(padButtonLabels(DEFAULT_PAD_PROFILE), {
-      light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'LB/RB',
+      light: 'A/×', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'LB/RB', dodge: 'RT',
     });
     assert.deepEqual(padButtonLabels(normalizePadProfile(padWith({ light: [6], block: [5] }), DEFAULT_PAD_PROFILE)), {
-      light: 'LT', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'RB',
+      light: 'LT', heavy: 'X/□', leadKick: 'B/○', rearKick: 'Y/△', block: 'RB', dodge: 'RT',
     });
   });
 

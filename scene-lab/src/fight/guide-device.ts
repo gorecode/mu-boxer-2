@@ -34,6 +34,7 @@ export function guideDeviceLabels(device: GuideDevice, facing: 1 | -1): RecipeLa
       leadKick: i18n.t('hud:guide.buttons.leadKick'),
       rearKick: i18n.t('hud:guide.buttons.rearKick'),
       block: i18n.t('hud:guide.buttons.block'),
+      dodge: i18n.t('hud:guide.buttons.dodge'),
     },
   };
 }

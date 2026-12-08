@@ -45,6 +45,8 @@ export interface DifficultyProfile {
   thrust: ThrustPolicyParams;
   /** Hit-history memory (#407): how many distinct applications confirm a repeated threat and how long its answer may hold. */
   hitMemory: HitMemoryPolicyParams;
+  /** Escape choice of the CPU Worker (#441): when being pinned makes it try the shared side-change dash. */
+  dash: DashPolicyParams;
 }
 
 /** Repeat recognition of the confirmed hit history (#407). */
@@ -53,6 +55,16 @@ export interface HitMemoryPolicyParams {
   repeatHits: number;
   /** Seconds of model time one prepared-defense window may hold the stance once the Worker may act. */
   window: number;
+}
+
+/** Escape choice of the CPU Worker (#441); the dash itself is one shared catalog rule. */
+export interface DashPolicyParams {
+  /** Gap inside which the Worker counts as pinned next to the opponent. */
+  closeGap: number;
+  /** Pinned observations required before an escape attempt. */
+  clamp: number;
+  /** How many of them a confirmed repeat of one command forgives. */
+  repeatBonus: number;
 }
 
 /** Mid-range sliding thrust. Reach limits are shared; the timers are per difficulty. */

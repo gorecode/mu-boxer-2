@@ -315,8 +315,8 @@ export const keyLabel = (code: string): string => {
 
 /** Button keycaps of one profile: the primary code of each guide button. */
 export function keyboardButtonLabels(profile: KeyboardProfile): Record<GuideButton, string> {
-  const buttons: GuideButton[] = ['light', 'heavy', 'leadKick', 'rearKick', 'block'];
-  const fallback: Record<GuideButton, string> = { light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L' };
+  const buttons: GuideButton[] = ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'dodge'];
+  const fallback: Record<GuideButton, string> = { light: 'J', heavy: 'K', leadKick: 'N', rearKick: 'M', block: 'L', dodge: 'U' };
   return Object.fromEntries(buttons.map(button => {
     const code = profile[button][0];
     return [button, code ? keyLabel(code) : fallback[button]];
@@ -485,7 +485,7 @@ export const padButtonLabel = (button: number): string => PAD_BUTTON_NAMES[butto
 
 /** Button keycaps of one profile: every button of each guide action, primary first. */
 export function padButtonLabels(profile: PadProfile): Record<GuideButton, string> {
-  const buttons: GuideButton[] = ['light', 'heavy', 'leadKick', 'rearKick', 'block'];
+  const buttons: GuideButton[] = ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'dodge'];
   return Object.fromEntries(buttons.map(button => [
     button,
     profile[button].map(padButtonLabel).join('/') || DEFAULT_PAD_PROFILE[button].map(padButtonLabel).join('/'),

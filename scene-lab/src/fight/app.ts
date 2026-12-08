@@ -2,6 +2,7 @@ import { FightCamera } from './camera.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
+import { dashPhase } from './dash.ts';
 import { FixedStepDriver, frameSeconds } from './time.ts';
 import { workerAttackHint } from './worker-hint.ts';
 import { createElement, useRef } from 'react';
@@ -579,6 +580,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
       hud.dataset(`${name}Guard`, String(fighter.guard));
       hud.dataset(`${name}Dodge`, String(fighter.dodge));
+      hud.dataset(`${name}Dash`, fighter.dash ? `${dashPhase(fighter.dash)}@${fighter.dash.time.toFixed(3)}` : '');
+      hud.dataset(`${name}DashCooldown`, fighter.dashCooldown.toFixed(2));
     }
     // The dirt clod's diagnostic contract (#261): the flying projectile and the confirmed face effect.
     const clod = fight.dirtFlick.active[0];

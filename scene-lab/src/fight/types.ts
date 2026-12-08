@@ -28,6 +28,8 @@ export interface SeatRuntime {
   buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null;
   linkDelay: number; combo: number; comboTime: number; comboDamage: number; comboActive: boolean;
   hits: number; blocked: number; getup: Getup;
+  /** One live side-change dash request of this step (#441); it never survives into the next sample. */
+  dashRequested: boolean;
 }
 export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
 /**
@@ -45,6 +47,13 @@ export interface Fighter {
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
   // `exec` is the execution id issued to a started move when its first damaging contact joins the worker's hit history (#410).
   guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number } | null;
+  /**
+   * The side-change dash in flight (#441): elapsed time, the committed travel window and the
+   * direction it moves in. `null` outside the dash; a taken hit, a guard break and the round end clear it.
+   */
+  dash: { time: number; travel: number; direction: 1 | -1 } | null;
+  /** Seconds before this fighter may start another dash; it counts from the start of the last one. */
+  dashCooldown: number;
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
 }
 export interface FightEvent {
@@ -127,8 +136,12 @@ export interface Fight {
     prepared: PreparedDefense | null;
     /** Last distinct-application id issued by the hit history; a new application always gets the next one. */
     hitSeq: number;
+    /** Escape memory of the CPU Worker (#441): how pinned it is and whether this decision interval asks for the dash. */
+    dash: { clamp: number; intent: boolean };
   };
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
+  /** One live side-change dash request of this step (#441), mirroring `SeatRuntime.dashRequested` of seat p1. */
+  dashRequested: boolean;
   /** Last move-execution id issued to an attacking action; the next execution always gets the next one (#410). Lives outside the brain: a memory reset must not reissue ids of in-flight actions. */
   actionSeq: number;
   /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */
