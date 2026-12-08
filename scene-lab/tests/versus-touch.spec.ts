@@ -13,6 +13,7 @@ import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
 const origin = harness.previewBase;
 const PRIMARY_ACTIONS = ['left', 'right', 'down', 'up', 'block', 'light', 'heavy', 'leadKick', 'rearKick'];
 const panel = (action: string) => `.versus-fight .touch-controls [data-input="${action}"]`;
+const pointer = (pointerId: number) => ({ pointerId, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 });
 
 async function openLobby(page: Page): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
@@ -57,20 +58,49 @@ const idle = async (page: Page): Promise<boolean> =>
   ((await page.locator('#arena').getAttribute('data-player-reaction')) ?? '') === '';
 
 /** Chrome's own touch pipeline: a real finger that stays down until it is lifted. */
-function touchFinger(page: Page, cdp: CDPSession): { down(selector: string): Promise<void>; up(): Promise<void> } {
+function touchFinger(page: Page, cdp: CDPSession): {
+  down(selector: string): Promise<void>;
+  downAt(x: number, y: number): Promise<void>;
+  moveTo(x: number, y: number): Promise<void>;
+  up(): Promise<void>;
+} {
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number; id: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
   return {
     async down(selector: string) {
       const box = await page.locator(selector).boundingBox();
       expect(box, `${selector} has a box`).not.toBeNull();
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2, id: 1 }],
-      });
+      await send('touchStart', [{ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2, id: 1 }]);
+    },
+    async downAt(x: number, y: number) {
+      await send('touchStart', [{ x, y, id: 1 }]);
+    },
+    async moveTo(x: number, y: number) {
+      await send('touchMove', [{ x, y, id: 1 }]);
     },
     async up() {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await send('touchEnd', []);
     },
   };
+}
+
+/** First fully visible non-leg macro the finger can really hit, with its centre point. */
+function visibleTechnique(page: Page): Promise<{ name: string; x: number; y: number } | null> {
+  return page.evaluate(() => {
+    const list = document.querySelector('.versus-fight .technique-controls');
+    if (!list) return null;
+    const box = list.getBoundingClientRect();
+    for (const button of list.querySelectorAll<HTMLElement>('button[data-input]')) {
+      if (button.hidden || ['leadKick', 'rearKick'].includes(button.dataset.input ?? '')) continue;
+      const rect = button.getBoundingClientRect();
+      if (rect.top < box.top || rect.bottom > box.bottom) continue;
+      // The pinned legs overlay the scrolled rows: a visible macro must also be the hit target.
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      if (!hit || !button.contains(hit)) continue;
+      return { name: button.dataset.input!, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    }
+    return null;
+  });
 }
 
 async function expectInsideViewport(page: Page, selector: string): Promise<void> {
@@ -206,6 +236,120 @@ test.describe('touch-only versus', () => {
       await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
     });
   }
+
+  for (const size of [{ width: 360, height: 800 }, { width: 844, height: 390 }] as const) {
+    test(`a swipe on the technique list scrolls it without attacking at ${size.width}x${size.height}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+      test.setTimeout(180_000);
+      await page.setViewportSize(size);
+      await openTouchCpuMatch(page);
+      const arena = page.locator('#arena');
+      const cdp = await page.context().newCDPSession(page);
+      const finger = touchFinger(page, cdp);
+      const list = page.locator('.versus-fight .technique-controls');
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+
+      // The macro list is the scrollable part of the panel.
+      await expect(list).toBeVisible();
+      const overflow = await list.evaluate(element => element.scrollHeight - element.clientHeight);
+      expect(overflow, 'the list has room to scroll').toBeGreaterThan(20);
+      await list.evaluate(element => { element.scrollTop = 0; });
+
+      // A vertical swipe that starts on a visible technique scrolls the list, not the fighter (#462).
+      const start = await visibleTechnique(page);
+      expect(start, 'a technique macro is fully visible').not.toBeNull();
+      await finger.downAt(start!.x, start!.y);
+      for (let step = 1; step <= 8; step++) await finger.moveTo(start!.x, start!.y - step * 25);
+      await finger.up();
+      expect(await list.evaluate(element => element.scrollTop), 'the swipe scrolls the list').toBeGreaterThanOrEqual(Math.min(40, Math.ceil(overflow / 2)));
+      let fired = false;
+      for (let tick = 0; tick < 40 && !fired; tick++) {
+        await page.clock.runFor(20);
+        fired = (await arena.getAttribute('data-player-action')) !== '';
+      }
+      expect(fired, 'the scrolled swipe queues zero attacks').toBe(false);
+
+      // A clean tap after the scroll settles commits exactly one intended move.
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter recovers before the tap').toBe(true);
+      const target = await visibleTechnique(page);
+      expect(target, 'a technique macro is still visible').not.toBeNull();
+      await finger.downAt(target!.x, target!.y);
+      await finger.up();
+      const struck = await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-action')) === target!.name);
+      expect(struck, `the tap queues ${target!.name}`).toBe(true);
+      expect(await runUntil(page, 2500, () => idle(page)), 'the move recovers').toBe(true);
+      let second = false;
+      for (let tick = 0; tick < 75 && !second; tick++) {
+        await page.clock.runFor(20);
+        second = (await arena.getAttribute('data-player-action')) !== '';
+      }
+      expect(second, 'the gesture queued exactly one move').toBe(false);
+    });
+  }
+
+  test('a cancelled pointer frees held movement and block and drops the pending technique', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openTouchCpuMatch(page);
+    const arena = page.locator('#arena');
+    const technique = panel('crouchKick');
+    await expect(page.locator(technique)).toBeVisible();
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+
+    // Held movement records at pointerdown and a cancelled pointer frees it.
+    // The walk goes toward the CPU, so any knockback moves x the other way:
+    // the freeze check only has to rule out more walking.
+    const before = Number(await arena.getAttribute('data-player-x'));
+    await page.locator(panel('right')).dispatchEvent('pointerdown', pointer(31));
+    await page.clock.runFor(150);
+    expect(Number(await arena.getAttribute('data-player-x')), 'the held direction walks at once').toBeGreaterThan(before);
+    await page.locator(panel('right')).dispatchEvent('pointercancel', pointer(31));
+    await page.clock.runFor(150);
+    const stopped = Number(await arena.getAttribute('data-player-x'));
+    await page.clock.runFor(300);
+    expect(Number(await arena.getAttribute('data-player-x')), 'the cancelled pointer stops the walk').toBeLessThanOrEqual(stopped);
+
+    // Same contract for the held block: the guard only rises when the fighter is free.
+    expect(await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-reaction')) === ''), 'the fighter is free').toBe(true);
+    await page.locator(panel('block')).dispatchEvent('pointerdown', pointer(32));
+    await page.clock.runFor(200);
+    await expect(arena).toHaveAttribute('data-player-blocking', 'true');
+    await page.locator(panel('block')).dispatchEvent('pointercancel', pointer(32));
+    await page.clock.runFor(200);
+    await expect(arena).toHaveAttribute('data-player-blocking', 'false');
+
+    // A technique press stays pending: pointerdown alone queues nothing (#462).
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is idle again').toBe(true);
+    await page.locator(technique).dispatchEvent('pointerdown', pointer(33));
+    await page.clock.runFor(300);
+    expect(await arena.getAttribute('data-player-action'), 'the pending technique does not strike on pointerdown').toBe('');
+    await page.locator(technique).dispatchEvent('pointercancel', pointer(33));
+    await page.clock.runFor(600);
+    expect(await arena.getAttribute('data-player-action'), 'the cancelled technique never fires').toBe('');
+
+    // A drag past the tap slop is a scroll, even when the finger lifts cleanly.
+    await page.locator(technique).dispatchEvent('pointerdown', pointer(34));
+    await page.locator(technique).dispatchEvent('pointermove', { ...pointer(34), clientX: 100, clientY: 500 });
+    await page.locator(technique).dispatchEvent('pointermove', { ...pointer(34), clientX: 100, clientY: 430 });
+    await page.locator(technique).dispatchEvent('pointerup', pointer(34));
+    await page.clock.runFor(600);
+    expect(await arena.getAttribute('data-player-action'), 'the scrolled-away lift does not strike').toBe('');
+
+    // The clean tap still commits: exactly crouchKick, once.
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready for the tap').toBe(true);
+    await page.locator(technique).dispatchEvent('pointerdown', pointer(35));
+    await page.locator(technique).dispatchEvent('pointerup', pointer(35));
+    const struck = await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-action')) === 'crouchKick');
+    expect(struck, 'the clean tap queues crouchKick').toBe(true);
+    expect(await runUntil(page, 2500, () => idle(page)), 'the move recovers').toBe(true);
+    let second = false;
+    for (let tick = 0; tick < 75 && !second; tick++) {
+      await page.clock.runFor(20);
+      second = (await arena.getAttribute('data-player-action')) !== '';
+    }
+    expect(second, 'the tap queued exactly one move').toBe(false);
+  });
 
   test('the panel and the pause guide follow the fighter the touch seat picked', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
