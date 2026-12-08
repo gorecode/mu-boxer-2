@@ -287,7 +287,7 @@ test('a continuous approach plays the whole approved cycle in order, in both slo
   for (const matchup of [{ p1: 'worker', p2: 'boxer' }, { p1: 'boxer', p2: 'worker' }] as const) {
     const seat = workerSeat(matchup);
     const { round: r, s } = round(matchup, 1200);
-    const me = seatOf(s, seat), sign = seat === 'p1' ? 1 : -1;
+    const me = seatOf(s, seat);
     const seen: number[] = [];
     let pose = workerPose(me);
     for (let i = 0; i < 240; i++) {

@@ -20,7 +20,7 @@ const sha256 = (path: URL): string => createHash('sha256').update(readFileSync(p
 const manifest = validateSpriteManifest(manifestJson);
 
 test('the approved dirt flick extends the worker set at 13..15 and registers the clod as a standalone VFX set', () => {
-  assert.equal(spriteSets.worker.count, 21);
+  assert.equal(spriteSets.worker.count, 27);
   assert.equal(spriteSets.dirtClod.count, 1);
   assert.deepEqual(records.map(record => [record.key, record.index]),
     [['worker', 13], ['worker', 14], ['worker', 15], ['dirtClod', 0]]);
@@ -72,6 +72,6 @@ test('only the integrated dirt flick, overhead and shove reach the prepared draw
     }
     fighter.action = null;
   }
-  for (const pose of Object.keys(combatData.geometry.worker)) assert.ok(Number(pose) <= 20, `geometry.worker.${pose}`);
+  for (const pose of Object.keys(combatData.geometry.worker)) assert.ok(Number(pose) <= 26, `geometry.worker.${pose}`);
   assert.equal(spriteSets.boxer.count, 28);
 });

@@ -118,7 +118,7 @@ test('editor accepts new poses, rejects out-of-range poses, and restores selecte
     editCel('crouchKick', 1, { pose: 24 }, moves); assert.deepEqual(moves.crouchKick.cels[1].hurt, boxerHurtByPose[24]);
     editCel('crouchSweep', 1, { pose: 26 }, moves); assert.deepEqual(moves.crouchSweep.cels[1].hurt, boxerHurtByPose[26]);
     for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('crouchKick', 1, { pose }, moves), RangeError);
-    assert.throws(() => editCel('sweep', 1, { pose: 24 }, moves), RangeError);
+    assert.throws(() => editCel('sweep', 1, { pose: 27 }, moves), RangeError);
   } finally { resetCels(moves); }
   assert.deepEqual(moves.crouchKick.cels.map(c => c.pose), [21, 22, 21, 5]);
   assert.deepEqual(moves.crouchSweep.cels.map(c => c.pose), [23, 26, 27, 24, 23, 5]);

@@ -22,7 +22,7 @@ const records = JSON.parse(readFileSync(new URL('../../assets/prototypes/gamepla
 
 test('the approved overhead extends the worker set at 16..18 with the exact registration', () => {
   // the shove integration (#387) grows the same set further with poses 19..20
-  assert.equal(spriteSets.worker.count, 21);
+  assert.equal(spriteSets.worker.count, 27);
   assert.deepEqual(records.map(record => record.index), [16, 17, 18]);
   for (const index of [16, 17, 18]) assert.deepEqual(manifest.worker[index], { width: 800, height: 700, anchorX: 424, anchorY: 667, scale: 1 });
   for (const record of records) {

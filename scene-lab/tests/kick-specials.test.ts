@@ -230,7 +230,7 @@ test('new editor key retains its hurt zones, validates max pose and resets witho
     assert.equal(celAt('doublePiston', .36, moves).cel.pose, 19);
     assert.throws(() => editCel('heelSlide', 1, { pose: 28 }, moves), RangeError);
     assert.throws(() => editCel('heelSlide', 2, { hit: [{ left: 55, right: 332, bottom: 0, top: 104 }] }, moves), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 21 }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 27 }, moves), RangeError);
   } finally { resetCels(moves); }
   assert.deepEqual(moves.heelSlide.cels.map(c => c.pose), [5,20,5,0]); assert.equal(moves.heelSlide.active, .48);
 });

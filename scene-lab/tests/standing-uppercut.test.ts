@@ -145,7 +145,7 @@ test('pause, hitstop, snapshot, interruption and editor changes preserve the cor
     editCel('rising', 2, { pose: 14 }, moves); assert.deepEqual(moves.rising.cels[2].hurt, boxerHurtByPose[14]);
     editCel('rising', 2, { pose: 15 }, moves);
     assert.throws(() => editCel('rising', 2, { pose: 28 }, moves), RangeError);
-    assert.throws(() => editCel('poke', 1, { pose: 21 }, moves), RangeError);
+    assert.throws(() => editCel('poke', 1, { pose: 27 }, moves), RangeError);
   } finally { resetCels(moves); }
 });
 
