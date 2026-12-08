@@ -185,3 +185,47 @@ test('unavailable storage keeps the game running with the russian default', asyn
   await page.locator('#settings-back').click();
   await expect(page.locator('#new-game')).toHaveText('New game');
 });
+
+/**
+ * The start button is the loading label of the shared fight shell (#456): its
+ * loading, ready and retry copy must follow the active locale — while the art
+ * request is delayed, after the load succeeds and when a failed load is retried.
+ */
+test('the fight start button keeps every loading-state label in the active locale', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let missing = true;
+  await page.route('**/art/fight/boxer-5.webp', route => missing ? route.abort() : route.continue());
+  await page.goto(fightUrl);
+  await expect(page.locator('#load-status')).toContainText('boxer-5.webp');
+  await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
+
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#start')).toHaveText('RETRY LOADING');
+  await page.screenshot({ path: info.outputPath('fight-load-failed-en.png') });
+
+  // Retrying paints the loading card in the active language while the art list hangs.
+  let release!: () => void;
+  const released = new Promise<void>(resolve => { release = resolve; });
+  let held = true;
+  await page.route('**/art/fight/manifest.json', async route => {
+    if (!held) { await route.continue().catch(() => undefined); return; }
+    held = false;
+    await released;
+    await route.continue().catch(() => undefined);
+  });
+  missing = false;
+  await page.locator('#start').click();
+  await expect(page.locator('#start')).toHaveText('LOADING ARTWORK…');
+  await expect(page.locator('#load-status')).toHaveText('Preparing the yard and the fighters.');
+  await page.screenshot({ path: info.outputPath('fight-loading-en.png') });
+  release();
+  await expect(page.locator('#start')).toHaveText('START THE FIGHT →');
+
+  // The ready label keeps following the locale after the load has succeeded.
+  await page.locator('#fight-lang-ru').click();
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#start')).toHaveText('START THE FIGHT →');
+  expect(errors).toEqual([]);
+});

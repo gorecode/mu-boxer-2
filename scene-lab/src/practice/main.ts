@@ -55,7 +55,7 @@ const app = createFightApp({
   practice: mountPractice,
   // Lessons keep the baseline view their poses and exchange frames were checked against.
   cameraEnabled: false,
-  startLabel: i18n.t('practice:start'),
+  startLabelKey: 'practice:start',
   onReady: () => {
     page.dataset.ready = 'true';
     // Every entry and reload is a continuous session: the first exchange begins at once.
