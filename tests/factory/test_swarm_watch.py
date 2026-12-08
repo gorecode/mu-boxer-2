@@ -24,9 +24,10 @@ def issue(number, state='OPEN', body='', owner='enikey87'):
 class QueueTests(unittest.TestCase):
     def test_closed_and_unknown_dependencies_are_distinguished(self):
         rows = [issue(1, 'CLOSED'), issue(2), issue(3, body=(
-            'Зависит от #1: не брать, пока #1 открыт\n'
+            'Depends on #1: do not claim until it is closed.\n'
             'Зависит от #2: не брать, пока #2 открыт\n'
-            'Зависит от #99: не брать, пока #99 открыт'))]
+            'Depends on #99: do not claim until it is closed.\n'
+            'Example text mentioning Depends on #100: as prose.'))]
         result = watch.summarize_issues(rows)
         self.assertEqual([x['number'] for x in result], [2, 3])
         self.assertEqual(result[1]['dependencies'], [1, 2, 99])
@@ -72,7 +73,9 @@ class RunTests(unittest.TestCase):
             self.assertEqual(watch.run(self.state), 1)
             agent.assert_not_called()
         self.assertEqual(previous.read_text(), 'previous successful report')
-        self.assertIn('gh api failed', (self.state / 'SWARM_STALLS.md').read_text())
+        incident = (self.state / 'SWARM_STALLS.md').read_text()
+        self.assertIn('Control pass failed', incident)
+        self.assertIn('Error: gh api failed', incident)
 
     def test_snapshot_only_is_read_only_and_never_launches_an_agent(self):
         with patch.object(watch, 'collect', return_value={'issues': []}), patch.object(watch, 'run_agent') as agent:
@@ -97,6 +100,8 @@ class RunTests(unittest.TestCase):
         def complete(prompt, output, transcript):
             self.assertIn('gorecode/mu-boxer-2', prompt)
             self.assertIn(str(journal), prompt)
+            self.assertIn('Use English for all messages, GitHub comments, handoffs, and journal entries.', prompt)
+            self.assertIn('Return a concise English report', prompt)
             output.write_text('Checked current heads; no new stalls.')
         with patch.object(watch, 'collect', return_value={'main': {'sha': 'abc'}}), patch.object(watch, 'run_agent', side_effect=complete):
             self.assertEqual(watch.run(self.state), 0)

@@ -141,6 +141,11 @@ requested worker iteration or loop, use
 [agent-task-loop](.claude/skills/agent-task-loop/SKILL.md).
 Queue ownership, issue access and setup: [docs/AGENT_FACTORY.md](docs/AGENT_FACTORY.md).
 
+Use English for all new swarm work: task specifications, GitHub issue titles
+and bodies, agent messages, comments, handoffs, and reports. The swarm leader
+writes and assigns tasks in English even when the owner briefs them in another
+language. Keep existing issues and messages readable as inputs.
+
 For explicitly requested hourly swarm supervision, apply
 [swarm-watch](.claude/skills/swarm-watch/SKILL.md). Schedule and journal locations
 are documented in `docs/AGENT_FACTORY.md`; this does not run supervision by itself.

@@ -143,9 +143,16 @@ export class WorkerBrain {
       // block keeps the window; a successful block answers through the regular counter.
       // The counter may start only inside the observed execution's own remaining life
       // (#428): past its armed end the old whiff is stale and the held stance keeps
-      // waiting for the next observation instead of answering it.
+      // waiting for the next observation instead of answering it. The deadline alone
+      // cannot decide the boundary (#442): s.time and the action timer accumulate in
+      // separate float sums, so on the completion step the drifted deadline can still
+      // sit an epsilon ahead of the clock. The live action must still be the observed
+      // execution: FightSession's own cleanup step closes the window, while every live
+      // recovery step — the last one included — may answer.
       else if (!ranged && brain.recovering && brain.observedAttack && !brain.observedOutcome
-        && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind) && s.time < brain.punishUntil) {
+        && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)
+        && p.action && hitBaseCommand(p.action.kind) === hitBaseCommand(brain.observedAttack)
+        && s.time < brain.punishUntil) {
         brain.prepared = null;
         if (distance <= 320) {
           const kind = distance <= moves.shove.range ? 'shove' : 'poke';

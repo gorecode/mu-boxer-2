@@ -72,5 +72,28 @@ class AuditTest(unittest.TestCase):
             self.assertEqual(REAL_DELIVER(self.report, batch, self.state), [issue['html_url']])
             cli.assert_called_once_with(['gh', 'api', 'user', '--jq', '.login'])
 
+    def test_review_requests_english_task_titles_and_bodies(self):
+        batch = {'base': BASE, 'head': HEAD, 'commits': []}
+        with patch.object(audit.subprocess, 'Popen') as start:
+            process = start.return_value
+            process.returncode = 0
+            REAL_REVIEW(batch, self.state, 3)
+            prompt = ' '.join(process.communicate.call_args.args[0].split())
+            self.assertIn('Use English for all messages, report text, and task titles and bodies', prompt)
+
+    def test_new_issue_uses_english_headings_and_keeps_delivery_marker(self):
+        url = f'https://github.com/{audit.REPO}/issues/1'
+        batch = {'head': HEAD, 'started': '2026-12-08T00:00:00+00:00'}
+        with patch.object(audit, 'command', side_effect=[audit.OWNER, url]) as cli, \
+             patch.object(audit, 'gh_json', return_value=[[]]):
+            self.assertEqual(REAL_DELIVER(self.report, batch, self.state), [url])
+        args = cli.call_args.args[0]
+        self.assertEqual(args[args.index('--title') + 1], 'Bug')
+        body = Path(args[args.index('--body-file') + 1]).read_text()
+        self.assertEqual([line for line in body.splitlines() if line.startswith('## ')],
+                         ['## Observed behavior', '## Fix', '## Acceptance'])
+        self.assertIn(f'<!-- swarm-audit:{HEAD}:one -->', body)
+
 
 REAL_DELIVER = audit.deliver
+REAL_REVIEW = audit.review

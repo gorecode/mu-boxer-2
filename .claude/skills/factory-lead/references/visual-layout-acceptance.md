@@ -47,14 +47,13 @@ CSS-правки, адаптацию уже заданной композици�
 ## Как сформулировать независимую проверку в ТЗ
 
 ```text
-Независимая визуальная приёмка:
-- Референсы: <доступные файлы/ревизия>; разрешённые отличия: <конкретно>.
-- Состояния/размеры: <основные сравнения и существенные адаптивные варианты>.
-- Проверить: <композицию зон, масштаб, иерархию, формы и доступность действий>.
-- Исполнитель до мержа возвращает needs-visual-review, PR/head SHA и снимки.
-- agent-task-loop запускает свежего проверяющего, который реально видит изображения.
-  Он возвращает вердикт по текущему head и конкретные расхождения; исполнитель
-  исправляет их, получает повторную проверку и завершает мерж после зелёного CI.
+## Independent visual review
+- References and revision: <accessible assets>. Allowed differences: <details>.
+- States and viewports: <key comparisons and responsive cases>.
+- Check composition, scale, hierarchy, shapes, and access to controls.
+- Before merge, the worker returns needs-visual-review, the PR/head SHA, and screenshots.
+- The loop asks a fresh reviewer to inspect the images and report discrepancies
+  for that head. The worker fixes them, gets a fresh verdict, and merges after CI passes.
 ```
 
 Проверяющий не участвовал в реализации; его отчёт должен ссылаться на просмотренные

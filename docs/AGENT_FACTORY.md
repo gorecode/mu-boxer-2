@@ -38,7 +38,8 @@ checkout, `.git/lfs`, `/var/lib/lfs` или иных LFS stores.
 
 ## Декомпозиция
 
-Строка `Зависит от #N: не брать, пока #N открыт` запрещает захват всей задачи.
+Строка `Depends on #N:` запрещает захват всей задачи, пока #N открыт.
+В старых issues продолжает действовать `Зависит от #N:`.
 Постановщик добавляет к ней основание: какой конкретно контракт/артефакт
 отсутствует и почему без него нельзя начать. Связанные темы и общие файлы
 сами по себе не требуют такой блокировки. Если независимо проверяемую подготовку
@@ -61,13 +62,13 @@ checkout, `.git/lfs`, `/var/lib/lfs` или иных LFS stores.
 
 ```text
 factory-publication:v1
-Статус: awaiting
-Реализация: issue #N, PR #P, merge SHA <полный SHA>
-Проверить: <публичные URL и ожидаемые страницы/признаки результата>
-Workflow/run: <ссылка либо «ещё не найден»>
-Ответственный: swarm-watch
-Обновлено: <UTC>
-Следующее действие: найти main-run и проверить публикацию
+Status: awaiting
+Implementation: issue #N, PR #P, merge SHA <full SHA>
+Verify: <public URLs and expected results>
+Workflow/run: <link or pending discovery>
+Owner: swarm-watch
+Updated: <UTC>
+Next action: Find the main run and verify publication.
 ```
 
 Контролёр обновляет этот комментарий вместо потока одинаковых сообщений:
@@ -100,6 +101,10 @@ run, статусом и действием; закрытие issue не иск�
 реализацию и не блокирует несвязанные задачи; контролёр ведёт её до разрешения.
 
 ## Очередь
+
+The swarm leader writes and assigns tasks in English, including drafts and
+new GitHub issue titles and bodies. All swarm agents use English in messages,
+GitHub comments, handoffs, and reports.
 
 Задачи создаются от имени владельца `enikey87`. Исполнители берут только его
 открытые issues с `task`; `blocked`, `idea`, `design` и незакрытая зависимость

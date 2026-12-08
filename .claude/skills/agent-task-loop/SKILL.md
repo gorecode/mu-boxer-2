@@ -5,6 +5,9 @@ description: Запустить непрерывный разбор очеред
 
 # Цикл исполнителя mu-boxer-2
 
+Use concise English for worker assignments, progress updates, review feedback,
+GitHub comments, handoffs, and the final loop summary.
+
 Используй при поручении запустить цикл, не при обычной постановке задач.
 Имя — `$ARGUMENTS`, имя из запроса или checkout. Без имени используй
 `worker-<короткий UUID>`, не спрашивай оператора. Прочитай `AGENTS.md`, `README.md`,
@@ -29,19 +32,18 @@ checkout/worktree; параллельные экземпляры одной ро
    другого рабочего. Другой экземпляр цикла использует другой worktree.
 3. Задание рабочему:
 
-   > Репозиторий gorecode/mu-boxer-2, рабочая директория <абсолютный путь>.
-   > Ты исполнитель <имя>, маркер запуска <маркер>. Прочитай местные инструкции
-   > и `.claude/skills/agent-task/SKILL.md`. Выполни одну итерацию этого навыка:
-   > восстановление работы либо захват одной допустимой задачи, реализация,
-   > проверки и самостоятельный PR/мерж либо конкретный блокер. Не спрашивай
-   > оператора и не жди подтверждения/ручного мержа. Подагентов не порождай.
-   > «Закончи» означает вернуть итог этому оркестратору. Верни 1–3 строки:
-   > PR и issue, что проверено, смержено/заблокировано; ссылка на передачу
-   > публикации контролёру либо ошибка её записи; статус удаления своей remote
-   > ветки после мержа по agent-task. Checkout и LFS storage не удаляй. Деплой не ожидай.
-   > Если ТЗ требует независимой визуальной приёмки, до мержа верни
-   > `needs-visual-review`, PR/head SHA, референсы и реальные снимки. Это передача
-   > оркестратору для проверки, не ожидание разрешения оператора.
+   > Work in <absolute path> for gorecode/mu-boxer-2 as <worker name> with
+   > marker <marker>. Read local instructions and `.claude/skills/agent-task/SKILL.md`.
+   > Run one iteration: resume work or claim one eligible task, implement and
+   > verify it, then open and merge the PR or record the blocker. Work
+   > autonomously without waiting for owner approval or a manual merge.
+   > Use English for updates, GitHub comments and the result. Do not spawn agents.
+   > Return 1–3 lines with the issue and PR, checks, merge or blocker, publication
+   > handoff link or error, and remote branch cleanup status. Preserve the checkout
+   > and LFS storage. Return before deployment.
+   > If the task requires independent visual review, return
+   > `needs-visual-review`, PR/head SHA, references, and actual screenshots before
+   > merge so the loop can run the review.
 
 4. При `needs-visual-review` выполни [независимую визуальную приёмку](#независимая-визуальная-приёмка),
    затем верни реализацию рабочему. Проверь итог по GitHub, не только его словам. «PR готов, жду
