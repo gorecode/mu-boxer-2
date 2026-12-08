@@ -22,7 +22,7 @@ import {
   FightSession, sessionOf, endingTiming,
   type Difficulty, type Fight, type FightView, type Outcome, type Phase,
 } from './model.ts';
-import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, type Assets } from './render.ts';
+import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
 import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
 import { resultActions } from './result.ts';
 
@@ -155,6 +155,14 @@ const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () =
 /** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
 const artLoadTimeoutMs = 20_000;
 const nowMs = (): number => performance.now();
+
+/**
+ * The loading or failure note of the intro card as state (#465): a catalog key
+ * with its params, so a locale change renders the same state again in the new
+ * language. An error the catalog does not describe keeps its literal text.
+ */
+type LoadNote = { key: string; params?: Record<string, unknown> } | { text: string };
+const loadNoteText = (note: LoadNote): string => 'text' in note ? note.text : i18n.t(note.key, note.params ?? {});
 
 /**
  * The shared settings screen mounted inside the story pause card (#309). One
@@ -298,6 +306,38 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const quitButton = query<HTMLButtonElement>('fight-quit');
   const loadQuit = query<HTMLButtonElement>('load-quit');
   const loadStatus = query('load-status');
+  /** Current loading or failure note; undefined means a ready fight with no standing instruction. */
+  let loadNote: LoadNote | undefined;
+  /**
+   * Paints the note from its state and keeps the key and params on the element,
+   * so the DOM translator re-applies the same state on a locale change; a
+   * cleared note drops the key, so a later switch cannot resurrect it.
+   */
+  function paintLoadNote(): void {
+    if (!loadStatus) return;
+    if (!loadNote) {
+      delete loadStatus.dataset.i18n;
+      delete loadStatus.dataset.i18nParams;
+      loadStatus.textContent = '';
+      loadStatus.hidden = true;
+      return;
+    }
+    if ('text' in loadNote) {
+      delete loadStatus.dataset.i18n;
+      delete loadStatus.dataset.i18nParams;
+    } else {
+      loadStatus.dataset.i18n = loadNote.key;
+      if (loadNote.params) loadStatus.dataset.i18nParams = JSON.stringify(loadNote.params);
+      else delete loadStatus.dataset.i18nParams;
+    }
+    loadStatus.textContent = loadNoteText(loadNote);
+    loadStatus.hidden = false;
+  }
+  function setLoadNote(note: LoadNote | undefined): string {
+    loadNote = note;
+    paintLoadNote();
+    return note ? loadNoteText(note) : '';
+  }
   const nextScene = query<HTMLElement>('next-scene');
   const pauseRestart = query<HTMLButtonElement>('pause-restart');
   // Story-only settings entry (#309): the shared settings screen opens in the
@@ -704,7 +744,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       startButton.textContent = i18n.t('hud:load.art');
       startButton.hidden = false;
     }
-    if (loadStatus) { loadStatus.hidden = false; loadStatus.textContent = i18n.t('hud:load.prepare'); }
+    setLoadNote({ key: 'hud:load.prepare' });
     try {
       const loaded = await loadAssets({ signal: controller.signal });
       if (closed || generation !== loadGeneration) return;
@@ -721,13 +761,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
         startButton.hidden = !page;
       }
       // A successful load needs no standing instruction: the start button already says what to do.
-      if (loadStatus) { loadStatus.textContent = ''; loadStatus.hidden = true; }
+      setLoadNote(undefined);
       options.onReady?.();
     } catch (error) {
       if (closed || generation !== loadGeneration) return;
-      const message = timedOut() ? i18n.t('hud:load.timeout', { seconds: artLoadTimeoutMs / 1000 })
-        : error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
-      if (loadStatus) { loadStatus.hidden = false; loadStatus.textContent = message; }
+      // The failure keeps its catalog key and params, so the note follows a later locale switch (#465).
+      const note: LoadNote = timedOut() ? { key: 'hud:load.timeout', params: { seconds: artLoadTimeoutMs / 1000 } }
+        : error instanceof AssetLoadError ? { key: error.key, params: error.params }
+        : error instanceof Error ? { text: error.message }
+        : { key: 'hud:load.prepareFail' };
+      const message = setLoadNote(note);
       if (startButton) {
         startButton.disabled = false;
         startButton.dataset.i18n = 'hud:load.reload';
