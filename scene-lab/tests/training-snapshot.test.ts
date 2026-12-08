@@ -1,12 +1,14 @@
 import { createMoveCatalog } from '../src/fight/moves.ts';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { commandState } from '../src/fight/commands.ts';
 import { copyTraining, createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { applyCels, editCel, resetCels, snapshotCels, strikeMove } from '../src/fight/moves.ts';
+import { recordOpponentHit } from '../src/fight/hit-memory.ts';
 import { ProfileError } from '../src/fight/profile.ts';
 import { combatData } from '../src/fight/combat-data.ts';
-import { currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION, type RulesIdentity } from '../src/fight/rules-identity.ts';
 import {
   MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
   serializeTrainingSnapshot, trainingSnapshotFileName,
@@ -387,4 +389,36 @@ test('edited cels travel with the moment while the rules identity stays the curr
     assert.equal(moves.jab.cels[0].duration, .2);
     assert.equal(moves.jab.windup, .2);
   } finally { resetCels(moves); }
+});
+
+test('the genuine pre-#426 moment is refused by its rules identity while a current moment keeps its memory (#426)', () => {
+  // The moment the 4002417 build really wrote: two overhead lowHigh contacts and the armed
+  // window ride in the state, and the identity names the rules before the hit-memory fixes
+  // changed the brain's answers without touching the catalog digest.
+  const legacy = JSON.parse(readFileSync(new URL('./fixtures/issue-426-moment-4002417.json', import.meta.url), 'utf8')) as {
+    rules: { version: number; digest: string };
+    state: { brain: { history: Array<{ kind: string; level: string; strike: number }>; prepared: { kind: string; level: string } | null } };
+  };
+  assert.deepEqual(legacy.rules, { version: 7, digest: '7a57360a8a50c51d' });
+  assert.deepEqual(legacy.state.brain.history.map(r => [r.kind, r.level, r.strike]),
+    [['lowHigh', 'overhead', 1], ['lowHigh', 'overhead', 1]]);
+  assert.equal(legacy.state.brain.prepared?.kind, 'lowHigh', 'the saved moment carries the armed prepared defense');
+  assert.equal(legacy.state.brain.prepared?.level, 'overhead');
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(legacy)),
+    new RegExp(`версия механики 7 вместо ${RULES_IDENTITY_VERSION}`), 'the explicit refusal names both mechanics versions');
+
+  // The same scenario written by the current build: the import keeps the hit memory and the armed window.
+  const s = training('cpu');
+  advance(s, .3);
+  recordOpponentHit(s, 'lowHigh', 'overhead', 1, 1);
+  recordOpponentHit(s, 'lowHigh', 'overhead', 1, 2);
+  assert.deepEqual(s.brain.history.map(r => [r.kind, r.level, r.strike, r.exec]),
+    [['lowHigh', 'overhead', 1, 1], ['lowHigh', 'overhead', 1, 2]]);
+  assert.equal(s.brain.prepared?.kind, 'lowHigh');
+  assert.equal(s.brain.prepared?.level, 'overhead');
+  const text = serializeTrainingSnapshot(s, options);
+  assert.deepEqual((JSON.parse(text) as { rules: RulesIdentity }).rules, currentRulesIdentity(), 'the export names the current rules identity');
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(text));
+  assert.deepEqual(restored.brain.history, s.brain.history);
+  assert.deepEqual(restored.brain.prepared, s.brain.prepared, 'the armed prepared defense survives the import');
 });
