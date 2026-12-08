@@ -41,6 +41,29 @@ function boundaryMoment(agencyStep: number): string {
   return serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
 }
 
+/**
+ * The heavy edition of the same boundary (#442), carrying the audited moment's own
+ * accumulated clocks: two confirmed heavy hits, the contactless whiff at progress
+ * 0.6000000000000003 300px away, the sim clock at 1.7583333333333295 and a busy Worker
+ * until `agencyStep`. The separately accumulated s.time and action sums arm a deadline
+ * that sits 4e-14 ahead of the clock on the whiff's completion step (its .65s end) — the
+ * situation the old deadline punished. Stepped with real button presses: while the whiff
+ * is unfinished the Worker answers the moment he is free, and on the completion step the
+ * window closes with the fight's own cleanup — no fresh poke, the stance kept.
+ */
+function heavyMoment(agencyStep: number): string {
+  const s = createFight('street', true);
+  s.phase = 'fighting'; s.training.dummy = 'cpu';
+  s.player.x = 600; s.worker.x = 900; s.player.facing = 1; s.worker.facing = -1; s.aiWait = 0;
+  s.time = 1.7583333333333295;
+  recordOpponentHit(s, 'heavy', 'mid', 0, 1);
+  recordOpponentHit(s, 'heavy', 'mid', 0, 2);
+  s.player.action = { kind: 'heavy', time: 0.6000000000000003, connected: false };
+  s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - agencyStep * dt + 1e-9, connected: false };
+  s.brain.timer = 0;
+  return serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+}
+
 async function begin(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') });
@@ -54,13 +77,13 @@ async function begin(page: Page): Promise<void> {
   await expect(page.locator('#arena')).toHaveAttribute('data-frozen', 'true');
 }
 
-async function importMoment(page: Page, path: string): Promise<void> {
+async function importMoment(page: Page, path: string, kind = 'jab'): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
   await page.locator('#training-import').click();
   await (await chooser).setFiles(path);
   await expect(page.locator('#training-status')).toContainText('Момент восстановлен из файла.');
   await expect(page.locator('#training-step')).toBeEnabled();
-  await expect(page.locator('#arena')).toHaveAttribute('data-worker-prepared', 'jab');
+  await expect(page.locator('#arena')).toHaveAttribute('data-worker-prepared', kind);
 }
 
 /** Real clicks on the training step button: `times` ticks of 1/120s with idle input. */
@@ -116,5 +139,55 @@ test('an imported whiff stays unanswered on the first tick after its execution h
   expect(await attr(page, 'worker-action')).toBe('');
   expect(await attr(page, 'worker-block')).toBe('true');
   expect(await attr(page, 'worker-prepared')).toBe('jab');
+  expect(errors).toEqual([]);
+});
+
+test('an imported heavy whiff keeps the window on its completion step, the drifted deadline notwithstanding (#442)', async ({ page }, info) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await begin(page);
+  const path = info.outputPath('heavy-completion-step.json');
+  await writeFile(path, heavyMoment(6));
+  await importMoment(page, path, 'heavy');
+  // Five presses: the poll arms the drifted deadline on the first, the busy Worker keeps
+  // the window while the whiff recovers towards its .65s end.
+  await step(page, 5);
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await num(page, 'player-action-time')).toBeCloseTo(.641667, 4);
+  expect(await attr(page, 'worker-action')).toBe('poke');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  // The sixth press completes the whiff and frees the Worker on the same step: the drifted
+  // deadline still sits ahead of the clock, yet the window closes with the fight's own
+  // cleanup — no fresh poke, the stance held.
+  await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('');
+  expect(await attr(page, 'worker-action')).toBe('');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  // One more press changes nothing: the deadline is spent, the next observation owns the answer.
+  await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('');
+  expect(await attr(page, 'worker-action')).toBe('');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  expect(errors).toEqual([]);
+});
+
+test('an imported heavy whiff answers on the last live recovery step: the freed Worker pokes while it is unfinished (#442)', async ({ page }, info) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await begin(page);
+  const path = info.outputPath('heavy-last-live-step.json');
+  await writeFile(path, heavyMoment(5));
+  await importMoment(page, path, 'heavy');
+  // Four presses: the same armed poll, the Worker still busy.
+  await step(page, 4);
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await attr(page, 'worker-action')).toBe('poke');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  // The fifth press frees the Worker one step before the whiff's .65s end: progress
+  // .641667 with under a tick of life — the counter must start now and spend the window.
+  await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await num(page, 'player-action-time')).toBeCloseTo(.641667, 4);
+  expect(await attr(page, 'worker-action')).toBe('poke');
+  expect(await num(page, 'worker-action-time')).toBeLessThanOrEqual(dt);
+  expect(await attr(page, 'worker-prepared')).toBe('');
   expect(errors).toEqual([]);
 });
