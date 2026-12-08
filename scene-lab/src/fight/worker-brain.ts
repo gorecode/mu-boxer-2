@@ -67,9 +67,13 @@ export class WorkerBrain {
         // The whiff punish (#412) rides the exact observed execution (#428): it arms only on a
         // contactless recovering observation and dies at that execution's own model-time end,
         // so a next strike begun after the poll never inherits the stale opening. The reaction
-        // keeps its delay — nothing here reads the live action between observations.
+        // keeps its delay — nothing here reads the live action between observations. This poll
+        // runs after the step clock and the action timer have both advanced this step, so the
+        // remaining life is `total - action.time` with no extra dt: the deadline is the true
+        // end, every brain step where the execution is still live may answer — the last
+        // recovery step included — and the first step after the end cannot (#438).
         const punished = brain.recovering && brain.observedAttack && !brain.observedOutcome ? moves[brain.observedAttack] : null;
-        brain.punishUntil = punished && action ? s.time + punished.windup + punished.active + punished.recovery - action.time - dt : 0;
+        brain.punishUntil = punished && action ? s.time + punished.windup + punished.active + punished.recovery - action.time : 0;
         // The visible phase of the observed execution refines the armed window's stance (#411):
         // the nearest contact the familiar move can still deliver decides the block level.
         if (action && action.time >= .06) observePreparedStance(s, action.kind, action.time, moves);
