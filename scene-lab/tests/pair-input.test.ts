@@ -1267,3 +1267,104 @@ test('an alias pair strikes through the fresh button while the other alias holds
   setButton(pad, 6, false);
   poll();
 });
+
+test('the screen touch panel claims one seat, drives it and never joins by itself (#455)', () => {
+  const { adapter, input } = fixture();
+  adapter.setCpuSeat('p2');
+
+  // Without a claim the panel owns nothing: a finger reaches no seat.
+  adapter.touchDown(1, 'right');
+  assert.deepEqual(input('p1').events, []);
+  assert.equal(input('p1').held.right, false);
+  adapter.touchUp(1);
+  assert.equal(adapter.touchSeat(), null);
+
+  assert.equal(adapter.claimTouch('p2'), false, 'the CPU seat takes no device');
+  assert.equal(adapter.claimTouch('p1'), true);
+  assert.deepEqual(adapter.drainEvents(), [{ type: 'join', seat: 'p1', device: { kind: 'touch' } }]);
+  assert.equal(adapter.touchSeat(), 'p1');
+  assert.equal(adapter.claimTouch('p1'), true, 'the seated panel answers its own claim');
+  assert.equal(adapter.claimTouch('p2'), false, 'one screen drives one seat');
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device?.kind ?? null), ['touch', null]);
+
+  // Two fingers at once: the held direction and the strike belong to the same seat.
+  adapter.touchDown(1, 'right');
+  adapter.touchDown(2, 'light');
+  const sample = input('p1');
+  assert.equal(sample.held.right, true);
+  assert.deepEqual(presses(sample), ['light']);
+  assert.deepEqual(input('p2').events, [], 'the panel never reaches the other seat');
+  assert.equal(input('p2').held.right, false);
+  adapter.touchUp(1);
+  assert.equal(input('p1').held.right, false, 'the released finger lets go');
+  adapter.touchUp(2);
+  assert.equal(adapter.touchUp(2), undefined, 'an unknown pointer id releases nothing');
+  assert.deepEqual(input('p1').events.filter(event => event.type !== 'directions'), []);
+
+  // One-shot requests and direct macros keep their own paths.
+  adapter.touchDown(3, 'jump');
+  adapter.touchDown(4, 'dodge');
+  const oneShot = input('p1');
+  assert.equal(oneShot.jump, true);
+  assert.equal(oneShot.dodge, true);
+  assert.equal(input('p1').jump, false, 'one-shot requests are consumed');
+  adapter.touchUp(3);
+  adapter.touchUp(4);
+  adapter.touchDown(5, 'doublePiston');
+  assert.deepEqual(input('p1').events.filter(event => event.type === 'attack'), [{ type: 'attack', kind: 'doublePiston' }]);
+  adapter.touchUp(5);
+
+  // The keyboard group finds no free seat: the panel owns p1 and p2 is the CPU slot.
+  adapter.keyDown('KeyJ');
+  const declined = adapter.drainEvents();
+  assert.equal(declined[0]?.type, 'declined');
+  assert.equal(declined[0] && declined[0].type === 'declined' ? declined[0].reason : '', 'full');
+  adapter.keyUp('KeyJ');
+  assert.deepEqual(adapter.seatStatuses().map(status => status.device?.kind ?? null), ['touch', null]);
+});
+
+test('a touch seat keeps its device through clear, gates the resume and records nothing outside combat (#455)', () => {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+
+  // A finger still down blocks the resume and the released-hands gate.
+  assert.equal(adapter.handsReleased(), true);
+  assert.equal(adapter.resumeSafe(), true);
+  adapter.touchDown(1, 'light');
+  assert.equal(adapter.handsReleased(), false);
+  assert.equal(adapter.resumeSafe(), false, 'a held panel button always blocks the resume');
+  adapter.touchUp(1);
+  assert.equal(adapter.handsReleased(), true);
+  assert.equal(adapter.resumeSafe(), true);
+
+  // Pause clears the held pointers and keeps the seat.
+  adapter.touchDown(1, 'left');
+  adapter.clear();
+  assert.equal(input('p1').held.left, false);
+  assert.equal(adapter.touchSeat(), 'p1', 'the panel survives a pause and a rematch');
+  adapter.touchUp(1);
+
+  // Menu mode records the hold but no combat events or menu edges.
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  adapter.touchDown(2, 'right');
+  adapter.touchDown(3, 'heavy');
+  assert.deepEqual(input('p1').events, []);
+  assert.deepEqual(adapter.drainMenu(), [], 'the panel never answers a menu');
+  assert.equal(input('p1').held.right, true, 'the hold itself stays visible');
+  adapter.touchUp(2);
+  adapter.touchUp(3);
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  adapter.touchDown(4, 'heavy');
+  assert.deepEqual(presses(input('p1')), ['heavy'], 'a fresh press acts after the layer flips back');
+  adapter.touchUp(4);
+
+  // Marking the seat CPU releases the panel with everything else it holds.
+  adapter.setCpuSeat('p1');
+  assert.equal(adapter.touchSeat(), null);
+  adapter.touchDown(5, 'light');
+  assert.deepEqual(input('p1').events, []);
+  adapter.touchUp(5);
+});

@@ -1,4 +1,5 @@
 import { attachPairKeyboard, createPairInput, type PairEvent } from '../../src/input/pair-input.ts';
+import type { PairDeviceId } from '../../src/input/pair-seats.ts';
 import type { Seat } from '../../src/fight/types.ts';
 
 /**
@@ -19,11 +20,15 @@ const control = new AbortController();
 let active = true;
 const adapter = createPairInput({ active: () => active, signal: control.signal });
 
+function deviceName(device: PairDeviceId): string {
+  return device.kind === 'keys' ? device.group : device.kind === 'pad' ? `pad${device.uid}` : 'touch';
+}
+
 function note(event: PairEvent): void {
   if (event.type === 'join') {
-    state.joins.push(`${event.seat}:${event.device.kind === 'keys' ? event.device.group : `pad${event.device.uid}`}`);
+    state.joins.push(`${event.seat}:${deviceName(event.device)}`);
   } else if (event.type === 'declined') {
-    state.declines.push(`${event.device.kind === 'keys' ? event.device.group : 'pad'}:${event.reason}`);
+    state.declines.push(`${event.device.kind === 'keys' ? event.device.group : event.device.kind === 'pad' ? 'pad' : 'touch'}:${event.reason}`);
   } else if (event.type === 'seatLost') {
     state.losts.push(event.seat);
   } else {
@@ -34,7 +39,7 @@ function note(event: PairEvent): void {
 function render(): void {
   for (const status of adapter.seatStatuses()) {
     const node = document.querySelector<HTMLElement>(`#seat-${status.seat}`)!;
-    node.dataset.device = status.device === null ? '' : status.device.kind === 'keys' ? status.device.group : 'pad';
+    node.dataset.device = status.device === null ? '' : status.device.kind === 'keys' ? status.device.group : status.device.kind;
     node.dataset.lost = String(status.lost);
   }
 }
