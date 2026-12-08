@@ -6,11 +6,12 @@ import {
   guideEntryById,
   keyboardLabels,
   padLabels,
+  type GuideButton,
   type GuideEntry,
   type GuideStep,
   type RecipeLabels,
 } from '../fight/move-guide.ts';
-import { guideDeviceLabels } from '../fight/guide-device.ts';
+import { TOUCH_BUTTON_KEYS } from '../fight/shell.ts';
 import { keyboardButtonLabels, padButtonLabels } from './controls.ts';
 import { settings } from './settings-store.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
@@ -45,16 +46,43 @@ export function versusGuideEntries(character: CharacterId): readonly GuideEntry[
   return character === 'worker' ? workerEntries : guideEntries;
 }
 
+/** The panel label keys of one fighter's buttons. */
+type TouchButtonKey = (typeof TOUCH_BUTTON_KEYS)[CharacterId][GuideButton];
+
+/**
+ * The two leg buttons print `NAME · keycap` on the panel; the guide command
+ * quotes the bare name, so the label part before the keycap separator is what
+ * both render (#463).
+ */
+const panelButtonName = (key: TouchButtonKey): string => i18n.t(key).split(' · ')[0]!;
+
+/** Touch button names of one fighter: the active panel's own labels (#463). */
+const touchLabels = (character: CharacterId, facing: 1 | -1): RecipeLabels => {
+  const keys = TOUCH_BUTTON_KEYS[character];
+  return {
+    directions: keyboardLabels(facing).directions,
+    buttons: {
+      light: i18n.t(keys.light),
+      heavy: i18n.t(keys.heavy),
+      block: i18n.t(keys.block),
+      dodge: i18n.t(keys.dodge),
+      leadKick: panelButtonName(keys.leadKick),
+      rearKick: panelButtonName(keys.rearKick),
+    },
+  };
+};
+
 /**
  * Labels of the device that currently owns the seat: a pad prints the seat's
- * saved pad profile, the touch panel prints the panel's own button names, and a
- * keyboard seat prints its saved profile's primary keycaps (the empty seat shows
- * its keyboard group). Every call reads the live settings snapshot, so a rebind
- * reaches the pause reference at the next render.
+ * saved pad profile, the touch panel prints the panel's own button names for
+ * the fighter sitting in the seat, and a keyboard seat prints its saved
+ * profile's primary keycaps (the empty seat shows its keyboard group). Every
+ * call reads the live settings snapshot, so a rebind reaches the pause
+ * reference at the next render.
  */
-export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1): RecipeLabels {
+export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId): RecipeLabels {
   if (device?.kind === 'pad') return padLabels(facing, padButtonLabels(settings().controls.gamepad[seat]));
-  if (device?.kind === 'touch') return guideDeviceLabels('touch', facing);
+  if (device?.kind === 'touch') return touchLabels(character, facing);
   const profile = settings().controls.keyboard[seat];
   return keyboardLabels(facing, keyboardButtonLabels(profile));
 }
@@ -67,8 +95,8 @@ function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string
   return parts.join(' + ');
 }
 
-export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1): string {
-  const labels = versusRecipeLabels(device, seat, facing);
+export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId): string {
+  const labels = versusRecipeLabels(device, seat, facing, character);
   return entry.steps.map(step => stepText(step, labels, facing)).join(entry.alternatives ? ' / ' : ' → ');
 }
 

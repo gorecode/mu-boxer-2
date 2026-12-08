@@ -367,6 +367,6 @@ test('the worker guide prints the recipe with the existing device labels', () =>
   const entry = versusGuideEntries('worker').find(candidate => candidate.move === 'dirtFlick');
   assert.ok(entry, 'the guide has a dirtFlick card');
   assert.deepEqual(entry!.steps, [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }]);
-  assert.equal(versusCommand(entry!, null, 'p1', 1), '← › → + J');
-  assert.equal(versusCommand(entry!, null, 'p2', -1), '→ › ← + Num 7');
+  assert.equal(versusCommand(entry!, null, 'p1', 1, 'worker'), '← › → + J');
+  assert.equal(versusCommand(entry!, null, 'p2', -1, 'worker'), '→ › ← + Num 7');
 });
