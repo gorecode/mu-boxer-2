@@ -64,6 +64,12 @@ export class WorkerBrain {
         brain.observedAttack = action && action.time >= .06 ? action.kind : null;
         brain.observedOutcome = action && action.time >= .06 ? action.result ?? null : null;
         brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
+        // The whiff punish (#412) rides the exact observed execution (#428): it arms only on a
+        // contactless recovering observation and dies at that execution's own model-time end,
+        // so a next strike begun after the poll never inherits the stale opening. The reaction
+        // keeps its delay — nothing here reads the live action between observations.
+        const punished = brain.recovering && brain.observedAttack && !brain.observedOutcome ? moves[brain.observedAttack] : null;
+        brain.punishUntil = punished && action ? s.time + punished.windup + punished.active + punished.recovery - action.time - dt : 0;
         // The visible phase of the observed execution refines the armed window's stance (#411):
         // the nearest contact the familiar move can still deliver decides the block level.
         if (action && action.time >= .06) observePreparedStance(s, action.kind, action.time, moves);
@@ -117,10 +123,14 @@ export class WorkerBrain {
       const prepared = brain.prepared, ranged = prepared.kind === 'dirtFlick';
       const inReach = ranged ? inboundDirtThreat(s) : distance <= moves[prepared.kind].range + HIT_MEMORY_REACH_MARGIN;
       if (!inReach) brain.prepared = null;
-      else if (!ranged && brain.recovering && brain.observedAttack && !brain.observedOutcome && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)) {
-        // The familiar move whiffed past — the observed execution connected nothing (#412):
-        // the existing answers take over at the real distance. Recovery after a hit or a
-        // block keeps the window; a successful block answers through the regular counter.
+      // The familiar move whiffed past — the observed execution connected nothing (#412):
+      // the existing answers take over at the real distance. Recovery after a hit or a
+      // block keeps the window; a successful block answers through the regular counter.
+      // The counter may start only inside the observed execution's own remaining life
+      // (#428): past its armed end the old whiff is stale and the held stance keeps
+      // waiting for the next observation instead of answering it.
+      else if (!ranged && brain.recovering && brain.observedAttack && !brain.observedOutcome
+        && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind) && s.time < brain.punishUntil) {
         brain.prepared = null;
         if (distance <= 320) {
           const kind = distance <= moves.shove.range ? 'shove' : 'poke';

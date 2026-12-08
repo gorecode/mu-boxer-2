@@ -116,6 +116,8 @@ export interface Fight {
     response: 'thrust' | 'sweep' | 'spin' | null; low: boolean; observedAttack: Attack | null; observedDistance: number; recovering: boolean;
     /** Observed contact result of the observed execution (#412); null while nothing has connected in it. */
     observedOutcome: 'hit' | 'block' | null;
+    /** Model-time end of the observed contactless execution that may still be punished (#428); 0 while no punish window is armed. */
+    punishUntil: number;
     jabStreak: number; recoverStreak: number; thrustCooldown: number; retreatMemory: number;
     /** Dirt-flick policy state (#260): the stored decision memory plus the intent of the current decision interval. */
     dirt: BrainDirt;
