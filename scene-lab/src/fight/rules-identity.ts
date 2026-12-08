@@ -38,8 +38,11 @@ import { combatData } from './combat-data.ts';
  * execution carries its id from its first frame, and the prepared counter answers only the very
  * execution the poll observed — a fresh move begun on the old one's completion step no longer
  * spends the prepared defense.
+ * Version 15 is that bump for the CPU dash's exclusive control (#447): while the Worker's
+ * escape dash is in flight its brain neither guards, steps nor strikes, so a moment taken
+ * before the fix replays with a different escape.
  */
-export const RULES_IDENTITY_VERSION = 14;
+export const RULES_IDENTITY_VERSION = 15;
 
 export interface RulesIdentity { version: number; digest: string }
 

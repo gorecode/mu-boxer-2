@@ -449,7 +449,8 @@ test('a next execution begun between polls never inherits the stale whiff punish
     assert.equal(s.brain.recovering, false, 'the fresh windup was read as a recovery');
     assert.equal(s.brain.punishUntil, 0, 'a windup observation must not arm the punish window');
     assert.equal(s.worker.action, null);
-    assert.equal(s.worker.blocking, true);
+    // The fresh windup is met by the held stance or the escape dash (#447), never by a stale punish.
+    assert.ok(s.worker.blocking || s.worker.dash, 'the worker answered neither with the stance nor with the escape');
     assert.equal(s.worker.guard, guard);
   }
 });
