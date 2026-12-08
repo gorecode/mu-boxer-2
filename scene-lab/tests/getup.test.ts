@@ -197,7 +197,7 @@ test('lying is unhittable and the knockdown is one hit; the rise is hittable wit
       if (phase === 'down') break;
     }
     assert.equal(s.player.hp, before); assert.equal(s.player.reaction, 'down');
-    assert.ok(fighterGeometry(s.player).hurt.every(box => box.top <= 85), 'the lying profile is the low box');
+    assert.ok(fighterGeometry(s.player, false).hurt.every(box => box.top <= 85), 'the lying profile is the low box');
     assert.ok(Math.abs(s.getup.state!.landing! - t0) < 1e-9);
   }
   const rise = arena(); sweep(rise);
@@ -206,7 +206,7 @@ test('lying is unhittable and the knockdown is one hit; the rise is hittable wit
   rise.worker.action = { kind: 'poke', time: moves.poke.windup - .005, connected: false };
   stepFight(rise, idleInput(), dt);
   assert.equal(rise.getup.state?.phase, 'getup');
-  assert.ok(fighterGeometry(rise.player).hurt.every(box => box.top <= 265), 'the rising body has the crouching profile');
+  assert.ok(fighterGeometry(rise.player, false).hurt.every(box => box.top <= 265), 'the rising body has the crouching profile');
   const before = rise.player.hp;
   advance(rise, .2, { block: true });
   assert.equal(hitsOnPlayer(rise.events), 0);

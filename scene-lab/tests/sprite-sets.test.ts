@@ -38,10 +38,10 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     for (const pose of Object.keys(combatData.geometry[category])) assert.ok(Number(pose) < count, `${category}.${pose}`);
   }
   // VFX sets are not fighter poses: no pose geometry may reach them, and the fighter
-  // limits stay tied to the boxer/worker sets alone (worker now ends at the release pose).
+  // limits stay tied to the boxer/worker sets alone (the worker set now ends at walk A).
   assert.ok(!('dirtClod' in combatData.geometry));
   assert.equal(setPoseLimit(false), 27);
-  assert.equal(setPoseLimit(true), 20);
+  assert.equal(setPoseLimit(true), 26);
   assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
   assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);
 });

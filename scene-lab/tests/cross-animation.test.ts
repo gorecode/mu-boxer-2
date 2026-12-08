@@ -41,15 +41,15 @@ test('cross intermediates follow edited phase durations and yield to edited draw
 test('the same hurt zones follow both intermediate windows and mirror without active return hitboxes', () => {
   for (const facing of [1,-1] as const) for (const time of [.08,.10999,.23,.24999]) {
     const f=fighter(time);f.x=700;f.facing=facing;
-    const g=fighterGeometry(f, moves);assert.equal(g.hit.length,0);assert.equal(g.hurt.length,7);
+    const g=fighterGeometry(f, false, moves);assert.equal(g.hit.length,0);assert.equal(g.hurt.length,7);
     for (const [i,b] of crossHurt.entries()) assert.deepEqual(g.hurt[i],{
       left:700+(facing===1?b.left:-b.right),right:700+(facing===1?b.right:-b.left),bottom:b.bottom,top:b.top,
     });
   }
   const f=fighter(.14);f.x=700;
-  assert.equal(fighterGeometry(f, moves).hit[0].right,945);
-  assert.equal(fighterGeometry(f, moves).hurt.length,4);
-  f.action!.time=.25;assert.equal(fighterGeometry(f, moves).hurt.length,3);assert.equal(fighterGeometry(f, moves).hit.length,0);
+  assert.equal(fighterGeometry(f, false, moves).hit[0].right,945);
+  assert.equal(fighterGeometry(f, false, moves).hurt.length,4);
+  f.action!.time=.25;assert.equal(fighterGeometry(f, false, moves).hurt.length,3);assert.equal(fighterGeometry(f, false, moves).hit.length,0);
 });
 
 test('pause and hitstop preserve the chosen drawing; the 250 ms visual return does not end recovery', () => {

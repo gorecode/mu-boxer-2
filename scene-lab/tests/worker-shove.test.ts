@@ -138,7 +138,7 @@ test('damage is possible only in the active phase of the approved drawings', () 
   for (const [time, strike, pose] of [[.239, -1, 19], [.24, 0, 20], [.399, 0, 20], [.4, -1, 19], [.479, -1, 19], [.48, -1, 0], [.6, -1, 0]] as const) {
     s.worker.action.time = time;
     assert.equal(strikeAt('shove', time, moves), strike, `strikeAt at ${time}`);
-    assert.equal(fighterGeometry(s.worker, moves).hit.length, strike === 0 ? 1 : 0, `hit boxes at ${time}`);
+    assert.equal(fighterGeometry(s.worker, true, moves).hit.length, strike === 0 ? 1 : 0, `hit boxes at ${time}`);
     assert.equal(workerPose(s.worker, moves), pose, `pose at ${time}`);
     assert.equal(spriteSelection(s.worker, true, false, moves).index, workerPose(s.worker, moves));
   }

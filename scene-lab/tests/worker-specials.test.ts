@@ -91,10 +91,10 @@ test('low-high blocks only with the appropriate level at each separate contact',
 test('low-high has a real interruptible gap and no hitboxes on either windup or return', () => {
   const s = ready(300); s.worker.action = { kind: 'lowHigh', time: 0, connected: false };
   for (const time of [0, .31, .49, .55, .60, .83, 1.01, 1.43]) {
-    s.worker.action.time = time; assert.equal(fighterGeometry(s.worker, moves).hit.length, 0, `time=${time}`);
+    s.worker.action.time = time; assert.equal(fighterGeometry(s.worker, true, moves).hit.length, 0, `time=${time}`);
   }
   for (const [time, strike] of [[.32, 0], [.84, 1]] as const) {
-    s.worker.action.time = time; assert.equal(strikeAt('lowHigh', time, moves), strike); assert.equal(fighterGeometry(s.worker, moves).hit.length, 1);
+    s.worker.action.time = time; assert.equal(strikeAt('lowHigh', time, moves), strike); assert.equal(fighterGeometry(s.worker, true, moves).hit.length, 1);
   }
   s.worker.action.time = 0;
   until(s, () => s.worker.action!.time >= .56, { block: true, down: true });

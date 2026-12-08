@@ -32,7 +32,7 @@ test('both kicks play selected preparation/contact/quick return at exact phase b
     for (const [time, pose, active] of [[0,first,false],[.079999,first,false],[.08,first+1,true],[.199999,first+1,true],[.2,first,false],[.239999,first,false],[.24,0,false],[total-dt,0,false]] as const) {
       f.action = { kind, time, connected: false };
       assert.equal(boxerPose(f, moves), pose);
-      const g = fighterGeometry(f, moves), c = celAt(kind, time, moves).cel;
+      const g = fighterGeometry(f, false, moves), c = celAt(kind, time, moves).cel;
       assert.equal(g.hit.length, active ? 1 : 0);
       assert.deepEqual(c.hurt, pose === 0 ? moves[kind].cels[3].hurt : boxerHurtByPose[pose]);
       if (active) {

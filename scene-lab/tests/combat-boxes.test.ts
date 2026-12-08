@@ -32,7 +32,7 @@ test('all thirteen attacks have valid phase boxes, no contacts outside active fr
       }
       const f = createFight(undefined, undefined, moves).player; f.x = 700; f.y = 50;
       f.action = { kind, time: time + cel.duration / 2, connected: false };
-      const right = fighterGeometry(f, moves); f.facing = -1; const left = fighterGeometry(f, moves);
+      const right = fighterGeometry(f, false, moves); f.facing = -1; const left = fighterGeometry(f, false, moves);
       for (const type of ['hurt', 'hit'] as const) for (let i = 0; i < right[type].length; i++) {
         assert.equal(left[type][i].left, 1400 - right[type][i].right);
         assert.equal(left[type][i].right, 1400 - right[type][i].left);
@@ -52,12 +52,12 @@ test('hybrid body boxes follow all four poses and recoil never keeps an active c
     [.24, moves.jab.cels[3].hurt, false],
   ] as const) {
     const f = createFight(undefined, undefined, moves).player; f.x = 700; f.facing = facing; f.action = {kind: 'jab', time, connected: false};
-    const g = fighterGeometry(f, moves);
+    const g = fighterGeometry(f, false, moves);
     assert.deepEqual(g.hurt, hurt.map(b => ({...b, left: 700 + (facing === 1 ? b.left : -b.right), right: 700 + (facing === 1 ? b.right : -b.left)})));
     assert.equal(g.hit.length, active ? 1 : 0);
   }
   const f = createFight(undefined, undefined, moves).player; f.crouch = true; f.action = {kind: 'jab', time: .3, connected: false};
-  assert.equal(Math.max(...fighterGeometry(f, moves).hurt.map(b => b.top)), 265);
+  assert.equal(Math.max(...fighterGeometry(f, false, moves).hurt.map(b => b.top)), 265);
 });
 
 test('padded reach connects at the edge and misses immediately outside without repeated damage, mirrored', () => {
@@ -108,7 +108,7 @@ test('original straight-punch stance exposes both legs and leaves the low gap be
   for (const kind of ['jab', 'long'] as const) for (const facing of [1, -1] as const) {
     const f = createFight(undefined, undefined, moves).player; f.x = 700; f.facing = facing;
     f.action = {kind, time: moves[kind].windup, connected: false};
-    const hurt = fighterGeometry(f, moves).hurt;
+    const hurt = fighterGeometry(f, false, moves).hurt;
     const contains = (offset: number) => hurt.some(b => b.left <= 700 + facing * offset && b.right >= 700 + facing * offset && b.bottom <= 70 && b.top >= 70);
     assert.equal(contains(0), false, `${kind} must not put a low hurt box in the empty centre`);
     assert.equal(contains(-140), true); assert.equal(contains(120), true);

@@ -71,7 +71,7 @@ test('low guard keeps its crouched posture and geometry through block hitstop an
   const guard = { block: true, down: true };
   stepFight(s, { ...idleInput(), ...guard }, dt); assert.equal(s.player.reaction, 'guard'); assert.equal(s.player.crouch, true);
   advance(s, .06, guard); assert.equal(s.player.reaction, 'guard'); assert.equal(s.player.crouch, true);
-  assert.equal(fighterGeometry(s.player).hurt.at(-1)?.top, 265); assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.guard, 100 - (moves.sweep.damage + 13));
+  assert.equal(fighterGeometry(s.player, false).hurt.at(-1)?.top, 265); assert.equal(s.player.hp, s.player.maxHp); assert.equal(s.player.guard, 100 - (moves.sweep.damage + 13));
   advance(s, .2, guard); assert.equal(s.player.blocking, true); assert.equal(s.player.crouch, true);
   stepFight(s, idleInput(), dt); assert.equal(s.player.blocking, false); assert.equal(s.player.crouch, false);
 });

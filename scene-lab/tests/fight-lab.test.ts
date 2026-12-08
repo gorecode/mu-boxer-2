@@ -22,12 +22,12 @@ test('cel duration, pose and collision share one source, including active bounda
     editCel('jab', 1, { hit: [{ left: 60, right: 300, bottom: 420, top: 510 }] }, moves);
     assert.equal(moves.jab.range, 365);
     s.player.action = { kind: 'jab', time: .199, connected: false };
-    assert.equal(fighterGeometry(s.player, moves).hit.length, 0);
+    assert.equal(fighterGeometry(s.player, false, moves).hit.length, 0);
     s.player.action.time = .2;
-    assert.deepEqual(fighterGeometry(s.player, moves).hit[0], { left: 660, right: 900, bottom: 420, top: 510 });
+    assert.deepEqual(fighterGeometry(s.player, false, moves).hit[0], { left: 660, right: 900, bottom: 420, top: 510 });
     s.player.facing = -1; s.player.y = 50;
-    assert.deepEqual(fighterGeometry(s.player, moves).hit[0], { left: 300, right: 540, bottom: 470, top: 560 });
-    s.player.action.time = .29; assert.equal(fighterGeometry(s.player, moves).hit.length, 0);
+    assert.deepEqual(fighterGeometry(s.player, false, moves).hit[0], { left: 300, right: 540, bottom: 470, top: 560 });
+    s.player.action.time = .29; assert.equal(fighterGeometry(s.player, false, moves).hit.length, 0);
   } finally { resetCels(moves); }
   assert.equal(moves.jab.windup, .08); assert.equal(moves.jab.cels[0].pose, 0);
   assert.equal(moves.jab.cels[1].hit[0].right, 273); assert.equal(moves.jab.range, 338);

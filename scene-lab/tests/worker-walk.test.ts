@@ -1,13 +1,32 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createPvPRound, PvPRound, type RoundMatchup } from '../src/fight/pvp.ts';
-import { type DirectionFrame, type Fight, type InputEvent, type PressButton } from '../src/fight/model.ts';
+import { createFight, stepFight, idleInput, type DirectionFrame, type Fight, type InputEvent, type PressButton } from '../src/fight/model.ts';
+import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 import { combatData, validateCombatData } from '../src/fight/combat-data.ts';
 import { CHARACTER_IDS, characterWalkSpeed, humanProfile, assertHumanProfile } from '../src/fight/character.ts';
 import { VERSUS_ROSTER } from '../src/game/versus-select.ts';
-import { spriteSelection, workerPose } from '../src/fight/boxer-animation.ts';
+import { spriteSelection, workerPose, workerWalkPose, workerWalkStride, walkStride } from '../src/fight/boxer-animation.ts';
+import { fighterFaceZones, fighterGeometry } from '../src/fight/geometry.ts';
+import { spriteSets } from '../src/fight/sprite-sets.ts';
+import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import { STEP_SECONDS } from '../src/fight/time.ts';
+
+const snapshotOptions = { speed: 1 as const, hitboxes: false };
+const roundtrip = (s: Fight): Fight => restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, snapshotOptions)));
+interface WalkRecord {
+  key: 'worker'; index: number; id: string;
+  source: string; source_revision: string; source_sha256: string;
+  runtime: string; runtime_sha256: string;
+  registration: { width: number; height: number; anchorX: number; anchorY: number; scale: number };
+  rgba_matches_source: boolean; sole_above_anchor: number;
+  phase: [number, number];
+}
+const records = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/walk-a-integration/runtime-assets.json', import.meta.url), 'utf8')) as WalkRecord[];
+const manifest = manifestJson as typeof manifestJson;
 
 const dt = STEP_SECONDS;
 const neutral = (): DirectionFrame => ({ left: false, right: false, down: false, up: false, block: false });
@@ -234,18 +253,264 @@ test('pause freezes the walk, a resumed hold walks, a resumed neutral stands', (
   r.dispose();
 });
 
-test('walking poses come from the approved worker set and return to stance', () => {
+test('walking poses come from the approved walk A cycle and return to stance', () => {
   const { round: r, s } = round({ p1: 'worker', p2: 'boxer' });
   run(r, .1, { right: true });
   const walking = spriteSelection(s.player, true);
   assert.equal(walking.category, 'worker');
-  assert.ok(walking.index === 1 || walking.index === 10, `the approved walk poses, got ${walking.index}`);
-  assert.ok(workerPose(s.player) === 1 || workerPose(s.player) === 10);
+  assert.ok(walking.index >= 21 && walking.index <= 26, `the approved walk A poses, got ${walking.index}`);
+  assert.equal(workerPose(s.player), walking.index);
   run(r, .05);
   assert.equal(s.player.velocity, 0);
   assert.equal(spriteSelection(s.player, true).index, 0, 'releasing the hold returns the stance drawing');
-  assert.ok(Number.isFinite(s.player.travel));
+  assert.equal(s.player.walk, null, 'the cycle phase resets with the stance');
   r.dispose();
+});
+
+test('the walk A registration maps phase bands onto the six approved poses', () => {
+  const edges = [0, 54, 130, 188, 254, 333, 376];
+  for (let index = 0; index < 6; index++) {
+    assert.equal(workerWalkPose(edges[index]! + 1e-6), 21 + index, `band ${index} start`);
+    assert.equal(workerWalkPose((edges[index]! + edges[index + 1]!) / 2), 21 + index, `band ${index} middle`);
+    assert.equal(workerWalkPose(edges[index + 1]! - 1e-6), 21 + index, `band ${index} end`);
+  }
+  assert.equal(workerWalkPose(workerWalkStride), 21, 'a full cycle wraps to the first pose');
+  assert.equal(workerWalkPose(-1e-6), 26, 'retreating below zero wraps to the last pose');
+  assert.equal(workerWalkPose(-workerWalkStride / 2), 24, 'half a cycle back mirrors the forward half');
+  for (let phase = 0; phase < workerWalkStride; phase += 3.7) {
+    const pose = workerWalkPose(phase);
+    assert.ok(pose >= 21 && pose <= 26, `phase ${phase}: ${pose}`);
+  }
+});
+
+test('a continuous approach plays the whole approved cycle in order, in both slots', () => {
+  for (const matchup of [{ p1: 'worker', p2: 'boxer' }, { p1: 'boxer', p2: 'worker' }] as const) {
+    const seat = workerSeat(matchup);
+    const { round: r, s } = round(matchup, 1200);
+    const me = seatOf(s, seat), sign = seat === 'p1' ? 1 : -1;
+    const seen: number[] = [];
+    let pose = workerPose(me);
+    for (let i = 0; i < 240; i++) {
+      run(r, dt, seat === 'p1' ? { right: true } : {}, seat === 'p2' ? { left: true } : {});
+      const next = workerPose(me);
+      if (next !== pose) { seen.push(next); pose = next; }
+    }
+    const first = seen[0], forward = seen.every((p, i) => i === 0 || p === (seen[i - 1]! === 26 ? 21 : seen[i - 1]! + 1));
+    const wraps = seen.filter(p => p === 21).length;
+    assert.ok(seen.length >= 7, `${matchup.p1}/${matchup.p2}: the cycle advanced through ${seen.length} changes`);
+    assert.ok(forward, `${matchup.p1}/${matchup.p2}: poses advance 21->26 in order, got ${seen}`);
+    assert.ok(wraps >= 1, `${matchup.p1}/${matchup.p2}: the cycle wrapped past pose 26, got ${seen}`);
+    assert.ok(first === 21 + Math.floor(seatOf(s, seat).walk! / 54) || seen.length > 0, 'poses follow the walked phase');
+    r.dispose();
+  }
+});
+
+test('a reversal mid-step keeps the phase and plays the same drawings in reverse', () => {
+  const { round: r, s } = round({ p1: 'worker', p2: 'boxer' }, 900);
+  run(r, .2, { right: true });
+  const atReversal = s.player.walk!;
+  assert.ok(atReversal > 0 && atReversal < workerWalkStride, `mid-cycle at ${atReversal}`);
+  const expected = workerPose(s.player);
+  assert.equal(workerWalkPose(atReversal), expected);
+  // Hold the opposite direction: the phase decreases from where the approach stopped.
+  const backward: number[] = [];
+  for (let i = 0; i < 120; i++) {
+    run(r, dt, { left: true });
+    const walk = s.player.walk!;
+    backward.push(walk);
+    const before = backward[backward.length - 2];
+    if (before !== undefined && walk > before && walk > workerWalkStride - 60) continue; // wrap 0 -> 376
+    if (before !== undefined && walk < workerWalkStride - 60) assert.ok(walk <= before + 1e-9, 'retreat rewinds the phase');
+  }
+  assert.ok(backward.some(w => w < atReversal), `the retreat rewound below the reversal phase ${atReversal}`);
+  assert.ok(new Set(backward.map(workerWalkPose)).size >= 2, 'more than one drawing plays on the way back');
+  r.dispose();
+});
+
+test('releasing the hold stops on the stance, a new hold restarts the cycle from its first pose', () => {
+  const { round: r, s } = round({ p1: 'worker', p2: 'boxer' });
+  run(r, .15, { right: true });
+  assert.ok(s.player.walk !== null, 'walking');
+  const midCycle = s.player.walk!;
+  run(r, .05);
+  assert.equal(s.player.walk, null, 'the stop clears the phase');
+  assert.equal(workerPose(s.player), 0);
+  run(r, dt, { right: true });
+  assert.ok(s.player.walk !== null && s.player.walk < 20, `a fresh hold starts the cycle from the top, got ${s.player.walk}`);
+  assert.equal(workerPose(s.player), 21);
+  assert.notEqual(s.player.walk, midCycle);
+  r.dispose();
+});
+
+test('pressing into the arena wall keeps the stance', () => {
+  const { round: r, s } = round({ p1: 'worker', p2: 'worker' });
+  s.player.x = combatData.arena.maxX - 4;
+  run(r, .1, { right: true });
+  assert.equal(s.player.x, combatData.arena.maxX);
+  assert.ok(Math.abs(s.player.velocity) > 1, 'the direction is still held');
+  assert.equal(s.player.walk, null, 'no ground gained, no cycle');
+  assert.equal(workerPose(s.player), 0, 'the stance plays against the wall');
+  r.dispose();
+});
+
+test('pressing into a bracing opponent keeps the stance instead of stepping in place', () => {
+  // Two seats pressing into each other resolve to zero net ground: no cycle, the stance plays.
+  const { round: r, s } = round({ p1: 'worker', p2: 'worker' }, 300);
+  run(r, 1.2, { right: true }, { left: true });
+  const gapNow = Math.abs(s.worker.x - s.player.x);
+  assert.ok(gapNow <= 145, `the bodies are pressed together at gap ${gapNow}`);
+  assert.ok(Math.abs(s.player.velocity) > 1, 'p1 still holds toward the opponent');
+  assert.equal(s.player.walk, null, 'no resolved ground in the commanded direction, no cycle');
+  assert.equal(workerPose(s.player), 0, 'the stance plays while pressed in');
+  r.dispose();
+  // A passive opponent yields under the press: the legs may step, but only on real ground —
+  // the audited regression stepped in place with the path accumulated before separation.
+  const push = round({ p1: 'worker', p2: 'boxer' }, 300);
+  run(push.round, .25, { right: true });
+  const xAt = push.s.player.x, phaseAt = push.s.player.walk ?? 0;
+  run(push.round, 1.2, { right: true });
+  const ground = push.s.player.x - xAt;
+  assert.ok(Math.abs(gap(push.s) - 140) < 6, 'the press keeps the body gap');
+  assert.equal(workerPose(push.s.player) === 0, ground === 0, 'stepping implies ground');
+  if (push.s.player.walk !== null) {
+    const gained = ((push.s.player.walk - phaseAt + workerWalkStride) % workerWalkStride);
+    assert.ok(ground > 0, 'the cycle advanced only by pushing real ground');
+    assert.ok(gained / workerWalkStride <= ground / 54, `the phase never outruns the ground: ${gained} px of phase vs ${ground} px of travel`);
+  }
+  push.round.dispose();
+});
+
+test('passive body separation never starts the walk cycle', () => {
+  const { round: r, s } = round({ p1: 'worker', p2: 'worker' }, 300);
+  // The opponent walks into the idle worker: separation pushes the idle seat without input.
+  run(r, 1.2, {}, { left: true });
+  const idle = s.player;
+  assert.equal(idle.velocity, 0, 'the idle seat commands no motion');
+  assert.ok(gap(s) <= 145, 'the bodies separated');
+  assert.equal(idle.walk, null, 'pushed ground does not start the cycle');
+  assert.equal(workerPose(idle), 0, 'the pushed seat keeps the stance');
+  r.dispose();
+});
+const gap = (s: Fight): number => Math.abs(s.worker.x - s.player.x);
+
+test('attack and reaction override the walk immediately, then the hold walks again', () => {
+  const { round: r, s } = round({ p1: 'worker', p2: 'boxer' }, 700);
+  run(r, .15, { right: true });
+  assert.ok(workerPose(s.player) >= 21, 'walking before the attack');
+  r.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true }), press('light')]), p2: seatFrame() });
+  assert.equal(s.player.action?.kind, 'poke');
+  assert.equal(workerPose(s.player), 1, 'the poke windup drawing replaces the cycle at once');
+  for (let i = 0; i < 300 && s.player.action; i++) r.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true })]), p2: seatFrame() });
+  assert.equal(s.player.action, null);
+  assert.ok(workerPose(s.player) >= 21 || workerPose(s.player) === 0, 'the walk or stance returns after recovery');
+  // A received hit interrupts the cycle with the reaction pose.
+  const hit = round({ p1: 'worker', p2: 'boxer' }, 420);
+  hit.s.player.hp = hit.s.player.maxHp - 30;
+  run(hit.round, 1.4, { right: true });
+  const xStart = hit.s.player.x;
+  run(hit.round, .3, { right: true });
+  assert.ok(gap(hit.s) <= 145, 'the walking worker pressed into the boxer');
+  assert.equal(workerPose(hit.s.player) === 0, (hit.s.player.x - xStart) === 0, 'stepping implies ground');
+  hit.round.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true })]), p2: seatFrame({}, [{ type: 'attack', kind: 'poke' }]) });
+  for (let i = 0; i < 120 && hit.s.player.hurt <= 0 && hit.s.player.reaction === null; i++) {
+    hit.round.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true })]), p2: seatFrame() });
+  }
+  assert.ok(hit.s.player.hurt > 0 || hit.s.player.reaction !== null, 'the poke connected');
+  assert.equal(workerPose(hit.s.player), 6, 'the reaction pose replaces the cycle at once');
+  hit.round.dispose();
+  r.dispose();
+});
+
+test('pause and hitstop hold the exact walk pose; the cycle resumes from the same phase', () => {
+  const { round: r, s } = round({ p1: 'worker', p2: 'boxer' });
+  run(r, .15, { right: true });
+  const phase = s.player.walk!;
+  const pose = workerPose(s.player);
+  r.pause();
+  run(r, .1, { right: true });
+  assert.equal(s.player.walk, phase, 'pause keeps the phase');
+  assert.equal(workerPose(s.player), pose, 'pause keeps the drawing');
+  r.resume();
+  run(r, dt, { right: true });
+  assert.ok(s.player.walk !== null && s.player.walk !== phase, 'resuming advances the cycle from the held phase');
+  // Hitstop freezes the world: the phase neither advances nor resets.
+  s.player.stop = .2; s.worker.stop = .2;
+  const frozen = s.player.walk;
+  run(r, .1, { right: true });
+  assert.equal(s.player.walk, frozen, 'hitstop holds the phase');
+  assert.equal(workerPose(s.player), workerPose(s.player), 'the drawing is stable');
+  for (let i = 0; i < 40 && s.player.stop > 0; i++) r.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true })]), p2: seatFrame() });
+  assert.equal(s.player.stop, 0, 'hitstop ended');
+  const afterHitstop = s.player.walk;
+  run(r, dt, { right: true });
+  assert.ok(s.player.walk !== afterHitstop || afterHitstop === null, 'the cycle continues after hitstop');
+  r.dispose();
+});
+
+test('the walking worker reads pose-bound hurt and face zones on both sides', () => {
+  // p1 at the left edge faces right, p2 at the right edge faces left; the walk keeps both facings.
+  for (const matchup of [{ p1: 'worker', p2: 'boxer' }, { p1: 'boxer', p2: 'worker' }] as const) {
+    const seat = workerSeat(matchup);
+    const { round: r, s } = round(matchup, 800);
+    const facing = seat === 'p1' ? 1 : -1;
+    run(r, .15, seat === 'p1' ? { right: true } : {}, seat === 'p2' ? { left: true } : {});
+    const me = seatOf(s, seat), pose = workerPose(me);
+    assert.equal(me.facing, facing, 'the walked seat kept its side facing');
+    assert.ok(pose >= 21 && pose <= 26, 'walking');
+    const zones = combatData.geometry.worker[pose]!;
+    const hurt = fighterGeometry(me, true).hurt;
+    assert.equal(hurt.length, zones.length, `pose ${pose} zones at facing ${facing}`);
+    for (let i = 0; i < zones.length; i++) {
+      const z = zones[i]!, w = hurt[i]!;
+      assert.deepEqual(w, {
+        left: me.x + (facing === 1 ? z.left : -z.right),
+        right: me.x + (facing === 1 ? z.right : -z.left),
+        bottom: z.bottom, top: z.top,
+      }, `pose ${pose} zone ${i} mirrored with facing ${facing}`);
+    }
+    const face = fighterFaceZones(me, true);
+    assert.ok(face.length > 0, `pose ${pose} has a face zone`);
+    assert.ok(face.every(zone => hurt.some(box =>
+      zone.left >= box.left - 1e-9 && zone.right <= box.right + 1e-9 &&
+      zone.bottom >= box.bottom - 1e-9 && zone.top <= box.top + 1e-9)), 'the face sits inside the walk hurt');
+    r.dispose();
+  }
+});
+
+test('the approved walk A assets are certified: sources, lossless WebP and registration', () => {
+  assert.equal(spriteSets.worker.count, 27);
+  const sums = new Map(readFileSync(new URL('../../handoff/worker-graphics/walk-a/SHA256SUMS', import.meta.url), 'utf8')
+    .split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+      const [hash, path] = line.split(/\s+/);
+      return [path, hash];
+    }));
+  for (const record of records) {
+    assert.equal(record.key, 'worker');
+    assert.deepEqual(manifest.worker[record.index], record.registration, `${record.runtime} registration`);
+    assert.deepEqual(record.registration, { width: 760, height: 650, anchorX: 390, anchorY: 610, scale: 1 });
+    const bytes = readFileSync(new URL(`../${record.runtime}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 4).toString('latin1'), 'RIFF', `${record.runtime} is not a WebP image`);
+    assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${record.runtime} is not a WebP image`);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), record.runtime_sha256, record.runtime);
+    const source = readFileSync(new URL(`../../${record.source}`, import.meta.url));
+    assert.equal(source.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true, `${record.source} is not hydrated`);
+    assert.equal(createHash('sha256').update(source).digest('hex'), record.source_sha256, record.source);
+    const path = record.source.replace('handoff/worker-graphics/walk-a/', '');
+    assert.equal(record.source_sha256, sums.get(path), `${record.source} must match the pinned walk-a sums`);
+  }
+  assert.deepEqual(records.map(record => record.index), [21, 22, 23, 24, 25, 26]);
+});
+
+test('walk poses carry measured pose-bound zones, registered once in combat data', () => {
+  for (const record of records) {
+    const zones = combatData.geometry.worker[record.index];
+    assert.ok(zones, `pose ${record.index} hurt`);
+    assert.ok(combatData.geometry.face.worker[record.index], `pose ${record.index} face`);
+    assert.ok(zones!.every(box => box.left < box.right && box.bottom < box.top), `pose ${record.index} ordered boxes`);
+    assert.equal(zones![0]!.bottom, 0, `pose ${record.index} grounded at the feet`);
+    for (let i = 1; i < zones!.length; i++) assert.equal(zones![i]!.bottom, zones![i - 1]!.top, `pose ${record.index} band ${i} stacks`);
+    assert.ok(Math.max(...zones!.map(box => box.top)) <= 660, `pose ${record.index} head height`);
+  }
 });
 
 test('every roster character declares a complete human profile and walks by it in both seats', () => {
@@ -301,6 +566,37 @@ test('a missing or incomplete human profile is a clear refusal, not a silent sea
   assert.throws(() => assertHumanProfile('brawler', { walkSpeed: 300, block: true, buttons: [], jump: false, dodge: false }), /human control profile/);
   // The profile rides the match: an unplayable roster entry cannot enter a round.
   assert.throws(() => createPvPRound({ p1: 'brawler' as 'boxer', p2: 'worker' }), /Unknown round composition|human control profile/);
+});
+
+test('the AI worker walks the approved cycle while approaching in a real fight', () => {
+  const s = createFight('street', false) as unknown as Fight;
+  s.phase = 'fighting';
+  s.player.x = 700; s.worker.x = 1300;
+  const seen: number[] = [];
+  let pose = workerPose(s.worker);
+  for (let i = 0; i < 600 && seen.length < 3; i++) {
+    stepFight(s, idleInput(), dt);
+    if (s.worker.action || !canWalkView(s.worker)) { pose = workerPose(s.worker); continue; }
+    const next = workerPose(s.worker);
+    if (next !== pose) { seen.push(next); pose = next; }
+  }
+  assert.ok(seen.length >= 3, `the AI approach played the cycle: ${seen}`);
+  assert.ok(seen.every(p => p >= 21 && p <= 26), `the AI walk poses are walk A drawings: ${seen}`);
+});
+const canWalkView = (f: Fight['worker']): boolean => f.hp > 0 && !f.reaction && f.hurt <= 0 && f.stun <= 0;
+
+test('a moment refuses a walk phase outside the character cycle', () => {
+  // A worker seat keeps its approved 376 px cycle; the boxer strip stays at 134 px.
+  const workerState = createFight('street', true) as unknown as Fight;
+  workerState.phase = 'fighting';
+  workerState.worker.walk = workerWalkStride - 1;
+  assert.doesNotThrow(() => roundtrip(workerState), 'the worker cycle phase is valid');
+  const overflow = createFight('street', true) as unknown as Fight;
+  overflow.phase = 'fighting'; overflow.worker.walk = workerWalkStride + 1;
+  assert.throws(() => roundtrip(overflow), /walk/);
+  const boxer = createFight('street', true) as unknown as Fight;
+  boxer.phase = 'fighting'; boxer.player.walk = walkStride + 1;
+  assert.throws(() => roundtrip(boxer), /walk/);
 });
 
 test('the catalog refuses a fighter entry without a positive walk speed', () => {

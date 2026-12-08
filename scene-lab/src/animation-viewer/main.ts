@@ -151,7 +151,7 @@ function drawBoxes(): void {
   screen.save();
   screen.lineWidth = 2 / Math.min(3, view.zoom) * 1.5;
   for (const name of ['worker', 'player'] as const) {
-    const geometry = fighterGeometry(player.state[name]);
+    const geometry = fighterGeometry(player.state[name], name === 'worker');
     for (const kind of ['hurt', 'hit'] as const) {
       screen.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
       screen.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';

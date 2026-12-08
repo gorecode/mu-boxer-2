@@ -46,10 +46,10 @@ test('chosen keys have exact timing, crouched recovery, mirrored hit zones and n
     for (const [time, pose, active] of samples) {
       f.action = { kind, time, connected: false };
       assert.equal(boxerPose(f, moves), pose);
-      assert.equal(fighterGeometry(f, moves).hit.length, active ? 1 : 0);
+      assert.equal(fighterGeometry(f, false, moves).hit.length, active ? 1 : 0);
       if (pose !== 5) assert.deepEqual(celAt(kind, time, moves).cel.hurt, boxerHurtByPose[pose]);
       if (active) {
-        const hit = fighterGeometry(f, moves).hit[0];
+        const hit = fighterGeometry(f, false, moves).hit[0];
         assert.equal(facing === 1 ? hit.right - f.x : f.x - hit.left, kind === 'crouchKick' ? 256 : 379);
       }
     }

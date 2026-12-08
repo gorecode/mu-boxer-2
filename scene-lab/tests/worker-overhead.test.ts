@@ -127,7 +127,7 @@ test('damage is possible only in the active phase while active and hold share on
   for (const [time, strike] of [[.599, -1], [.6, 0], [.7199, 0], [.72, -1], [.8, -1]] as const) {
     s.worker.action.time = time;
     assert.equal(strikeAt('overhead', time, moves), strike, `strikeAt at ${time}`);
-    assert.equal(fighterGeometry(s.worker, moves).hit.length, strike === 0 ? 1 : 0, `hit boxes at ${time}`);
+    assert.equal(fighterGeometry(s.worker, true, moves).hit.length, strike === 0 ? 1 : 0, `hit boxes at ${time}`);
     assert.equal(workerPose(s.worker, moves), time < .6 ? 16 : time < .81 ? 17 : 18, `pose at ${time}`);
     assert.equal(spriteSelection(s.worker, true, false, moves).index, workerPose(s.worker, moves));
   }

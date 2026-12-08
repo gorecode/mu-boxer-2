@@ -89,11 +89,11 @@ test('attacks, guard, crouch, dodge, airborne, hurt, stun and defeat override wa
 test('walking hurt zones follow both legs and the lowered head, mirror, and leave empty space between feet', () => {
   const headTops = [570, 565.24, 560.48, 565.24];
   for (let frame = 0; frame < 4; frame++) {
-    const f = ready().player; f.walk = frame * 33.5; const right = fighterGeometry(f);
+    const f = ready().player; f.walk = frame * 33.5; const right = fighterGeometry(f, false);
     assert.equal(right.hit.length, 0); assert.equal(right.hurt.length, 4);
     assert.ok(Math.abs(Math.max(...right.hurt.map(b => b.top)) - headTops[frame]) < 1e-9);
     assert.ok(!right.hurt.some(b => overlaps(b, { left: 699, right: 701, bottom: 30, top: 50 })));
-    f.facing = -1; const left = fighterGeometry(f);
+    f.facing = -1; const left = fighterGeometry(f, false);
     for (let i = 0; i < right.hurt.length; i++) {
       assert.equal(left.hurt[i].left, 1400 - right.hurt[i].right);
       assert.equal(left.hurt[i].right, 1400 - right.hurt[i].left);
@@ -101,10 +101,10 @@ test('walking hurt zones follow both legs and the lowered head, mirror, and leav
     }
   }
   const f = ready().player; f.walk = 67;
-  assert.equal(fighterGeometry(f).hurt[0].left, 458);
-  assert.equal(fighterGeometry(f).hurt[1].right, 887);
+  assert.equal(fighterGeometry(f, false).hurt[0].left, 458);
+  assert.equal(fighterGeometry(f, false).hurt[1].right, 887);
   f.action = { kind: 'heavy', time: 0, connected: false };
-  assert.equal(fighterGeometry(f).hurt.length, 3);
+  assert.equal(fighterGeometry(f, false).hurt.length, 3);
 });
 
 test('a round ending in the middle of a step returns the winner to stance', () => {

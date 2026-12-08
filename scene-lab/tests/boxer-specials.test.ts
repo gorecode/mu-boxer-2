@@ -167,7 +167,7 @@ test('two independent contact windows follow real poses, padded fists and mirror
     const f = ready().player; f.x = 700; f.facing = facing; let time = 0, strike = 0;
     for (const cel of moves[kind].cels) {
       f.action = { kind, time: time + cel.duration / 2, connected: false };
-      const boxes = fighterGeometry(f, moves);
+      const boxes = fighterGeometry(f, false, moves);
       if (cel.phase === 'active') {
         assert.equal(strikeAt(kind, f.action.time, moves), strike++); assert.equal(boxes.hit.length, 1);
         const tip = cel.pose === 2 ? 254.66 : cel.pose === 3 ? 227.29 : 139.23;

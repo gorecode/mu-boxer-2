@@ -270,7 +270,8 @@ export class FightRenderer {
     const c = this.ctx;
     c.save(); c.lineWidth = 2;
     for (const f of [s.worker, s.player]) {
-      const geometry = fighterGeometry(f, this.catalog());
+      const isWorker = f === s.worker;
+      const geometry = fighterGeometry(f, isWorker, this.catalog());
       for (const kind of ['hurt', 'hit'] as const) {
         c.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
         c.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
@@ -281,7 +282,7 @@ export class FightRenderer {
       }
       // The clod's real target zones (#261): the same face boxes the contact check reads, mirrored with the fighter.
       c.strokeStyle = '#ffd166'; c.fillStyle = '#ffd16622';
-      for (const b of fighterFaceZones(f, this.catalog())) {
+      for (const b of fighterFaceZones(f, isWorker, this.catalog())) {
         c.fillRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
         c.strokeRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
       }

@@ -227,18 +227,18 @@ test('impact stops fighters independently, locates the contact and recovers from
 test('pose boxes follow facing and height, disappear outside active frames, and expose the extended arm', () => {
   const s = duel(), p = s.player;
   p.action = { kind: 'jab', time: .079, connected: false };
-  assert.equal(fighterGeometry(p).hit.length, 0);
+  assert.equal(fighterGeometry(p, false).hit.length, 0);
   p.action.time = .11;
-  const right = fighterGeometry(p);
+  const right = fighterGeometry(p, false);
   assert.equal(right.hit.length, 1); assert.equal(right.hurt.length, 5);
   assert.equal(right.hit[0].right, 873);
-  p.facing = -1; const left = fighterGeometry(p);
+  p.facing = -1; const left = fighterGeometry(p, false);
   assert.equal(left.hit[0].left, 327); assert.equal(left.hit[0].right, 545);
-  p.y = 100; assert.equal(fighterGeometry(p).hit[0].top, left.hit[0].top + 100);
-  p.action.time = .19; assert.equal(fighterGeometry(p).hit.length, 0);
+  p.y = 100; assert.equal(fighterGeometry(p, false).hit[0].top, left.hit[0].top + 100);
+  p.action.time = .19; assert.equal(fighterGeometry(p, false).hit.length, 0);
   p.action = null; p.crouch = true; p.y = 0;
-  assert.equal(Math.max(...fighterGeometry(p).hurt.map(b => b.top)), 265);
-  p.crouch = false; p.reaction = 'down'; assert.equal(fighterGeometry(p).hurt[0].top, 85);
+  assert.equal(Math.max(...fighterGeometry(p, false).hurt.map(b => b.top)), 265);
+  p.crouch = false; p.reaction = 'down'; assert.equal(fighterGeometry(p, false).hurt[0].top, 85);
   const a = { left: 0, bottom: 0, right: 10, top: 10 };
   assert.equal(overlaps(a, { left: 10, bottom: 2, right: 20, top: 8 }), true);
   assert.equal(overlaps(a, { left: 10.001, bottom: 2, right: 20, top: 8 }), false);
@@ -281,6 +281,6 @@ test('jab reaches the drawn fist at 300px in either facing and respects contact 
   const immune = duel(); immune.worker.invulnerable = .5;
   advance(immune, .15, { light: true }); assert.equal(immune.worker.hp, immune.worker.maxHp);
   const s = duel(); s.player.action = { kind: 'jab', time: .11, connected: false };
-  const hit = fighterGeometry(s.player).hit[0];
+  const hit = fighterGeometry(s.player, false).hit[0];
   assert.deepEqual(hit, { left: 655, right: 873, bottom: 420, top: 493 });
 });
