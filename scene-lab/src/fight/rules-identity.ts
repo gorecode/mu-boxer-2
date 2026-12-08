@@ -41,8 +41,11 @@ import { combatData } from './combat-data.ts';
  * Version 15 is that bump for the CPU dash's exclusive control (#447): while the Worker's
  * escape dash is in flight its brain neither guards, steps nor strikes, so a moment taken
  * before the fix replays with a different escape.
+ * Version 16 is that bump for the bounded separation after a side-change dash (#448): a pair that
+ * is still overlapped when the committed travel ends now separates over several steps from the
+ * positions both bodies really have, instead of jumping to the symmetric layout in one step.
  */
-export const RULES_IDENTITY_VERSION = 15;
+export const RULES_IDENTITY_VERSION = 16;
 
 export interface RulesIdentity { version: number; digest: string }
 
