@@ -51,6 +51,10 @@ h2 { font: italic 900 clamp(23px, 4vw, 57px)/1.05 Arial, sans-serif; letter-spac
 .result-stats { display: flex; justify-content: center; gap: 30px; font-size: 11px; margin: 0 0 25px; color: #bd9a8b; }
 .result-stats b { display: block; color: #efd1b2; font-size: 25px; margin-bottom: 5px; }
 #callout { position: absolute; top: 24%; left: 0; width: 100%; text-align: center; font: italic 900 clamp(18px, 4.8vw, 70px) Arial, sans-serif; color: #f5ce9e; text-shadow: 3px 4px #331d28; pointer-events: none; }
+/* Live combo feedback (#457) drops the announce treatment for a compact bottom
+   chip: the full-width banner wraps over the fighters mid-exchange and covers
+   the guard readouts on phones, while the floor edge stays free in both hosts. */
+#callout[data-mode='combo'] { top: auto; bottom: 3.2%; left: 50%; width: auto; max-width: 96%; transform: translateX(-50%); font-size: clamp(12px, 1.4vw, 20px); line-height: 1.1; white-space: nowrap; letter-spacing: .04em; padding: 4px 14px; background: #1a1219d9; border: 1px solid #f0bf9b66; text-shadow: 2px 3px #331d28; }
 .toolbar { min-height: 60px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #453037; gap: 12px; }
 .toolbar-notice { font-size: 10px; color: #ffc290; }
 .toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 23px; }

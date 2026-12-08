@@ -650,12 +650,15 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.bool('pause', 'disabled', !['fighting', 'countdown', 'ending', 'paused'].includes(phase));
     hud.firstText('pause', phase === 'paused' ? i18n.t('hud:toolbar.resume') : i18n.t('hud:toolbar.pause'));
     let callout = '';
+    let calloutMode = '';
     if (phase === 'countdown') callout = fight.countdown > .55 ? i18n.t('hud:callout.versus') : i18n.t('hud:callout.fight');
     else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
       const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
       callout = `${i18n.t('hud:callout.combo', { count: fight.combo })} · ${i18n.t('hud:callout.comboDamage', { damage: fight.comboDamage, percent })}`;
+      calloutMode = 'combo';
     }
     hud.text('callout', callout);
+    hud.data('callout', 'mode', calloutMode);
     const attack = fight.worker.action, brain = fight.brain;
     hud.dataset('workerStage', String(brain.stage)); hud.dataset('workerStageTime', String(brain.stageTime));
     // The prepared-defense diagnostic (#414): the familiar kind the memory is currently meeting with a held stance.
