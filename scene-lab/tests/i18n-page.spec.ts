@@ -229,3 +229,58 @@ test('the fight start button keeps every loading-state label in the active local
   await expect(page.locator('#start')).toHaveText('START THE FIGHT →');
   expect(errors).toEqual([]);
 });
+
+/**
+ * The note next to the start button is translatable state (#465): while the
+ * art list is held, after an image failure and after a successful retry the
+ * note follows the active locale together with the button, a failure keeps its
+ * asset name, and a cleared note never comes back on a later switch.
+ */
+test('the load note follows the locale during a held load, after a failure and after the retry', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let release!: () => void;
+  const released = new Promise<void>(resolve => { release = resolve; });
+  let held = true;
+  let missing = true;
+  await page.route('**/art/fight/manifest.json', async route => {
+    if (!held) { await route.continue().catch(() => undefined); return; }
+    held = false;
+    await released;
+    await route.continue().catch(() => undefined);
+  });
+  await page.route('**/art/fight/boxer-5.webp', route => missing ? route.abort() : route.continue());
+
+  await page.goto(fightUrl);
+  // The art list is held, so the loading card stays on screen while the language changes.
+  await expect(page.locator('#load-status')).toHaveText('Готовим двор и бойцов.');
+  await expect(page.locator('#start')).toHaveText('ЗАГРУЗКА РИСУНКОВ…');
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#load-status')).toHaveText('Preparing the yard and the fighters.');
+  await expect(page.locator('#start')).toHaveText('LOADING ARTWORK…');
+  await page.screenshot({ path: info.outputPath('fight-loading-note-en.png') });
+  await page.locator('#fight-lang-ru').click();
+  await expect(page.locator('#load-status')).toHaveText('Готовим двор и бойцов.');
+
+  // The held list is released and one image fails: the failure keeps its asset name in both locales.
+  release();
+  await expect(page.locator('#load-status')).toHaveText('Не загрузился рисунок: boxer-5.webp');
+  await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#load-status')).toHaveText('Failed to load artwork: boxer-5.webp');
+  await expect(page.locator('#start')).toHaveText('RETRY LOADING');
+  await page.screenshot({ path: info.outputPath('fight-load-failed-note-en.png') });
+  await page.locator('#fight-lang-ru').click();
+  await expect(page.locator('#load-status')).toHaveText('Не загрузился рисунок: boxer-5.webp');
+
+  // A successful retry clears the note for good: no later switch brings the old text back.
+  missing = false;
+  await page.locator('#start').click();
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#load-status')).toBeHidden();
+  await page.locator('#fight-lang-en').click();
+  await expect(page.locator('#start')).toHaveText('START THE FIGHT →');
+  await expect(page.locator('#load-status')).toBeHidden();
+  await expect(page.locator('#load-status')).toHaveText('');
+  expect(errors).toEqual([]);
+});

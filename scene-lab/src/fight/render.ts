@@ -26,6 +26,21 @@ const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
 function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('Asset load aborted', 'AbortError');
 }
+/**
+ * A load failure that keeps its catalog key and interpolation params (#465):
+ * the note can be rendered again after a locale change, while `message` stays
+ * the string of the locale the failure happened in.
+ */
+export class AssetLoadError extends Error {
+  readonly key: string;
+  readonly params?: Record<string, unknown>;
+  constructor(key: string, params?: Record<string, unknown>) {
+    super(i18n.t(key, params ?? {}));
+    this.name = 'AssetLoadError';
+    this.key = key;
+    this.params = params;
+  }
+}
 function loadImage(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(abortReason(signal)); return; }
@@ -33,7 +48,7 @@ function loadImage(url: string, signal: AbortSignal): Promise<HTMLImageElement> 
     const cleanup = (): void => { image.onload = null; image.onerror = null; signal.removeEventListener('abort', abort); };
     const abort = (): void => { cleanup(); image.removeAttribute('src'); reject(abortReason(signal)); };
     image.onload = () => { cleanup(); resolve(image); };
-    image.onerror = () => { cleanup(); reject(new Error(i18n.t('hud:load.image', { name: url.split('/').pop() }))); };
+    image.onerror = () => { cleanup(); reject(new AssetLoadError('hud:load.image', { name: url.split('/').pop() })); };
     signal.addEventListener('abort', abort, { once: true });
     image.src = url;
   });
@@ -62,10 +77,10 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
   signal?.addEventListener('abort', forwardAbort, { once: true });
   try {
     const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: controller.signal });
-    if (!response.ok) throw new Error(i18n.t('hud:load.manifest'));
+    if (!response.ok) throw new AssetLoadError('hud:load.manifest');
     let manifest: SpriteManifest;
     try { manifest = validateSpriteManifest(await response.json()); }
-    catch { throw new Error(i18n.t('hud:load.poses')); }
+    catch { throw new AssetLoadError('hud:load.poses'); }
     const requests: LoadRequest[] = spriteCategories.flatMap(category => Array.from({ length: spriteSets[category].count },
       (_, index) => ({ category, index, url: assetBase + spriteFiles[category](index) })));
     const load = (url: string): Promise<HTMLImageElement> => loadImage(url, controller.signal)
@@ -75,7 +90,7 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
     requests.forEach((request, position) => {
       const image = loaded[position], frame = manifest[request.category][request.index];
       // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
-      if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new Error(i18n.t('hud:load.poses'));
+      if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
       images[request.category][request.index] = image;
     });
     return { arena, ...images, manifest };
@@ -114,7 +129,7 @@ export class FightRenderer {
       canvas.height = Math.round(logicalArena.height * this.raster);
     }
     const context = canvas.getContext('2d');
-    if (!context) throw new Error(i18n.t('hud:load.canvas'));
+    if (!context) throw new AssetLoadError('hud:load.canvas');
     this.ctx = context;
   }
   clear(): void { this.particles = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
