@@ -39,10 +39,10 @@ const down = async action => {
   const box = await page.locator(panel(action)).boundingBox();
   await touch({ type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }] });
 };
-/** Slides the held finger onto `target`'s centre and lifts it there. */
-const up = async target => {
-  const box = await target.boundingBox();
-  await touch({ type: 'touchMove', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }] });
+/** Slides the held finger onto `box`'s centre and lifts it there; a null box
+ * (the notice is hidden once the base revision resumes) lifts in place. */
+const up = async box => {
+  if (box) await touch({ type: 'touchMove', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }] });
   await touch({ type: 'touchEnd', touchPoints: [] });
 };
 
@@ -65,7 +65,8 @@ await page.screenshot({ path: `${out}/03-after-resume-click.png` });
 
 // The finger lifts onto the notice — a neutral spot of the pause card: the
 // panel is hidden under the card, so a lift from the button would synthesize a
-// click on whatever card control sits at the finger's position.
+// click on whatever card control sits at the finger's position. On the base
+// revision the card closed at the click, so the lift happens in place.
 await up(await page.locator('#versus-notice').boundingBox());
 await page.waitForTimeout(200);
 const cardOpen = await page.evaluate(() => !document.querySelector('#pause-card')?.hasAttribute('hidden'));
