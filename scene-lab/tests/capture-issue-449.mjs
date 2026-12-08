@@ -31,6 +31,9 @@ async function versusGuide(locale, seat) {
   await page.locator('#pause-guide').click();
   await page.locator(`#versus-guide-${seat}`).click();
   await page.waitForTimeout(400);
+  // The defense rows sit below the fold: scroll the list itself, then shoot the full viewport.
+  await page.evaluate(() => { const el = document.querySelector('#versus-guide-list'); if (el) el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(200);
   await page.screenshot({ path: `${out}/versus-guide-${seat}-${locale}-1366x768.png` });
   const rows = await page.locator('#versus-guide-list li').allTextContents();
   await context.close();
@@ -51,6 +54,8 @@ async function freeGuide(locale) {
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-guide').click();
   await page.waitForTimeout(400);
+  await page.evaluate(() => { const el = document.querySelector('#practice-free-guide-list'); if (el) el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(200);
   await page.screenshot({ path: `${out}/free-guide-${locale}-1366x768.png` });
   const rows = await page.locator('#practice-free-guide-list .practice-free-guide-item').allTextContents();
   await context.close();
