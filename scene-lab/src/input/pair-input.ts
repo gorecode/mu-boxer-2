@@ -310,8 +310,11 @@ export class PairInputAdapter {
    * One pointer went down on a panel button of the seat that owns the panel.
    * Held directions and strikes are recorded while combat sampling is on, the
    * way a seated keyboard records them; a press without a touch seat is dropped.
+   * A deferred tap passes the `context` it captured at pointerdown (#471): the
+   * queued strike resolves against that chord instead of the live frame, so the
+   * release order of the other finger cannot rewrite the move.
    */
-  touchDown(pointerId: number, action: PairTouchAction): void {
+  touchDown(pointerId: number, action: PairTouchAction, context?: DirectionFrame): void {
     const seat = this.disposed ? null : this.touchSeat();
     if (!seat) return;
     const state = this.seats[seat];
@@ -320,8 +323,8 @@ export class PairInputAdapter {
     if (action === 'jump') state.pendingJump = true;
     else if (action === 'dodge') state.pendingDodge = true;
     else if (DIRECTION_ACTIONS.includes(action as PairAction)) this.noteDirections(seat);
-    else if (TOUCH_PRESSES.includes(action as PairAction)) this.notePress(seat, action as PressButton);
-    else this.noteAttack(seat, action as Attack);
+    else if (TOUCH_PRESSES.includes(action as PairAction)) this.notePress(seat, action as PressButton, context);
+    else this.noteAttack(seat, action as Attack, context);
   }
 
   /** The pointer left its button; the panel reports the release by pointer id. */
@@ -594,6 +597,11 @@ export class PairInputAdapter {
     return directionFrame(held);
   }
 
+  /** A copy of the seat's held frame: the panel snapshots it when a deferred press lands (#471). */
+  heldFrameOf(seat: Seat): DirectionFrame {
+    return this.heldFrame(seat);
+  }
+
   private noteDirections(seat: Seat): void {
     const state = this.seats[seat];
     const frame = this.heldFrame(seat);
@@ -609,19 +617,31 @@ export class PairInputAdapter {
     this.notePress(seat, action as PressButton);
   }
 
-  private notePress(seat: Seat, button: PressButton): void {
+  private notePress(seat: Seat, button: PressButton, context?: DirectionFrame): void {
     const state = this.seats[seat];
     if (state.pending.filter(event => event.type !== 'directions').length >= PRESS_LIMIT) return;
-    this.noteDirections(seat);
+    this.noteChord(seat, context);
     state.pending.push({ type: 'press', button });
   }
 
   /** A direct macro of the touch panel: the model resolves the move itself. */
-  private noteAttack(seat: Seat, kind: Attack): void {
+  private noteAttack(seat: Seat, kind: Attack, context?: DirectionFrame): void {
     const state = this.seats[seat];
     if (state.pending.filter(event => event.type !== 'directions').length >= PRESS_LIMIT) return;
-    this.noteDirections(seat);
+    this.noteChord(seat, context);
     state.pending.push({ type: 'attack', kind });
+  }
+
+  /**
+   * The directions a strike is resolved against. Live frames are noted the
+   * usual deduplicated way; a deferred tap pushes its captured chord
+   * unconditionally (#471) — the live frame can still change between the
+   * commit and the host's poll, and the chord it captured is what decides
+   * the move, not the frame the releases left behind.
+   */
+  private noteChord(seat: Seat, context: DirectionFrame | undefined): void {
+    if (context) this.seats[seat].pending.push({ type: 'directions', frame: { ...context } });
+    else this.noteDirections(seat);
   }
 
   /** Consumes the presses recorded for the seat since the previous call. */
@@ -742,12 +762,14 @@ function isTechniqueListButton(button: HTMLElement): boolean {
  * uses. Held movement, block and the fixed rows record at pointerdown; buttons
  * of the scrollable technique list commit only on a clean tap — a swipe that
  * scrolls the list (#462) or a cancelled pointer drops the pending technique
- * instead of queueing it. The panel never joins a seat on its own, so a press
- * without a touch seat is dropped.
+ * instead of queueing it, and the clean tap keeps the directions held at its
+ * pointerdown (#471): lifting a chord finger first must not rewrite the move.
+ * The panel never joins a seat on its own, so a press without a touch seat is
+ * dropped.
  */
 export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, signal: AbortSignal): void {
   const pointers = new Map<number, { action: PairTouchAction; button: HTMLElement }>();
-  const taps = new Map<number, { action: PairTouchAction; button: HTMLElement; x: number; y: number }>();
+  const taps = new Map<number, { action: PairTouchAction; button: HTMLElement; x: number; y: number; chord: DirectionFrame | null }>();
   const heldOn = (button: HTMLElement): boolean =>
     [...pointers.values()].some(pointer => pointer.button === button) ||
     [...taps.values()].some(tap => tap.button === button);
@@ -756,7 +778,7 @@ export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, sig
     if (!tap) return;
     taps.delete(event.pointerId);
     if (event.type === 'pointerup') {
-      adapter.touchDown(event.pointerId, tap.action);
+      adapter.touchDown(event.pointerId, tap.action, tap.chord ?? undefined);
       adapter.touchUp(event.pointerId);
     }
     tap.button.classList.toggle('active', heldOn(tap.button));
@@ -769,7 +791,13 @@ export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, sig
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       button.classList.add('active');
       if (tapButton) {
-        taps.set(event.pointerId, { action, button, x: event.clientX, y: event.clientY });
+        // The chord the player made is read now: the releases that follow the
+        // tap do not get to redefine it (#471).
+        const seat = adapter.touchSeat();
+        taps.set(event.pointerId, {
+          action, button, x: event.clientX, y: event.clientY,
+          chord: seat ? adapter.heldFrameOf(seat) : null,
+        });
         return;
       }
       pointers.set(event.pointerId, { action, button });

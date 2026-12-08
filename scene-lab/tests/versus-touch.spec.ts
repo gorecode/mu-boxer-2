@@ -103,6 +103,45 @@ async function liftOnNotice(page: Page, finger: ReturnType<typeof touchFinger>):
   await finger.up();
 }
 
+/**
+ * Several real fingers through Chrome's own touch pipeline: press them one by
+ * one, then lift them in any chosen order or all together — the release order
+ * that must not redefine the chord (#471).
+ */
+function touchFingers(page: Page, cdp: CDPSession): {
+  press(...selectors: string[]): Promise<void>;
+  lift(id: number): Promise<void>;
+  liftAll(): Promise<void>;
+} {
+  const centre = async (selector: string): Promise<{ x: number; y: number }> => {
+    const box = await page.locator(selector).boundingBox();
+    expect(box, `${selector} has a box`).not.toBeNull();
+    return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+  };
+  const send = (type: 'touchStart' | 'touchEnd', points: { x: number; y: number; id: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  const held: { x: number; y: number; id: number }[] = [];
+  return {
+    async press(...selectors) {
+      for (const selector of selectors) {
+        const point = { ...(await centre(selector)), id: held.length + 1 };
+        await send('touchStart', [...held, point]);
+        held.push(point);
+      }
+    },
+    async lift(id) {
+      const index = held.findIndex(point => point.id === id);
+      expect(index, `finger ${id} is still held`).toBeGreaterThanOrEqual(0);
+      const [point] = held.splice(index, 1);
+      await send('touchEnd', [point!]);
+    },
+    async liftAll() {
+      await send('touchEnd', [...held]);
+      held.length = 0;
+    },
+  };
+}
+
 /** First fully visible non-leg macro the finger can really hit, with its centre point. */function visibleTechnique(page: Page): Promise<{ name: string; x: number; y: number } | null> {
   return page.evaluate(() => {
     const list = document.querySelector('.versus-fight .technique-controls');
@@ -302,6 +341,99 @@ test.describe('touch-only versus', () => {
         second = (await arena.getAttribute('data-player-action')) !== '';
       }
       expect(second, 'the gesture queued exactly one move').toBe(false);
+    });
+  }
+
+  for (const size of [{ width: 360, height: 800 }, { width: 844, height: 390 }] as const) {
+    test(`Down + Front Leg lifted in every order keeps the crouching kick at ${size.width}x${size.height} (#471)`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+      test.setTimeout(300_000);
+      await page.setViewportSize(size);
+      await openTouchCpuMatch(page);
+      const arena = page.locator('#arena');
+      const cdp = await page.context().newCDPSession(page);
+      const fingers = touchFingers(page, cdp);
+      const down = panel('down'), leg = panel('leadKick');
+
+      // Both chord buttons are really hittable at this size.
+      await expect(page.locator(down)).toBeVisible();
+      await expect(page.locator(leg)).toBeVisible();
+      await expectReachable(page, down);
+      await expectReachable(page, leg);
+
+      const gap = async (): Promise<number> =>
+        Math.abs(Number(await arena.getAttribute('data-player-x')) - Number(await arena.getAttribute('data-worker-x')));
+
+      // The CPU closes in while the round clock runs, and a strike eaten by a
+      // reaction is the round's doing, not the panel's: walk out of reach so
+      // every chord resolves while the round is calm.
+      const calm = async (): Promise<void> => {
+        let previous = Number(await arena.getAttribute('data-player-x'));
+        for (let attempt = 0; attempt < 30 && await gap() < 340; attempt++) {
+          const playerX = Number(await arena.getAttribute('data-player-x'));
+          const workerX = Number(await arena.getAttribute('data-worker-x'));
+          await fingers.press(playerX < workerX ? panel('left') : panel('right'));
+          await page.clock.runFor(140);
+          await fingers.liftAll();
+          const moved = Number(await arena.getAttribute('data-player-x'));
+          if (Math.abs(moved - previous) < 1) break; // cornered: fight with the gap there is
+          previous = moved;
+        }
+        expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is free').toBe(true);
+      };
+
+      // One clean gesture lands exactly one move of the intended kind. A CPU
+      // strike that swallows the press is a disrupted attempt: repeat the same
+      // chord from a calm gap instead of asserting against the noise.
+      const lands = async (label: string, kind: string, gesture: () => Promise<void>): Promise<void> => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await calm();
+          await gesture();
+          const struck = await runUntil(page, 1500, async () => (await arena.getAttribute('data-player-action')) === kind);
+          if (!struck) continue;
+          expect(await runUntil(page, 2500, () => idle(page)), `${label} recovers`).toBe(true);
+          let second = false;
+          for (let tick = 0; tick < 75 && !second; tick++) {
+            await page.clock.runFor(20);
+            second = (await arena.getAttribute('data-player-action')) !== '';
+          }
+          expect(second, `${label} queues exactly one move`).toBe(false);
+          return;
+        }
+        throw new Error(`${label} never landed ${kind}`);
+      };
+
+      // The report's order: Down releases first and the deferred Front Leg tap
+      // commits after it — the chord captured at its press must still decide.
+      await lands('the Down-first chord', 'crouchKick', async () => {
+        await fingers.press(down, leg);
+        await expect(page.locator(down)).toHaveClass(/active/);
+        await expect(page.locator(leg)).toHaveClass(/active/);
+        await page.clock.runFor(64);
+        await fingers.lift(1);
+        await fingers.lift(2);
+      });
+
+      // The mirror: Front Leg releases first while Down is still held.
+      await lands('the leg-first chord', 'crouchKick', async () => {
+        await fingers.press(down, leg);
+        await page.clock.runFor(64);
+        await fingers.lift(2);
+        await fingers.lift(1);
+      });
+
+      // Both fingers lifted together are one chord, not two events.
+      await lands('the together chord', 'crouchKick', async () => {
+        await fingers.press(down, leg);
+        await page.clock.runFor(64);
+        await fingers.liftAll();
+      });
+
+      // The plain Front Leg tap from neutral is still the standing kick.
+      await lands('the neutral leg tap', 'leadKick', async () => {
+        await fingers.press(leg);
+        await fingers.liftAll();
+      });
     });
   }
 

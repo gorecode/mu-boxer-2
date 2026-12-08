@@ -1418,3 +1418,59 @@ test('a finger held across pause keeps gating the resume until the pointer frees
   assert.equal(adapter.resumeSafe(), true, 'the round-start clear drops held pointers');
   adapter.touchUp(4);
 });
+
+test('a deferred technique tap resolves against the chord held at its press, in both release orders (#471)', () => {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+
+  // The report's gesture: hold Down, press the deferred Front Leg, hold both.
+  adapter.touchDown(1, 'down');
+  assert.equal(input('p1').held.down, true, 'the held finger crouches at once');
+  const chord = adapter.heldFrameOf('p1');
+  assert.equal(chord.down, true, 'the tap captures the chord at its pointerdown');
+
+  // Chrome delivered the Down release first: the live frame is already neutral
+  // when the tap commits, and the captured chord must still decide the move.
+  adapter.touchUp(1);
+  adapter.touchDown(2, 'leadKick', chord);
+  adapter.touchUp(2);
+  let frame = input('p1');
+  assert.deepEqual(presses(frame), ['leadKick'], 'the clean tap queues exactly one strike');
+  const chordBefore = (events: typeof frame.events): boolean | null => {
+    for (let index = 0; index < events.length - 1; index++) {
+      const event = events[index]!;
+      if (event.type === 'directions' && events[index + 1]!.type === 'press') return event.frame.down;
+    }
+    return null;
+  };
+  assert.equal(chordBefore(frame.events), true, 'the strike resolves against an explicit Down chord');
+  assert.equal(frame.held.down, false, 'the released fingers leave nothing held');
+  assert.deepEqual(input('p1').events.filter(event => event.type !== 'directions'), [], 'the gesture repeats nothing');
+
+  // The mirror order commits the tap while Down is still held; the chord is
+  // the same and the later Down release rewrites nothing.
+  adapter.touchDown(1, 'down');
+  input('p1');
+  const mirrored = adapter.heldFrameOf('p1');
+  adapter.touchDown(2, 'leadKick', mirrored);
+  adapter.touchUp(2);
+  adapter.touchUp(1);
+  frame = input('p1');
+  assert.deepEqual(presses(frame), ['leadKick']);
+  assert.equal(frame.held.down, false, 'the mirror order ends neutral too');
+  const chords = frame.events.filter(event => event.type === 'directions').map(event => event.type === 'directions' ? event.frame.down : null);
+  assert.ok(chords.includes(true), 'the strike is resolved against the Down chord');
+  assert.deepEqual(input('p1').events.filter(event => event.type !== 'directions'), []);
+
+  // A Front Leg tap from neutral resolves without a direction: the standing kick.
+  const neutral = adapter.heldFrameOf('p1');
+  adapter.touchDown(2, 'leadKick', neutral);
+  adapter.touchUp(2);
+  frame = input('p1');
+  assert.deepEqual(presses(frame), ['leadKick']);
+  assert.deepEqual(frame.held, { left: false, right: false, down: false, up: false, block: false });
+  const lastChord = [...frame.events].reverse().find(event => event.type === 'directions');
+  assert.deepEqual(lastChord?.type === 'directions' ? lastChord.frame : null,
+    { left: false, right: false, down: false, up: false, block: false }, 'the neutral tap carries no direction');
+});
