@@ -54,7 +54,7 @@ async function freeGuide(locale) {
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-guide').click();
   await page.waitForTimeout(400);
-  await page.evaluate(() => { const el = document.querySelector('#practice-free-guide-list'); if (el) el.scrollTop = el.scrollHeight; });
+  await page.evaluate(() => { const el = document.querySelector('#pause-card'); if (el) el.scrollTop = el.scrollHeight; });
   await page.waitForTimeout(200);
   await page.screenshot({ path: `${out}/free-guide-${locale}-1366x768.png` });
   const rows = await page.locator('#practice-free-guide-list .practice-free-guide-item').allTextContents();
