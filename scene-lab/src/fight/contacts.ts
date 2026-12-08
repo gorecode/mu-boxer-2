@@ -154,12 +154,16 @@ export class ContactResolver {
       // A dash whose travel ends inside the opponent's body (#448) hands the leftover overlap to
       // its recovery: the pair then separates at a bounded speed from the positions both bodies
       // really have, so neither body jumps on the exit. Every other overlap keeps the one-step layout.
-      if (p.dash || w.dash) this.settle(p, w, SETTLE_SPEED * dt / 2);
-      else {
+      if (p.dash || w.dash || s.dashResidual) {
+        this.settle(p, w, SETTLE_SPEED * dt / 2);
+        // The leftover overlap outlives the recovery timer (#461): the bounded rule stays
+        // responsible for it until the pair is a body gap apart, also when a wall pins one body.
+        s.dashResidual = Math.abs(w.x - p.x) < BODY_GAP;
+      } else {
         const delta = w.x - p.x, direction = delta >= 0 ? 1 : -1, middle = clamp((p.x + w.x) / 2, 285, 1315);
         p.x = middle - direction * 70; w.x = middle + direction * 70;
       }
-    }
+    } else if (Math.abs(w.x - p.x) >= BODY_GAP) s.dashResidual = false;
     // A dashing fighter keeps the vector it committed to until its recovery, where it turns
     // to the new side like any free fighter. A strike in progress never turns mid-execution.
     for (const [f, other] of [[p, w], [w, p]]) {

@@ -267,8 +267,8 @@ test('an opponent that leaves the trajectory leaves the dasher where it really i
 });
 
 /** A two-seat round on the issue's geometry: both seats are human, so the opponent can really walk away. */
-function versus(facing: 1 | -1, distance: number, x = 700): { round: ReturnType<typeof createPvPRound>; s: Fight } {
-  const round = createPvPRound({ p1: 'boxer', p2: 'worker', p2Controller: 'human' });
+function versus(facing: 1 | -1, distance: number, x = 700, matchup: { p1: 'boxer' | 'worker'; p2: 'boxer' | 'worker' } = { p1: 'boxer', p2: 'worker' }): { round: ReturnType<typeof createPvPRound>; s: Fight } {
+  const round = createPvPRound({ ...matchup, p2Controller: 'human' });
   round.start();
   for (let i = 0; i < Math.round(1.7 / dt); i++) round.stepFrame({ p1: idleFightInput(), p2: idleFightInput() });
   const s = round.view() as unknown as Fight;
@@ -302,6 +302,59 @@ test('an opponent retreating into the landing is never snapped on the dash exit 
     round.stepFrame({ p1: { held: held(false, false), events: [{ type: 'press', button: 'light' }], jump: false, dodge: false }, p2: { held: held(false, false), events: [], jump: false, dodge: false } });
     assert.equal(s.player.action?.kind, 'jab');
   }
+});
+
+test('a pair still overlapped when the dash recovery expires keeps separating at the bounded speed, at both walls', () => {
+  // The issue's geometry: the dasher's landing is the wall itself, so its recovery ends pinned
+  // there while the retreating opponent keeps walking into it and the gap is still too small.
+  for (const facing of [1, -1] as const) {
+    const { round, s } = versus(facing, 332, facing === 1 ? 903 : 697, { p1: 'boxer', p2: 'boxer' }), before = order(s);
+    const away = held(facing === -1, facing === 1), dodgeAt = Math.round(.2 / dt);
+    let previousPlayer = s.player.x, previousWorker = s.worker.x, maxPlayer = 0, maxWorker = 0, gapWhenDashEnded: number | null = null;
+    for (let i = 0; i < 400; i++) {
+      const dashing = s.player.dash !== null;
+      round.stepFrame({
+        p1: { held: away, events: [], jump: false, dodge: i === 0 },
+        p2: { held: away, events: [], jump: false, dodge: i === dodgeAt },
+      });
+      maxPlayer = Math.max(maxPlayer, Math.abs(s.player.x - previousPlayer));
+      maxWorker = Math.max(maxWorker, Math.abs(s.worker.x - previousWorker));
+      previousPlayer = s.player.x; previousWorker = s.worker.x;
+      if (dashing && s.player.dash === null) gapWhenDashEnded = gap(s);
+      if (!s.player.dash && gap(s) >= 140 - 1e-6) break;
+    }
+    assert.equal(order(s), -before, `facing ${facing}: the dasher passed the retreating opponent`);
+    assert.ok(gapWhenDashEnded !== null && gapWhenDashEnded < 140 - 1e-6,
+      `facing ${facing}: the recovery really expired on a still overlapped pair (${gapWhenDashEnded})`);
+    // The one-step layout used to snap the retreating opponent 21.54 px against its own input here.
+    assert.ok(maxWorker <= (SETTLE_SPEED + 500) * dt + 1e-6, `facing ${facing}: the opponent stays inside the per-step budget: ${maxWorker} px`);
+    assert.ok(maxPlayer <= Math.max(tuning.speed, SETTLE_SPEED) * dt + 1e-6, `facing ${facing}: the dasher is not snapped: ${maxPlayer} px`);
+    assert.ok(gap(s) >= 140 - 1e-6, `facing ${facing}: the pair reaches the body gap: ${gap(s)}`);
+    assert.equal(s.player.dash, null); assert.equal(s.player.reaction, null); assert.equal(s.worker.reaction, null);
+    for (const f of [s.player, s.worker]) {
+      assert.ok(f.x >= combatData.arena.minX && f.x <= combatData.arena.maxX, `facing ${facing}: the body stays in the arena: ${f.x}`);
+    }
+    assert.equal(s.dashResidual, false, 'the leftover overlap is over once the pair is apart');
+    // Nothing is stuck: the dasher answers a press right after the dash, from its new side.
+    round.stepFrame({ p1: { held: held(false, false), events: [{ type: 'press', button: 'light' }], jump: false, dodge: false }, p2: { held: held(false, false), events: [], jump: false, dodge: false } });
+    assert.equal(s.player.action?.kind, 'jab');
+  }
+});
+
+test('an overlap without a dash behind it still resolves to the symmetric layout in one step', () => {
+  const s = arena(1, 100);
+  stepFight(s, idleInput(), dt);
+  assert.equal(gap(s), 140, 'the ordinary separation is instant');
+  assert.equal(s.player.x, 580); assert.equal(s.worker.x, 720);
+  assert.equal(s.dashResidual, false);
+  // A leftover dash overlap hands the next overlap back to the ordinary rule once the pair is apart.
+  s.player.x = 600; s.worker.x = 690; s.dashResidual = true;
+  for (let i = 0; i < 20 && s.dashResidual; i++) stepFight(s, idleInput(), dt);
+  assert.equal(s.dashResidual, false, 'the bounded rule ends with the overlap');
+  assert.equal(gap(s), 140);
+  s.player.x = 600; s.worker.x = 690;
+  stepFight(s, idleInput(), dt);
+  assert.equal(gap(s), 140, 'a later ordinary overlap is instant again');
 });
 
 test('the largest leftover overlap and a body at its wall settle inside the recovery without leaving the arena', () => {
@@ -385,7 +438,7 @@ test('a training moment keeps a dash in flight and the rules identity names the 
   const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
   const parsed = parseTrainingSnapshot(text);
   assert.equal(parsed.rules.version, RULES_IDENTITY_VERSION);
-  assert.equal(RULES_IDENTITY_VERSION, 16);
+  assert.equal(RULES_IDENTITY_VERSION, 17);
   assert.equal(parsed.rules.digest, currentRulesIdentity().digest);
   assert.notEqual(parsed.state.player.dash, null);
   const restored = restoreTrainingSnapshot(parsed);
@@ -401,6 +454,26 @@ test('a training moment keeps a dash in flight and the rules identity names the 
   // A copied training fight keeps the dash too.
   const copy = copyTraining(s);
   assert.deepEqual(copy.player.dash, s.player.dash);
+});
+
+test('a moment taken while the pair still settles keeps the leftover overlap and continues identically', () => {
+  const s = createFight('street', true);
+  s.phase = 'fighting'; s.player.x = 600; s.worker.x = 690; s.player.facing = 1; s.worker.facing = -1;
+  s.aiWait = 999; s.brain.timer = 999;
+  s.dashResidual = true;
+  const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+  const parsed = parseTrainingSnapshot(text);
+  assert.equal(parsed.state.dashResidual, true);
+  const restored = restoreTrainingSnapshot(parsed);
+  assert.equal(restored.dashResidual, true);
+  for (let i = 0; i < 40; i++) { stepFight(s, idleInput(), dt); stepFight(restored, idleInput(), dt); }
+  assert.equal(restored.player.x, s.player.x); assert.equal(restored.worker.x, s.worker.x);
+  assert.equal(s.dashResidual, false); assert.equal(restored.dashResidual, false);
+  assert.ok(gap(s) >= 140 - 1e-6, `the pair settled apart: ${gap(s)}`);
+  // A file without the marker loads as a pair that is already apart.
+  const older = JSON.parse(text) as { state: { dashResidual?: boolean } };
+  delete older.state.dashResidual;
+  assert.equal(parseTrainingSnapshot(JSON.stringify(older)).state.dashResidual, false);
 });
 
 test('a recorded fight with a dash replays the same way on the current model', () => {
