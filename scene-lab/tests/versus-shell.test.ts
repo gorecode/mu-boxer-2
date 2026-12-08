@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveEventSound } from '../src/audio/synth.ts';
 import { arenaSlotPlan } from '../src/fight/slot-draw.ts';
+import { guideEntryById, type GuideEntry } from '../src/fight/move-guide.ts';
 import { legacyMatch } from '../src/fight/state.ts';
+import { i18n } from '../src/i18n/index.ts';
 import { createFlowState, reduceFlow } from '../src/game/flow.ts';
-import { versusGuideEntries } from '../src/game/versus-guide.ts';
-import type { Getup } from '../src/fight/types.ts';
+import { versusEntryName, versusGuideEntries } from '../src/game/versus-guide.ts';
+import type { CharacterId, Getup } from '../src/fight/types.ts';
 
 const getup = (): Getup => ({ policy: null, state: null });
 
@@ -55,6 +57,37 @@ test('the worker pause guide does not promise boxer kicks', () => {
   const boxer = versusGuideEntries('boxer').map(entry => entry.move ?? entry.id);
   assert.ok(boxer.includes('leadKick'));
   assert.ok(boxer.includes('heelSlide'));
+});
+
+test('the pause guide names the dash row after the move, never the block label', () => {
+  const row = (character: CharacterId, id: string): GuideEntry => versusGuideEntries(character).find(candidate => candidate.id === id)!;
+  for (const language of ['ru', 'en'] as const) {
+    i18n.changeLanguage(language);
+    for (const character of ['boxer', 'worker'] as const) {
+      const dash = versusEntryName(row(character, 'dash'), language);
+      const block = versusEntryName(row(character, 'block'), language);
+      assert.notEqual(dash, block, `the dash row must not reuse the block label (${language}, ${character})`);
+      // The names are the story guide catalog's localized names (#449).
+      assert.equal(dash, versusEntryName(guideEntryById('dash')!, language));
+      assert.equal(block, versusEntryName(guideEntryById('block')!, language));
+    }
+    i18n.changeLanguage('en');
+    assert.equal(versusEntryName(guideEntryById('dash')!, 'en'), 'Side-change dash');
+    assert.equal(versusEntryName(guideEntryById('block')!, 'en'), 'Block');
+    i18n.changeLanguage('ru');
+    assert.equal(versusEntryName(guideEntryById('dash')!, 'ru'), 'Рывок со сменой сторон');
+    assert.equal(versusEntryName(guideEntryById('block')!, 'ru'), 'Блок');
+  }
+  i18n.changeLanguage('en');
+  // Attack rows keep their hud names, and every row of both catalogs has a label.
+  assert.equal(versusEntryName(row('boxer', 'jab'), 'en'), 'JAB');
+  assert.equal(versusEntryName(row('worker', 'poke'), 'en'), 'POKE');
+  for (const character of ['boxer', 'worker'] as const) {
+    for (const entry of versusGuideEntries(character)) {
+      assert.ok(versusEntryName(entry, 'ru').length > 0, `${character} row ${entry.id} renders an empty ru label`);
+      assert.ok(versusEntryName(entry, 'en').length > 0, `${character} row ${entry.id} renders an empty en label`);
+    }
+  }
 });
 
 test('versus leaves the menu on its own item and does not start the story', () => {
