@@ -512,6 +512,70 @@ test('the counter answers before the boundary and on the last live recovery step
   }
 });
 
+test('the heavy window closes on its completion step despite the drifted accumulated clocks (#442)', () => {
+  const end = moves.heavy.windup + moves.heavy.active + moves.heavy.recovery; // .65
+  // The audited moment (#442): two confirmed heavy hits, the contactless recovering whiff
+  // at progress 0.6000000000000003 300px away, the sim clock at 1.7583333333333295 and a
+  // Worker busy with an old poke. The poll on the first step arms the deadline from the
+  // drifted sums, so on the completion step it still sits 4e-14 ahead of s.time.
+  const moment = (agencyStep: number): Fight => {
+    const s = cpuFight();
+    s.player.invulnerable = 999; s.worker.invulnerable = 999;
+    s.player.x = 600; s.worker.x = 900;
+    s.time = 1.7583333333333295;
+    hit(s, 'heavy', 'mid', 0);
+    hit(s, 'heavy', 'mid', 0);
+    s.player.action = { kind: 'heavy', time: 0.6000000000000003, connected: false };
+    s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - agencyStep * dt + 1e-9, connected: false };
+    s.brain.timer = 0;
+    return s;
+  };
+  // Five steps: the poll arms the drifted deadline on the first and the busy Worker keeps
+  // the window while the whiff recovers towards its .65s end.
+  const s = moment(6);
+  for (let i = 0; i < 5; i++) stepFight(s, { ...idleInput() }, dt);
+  assert.equal(s.brain.observedAttack, 'heavy', 'the poll missed the whiff');
+  assert.equal(s.brain.observedOutcome, null, 'the whiff was not contactless');
+  assert.equal(s.brain.recovering, true, 'the whiff was not read as recovering');
+  assert.equal(s.worker.action?.kind, 'poke', 'the busy poke ran out early');
+  assert.equal(preparedOf(s)?.kind, 'heavy', 'the busy steps lost the window');
+  // The sixth step completes the whiff and frees the Worker on the same step: the drifted
+  // deadline still sits ahead of s.time, yet the fight's own cleanup closes the window —
+  // no fresh poke, the stance kept for the next observation.
+  stepFight(s, { ...idleInput() }, dt);
+  assert.equal(s.player.action, null, 'the whiff did not complete on the sixth step');
+  assert.ok(s.brain.punishUntil > s.time, 'the fixture lost the clock drift the issue reported');
+  assert.equal(s.worker.action, null, 'the Worker punished the completed whiff');
+  assert.equal(preparedOf(s)?.kind, 'heavy', 'the completion step spent the prepared window');
+  // A jab or cross begun on that same completion step is a fresh windup, never the stale
+  // whiff: the window survives it too.
+  for (const follow of ['jab', 'cross'] as const) {
+    const f = moment(6);
+    for (let i = 0; i < 5; i++) stepFight(f, { ...idleInput() }, dt);
+    f.player.action = { kind: follow, time: .0083, connected: false };
+    stepFight(f, { ...idleInput() }, dt);
+    assert.equal(f.player.action?.kind, follow, `${follow} did not survive the step`);
+    assert.equal(f.worker.action, null, `the Worker answered the stale whiff under ${follow}`);
+    assert.equal(preparedOf(f)?.kind, 'heavy', `the completion step spent the window under ${follow}`);
+    // One more step: the held stance still does not act on the old observation.
+    stepFight(f, { ...idleInput() }, dt);
+    assert.equal(f.worker.action, null, `the Worker acted on the stale whiff under ${follow} a step later`);
+    assert.equal(preparedOf(f)?.kind, 'heavy', `the window did not hold under ${follow}`);
+  }
+  // One step earlier the whiff is still live at progress .641667 with under a tick of
+  // life: the freed Worker answers there — the boundary the window must not lose (#438).
+  const last = moment(5);
+  for (let i = 0; i < 4; i++) stepFight(last, { ...idleInput() }, dt);
+  assert.equal(last.worker.action?.kind, 'poke', 'the busy poke ran out early');
+  stepFight(last, { ...idleInput() }, dt);
+  assert.ok(last.player.action, 'the whiff did not stay live into the agency step');
+  const remaining = end - last.player.action!.time;
+  assert.ok(remaining > 0 && remaining <= dt + 1e-9, 'the answer did not start on the last live recovery step');
+  assert.equal(last.worker.action?.kind, 'poke', 'the Worker missed the last live recovery step');
+  assert.ok(last.worker.action!.time <= dt, 'the close answer was not a fresh poke');
+  assert.equal(preparedOf(last), null, 'the answer did not spend the prepared window');
+});
+
 test('the issue probe: recovery of a connected familiar strike keeps the window (#412)', () => {
   const s = cpuFight();
   s.player.invulnerable = 999;

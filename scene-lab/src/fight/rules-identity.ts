@@ -27,8 +27,12 @@ import { combatData } from './combat-data.ts';
  * carries its own hurt and face zones, and moment files record the wider phase range.
  * Version 11 is that bump for answering a whiff on the last live recovery step:
  * the punish deadline now reads the already-advanced poll timers exactly (#438).
+ * Version 12 is that bump for closing that window on the observed execution's own
+ * completion step (#442): the answer also requires the live action to still be the
+ * observed whiff, so the float drift between the separately accumulated s.time and
+ * action timers can no longer punish an execution FightSession has cleaned up.
  */
-export const RULES_IDENTITY_VERSION = 11;
+export const RULES_IDENTITY_VERSION = 12;
 
 export interface RulesIdentity { version: number; digest: string }
 
