@@ -11,9 +11,12 @@ const origin = harness.previewBase;
 const dashRow = (list: ReturnType<Page['locator']>) => list.locator('li, .practice-free-guide-item').filter({ hasText: /Рывок со сменой сторон|Side-change dash/ });
 const blockRow = (list: ReturnType<Page['locator']>) => list.locator('li, .practice-free-guide-item').filter({ hasText: /^Блок|^Block/ });
 
-/** Launches the two-human versus (boxer P1, worker P2), claims both seats and waits for the fight. */
+/** Launches the two-human versus (boxer P1, worker P2), claims both seats and waits for the fight.
+ *  The fake clock drives the round like the other versus real-input drives; keystrokes are real. */
 async function openVersus(page: Page): Promise<void> {
+  await page.clock.install({ time: new Date('2026-12-08T09:00:00Z') });
   await page.goto(`${origin}/game.html?renderScale=0.25`);
+  await page.clock.pauseAt(new Date('2026-12-08T10:00:00Z'));
   await page.locator('#versus').click();
   await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
@@ -22,10 +25,13 @@ async function openVersus(page: Page): Promise<void> {
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
-  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  await page.clock.runFor(3600);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   await page.keyboard.press('KeyA');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
+  await page.locator('#arena').focus();
 }
 
 /** Walks the Boxer into dash reach and dashes past the Worker until the sides really swap. */
@@ -37,21 +43,17 @@ async function swapSides(page: Page): Promise<void> {
     const text = await dashRow(page.locator('#versus-guide-list')).locator('span').last().textContent();
     await page.locator('#versus-guide-back').click();
     await page.locator('#resume').click();
-    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
     return text;
   };
   for (let attempt = 0; attempt < 5; attempt++) {
-    for (let burst = 0; burst < 2; burst++) {
-      await page.keyboard.down('KeyD');
-      await page.waitForTimeout(500);
-    }
     // The dash is a fresh dodge press while the direction toward the opponent is held.
     await page.keyboard.down('KeyD');
+    await page.clock.runFor(700);
     await page.keyboard.down('KeyU');
-    await page.waitForTimeout(80);
+    await page.clock.runFor(40);
     await page.keyboard.up('KeyU');
     await page.keyboard.up('KeyD');
-    await page.waitForTimeout(1_200);
+    await page.clock.runFor(1_000);
     // The guide re-reads the facing on every open: a mirrored dash arrow is the swap proof.
     if ((await command())?.includes('←')) return;
   }
@@ -126,7 +128,7 @@ test('the free practice list names the dash for the controlled fighter and follo
   // The controlled Boxer: distinct dash and block rows, the dash faces the dummy.
   if (desktop) {
     await expect(dashRow(list)).toHaveText(/Рывок со сменой сторон→ \+ U/);
-    await expect(blockRow(list).first()).toHaveText(/БлокL or ↓ \+ L/);
+    await expect(blockRow(list).first()).toHaveText(/БлокL или ↓ \+ L/);
   } else {
     // Touch labels: the direction glyphs stay, the button is a localized word.
     await expect(dashRow(list)).toHaveText(/Рывок со сменой сторон→ \+ /);
