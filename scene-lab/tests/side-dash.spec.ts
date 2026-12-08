@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installPad, type PadWindow } from './gamepad-helpers.ts';
+import { openVersus } from './versus-ko-drive.ts';
 
 /**
  * Browser acceptance of the side-change dash (#441): the real game command through the
@@ -184,4 +185,33 @@ test('a clamped CPU worker escapes its wall under real keyboard pressure', async
   expect(escaped, 'the pinned Worker tried the dash').toBe(true);
   for (let i = 0; i < 120 && (await attr(page, 'worker-dash')) !== ''; i++) await page.clock.runFor(30);
   expect(errors, errors.join('; ')).toEqual([]);
+});
+
+test('a retreating opponent is not snapped on the dash exit, through both keyboard seats', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  test.setTimeout(180_000);
+  await openVersus(page, 'ru');
+  // P1 walks the Boxer into the dash reach with its own key; P2 then holds Right to retreat.
+  await page.keyboard.down('KeyD');
+  for (let i = 0; i < 200 && (await num(page, 'worker-x')) - (await num(page, 'player-x')) > 230; i++) await page.clock.runFor(20);
+  const before = await order(page);
+  await page.keyboard.down('ArrowRight');
+  await page.clock.runFor(40);
+  await page.keyboard.down('KeyU');
+  await page.clock.runFor(30);
+  await page.keyboard.up('KeyU');
+  await page.keyboard.up('KeyD');
+  // The exit used to move the retreating Worker 39 px against its own input in one step.
+  let previousWorker = await num(page, 'worker-x'), maxBackward = 0, swapped = false, gapAfter = 0;
+  for (let i = 0; i < 160 && !swapped; i++) {
+    await page.clock.runFor(8);
+    const worker = await num(page, 'worker-x'), player = await num(page, 'player-x');
+    maxBackward = Math.max(maxBackward, previousWorker - worker);
+    previousWorker = worker;
+    gapAfter = Math.abs(worker - player);
+    swapped = Math.sign(worker - player) === -before && gapAfter >= 140 - 1e-6;
+  }
+  await page.keyboard.up('ArrowRight');
+  expect(swapped, 'the Boxer passed the retreating Worker and the pair settled apart').toBe(true);
+  expect(maxBackward, `the retreating Worker never jumps against its input: ${maxBackward} px`).toBeLessThanOrEqual(20);
 });

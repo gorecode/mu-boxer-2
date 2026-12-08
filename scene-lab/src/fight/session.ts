@@ -198,12 +198,12 @@ export class FightSession {
       // boxer dummy rises naturally instead of lying forever (#285).
       else if (!stepSeatGetup(s, 'p2', false, dt)) this.brain!.step(dt);
     }
-    this.contacts.separate();
+    this.contacts.separate(dt);
     if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);
     if (workerReady) this.updateWalk(s, 'worker', beforeWalk.get('worker')!);
     this.contacts.resolve();
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
-    this.contacts.separate(); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
+    this.contacts.separate(dt); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
   }
   /** Advances one seat's walk cycle from the resolved displacement of this step. */
   private updateWalk(s: Fight, id: FighterId, before: number): void {

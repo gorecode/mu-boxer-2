@@ -7,6 +7,7 @@ import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { createPvPRound } from '../src/fight/pvp.ts';
+import { SETTLE_SPEED } from '../src/fight/contacts.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
 import { RULES_IDENTITY_VERSION, currentRulesIdentity } from '../src/fight/rules-identity.ts';
 import { checkFightReplay, FightReplayRecorder, parseFightReplay, serializeFightReplay } from '../src/fight/replay.ts';
@@ -265,6 +266,75 @@ test('an opponent that leaves the trajectory leaves the dasher where it really i
   assert.equal(s.player.action?.kind, 'jab');
 });
 
+/** A two-seat round on the issue's geometry: both seats are human, so the opponent can really walk away. */
+function versus(facing: 1 | -1, distance: number, x = 700): { round: ReturnType<typeof createPvPRound>; s: Fight } {
+  const round = createPvPRound({ p1: 'boxer', p2: 'worker', p2Controller: 'human' });
+  round.start();
+  for (let i = 0; i < Math.round(1.7 / dt); i++) round.stepFrame({ p1: idleFightInput(), p2: idleFightInput() });
+  const s = round.view() as unknown as Fight;
+  s.player.x = x; s.worker.x = x + facing * distance;
+  s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
+  return { round, s };
+}
+const held = (left: boolean, right: boolean): FightInput['held'] => ({ left, right, down: false, up: false, block: false });
+
+test('an opponent retreating into the landing is never snapped on the dash exit and the pair settles apart', () => {
+  for (const facing of [1, -1] as const) {
+    const { round, s } = versus(facing, 220), before = order(s);
+    // Both seats hold the same screen direction: the dasher toward the opponent, the opponent away from the dasher's start.
+    const away = held(facing === -1, facing === 1);
+    round.stepFrame({ p1: { held: away, events: [], jump: false, dodge: true }, p2: { held: away, events: [], jump: false, dodge: false } });
+    assert.notEqual(s.player.dash, null, `the press starts the dash facing ${facing}`);
+    let previousPlayer = s.player.x, previousWorker = s.worker.x, maxPlayer = 0, maxWorker = 0;
+    for (let i = 0; i < 400 && s.player.dash; i++) {
+      round.stepFrame({ p1: { held: away, events: [], jump: false, dodge: false }, p2: { held: away, events: [], jump: false, dodge: false } });
+      maxPlayer = Math.max(maxPlayer, Math.abs(s.player.x - previousPlayer));
+      maxWorker = Math.max(maxWorker, Math.abs(s.worker.x - previousWorker));
+      previousPlayer = s.player.x; previousWorker = s.worker.x;
+    }
+    assert.equal(order(s), -before, 'the dasher really passed the retreating opponent');
+    // The exit used to move the opponent 39 px against its own input in one step.
+    assert.ok(maxWorker <= (SETTLE_SPEED + combatData.fighters.worker.walk) * dt + 1e-6, `the opponent is not snapped: ${maxWorker} px in one step`);
+    assert.ok(maxPlayer <= Math.max(tuning.speed, SETTLE_SPEED) * dt + 1e-6, `the dasher is not snapped: ${maxPlayer} px in one step`);
+    assert.ok(gap(s) >= 140 - 1e-6, `the leftover overlap settled inside the recovery: ${gap(s)}`);
+    assert.equal(s.player.dash, null); assert.equal(s.player.reaction, null); assert.equal(s.worker.reaction, null);
+    // Nothing is stuck: the dasher answers a press right after the dash, from its new side.
+    round.stepFrame({ p1: { held: held(false, false), events: [{ type: 'press', button: 'light' }], jump: false, dodge: false }, p2: { held: held(false, false), events: [], jump: false, dodge: false } });
+    assert.equal(s.player.action?.kind, 'jab');
+  }
+});
+
+test('the largest leftover overlap and a body at its wall settle inside the recovery without leaving the arena', () => {
+  // A travel that ends exactly on the opponent's body is the largest overlap the handoff can leave.
+  for (const facing of [1, -1] as const) {
+    const s = arena(facing, 0, facing === 1 ? 600 : 1000);
+    s.player.dash = { time: tuning.startup + dashTravelSeconds(0), travel: dashTravelSeconds(0), direction: facing };
+    let previousPlayer = s.player.x, previousWorker = s.worker.x, maxPlayer = 0, maxWorker = 0;
+    for (let i = 0; i < 200 && s.player.dash; i++) {
+      stepFight(s, idleInput(), dt);
+      maxPlayer = Math.max(maxPlayer, Math.abs(s.player.x - previousPlayer));
+      maxWorker = Math.max(maxWorker, Math.abs(s.worker.x - previousWorker));
+      previousPlayer = s.player.x; previousWorker = s.worker.x;
+    }
+    assert.equal(s.player.dash, null, 'the dash still ends');
+    assert.ok(maxPlayer <= SETTLE_SPEED * dt + 1e-6, `the dasher is not snapped: ${maxPlayer}`);
+    assert.ok(maxWorker <= SETTLE_SPEED * dt + 1e-6, `the opponent is not snapped: ${maxWorker}`);
+    assert.ok(gap(s) >= 140 - 1e-6, `the pair settled apart: ${gap(s)}`);
+  }
+  // A body pinned at its wall hands the whole shift to the other one; neither leaves the arena.
+  for (const facing of [1, -1] as const) {
+    const wall = facing === 1 ? combatData.arena.maxX : combatData.arena.minX;
+    const s = arena(facing, 0, wall);
+    s.player.dash = { time: tuning.startup + dashTravelSeconds(0), travel: dashTravelSeconds(0), direction: facing };
+    for (let i = 0; i < 200 && s.player.dash; i++) stepFight(s, idleInput(), dt);
+    assert.ok(s.player.x === wall || s.worker.x === wall, 'the pinned body stays at its wall');
+    assert.ok(gap(s) >= 140 - 1e-6, `the pair settled apart: ${gap(s)}`);
+    for (const f of [s.player, s.worker]) {
+      assert.ok(f.x >= combatData.arena.minX && f.x <= combatData.arena.maxX, `the body stays in the arena: ${f.x}`);
+    }
+  }
+});
+
 test('the round end clears a dash in flight and a KO inside a dash still resolves the round', () => {
   const timeout = arena();
   press(timeout);
@@ -315,7 +385,7 @@ test('a training moment keeps a dash in flight and the rules identity names the 
   const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
   const parsed = parseTrainingSnapshot(text);
   assert.equal(parsed.rules.version, RULES_IDENTITY_VERSION);
-  assert.equal(RULES_IDENTITY_VERSION, 14);
+  assert.equal(RULES_IDENTITY_VERSION, 15);
   assert.equal(parsed.rules.digest, currentRulesIdentity().digest);
   assert.notEqual(parsed.state.player.dash, null);
   const restored = restoreTrainingSnapshot(parsed);

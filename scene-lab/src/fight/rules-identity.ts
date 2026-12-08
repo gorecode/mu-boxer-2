@@ -38,8 +38,11 @@ import { combatData } from './combat-data.ts';
  * execution carries its id from its first frame, and the prepared counter answers only the very
  * execution the poll observed — a fresh move begun on the old one's completion step no longer
  * spends the prepared defense.
+ * Version 15 is that bump for the bounded separation after a side-change dash (#448): a pair that
+ * is still overlapped when the committed travel ends now separates over several steps from the
+ * positions both bodies really have, instead of jumping to the symmetric layout in one step.
  */
-export const RULES_IDENTITY_VERSION = 14;
+export const RULES_IDENTITY_VERSION = 15;
 
 export interface RulesIdentity { version: number; digest: string }
 

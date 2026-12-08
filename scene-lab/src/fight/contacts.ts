@@ -16,6 +16,16 @@ interface Contact {
   source: NonNullable<Fighter['action']>;
 }
 const TRANSFER = { duration: .62, peak: 190, clearance: 200, low: 350, high: 1250 } as const;
+/** Body gap the separation keeps between standing fighters; `advanceWorkerTravel` reads the same number. */
+const BODY_GAP = 140;
+/**
+ * Pixels per second at which a pair still overlapped when a dash stops crossing separates (#448).
+ * The leftover overlap is a consequence of the committed travel, so it is resolved over several
+ * steps from where both bodies really are instead of one jump to the symmetric layout. The speed
+ * outpaces every ordinary closing speed and resolves the largest possible overlap inside the
+ * recovery of the dash. `separate` runs twice per step, so one call spends half of the step budget.
+ */
+export const SETTLE_SPEED = 900;
 const seatOf = (slot: Contact['from']): Seat => slot === 'player' ? 'p1' : 'p2';
 export class ContactResolver {
   private readonly context: CombatContext;
@@ -134,15 +144,21 @@ export class ContactResolver {
     s.transfer = null;
     this.context.emit('land', transfer.victim);
   }
-  separate(): void {
+  separate(dt: number): void {
     const s = this.context.state;
     const p = s.player, w = s.worker, facing1 = p.facing, facing2 = w.facing;
     // A body in the travel phase of a dash (#441) passes through the opponent: the pair may
     // overlap for exactly that phase, and the ordinary separation resumes right after it.
     const crossing = dashPhase(p.dash) === 'travel' || dashPhase(w.dash) === 'travel';
-    if (!s.transfer && !crossing && Math.abs(w.x - p.x) < 140 && Math.abs(p.y - w.y) < 125) {
-      const delta = w.x - p.x, direction = delta >= 0 ? 1 : -1, middle = clamp((p.x + w.x) / 2, 285, 1315);
-      p.x = middle - direction * 70; w.x = middle + direction * 70;
+    if (!s.transfer && !crossing && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
+      // A dash whose travel ends inside the opponent's body (#448) hands the leftover overlap to
+      // its recovery: the pair then separates at a bounded speed from the positions both bodies
+      // really have, so neither body jumps on the exit. Every other overlap keeps the one-step layout.
+      if (p.dash || w.dash) this.settle(p, w, SETTLE_SPEED * dt / 2);
+      else {
+        const delta = w.x - p.x, direction = delta >= 0 ? 1 : -1, middle = clamp((p.x + w.x) / 2, 285, 1315);
+        p.x = middle - direction * 70; w.x = middle + direction * 70;
+      }
     }
     // A dashing fighter keeps the vector it committed to until its recovery, where it turns
     // to the new side like any free fighter. A strike in progress never turns mid-execution.
@@ -153,5 +169,21 @@ export class ContactResolver {
     // A side change invalidates the seat's planned links and buffered request, per seat.
     if (p.facing !== facing1) { seatRuntime(s, 'p1').comboQueue = []; seatRuntime(s, 'p1').buffered = null; }
     if (w.facing !== facing2) { seatRuntime(s, 'p2').comboQueue = []; seatRuntime(s, 'p2').buffered = null; }
+  }
+  /**
+   * Moves the pair apart by at most `budget` px of the overlap left between them, from the
+   * positions the bodies really have: each one takes half of the shift, clamped to the arena, and a
+   * body stopped by its wall hands the rest to the other one, so the pair never stays overlapped.
+   */
+  private settle(p: Fighter, w: Fighter, budget: number): void {
+    const direction = w.x >= p.x ? 1 : -1, shift = Math.min(BODY_GAP - Math.abs(w.x - p.x), budget);
+    const away = (f: Fighter, amount: number): number => {
+      const before = f.x;
+      f.x = clamp(f.x + (f === p ? -direction : direction) * amount, combatData.arena.minX, combatData.arena.maxX);
+      return Math.abs(f.x - before);
+    };
+    let rest = shift - away(p, shift / 2) - away(w, shift / 2);
+    if (rest > 0) rest -= away(p, rest);
+    if (rest > 0) away(w, rest);
   }
 }
