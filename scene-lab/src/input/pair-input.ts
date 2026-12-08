@@ -13,7 +13,8 @@
  * Keyboard groups are seats: `keys-p1` is always P1 and `keys-p2` is always P2,
  * even when P2 presses first. A pad takes a lost seat, then the first free one.
  * A host-marked CPU seat takes no device: pads skip it and its keyboard group
- * declines until the host clears the mark.
+ * declines until the host clears the mark. The screen's touch panel is one more
+ * device: the lobby claims a seat for it, and it never joins on its own (#455).
  *
  * Tested against the API surface, not physical hardware. Identical `Gamepad.id`
  * strings are distinct devices. A reorder of different ids keeps each owner.
@@ -23,6 +24,7 @@
 import type { FightInput } from '../fight/control-input.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { directionFrame, idleInput } from '../fight/model.ts';
+import type { Attack } from '../fight/moves.ts';
 import type { DirectionFrame, InputEvent, PressButton, Seat } from '../fight/types.ts';
 import { MENU_PAD_PROFILE } from '../game/controls.ts';
 import { FixedPadReader, neutralDirections, type PadDirections, type PadSnapshot, type PadSupplier } from './gamepad.ts';
@@ -75,6 +77,8 @@ interface SeatState {
   /** Held codes of the assigned keyboard group; join-time keys stay in `suppressedKeys` until release. */
   keys: Map<string, PairAction>;
   suppressedKeys: Set<string>;
+  /** Touch pointers of the seat that owns the panel, keyed by pointer id. */
+  touch: Map<number, PairTouchAction>;
   pendingJump: boolean;
   pendingDodge: boolean;
   pending: InputEvent[];
@@ -106,6 +110,9 @@ export interface PairInputOptions {
 
 const DIRECTION_KEYS = ['left', 'right', 'up', 'down'] as const;
 const DIRECTION_ACTIONS: readonly PairAction[] = ['left', 'right', 'up', 'down', 'block'];
+/** Touch panel buttons: the seat's combat actions plus the direct move macros of the shell. */
+export type PairTouchAction = PairAction | Attack;
+const TOUCH_PRESSES: readonly PairAction[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 /** Same queue budget as the single-seat device input. */
 const PRESS_LIMIT = 3;
 
@@ -225,7 +232,7 @@ export class PairInputAdapter {
     return SEATS.every(seat => {
       if (seat === this.cpuSeat) return true;
       const state = this.seats[seat];
-      if (state.keys.size > 0 || state.suppressedKeys.size > 0 || state.padHeld.size > 0) return false;
+      if (state.keys.size > 0 || state.suppressedKeys.size > 0 || state.padHeld.size > 0 || state.touch.size > 0) return false;
       return DIRECTION_KEYS.every(key => !state.padDirections[key]);
     });
   }
@@ -233,13 +240,14 @@ export class PairInputAdapter {
   /**
    * Resume gate. Directions and strikes still block; South/East may be down
    * because that press is the explicit resume and is swallowed on the way in.
-   * The CPU seat owns no device and never gates.
+   * The CPU seat owns no device and never gates. A finger still down on a panel
+   * button always blocks: the touch resume is a separate press on the pause card.
    */
   resumeSafe(): boolean {
     return SEATS.every(seat => {
       if (seat === this.cpuSeat) return true;
       const state = this.seats[seat];
-      if (state.suppressedKeys.size > 0) return false;
+      if (state.suppressedKeys.size > 0 || state.touch.size > 0) return false;
       if (DIRECTION_KEYS.some(key => state.padDirections[key])) return false;
       for (const action of state.keys.values()) {
         if (action !== 'light' && action !== 'leadKick') return false;
@@ -273,6 +281,54 @@ export class PairInputAdapter {
     const device: PairDeviceId = { kind: 'keys', group: seat === 'p1' ? 'keys-p1' : 'keys-p2' };
     if (this.seatOf(device) === seat) return true;
     return this.join(device) === seat;
+  }
+
+  /** The seat the screen's touch panel drives, or `null` while no seat owns it. */
+  touchSeat(): Seat | null {
+    return this.seatOf({ kind: 'touch' });
+  }
+
+  /**
+   * Claims `seat` for the screen's touch panel. One screen is one device: the
+   * panel never takes a second seat, a host-marked CPU seat, or a seat another
+   * device already owns. The lobby calls this instead of claiming a keyboard
+   * group for a touch answer (#455).
+   */
+  claimTouch(seat: Seat): boolean {
+    if (this.disposed || seat === this.cpuSeat) return false;
+    const device: PairDeviceId = { kind: 'touch' };
+    const seated = this.seatOf(device);
+    if (seated) return seated === seat;
+    if (this.seats[seat].device) return false;
+    this.assign(seat, device);
+    this.emit({ type: 'join', seat, device });
+    return true;
+  }
+
+  /**
+   * One pointer went down on a panel button of the seat that owns the panel.
+   * Held directions and strikes are recorded while combat sampling is on, the
+   * way a seated keyboard records them; a press without a touch seat is dropped.
+   */
+  touchDown(pointerId: number, action: PairTouchAction): void {
+    const seat = this.disposed ? null : this.touchSeat();
+    if (!seat) return;
+    const state = this.seats[seat];
+    state.touch.set(pointerId, action);
+    if (!this.isActiveNow()) return;
+    if (action === 'jump') state.pendingJump = true;
+    else if (action === 'dodge') state.pendingDodge = true;
+    else if (DIRECTION_ACTIONS.includes(action as PairAction)) this.noteDirections(seat);
+    else if (TOUCH_PRESSES.includes(action as PairAction)) this.notePress(seat, action as PressButton);
+    else this.noteAttack(seat, action as Attack);
+  }
+
+  /** The pointer left its button; the panel reports the release by pointer id. */
+  touchUp(pointerId: number): void {
+    const seat = this.disposed ? null : this.touchSeat();
+    if (!seat) return;
+    if (!this.seats[seat].touch.delete(pointerId)) return;
+    if (this.isActiveNow()) this.noteDirections(seat);
   }
 
   /** Drops a voluntary leave. A disconnect uses `seatLost` instead. */
@@ -451,7 +507,7 @@ export class PairInputAdapter {
     if (existing) return existing;
     const seat = device.kind === 'keys'
       ? (device.group === 'keys-p1' ? 'p1' : 'p2')
-      : this.padSeat();
+      : device.kind === 'pad' ? this.padSeat() : null;
     if (!seat || seat === this.cpuSeat || this.seats[seat].device) {
       const full = SEATS.every(occupied => this.seats[occupied].device !== null || occupied === this.cpuSeat);
       this.emit({ type: 'declined', device, reason: full ? 'full' : 'taken' });
@@ -508,7 +564,8 @@ export class PairInputAdapter {
     state.device = device;
     state.lost = false;
     resetSeatInput(state);
-    if (device.kind !== 'keys') {
+    if (device.kind === 'touch') return;
+    if (device.kind === 'pad') {
       this.pads.get(device.uid)?.reader.suppressHeld();
       return;
     }
@@ -520,7 +577,7 @@ export class PairInputAdapter {
     }
   }
 
-  /** The seat's effective held frame: assigned keyboard plus routed pad, suppression excluded. */
+  /** The seat's effective held frame: assigned keyboard, routed pad and touch pointers, suppression excluded. */
   private heldFrame(seat: Seat): DirectionFrame {
     const state = this.seats[seat];
     const held = idleInput();
@@ -530,6 +587,9 @@ export class PairInputAdapter {
     }
     for (const action of state.padHeld) held[action] = true;
     for (const key of DIRECTION_KEYS) if (state.padDirections[key]) held[key] = true;
+    for (const action of state.touch.values()) {
+      if (action === 'left' || action === 'right' || action === 'up' || action === 'down' || action === 'block') held[action] = true;
+    }
     return directionFrame(held);
   }
 
@@ -553,6 +613,14 @@ export class PairInputAdapter {
     if (state.pending.filter(event => event.type !== 'directions').length >= PRESS_LIMIT) return;
     this.noteDirections(seat);
     state.pending.push({ type: 'press', button });
+  }
+
+  /** A direct macro of the touch panel: the model resolves the move itself. */
+  private noteAttack(seat: Seat, kind: Attack): void {
+    const state = this.seats[seat];
+    if (state.pending.filter(event => event.type !== 'directions').length >= PRESS_LIMIT) return;
+    this.noteDirections(seat);
+    state.pending.push({ type: 'attack', kind });
   }
 
   /** Consumes the presses recorded for the seat since the previous call. */
@@ -591,7 +659,7 @@ export class PairInputAdapter {
 
 function blankSeat(): SeatState {
   return {
-    device: null, lost: false, keys: new Map(), suppressedKeys: new Set(),
+    device: null, lost: false, keys: new Map(), suppressedKeys: new Set(), touch: new Map(),
     pendingJump: false, pendingDodge: false, pending: [], lastNoted: neutralFrame(),
     padHeld: new Set(), padDirections: neutralDirections(), menuDirections: neutralDirections(),
   };
@@ -600,6 +668,7 @@ function blankSeat(): SeatState {
 function resetSeatInput(state: SeatState): void {
   state.keys.clear();
   state.suppressedKeys.clear();
+  state.touch.clear();
   state.pending = [];
   state.pendingJump = false;
   state.pendingDodge = false;
@@ -635,4 +704,31 @@ export function attachPairKeyboard(target: Document, adapter: PairInputAdapter, 
     if (!adapter.handles(event.code)) return;
     adapter.keyUp(event.code);
   }, { signal });
+}
+
+/**
+ * Panel wiring for the seat that owns the screen's touch controls: every
+ * `[data-input]` button under `root` feeds the adapter through pointer events,
+ * with the same pointer capture and held styling the single-seat device input
+ * uses. The panel never joins a seat on its own, so a press without a touch
+ * seat is dropped.
+ */
+export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, signal: AbortSignal): void {
+  const pointers = new Map<number, { action: PairTouchAction; button: HTMLElement }>();
+  for (const button of root.querySelectorAll<HTMLElement>('[data-input]')) {
+    const action = button.dataset.input as PairTouchAction;
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
+      pointers.set(event.pointerId, { action, button });
+      button.classList.add('active');
+      adapter.touchDown(event.pointerId, action);
+    }, { signal });
+    const release = (event: PointerEvent): void => {
+      if (!pointers.delete(event.pointerId)) return;
+      adapter.touchUp(event.pointerId);
+      button.classList.toggle('active', [...pointers.values()].some(pointer => pointer.button === button));
+    };
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(name, release, { signal });
+  }
 }

@@ -7,6 +7,7 @@ import {
   type GuideStep,
   type RecipeLabels,
 } from '../fight/move-guide.ts';
+import { guideDeviceLabels } from '../fight/guide-device.ts';
 import { keyboardButtonLabels, padButtonLabels } from './controls.ts';
 import { settings } from './settings-store.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
@@ -40,13 +41,14 @@ export function versusGuideEntries(character: CharacterId): readonly GuideEntry[
 
 /**
  * Labels of the device that currently owns the seat: a pad prints the seat's
- * saved pad profile, a keyboard seat prints its saved profile's primary
- * keycaps (the empty seat shows its keyboard group). Every call reads the
- * live settings snapshot, so a rebind reaches the pause reference at the
- * next render.
+ * saved pad profile, the touch panel prints the panel's own button names, and a
+ * keyboard seat prints its saved profile's primary keycaps (the empty seat shows
+ * its keyboard group). Every call reads the live settings snapshot, so a rebind
+ * reaches the pause reference at the next render.
  */
 export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1): RecipeLabels {
   if (device?.kind === 'pad') return padLabels(facing, padButtonLabels(settings().controls.gamepad[seat]));
+  if (device?.kind === 'touch') return guideDeviceLabels('touch', facing);
   const profile = settings().controls.keyboard[seat];
   return keyboardLabels(facing, keyboardButtonLabels(profile));
 }

@@ -1298,7 +1298,108 @@
   height: min(100dvh, calc(100vw * 9 / 16));
   max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; margin: 0; border: 0; box-shadow: none;
 }
-.game-fight:has(.versus-fight) :is(.toolbar, #guard-state, .touch-controls, .arena-caption) { display: none; }
+.game-fight:has(.versus-fight) :is(.toolbar, #guard-state, .arena-caption) { display: none; }
+/* Keyboard and pad seats keep the full-bleed arena; a seat the lobby gave to the
+   screen's own controls shows the panel of its fighter next to the arena (#455). */
+.game-fight:has(.versus-fight) .touch-controls { display: none; }
+.game-fight:has(.versus-fight[data-touch-seat]) .fight-page {
+  --versus-panel: clamp(196px, 40dvh, 340px);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  place-items: center;
+  row-gap: 4px;
+  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+.game-fight:has(.versus-fight[data-touch-seat]) .arena-shell {
+  grid-row: 1;
+  width: min(100%, calc((100dvh - var(--versus-panel) - 48px) * 16 / 9));
+  height: auto;
+  max-height: 100%;
+}
+/* The live move line keeps its own row between the arena and the panel. */
+.game-fight:has(.versus-fight[data-touch-seat]) #player-technique {
+  position: static;
+  grid-row: 2;
+  align-self: stretch;
+  max-width: none;
+  min-height: 16px;
+  margin: 0;
+  padding: 0 4px;
+  text-align: center;
+}
+.game-fight:has(.versus-fight[data-touch-seat]) .touch-controls {
+  grid-row: 3;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  max-width: 760px;
+  max-height: var(--versus-panel);
+  padding: 0;
+}
+.game-fight:has(.versus-fight[data-touch-seat]) .direction-controls,
+.game-fight:has(.versus-fight[data-touch-seat]) .attack-controls { flex: 0 0 auto; gap: 6px; }
+.game-fight:has(.versus-fight[data-touch-seat]) .touch-controls button {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1.15;
+}
+.game-fight:has(.versus-fight[data-touch-seat]) .direction-controls button { font-size: 20px; }
+/* Both legs stay pinned above the scrolling macros: they are primary actions. */
+.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls {
+  flex: 1 1 auto;
+  flex-basis: auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  justify-content: stretch;
+  gap: 6px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button {
+  min-height: 44px;
+  height: auto;
+  padding: 4px 6px;
+  font-size: 11px;
+  white-space: normal;
+  touch-action: pan-y;
+}
+.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button:nth-child(-n+2) { position: sticky; top: 0; z-index: 1; background: #3a2732; }
+/* The Worker macros belong to a worker seat: the panel follows the seat's fighter. */
+.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button[data-fighter] { display: block; }
+/* A paused match or a finished board owns the screen: the panel keeps its room
+   so the arena never jumps, but it stops drawing under the card. */
+.versus-fight:has(.pause-card:not([hidden])) .touch-controls,
+.versus-fight:has(#versus-result:not([hidden])) .touch-controls { visibility: hidden; }
+@media (max-height: 560px) {
+  /* Short landscape phones: the panel owns a column beside the arena, the way
+     the story fight keeps its controls beside the same arena. */
+  .game-fight:has(.versus-fight[data-touch-seat]) .fight-page {
+    grid-template-columns: minmax(0, 1fr) clamp(210px, 30vw, 280px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  .game-fight:has(.versus-fight[data-touch-seat]) .arena-shell {
+    grid-column: 1;
+    grid-row: 1;
+    width: min(100%, calc((100dvh - 12px - 20px) * 16 / 9));
+  }
+  .game-fight:has(.versus-fight[data-touch-seat]) #player-technique { grid-column: 1; grid-row: 2; }
+  .game-fight:has(.versus-fight[data-touch-seat]) .touch-controls {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    max-height: 100%;
+  }
+}
 .versus-fight .hud {
   top: 2%; left: 3%; right: 3%; height: auto; max-height: none; padding: 0;
   grid-template-columns: minmax(0, 1fr) clamp(70px, 10vw, 160px) minmax(0, 1fr) 44px;

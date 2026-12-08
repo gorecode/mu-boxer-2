@@ -2,7 +2,7 @@ import { createElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
-import { attachPairKeyboard, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
+import { attachPairKeyboard, attachPairTouch, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
 import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type PairDeviceId } from '../input/pair-seats.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
@@ -12,7 +12,7 @@ import { FightAudio } from '../fight/fight-audio.ts';
 import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
-import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from '../fight/shell.ts';
+import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
@@ -92,8 +92,9 @@ function mark(seat: Seat, character: CharacterId): string {
 /**
  * Local versus on the shared arena: one driver, one round session, two seats —
  * both human, or the human seat against the CPU Worker. The story fight host is
- * untouched. Touch strips stay hidden so a single-seat boxer panel cannot fire
- * into one chair.
+ * untouched. The touch panel stays hidden for keyboard and pad seats so a
+ * single-seat boxer panel cannot fire into one chair; a seat the lobby gave to
+ * the screen's own controls shows the panel of its fighter and drives it (#455).
  */
 export function createVersusFight(options: VersusFightOptions): VersusFight {
   const page = shell(options.lineup);
@@ -141,7 +142,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   query('pause-restart')?.setAttribute('hidden', '');
   query('result-card')?.setAttribute('hidden', '');
   query('guide-card')?.setAttribute('hidden', '');
-  page.querySelector('.touch-controls')?.setAttribute('hidden', '');
+  const touchPanel = page.querySelector<HTMLElement>('.touch-controls');
   const clock = page.querySelector('.round-clock');
   const score = document.createElement('span');
   score.id = 'versus-score';
@@ -260,6 +261,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   // human seat owes presence and released input.
   pair.setCpuSeat(options.p2Controller === 'ai' ? 'p2' : null);
   if (!shared) attachPairKeyboard(document, pair, signal);
+  attachPairTouch(page, pair, signal);
 
   function deviceOf(seat: Seat): PairDeviceId | null {
     return pair.seatStatus(seat).device;
@@ -270,7 +272,33 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const device = deviceOf(seat);
     if (!device) return i18n.t('game:versus.source.waiting');
     if (device.kind === 'pad') return i18n.t('game:versus.source.pad');
+    if (device.kind === 'touch') return i18n.t('game:versus.source.touch');
     return i18n.t(device.group === 'keys-p1' ? 'game:versus.source.keysP1' : 'game:versus.source.keysP2');
+  }
+
+  /**
+   * Shows the touch panel for the seat the lobby gave to the screen's controls
+   * and hides every button that fighter does not own. A keyboard or pad seat
+   * keeps the panel hidden: the arena stays full-bleed for those.
+   */
+  let touchToken = '';
+  function syncTouchPanel(): void {
+    const seat = pair.touchSeat();
+    const character = seat ? options.lineup[seat] : null;
+    const token = `${seat ?? ''}|${character ?? ''}`;
+    if (token === touchToken) return;
+    touchToken = token;
+    // The attribute is present only while a seat owns the panel: the layout keys on it.
+    if (seat) page.dataset.touchSeat = seat;
+    else delete page.dataset.touchSeat;
+    if (!touchPanel) return;
+    touchPanel.hidden = seat === null;
+    if (!character) return;
+    applyTouchFighter(page, character);
+    const needed = new Set(fighterTouchInputs(character));
+    for (const button of touchPanel.querySelectorAll<HTMLElement>('[data-input]')) {
+      button.hidden = !needed.has(button.dataset.input ?? '');
+    }
   }
 
   function renderGuide(): void {
@@ -350,6 +378,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
 
   function paintChrome(): void {
     updateInputMode();
+    syncTouchPanel();
     const view = round?.state;
     const lineup = view?.match ?? { p1: options.lineup.p1, p2: options.lineup.p2 };
     const paintName = (node: Element | null, seat: Seat, character: CharacterId): void => {
@@ -459,10 +488,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.playerY = view.player.y.toFixed(1);
     canvas.dataset.playerAction = view.player.action?.kind ?? '';
     canvas.dataset.playerReaction = view.player.reaction ?? '';
+    canvas.dataset.playerBlocking = String(view.player.blocking);
     canvas.dataset.workerX = view.worker.x.toFixed(1);
     canvas.dataset.workerY = view.worker.y.toFixed(1);
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
+    canvas.dataset.workerBlocking = String(view.worker.blocking);
     // The prepared-defense diagnostic (#414), the same contract the solo fight host keeps.
     canvas.dataset.workerPrepared = view.brain.prepared?.kind ?? '';
     for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
