@@ -308,7 +308,14 @@ const isSeatOrNull = (value: unknown): value is Seat | null => value === null ||
  */
 const TERMINAL_PHASE_WINNER: Readonly<Record<string, Seat | null>> = { win: 'p1', loss: 'p2', draw: null };
 
-/** Контракт самого terminal: фаза исхода, причина финала и допустимое время (#416). */
+/**
+ * Контракт самого terminal: фаза исхода, причина финала и допустимое время
+ * (#416). Причина time достижима только истечением таймера (#437): с двумя
+ * живыми бойцами `RoundLifecycle.finish` вызывается лишь при `remaining === 0`,
+ * а часы `fight.time` идут вровень с таймером (оба шагают одной `dt` и вместе
+ * заморожены в hitstop), поэтому время time-финала совпадает с длительностью
+ * раунда каталога `round.seconds` с допуском в один шаг симуляции.
+ */
 function terminalContractDefect(episode: PvPEpisode): string | null {
   if (episode.terminal === null) return null;
   const terminal = episode.terminal;
@@ -320,6 +327,9 @@ function terminalContractDefect(episode: PvPEpisode): string | null {
   }
   if (typeof terminal.at !== 'number' || !Number.isFinite(terminal.at) || terminal.at < 0) {
     return `terminal.at ${JSON.stringify(terminal.at)} is not a non-negative number`;
+  }
+  if (terminal.reason === 'time' && Math.abs(terminal.at - combatData.round.seconds) > STEP + 1e-9) {
+    return `terminal.at ${terminal.at} does not match the round duration ${combatData.round.seconds}s for reason "time"`;
   }
   if (terminal.winner !== TERMINAL_PHASE_WINNER[terminal.phase]) {
     return `terminal.phase "${terminal.phase}" contradicts the terminal winner "${terminal.winner ?? 'null'}"`;
@@ -389,7 +399,7 @@ function finalHpDefect(episode: PvPEpisode): string | null {
   return null;
 }
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392), контракт terminal (#416) и достижимость финала из HP (#429). */
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392), контракт terminal с time-финалом у таймера каталога (#416, #437) и достижимость финала из HP (#429). */
 export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -819,7 +829,8 @@ function expectedPlanCells(plan: PvPMeta['plan']): PvPPlanEntry[] {
  * исход финала достигаемы из конечных HP строки (#429): ko — только при
  * нулёвом HP, время — при двух живых, исход — по доле HP, тайм-аут не несёт
  * финала, а время финала укладывается в бюджет плана и длительность активного
- * боя с допуском шага симуляции.
+ * боя с допуском шага симуляции; time-финал, помимо этого, обязан совпадать
+ * с таймером раунда каталога (#437).
  */
 export function buildPvPReport(
   episodes: readonly PvPEpisode[],
