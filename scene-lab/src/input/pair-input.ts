@@ -706,28 +706,68 @@ export function attachPairKeyboard(target: Document, adapter: PairInputAdapter, 
   }, { signal });
 }
 
+/** Drag distance in CSS px past which a press on a scrollable-list button is a scroll, not a tap. */
+const TAP_SLOP_PX = 10;
+
+/** True while the button lives in the scrollable technique list: its move waits for a clean tap (#462). */
+function isTechniqueListButton(button: HTMLElement): boolean {
+  return button.closest('.technique-controls') !== null;
+}
+
 /**
  * Panel wiring for the seat that owns the screen's touch controls: every
  * `[data-input]` button under `root` feeds the adapter through pointer events,
  * with the same pointer capture and held styling the single-seat device input
- * uses. The panel never joins a seat on its own, so a press without a touch
- * seat is dropped.
+ * uses. Held movement, block and the fixed rows record at pointerdown; buttons
+ * of the scrollable technique list commit only on a clean tap — a swipe that
+ * scrolls the list (#462) or a cancelled pointer drops the pending technique
+ * instead of queueing it. The panel never joins a seat on its own, so a press
+ * without a touch seat is dropped.
  */
 export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, signal: AbortSignal): void {
   const pointers = new Map<number, { action: PairTouchAction; button: HTMLElement }>();
+  const taps = new Map<number, { action: PairTouchAction; button: HTMLElement; x: number; y: number }>();
+  const heldOn = (button: HTMLElement): boolean =>
+    [...pointers.values()].some(pointer => pointer.button === button) ||
+    [...taps.values()].some(tap => tap.button === button);
+  const settleTap = (event: PointerEvent): void => {
+    const tap = taps.get(event.pointerId);
+    if (!tap) return;
+    taps.delete(event.pointerId);
+    if (event.type === 'pointerup') {
+      adapter.touchDown(event.pointerId, tap.action);
+      adapter.touchUp(event.pointerId);
+    }
+    tap.button.classList.toggle('active', heldOn(tap.button));
+  };
   for (const button of root.querySelectorAll<HTMLElement>('[data-input]')) {
     const action = button.dataset.input as PairTouchAction;
+    const tapButton = isTechniqueListButton(button);
     button.addEventListener('pointerdown', event => {
       event.preventDefault();
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
-      pointers.set(event.pointerId, { action, button });
       button.classList.add('active');
+      if (tapButton) {
+        taps.set(event.pointerId, { action, button, x: event.clientX, y: event.clientY });
+        return;
+      }
+      pointers.set(event.pointerId, { action, button });
       adapter.touchDown(event.pointerId, action);
     }, { signal });
+    button.addEventListener('pointermove', event => {
+      const tap = taps.get(event.pointerId);
+      if (!tap) return;
+      // Past the tap slop the finger is scrolling the list: drop the pending technique.
+      if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > TAP_SLOP_PX) {
+        taps.delete(event.pointerId);
+        tap.button.classList.toggle('active', heldOn(tap.button));
+      }
+    }, { signal });
     const release = (event: PointerEvent): void => {
+      settleTap(event);
       if (!pointers.delete(event.pointerId)) return;
       adapter.touchUp(event.pointerId);
-      button.classList.toggle('active', [...pointers.values()].some(pointer => pointer.button === button));
+      button.classList.toggle('active', heldOn(button));
     };
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(name, release, { signal });
   }
