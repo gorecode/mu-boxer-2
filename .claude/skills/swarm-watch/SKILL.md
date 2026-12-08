@@ -5,6 +5,9 @@ description: Ежечасно проверить рой mu-boxer-2, устран
 
 # Контроль роя mu-boxer-2
 
+Use English for messages to workers, GitHub updates, publication handoffs,
+journal entries, and the control report. Interpret older records as written.
+
 Владелец 29 ноября 2026 поручил проверять рой каждый час, исправлять остановки
 без вопросов/подтверждений и вести отдельный Markdown-журнал. Поручение действует
 до отмены. Прочитай AGENTS, agent-task и agent-task-loop. Проверяй только
