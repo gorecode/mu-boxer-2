@@ -26,7 +26,7 @@ import {
 import { useGameFullscreen } from './fullscreen.ts';
 import { settings } from './settings-store.ts';
 import { SettingsScreen } from './settings-screen.tsx';
-import { versusCommand, versusGuideEntries } from './versus-guide.ts';
+import { versusCommand, versusEntryName, versusGuideEntries } from './versus-guide.ts';
 
 function VersusPauseSettings({ onBack, padSnapshotOf }: {
   onBack: () => void;
@@ -317,7 +317,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     list.replaceChildren();
     for (const entry of versusGuideEntries(character)) {
       const item = document.createElement('li');
-      const name = entry.move ? i18n.t(`hud:moves.${entry.move}`) : i18n.t('hud:touch.block');
+      const name = versusEntryName(entry, i18n.language);
       const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing);
       const title = document.createElement('span');
       title.textContent = name;
