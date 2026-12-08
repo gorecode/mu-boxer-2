@@ -19,7 +19,8 @@
  * произведённого раунда (#429): KO — только при нулёвом HP одного из мест,
  * time — при двух живых, исход — по доле HP от максимума каталога, тайм-аут
  * не несёт финала, а время финала укладывается в бюджет плана и длительность
- * активного боя с допуском шага симуляции. Продублированные общие условия — режим наблюдения
+ * активного боя с допуском шага симуляции, и time-финал обязан совпадать
+ * с таймером раунда каталога (#437). Продублированные общие условия — режим наблюдения
  * и идентификатор правил — сверяются каждой строкой с meta: расходящаяся
  * строка или лживая общая метаинформация отвергается с id и полем (#391).
  *
@@ -31,7 +32,8 @@ import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { characterHp } from '../src/fight/character.ts';
-import { runPvPScenario, SEAT_SEED_OFFSET, type PvPArrangement } from './bots/pvp.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { runPvPScenario, SEAT_SEED_OFFSET, STEP, type PvPArrangement } from './bots/pvp.ts';
 import {
   buildPvPPlan, buildPvPReport, catalogPvPRules, collectEpisode, formatPvPMarkdown,
   parsePairings, PVP_BASELINE_PAIRINGS,
@@ -418,7 +420,12 @@ test('pvp balance: the final must be reachable from the delivered HP and time (#
   rejects(standingLoser, standingLoser[0]!.id, /terminal\.reason "ko" with winner p1 contradicts the final HP/);
 
   // time при обнулённом HP: производство ставит ko при любом нулевом HP.
-  const timeAtZeroHp = rewrite(episode => { episode.terminal!.reason = 'time'; });
+  // Честный таймер оставлен на месте, чтобы сработала именно HP-граница.
+  const timeAtZeroHp = rewrite(episode => {
+    episode.terminal!.reason = 'time';
+    episode.terminal!.at = combatData.round.seconds;
+    episode.activeFightingSeconds = combatData.round.seconds;
+  });
   rejects(timeAtZeroHp, timeAtZeroHp[0]!.id, /terminal\.reason "time" contradicts the final HP/);
 
   // Исход, недостижимый из долей HP при честном time: победа места с меньшей долей.
@@ -428,6 +435,8 @@ test('pvp balance: the final must be reachable from the delivered HP and time (#
     episode.terminal!.phase = 'loss';
     episode.terminal!.winner = 'p2';
     episode.terminal!.reason = 'time';
+    episode.terminal!.at = combatData.round.seconds;
+    episode.activeFightingSeconds = combatData.round.seconds;
     episode.hp!.p1Final = 160;
     episode.hp!.p2Final = 120;
   });
@@ -450,9 +459,12 @@ test('pvp balance: the final must be reachable from the delivered HP and time (#
   rejects(stretched, stretched[0]!.id, /terminal\.at 95 exceeds the episode fighting duration/);
 
   // Штатные данные проходят: честная ничья по времени с двумя живыми местами
-  // и равными долями HP остаётся полным прогоном.
+  // и равными долями HP остаётся полным прогоном. Честный time-финал стоит
+  // на истёкшем таймере каталога (#437): часы боя вровень с временем финала.
   const timeDraw = rewrite(episode => {
     episode.terminal!.reason = 'time';
+    episode.terminal!.at = combatData.round.seconds;
+    episode.activeFightingSeconds = combatData.round.seconds;
     episode.hp!.p1Final = episode.hp!.p1Start;
     episode.hp!.p2Final = episode.hp!.p2Start;
     episode.hp!.p1Dealt = 0;
@@ -470,6 +482,48 @@ test('pvp balance: the final must be reachable from the delivered HP and time (#
     episode.violations = [{ code: 'timeout', message: 'budget' }];
   });
   assert.equal(buildPvPReport(diagnostic, meta()).meta.complete, false);
+});
+
+test('pvp balance: a time final must sit at the catalog round clock (#437)', () => {
+  // Наблюдение #437: в производстве причина time ставится только истечением
+  // таймера (`RoundLifecycle.finish` при `remaining === 0`), поэтому time-финал
+  // обязан стоять на длительности раунда каталога с допуском в один шаг.
+  const base = structuredClone(realJabEpisodes());
+  for (const episode of base) {
+    episode.terminal!.reason = 'time';
+    episode.terminal!.at = combatData.round.seconds;
+    episode.activeFightingSeconds = combatData.round.seconds;
+    episode.hp!.p1Final = episode.hp!.p1Start;
+    episode.hp!.p2Final = episode.hp!.p2Start;
+    episode.hp!.p1Dealt = 0;
+    episode.hp!.p2Dealt = 0;
+  }
+  assert.equal(buildPvPReport(base, meta()).meta.complete, true);
+
+  // Контроль: штатный KO-финал привязан к HP, а не к таймеру, и не сверяется.
+  assert.equal(buildPvPReport(structuredClone(realJabEpisodes()), meta()).meta.complete, true);
+
+  const rewrite = (at: number): PvPEpisode[] => {
+    const local = structuredClone(base);
+    for (const episode of local) episode.terminal!.at = at;
+    return local;
+  };
+  // Край допуска в один шаг с обеих сторон остаётся честным time-финалом.
+  assert.equal(buildPvPReport(rewrite(combatData.round.seconds - STEP), meta()).meta.complete, true);
+  assert.equal(buildPvPReport(rewrite(combatData.round.seconds + STEP), meta()).meta.complete, true);
+
+  const rejects = (at: number): void => {
+    const damaged = rewrite(at);
+    assert.throws(() => buildPvPReport(damaged, meta()), (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return message.includes(damaged[0]!.id)
+        && message.includes(`terminal.at ${at} does not match the round duration ${combatData.round.seconds}s for reason "time"`);
+    }, `expected a rejection naming terminal.at ${at}`);
+  };
+  // Шаг за допуском в обе стороны и наблюдение #437 (time-финал на 1-й секунде).
+  rejects(combatData.round.seconds - 2 * STEP);
+  rejects(combatData.round.seconds + 2 * STEP);
+  rejects(1);
 });
 
 test('pvp balance: rows contradicting the report observation or rules id are damaged data (#391)', () => {
@@ -1120,6 +1174,97 @@ test('pvp balance CLI: an unreachable KO or completion time is damaged data (#42
   const controlRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke429.json')]);
   assert.equal(controlRun.status, 0, controlRun.stderr);
   assert.ok(controlRun.stdout.includes('полный прогон (2/2 ячеек плана'), controlRun.stdout);
+});
+
+test('pvp balance CLI: a time final away from the round clock is damaged data (#437)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль: штатные финалы собираются и агрегируются как полный прогон —
+  // KO-пара, не привязанная к таймеру, и ничья по времени на истёкшем таймере.
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'jab-pressure+jab-pressure,guard+guard',
+    '--arrangements', 'p1-left', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke437.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const controlRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke437.json')]);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  assert.ok(controlRun.stdout.includes('полный прогон (2/2 ячеек плана'), controlRun.stdout);
+
+  interface Smoke437 {
+    episodes: Array<{
+      id: string; outcome: string; outcomeReason: string | null;
+      terminal: { phase: string; winner: string | null; reason: string; at: number } | null;
+      violations: Array<{ code: string; message: string }>;
+    }>;
+    summary?: unknown;
+    seats?: unknown;
+  }
+  const readReport = (): Smoke437 =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke437.json'), 'utf8')) as Smoke437;
+  const aggregateMutated = (name: string, report: Smoke437): CliRun => {
+    const path = join(artifactDir, `pvp-balance-smoke437-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+  const clockRow = (report: Smoke437): Smoke437['episodes'][number] =>
+    report.episodes.find(episode => episode.id === 'pvp-bb-guard+guard-L-s9011')!;
+  const defect = (at: number): string =>
+    `terminal.at ${at} does not match the round duration ${combatData.round.seconds}s for reason "time"`;
+
+  // Наблюдение #437: time-финал на 1-й секунде раунда — exit 2 с id строки.
+  const early = readReport();
+  clockRow(early)!.terminal!.at = 1;
+  const earlyRun = aggregateMutated('time-early', early);
+  assert.equal(earlyRun.status, 2, earlyRun.stderr);
+  assert.ok(earlyRun.stderr.includes('pvp-bb-guard+guard-L-s9011'), earlyRun.stderr);
+  assert.ok(earlyRun.stderr.includes(defect(1)), earlyRun.stderr);
+
+  // Край допуска в один шаг с обеих сторон остаётся честным time-финалом (exit 0).
+  const edgeLow = readReport();
+  clockRow(edgeLow)!.terminal!.at = combatData.round.seconds - STEP;
+  const edgeLowRun = aggregateMutated('time-edge-low', edgeLow);
+  assert.equal(edgeLowRun.status, 0, edgeLowRun.stderr);
+  const edgeHigh = readReport();
+  clockRow(edgeHigh)!.terminal!.at = combatData.round.seconds + STEP;
+  const edgeHighRun = aggregateMutated('time-edge-high', edgeHigh);
+  assert.equal(edgeHighRun.status, 0, edgeHighRun.stderr);
+
+  // Шаг за допуском в обе стороны — повреждённые данные, exit 2 с id строки.
+  const lateLow = readReport();
+  clockRow(lateLow)!.terminal!.at = combatData.round.seconds - 2 * STEP;
+  const lateLowRun = aggregateMutated('time-late-low', lateLow);
+  assert.equal(lateLowRun.status, 2, lateLowRun.stderr);
+  assert.ok(lateLowRun.stderr.includes(clockRow(lateLow)!.id), lateLowRun.stderr);
+  assert.ok(lateLowRun.stderr.includes(defect(combatData.round.seconds - 2 * STEP)), lateLowRun.stderr);
+  const lateHigh = readReport();
+  clockRow(lateHigh)!.terminal!.at = combatData.round.seconds + 2 * STEP;
+  const lateHighRun = aggregateMutated('time-late-high', lateHigh);
+  assert.equal(lateHighRun.status, 2, lateHighRun.stderr);
+  assert.ok(lateHighRun.stderr.includes(clockRow(lateHigh)!.id), lateHighRun.stderr);
+  assert.ok(lateHighRun.stderr.includes(defect(combatData.round.seconds + 2 * STEP)), lateHighRun.stderr);
+
+  // Диагностика без terminal остаётся штатной: timeout-строка агрегируется
+  // как неполный отчёт (exit 1), а не повреждённые данные.
+  const diagnostic = readReport();
+  delete diagnostic.summary;
+  delete diagnostic.seats;
+  const timeoutRow = diagnostic.episodes.find(episode => episode.id.includes('jab-pressure'))!;
+  timeoutRow.outcome = 'timeout';
+  timeoutRow.outcomeReason = 'no round result within the model budget';
+  timeoutRow.terminal = null;
+  timeoutRow.violations = [{ code: 'timeout', message: 'budget' }];
+  const diagnosticRun = aggregateMutated('time-diagnostic', diagnostic);
+  assert.equal(diagnosticRun.status, 1, diagnosticRun.stderr);
+  assert.ok(diagnosticRun.stdout.includes('НЕПОЛНАЯ'), diagnosticRun.stdout);
 });
 
 test('pvp balance CLI: an inconsistent observation row is damaged data, a consistent custom delay aggregates (#391)', () => {
