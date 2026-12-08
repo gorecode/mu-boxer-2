@@ -121,6 +121,32 @@ async function liftOnNotice(page: Page, finger: ReturnType<typeof touchFinger>):
   });
 }
 
+/**
+ * A centre point of a fully visible technique whose lift lands on an inert spot
+ * of the open pause card. Chrome synthesizes the touch click from a fresh hit
+ * test at the finger, so a lift over a card control would press that control
+ * instead of ending the gesture (#464); the pause card covers the hidden panel,
+ * so the point is sampled while the card is open.
+ */
+async function inertTechniquePoint(page: Page): Promise<{ name: string; x: number; y: number } | null> {
+  return page.evaluate(() => {
+    const list = document.querySelector('.versus-fight .technique-controls');
+    if (!list) return null;
+    const box = list.getBoundingClientRect();
+    for (const button of list.querySelectorAll<HTMLElement>('button[data-input]')) {
+      if (button.hidden) continue;
+      const rect = button.getBoundingClientRect();
+      if (rect.top < box.top || rect.bottom > box.bottom) continue;
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || button.contains(hit)) continue;
+      if (hit.closest('button, a, input, select, textarea, summary, label, [role="button"]')) continue;
+      return { name: button.dataset.input!, x, y };
+    }
+    return null;
+  });
+}
+
 async function expectInsideViewport(page: Page, selector: string): Promise<void> {
   const viewport = page.viewportSize()!;
   const box = await page.locator(selector).boundingBox();
@@ -437,6 +463,100 @@ test.describe('touch-only versus', () => {
     const fresh = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
     await finger.up();
     expect(fresh, 'a fresh touch block works after the resume').toBe(true);
+  });
+
+  test('a technique held across pause never strikes in the resumed round (#472)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openTouchCpuMatch(page);
+    const arena = page.locator('#arena');
+    const cdp = await page.context().newCDPSession(page);
+    const finger = touchFinger(page, cdp);
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+
+    // Sample the open card once: the held technique must lift on an inert spot
+    // of it, or Chrome's synthesized click would press a card control (#464).
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pause-card')).toBeVisible();
+    const held = await inertTechniquePoint(page);
+    expect(held, 'a technique lifts on an inert spot of the pause card').not.toBeNull();
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready again').toBe(true);
+    // The same point is the technique's own button while the panel draws.
+    const reachable = await page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y);
+      const button = hit?.closest<HTMLElement>('button[data-input]');
+      return button?.dataset.input ?? null;
+    }, held!);
+    expect(reachable, 'the sampled point hits its technique while fighting').toBe(held!.name);
+
+    // The issue route: a finger holds the technique, Escape pauses, and a mouse
+    // click tries to resume before the finger lifts.
+    await finger.downAt(held!.x, held!.y);
+    await page.clock.runFor(200);
+    expect(await arena.getAttribute('data-player-action'), 'the held technique strikes nothing').toBe('');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#versus-notice')).toBeVisible();
+    await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
+    const resumeBox = await page.locator('#resume').boundingBox();
+    expect(resumeBox, '#resume has a box').not.toBeNull();
+    await page.mouse.click(resumeBox!.x + resumeBox!.width / 2, resumeBox!.y + resumeBox!.height / 2);
+    await page.clock.runFor(400);
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(arena).toHaveAttribute('data-phase', 'paused');
+
+    // The finger lifts in place, without a scroll: the pause dropped the
+    // pending technique, so the resumed round replays nothing.
+    await finger.up();
+    await page.clock.runFor(100);
+    await expect(page.locator('#versus-notice')).toBeHidden();
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    let fired = false;
+    for (let tick = 0; tick < 75 && !fired; tick++) {
+      await page.clock.runFor(20);
+      fired = (await arena.getAttribute('data-player-action')) !== '';
+    }
+    expect(fired, 'the release from the paused round queues no attack').toBe(false);
+
+    // A fresh tap after the resume performs exactly one intended move.
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready for a fresh tap').toBe(true);
+    await finger.downAt(held!.x, held!.y);
+    await finger.up();
+    const struck = await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-action')) === held!.name);
+    expect(struck, `the fresh tap queues ${held!.name}`).toBe(true);
+    expect(await runUntil(page, 2500, () => idle(page)), 'the move recovers').toBe(true);
+    let second = false;
+    for (let tick = 0; tick < 75 && !second; tick++) {
+      await page.clock.runFor(20);
+      second = (await arena.getAttribute('data-player-action')) !== '';
+    }
+    expect(second, 'the fresh tap queued exactly one move').toBe(false);
+
+    // A cancelled pointer frees the gate the same way and queues nothing.
+    expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready for the cancel').toBe(true);
+    await finger.downAt(held!.x, held!.y);
+    await page.clock.runFor(200);
+    expect(await arena.getAttribute('data-player-action'), 'the held technique strikes nothing').toBe('');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await page.clock.runFor(100);
+    await expect(page.locator('#versus-notice')).toBeHidden();
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    let cancelled = false;
+    for (let tick = 0; tick < 75 && !cancelled; tick++) {
+      await page.clock.runFor(20);
+      cancelled = (await arena.getAttribute('data-player-action')) !== '';
+    }
+    expect(cancelled, 'the cancelled technique queues no attack').toBe(false);
   });
 
   test('the panel and the pause guide follow the fighter the touch seat picked', async ({ page }, info) => {
