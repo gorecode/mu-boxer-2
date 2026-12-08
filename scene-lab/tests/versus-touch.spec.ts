@@ -15,12 +15,12 @@ const PRIMARY_ACTIONS = ['left', 'right', 'down', 'up', 'block', 'light', 'heavy
 const panel = (action: string) => `.versus-fight .touch-controls [data-input="${action}"]`;
 const pointer = (pointerId: number) => ({ pointerId, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 });
 
-async function openLobby(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
-    version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false },
-  })));
+async function openLobby(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> {
+  await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), JSON.stringify({
+    version: 1, locale, soundEnabled: false, dev: { showHitboxes: false },
+  }));
   await page.clock.install({ time: new Date('2026-12-06T09:00:00Z') });
-  await page.goto(`${origin}/game.html?renderScale=0.25&lang=ru`);
+  await page.goto(`${origin}/game.html?renderScale=0.25`);
   await page.clock.pauseAt(new Date('2026-12-06T10:00:00Z'));
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').tap();
@@ -43,6 +43,11 @@ async function openTouchCpuMatch(page: Page): Promise<void> {
   await expect(arena).toHaveAttribute('data-phase', 'countdown');
   await page.clock.runFor(3600);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
+}
+
+/** Command column of every row in the versus pause guide, in list order. */
+async function guideCommands(page: Page): Promise<string[]> {
+  return page.locator('#versus-guide-list li > span:last-child').allTextContents();
 }
 
 async function runUntil(page: Page, limit: number, check: () => Promise<boolean>): Promise<boolean> {
@@ -374,10 +379,47 @@ test.describe('touch-only versus', () => {
     await expect(page.locator(panel('up'))).toBeHidden();
     await expect(page.locator(panel('leadKick'))).toContainText('ПОДСЕЧКА');
 
-    // The pause guide prints the panel's own button names, not keycaps.
+    // The pause guide quotes the panel's own button names (#463): the Worker's
+    // legs are SWEEP and OVERHEAD, and no Boxer leg name shows up anywhere.
     await page.locator('#pause').tap();
     await page.locator('#pause-guide').tap();
+    const commands = await guideCommands(page);
+    expect(commands, 'the guide prints the panel word for the lead leg').toContain('ПОДСЕЧКА');
+    expect(commands, 'the guide prints the panel word for the rear leg').toContain('СВЕРХУ');
+    expect(commands.some(command => command.includes('НОГА')), 'the Boxer leg names stay out').toBe(false);
     await expect(page.locator('#versus-guide-list')).toContainText('УДАР');
+  });
+
+  test('the Boxer touch guide quotes the English panel names', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openLobby(page, 'en');
+    await page.locator('#versus-mode-cpu').tap();
+    await page.locator('#versus-seat-p1').tap();
+    await page.locator('#versus-card-boxer').tap();
+    await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
+    await page.locator('#versus-ready-p1').tap();
+    const arena = page.locator('#arena');
+    for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+    await page.clock.runFor(3600);
+    await expect(arena).toHaveAttribute('data-phase', 'fighting');
+
+    // The panel reads STRIKE, HEAVY and the Boxer leg names in this locale.
+    await expect(page.locator(panel('light'))).toContainText('STRIKE');
+    await expect(page.locator(panel('heavy'))).toContainText('HEAVY');
+    await expect(page.locator(panel('leadKick'))).toContainText('FRONT LEG');
+
+    // The pause guide repeats exactly those words (#463), not HIT or STRONG.
+    await page.locator('#pause').tap();
+    await page.locator('#pause-guide').tap();
+    const commands = await guideCommands(page);
+    expect(commands, 'the guide prints the panel word for the light button').toContain('STRIKE');
+    expect(commands, 'the guide prints the panel word for the heavy button').toContain('HEAVY');
+    expect(commands, 'the guide prints the panel word for the lead leg').toContain('FRONT LEG');
+    expect(commands, 'the guide prints the panel word for the rear leg').toContain('REAR LEG');
+    expect(commands.some(command => /\b(HIT|STRONG)\b/.test(command)), 'the generic labels stay out').toBe(false);
+    expect(commands.some(command => /SWEEP|OVERHEAD/.test(command)), 'the Worker leg names stay out').toBe(false);
   });
 
   test('keyboard and two-human joins keep their devices under touch taps', async ({ page }, info) => {

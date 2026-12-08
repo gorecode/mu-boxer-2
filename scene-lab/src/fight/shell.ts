@@ -7,6 +7,7 @@ import { combatData } from './combat-data.ts';
 import { i18n } from '../i18n/index.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
+import type { GuideButton } from './move-guide.ts';
 import type { CharacterId } from './types.ts';
 
 export interface FightShellOptions {
@@ -211,11 +212,21 @@ export function fighterTouchInputs(character: CharacterId): readonly string[] {
   return character === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
 }
 
-/** Labels of the two shared leg buttons; the technique under them follows the seat's fighter. */
-const TOUCH_LEG_KEYS: Record<CharacterId, { lead: string; rear: string }> = {
-  boxer: { lead: 'hud:touch.leadKick', rear: 'hud:touch.rearKick' },
-  worker: { lead: 'hud:touch.workerSweep', rear: 'hud:touch.workerOverhead' },
-};
+/**
+ * Touch label keys of every guide button per fighter (#463): the arena panel
+ * and the pause move guide print the same words from these same keys, so a
+ * panel wording change cannot leave the guide behind.
+ */
+export const TOUCH_BUTTON_KEYS = {
+  boxer: {
+    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
+    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
+  },
+  worker: {
+    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
+    leadKick: 'hud:touch.workerSweep', rearKick: 'hud:touch.workerOverhead',
+  },
+} as const satisfies Record<CharacterId, Record<GuideButton, string>>;
 
 /** Keycaps of the solo keyboard seat: the primary code of every guide button, read fresh. */
 const touchKeycaps = (): Record<string, unknown> => keyboardButtonLabels(settings().controls.keyboard.p1);
@@ -244,13 +255,13 @@ export function applyTouchKeyHints(root: ParentNode): void {
  * keycap part follows the live profile (#305) exactly like `applyTouchKeyHints`.
  */
 export function applyTouchFighter(root: ParentNode, character: CharacterId): void {
-  const keys = TOUCH_LEG_KEYS[character];
+  const keys = TOUCH_BUTTON_KEYS[character];
   const paint = (input: string, key: string): void => {
     const button = root.querySelector(`[data-input="${input}"]`);
     if (!button) return;
     button.setAttribute('data-i18n', key);
     button.textContent = i18n.t(key, touchKeycaps());
   };
-  paint('leadKick', keys.lead);
-  paint('rearKick', keys.rear);
+  paint('leadKick', keys.leadKick);
+  paint('rearKick', keys.rearKick);
 }

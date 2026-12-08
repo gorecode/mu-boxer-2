@@ -318,7 +318,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     for (const entry of versusGuideEntries(character)) {
       const item = document.createElement('li');
       const name = versusEntryName(entry, i18n.language);
-      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing);
+      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing, character);
       const title = document.createElement('span');
       title.textContent = name;
       const command = document.createElement('span');
