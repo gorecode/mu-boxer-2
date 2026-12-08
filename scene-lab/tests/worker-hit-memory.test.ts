@@ -454,6 +454,64 @@ test('a next execution begun between polls never inherits the stale whiff punish
   }
 });
 
+test('the counter answers before the boundary and on the last live recovery step, never after the execution ends (#438)', () => {
+  const end = moves.jab.windup + moves.jab.active + moves.jab.recovery; // .34
+  // One situation from the issue repro: the memory is armed, one poll reads a contactless
+  // recovering jab (progress 35/120 at step 1) and the busy worker regains agency at one of
+  // the three boundary steps. The busy poke is injected past its own strike and both fighters
+  // are invulnerable, so nothing contacts and both clocks stay in lockstep throughout.
+  const boundary = (agencyStep: number): Fight => {
+    const s = cpuFight();
+    s.player.invulnerable = 999; s.worker.invulnerable = 999;
+    s.player.x = s.worker.x - 315;
+    hit(s, 'jab', 'mid', 0);
+    hit(s, 'jab', 'mid', 0);
+    assert.ok(preparedOf(s));
+    s.player.action = { kind: 'jab', time: 34 * dt, connected: false };
+    s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - agencyStep * dt + 1e-9, connected: false };
+    s.brain.timer = 0;
+    for (let i = 0; i < agencyStep; i++) stepFight(s, { ...idleInput() }, dt);
+    return s;
+  };
+  // The step before the boundary: control at progress .325, two live steps remain.
+  const before = boundary(5);
+  assert.ok(Math.abs(before.player.action!.time - .325) < 1e-9, 'the agency step missed the issue progress');
+  assert.equal(before.worker.action?.kind, 'poke', 'the worker did not answer the whiff before the boundary');
+  assert.ok(before.worker.action!.time <= dt, 'the close answer was not a fresh poke');
+  assert.equal(preparedOf(before), null, 'the answer did not spend the prepared window');
+  // The last live recovery step: control at progress .333333, the whiff still unfinished —
+  // the step the old deadline dropped (#438).
+  const last = boundary(6);
+  const remaining = end - last.player.action!.time;
+  assert.ok(remaining > 0 && remaining <= dt + 1e-9, 'the answer did not start on the last live recovery step');
+  assert.equal(last.worker.action?.kind, 'poke', 'the worker missed the last live recovery step');
+  assert.ok(last.worker.action!.time <= dt, 'the close answer was not a fresh poke');
+  assert.equal(preparedOf(last), null, 'the answer did not spend the prepared window');
+  // The first step after that execution has ended: the window is kept and the old whiff
+  // stays unanswered — also when a fresh jab or cross has already begun between polls.
+  for (const follow of [null, 'jab', 'cross'] as const) {
+    const s = boundary(7);
+    assert.equal(s.player.action, null, 'the observed execution was not finished');
+    assert.equal(s.worker.action, null, 'the worker answered the finished whiff');
+    assert.equal(preparedOf(s)?.kind, 'jab', 'the past-end step consumed the prepared window');
+    assert.equal(s.worker.blocking, true, 'the held stance did not keep meeting the threat');
+    if (follow) {
+      s.player.action = { kind: follow, time: .0083, connected: false };
+      advance(s, .06);
+      assert.equal(s.worker.action, null, `the worker punished the old whiff under ${follow}`);
+      assert.equal(preparedOf(s)?.kind, 'jab', `the old whiff spent the window under ${follow}`);
+      assert.equal(s.worker.blocking, true, `the stance did not meet ${follow}`);
+      s.brain.timer = .01;
+      advance(s, .04);
+      assert.equal(s.brain.observedAttack, follow, `the poll did not refresh to ${follow}`);
+      assert.equal(s.brain.recovering, false, `${follow} was read as a recovery`);
+      assert.equal(s.brain.punishUntil, 0, `a windup observation armed the punish under ${follow}`);
+      assert.equal(s.worker.action, null);
+      assert.equal(s.worker.blocking, true);
+    }
+  }
+});
+
 test('the issue probe: recovery of a connected familiar strike keeps the window (#412)', () => {
   const s = cpuFight();
   s.player.invulnerable = 999;
