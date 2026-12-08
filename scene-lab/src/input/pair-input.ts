@@ -79,6 +79,8 @@ interface SeatState {
   suppressedKeys: Set<string>;
   /** Touch pointers of the seat that owns the panel, keyed by pointer id. */
   touch: Map<number, PairTouchAction>;
+  /** Panel technique presses still waiting for a clean tap, keyed by pointer id; each keeps the chord of its pointerdown. */
+  taps: Map<number, { action: PairTouchAction; chord: DirectionFrame | null }>;
   pendingJump: boolean;
   pendingDodge: boolean;
   pending: InputEvent[];
@@ -242,7 +244,8 @@ export class PairInputAdapter {
    * because that press is the explicit resume and is swallowed on the way in.
    * The CPU seat owns no device and never gates. A finger still down on a panel
    * button always blocks: the touch resume is a separate press on the pause
-   * card, and the pointer record survives the pause's combat clear (#464).
+   * card, and the pointer record survives the pause's combat clear (#464). An
+   * uncommitted technique tap records its pointer the same way (#472).
    */
   resumeSafe(): boolean {
     return SEATS.every(seat => {
@@ -310,18 +313,65 @@ export class PairInputAdapter {
    * One pointer went down on a panel button of the seat that owns the panel.
    * Held directions and strikes are recorded while combat sampling is on, the
    * way a seated keyboard records them; a press without a touch seat is dropped.
-   * A deferred tap passes the `context` it captured at pointerdown (#471): the
-   * queued strike resolves against that chord instead of the live frame, so the
-   * release order of the other finger cannot rewrite the move.
    */
-  touchDown(pointerId: number, action: PairTouchAction, context?: DirectionFrame): void {
+  touchDown(pointerId: number, action: PairTouchAction): void {
+    const seat = this.disposed ? null : this.touchSeat();
+    if (!seat) return;
+    this.seats[seat].touch.set(pointerId, action);
+    if (this.isActiveNow()) this.commitTouch(seat, action);
+  }
+
+  /**
+   * One pointer went down on a technique of the scrollable list. The physical
+   * pointer is recorded at once, the way every other panel button records it,
+   * so the release gate sees the finger; the move itself waits for a clean tap
+   * (#462). The chord captured at this pointerdown rides with the pending tap
+   * (#471): the release order of the other finger must not rewrite the move.
+   * A pause or a reset drops the pending tap, so a release from the earlier
+   * combat state can never strike in the resumed round (#472).
+   */
+  touchTapDown(pointerId: number, action: PairTouchAction, chord?: DirectionFrame): void {
     const seat = this.disposed ? null : this.touchSeat();
     if (!seat) return;
     const state = this.seats[seat];
     state.touch.set(pointerId, action);
-    if (!this.isActiveNow()) return;
-    if (action === 'jump') state.pendingJump = true;
-    else if (action === 'dodge') state.pendingDodge = true;
+    state.taps.set(pointerId, { action, chord: chord ?? null });
+  }
+
+  /** A clean release commits the pending technique; an invalidated one only frees the pointer. */
+  touchTapUp(pointerId: number): void {
+    const seat = this.disposed ? null : this.touchSeat();
+    if (!seat) return;
+    const state = this.seats[seat];
+    const tap = state.taps.get(pointerId);
+    state.taps.delete(pointerId);
+    if (!state.touch.has(pointerId)) return;
+    if (tap && this.isActiveNow()) this.commitTouch(seat, tap.action, tap.chord ?? undefined);
+    state.touch.delete(pointerId);
+    if (this.isActiveNow()) this.noteDirections(seat);
+  }
+
+  /** The pointer ended without a clean tap: a cancel or a lost capture frees it and queues nothing. */
+  touchTapCancel(pointerId: number): void {
+    const seat = this.disposed ? null : this.touchSeat();
+    if (!seat) return;
+    const state = this.seats[seat];
+    state.taps.delete(pointerId);
+    if (!state.touch.delete(pointerId)) return;
+    if (this.isActiveNow()) this.noteDirections(seat);
+  }
+
+  /** The finger scrolled the list: the pending technique is dropped while the pointer stays down. */
+  touchTapScroll(pointerId: number): void {
+    const seat = this.disposed ? null : this.touchSeat();
+    if (!seat) return;
+    this.seats[seat].taps.delete(pointerId);
+  }
+
+  /** Queues one recorded panel press: a one-shot request, a held direction, a button or a direct macro. */
+  private commitTouch(seat: Seat, action: PairTouchAction, context?: DirectionFrame): void {
+    if (action === 'jump') this.seats[seat].pendingJump = true;
+    else if (action === 'dodge') this.seats[seat].pendingDodge = true;
     else if (DIRECTION_ACTIONS.includes(action as PairAction)) this.noteDirections(seat);
     else if (TOUCH_PRESSES.includes(action as PairAction)) this.notePress(seat, action as PressButton, context);
     else this.noteAttack(seat, action as Attack, context);
@@ -656,7 +706,7 @@ export class PairInputAdapter {
     return { held: this.heldFrame(seat), events: pending, jump, dodge };
   }
 
-  /** Drops held keys, pads and both histories; every held button needs a fresh press. */
+  /** Drops held keys, pads, pending technique taps and both histories; every held button needs a fresh press. */
   clear(): void {
     this.events = [];
     this.menuPulses = [];
@@ -667,10 +717,10 @@ export class PairInputAdapter {
 
   /**
    * Pause-side clear: drops the combat input of both seats — held keys and pad
-   * holds, queued presses — so a resumed round replays nothing, while keeping
-   * the touch pointer records the release gate reads. A finger still down on a
-   * panel button keeps the round paused until the pointer is released,
-   * cancelled or loses capture (#464).
+   * holds, queued presses and uncommitted technique taps — so a resumed round
+   * replays nothing, while keeping the touch pointer records the release gate
+   * reads. A finger still down on a panel button keeps the round paused until
+   * the pointer is released, cancelled or loses capture (#464, #472).
    */
   suspend(): void {
     this.events = [];
@@ -700,7 +750,7 @@ export class PairInputAdapter {
 
 function blankSeat(): SeatState {
   return {
-    device: null, lost: false, keys: new Map(), suppressedKeys: new Set(), touch: new Map(),
+    device: null, lost: false, keys: new Map(), suppressedKeys: new Set(), touch: new Map(), taps: new Map(),
     pendingJump: false, pendingDodge: false, pending: [], lastNoted: neutralFrame(),
     padHeld: new Set(), padDirections: neutralDirections(), menuDirections: neutralDirections(),
   };
@@ -710,6 +760,7 @@ function resetSeatInput(state: SeatState): void {
   state.keys.clear();
   state.suppressedKeys.clear();
   state.touch.clear();
+  state.taps.clear();
   state.pending = [];
   state.pendingJump = false;
   state.pendingDodge = false;
@@ -760,29 +811,19 @@ function isTechniqueListButton(button: HTMLElement): boolean {
  * `[data-input]` button under `root` feeds the adapter through pointer events,
  * with the same pointer capture and held styling the single-seat device input
  * uses. Held movement, block and the fixed rows record at pointerdown; buttons
- * of the scrollable technique list commit only on a clean tap — a swipe that
- * scrolls the list (#462) or a cancelled pointer drops the pending technique
- * instead of queueing it, and the clean tap keeps the directions held at its
- * pointerdown (#471): lifting a chord finger first must not rewrite the move.
- * The panel never joins a seat on its own, so a press without a touch seat is
- * dropped.
+ * of the scrollable technique list record their pointer at pointerdown and
+ * commit only on a clean tap — a swipe that scrolls the list (#462), a
+ * cancelled pointer or a pause drops the pending technique instead of queueing
+ * it (#472), and the clean tap keeps the directions held at its pointerdown
+ * (#471): lifting a chord finger first must not rewrite the move. The panel
+ * never joins a seat on its own, so a press without a touch seat is dropped.
  */
 export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, signal: AbortSignal): void {
   const pointers = new Map<number, { action: PairTouchAction; button: HTMLElement }>();
-  const taps = new Map<number, { action: PairTouchAction; button: HTMLElement; x: number; y: number; chord: DirectionFrame | null }>();
+  const taps = new Map<number, { button: HTMLElement; x: number; y: number; pending: boolean }>();
   const heldOn = (button: HTMLElement): boolean =>
     [...pointers.values()].some(pointer => pointer.button === button) ||
-    [...taps.values()].some(tap => tap.button === button);
-  const settleTap = (event: PointerEvent): void => {
-    const tap = taps.get(event.pointerId);
-    if (!tap) return;
-    taps.delete(event.pointerId);
-    if (event.type === 'pointerup') {
-      adapter.touchDown(event.pointerId, tap.action, tap.chord ?? undefined);
-      adapter.touchUp(event.pointerId);
-    }
-    tap.button.classList.toggle('active', heldOn(tap.button));
-  };
+    [...taps.values()].some(tap => tap.pending && tap.button === button);
   for (const button of root.querySelectorAll<HTMLElement>('[data-input]')) {
     const action = button.dataset.input as PairTouchAction;
     const tapButton = isTechniqueListButton(button);
@@ -794,10 +835,9 @@ export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, sig
         // The chord the player made is read now: the releases that follow the
         // tap do not get to redefine it (#471).
         const seat = adapter.touchSeat();
-        taps.set(event.pointerId, {
-          action, button, x: event.clientX, y: event.clientY,
-          chord: seat ? adapter.heldFrameOf(seat) : null,
-        });
+        const chord = seat ? adapter.heldFrameOf(seat) : null;
+        taps.set(event.pointerId, { button, x: event.clientX, y: event.clientY, pending: true });
+        adapter.touchTapDown(event.pointerId, action, chord ?? undefined);
         return;
       }
       pointers.set(event.pointerId, { action, button });
@@ -805,15 +845,22 @@ export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, sig
     }, { signal });
     button.addEventListener('pointermove', event => {
       const tap = taps.get(event.pointerId);
-      if (!tap) return;
+      if (!tap || !tap.pending) return;
       // Past the tap slop the finger is scrolling the list: drop the pending technique.
       if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > TAP_SLOP_PX) {
-        taps.delete(event.pointerId);
+        tap.pending = false;
+        adapter.touchTapScroll(event.pointerId);
         tap.button.classList.toggle('active', heldOn(tap.button));
       }
     }, { signal });
     const release = (event: PointerEvent): void => {
-      settleTap(event);
+      const tap = taps.get(event.pointerId);
+      if (tap) {
+        taps.delete(event.pointerId);
+        if (event.type === 'pointerup') adapter.touchTapUp(event.pointerId);
+        else adapter.touchTapCancel(event.pointerId);
+        tap.button.classList.toggle('active', heldOn(tap.button));
+      }
       if (!pointers.delete(event.pointerId)) return;
       adapter.touchUp(event.pointerId);
       button.classList.toggle('active', heldOn(button));

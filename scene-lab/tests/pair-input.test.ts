@@ -1433,8 +1433,8 @@ test('a deferred technique tap resolves against the chord held at its press, in 
   // Chrome delivered the Down release first: the live frame is already neutral
   // when the tap commits, and the captured chord must still decide the move.
   adapter.touchUp(1);
-  adapter.touchDown(2, 'leadKick', chord);
-  adapter.touchUp(2);
+  adapter.touchTapDown(2, 'leadKick', chord);
+  adapter.touchTapUp(2);
   let frame = input('p1');
   assert.deepEqual(presses(frame), ['leadKick'], 'the clean tap queues exactly one strike');
   const chordBefore = (events: typeof frame.events): boolean | null => {
@@ -1453,8 +1453,8 @@ test('a deferred technique tap resolves against the chord held at its press, in 
   adapter.touchDown(1, 'down');
   input('p1');
   const mirrored = adapter.heldFrameOf('p1');
-  adapter.touchDown(2, 'leadKick', mirrored);
-  adapter.touchUp(2);
+  adapter.touchTapDown(2, 'leadKick', mirrored);
+  adapter.touchTapUp(2);
   adapter.touchUp(1);
   frame = input('p1');
   assert.deepEqual(presses(frame), ['leadKick']);
@@ -1465,12 +1465,75 @@ test('a deferred technique tap resolves against the chord held at its press, in 
 
   // A Front Leg tap from neutral resolves without a direction: the standing kick.
   const neutral = adapter.heldFrameOf('p1');
-  adapter.touchDown(2, 'leadKick', neutral);
-  adapter.touchUp(2);
+  adapter.touchTapDown(2, 'leadKick', neutral);
+  adapter.touchTapUp(2);
   frame = input('p1');
   assert.deepEqual(presses(frame), ['leadKick']);
   assert.deepEqual(frame.held, { left: false, right: false, down: false, up: false, block: false });
   const lastChord = [...frame.events].reverse().find(event => event.type === 'directions');
   assert.deepEqual(lastChord?.type === 'directions' ? lastChord.frame : null,
     { left: false, right: false, down: false, up: false, block: false }, 'the neutral tap carries no direction');
+});
+
+test('a pending technique tap gates the resume and a pause invalidates it (#472)', () => {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+  const attacks = (result: ReturnType<Rig['input']>): unknown[] => result.events.filter(event => event.type === 'attack');
+
+  // The technique press records its pointer at once and commits only on a clean release.
+  adapter.touchTapDown(1, 'crouchKick');
+  assert.deepEqual(input('p1').events, [], 'the pending technique queues nothing at pointerdown');
+  assert.equal(adapter.resumeSafe(), false, 'the pending tap keeps the release gate closed');
+  assert.equal(adapter.handsReleased(), false);
+  adapter.touchTapUp(1);
+  assert.deepEqual(attacks(input('p1')), [{ type: 'attack', kind: 'crouchKick' }], 'the clean release commits exactly one move');
+  assert.equal(adapter.resumeSafe(), true, 'the released pointer opens the gate');
+  adapter.touchTapDown(2, 'leadKick');
+  adapter.touchTapUp(2);
+  assert.deepEqual(presses(input('p1')), ['leadKick'], 'a technique press button commits its raw press');
+
+  // The issue route: the finger stays down while the host pauses.
+  adapter.touchTapDown(3, 'crouchKick');
+  adapter.suspend();
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  assert.equal(adapter.resumeSafe(), false, 'a technique held across the pause blocks the resume');
+  assert.deepEqual(input('p1').events, [], 'the paused round queues nothing');
+  assert.deepEqual(adapter.drainMenu(), [], 'the panel never answers a menu');
+
+  // The release from the prior combat state queues nothing, whatever the layer
+  // reads when the finger finally lifts.
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  assert.equal(adapter.resumeSafe(), false, 'the gate stays closed while the finger is down');
+  adapter.touchTapUp(3);
+  assert.deepEqual(input('p1').events, [], 'the released pending tap never strikes in the resumed round');
+  assert.equal(adapter.resumeSafe(), true);
+
+  // A fresh tap after the resume is one intended move.
+  adapter.touchTapDown(4, 'crouchKick');
+  adapter.touchTapUp(4);
+  assert.deepEqual(attacks(input('p1')), [{ type: 'attack', kind: 'crouchKick' }]);
+
+  // A cancelled pointer frees the gate and queues nothing.
+  adapter.touchTapDown(5, 'crouchKick');
+  adapter.touchTapCancel(5);
+  assert.deepEqual(input('p1').events, [], 'the cancelled technique never fires');
+  assert.equal(adapter.resumeSafe(), true);
+
+  // A scroll drops the pending technique; the pointer itself stays down.
+  adapter.touchTapDown(6, 'crouchKick');
+  adapter.touchTapScroll(6);
+  assert.equal(adapter.resumeSafe(), false, 'the scrolling finger still holds the gate');
+  adapter.touchTapUp(6);
+  assert.deepEqual(input('p1').events, [], 'the scrolled-away release commits nothing');
+  assert.equal(adapter.resumeSafe(), true);
+
+  // A round-start clear drops the pending tap with its pointer record.
+  adapter.touchTapDown(7, 'crouchKick');
+  adapter.clear();
+  adapter.touchTapUp(7);
+  assert.deepEqual(input('p1').events, [], 'the cleared tap leaves nothing behind');
+  assert.equal(adapter.resumeSafe(), true);
 });
