@@ -1,0 +1,187 @@
+import { expect, test, type Page } from '@playwright/test';
+import { installPad, type PadWindow } from './gamepad-helpers.ts';
+
+/**
+ * Browser acceptance of the side-change dash (#441): the real game command through the
+ * real device paths of the fight page, and the side change it produces in the model.
+ *
+ * Devices: the keyboard case sends real `keydown`/`keyup` events, the touch case sends real
+ * multi-touch pointer events through the DevTools protocol, and the pad case drives the
+ * page's own `navigator.getGamepads` reader with a Standard-mapping snapshot — the same
+ * emulation the other pad specs use, not a physical controller.
+ */
+const arena = (page: Page): ReturnType<Page['locator']> => page.locator('#arena');
+const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
+const num = async (page: Page, key: string): Promise<number> => Number(await attr(page, key));
+const order = async (page: Page): Promise<number> => Math.sign((await num(page, 'worker-x')) - (await num(page, 'player-x')));
+const hp = async (page: Page, who: 'player' | 'worker'): Promise<number> =>
+  Number((await page.locator(`#${who}-hp`).textContent())?.split('/')[0]?.trim());
+
+async function openFight(page: Page, withPad = false): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  if (withPad) await installPad(page);
+  await page.clock.install({ time: new Date('2026-12-08T09:00:00Z') });
+  await page.goto('./fight.html');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-12-08T10:00:00Z'));
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.locator('.arena-shell').focus();
+  return errors;
+}
+
+/** One device's hold of a direction and its fresh «dodge» press. */
+interface Device {
+  name: string;
+  hold(page: Page, direction: 'left' | 'right'): Promise<void>;
+  release(page: Page, direction: 'left' | 'right'): Promise<void>;
+  dodge(page: Page): Promise<void>;
+}
+
+const keyboard: Device = {
+  name: 'keyboard',
+  async hold(page, direction) { await page.keyboard.down(direction === 'left' ? 'KeyA' : 'KeyD'); },
+  async release(page, direction) { await page.keyboard.up(direction === 'left' ? 'KeyA' : 'KeyD'); },
+  async dodge(page) { await page.keyboard.down('KeyU'); await page.clock.runFor(40); await page.keyboard.up('KeyU'); },
+};
+
+/** Real multi-touch through the DevTools protocol: the direction and the dodge button at once. */
+interface TouchSession { client: { send(method: string, params: unknown): Promise<unknown> }; point: { x: number; y: number; width: number; height: number } }
+const touchSessions = new WeakMap<Page, TouchSession>();
+const touchPoint = (box: { x: number; y: number; width: number; height: number }, id: number) => ({
+  x: box.x + box.width / 2, y: box.y + box.height / 2, id,
+});
+const touch: Device = {
+  name: 'touch',
+  async hold(page, direction) {
+    const point = await page.locator(`[data-input="${direction}"]`).boundingBox();
+    expect(point, 'the touch direction button is on screen').not.toBeNull();
+    const client = await page.context().newCDPSession(page);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint(point!, 1)] });
+    touchSessions.set(page, { client, point: point! });
+    await page.clock.runFor(40);
+  },
+  async release(page) {
+    await touchSessions.get(page)?.client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.clock.runFor(20);
+  },
+  async dodge(page) {
+    const session = touchSessions.get(page);
+    const button = await page.locator('[data-input="dodge"]').boundingBox();
+    expect(session, 'a touch direction is held').toBeDefined();
+    expect(button, 'the touch dodge button is on screen').not.toBeNull();
+    await session!.client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart', touchPoints: [touchPoint(session!.point, 1), touchPoint(button!, 2)],
+    });
+    await page.clock.runFor(60);
+    await session!.client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [touchPoint(session!.point, 1)] });
+  },
+};
+
+const pad: Device = {
+  name: 'pad',
+  async hold(page, direction) {
+    await page.evaluate(([index]) => (window as unknown as PadWindow).__pad.setButton(index as number, true), [direction === 'left' ? 14 : 15]);
+    await page.clock.runFor(40);
+  },
+  async release(page, direction) {
+    await page.evaluate(([index]) => (window as unknown as PadWindow).__pad.setButton(index as number, false), [direction === 'left' ? 14 : 15]);
+    await page.clock.runFor(20);
+  },
+  async dodge(page) {
+    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(7, true, 1));
+    await page.clock.runFor(60);
+    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(7, false, 0));
+  },
+};
+
+/** Walks the Boxer into its wall with real input. */
+async function walkToWall(page: Page, device: Device, wall: 'left' | 'right'): Promise<void> {
+  for (let i = 0; i < 120; i++) {
+    const x = await num(page, 'player-x');
+    if ((wall === 'left' && x <= 216) || (wall === 'right' && x >= 1384)) break;
+    await device.hold(page, wall);
+    await page.clock.runFor(120);
+  }
+  await device.release(page, wall);
+}
+
+/** Waits until the Worker stands inside the dash reach, whatever it does meanwhile. */
+async function waitForReach(page: Page, limit = 120): Promise<void> {
+  for (let i = 0; i < limit; i++) {
+    if (Math.abs((await num(page, 'worker-x')) - (await num(page, 'player-x'))) <= 300) return;
+    await page.clock.runFor(60);
+  }
+}
+
+/**
+ * One escape from a wall: the Boxer waits at its wall, the Worker comes into reach, and the
+ * dash command sends the Boxer past it. The attempt is retried while the Boxer is stunned.
+ */
+async function escapeFromWall(page: Page, device: Device, wall: 'left' | 'right'): Promise<{ started: boolean; before: number; hpAtDash: number }> {
+  const before = await order(page);
+  const toward: 'left' | 'right' = wall === 'left' ? 'right' : 'left';
+  for (let attempt = 0; attempt < 16; attempt++) {
+    await waitForReach(page, 40);
+    await device.hold(page, toward);
+    await page.clock.runFor(40);
+    await device.dodge(page);
+    for (let i = 0; i < 10; i++) {
+      if ((await attr(page, 'player-dash')) !== '') return { started: true, before, hpAtDash: await hp(page, 'player') };
+      await page.clock.runFor(30);
+    }
+    await device.release(page, toward);
+    await page.clock.runFor(200);
+  }
+  return { started: false, before, hpAtDash: await hp(page, 'player') };
+}
+
+/** Lets the dash finish and reports the order and HP right when it is over. */
+async function settle(page: Page): Promise<{ after: number; hpAfter: number; dash: string }> {
+  for (let i = 0; i < 80 && (await attr(page, 'player-dash')) !== ''; i++) await page.clock.runFor(30);
+  return { after: await order(page), hpAfter: await hp(page, 'player'), dash: await attr(page, 'player-dash') };
+}
+
+for (const device of [keyboard, pad, touch] as const) {
+  test(`the dash command on ${device.name} escapes a wall and really swaps sides`, async ({ page }) => {
+    test.skip(device.name === 'touch' && !(await page.evaluate(() => matchMedia('(pointer: coarse), (max-width: 900px)').matches)), 'the touch panel needs the touch layout');
+    test.setTimeout(180_000);
+    const errors = await openFight(page, device.name === 'pad');
+    if (device.name === 'pad') {
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
+      await page.clock.runFor(60);
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, false));
+      await expect(arena(page)).toHaveAttribute('data-pad', 'ready');
+    }
+    for (const wall of ['left', 'right'] as const) {
+      await walkToWall(page, device, wall);
+      const escape = await escapeFromWall(page, device, wall);
+      expect(escape.started, `${wall} wall: the dash command started a dash`).toBe(true);
+      const result = await settle(page);
+      expect(result.after, `${wall} wall: the Boxer ended on the other side`).toBe(-escape.before);
+      expect(result.dash, 'the dash is over').toBe('');
+      expect(result.hpAfter, 'a clean dash costs no HP').toBe(escape.hpAtDash);
+    }
+    expect(errors, errors.join('; ')).toEqual([]);
+  });
+}
+
+test('a clamped CPU worker escapes its wall under real keyboard pressure', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await openFight(page);
+  // Drive the Boxer into the Worker's corner and keep jabbing with the real key.
+  let escaped = false;
+  for (let i = 0; i < 400 && !escaped; i++) {
+    const x = await num(page, 'player-x'), workerX = await num(page, 'worker-x');
+    if (x < workerX - 150) await page.keyboard.down('KeyD'); else await page.keyboard.up('KeyD');
+    if (i % 6 === 0) { await page.keyboard.down('KeyJ'); await page.clock.runFor(40); await page.keyboard.up('KeyJ'); }
+    await page.clock.runFor(60);
+    if ((await attr(page, 'worker-dash')) !== '') escaped = true;
+  }
+  await page.keyboard.up('KeyD');
+  expect(escaped, 'the pinned Worker tried the dash').toBe(true);
+  for (let i = 0; i < 120 && (await attr(page, 'worker-dash')) !== ''; i++) await page.clock.runFor(30);
+  expect(errors, errors.join('; ')).toEqual([]);
+});

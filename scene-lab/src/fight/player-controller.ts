@@ -207,7 +207,8 @@ export class PlayerCommandSource {
       const dash = !!input.dodge && !this.rt(s).held.dodge && this.toward(s, input);
       if (dash) this.rt(s).dashRequested = true;
       for (const kind of legacyRequests(s, input, button => this.commandFor(s, button, input))) {
-        if (dash && kind === 'dodge') continue;
+        // A dodge press toward the opponent is the dash; the back dodge belongs to the Boxer alone.
+        if (kind === 'dodge' && (dash || !this.boxer(s))) continue;
         this.acceptAttack(s, kind);
       }
     }
@@ -237,7 +238,8 @@ export class PlayerCommandSource {
     const requested = queued ? rt.comboQueue[0] : rt.buffered?.kind;
     if (requested && !p.blocking) {
       if (requested === 'dodge') {
-        if (p.y === 0 && !p.action && p.dodgeCooldown <= 0) {
+        // The back dodge belongs to the Boxer's profile only; the Worker seat refuses it without a hidden action.
+        if (this.boxer(s) && p.y === 0 && !p.action && p.dodgeCooldown <= 0) {
           p.dodge = .18; p.dodgeCooldown = .65; p.dodgeDirection = -p.facing; p.invulnerable = Math.max(p.invulnerable, .08);
           p.crouch = false; rt.buffered = null;
         }

@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { combatData } from '../src/fight/combat-data.ts';
+import { DASH_CLAMP_LIMIT, decideDash, initialDashMemory, type DashObservation } from '../src/fight/dash-policy.ts';
+import { difficultyProfiles } from '../src/fight/difficulty.ts';
+import { dashPhase } from '../src/fight/dash.ts';
+import { createFight, idleInput, moves, stepFight, type Fight, type FightEvent, type Input } from '../src/fight/model.ts';
+
+const dt = 1 / 120;
+const params = difficultyProfiles.street.dash;
+
+function observation(overrides: Partial<DashObservation> = {}): DashObservation {
+  return {
+    time: 1, distance: 140, atWall: true, selfCanAct: true, available: true, whiffWindow: false, defendWindow: false,
+    repeatConfirmed: false, historyHits: 0, opponentAttacking: false, mistake: false, ...overrides,
+  };
+}
+
+test('the escape policy needs a pinned worker, a real window and a filled meter', () => {
+  // Nothing pinned: the meter decays and no attempt is asked for.
+  const free = decideDash(params, observation({ atWall: false, distance: 600 }), { clamp: 2, intent: false });
+  assert.equal(free.memory.clamp, 1); assert.equal(free.memory.intent, false);
+  // Pinned by the wall and attacked, but no window yet: the meter fills without an attempt.
+  let memory = initialDashMemory();
+  for (let i = 0; i < params.clamp - 1; i++) memory = decideDash(params, observation({ opponentAttacking: true }), memory).memory;
+  assert.equal(memory.clamp, params.clamp - 1); assert.equal(memory.intent, false);
+  // The next pinned observation with a window asks for the attempt.
+  const ready = decideDash(params, observation({ opponentAttacking: true, whiffWindow: true }), memory);
+  assert.equal(ready.memory.clamp, params.clamp); assert.equal(ready.memory.intent, true);
+  // A window alone does not escape: an unpinned worker never asks for it.
+  const far = decideDash(params, observation({ atWall: false, distance: 900, whiffWindow: true, opponentAttacking: true }), { clamp: 4, intent: false });
+  assert.equal(far.memory.intent, false);
+  // The meter never leaves its range.
+  let high = initialDashMemory();
+  for (let i = 0; i < 10; i++) high = decideDash(params, observation({ opponentAttacking: true }), high).memory;
+  assert.equal(high.clamp, DASH_CLAMP_LIMIT);
+});
+
+test('a confirmed repeat forgives part of the meter, a mistake decision keeps the block', () => {
+  const memory = { clamp: params.clamp - 2, intent: false };
+  // Without the repeat the meter is one short; the confirmed repeat of one command closes the gap.
+  assert.equal(decideDash(params, observation({ defendWindow: true }), memory).memory.intent, false);
+  assert.equal(decideDash(params, observation({ defendWindow: true, repeatConfirmed: true }), memory).memory.intent, true);
+  // The difficulty profile's mistake decision never asks for the escape.
+  const mistake = decideDash(params, observation({ defendWindow: true, repeatConfirmed: true, mistake: true }), { clamp: 4, intent: false });
+  assert.equal(mistake.memory.intent, false);
+  // An attempt the shared rule refuses right now is not asked for, and the warm-up profile needs more pressure.
+  assert.equal(decideDash(params, observation({ defendWindow: true, repeatConfirmed: true, available: false }), { clamp: 4, intent: false }).memory.intent, false);
+  assert.equal(decideDash(params, observation({ defendWindow: true, repeatConfirmed: true, selfCanAct: false }), { clamp: 4, intent: false }).memory.intent, false);
+  const warmup = difficultyProfiles.warmup.dash;
+  assert.equal(decideDash(warmup, observation({ defendWindow: true }), { clamp: warmup.clamp - 2, intent: false }).memory.intent, false);
+  assert.equal(decideDash(warmup, observation({ defendWindow: true }), { clamp: warmup.clamp - 1, intent: false }).memory.intent, true);
+});
+
+/** A CPU fight with the Worker against its wall and the Boxer inside reach; `mirror` puts the wall on the left. */
+function clamped(mirror = false): Fight {
+  const s = createFight('street', true);
+  s.phase = 'fighting'; s.training.dummy = 'cpu';
+  s.worker.x = mirror ? combatData.arena.minX : combatData.arena.maxX;
+  s.player.x = s.worker.x + (mirror ? 140 : -140);
+  s.player.facing = mirror ? -1 : 1; s.worker.facing = mirror ? 1 : -1;
+  s.aiWait = 0; s.brain.timer = 0;
+  return s;
+}
+const jabSpam = (_s: Fight, step: number): Partial<Input> => (step % 40 === 0 ? { attackPressed: 'jab' } : {});
+const sweepSpam = (_s: Fight, step: number): Partial<Input> => (step % 70 === 0 ? { attackPressed: 'crouchSweep' } : {});
+const mixed = (_s: Fight, step: number): Partial<Input> =>
+  (step % 45 === 0 ? { attackPressed: (['jab', 'leadKick', 'heavy', 'low'] as const)[Math.floor(step / 45) % 4] } : {});
+/** The same jab pressure, but the Boxer answers the visible dash start with a fresh jab. */
+const counter = (s: Fight, step: number, state: { answered: boolean }): Partial<Input> => {
+  if (s.worker.dash && !state.answered) { state.answered = true; return { attackPressed: 'jab' }; }
+  return jabSpam(s, step);
+};
+
+interface Run { dashes: number; swaps: number; workerHits: number; playerHits: number; events: FightEvent[]; last: Fight }
+function run(script: (s: Fight, step: number) => Partial<Input>, seconds = 5, mirror = false): Run {
+  const s = clamped(mirror);
+  let dashes = 0, swaps = 0, workerHits = 0, playerHits = 0, lastOrder = Math.sign(s.worker.x - s.player.x);
+  const events: FightEvent[] = [];
+  for (let i = 0; i < Math.round(seconds / dt); i++) {
+    const wasDashing = s.worker.dash !== null;
+    stepFight(s, { ...idleInput(), ...script(s, i) }, dt);
+    if (!wasDashing && s.worker.dash) dashes++;
+    const order = Math.sign(s.worker.x - s.player.x);
+    if (order !== lastOrder) { swaps++; lastOrder = order; }
+    for (const event of s.events) {
+      events.push(event);
+      if (event.type === 'hit' && event.target === 'worker') workerHits++;
+      if (event.type === 'hit' && event.target === 'player') playerHits++;
+    }
+  }
+  return { dashes, swaps, workerHits, playerHits, events, last: s };
+}
+
+test('a really clamped CPU worker escapes at both walls under repeated jabs, repeated sweeps and mixed pressure', () => {
+  for (const [label, script] of [['jabs', jabSpam], ['sweeps', sweepSpam], ['mixed', mixed]] as const) {
+    for (const mirror of [false, true]) {
+      const result = run(script, 5, mirror);
+      assert.ok(result.dashes >= 1, `${label}${mirror ? ' (left wall)' : ''}: the pinned worker tries the dash`);
+      assert.ok(result.swaps >= 1, `${label}${mirror ? ' (left wall)' : ''}: it really gets out to the other side`);
+      assert.equal(result.last.worker.dash, null);
+      assert.ok(result.workerHits > 0, 'the pressure was real');
+    }
+  }
+  // Without pressure the worker never spends the dash on its own.
+  const quiet = run(() => ({}), 3);
+  assert.equal(quiet.dashes, 0);
+});
+
+test('the escape is not free: the same position with a changed rhythm catches the attempt', () => {
+  const state = { answered: false };
+  const s = clamped();
+  let caught = false, swappedAtCatch = false, dashSeen = false;
+  for (let i = 0; i < Math.round(5 / dt); i++) {
+    const before = s.worker.dash !== null;
+    const orderBefore = Math.sign(s.worker.x - s.player.x);
+    stepFight(s, { ...idleInput(), ...counter(s, i, state) }, dt);
+    if (!before && s.worker.dash) dashSeen = true;
+    if (dashSeen && !caught && s.worker.dash === null && s.worker.reaction !== null) {
+      caught = true;
+      swappedAtCatch = Math.sign(s.worker.x - s.player.x) !== orderBefore;
+    }
+    if (caught) break;
+  }
+  assert.equal(dashSeen, true, 'the worker really tried to escape');
+  assert.equal(caught, true, 'the fresh jab caught the attempt');
+  assert.equal(swappedAtCatch, false, 'a caught attempt swaps no sides');
+  assert.ok(s.worker.hp < s.worker.maxHp);
+  // The escape attempt itself stays vulnerable at the start: the dash is gone, not paused.
+  assert.equal(s.worker.dash, null);
+  assert.notEqual(dashPhase(s.worker.dash), 'travel');
+});
+
+test('a continuous series still plays out: the dash never cancels a running combo', () => {
+  const s = clamped();
+  const before = s.worker.hp;
+  const landed: string[] = [];
+  let dashedBeforeLastLink = false;
+  stepFight(s, { ...idleInput(), attackPressed: 'jab' }, dt);
+  for (let i = 0; i < Math.round(1.2 / dt); i++) {
+    const queue = i === 12 ? [{ type: 'attack' as const, kind: 'cross' as const }] : i === 30 ? [{ type: 'attack' as const, kind: 'heavy' as const }] : [];
+    stepFight(s, { ...idleInput(), ...(queue.length ? { events: queue } : {}) }, dt);
+    for (const event of s.events) if (event.type === 'hit' && event.target === 'worker' && event.attack) landed.push(event.attack);
+    if (landed.length < 3 && s.worker.dash) dashedBeforeLastLink = true;
+  }
+  assert.deepEqual(landed, ['jab', 'cross', 'heavy'], 'every link of the series lands');
+  assert.equal(dashedBeforeLastLink, false, 'no dash inside the running series');
+  assert.equal(before - s.worker.hp, moves.jab.damage + (9) + (18), 'the series keeps its continuation damage');
+  assert.equal(s.hits, 3);
+});

@@ -60,6 +60,7 @@ export function decideDash(params: DashPolicyParams, observation: DashObservatio
   const clamp = Math.max(0, Math.min(DASH_CLAMP_LIMIT, previous.clamp + (pinned ? 1 : -1)));
   const window = observation.whiffWindow || observation.defendWindow;
   const need = Math.max(1, params.clamp - (observation.repeatConfirmed ? params.repeatBonus : 0));
-  const attempt = observation.available && observation.selfCanAct && window && !observation.mistake && clamp >= need;
+  // The attempt needs the worker pinned right now: a meter left over from earlier pressure never escapes on its own.
+  const attempt = pinned && observation.available && observation.selfCanAct && window && !observation.mistake && clamp >= need;
   return { memory: { clamp, intent: attempt } };
 }
