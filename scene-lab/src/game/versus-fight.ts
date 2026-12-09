@@ -126,6 +126,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let guideSeat: Seat = 'p1';
   let guideOpen = false;
   let panel: 'menu' | 'guide' | 'devices' | 'settings' = 'menu';
+  // Touch pointers held on combat controls when the pause opened. Each release
+  // synthesizes a trusted click at the finger with this pointer id, and the
+  // pause card consumes it: an in-place lift must not press Resume or switch
+  // the panel (#476). A fresh press of the pointer re-arms its click.
+  const pauseTouchGates = new Set<number>();
   let dropKeyboardMenu = false;
   let settingsRoot: Root | null = null;
   // The HUD bar labels follow the seats once per composition/locale, the same
@@ -569,6 +574,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     round = createPvPRound({ p1: lineup.p1, p2: lineup.p2, p2Controller });
     round.start();
     pair.clear();
+    pauseTouchGates.clear();
     camera.reset(round.state);
     driver.reset();
     paused = false;
@@ -602,6 +608,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       // The pause drops the combat input but keeps the touch pointer records:
       // a finger still on a panel button keeps the resume gated until release (#464).
       pair.suspend();
+      pauseTouchGates.clear();
+      for (const pointerId of pair.heldTouchPointers()) pauseTouchGates.add(pointerId);
       audio.stop();
       driver.reset();
     }
@@ -617,6 +625,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     round.resume();
     round.clearInput();
     pair.clear();
+    pauseTouchGates.clear();
     pair.setRebind(false);
     paused = false;
     showGuide(false);
@@ -718,6 +727,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   }
 
   query('resume')?.addEventListener('click', () => resume(), { signal });
+  // A press anywhere is a fresh action: it re-arms that pointer's click, so the
+  // consumption below never eats a deliberate tap of the same finger (#476).
+  document.addEventListener('pointerdown', event => pauseTouchGates.delete(event.pointerId), { capture: true, signal });
+  document.addEventListener('click', event => {
+    if (!pauseTouchGates.has((event as PointerEvent).pointerId)) return;
+    // The click a held combat touch synthesizes at its release is not an action
+    // on the pause menu: the card keeps its panel and the round stays paused.
+    event.preventDefault();
+    event.stopPropagation();
+  }, { capture: true, signal });
   query('pause')?.addEventListener('click', () => togglePause(), { signal });
   query('pause-guide')?.addEventListener('click', () => showGuide(panel !== 'guide'), { signal });
   devicesButton.addEventListener('click', () => setPanel(panel === 'devices' ? 'menu' : 'devices'), { signal });

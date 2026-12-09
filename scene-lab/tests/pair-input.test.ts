@@ -1419,6 +1419,38 @@ test('a finger held across pause keeps gating the resume until the pointer frees
   adapter.touchUp(4);
 });
 
+test('the pause samples the touch pointers whose clicks the card must consume (#476)', () => {
+  const { adapter } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+
+  assert.deepEqual(adapter.heldTouchPointers(), [], 'an idle panel samples nothing');
+  adapter.touchDown(1, 'left');
+  adapter.touchTapDown(2, 'leadKick');
+  assert.deepEqual(adapter.heldTouchPointers(), [1, 2], 'a held control and a pending tap sample together');
+  adapter.touchUp(1);
+  adapter.touchTapCancel(2);
+  assert.deepEqual(adapter.heldTouchPointers(), [], 'a release or a cancellation frees its pointer');
+
+  adapter.touchDown(3, 'block');
+  adapter.suspend();
+  assert.deepEqual(adapter.heldTouchPointers(), [3], 'the pause-side clear keeps the still-down pointer');
+  adapter.touchUp(3);
+  assert.deepEqual(adapter.heldTouchPointers(), [], 'the lift empties the sample');
+
+  adapter.touchDown(4, 'heavy');
+  adapter.clear();
+  assert.deepEqual(adapter.heldTouchPointers(), [], 'the round-start clear drops held pointers');
+  adapter.touchTapDown(5, 'light');
+  adapter.touchTapCancel(5);
+
+  // A panel without a seat records nothing to sample.
+  adapter.setCpuSeat('p1');
+  adapter.touchDown(6, 'block');
+  assert.deepEqual(adapter.heldTouchPointers(), [], 'a seatless panel samples nothing');
+  adapter.touchUp(6);
+});
+
 test('a deferred technique tap resolves against the chord held at its press, in both release orders (#471)', () => {
   const { adapter, input } = fixture();
   adapter.claimTouch('p1');

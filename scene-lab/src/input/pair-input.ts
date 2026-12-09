@@ -263,6 +263,18 @@ export class PairInputAdapter {
     });
   }
 
+  /**
+   * Pointer ids the touch panel still records as down. The versus pause samples
+   * them when it opens: each release synthesizes a trusted click with this id,
+   * and the pause card must consume it instead of pressing the control it lands
+   * on (#476). A release, a cancellation or a clear frees its pointer here.
+   */
+  heldTouchPointers(): number[] {
+    if (this.disposed) return [];
+    const seat = this.touchSeat();
+    return seat ? [...this.seats[seat].touch.keys()] : [];
+  }
+
   /** Drained since the previous call. */
   drainEvents(): PairEvent[] {
     const drained = this.events;
