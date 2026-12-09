@@ -399,7 +399,23 @@ function finalHpDefect(episode: PvPEpisode): string | null {
   return null;
 }
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392), контракт terminal с time-финалом у таймера каталога (#416, #437) и достижимость финала из HP (#429). */
+/**
+ * Финальный исход обязан донести длительность активного боя (#475): она —
+ * знаменатель duration-статистики сводки и верхняя граница времени финала,
+ * поэтому finished-строка без конечного неотрицательного числа выпадает
+ * из замера и проводит неполный baseline как полный. timeout/invalid остаются
+ * штатной неполнотой: у диагностической строки измерений может не быть.
+ */
+function finishedDurationDefect(episode: PvPEpisode): string | null {
+  if (episode.outcome === 'timeout' || episode.outcome === 'invalid') return null;
+  const value = episode.activeFightingSeconds;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return `activeFightingSeconds ${JSON.stringify(value)} is not a non-negative number for a finished outcome`;
+  }
+  return null;
+}
+
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, согласованность исхода с финалом (#392), контракт terminal с time-финалом у таймера каталога (#416, #437), достижимость финала из HP (#429) и длительность активного боя у финального исхода (#475). */
 export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -441,6 +457,10 @@ export function validatePvPEpisodes(episodes: readonly PvPEpisode[]): void {
     // KO только при нулевом HP, время — при двух живых, исход — по доле HP.
     const hpDefect = finalHpDefect(episode);
     if (hpDefect) fail(`episode ${String(episode.id)}: ${hpDefect}`);
+    // Финальный исход обязан донести длительность активного боя (#475):
+    // finished-строка без конечного неотрицательного числа отвергается.
+    const durationDefect = finishedDurationDefect(episode);
+    if (durationDefect) fail(`episode ${String(episode.id)}: ${durationDefect}`);
     // Правила записи обязаны совпадать с составом: персонаж и HP каждого места из каталога.
     if (episode.rules.p1Character !== episode.matchup.p1 || episode.rules.p2Character !== episode.matchup.p2) {
       fail(`episode ${String(episode.id)}: rules characters must match the matchup seats`);
