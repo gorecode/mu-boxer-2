@@ -135,11 +135,15 @@ export class PlayerCommandSource {
         sampled = true;
         continue;
       }
-      if (frame.block) {
+      // A deferred tap's chord decides this strike alone (#477): the press resolves
+      // against the frame captured at its pointerdown, but the command history keeps
+      // reading only the real frames — a replayed saved frame is not a direction edge.
+      const strike = event.context ?? frame;
+      if (strike.block) {
         if (event.trace !== undefined) this.trace.blocked.push(event.trace);
         continue;
       }
-      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(frame)) : event.kind, event.trace ?? null);
+      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(strike)) : event.kind, event.trace ?? null);
       accepted++;
     }
     if (sampled && (frame.left !== input.left || frame.right !== input.right || frame.down !== input.down ||

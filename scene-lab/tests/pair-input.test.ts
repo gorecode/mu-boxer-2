@@ -4,6 +4,9 @@ import { createPairInput, settleMenuPulses, type PairEvent, type PairInputAdapte
 import { devicesEqual, freeSeat, keyboardAction, KEY_GROUPS, P1_KEYS, P2_KEYS, SEATS } from '../src/input/pair-seats.ts';
 import { armPadCapture, padCaptureActive } from '../src/input/pad-capture.ts';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, KEYBOARD_ACTIONS, keyboardCodeMap, normalizePadProfile } from '../src/game/controls.ts';
+import { type Attack } from '../src/fight/combat-data.ts';
+import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
+import type { Fight } from '../src/fight/types.ts';
 
 type ButtonPatch = { pressed?: boolean; value?: number };
 
@@ -1469,14 +1472,11 @@ test('a deferred technique tap resolves against the chord held at its press, in 
   adapter.touchTapUp(2);
   let frame = input('p1');
   assert.deepEqual(presses(frame), ['leadKick'], 'the clean tap queues exactly one strike');
-  const chordBefore = (events: typeof frame.events): boolean | null => {
-    for (let index = 0; index < events.length - 1; index++) {
-      const event = events[index]!;
-      if (event.type === 'directions' && events[index + 1]!.type === 'press') return event.frame.down;
-    }
-    return null;
+  const chordOf = (result: ReturnType<Rig['input']>): boolean | null => {
+    const press = result.events.find(event => event.type === 'press');
+    return press && press.type === 'press' && press.context ? press.context.down : null;
   };
-  assert.equal(chordBefore(frame.events), true, 'the strike resolves against an explicit Down chord');
+  assert.equal(chordOf(frame), true, 'the strike resolves against an explicit Down chord');
   assert.equal(frame.held.down, false, 'the released fingers leave nothing held');
   assert.deepEqual(input('p1').events.filter(event => event.type !== 'directions'), [], 'the gesture repeats nothing');
 
@@ -1490,9 +1490,8 @@ test('a deferred technique tap resolves against the chord held at its press, in 
   adapter.touchUp(1);
   frame = input('p1');
   assert.deepEqual(presses(frame), ['leadKick']);
+  assert.equal(chordOf(frame), true, 'the mirror order keeps the Down chord on the strike');
   assert.equal(frame.held.down, false, 'the mirror order ends neutral too');
-  const chords = frame.events.filter(event => event.type === 'directions').map(event => event.type === 'directions' ? event.frame.down : null);
-  assert.ok(chords.includes(true), 'the strike is resolved against the Down chord');
   assert.deepEqual(input('p1').events.filter(event => event.type !== 'directions'), []);
 
   // A Front Leg tap from neutral resolves without a direction: the standing kick.
@@ -1502,8 +1501,8 @@ test('a deferred technique tap resolves against the chord held at its press, in 
   frame = input('p1');
   assert.deepEqual(presses(frame), ['leadKick']);
   assert.deepEqual(frame.held, { left: false, right: false, down: false, up: false, block: false });
-  const lastChord = [...frame.events].reverse().find(event => event.type === 'directions');
-  assert.deepEqual(lastChord?.type === 'directions' ? lastChord.frame : null,
+  const lastChord = [...frame.events].reverse().find(event => event.type === 'press' && event.context);
+  assert.deepEqual(lastChord?.type === 'press' && lastChord.context ? lastChord.context : null,
     { left: false, right: false, down: false, up: false, block: false }, 'the neutral tap carries no direction');
 });
 
@@ -1568,4 +1567,151 @@ test('a pending technique tap gates the resume and a pause invalidates it (#472)
   adapter.touchTapUp(7);
   assert.deepEqual(input('p1').events, [], 'the cleared tap leaves nothing behind');
   assert.equal(adapter.resumeSafe(), true);
+});
+
+/**
+ * A touch-seat adapter driving a real CPU round, the way the versus host steps
+ * it: every tick reads `pair.input('p1')` into `stepCpuRound`. The fighters are
+ * parked apart so the CPU never disrupts a gesture, and the Boxer faces right,
+ * so Forward is Right.
+ */
+function touchRound(): {
+  adapter: PairInputAdapter;
+  round: PvPRound;
+  s: Fight;
+  tick: (count: number) => void;
+  action: () => Attack | null;
+  park: () => void;
+  settle: () => void;
+} {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+  const round = createPvPRound({ p1: 'boxer', p2: 'worker', p2Controller: 'ai' });
+  round.start();
+  const s = round.view() as unknown as Fight;
+  for (let i = 0; i < 200 && s.phase === 'countdown'; i++) round.stepCpuRound(input('p1'));
+  assert.equal(s.phase, 'fighting');
+  const touch = {
+    adapter, round, s,
+    tick: (count: number) => { for (let i = 0; i < count; i++) round.stepCpuRound(input('p1')); },
+    action: () => s.player.action?.kind ?? null,
+    // The Boxer faces right, so Forward is Right; the CPU starts too far to disturb a gesture.
+    park: () => { s.player.x = 260; s.worker.x = 1340; s.player.facing = 1; s.worker.facing = -1; },
+    settle: () => {
+      for (let i = 0; i < 180 && s.player.action; i++) round.stepCpuRound(input('p1'));
+      for (let i = 0; i < 40; i++) round.stepCpuRound(input('p1'));
+    },
+  };
+  touch.park();
+  return touch;
+}
+
+/** True once the started action of the gesture has been seen and the fighter is idle again. */
+function landsOnce(touch: ReturnType<typeof touchRound>, kind: Attack): void {
+  const seen: string[] = [];
+  for (let i = 0; i < 180; i++) {
+    touch.tick(1);
+    const kindNow = touch.action();
+    if (kindNow && !seen.includes(kindNow)) seen.push(kindNow);
+    if (!kindNow && seen.length > 0) break;
+  }
+  assert.deepEqual(seen, [kind], `the gesture lands exactly one ${kind}`);
+  touch.settle();
+  assert.equal(touch.action(), null, `nothing replays after the ${kind} recovers`);
+  touch.park();
+}
+
+test('one Forward hold plus a Front Leg tap strikes once — the saved chord never counts a second edge (#477)', () => {
+  const touch = touchRound();
+
+  // The reported gesture: hold Right, tap the deferred Front Leg, then lift
+  // Right first and the leg after — the fight consumes the release before the
+  // tap commits. One Forward edge was counted, so the move is the standing kick.
+  touch.adapter.touchDown(1, 'right');
+  touch.tick(4);
+  const chord = touch.adapter.heldFrameOf('p1');
+  touch.adapter.touchTapDown(2, 'leadKick', chord);
+  touch.tick(4);
+  touch.adapter.touchUp(1);
+  touch.tick(2);
+  touch.adapter.touchTapUp(2);
+  landsOnce(touch, 'leadKick');
+
+  // Both fingers lifted within one tick: the same single-edge resolution.
+  touch.adapter.touchDown(3, 'right');
+  touch.tick(4);
+  const together = touch.adapter.heldFrameOf('p1');
+  touch.adapter.touchTapDown(4, 'leadKick', together);
+  touch.tick(4);
+  touch.adapter.touchUp(3);
+  touch.adapter.touchTapUp(4);
+  landsOnce(touch, 'leadKick');
+});
+
+test('two genuine Forward presses followed by Front Leg still resolve Double Piston (#477)', () => {
+  const touch = touchRound();
+
+  // Two real tap-and-release presses inside the direction window: the history
+  // counts two edges and the kick reads the double forward.
+  touch.adapter.touchDown(1, 'right');
+  touch.tick(2);
+  touch.adapter.touchUp(1);
+  touch.tick(2);
+  touch.adapter.touchDown(1, 'right');
+  touch.tick(2);
+  touch.adapter.touchUp(1);
+  touch.tick(1);
+  const chord = touch.adapter.heldFrameOf('p1');
+  touch.adapter.touchTapDown(2, 'leadKick', chord);
+  touch.adapter.touchTapUp(2);
+  landsOnce(touch, 'doublePiston');
+
+  // The second press held down while the leg taps resolves the same move.
+  touch.adapter.touchDown(3, 'right');
+  touch.tick(2);
+  touch.adapter.touchUp(3);
+  touch.tick(2);
+  touch.adapter.touchDown(3, 'right');
+  touch.tick(2);
+  const held = touch.adapter.heldFrameOf('p1');
+  touch.adapter.touchTapDown(4, 'leadKick', held);
+  touch.adapter.touchTapUp(4);
+  touch.adapter.touchUp(3);
+  landsOnce(touch, 'doublePiston');
+});
+
+test('Down + Front Leg keeps one crouchKick in every release order (#477)', () => {
+  const touch = touchRound();
+
+  // Down releases first; the deferred tap still resolves crouching.
+  touch.adapter.touchDown(1, 'down');
+  touch.tick(2);
+  const chord = touch.adapter.heldFrameOf('p1');
+  touch.adapter.touchTapDown(2, 'leadKick', chord);
+  touch.tick(2);
+  touch.adapter.touchUp(1);
+  touch.tick(1);
+  touch.adapter.touchTapUp(2);
+  landsOnce(touch, 'crouchKick');
+
+  // The leg releases first while Down is held.
+  touch.adapter.touchDown(3, 'down');
+  touch.tick(2);
+  const mirrored = touch.adapter.heldFrameOf('p1');
+  touch.adapter.touchTapDown(4, 'leadKick', mirrored);
+  touch.tick(2);
+  touch.adapter.touchTapUp(4);
+  touch.adapter.touchUp(3);
+  landsOnce(touch, 'crouchKick');
+
+  // Both fingers lift in the same tick.
+  touch.adapter.touchDown(5, 'down');
+  touch.tick(2);
+  const together = touch.adapter.heldFrameOf('p1');
+  touch.adapter.touchTapDown(6, 'leadKick', together);
+  touch.tick(2);
+  touch.adapter.touchUp(5);
+  touch.adapter.touchTapUp(6);
+  landsOnce(touch, 'crouchKick');
 });
