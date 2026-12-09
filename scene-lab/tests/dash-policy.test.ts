@@ -12,7 +12,7 @@ const params = difficultyProfiles.street.dash;
 function observation(overrides: Partial<DashObservation> = {}): DashObservation {
   return {
     time: 1, distance: 140, atWall: true, selfCanAct: true, available: true, whiffWindow: false, defendWindow: false,
-    repeatConfirmed: false, historyHits: 0, opponentAttacking: false, mistake: false, ...overrides,
+    repeatConfirmed: false, historyHits: 0, opponentAttacking: false, positionalGain: true, mistake: false, ...overrides,
   };
 }
 
@@ -27,8 +27,9 @@ test('the escape policy needs a pinned worker, a real window and a filled meter'
   // The next pinned observation with a window asks for the attempt.
   const ready = decideDash(params, observation({ opponentAttacking: true, whiffWindow: true }), memory);
   assert.equal(ready.memory.clamp, params.clamp); assert.equal(ready.memory.intent, true);
-  // A window alone does not escape: an unpinned worker never asks for it.
-  const far = decideDash(params, observation({ atWall: false, distance: 900, whiffWindow: true, opponentAttacking: true }), { clamp: 4, intent: false });
+  // A window alone does not escape: beyond the shared reach the rule itself refuses the
+  // attempt, and that refusal is exactly what the brain observes at this distance.
+  const far = decideDash(params, observation({ atWall: false, distance: 900, whiffWindow: true, opponentAttacking: true, available: false }), { clamp: 4, intent: false });
   assert.equal(far.memory.intent, false);
   // The meter never leaves its range.
   let high = initialDashMemory();
@@ -175,4 +176,41 @@ test('a continuous series still plays out: the dash never cancels a running comb
   assert.equal(dashedBeforeLastLink, false, 'no dash inside the running series');
   assert.equal(before - s.worker.hp, moves.jab.damage + (9) + (18), 'the series keeps its continuation damage');
   assert.equal(s.hits, 3);
+});
+
+// #481: above the pinned band a visible still-recovering whiff inside the shared reach opens
+// the same dash as a space gain, without the pinned meter.
+
+test('a medium-range whiff opens the dash without the meter, inside the band above the close threshold', () => {
+  const fresh = initialDashMemory();
+  const whiff = observation({ atWall: false, distance: 300, whiffWindow: true });
+  // The meter stays at zero: nothing pins the worker, yet the whiff alone asks for the attempt.
+  const medium = decideDash(params, whiff, fresh);
+  assert.equal(medium.memory.clamp, 0, 'an unpinned whiff fills no pinned meter');
+  assert.equal(medium.memory.intent, true);
+  // The threshold tie: the close threshold itself belongs to the pinned band, so the fresh
+  // whiff at exactly 260 px is no answer — without pressure the meter never fills either.
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 260, whiffWindow: true }), fresh).memory.intent, false);
+  // One pixel above it does.
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 261, whiffWindow: true }), fresh).memory.intent, true);
+  // The shared reach boundary as the brain observes it: the shared rule refused the attempt
+  // (the gap passed its limit) — the option dies with it.
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 341, whiffWindow: true, available: false }), fresh).memory.intent, false);
+});
+
+test('the medium-range option needs the whiff, the room and the gain; a mistake keeps it still', () => {
+  const fresh = initialDashMemory();
+  const medium = { atWall: false, distance: 300, whiffWindow: true } as const;
+  // No eligible recovery: the observed execution connected, or it is not recovering at all.
+  assert.equal(decideDash(params, observation({ ...medium, whiffWindow: false }), fresh).memory.intent, false);
+  // No landing room: the shared rule refused the attempt right now.
+  assert.equal(decideDash(params, observation({ ...medium, available: false }), fresh).memory.intent, false);
+  // The worker cannot act through its own move, stun or reaction.
+  assert.equal(decideDash(params, observation({ ...medium, selfCanAct: false }), fresh).memory.intent, false);
+  // No positional gain: the crossing would leave less room behind than the worker has now.
+  assert.equal(decideDash(params, observation({ ...medium, positionalGain: false }), fresh).memory.intent, false);
+  // The difficulty profile's mistake decision skips this answer like every other.
+  assert.equal(decideDash(params, observation({ ...medium, mistake: true }), fresh).memory.intent, false);
+  // A meter left over from earlier pressure never substitutes for the whiff.
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 300, historyHits: 2 }), { clamp: 4, intent: false }).memory.intent, false);
 });

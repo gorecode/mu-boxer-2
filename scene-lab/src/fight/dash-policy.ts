@@ -14,6 +14,11 @@ import type { DashPolicyParams } from './difficulty.ts';
  * part of that count: uniform pressure raises the chance of the answer, while mixed
  * pressure has to pin the Worker for longer. A decision that the difficulty profile marks
  * as a mistake keeps the block, so the Worker can be caught by a changed rhythm.
+ *
+ * Above the pinned close band (#481) the same dash opens as a space gain: a visible,
+ * still-recovering whiff inside the shared reach lets the Worker cross without the pinned
+ * meter, but only when the crossing would leave more room behind it than it has now. The
+ * close-band contract itself — pressure, meter and the wall escape — is untouched.
  */
 
 /** Pinned observations the meter holds at most; it decays by one on every free observation. */
@@ -39,6 +44,8 @@ export interface DashObservation {
   historyHits: number;
   /** The opponent is visibly attacking and not yet recovering. */
   opponentAttacking: boolean;
+  /** Crossing now would leave strictly more room behind the Worker than it has at this spot (#481). */
+  positionalGain: boolean;
   /** This decision deliberately skips an answer, like the profile's guard and punish mistakes. */
   mistake: boolean;
 }
@@ -62,5 +69,11 @@ export function decideDash(params: DashPolicyParams, observation: DashObservatio
   const need = Math.max(1, params.clamp - (observation.repeatConfirmed ? params.repeatBonus : 0));
   // The attempt needs the worker pinned right now: a meter left over from earlier pressure never escapes on its own.
   const attempt = pinned && observation.available && observation.selfCanAct && window && !observation.mistake && clamp >= need;
-  return { memory: { clamp, intent: attempt } };
+  // The medium-range space gain (#481): above the pinned band the shared reach opens without
+  // the meter, but only on a visible still-recovering whiff — the shared rule's own verdict
+  // (`available`) already carries the reach boundary, the landing room and the cooldown, and
+  // the gain check keeps crossings that would pinch the Worker against a wall out of the answer.
+  const spaceGain = observation.distance > params.closeGap && observation.whiffWindow
+    && observation.available && observation.selfCanAct && observation.positionalGain && !observation.mistake;
+  return { memory: { clamp, intent: attempt || spaceGain } };
 }
