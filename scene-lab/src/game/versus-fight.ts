@@ -2,7 +2,7 @@ import { createElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
-import { attachPairKeyboard, attachPairTouch, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
+import { attachPairKeyboard, attachPairTouch, createPairInput, settleMenuPulses, TAP_SLOP_PX, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
 import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type PairDeviceId } from '../input/pair-seats.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
@@ -744,7 +744,32 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     event.preventDefault();
     event.stopPropagation();
   }, { capture: true, signal });
-  query('pause')?.addEventListener('click', () => togglePause(), { signal });
+  const pauseChip = query<HTMLButtonElement>('pause');
+  pauseChip?.addEventListener('click', () => togglePause(), { signal });
+  // A second touch finger gets no click while a combat finger holds a control:
+  // Chrome suppresses the click of a multi-touch gesture (#482). The chip reads
+  // the tap itself — a clean lift of a finger that pressed it while no other
+  // chip finger is still down — through the same togglePause the click and the
+  // keyboard use. The tap's own click joins the release gate, so a lone finger
+  // still pauses once; a drag off the chip or a cancelled gesture activates
+  // nothing and gates its click the way a held combat release does.
+  const pauseTaps = new Map<number, { x: number; y: number }>();
+  pauseChip?.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse') return;
+    pauseTaps.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  }, { signal });
+  pauseChip?.addEventListener('pointercancel', event => pauseTaps.delete(event.pointerId), { signal });
+  pauseChip?.addEventListener('pointerup', event => {
+    if (event.pointerType === 'mouse') return;
+    const tap = pauseTaps.get(event.pointerId);
+    pauseTaps.delete(event.pointerId);
+    if (!tap) return;
+    const clean = Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= TAP_SLOP_PX && pauseTaps.size === 0;
+    if (clean) togglePause();
+    // After the toggle, which drops the gate sample: this tap's click (a lone
+    // finger still synthesizes one) must not toggle a second time.
+    pauseTouchGates.add(event.pointerId);
+  }, { signal });
   query('pause-guide')?.addEventListener('click', () => showGuide(panel !== 'guide'), { signal });
   devicesButton.addEventListener('click', () => setPanel(panel === 'devices' ? 'menu' : 'devices'), { signal });
   settingsButton.addEventListener('click', () => setPanel(panel === 'settings' ? 'menu' : 'settings'), { signal });
