@@ -228,13 +228,25 @@ export class WorkerBrain {
     const landing = p.x + sign * combatData.dash.clearance;
     const behindBefore = sign > 0 ? w.x - combatData.arena.minX : combatData.arena.maxX - w.x;
     const behindAfter = sign > 0 ? combatData.arena.maxX - landing : landing - combatData.arena.minX;
+    // The whiff window rides the previous observation (#481): the poll names the one
+    // execution it saw, and the decision step verifies that very execution (#487) — the
+    // live action must still carry the observed id, carry no contact and hold a
+    // recovery-phase clock on this step. A completed heavy and a fresh move begun on its
+    // completion step open nothing and spend no cooldown; a poll inside the live recovery
+    // answers while the window is real.
+    const moves = this.context.moves;
+    const live = p.action;
+    const liveWhiff = !!brain.observedAttack && !brain.observedOutcome
+      && live !== null && brain.observedExec !== null && live.exec === brain.observedExec
+      && !live.result
+      && live.time > moves[brain.observedAttack].windup + moves[brain.observedAttack].active;
     const observation: DashObservation = {
       time: s.time,
       distance: Math.abs(p.x - w.x),
       atWall: (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4),
       selfCanAct: w.hp > 0 && !w.action && !w.reaction && w.stun <= 0 && w.y === 0 && !w.dash,
       available: dashAvailable(s, 'p2'),
-      whiffWindow: brain.recovering && !!brain.observedAttack && !brain.observedOutcome,
+      whiffWindow: liveWhiff,
       defendWindow: s.time < brain.defendUntil,
       repeatConfirmed: brain.prepared !== null,
       historyHits: brain.history.length,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
 import { createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 
 const dt = 1 / 120;
 
@@ -11,6 +12,10 @@ const dt = 1 / 120;
  * cross without the pinned meter — but only when the crossing leaves more room behind it.
  * The close-band contract, the attempt's vulnerability and the shared dash rule itself stay
  * exactly as #441/#447 left them.
+ *
+ * #487 narrows what counts as a whiff: the observed execution must still be alive,
+ * contactless and recovering on the decision step, so a completed or replaced heavy opens
+ * nothing and spends no cooldown, while its own last live recovery step stays eligible.
  *
  * The whiff-drive scenarios run the warm-up profile: its zero approach speed freezes the
  * pair, so the gap under the drive is the gap the policy judged. The street cadence and the
@@ -110,7 +115,7 @@ test('no positional gain: a crossing that ends with less room behind is never tr
 
 test('no eligible recovery and a fresh execution: only the live visible recovery opens the dash', () => {
   const s = cornered(341);
-  const heavyLive = (t: number): boolean => t >= 0 && t < .65; // windup .25 + active .12 + recovery .28
+  const heavyUnanswered = (t: number): boolean => t >= 0 && t < .37; // windup .25 + active .12
   let dashStep = -1, stepOf = 0;
   const step = (press: boolean): void => {
     stepFight(s, { ...idleInput(), ...(press ? { attackPressed: 'heavy' as const } : {}) }, dt);
@@ -130,19 +135,66 @@ test('no eligible recovery and a fresh execution: only the live visible recovery
   s.player.x = s.worker.x - 300;
   for (; stepOf <= 209; stepOf++) step(false);
   assert.equal(dashStep, -1, 'the ended execution opens nothing at an eligible gap');
-  // Phase 3 (steps 210..285): the fresh heavy runs its windup and active frames — no poll
-  // may answer those either.
-  for (; stepOf <= 285; stepOf++) step(stepOf === 210);
+  // Phase 3 (steps 210..253): the fresh heavy runs its windup and active frames — no poll
+  // may answer those either (#487: the window is judged on the decision step, and no step
+  // of these phases holds a live recovery).
+  for (; stepOf <= 253; stepOf++) step(stepOf === 210);
   assert.equal(s.player.action?.kind, 'heavy', 'the fresh heavy really started');
   assert.equal(dashStep, -1, 'the fresh execution in windup and active opens nothing');
-  // Phase 4: its own recovery is the live visible whiff — that one opens the dash.
+  // Phase 4: its own recovery is the live visible whiff — the first poll inside it opens the dash.
   const before = stepOf;
   for (; stepOf <= 380 && dashStep < 0; stepOf++) step(false);
   assert.ok(dashStep > 0, 'the live recovery of the fresh heavy opened the dash');
   const gapAtDash = Math.round(Math.abs(s.player.x - s.worker.x));
   assert.ok(gapAtDash > 260 && gapAtDash <= 340, `the dash judged the real gap (${gapAtDash} px)`);
-  assert.ok(heavyLive((dashStep - 210) * dt) === false, 'the dash waited past the windup and active frames');
+  assert.ok(heavyUnanswered((dashStep - 210) * dt) === false, 'the dash waited past the windup and active frames');
   assert.ok(dashStep - before < Math.round(.5 / dt), 'the recovery window was answered while it was still fresh');
+});
+
+test('a stale or replaced observed whiff opens nothing: the live recovery on the decision step still does (#487)', () => {
+  // The audit geometry of the stale dash (#487): a gain-positive 300 px gap mid-arena, an
+  // observed recovering contactless heavy, a poll due on the very next step.
+  const staleWhiff = (heavyTime: number): Fight => {
+    const s = createFight('street', true);
+    s.phase = 'fighting'; s.training.dummy = 'cpu';
+    s.time = 1;
+    s.player.x = 1000; s.worker.x = 1300;
+    s.player.facing = 1; s.worker.facing = -1;
+    s.player.action = { kind: 'heavy', time: heavyTime, connected: false, exec: 1 };
+    s.actionSeq = 1;
+    s.aiWait = .5;
+    // The pending observation belongs to that heavy: recovering, contactless, seen at the last poll.
+    Object.assign(s.brain, { timer: 0, recovering: true, observedAttack: 'heavy',
+      observedOutcome: null, observedExec: 1, punishUntil: 1 + .65 - heavyTime, observedDistance: 300 });
+    return s;
+  };
+  // The saved-moment contract: every case is judged through an import round trip, the way a
+  // restored moment is judged, so the codec cannot hide the decision from the model.
+  const stepped = (s: Fight, press?: 'heavy'): Fight => {
+    const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
+    stepFight(restored, { ...idleInput(), ...(press ? { attackPressed: press } : {}) }, dt);
+    return restored;
+  };
+  // The completed heavy: the observed execution ends on the decision step, so the window is
+  // dead — no dash starts and the cooldown stays unspent.
+  const ended = stepped(staleWhiff(.645));
+  assert.equal(ended.player.action, null, 'the observed heavy really ended on the step');
+  assert.equal(ended.worker.dash, null, 'the ended observed whiff opens no dash');
+  assert.equal(ended.worker.dashCooldown, 0, 'the dead window spends no cooldown');
+  // The replaced heavy: a fresh heavy begins on the completion step. It is another execution —
+  // identity, not resemblance (#446) — so the stale window still opens nothing.
+  const replaced = stepped(staleWhiff(.645), 'heavy');
+  assert.equal(replaced.player.action?.kind, 'heavy', 'the press really started a fresh heavy');
+  assert.equal(replaced.player.action?.exec, 2, 'the fresh heavy is a new execution on the completion step');
+  assert.equal(replaced.worker.dash, null, 'the replaced observed whiff opens no dash');
+  assert.equal(replaced.worker.dashCooldown, 0, 'the stale window spends no cooldown');
+  // The original heavy on its last live recovery step: the very observed execution is still
+  // alive, contactless and recovering — the medium-range dash stays eligible.
+  const live = stepped(staleWhiff(.63));
+  assert.equal(live.player.action?.exec, 1, 'the observed heavy is still the live execution');
+  assert.ok(live.worker.dash, 'the live recovery on the decision step still opens the dash');
+  assert.equal(live.worker.dash?.time, 0, 'the attempt starts from its first frame');
+  assert.equal(live.worker.dashCooldown, combatData.dash.cooldown, 'the real attempt paid the shared cooldown');
 });
 
 test('the caught attempt: a fresh jab into the crossing cancels it, swaps no sides and costs real HP', () => {
