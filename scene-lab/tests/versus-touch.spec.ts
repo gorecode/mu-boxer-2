@@ -544,6 +544,97 @@ test.describe('touch-only versus', () => {
     });
   });
 
+  for (const size of [{ width: 844, height: 390 }, { width: 360, height: 800 }] as const) {
+    test(`a second-finger tap on the pause chip pauses while a combat finger holds at ${size.width}x${size.height} (#482)`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+      test.setTimeout(300_000);
+      await page.setViewportSize(size);
+      await openTouchCpuMatch(page);
+      const arena = page.locator('#arena');
+      const cdp = await page.context().newCDPSession(page);
+      const fingers = touchFingers(page, cdp);
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+
+      // The issue route: one finger holds Block, a second finger taps the chip
+      // and lifts while Block is still down. Chrome delivers the pointer pair
+      // but no click, so the chip reads the tap itself and pauses once.
+      await fingers.press(panel('block'));
+      const raised = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
+      expect(raised, 'the block finger raises the guard').toBe(true);
+      await fingers.press('#pause');
+      await page.clock.runFor(64);
+      await fingers.lift(2);
+      await page.clock.runFor(200);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      expect(await arena.getAttribute('data-player-blocking'), 'the held block stays down through the pause').toBe('true');
+      await page.clock.runFor(200);
+      await expect(arena, 'the round stays paused, toggled exactly once').toHaveAttribute('data-phase', 'paused');
+
+      // The release gate stays closed while the combat finger holds...
+      await expect(page.locator('#versus-notice')).toBeVisible();
+      await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
+      // ...and its lift is consumed: the card keeps its panel, the round stays paused.
+      await fingers.lift(1);
+      await page.clock.runFor(200);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await expect(page.locator('#pause-card')).toHaveAttribute('data-panel', 'menu');
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      await expect(page.locator('#versus-notice')).toBeHidden();
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+      await page.clock.runFor(300);
+      expect(await arena.getAttribute('data-player-blocking'), 'the released block does not replay after the resume').toBe('false');
+
+      // A drag off the chip and a cancelled gesture leave the round fighting.
+      const chip = await page.locator('#pause').boundingBox();
+      expect(chip, '#pause has a box').not.toBeNull();
+      const centre = { x: chip!.x + chip!.width / 2, y: chip!.y + chip!.height / 2 };
+      const arenaBox = await page.locator('#arena').boundingBox();
+      expect(arenaBox, '#arena has a box').not.toBeNull();
+      const finger = touchFinger(page, cdp);
+      await finger.downAt(centre.x, centre.y);
+      await finger.moveTo(arenaBox!.x + arenaBox!.width / 2, arenaBox!.y + arenaBox!.height / 2);
+      await finger.up();
+      await page.clock.runFor(200);
+      await expect(arena, 'the drag off the chip does not pause').toHaveAttribute('data-phase', 'fighting');
+      await finger.downAt(centre.x, centre.y);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await page.clock.runFor(200);
+      await expect(arena, 'the cancelled gesture does not pause').toHaveAttribute('data-phase', 'fighting');
+
+      // Two chip fingers are one gesture: nothing fires until the last lifts,
+      // and then the chip pauses exactly once.
+      await fingers.press('#pause', '#pause');
+      await page.clock.runFor(64);
+      await fingers.lift(1);
+      await page.clock.runFor(200);
+      await expect(arena, 'the first chip lift alone pauses nothing').toHaveAttribute('data-phase', 'fighting');
+      await fingers.lift(2);
+      await page.clock.runFor(200);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+
+      // The ordinary paths keep working: keyboard, mouse and the one-finger tap.
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await waitFighting(page);
+      await page.mouse.click(centre.x, centre.y);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+      await page.locator('#pause').tap();
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await page.clock.runFor(200);
+      await expect(arena, 'the one-finger tap pauses once').toHaveAttribute('data-phase', 'paused');
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+    });
+  }
+
   test('a cancelled pointer frees held movement and block and drops the pending technique', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(180_000);

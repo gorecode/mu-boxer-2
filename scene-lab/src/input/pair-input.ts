@@ -806,8 +806,8 @@ export function attachPairKeyboard(target: Document, adapter: PairInputAdapter, 
   }, { signal });
 }
 
-/** Drag distance in CSS px past which a press on a scrollable-list button is a scroll, not a tap. */
-const TAP_SLOP_PX = 10;
+/** Drag distance in CSS px past which a press is a scroll or a drag, not a clean tap. */
+export const TAP_SLOP_PX = 10;
 
 /** True while the button lives in the scrollable technique list: its move waits for a clean tap (#462). */
 function isTechniqueListButton(button: HTMLElement): boolean {
