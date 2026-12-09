@@ -318,9 +318,15 @@ test('pvp bots: declared-but-false expectations are real violations, not green r
     },
     violations: [],
   } as unknown as PvPEpisode;
-  assert.throws(() => validatePvPEpisodes([entry]), /must be finite/);
-  const duplicated = structuredClone(entry);
-  duplicated.activeFightingSeconds = 1;
+  // Финальный исход обязан донести конечную неотрицательную длительность боя (#475).
+  assert.throws(() => validatePvPEpisodes([entry]), /activeFightingSeconds null is not a non-negative number/);
+  // Любое число в записи обязано быть конечным: NaN — повреждение, а не данные.
+  const nonFinite = structuredClone(entry);
+  nonFinite.activeFightingSeconds = 1;
+  nonFinite.countdownSeconds = Number.NaN;
+  assert.throws(() => validatePvPEpisodes([nonFinite]), /must be finite/);
+  const duplicated = structuredClone(nonFinite);
+  duplicated.countdownSeconds = 1.6;
   assert.throws(() => validatePvPEpisodes([duplicated, duplicated]), /duplicate episode id/);
   const mismatchedRules = structuredClone(duplicated);
   mismatchedRules.id = 'pvp-rules';
