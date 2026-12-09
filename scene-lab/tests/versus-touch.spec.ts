@@ -463,6 +463,87 @@ test.describe('touch-only versus', () => {
     });
   }
 
+  test('one Forward hold plus a Front Leg tap strikes one kick at 844x390 (#477)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openTouchCpuMatch(page);
+    const arena = page.locator('#arena');
+    const cdp = await page.context().newCDPSession(page);
+    const fingers = touchFingers(page, cdp);
+    const forward = panel('right'), leg = panel('leadKick');
+    await expect(page.locator(forward)).toBeVisible();
+    await expect(page.locator(leg)).toBeVisible();
+    await expectReachable(page, forward);
+    await expectReachable(page, leg);
+
+    const gap = async (): Promise<number> =>
+      Math.abs(Number(await arena.getAttribute('data-player-x')) - Number(await arena.getAttribute('data-worker-x')));
+
+    // The CPU closes fast and its lunges eat a resolving press: walk out to a
+    // wide gap and wait until both fighters are idle, so every gesture starts
+    // and resolves while the round is calm (the gesture itself walks Forward,
+    // so the margin has to absorb that approach too).
+    const calm = async (): Promise<void> => {
+      let previous = Number(await arena.getAttribute('data-player-x'));
+      for (let attempt = 0; attempt < 30 && await gap() < 480; attempt++) {
+        const playerX = Number(await arena.getAttribute('data-player-x'));
+        const workerX = Number(await arena.getAttribute('data-worker-x'));
+        await fingers.press(playerX < workerX ? panel('left') : panel('right'));
+        await page.clock.runFor(140);
+        await fingers.liftAll();
+        const moved = Number(await arena.getAttribute('data-player-x'));
+        if (Math.abs(moved - previous) < 1) break; // cornered: fight with the gap there is
+        previous = moved;
+      }
+      expect(await runUntil(page, 3000, async () =>
+        ((await arena.getAttribute('data-worker-action')) ?? '') === '' &&
+        ((await arena.getAttribute('data-worker-reaction')) ?? '') === ''), 'the CPU is between attacks').toBe(true);
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is free').toBe(true);
+    };
+
+    const lands = async (label: string, kind: string, gesture: () => Promise<void>): Promise<void> => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await calm();
+        await gesture();
+        const struck = await runUntil(page, 1500, async () => (await arena.getAttribute('data-player-action')) === kind);
+        if (!struck) continue;
+        expect(await runUntil(page, 2500, () => idle(page)), `${label} recovers`).toBe(true);
+        let second = false;
+        for (let tick = 0; tick < 75 && !second; tick++) {
+          await page.clock.runFor(20);
+          second = (await arena.getAttribute('data-player-action')) !== '';
+        }
+        expect(second, `${label} queues exactly one ${kind}`).toBe(false);
+        return;
+      }
+      throw new Error(`${label} never landed ${kind}`);
+    };
+
+    // The reported gesture: hold Right once, tap the deferred Front Leg, then
+    // lift Right first — the fight consumes that release before the tap commits.
+    // One Forward edge was counted, so the standing kick must come out (#477).
+    await lands('the held Forward chord', 'leadKick', async () => {
+      await fingers.press(forward, leg);
+      await page.clock.runFor(64);
+      await fingers.lift(1);
+      await page.clock.runFor(64);
+      await fingers.lift(2);
+    });
+
+    // Two genuine Forward presses inside the direction window still count two
+    // edges: Front Leg then resolves Double Piston as before (#477).
+    await lands('the double Forward chord', 'doublePiston', async () => {
+      await fingers.press(forward);
+      await page.clock.runFor(80);
+      await fingers.lift(1);
+      await page.clock.runFor(80);
+      await fingers.press(forward, leg);
+      await page.clock.runFor(40);
+      await fingers.liftAll();
+    });
+  });
+
   test('a cancelled pointer frees held movement and block and drops the pending technique', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(180_000);

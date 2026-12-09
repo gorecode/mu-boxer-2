@@ -6,7 +6,7 @@ import { armPadCapture, padCaptureActive } from '../src/input/pad-capture.ts';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, KEYBOARD_ACTIONS, keyboardCodeMap, normalizePadProfile } from '../src/game/controls.ts';
 import { type Attack } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
-import type { DirectionFrame, Fight } from '../src/fight/types.ts';
+import type { Fight } from '../src/fight/types.ts';
 
 type ButtonPatch = { pressed?: boolean; value?: number };
 
@@ -1568,9 +1568,6 @@ test('a pending technique tap gates the resume and a pause invalidates it (#472)
   assert.deepEqual(input('p1').events, [], 'the cleared tap leaves nothing behind');
   assert.equal(adapter.resumeSafe(), true);
 });
-
-/** A neutral direction frame for chord and held comparisons. */
-const flat = (): DirectionFrame => ({ left: false, right: false, down: false, up: false, block: false });
 
 /**
  * A touch-seat adapter driving a real CPU round, the way the versus host steps
