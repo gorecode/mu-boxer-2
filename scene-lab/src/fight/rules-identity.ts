@@ -51,8 +51,12 @@ import { combatData } from './combat-data.ts';
  * pinned close band a visible still-recovering whiff inside the shared reach now lets the
  * brain cross without the pinned meter, so a moment saved before the change replays with a
  * different escape decision at the same positions.
+ * Version 19 is that bump for verifying the observed whiff on the decision step (#487): the
+ * medium-range window now requires the very observed execution to still be alive, contactless
+ * and recovering when the dash is decided, so a moment whose heavy ends or is replaced before
+ * the decision replays without the escape it used to fire.
  */
-export const RULES_IDENTITY_VERSION = 18;
+export const RULES_IDENTITY_VERSION = 19;
 
 export interface RulesIdentity { version: number; digest: string }
 
