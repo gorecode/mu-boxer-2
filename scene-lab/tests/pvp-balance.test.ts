@@ -526,6 +526,77 @@ test('pvp balance: a time final must sit at the catalog round clock (#437)', () 
   rejects(1);
 });
 
+test('pvp balance: a finished episode must carry a valid active fighting duration (#475)', () => {
+  const episodes = realJabEpisodes();
+  assert.ok(episodes.every(episode => episode.terminal !== null), 'the fixture must carry terminals');
+  const rejects = (damaged: PvPEpisode[], id: string, fragment: RegExp): void => {
+    assert.throws(() => buildPvPReport(damaged, meta()), (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return message.includes(id) && fragment.test(message);
+    }, `expected a rejection naming ${id}`);
+  };
+  const rewrite = (mutate: (episode: PvPEpisode) => void): PvPEpisode[] => {
+    const local = structuredClone(episodes);
+    for (const episode of local) mutate(episode);
+    return local;
+  };
+
+  // Наблюдение #475: у KO-строки стёрта длительность активного боя — строка
+  // выпадала из замера, а отчёт проходил как полный baseline.
+  const erasedKo = structuredClone(episodes);
+  erasedKo[0]!.activeFightingSeconds = null;
+  rejects(erasedKo, erasedKo[0]!.id, /activeFightingSeconds null is not a non-negative number for a finished outcome/);
+
+  // Час-исход (ничья по таймеру каталога) подчиняется тому же требованию.
+  const timeDraw = rewrite(episode => {
+    episode.outcome = 'draw';
+    episode.outcomeReason = null;
+    episode.terminal!.phase = 'draw';
+    episode.terminal!.winner = null;
+    episode.terminal!.reason = 'time';
+    episode.terminal!.at = combatData.round.seconds;
+    episode.activeFightingSeconds = combatData.round.seconds;
+    episode.hp!.p1Final = episode.hp!.p1Start;
+    episode.hp!.p2Final = episode.hp!.p2Start;
+    episode.hp!.p1Dealt = 0;
+    episode.hp!.p2Dealt = 0;
+  });
+  assert.equal(buildPvPReport(timeDraw, meta()).meta.complete, true);
+  const erasedDraw = structuredClone(timeDraw);
+  for (const episode of erasedDraw) episode.activeFightingSeconds = null;
+  rejects(erasedDraw, erasedDraw[0]!.id, /activeFightingSeconds null is not a non-negative number/);
+
+  // Нечисловая и отрицательная длительность — повреждённые данные: нечисловое
+  // значение раньше проходило молча, отрицательное падало чужой причиной.
+  const stringy = rewrite(episode => { episode.activeFightingSeconds = '12' as unknown as number; });
+  rejects(stringy, stringy[0]!.id, /activeFightingSeconds "12" is not a non-negative number/);
+  const negative = rewrite(episode => { episode.activeFightingSeconds = -1; });
+  rejects(negative, negative[0]!.id, /activeFightingSeconds -1 is not a non-negative number/);
+
+  // Диагностическая неполнота сохранена: timeout и invalid без измерений —
+  // валидные строки неполного отчёта, а не повреждённые данные.
+  const timedOut = rewrite(episode => {
+    episode.outcome = 'timeout';
+    episode.outcomeReason = 'no round result within the model budget';
+    episode.terminal = null;
+    episode.activeFightingSeconds = null;
+    episode.hp = null;
+    episode.metrics = null;
+    episode.violations = [{ code: 'timeout', message: 'budget' }];
+  });
+  assert.equal(buildPvPReport(timedOut, meta()).meta.complete, false);
+  const invalidNoMeasure = rewrite(episode => {
+    episode.outcome = 'invalid';
+    episode.outcomeReason = 'missing pvp stats';
+    episode.terminal = null;
+    episode.activeFightingSeconds = null;
+    episode.hp = null;
+    episode.metrics = null;
+  });
+  assert.doesNotThrow(() => buildPvPReport(invalidNoMeasure, meta()));
+  assert.equal(buildPvPReport(invalidNoMeasure, meta()).meta.complete, false);
+});
+
 test('pvp balance: rows contradicting the report observation or rules id are damaged data (#391)', () => {
   const episodes = realJabEpisodes();
 
@@ -1265,6 +1336,115 @@ test('pvp balance CLI: a time final away from the round clock is damaged data (#
   const diagnosticRun = aggregateMutated('time-diagnostic', diagnostic);
   assert.equal(diagnosticRun.status, 1, diagnosticRun.stderr);
   assert.ok(diagnosticRun.stdout.includes('НЕПОЛНАЯ'), diagnosticRun.stdout);
+});
+
+test('pvp balance CLI: a finished episode without an active fight duration is damaged data (#475)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'pvp-balance-cli.ts');
+  const artifactDir = join(sceneRoot, 'test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль и воспроизведение #475: штатный отчёт с ничьёй по таймеру
+  // (guard+guard) и KO (jab-pressure) агрегируется как полный прогон,
+  // duration-статистика считает обе строки.
+  const fullRun = run([
+    '--matchups', 'bb', '--pairings', 'guard+guard,jab-pressure+jab-pressure',
+    '--arrangements', 'p1-left', '--seeds', '9011',
+    '--out', join(artifactDir, 'pvp-balance-smoke475.json'),
+  ]);
+  assert.equal(fullRun.status, 0, fullRun.stderr);
+  const controlRun = run(['--aggregate', join(artifactDir, 'pvp-balance-smoke475.json'), '--format', 'json']);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  const control = JSON.parse(controlRun.stdout) as {
+    meta: PvPMeta; summary: { total: { duration: { count: number } } };
+  };
+  assert.equal(control.meta.complete, true);
+  assert.equal(control.summary.total.duration.count, 2);
+
+  interface Smoke475 {
+    meta: { diagnostic: boolean };
+    episodes: Array<{
+      id: string; outcome: string; outcomeReason: string | null;
+      activeFightingSeconds: number | null;
+      terminal: unknown; hp: unknown; metrics: unknown;
+      violations: Array<{ code: string; message: string }>;
+    }>;
+    summary?: unknown;
+    seats?: unknown;
+  }
+  const readReport = (): Smoke475 =>
+    JSON.parse(readFileSync(join(artifactDir, 'pvp-balance-smoke475.json'), 'utf8')) as Smoke475;
+  const aggregateMutated = (name: string, report: Smoke475): CliRun => {
+    const path = join(artifactDir, `pvp-balance-smoke475-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+  const rowById = (report: Smoke475, id: string): Smoke475['episodes'][number] =>
+    report.episodes.find(episode => episode.id === id)!;
+  const rowWithNullDuration = (report: Smoke475): CliRun => {
+    delete report.summary;
+    delete report.seats;
+    return aggregateMutated('duration-null', report);
+  };
+
+  // Наблюдение #475 на ничьей по таймеру: длительность стёрта — exit 2
+  // с id строки и полем, отчёт не проходит как полный baseline.
+  const erasedDraw = readReport();
+  assert.equal(rowById(erasedDraw, 'pvp-bb-guard+guard-L-s9011')!.outcome, 'draw');
+  rowById(erasedDraw, 'pvp-bb-guard+guard-L-s9011')!.activeFightingSeconds = null;
+  const erasedDrawRun = rowWithNullDuration(erasedDraw);
+  assert.equal(erasedDrawRun.status, 2, erasedDrawRun.stderr);
+  assert.ok(erasedDrawRun.stderr.includes('pvp-bb-guard+guard-L-s9011'), erasedDrawRun.stderr);
+  assert.ok(erasedDrawRun.stderr.includes('activeFightingSeconds null is not a non-negative number for a finished outcome'), erasedDrawRun.stderr);
+
+  // Тот же отказ на KO-строке (взаимный KO — финальная ничья с причиной ko).
+  const erasedKo = readReport();
+  const koRow = rowById(erasedKo, 'pvp-bb-jab-pressure+jab-pressure-L-s9011')!;
+  assert.equal(koRow.outcome, 'draw');
+  assert.equal((koRow.terminal as { reason: string }).reason, 'ko');
+  koRow.activeFightingSeconds = null;
+  const erasedKoRun = rowWithNullDuration(erasedKo);
+  assert.equal(erasedKoRun.status, 2, erasedKoRun.stderr);
+  assert.ok(erasedKoRun.stderr.includes('pvp-bb-jab-pressure+jab-pressure-L-s9011'), erasedKoRun.stderr);
+
+  // Нечисловая и отрицательная длительность — повреждённые данные, exit 2.
+  const stringy = readReport();
+  rowById(stringy, 'pvp-bb-guard+guard-L-s9011')!.activeFightingSeconds = '90' as unknown as number;
+  const stringyRun = rowWithNullDuration(stringy);
+  assert.equal(stringyRun.status, 2, stringyRun.stderr);
+  assert.ok(stringyRun.stderr.includes('activeFightingSeconds "90" is not a non-negative number'), stringyRun.stderr);
+  const negative = readReport();
+  rowById(negative, 'pvp-bb-jab-pressure+jab-pressure-L-s9011')!.activeFightingSeconds = -1;
+  const negativeRun = rowWithNullDuration(negative);
+  assert.equal(negativeRun.status, 2, negativeRun.stderr);
+  assert.ok(negativeRun.stderr.includes('activeFightingSeconds -1 is not a non-negative number'), negativeRun.stderr);
+
+  // Честная диагностическая неполнота сохранена: timeout-строка без измерений
+  // агрегируется как неполный отчёт (exit 1), а с меткой --diagnostic — exit 0.
+  const honestTimeout = readReport();
+  delete honestTimeout.summary;
+  delete honestTimeout.seats;
+  const timeoutRow = rowById(honestTimeout, 'pvp-bb-jab-pressure+jab-pressure-L-s9011')!;
+  timeoutRow.outcome = 'timeout';
+  timeoutRow.outcomeReason = 'no round result within the model budget';
+  timeoutRow.terminal = null;
+  timeoutRow.activeFightingSeconds = null;
+  timeoutRow.hp = null;
+  timeoutRow.metrics = null;
+  timeoutRow.violations = [{ code: 'timeout', message: 'budget' }];
+  const honestRun = aggregateMutated('honest-timeout', honestTimeout);
+  assert.equal(honestRun.status, 1, honestRun.stderr);
+  assert.ok(honestRun.stdout.includes('НЕПОЛНАЯ'), honestRun.stdout);
+  const flagged = structuredClone(honestTimeout) as Smoke475;
+  flagged.meta.diagnostic = true;
+  const flaggedRun = aggregateMutated('honest-timeout-diagnostic', flagged);
+  assert.equal(flaggedRun.status, 0, flaggedRun.stderr);
+  assert.ok(flaggedRun.stdout.includes('НЕПОЛНАЯ'), flaggedRun.stdout);
 });
 
 test('pvp balance CLI: an inconsistent observation row is damaged data, a consistent custom delay aggregates (#391)', () => {
