@@ -141,7 +141,10 @@ test('damaged samples are rejected explicitly: duplicates, unknown values and no
   assert.throws(() => validateEpisodes([episode({ outcome: 'flawless' as never })]), /unknown outcome "flawless"/);
   assert.throws(() => validateEpisodes([episode({ facing: 0 as never })]), /facing must be 1 or -1/);
   assert.throws(() => validateEpisodes([episode({ seed: 1.5 })]), /seed must be a non-negative integer/);
-  assert.throws(() => validateEpisodes([episode({ activeFightingSeconds: Number.NaN })]), /must be finite/);
+  // NaN у финального исхода сообщает более точную причину (#483); общий
+  // конечный guard остаётся для timeout/invalid-строк и вложенных метрик.
+  assert.throws(() => validateEpisodes([episode({ activeFightingSeconds: Number.NaN })]), /activeFightingSeconds null is not a non-negative number for a finished outcome/);
+  assert.throws(() => validateEpisodes([episode({ outcome: 'timeout', outcomeReason: 'no terminal result within the model budget', terminal: null, activeFightingSeconds: Number.NaN })]), /must be finite/);
   assert.throws(() => validateEpisodes([episode({ metrics: metrics({ playerHits: Number.POSITIVE_INFINITY }) })]), /must be finite/);
   assert.throws(() => parseEpisodes({}), /episodes must be an array/);
   assert.throws(() => parseEpisodes([{}]), /must be a non-empty string/);
@@ -150,6 +153,44 @@ test('damaged samples are rejected explicitly: duplicates, unknown values and no
   assert.throws(() => parseEpisodes(stripped), /missing metrics \(use null, not absence\)/);
   const parsed = parseEpisodes(JSON.parse(JSON.stringify(sample)));
   assert.deepEqual(parsed, sample);
+});
+
+test('a finished episode must carry a finite non-negative active duration (#483)', () => {
+  // win/loss/draw без конечного неотрицательного числа — повреждённые данные:
+  // строка выпадала из замера, а отчёт проходил как полный baseline.
+  for (const outcome of ['win', 'loss', 'draw'] as const) {
+    const erased = [episode({ id: `d-${outcome}`, outcome })];
+    erased[0]!.activeFightingSeconds = null;
+    assert.throws(() => validateEpisodes(erased),
+      new RegExp(`episode d-${outcome}: activeFightingSeconds null is not a non-negative number for a finished outcome`));
+    assert.throws(() => parseEpisodes(JSON.parse(JSON.stringify(erased))),
+      new RegExp(`episode d-${outcome}: activeFightingSeconds null is not a non-negative number`));
+    const stringy = [episode({ id: `d-${outcome}`, outcome })];
+    stringy[0]!.activeFightingSeconds = '34' as unknown as number;
+    assert.throws(() => validateEpisodes(stringy), /activeFightingSeconds "34" is not a non-negative number/);
+    const negative = [episode({ id: `d-${outcome}`, outcome })];
+    negative[0]!.activeFightingSeconds = -1;
+    assert.throws(() => validateEpisodes(negative), /activeFightingSeconds -1 is not a non-negative number/);
+  }
+
+  // Честная диагностическая неполнота сохранена: timeout и invalid без
+  // измерений — валидные строки неполного отчёта, а не повреждённые данные.
+  const incomplete = [
+    episode({
+      id: 'd-timeout', outcome: 'timeout', outcomeReason: 'no terminal result within the model budget',
+      terminal: null, activeFightingSeconds: null, countdownSeconds: null, hp: null, metrics: null,
+      violations: [{ code: 'timeout', message: 'budget' }],
+    }),
+    episode({
+      id: 'd-invalid', outcome: 'invalid', outcomeReason: 'missing sparring stats',
+      terminal: null, activeFightingSeconds: null, countdownSeconds: null, hp: null, metrics: null,
+      violations: [{ code: 'load-error', message: 'bad fixture' }],
+    }),
+  ];
+  const summary = summarizeEpisodes(parseEpisodes(JSON.parse(JSON.stringify(incomplete))));
+  assert.equal(summary.total.metricEpisodes, 0);
+  assert.equal(summary.total.duration, null);
+  assert.deepEqual(summary.total.outcomes, { win: 0, loss: 0, draw: 0, timeout: 1, invalid: 1 });
 });
 
 test('plan parsing is explicit about unknown, duplicate and invalid facets', () => {
@@ -335,4 +376,101 @@ test('CLI collects a bounded plan, aggregates it back and rejects damaged files'
   const badUsage = run(['--policies', 'sniper']);
   assert.equal(badUsage.status, 2, badUsage.stderr);
   assert.ok(badUsage.stderr.includes('unknown value "sniper"'), badUsage.stderr);
+});
+
+test('CLI rejects a finished episode whose active fight duration is damaged (#483)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'sparring-balance-cli.ts');
+  const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  // Контроль и воспроизводимость #483: подлинный отчёт агрегируется как полный
+  // прогон и сохраняет измеренный эпизод с его длительностью.
+  const collectRun = run([
+    '--policies', 'jab-pressure', '--difficulties', 'street', '--facings', '1', '--seeds', '11',
+    '--out', join(artifactDir, 'sparring-balance-smoke483.json'),
+  ]);
+  assert.equal(collectRun.status, 0, collectRun.stderr);
+  const controlRun = run(['--aggregate', join(artifactDir, 'sparring-balance-smoke483.json'), '--format', 'json']);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  const control = JSON.parse(controlRun.stdout) as {
+    meta: BalanceMeta;
+    episodes: Array<{ id: string; outcome: string; activeFightingSeconds: number | null }>;
+    summary: { total: { metricEpisodes: number; activeSeconds: number | null; duration: { count: number } | null } };
+  };
+  assert.equal(control.meta.complete, true);
+  assert.equal(control.episodes[0]!.id, 'bal-jab-pressure-street-fr-s11');
+  assert.equal(control.episodes[0]!.outcome, 'win');
+  assert.ok(control.episodes[0]!.activeFightingSeconds! > 0);
+  assert.equal(control.summary.total.metricEpisodes, 1);
+  assert.equal(control.summary.total.duration!.count, 1);
+  assert.ok(control.summary.total.activeSeconds! > 0);
+
+  interface Smoke483 {
+    meta: { diagnostic: boolean };
+    episodes: Array<{
+      id: string; outcome: string; outcomeReason: string | null;
+      activeFightingSeconds: number | null;
+      terminal: unknown; countdownSeconds: unknown; hp: unknown; metrics: unknown;
+      violations: Array<{ code: string; message: string }>;
+    }>;
+    summary?: unknown;
+  }
+  const readReport = (): Smoke483 =>
+    JSON.parse(readFileSync(join(artifactDir, 'sparring-balance-smoke483.json'), 'utf8')) as Smoke483;
+  const aggregateMutated = (name: string, report: Smoke483): CliRun => {
+    delete report.summary;
+    const path = join(artifactDir, `sparring-balance-smoke483-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+
+  // Наблюдение #483: у win-строки стёрта длительность активного боя — строка
+  // выпадала из замера, а отчёт проходил как полный baseline. Теперь exit 2
+  // с id эпизода и полем.
+  const erased = readReport();
+  erased.episodes[0]!.activeFightingSeconds = null;
+  const erasedRun = aggregateMutated('duration-null', erased);
+  assert.equal(erasedRun.status, 2, erasedRun.stderr);
+  assert.ok(erasedRun.stderr.includes('bal-jab-pressure-street-fr-s11'), erasedRun.stderr);
+  assert.ok(erasedRun.stderr.includes('activeFightingSeconds null is not a non-negative number for a finished outcome'), erasedRun.stderr);
+
+  // Нечисловая и отрицательная длительность — те же повреждённые данные.
+  const stringy = readReport();
+  stringy.episodes[0]!.activeFightingSeconds = '34' as unknown as number;
+  const stringyRun = aggregateMutated('duration-string', stringy);
+  assert.equal(stringyRun.status, 2, stringyRun.stderr);
+  assert.ok(stringyRun.stderr.includes('bal-jab-pressure-street-fr-s11'), stringyRun.stderr);
+  assert.ok(stringyRun.stderr.includes('activeFightingSeconds "34" is not a non-negative number'), stringyRun.stderr);
+  const negative = readReport();
+  negative.episodes[0]!.activeFightingSeconds = -1;
+  const negativeRun = aggregateMutated('duration-negative', negative);
+  assert.equal(negativeRun.status, 2, negativeRun.stderr);
+  assert.ok(negativeRun.stderr.includes('activeFightingSeconds -1 is not a non-negative number'), negativeRun.stderr);
+
+  // Честная диагностическая неполнота сохранена: timeout-строка без измерений
+  // агрегируется как неполный отчёт (exit 1), а с меткой --diagnostic — exit 0.
+  const honestTimeout = readReport();
+  const timeoutRow = honestTimeout.episodes[0]!;
+  timeoutRow.outcome = 'timeout';
+  timeoutRow.outcomeReason = 'no terminal result within the model budget';
+  timeoutRow.terminal = null;
+  timeoutRow.activeFightingSeconds = null;
+  timeoutRow.countdownSeconds = null;
+  timeoutRow.hp = null;
+  timeoutRow.metrics = null;
+  timeoutRow.violations = [{ code: 'timeout', message: 'budget' }];
+  const honestRun = aggregateMutated('honest-timeout', honestTimeout);
+  assert.equal(honestRun.status, 1, honestRun.stderr);
+  assert.ok(honestRun.stdout.includes('НЕПОЛНАЯ'), honestRun.stdout);
+  const flagged = structuredClone(honestTimeout) as Smoke483;
+  flagged.meta.diagnostic = true;
+  const flaggedRun = aggregateMutated('honest-timeout-diagnostic', flagged);
+  assert.equal(flaggedRun.status, 0, flaggedRun.stderr);
+  assert.ok(flaggedRun.stdout.includes('НЕПОЛНАЯ'), flaggedRun.stdout);
 });

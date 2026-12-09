@@ -156,7 +156,23 @@ function assertFiniteDeep(value: unknown, path: string): void {
   if (isObject(value)) for (const [key, item] of Object.entries(value)) assertFiniteDeep(item, `${path}.${key}`);
 }
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа. */
+/**
+ * Финальный исход обязан донести длительность активного боя (#483): она —
+ * знаменатель duration-статистики сводки, поэтому finished-строка без конечного
+ * неотрицательного числа выпадает из замера и проводит неполный baseline как
+ * полный. timeout/invalid остаются штатной неполнотой: у диагностической строки
+ * измерений может не быть.
+ */
+function finishedDurationDefect(episode: SparringEpisode): string | null {
+  if (episode.outcome === 'timeout' || episode.outcome === 'invalid') return null;
+  const value = episode.activeFightingSeconds;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return `activeFightingSeconds ${JSON.stringify(value)} is not a non-negative number for a finished outcome`;
+  }
+  return null;
+}
+
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, длительность активного боя у финального исхода (#483). */
 export function validateEpisodes(episodes: readonly SparringEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -177,6 +193,10 @@ export function validateEpisodes(episodes: readonly SparringEpisode[]): void {
     if (!Number.isInteger(episode.seed) || episode.seed < 0) {
       fail(`episode ${String(episode.id)}: seed must be a non-negative integer`);
     }
+    // Финальный исход обязан донести длительность активного боя (#483):
+    // finished-строка без конечного неотрицательного числа отвергается.
+    const durationDefect = finishedDurationDefect(episode);
+    if (durationDefect) fail(`episode ${String(episode.id)}: ${durationDefect}`);
     if (seen.has(episode.id)) fail(`duplicate episode id ${episode.id}`);
     seen.add(episode.id);
     assertFiniteDeep(episode, `episode ${episode.id}`);
