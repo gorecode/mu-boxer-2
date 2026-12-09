@@ -554,27 +554,32 @@ test.describe('touch-only versus', () => {
       const cdp = await page.context().newCDPSession(page);
       const fingers = touchFingers(page, cdp);
       expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+      const chipBox = await page.locator('#pause').boundingBox();
+      expect(chipBox, '#pause has a box').not.toBeNull();
+      const centre = { x: chipBox!.x + chipBox!.width / 2, y: chipBox!.y + chipBox!.height / 2 };
 
-      // The issue route: one finger holds Block, a second finger taps the chip
-      // and lifts while Block is still down. Chrome delivers the pointer pair
-      // but no click, so the chip reads the tap itself and pauses once.
+      // The issue route: one finger holds Block and the chip receives the
+      // second finger's pointerdown and pointerup with no click — Chrome
+      // suppresses the click of a multi-touch gesture (#482). The synthetic
+      // pointer pair is that delivery: no click event follows the lift.
       await fingers.press(panel('block'));
       const raised = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
       expect(raised, 'the block finger raises the guard').toBe(true);
-      await fingers.press('#pause');
-      await page.clock.runFor(64);
-      await fingers.lift(2);
+      await page.locator('#pause').dispatchEvent('pointerdown', { pointerId: 101, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1, clientX: centre.x, clientY: centre.y });
+      await page.locator('#pause').dispatchEvent('pointerup', { pointerId: 101, pointerType: 'touch', isPrimary: false, button: 0, buttons: 0, clientX: centre.x, clientY: centre.y });
       await page.clock.runFor(200);
       await expect(page.locator('#pause-card')).toBeVisible();
       await expect(arena).toHaveAttribute('data-phase', 'paused');
-      expect(await arena.getAttribute('data-player-blocking'), 'the held block stays down through the pause').toBe('true');
+      // The pause itself drops the frozen guard; the finger is what keeps the
+      // gate closed, so the notice asks for a release.
+      await expect(page.locator('#versus-notice')).toBeVisible();
+      await expect(page.locator('#versus-notice')).toContainText('Отпустите');
+      await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
       await page.clock.runFor(200);
       await expect(arena, 'the round stays paused, toggled exactly once').toHaveAttribute('data-phase', 'paused');
 
-      // The release gate stays closed while the combat finger holds...
-      await expect(page.locator('#versus-notice')).toBeVisible();
-      await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
-      // ...and its lift is consumed: the card keeps its panel, the round stays paused.
+      // The combat finger's lift is consumed: the card keeps its panel, the
+      // gate opens, and a fresh Resume tap returns to fighting without Block.
       await fingers.lift(1);
       await page.clock.runFor(200);
       await expect(page.locator('#pause-card')).toBeVisible();
@@ -587,9 +592,6 @@ test.describe('touch-only versus', () => {
       expect(await arena.getAttribute('data-player-blocking'), 'the released block does not replay after the resume').toBe('false');
 
       // A drag off the chip and a cancelled gesture leave the round fighting.
-      const chip = await page.locator('#pause').boundingBox();
-      expect(chip, '#pause has a box').not.toBeNull();
-      const centre = { x: chip!.x + chip!.width / 2, y: chip!.y + chip!.height / 2 };
       const arenaBox = await page.locator('#arena').boundingBox();
       expect(arenaBox, '#arena has a box').not.toBeNull();
       const finger = touchFinger(page, cdp);
@@ -602,6 +604,26 @@ test.describe('touch-only versus', () => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
       await page.clock.runFor(200);
       await expect(arena, 'the cancelled gesture does not pause').toHaveAttribute('data-phase', 'fighting');
+
+      // The same tap through the real two-finger pipeline also pauses once:
+      // a second chip finger taps while Block holds, and only that finger lifts.
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready again').toBe(true);
+      await fingers.press(panel('block'));
+      const held = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
+      expect(held, 'the block finger raises the guard again').toBe(true);
+      await fingers.press('#pause');
+      await page.clock.runFor(64);
+      await fingers.lift(2);
+      await page.clock.runFor(200);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      await page.clock.runFor(200);
+      await expect(arena, 'the real tap also toggles exactly once').toHaveAttribute('data-phase', 'paused');
+      await fingers.lift(1);
+      await page.clock.runFor(200);
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      await page.locator('#resume').tap();
+      await waitFighting(page);
 
       // Two chip fingers are one gesture: nothing fires until the last lifts,
       // and then the chip pauses exactly once.
