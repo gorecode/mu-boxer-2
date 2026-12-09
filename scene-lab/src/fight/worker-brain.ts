@@ -221,6 +221,13 @@ export class WorkerBrain {
   private decideEscape(profile: DifficultyProfile, mistake: boolean): void {
     const s = this.context.state, brain = s.brain, p = s.player, w = s.worker;
     const sign = Math.sign(p.x - w.x) || 1;
+    // The space-gain check of the medium-range option (#481): where the committed travel
+    // would land and how much room each side of the body leaves behind it. Before the dash
+    // "behind" is the wall away from the player; after the crossing the Worker faces back,
+    // so its behind is the opposite wall from the landing spot `clearance` past the player.
+    const landing = p.x + sign * combatData.dash.clearance;
+    const behindBefore = sign > 0 ? w.x - combatData.arena.minX : combatData.arena.maxX - w.x;
+    const behindAfter = sign > 0 ? combatData.arena.maxX - landing : landing - combatData.arena.minX;
     const observation: DashObservation = {
       time: s.time,
       distance: Math.abs(p.x - w.x),
@@ -232,6 +239,7 @@ export class WorkerBrain {
       repeatConfirmed: brain.prepared !== null,
       historyHits: brain.history.length,
       opponentAttacking: !!brain.observedAttack && !brain.recovering,
+      positionalGain: behindAfter > behindBefore,
       mistake,
     };
     brain.dash = decideDash(profile.dash, observation, brain.dash ?? initialDashMemory()).memory;
