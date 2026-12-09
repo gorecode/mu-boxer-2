@@ -338,9 +338,11 @@ export class PairInputAdapter {
    * pointer is recorded at once, the way every other panel button records it,
    * so the release gate sees the finger; the move itself waits for a clean tap
    * (#462). The chord captured at this pointerdown rides with the pending tap
-   * (#471): the release order of the other finger must not rewrite the move.
-   * A pause or a reset drops the pending tap, so a release from the earlier
-   * combat state can never strike in the resumed round (#472).
+   * (#471): the release order of the other finger must not rewrite the move,
+   * and the saved frame resolves that one strike without the command history
+   * counting it as a second direction edge (#477). A pause or a reset drops
+   * the pending tap, so a release from the earlier combat state can never
+   * strike in the resumed round (#472).
    */
   touchTapDown(pointerId: number, action: PairTouchAction, chord?: DirectionFrame): void {
     const seat = this.disposed ? null : this.touchSeat();
@@ -679,31 +681,25 @@ export class PairInputAdapter {
     this.notePress(seat, action as PressButton);
   }
 
+  /**
+   * Queues one recorded button press. The chord a deferred tap captured rides on
+   * the strike as its `context` (#471, #477): the model resolves the move against
+   * it without counting a direction edge, so only the seat's real held frame —
+   * noted the usual deduplicated way right here — feeds the command history.
+   */
   private notePress(seat: Seat, button: PressButton, context?: DirectionFrame): void {
     const state = this.seats[seat];
     if (state.pending.filter(event => event.type !== 'directions').length >= PRESS_LIMIT) return;
-    this.noteChord(seat, context);
-    state.pending.push({ type: 'press', button });
+    this.noteDirections(seat);
+    state.pending.push(context ? { type: 'press', button, context: { ...context } } : { type: 'press', button });
   }
 
   /** A direct macro of the touch panel: the model resolves the move itself. */
   private noteAttack(seat: Seat, kind: Attack, context?: DirectionFrame): void {
     const state = this.seats[seat];
     if (state.pending.filter(event => event.type !== 'directions').length >= PRESS_LIMIT) return;
-    this.noteChord(seat, context);
-    state.pending.push({ type: 'attack', kind });
-  }
-
-  /**
-   * The directions a strike is resolved against. Live frames are noted the
-   * usual deduplicated way; a deferred tap pushes its captured chord
-   * unconditionally (#471) — the live frame can still change between the
-   * commit and the host's poll, and the chord it captured is what decides
-   * the move, not the frame the releases left behind.
-   */
-  private noteChord(seat: Seat, context: DirectionFrame | undefined): void {
-    if (context) this.seats[seat].pending.push({ type: 'directions', frame: { ...context } });
-    else this.noteDirections(seat);
+    this.noteDirections(seat);
+    state.pending.push(context ? { type: 'attack', kind, context: { ...context } } : { type: 'attack', kind });
   }
 
   /** Consumes the presses recorded for the seat since the previous call. */
