@@ -1,0 +1,189 @@
+{
+  "story": [
+    {
+      "kind": "dash",
+      "n": 1,
+      "t": 2.5749999999999935,
+      "phase": "startup@0.000",
+      "gap": 314,
+      "px": 722,
+      "wx": 1035,
+      "dir": -1,
+      "gainPositive": true,
+      "landing": 572,
+      "shot": "story-dash-1-start.png"
+    },
+    {
+      "kind": "finished",
+      "n": 1,
+      "t": 3.141666666666658,
+      "workerReaction": "",
+      "sidesSwapped": true,
+      "gapAfter": 152,
+      "shot": "story-dash-1-landed.png"
+    },
+    {
+      "kind": "dash",
+      "n": 2,
+      "t": 4.616666666666686,
+      "phase": "startup@0.000",
+      "gap": 255,
+      "px": 843,
+      "wx": 588,
+      "dir": 1,
+      "gainPositive": true,
+      "landing": 993,
+      "shot": "story-dash-2-start.png"
+    },
+    {
+      "kind": "finished",
+      "n": 2,
+      "t": 5.150000000000046,
+      "workerReaction": "",
+      "sidesSwapped": true,
+      "gapAfter": 162,
+      "shot": "story-dash-2-landed.png"
+    },
+    {
+      "kind": "dash",
+      "n": 3,
+      "t": 7.8333333333335124,
+      "phase": "startup@0.008",
+      "gap": 256,
+      "px": 722,
+      "wx": 978,
+      "dir": -1,
+      "gainPositive": false,
+      "landing": 572,
+      "shot": "story-dash-3-start.png"
+    },
+    {
+      "kind": "finished",
+      "n": 3,
+      "t": 8.350000000000167,
+      "workerReaction": "",
+      "sidesSwapped": true,
+      "gapAfter": 147,
+      "shot": "story-dash-3-landed.png"
+    },
+    {
+      "kind": "dash",
+      "n": 4,
+      "t": 9.75833333333342,
+      "phase": "startup@0.000",
+      "gap": 254,
+      "px": 850,
+      "wx": 595,
+      "dir": 1,
+      "gainPositive": true,
+      "landing": 1000,
+      "shot": "story-dash-4-start.png"
+    },
+    {
+      "kind": "caught",
+      "n": 4,
+      "t": 9.966666666666741,
+      "workerReaction": "light",
+      "sidesSwapped": false,
+      "gapAfter": 140,
+      "shot": "story-dash-4-caught.png"
+    }
+  ],
+  "versus": [
+    {
+      "kind": "dash",
+      "n": 1,
+      "t": null,
+      "phase": "startup@0.008",
+      "gap": 251,
+      "px": 744,
+      "wx": 995,
+      "dir": -1,
+      "gainPositive": false,
+      "landing": 594,
+      "shot": "versus-dash-1-start.png"
+    },
+    {
+      "kind": "finished",
+      "n": 1,
+      "t": null,
+      "workerReaction": "",
+      "sidesSwapped": true,
+      "gapAfter": 161,
+      "shot": "versus-dash-1-landed.png"
+    },
+    {
+      "kind": "dash",
+      "n": 2,
+      "t": null,
+      "phase": "startup@0.008",
+      "gap": 260,
+      "px": 847,
+      "wx": 587,
+      "dir": 1,
+      "gainPositive": true,
+      "landing": 997,
+      "shot": "versus-dash-2-start.png"
+    },
+    {
+      "kind": "caught",
+      "n": 2,
+      "t": null,
+      "workerReaction": "light",
+      "sidesSwapped": true,
+      "gapAfter": 141,
+      "shot": "versus-dash-2-caught.png"
+    },
+    {
+      "kind": "dash",
+      "n": 3,
+      "t": null,
+      "phase": "startup@0.008",
+      "gap": 257,
+      "px": 710,
+      "wx": 967,
+      "dir": -1,
+      "gainPositive": false,
+      "landing": 560,
+      "shot": "versus-dash-3-start.png"
+    },
+    {
+      "kind": "caught",
+      "n": 3,
+      "t": null,
+      "workerReaction": "light",
+      "sidesSwapped": true,
+      "gapAfter": 141,
+      "shot": "versus-dash-3-caught.png"
+    },
+    {
+      "kind": "dash",
+      "n": 4,
+      "t": null,
+      "phase": "startup@0.000",
+      "gap": 303,
+      "px": 843,
+      "wx": 540,
+      "dir": 1,
+      "gainPositive": true,
+      "landing": 993,
+      "shot": "versus-dash-4-start.png"
+    },
+    {
+      "kind": "finished",
+      "n": 4,
+      "t": null,
+      "workerReaction": "",
+      "sidesSwapped": true,
+      "gapAfter": 152,
+      "shot": "versus-dash-4-landed.png"
+    }
+  ],
+  "arena": {
+    "minX": 215,
+    "maxX": 1385,
+    "clearance": 150,
+    "closeGap": 260,
+    "maxGap": 340
+  }
+}

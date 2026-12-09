@@ -9,6 +9,7 @@ import { visibleFocusables } from '../input/pad-nav.ts';
 import { FightCamera } from '../fight/camera.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { FightAudio } from '../fight/fight-audio.ts';
+import { dashPhase } from '../fight/dash.ts';
 import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
@@ -499,6 +500,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
     canvas.dataset.workerBlocking = String(view.worker.blocking);
+    // The dash diagnostics (#441/#447), the same contract the solo fight host keeps: the
+    // phase of a dash in flight and the cooldown, for both seats.
+    canvas.dataset.playerDash = view.player.dash ? `${dashPhase(view.player.dash)}@${view.player.dash.time.toFixed(3)}` : '';
+    canvas.dataset.playerDashCooldown = view.player.dashCooldown.toFixed(2);
+    canvas.dataset.workerDash = view.worker.dash ? `${dashPhase(view.worker.dash)}@${view.worker.dash.time.toFixed(3)}` : '';
+    canvas.dataset.workerDashCooldown = view.worker.dashCooldown.toFixed(2);
     // The prepared-defense diagnostic (#414), the same contract the solo fight host keeps.
     canvas.dataset.workerPrepared = view.brain.prepared?.kind ?? '';
     for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
