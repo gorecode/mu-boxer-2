@@ -52,9 +52,9 @@
             <div class="frame">
               <canvas id="baseline" width="1600" height="900" aria-label="Бой, нарисованный Canvas 2D"></canvas>
               <div class="lab-hud" aria-hidden="true">
-                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-side"><b data-player-name>БОКСЁР</b><i><span data-player-health></span></i></div>
                 <div class="lab-clock" data-clock>90</div>
-                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+                <div class="lab-side lab-worker"><b data-worker-name>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
               </div>
             </div>
             <p class="meta"><span id="baseline-meta">готовится…</span></p>
@@ -67,9 +67,9 @@
               <canvas id="lit-overlay" width="1600" height="900" aria-hidden="true"></canvas>
               <div id="light-marker" class="light-marker" aria-hidden="true" title="Проекция источника на пол"></div>
               <div class="lab-hud" aria-hidden="true">
-                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-side"><b data-player-name>БОКСЁР</b><i><span data-player-health></span></i></div>
                 <div class="lab-clock" data-clock>90</div>
-                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+                <div class="lab-side lab-worker"><b data-worker-name>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
               </div>
             </div>
             <p class="meta"><span id="lit-meta">готовится…</span></p>
@@ -77,12 +77,17 @@
         </div>
       </div>
 
+      <p id="lineup-note" role="status" hidden></p>
       <p id="status" role="status">Готовим двор и бойцов.</p>
     </div>
 
     <details class="lab-panel">
       <summary>Настройки света и замер</summary>
       <div class="lab-panel-body">
+        <section class="controls" aria-label="Состав боя">
+          <label class="control">Боец 1 <select id="lineup-p1"></select></label>
+          <label class="control">Соперник <select id="lineup-p2"></select></label>
+        </section>
         <section class="controls light-controls" aria-label="Свет">
           <label class="control">Источник X <input id="point-x" type="range" min="0" max="1600" step="10"><output id="point-x-label" for="point-x"></output></label>
           <label class="control">Высота <input id="point-height" type="range" min="0" max="900" step="10"><output id="point-height-label" for="point-height"></output></label>

@@ -23,6 +23,14 @@ async function pause(page: Page): Promise<void> {
   await page.clock.runFor(40);
 }
 
+/** Opens the settings panel; the seat selectors live beside the other lab settings (#515). */
+async function openPanel(page: Page): Promise<void> {
+  const panel = page.locator('details.lab-panel');
+  if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await page.locator('.lab-panel > summary').click();
+  }
+}
+
 async function setRange(page: Page, selector: string, value: number): Promise<void> {
   await page.locator(selector).evaluate((element, next) => {
     const input = element as HTMLInputElement;
@@ -96,8 +104,7 @@ test('one simulation drives both views, the camera window is safe, pause and see
   expect(errors).toEqual([]);
 });
 
-test('baseline settings reproduce the fixed frame pixel for pixel; zoom changes only the camera view', async ({ page }) => {
-  const errors = await open(page);
+test('baseline settings reproduce the fixed frame pixel for pixel; zoom changes only the camera view', async ({ page }) => {  const errors = await open(page);
   await page.locator('#scenario').selectOption('specials');
   await page.clock.runFor(700);
   await pause(page);
@@ -177,5 +184,70 @@ test('hidden page pauses, the K.O. overlay is screen-space and narrow layout doe
   expect(panes[1]!.x).toBeCloseTo(panes[0]!.x, 0);
   expect(panes[1]!.y).toBeCloseTo(panes[0]!.y, 0);
   expect(panes[1]!.width).toBeCloseTo(panes[0]!.width, 0);
+  expect(errors).toEqual([]);
+});
+
+test('a registry lineup stages both panes: the officer falls back to the neutral preview with an explanation', async ({ page }) => {
+  const errors = await open(page);
+  await openPanel(page);
+  await page.locator('#scenario').selectOption('strikes');
+  // The idle-only Officer cannot run the strikes: activation resolves before the rebuild (#515).
+  await page.locator('#lineup-p1').selectOption('officer');
+  await expect(page.locator('#scenario')).toHaveValue('preview');
+  await expect(page.locator('#lineup-note')).toBeVisible();
+  await expect(page.locator('#lineup-note')).toContainText('УЧАСТКОВЫЙ');
+  await expect(page.locator('#lineup-note')).toContainText('джеб');
+  for (const pane of ['#baseline', '#camera']) {
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p1', 'officer');
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p2', 'worker');
+  }
+  await expect(page.locator('[data-player-name]').first()).toHaveText('УЧАСТКОВЫЙ');
+  await expect(page.locator('[data-worker-name]').first()).toHaveText('РАБОЧИЙ');
+
+  // Both panes draw the same officer simulation; a compatible pick clears the note.
+  await page.locator('#lineup-p2').selectOption('officer');
+  await expect(page.locator('#lineup-note')).toBeHidden();
+  await expect(page.locator('#scenario')).toHaveValue('preview');
+  await pause(page);
+  await setRange(page, '#seek', 250);
+  await page.clock.runFor(40);
+  const officerPair = await page.evaluate(() => (document.querySelector('#baseline') as HTMLCanvasElement).toDataURL());
+  await page.locator('#lineup-p1').selectOption('boxer');
+  await expect(page.locator('#scenario')).toHaveValue('preview');
+  await setRange(page, '#seek', 250);
+  await page.clock.runFor(40);
+  const workerOpponent = await page.evaluate(() => (document.querySelector('#baseline') as HTMLCanvasElement).toDataURL());
+  expect(officerPair).not.toBe(workerOpponent);
+  await expect(page.locator('#baseline')).toHaveAttribute('data-lineup-p1', 'boxer');
+  await expect(page.locator('#baseline')).toHaveAttribute('data-lineup-p2', 'officer');
+  expect(errors).toEqual([]);
+});
+
+test('a compatible lineup keeps the authored scenario: the officer walks the approach for real', async ({ page }) => {
+  const errors = await open(page);
+  await openPanel(page);
+  await page.locator('#lineup-p1').selectOption('officer');
+  await expect(page.locator('#lineup-note')).toBeHidden();
+  await page.locator('#scenario').selectOption('approach');
+  await expect(page.locator('#scenario')).toHaveValue('approach');
+  await expect(page.locator('#lineup-note')).toBeHidden();
+  await pause(page);
+  await setRange(page, '#seek', 300);
+  await page.clock.runFor(40);
+  const walked = await state(page, '#baseline');
+  expect(walked.time).toBeCloseTo(1.26, 2);
+  expect(walked.playerX).toBeGreaterThan(600);
+  const officerWalk = await page.evaluate(() => (document.querySelector('#baseline') as HTMLCanvasElement).toDataURL());
+  await page.locator('#lineup-p1').selectOption('boxer');
+  await setRange(page, '#seek', 300);
+  await page.clock.runFor(40);
+  const boxerWalk = await page.evaluate(() => (document.querySelector('#baseline') as HTMLCanvasElement).toDataURL());
+  expect(officerWalk).not.toBe(boxerWalk);
+  await expect(page.locator('#baseline')).toHaveAttribute('data-lineup-p1', 'boxer');
+  await page.locator('#restart').click();
+  await page.clock.runFor(600);
+  const restarted = await state(page, '#camera');
+  expect(restarted.paused).toBe(false);
+  expect(restarted.time).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

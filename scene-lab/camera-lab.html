@@ -57,9 +57,9 @@
             <div class="frame">
               <canvas id="baseline" width="1600" height="900" aria-label="Бой с фиксированной камерой"></canvas>
               <div class="lab-hud" aria-hidden="true">
-                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-side"><b data-player-name>БОКСЁР</b><i><span data-player-health></span></i></div>
                 <div class="lab-clock" data-clock>90</div>
-                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+                <div class="lab-side lab-worker"><b data-worker-name>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
               </div>
               <div class="lab-ko" data-ko hidden>K.O.</div>
               <div class="frame-note">HUD и K.O. — в экранных координатах</div>
@@ -72,9 +72,9 @@
             <div class="frame">
               <canvas id="camera" width="1600" height="900" aria-label="Бой с экспериментальной камерой"></canvas>
               <div class="lab-hud" aria-hidden="true">
-                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-side"><b data-player-name>БОКСЁР</b><i><span data-player-health></span></i></div>
                 <div class="lab-clock" data-clock>90</div>
-                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+                <div class="lab-side lab-worker"><b data-worker-name>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
               </div>
               <div class="lab-ko" data-ko hidden>K.O.</div>
               <div class="frame-note">HUD и K.O. — в экранных координатах</div>
@@ -84,12 +84,21 @@
         </div>
       </div>
 
+      <p id="lineup-note" role="status" hidden></p>
       <p id="status" role="status">Готовим двор и бойцов.</p>
     </div>
 
     <details class="lab-panel">
       <summary>Дополнительные настройки</summary>
       <div class="lab-panel-body">
+        <section class="controls" aria-label="Состав боя">
+          <label class="control">Боец 1
+            <select id="lineup-p1"></select>
+          </label>
+          <label class="control">Соперник
+            <select id="lineup-p2"></select>
+          </label>
+        </section>
         <section class="controls" aria-label="Настройки камеры">
           <label class="control">Инерция панорамы
             <input id="inertia" type="range" min="0" max="350" value="180" step="10">

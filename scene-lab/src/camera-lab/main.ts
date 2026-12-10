@@ -6,10 +6,13 @@ import {
   cameraView, fitCamera, identityCamera, updateCamera, visibleWorld,
   type CameraSettings, type CameraState,
 } from '../fight/camera.ts';
-import { durationTicks, STEP, appliesAt, createScenarioFight, scriptedInput } from '../lab-common/scenario-script.ts';
+import { durationTicks, STEP, appliesAt, createScenarioFight, DEFAULT_LINEUP, missingRequirements, scriptedInput, type LabLineup } from '../lab-common/scenario-script.ts';
 import { initLabPanel, labPanelEscapeLayers } from '../lab-common/lab-panel.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
-import { scenarios, type CameraScenario } from './scenarios.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
+import { fighterName } from '../fight/presentation.ts';
+import { abilityLabel } from '../lab-common/ability-labels.ts';
+import { neutralScenario, scenarios, type CameraScenario } from './scenarios.ts';
 
 initLabPanel();
 installEscapeReturnPanel({
@@ -25,6 +28,9 @@ const must = <T extends Element>(selector: string): T => {
 const baselineCanvas = must<HTMLCanvasElement>('#baseline');
 const cameraCanvas = must<HTMLCanvasElement>('#camera');
 const scenarioSelect = must<HTMLSelectElement>('#scenario');
+const lineupP1 = must<HTMLSelectElement>('#lineup-p1');
+const lineupP2 = must<HTMLSelectElement>('#lineup-p2');
+const lineupNote = must<HTMLElement>('#lineup-note');
 const playButton = must<HTMLButtonElement>('#play');
 const restartButton = must<HTMLButtonElement>('#restart');
 const baselineButton = must<HTMLButtonElement>('#to-baseline');
@@ -49,7 +55,39 @@ let reduced = media.matches;
 let showBoxes = false;
 let scenarioIndex = Math.max(0, scenarios.findIndex(s => s.id === new URLSearchParams(location.search).get('scenario')));
 let scenario: CameraScenario = scenarios[scenarioIndex]!;
-let fight = createScenarioFight(scenario);
+let lineup: LabLineup = DEFAULT_LINEUP;
+let fight = createScenarioFight(scenario, lineup);
+
+for (const select of [lineupP1, lineupP2]) {
+  for (const id of FIGHTERS.ids) {
+    const option = document.createElement('option');
+    option.value = id; option.textContent = fighterName(id);
+    select.append(option);
+  }
+}
+lineupP1.value = lineup.p1; lineupP2.value = lineup.p2;
+
+/**
+ * One compatibility pass before activation or seek (#515): a lineup that
+ * cannot run the authored beats stays visible in the neutral scenario, and
+ * the note names the first missing condition instead of letting the fighter
+ * stand idle behind his ability gate.
+ */
+function resolveScenario(next?: CameraScenario): void {
+  if (next) scenario = next;
+  const gap = missingRequirements(lineup, scenario.requires)[0];
+  if (!gap) {
+    scenarioIndex = scenarios.findIndex(s => s.id === scenario.id);
+    lineupNote.hidden = true;
+    lineupNote.textContent = '';
+    return;
+  }
+  lineupNote.textContent = `${fighterName(lineup[gap.seat])} не владеет: ${abilityLabel(gap.ability)} — «${scenario.label}» заменён нейтральным прогоном.`;
+  lineupNote.hidden = false;
+  scenario = neutralScenario();
+  scenarioIndex = scenarios.findIndex(s => s.id === scenario.id);
+  scenarioSelect.value = scenario.id;
+}
 let settings: CameraSettings = { maxZoom: Number(zoom.value) / 100, inertia: Number(inertia.value) / 1000 };
 let camera: CameraState = reduced ? identityCamera() : fitCamera(fight, settings.maxZoom);
 let tick = 0;
@@ -73,6 +111,7 @@ for (const s of scenarios) {
   scenarioSelect.append(option);
 }
 scenarioSelect.value = scenario.id;
+resolveScenario();
 
 function createRenderers(assets: Awaited<ReturnType<typeof loadAssets>>): void {
   baselineRenderer = new FightRenderer(baselineCanvas, assets, reduced);
@@ -87,7 +126,7 @@ function resetSimulation(index = scenarioIndex, play = true): void {
   scenarioIndex = index;
   scenario = scenarios[index] ?? scenarios[0]!;
   scenarioSelect.value = scenario.id;
-  fight = createScenarioFight(scenario);
+  fight = createScenarioFight(scenario, lineup);
   tick = 0; accumulator = 0; hold = 0; last = 0;
   paused = !play;
   syncCamera();
@@ -115,7 +154,7 @@ function seekTo(target: number): void {
   if (!baselineRenderer || !cameraRenderer) return;
   paused = true;
   accumulator = 0; hold = 0;
-  fight = createScenarioFight(scenario);
+  fight = createScenarioFight(scenario, lineup);
   tick = 0; syncCamera();
   baselineRenderer.clear(); cameraRenderer.clear();
   const end = clampTick(target);
@@ -161,6 +200,7 @@ function stateAttributes(canvas: HTMLCanvasElement, view: CameraState, label: st
   d.playerHp = String(fight.player.hp); d.workerHp = String(fight.worker.hp);
   d.playerAction = fight.player.action?.kind ?? ''; d.workerAction = fight.worker.action?.kind ?? '';
   d.boxes = String(showBoxes); d.frames = String(frames);
+  d.lineupP1 = fight.match.p1; d.lineupP2 = fight.match.p2;
   const visible = visibleWorld(view);
   d.visibleLeft = visible.left.toFixed(2); d.visibleTop = visible.top.toFixed(2);
   d.visibleRight = visible.right.toFixed(2); d.visibleBottom = visible.bottom.toFixed(2);
@@ -177,6 +217,9 @@ function updatePanel(): void {
   zoomLabel.textContent = `×${settings.maxZoom.toFixed(2)}`;
   inertiaLabel.textContent = `${Math.round(settings.inertia * 1000)} мс`;
   status.textContent = `${scenario.label} · ${time.toFixed(2)} / ${total.toFixed(2)} с · ${paused ? 'пауза' : 'идёт'}${reduced ? ' · уменьшенное движение: baseline' : ''}`;
+  // The HUD names the seated fighters, so a registry change relabels both panes (#515).
+  for (const node of document.querySelectorAll<HTMLElement>('[data-player-name]')) node.textContent = fighterName(fight.match.p1);
+  for (const node of document.querySelectorAll<HTMLElement>('[data-worker-name]')) node.textContent = fighterName(fight.match.p2);
   for (const node of document.querySelectorAll<HTMLElement>('[data-player-health]')) node.style.width = `${fight.player.hp / fight.player.maxHp * 100}%`;
   for (const node of document.querySelectorAll<HTMLElement>('[data-worker-health]')) node.style.width = `${fight.worker.hp / fight.worker.maxHp * 100}%`;
   for (const node of document.querySelectorAll<HTMLElement>('[data-clock]')) node.textContent = String(Math.ceil(fight.remaining)).padStart(2, '0');
@@ -250,9 +293,20 @@ async function load(): Promise<void> {
 }
 
 scenarioSelect.addEventListener('change', () => {
-  const index = scenarios.findIndex(s => s.id === scenarioSelect.value);
-  resetSimulation(index >= 0 ? index : scenarioIndex, true);
+  const wanted = scenarios.find(s => s.id === scenarioSelect.value);
+  if (!wanted) return;
+  // Resolve before activation: an incompatible authored scenario falls back to the neutral preview (#515).
+  resolveScenario(wanted);
+  resetSimulation(scenarioIndex, true);
 }, { signal });
+/** A registry pick resolves the selected scenario before the rebuild (#515). */
+function applyLineup(): void {
+  lineup = { p1: lineupP1.value, p2: lineupP2.value };
+  resolveScenario();
+  resetSimulation(scenarioIndex, true);
+}
+lineupP1.addEventListener('change', applyLineup, { signal });
+lineupP2.addEventListener('change', applyLineup, { signal });
 playButton.addEventListener('click', () => { if (paused) resume(); else pause(); }, { signal });
 restartButton.addEventListener('click', () => { resetSimulation(scenarioIndex, true); dirty = true; }, { signal });
 baselineButton.addEventListener('click', () => {

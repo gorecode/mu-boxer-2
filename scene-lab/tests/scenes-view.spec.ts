@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { compileFilm } from '../src/film.ts';
+import { devTools } from '../src/game/dev-tools.ts';
 
 const film = compileFilm(scenes);
 
@@ -8,7 +9,7 @@ test('the DEV catalog opens the single scenes tool and no film page remains', as
   await page.goto('./');
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#dev-tools').click();
-  await expect(page.locator('.game-dev-tool')).toHaveCount(4);
+  await expect(page.locator('.game-dev-tool')).toHaveCount(devTools.length);
   await expect(page.locator('#dev-scenes')).toHaveAttribute('href', './scenes.html');
   await expect(page.locator('#dev-film')).toHaveCount(0);
   await expect(page.locator('a[href*="film"]')).toHaveCount(0);

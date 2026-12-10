@@ -1,12 +1,16 @@
 import { stepFight, type Fight } from '../fight/model.ts';
 import { FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
+import { arenaSlotPlan, type ArenaSlot } from '../fight/slot-draw.ts';
 import { fighterSprites } from '../fight/sprite.ts';
 import { spriteCategories } from '../fight/sprite-sets.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
 import { LitRenderer, spriteKey, type DebugView, type GlStats, type LitFrame, type NormalMaps, type ShaderSources } from './gl.ts';
 import { ContactLight, lightPresets, movingPoint, resolveLights, withLightChange, type LightPreset, type LightSettings } from './lights.ts';
 import { normalMap } from './normal-map.ts';
-import { appliesAt, createScenarioFight, durationTicks, STEP, scriptedInput } from '../lab-common/scenario-script.ts';
-import { scenarios, type LightingScenario } from './scenarios.ts';
+import { appliesAt, createScenarioFight, DEFAULT_LINEUP, durationTicks, missingRequirements, STEP, scriptedInput, type LabLineup } from '../lab-common/scenario-script.ts';
+import { abilityLabel } from '../lab-common/ability-labels.ts';
+import { fighterName } from '../fight/presentation.ts';
+import { neutralScenario, scenarios, type LightingScenario } from './scenarios.ts';
 import { ARENA, lightFloorY } from './world.ts';
 import { summarize, type Summary } from '../../scripts/perf/stats.ts';
 
@@ -22,6 +26,8 @@ export interface LightingLabOptions {
   shaders?: ShaderSources;
   reducedMotion?: boolean;
   scenario?: string;
+  /** The registered lineup both panes stage; defaults to the shipped matchup (#515). */
+  lineup?: LabLineup;
   light?: Partial<LightSettings>;
   autoplay?: boolean;
   onReady?: () => void;
@@ -31,6 +37,7 @@ export interface LightingLabOptions {
 }
 export interface LabView {
   time: number; tick: number; paused: boolean; scenario: LightingScenario; phase: Fight['phase']; remaining: number;
+  lineup: LabLineup;
   playerHp: number; workerHp: number; playerMaxHp: number; workerMaxHp: number;
   gl: GlStats | null; settings: LightSettings;
   /** Arena-pixel floor point under the point source; null while it is off. */
@@ -59,6 +66,12 @@ export interface LightingLab {
   pause(): void;
   resume(): void;
   seek(seconds: number): void;
+  /** The seated fighters both panes draw; a change resolves compatibility before the rebuild (#515). */
+  lineup(): LabLineup;
+  /** Swaps the lineup; an authored scenario the pair cannot run falls back to the neutral preview. */
+  setLineup(next: LabLineup): void;
+  /** The first unmet condition of the active scenario, or null when the lineup may run it as authored. */
+  missingCondition(): string | null;
   setLight(patch: Partial<LightSettings>): void;
   light(): LightSettings;
   setBoxes(on: boolean): void;
@@ -125,7 +138,8 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   signal.addEventListener('abort', () => { listeners = 0; });
   const params = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
   let scenario: LightingScenario = scenarios.find(s => s.id === (options.scenario ?? params.get('scenario'))) ?? scenarios[0];
-  let fight = createScenarioFight(scenario);
+  let lineup: LabLineup = options.lineup ?? DEFAULT_LINEUP;
+  let fight = createScenarioFight(scenario, lineup);
   const presetId = options.light?.preset ?? params.get('light');
   const preset: LightPreset = presetId === 'strong' || presetId === 'moderate' || presetId === 'off' ? presetId : 'moderate';
   let settings: LightSettings = withLightChange(lightPresets[preset], { ...options.light, preset: undefined });
@@ -142,6 +156,8 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   let normalMapsMs = 0, loadMs = 0;
   let measuring = false;
   let measureStamps: number[] = [];
+  /** Why the active scenario is a neutral fallback, or null while the authored scenario runs (#515). */
+  let lineupGap: string | null = null;
   const contact = new ContactLight();
   const scratch = document.createElement('canvas');
   scratch.width = ARENA.width; scratch.height = ARENA.height;
@@ -154,6 +170,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       const d = canvas.dataset, p = fight.player, w = fight.worker;
       d.ready = String(ready); d.time = (tick * STEP).toFixed(3); d.tick = String(tick); d.paused = String(paused);
       d.scenario = scenario.id; d.phase = fight.phase; d.light = settings.preset; d.debug = debug; d.boxes = String(boxes);
+      d.lineupP1 = fight.match.p1; d.lineupP2 = fight.match.p2;
       d.playerX = p.x.toFixed(2); d.playerY = p.y.toFixed(2); d.workerX = w.x.toFixed(2); d.workerY = w.y.toFixed(2);
       d.playerFacing = String(p.facing); d.workerFacing = String(w.facing); d.playerHp = String(p.hp); d.workerHp = String(w.hp);
       d.playerAction = p.action?.kind ?? ''; d.workerAction = w.action?.kind ?? ''; d.playerReaction = p.reaction ?? ''; d.workerReaction = w.reaction ?? '';
@@ -177,13 +194,14 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     tick++;
   }
   function litFrame(debugView = debug, fighters = true): LitFrame {
-    const m = assets!.manifest, transfer = fight.transfer;
-    const flight = (worker: boolean) => transfer && transfer.victim === (worker ? 'worker' : 'player') ? transfer.time / transfer.duration : undefined;
-    const worker = fighterSprites(fight.worker, true, m, fight.time, fight.ending, reduced, fight.brain.stageTime > 0, flight(true));
-    const player = fighterSprites(fight.player, false, m, fight.time, fight.ending, reduced, false, flight(false));
+    const m = assets!.manifest;
+    const flight = (slot: ArenaSlot) => fight.transfer && fight.transfer.victim === slot ? fight.transfer.time / fight.transfer.duration : undefined;
     return {
-      // The transfer victim is drawn on top so the lit view shares the baseline's overlap order.
-      sprites: transfer?.victim === 'worker' ? [...player, ...worker] : [...worker, ...player],
+      // The sprite list is the shared draw resolver's (#515): each seat contributes
+      // its own occupant's draws in the same back-to-front order the Canvas
+      // baseline renders, so the lit view never borrows another fighter's art.
+      sprites: arenaSlotPlan(fight).order.flatMap(draw =>
+        fighterSprites(fight[draw.slot], draw.worker, m, fight.time, fight.ending, reduced, draw.changing, flight(draw.slot), draw.rise, undefined, draw.character, FIGHTERS)),
       shadows: [fight.player, fight.worker].map(f => ({ x: f.x, alpha: Math.max(.3, 1 - f.y / 300) })),
       lights: resolveLights(settings, fight.time, contact.light()),
       shake: baseline?.shakeOffset() ?? { x: 0, y: 0 }, debug: debugView, fighters,
@@ -199,6 +217,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     const on = settings.enabled && settings.point.intensity > 0;
     options.onFrame?.({
       time: tick * STEP, tick, paused, scenario, phase: fight.phase, remaining: fight.remaining,
+      lineup: { p1: fight.match.p1, p2: fight.match.p2 },
       playerHp: fight.player.hp, workerHp: fight.worker.hp, playerMaxHp: fight.player.maxHp, workerMaxHp: fight.worker.maxHp,
       gl: glStats(), settings, marker: on ? { x: (settings.moving ? movingPoint(settings.point, fight.time) : settings.point).x, y: lightFloorY(settings.point.depth) } : null,
       contact: contact.level,
@@ -206,12 +225,23 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   }
   function reset(next: LightingScenario, play = true): void {
     scenario = next;
-    fight = createScenarioFight(scenario);
+    fight = createScenarioFight(scenario, lineup);
     tick = 0; accumulator = 0; hold = 0; last = 0;
     paused = !play;
     contact.reset();
     baseline?.clear(); overlay?.clear();
     dirty = true;
+  }
+  /** Activation with the compatibility resolution (#515): the requested scenario runs only when the lineup can stage it. */
+  function activate(next: LightingScenario): void {
+    const gap = missingRequirements(lineup, next.requires, FIGHTERS)[0];
+    if (!gap) {
+      lineupGap = null;
+      reset(next, true);
+      return;
+    }
+    lineupGap = `${fighterName(lineup[gap.seat])} не владеет: ${abilityLabel(gap.ability)} — «${next.label}» заменён нейтральным прогоном`;
+    reset(neutralScenario(), true);
   }
   function advance(dt: number): void {
     const full = durationTicks(scenario);
@@ -340,7 +370,10 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     load,
     dispose,
     get closed() { return disposed; },
-    scenario(id): void { const next = scenarios.find(s => s.id === id); if (next) reset(next, true); },
+    scenario(id): void {
+      const next = scenarios.find(s => s.id === id);
+      if (next) activate(next);
+    },
     restart(): void { reset(scenario, true); },
     pause,
     resume,
@@ -351,6 +384,13 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       while (tick < end) stepOnce();
       dirty = true;
     },
+    lineup: () => ({ ...lineup }),
+    setLineup(next): void {
+      lineup = { p1: next.p1, p2: next.p2 };
+      // Resolve before activation or seek (#515): the requested scenario runs only when the lineup can stage it.
+      activate(scenario);
+    },
+    missingCondition(): string | null { return lineupGap; },
     setLight(patch): void { settings = withLightChange(settings, patch); dirty = true; },
     light: () => settings,
     setBoxes(on): void { boxes = on; dirty = true; },
