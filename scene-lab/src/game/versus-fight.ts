@@ -756,12 +756,19 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   // keyboard use. The tap's own click joins the release gate, so a lone finger
   // still pauses once; a drag off the chip or a cancelled gesture activates
   // nothing and gates its click the way a held combat release does.
-  const pauseTaps = new Map<number, { x: number; y: number }>();
+  const pauseTaps = new Map<number, { x: number; y: number; cancelled: boolean }>();
   pauseChip?.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') return;
-    pauseTaps.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    pauseTaps.set(event.pointerId, { x: event.clientX, y: event.clientY, cancelled: false });
   }, { signal });
   pauseChip?.addEventListener('pointercancel', event => pauseTaps.delete(event.pointerId), { signal });
+  // Implicit capture keeps the moves arriving at the chip after the finger has
+  // left it. Past the shared tap slop the gesture is a drag for good: coming
+  // back over the chip before lifting does not make it a tap again (#499).
+  pauseChip?.addEventListener('pointermove', event => {
+    const tap = pauseTaps.get(event.pointerId);
+    if (tap && !tap.cancelled && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > TAP_SLOP_PX) tap.cancelled = true;
+  }, { signal });
   pauseChip?.addEventListener('pointerup', event => {
     if (event.pointerType === 'mouse') return;
     const tap = pauseTaps.get(event.pointerId);
@@ -769,10 +776,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (!tap) return;
     // Implicit capture still routes the lift to the chip after the finger has
     // left it, so the travel alone would pause from a slide off the edge
-    // (#493). The lift must land on the chip as well as inside the tap slop.
+    // (#493). The lift must land on the chip as well as inside the tap slop,
+    // and the gesture must not have crossed the slop on the way there (#499).
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const overChip = !!hit && !!pauseChip && pauseChip.contains(hit);
-    const clean = overChip && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= TAP_SLOP_PX && pauseTaps.size === 0;
+    const clean = !tap.cancelled && overChip && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= TAP_SLOP_PX && pauseTaps.size === 0;
     if (clean) togglePause();
     // After the toggle, which drops the gate sample: this tap's click (a lone
     // finger still synthesizes one) must not toggle a second time. A rejected

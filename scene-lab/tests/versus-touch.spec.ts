@@ -105,11 +105,13 @@ async function liftOnNotice(page: Page, finger: ReturnType<typeof touchFinger>):
 
 /**
  * Several real fingers through Chrome's own touch pipeline: press them one by
- * one, then lift them in any chosen order or all together — the release order
- * that must not redefine the chord (#471).
+ * one, slide one while the others stay down, then lift them in any chosen
+ * order or all together — the release order that must not redefine the chord
+ * (#471).
  */
 function touchFingers(page: Page, cdp: CDPSession): {
   press(...selectors: string[]): Promise<void>;
+  move(id: number, x: number, y: number): Promise<void>;
   lift(id: number): Promise<void>;
   liftAll(): Promise<void>;
 } {
@@ -118,7 +120,7 @@ function touchFingers(page: Page, cdp: CDPSession): {
     expect(box, `${selector} has a box`).not.toBeNull();
     return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
   };
-  const send = (type: 'touchStart' | 'touchEnd', points: { x: number; y: number; id: number }[]) =>
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number; id: number }[]) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
   const held: { x: number; y: number; id: number }[] = [];
   return {
@@ -128,6 +130,13 @@ function touchFingers(page: Page, cdp: CDPSession): {
         await send('touchStart', [...held, point]);
         held.push(point);
       }
+    },
+    async move(id, x, y) {
+      const point = held.find(entry => entry.id === id);
+      expect(point, `finger ${id} is still held`).toBeTruthy();
+      point!.x = x;
+      point!.y = y;
+      await send('touchMove', [...held]);
     },
     async lift(id) {
       const index = held.findIndex(point => point.id === id);
@@ -749,6 +758,115 @@ test.describe('touch-only versus', () => {
       await expect(page.locator('#versus-notice')).toBeHidden();
       await page.locator('#resume').tap();
       await waitFighting(page);
+    });
+  }
+
+  for (const size of [{ width: 844, height: 390 }, { width: 360, height: 800 }] as const) {
+    test(`a pause drag that returns over the chip leaves the round fighting at ${size.width}x${size.height} (#499)`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+      test.setTimeout(240_000);
+      await page.setViewportSize(size);
+      await openTouchCpuMatch(page);
+      const arena = page.locator('#arena');
+      const cdp = await page.context().newCDPSession(page);
+      const fingers = touchFingers(page, cdp);
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+      const chipBox = await page.locator('#pause').boundingBox();
+      expect(chipBox, '#pause has a box').not.toBeNull();
+      const centre = { x: chipBox!.x + chipBox!.width / 2, y: chipBox!.y + chipBox!.height / 2 };
+      const away = { x: centre.x - 58, y: centre.y };
+      const hits = await page.evaluate(({ centre, away }) => {
+        const chip = document.querySelector('#pause')!;
+        return {
+          centre: chip.contains(document.elementFromPoint(centre.x, centre.y)),
+          away: chip.contains(document.elementFromPoint(away.x, away.y)),
+        };
+      }, { centre, away });
+      expect(hits.centre, 'the press lands on the chip').toBe(true);
+      expect(hits.away, 'the drag leaves the chip').toBe(false);
+      expect(Math.hypot(away.x - centre.x, away.y - centre.y), 'the drag passes the shared tap slop').toBeGreaterThan(10);
+
+      // The reported route with Block held: the second finger presses the chip,
+      // travels 58 CSS px left, returns to the press point and lifts. Both
+      // endpoints sit inside the tap slop, so the handler used to pause.
+      await fingers.press(panel('block'));
+      const raised = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
+      expect(raised, 'the block finger raises the guard').toBe(true);
+      await fingers.press('#pause');
+      await page.clock.runFor(64);
+      await fingers.move(2, away.x, away.y);
+      await page.clock.runFor(64);
+      await fingers.move(2, centre.x, centre.y);
+      await page.clock.runFor(64);
+      await fingers.lift(2);
+      await page.clock.runFor(200);
+      await expect(arena, 'the returning drag does not pause').toHaveAttribute('data-phase', 'fighting');
+      await expect(page.locator('#pause-card')).toBeHidden();
+      await expect(arena, 'Block stays held through the rejected gesture').toHaveAttribute('data-player-blocking', 'true');
+      await fingers.lift(1);
+      await page.clock.runFor(200);
+
+      // The same drag with one finger: the lift lands on the chip, but the
+      // gesture crossed the slop, so it is no tap.
+      const finger = touchFinger(page, cdp);
+      await finger.downAt(centre.x, centre.y);
+      await finger.moveTo(away.x, away.y);
+      await finger.moveTo(centre.x, centre.y);
+      await finger.up();
+      await page.clock.runFor(300);
+      await expect(arena, 'the one-finger returning drag does not pause').toHaveAttribute('data-phase', 'fighting');
+      await expect(page.locator('#pause-card')).toBeHidden();
+
+      // A chosen pointer id proves the follow-up click stays suppressed: the
+      // same drag cancels the gesture, and the click after the lift must not
+      // reach the chip even though the lift returned over it.
+      const dispatch = (type: string, extra: Record<string, number>) =>
+        page.locator('#pause').dispatchEvent(type, { pointerId: 209, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, clientX: centre.x, clientY: centre.y, ...extra });
+      await dispatch('pointerdown', {});
+      await dispatch('pointermove', { clientX: away.x, clientY: away.y });
+      await dispatch('pointermove', {});
+      await dispatch('pointerup', {});
+      await page.evaluate(({ x, y }) => {
+        document.querySelector('#pause')!.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 209, pointerType: 'touch', clientX: x, clientY: y }));
+      }, centre);
+      await page.clock.runFor(200);
+      await expect(arena, 'the gated follow-up click does not pause').toHaveAttribute('data-phase', 'fighting');
+      await expect(page.locator('#pause-card')).toBeHidden();
+
+      // A fresh inside tap still pauses once; Continue stays gated until the
+      // combat finger lifts, and the ordinary paths keep working.
+      await fingers.press(panel('block'));
+      const held = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
+      expect(held, 'the block finger raises the guard again').toBe(true);
+      await fingers.press('#pause');
+      await page.clock.runFor(64);
+      await fingers.lift(2);
+      await page.clock.runFor(200);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      await expect(page.locator('#versus-notice')).toBeVisible();
+      await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
+      await page.clock.runFor(200);
+      await expect(arena, 'the fresh tap toggles exactly once').toHaveAttribute('data-phase', 'paused');
+      await fingers.lift(1);
+      await page.clock.runFor(200);
+      await expect(page.locator('#versus-notice')).toBeHidden();
+      await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'false');
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await waitFighting(page);
+      await page.mouse.click(centre.x, centre.y);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+      await page.locator('#pause').tap();
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await page.clock.runFor(200);
+      await expect(arena, 'the one-finger tap pauses once').toHaveAttribute('data-phase', 'paused');
     });
   }
 
