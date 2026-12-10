@@ -4,11 +4,11 @@ import { officerWalkCount, poseLimit, spriteSets } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
-export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'] as const;
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot'] as const;
 export type Attack = typeof ATTACK_IDS[number];
-export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
+export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick', 'shot'];
 /** Ranged narrow metadata: the launch resolves through the projectile, so an active cel carries no strike zone. */
-export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick'];
+export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot'];
 
 export const COMBAT_DATA_KIND = 'mu-boxer-combat';
 export const COMBAT_DATA_VERSION = 1;
@@ -45,6 +45,12 @@ export interface CombatData {
   difficulties: Record<Difficulty, DifficultyProfile>;
   /** Ballistic tuning of the dirt clod; the `dirtFlick` action in `moves` releases it through this section. */
   projectile: { dirtFlick: ProjectileTuning };
+  /**
+   * Hitscan tuning of the limited-ammo Officer shot (#520); the `shot` action in `moves`
+   * carries the clip, and `release` must equal that clip's windup boundary. Damage shares
+   * are exact fractions of the defender's max health; supported vitals keep them integral.
+   */
+  shot: ShotTuning;
   /** One measured envelope for the idle cels and one per approved walk C cel, at the shared registered anchor and scale. */
   geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerWalk: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
@@ -54,6 +60,19 @@ export interface ProjectileTuning {
   radius: number; forwardSpeed: number; upSpeed: number; gravity: number;
   launchAhead: number; launchHeight: number; startup: number; ttl: number;
   damage: number; faceStun: number; level: Move['level']; maxActivePerOwner: number;
+}
+/**
+ * Tuning of the horizontal limited-ammo shot (#520). `release` is the one release boundary
+ * of the unfrozen fight clock and the windup of the `shot` clip; `range` is the one authored
+ * forward reach from the muzzle; `muzzle` is the pose-relative origin of the pinned shot-b
+ * registration (anchor [364,570], muzzle [188,139], scale 1.07). A future aim profile shares
+ * the clip and the magazine and would add its own profile entry, not a second move.
+ */
+export interface ShotTuning {
+  release: number; range: number; magazine: number;
+  /** Max-health share of a clean hit; blocked chip is `hitShare * blockedShareOfHit`. */
+  hitShare: number; blockedShareOfHit: number;
+  muzzle: { ahead: number; height: number };
 }
 /** Small semantic face zones keyed exactly like the hurt geometry they refine; an unlisted pose has no face. */
 export interface FaceGeometry {
@@ -121,7 +140,7 @@ function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
     reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
 }
 export function validateCombatData(value: unknown): CombatData {
-  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'moves'], 'root');
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'shot', 'moves'], 'root');
   if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
   const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
   if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
@@ -262,8 +281,7 @@ export function validateCombatData(value: unknown): CombatData {
   } };
   const kinds = ATTACK_IDS;
   const rawMoves = object(v.moves, kinds, 'moves');
-  const moves = Object.fromEntries(kinds.map(id => {
-    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
+  const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
     if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
     const cels = m.cels.map(c => cel(c, WORKER_ATTACK_IDS.includes(id), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
@@ -292,7 +310,20 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, moves };
+  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'blockedShareOfHit', 'magazine', 'muzzle'], 'shot');
+  const muzzleRaw = object(shotRaw.muzzle, ['ahead', 'height'], 'shot.muzzle');
+  const shot = {
+    release: num(shotRaw.release, 'shot.release', 1 / simulationHz, 10),
+    range: num(shotRaw.range, 'shot.range', 1, 2000),
+    hitShare: num(shotRaw.hitShare, 'shot.hitShare', 0, 1),
+    blockedShareOfHit: num(shotRaw.blockedShareOfHit, 'shot.blockedShareOfHit', 0, 1),
+    magazine: integer(shotRaw.magazine, 'shot.magazine', 1, 99),
+    muzzle: { ahead: num(muzzleRaw.ahead, 'shot.muzzle.ahead', 0, 2000), height: num(muzzleRaw.height, 'shot.muzzle.height', 0, 2000) },
+  };
+  // The clip and the clock name one release boundary: the shot's windup must be exactly it.
+  const windup = moves.shot.cels.slice(0, moves.shot.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
+  if (Math.abs(windup - shot.release) > 1e-9) return fail('shot.release');
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, shot, moves };
 }
 
 export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

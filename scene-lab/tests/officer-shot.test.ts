@@ -1,0 +1,561 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
+import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { stepFight, type Fight, type FightEvent } from '../src/fight/model.ts';
+import { createFightState, legacyMatch, idleInput } from '../src/fight/state.ts';
+import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
+import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
+import { AbilityGate } from '../src/fight/abilities.ts';
+
+const idle = (): FightInput => idleFightInput();
+
+/**
+ * The owned, art-complete fixture of the shot (#520): the Officer's control family and
+ * measured geometry with the shot granted. The production clip art is still pending, so
+ * the cels reference registered drawings and the production descriptor stays walk-only —
+ * the grant itself lands with the asset and input integration.
+ */
+const ARMED_OFFICER: FighterDescriptor = {
+  id: 'armedOfficer',
+  vitals: 'worker',
+  control: 'worker',
+  geometry: 'officer',
+  art: { spriteSet: 'officer', idle: { poses: [0, 1], durationsMs: [730, 590] }, walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 }, reactions: 'idle' },
+  commands: [],
+  grants: ['shot'],
+  policy: 'officer',
+  getup: 'natural',
+  roster: false,
+  name: { key: 'officer' },
+  portrait: 'art/fight/officer-0.webp',
+};
+const fixtureRegistry = (): FighterRegistry =>
+  defineFighterRegistry([ARMED_OFFICER, FIGHTERS.descriptor('boxer') as FighterDescriptor]);
+const fixtureTraining = (): { session: FightSession; s: Fight } => {
+  const match = legacyMatch();
+  match.p1 = 'armedOfficer';
+  match.p2 = 'boxer';
+  const registry = fixtureRegistry();
+  const session = new FightSession('street', true, createFightState('street', true, match, registry), undefined, undefined, registry);
+  session.start();
+  const s = session.state as unknown as Fight;
+  for (let i = 0; i < 200 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
+  assert.equal(s.phase, 'fighting');
+  return { session, s };
+};
+
+const slot = (s: Fight, seat: 'p1' | 'p2'): Fight['player'] => (seat === 'p1' ? s.player : s.worker) as Fight['player'];
+const holdBlock = (): FightInput => ({ ...idle(), held: { left: false, right: false, down: false, up: false, block: true } });
+const holdDown = (): FightInput => ({ ...idle(), held: { left: false, right: false, down: true, up: false, block: false } });
+
+/** Starts the round and steps past the countdown; the returned state is the mutable test fixture. */
+function begin(round: PvPRound): Fight {
+  round.start();
+  const s = round.state as unknown as Fight;
+  const step = (): void => round.p2Controller === 'ai' ? round.stepCpuRound(idle()) : round.stepFrame({ p1: idle(), p2: idle() });
+  for (let i = 0; i < 200 && s.phase !== 'fighting'; i++) step();
+  assert.equal(s.phase, 'fighting');
+  return s;
+}
+/** Steps the round (matching its controller) until the predicate sees the per-step event list. */
+function stepUntil(round: PvPRound, want: (events: FightEvent[]) => boolean, max = 90,
+  frames?: { p1?: FightInput; p2?: FightInput }): { index: number; events: FightEvent[] } {
+  const step = (): void => {
+    if (round.p2Controller === 'ai') round.stepCpuRound(frames?.p1 ?? idle());
+    else round.stepFrame({ p1: frames?.p1 ?? idle(), p2: frames?.p2 ?? idle() });
+  };
+  for (let i = 1; i <= max; i++) {
+    step();
+    const events = (round.state as unknown as Fight).events as FightEvent[];
+    if (want(events)) return { index: i, events };
+  }
+  return assert.fail('the expected step never came');
+}
+/** Requests the shot from `seat` and returns the release step index and the events of that very step. */
+function fireAndRelease(round: PvPRound, seat: 'p1' | 'p2', frames?: { p1?: FightInput; p2?: FightInput }): { index: number; events: FightEvent[] } {
+  assert.equal(round.requestShot(seat), true, `the shot request of ${seat} must start`);
+  return stepUntil(round, events => events.some(event => event.type === 'shot'), 90, frames);
+}
+
+test('the shot is one authored clip, one release boundary and one validated tuning section', () => {
+  const tuning = combatData.shot;
+  const move = combatData.moves.shot;
+  const windup = move.cels.slice(0, move.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
+  assert.ok(Math.abs(windup - tuning.release) < 1e-9, 'the clip windup is the release boundary');
+  assert.equal(tuning.release, 0.19, 'the pinned registration fires at 190 ms');
+  const total = move.cels.reduce((sum, cel) => sum + cel.duration, 0);
+  assert.ok(Math.abs(total - 0.33) < 1e-9, 'the pinned registration holsters at 330 ms');
+  assert.equal(tuning.range, 600, 'one authored forward range from the muzzle');
+  assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
+  assert.equal(tuning.hitShare, 0.25);
+  assert.equal(tuning.hitShare * tuning.blockedShareOfHit, 0.125, 'a held facing guard takes half of the hit share');
+  // The muzzle derives from the pinned shot-b registration (anchor [364,570], muzzle
+  // [188,139] on the b-shot cel, actor scale 1.07, facing left).
+  assert.ok(Math.abs(tuning.muzzle.ahead - (364 - 188) * 1.07) < 1e-9);
+  assert.ok(Math.abs(tuning.muzzle.height - (570 - 139) * 1.07) < 1e-9);
+  assert.equal(move.level, 'high', 'the horizontal shot reads standing guard');
+  for (const cel of move.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
+  assert.deepEqual(fighterAttackGrants('armedOfficer', fixtureRegistry()), ['shot']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk'], 'the production Officer grant stays with the asset and input integration');
+  const gate = new AbilityGate();
+  assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'no production lineup member owns the shot yet');
+});
+
+test('the availability query names grant, stance and magazine through the session boundary', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  assert.deepEqual(round.shotOf('p1'), { ammo: 6, available: true }, 'the armed fixture seat may fire');
+  assert.deepEqual(round.shotOf('p2'), { ammo: 6, available: false }, 'the boxer owns no shot');
+  slot(s, 'p1').blocking = true;
+  assert.equal(round.shotOf('p1').available, false, 'a blocking shooter is refused');
+  slot(s, 'p1').blocking = false;
+  slot(s, 'p1').crouch = true;
+  assert.equal(round.shotOf('p1').available, false, 'a crouching shooter is refused');
+  slot(s, 'p1').crouch = false;
+  slot(s, 'p1').y = 10;
+  assert.equal(round.shotOf('p1').available, false, 'an airborne shooter is refused');
+  slot(s, 'p1').y = 0;
+  s.shot.ammo.player = 0;
+  assert.deepEqual(round.shotOf('p1'), { ammo: 0, available: false }, 'the empty magazine is unavailable through the common gate');
+  assert.equal(round.requestShot('p1'), false, 'the refused request spends nothing');
+  assert.equal(slot(s, 'p1').action, null, 'a refused request starts no action');
+  round.dispose();
+});
+
+test('a clean hit takes 25% of the target max health from either seat and facing', () => {
+  // Seat p1 shooting right at the opening positions.
+  const right = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const sr = begin(right);
+  const release = fireAndRelease(right, 'p1');
+  assert.ok(release.index >= 20 && release.index <= 26, 'the release lands at the 190 ms boundary of fixed steps');
+  const shotEvent = release.events.find(event => event.type === 'shot')!;
+  assert.deepEqual(shotEvent.shot, { phase: 'release', owner: 'player', outcome: 'hit', ammo: 5 });
+  assert.equal(shotEvent.target, 'player');
+  assert.equal(sr.worker.hp, 150, '200 max health lose exactly 50');
+  assert.equal(sr.shot.ammo.player, 5);
+  const hit = release.events.find(event => event.type === 'hit')!;
+  assert.equal(hit.attack, 'shot');
+  assert.equal(hit.power, 50);
+  assert.equal(hit.target, 'worker');
+  assert.deepEqual(sr.player.action && sr.player.action.contacts, [0], 'the delivering execution carries its contact');
+  assert.equal(sr.player.action && sr.player.action.result, 'hit');
+  right.dispose();
+
+  // Seat p2 shooting left in a two-human round.
+  const left = createPvPRound({ p1: 'boxer', p2: 'armedOfficer' }, fixtureRegistry());
+  const sl = begin(left);
+  const releaseLeft = fireAndRelease(left, 'p2');
+  const shotEventLeft = releaseLeft.events.find(event => event.type === 'shot')!;
+  assert.deepEqual(shotEventLeft.shot, { phase: 'release', owner: 'worker', outcome: 'hit', ammo: 5 });
+  assert.equal(sl.player.hp, 150, 'the mirrored seat applies the same share');
+  assert.ok(shotEventLeft.x < sl.worker.x, 'the muzzle sits ahead of the left-facing shooter');
+  left.dispose();
+});
+
+test('a held facing guard chips 12.5% once and keeps the block reaction', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  const release = stepUntil(round, events => events.some(event => event.type === 'block' || event.type === 'break'), 90, { p2: holdBlock() });
+  assert.equal(s.worker.hp, 175, 'the held guard chips exactly 25 of 200');
+  assert.equal(s.shot.ammo.player, 5, 'a blocked release still spends the cartridge');
+  const block = release.events.find(event => event.type === 'block')!;
+  assert.equal(block.attack, 'shot');
+  assert.equal(block.power, 25);
+  assert.equal(s.p2.blocked, 1, 'the block feedback counter counts the shot');
+  assert.equal(s.worker.reaction, 'guard');
+  assert.ok(s.worker.guard < 100, 'the guard meter answers the contact');
+  assert.equal(release.events.some(event => event.type === 'hit'), false, 'no second full-damage pass rides on a blocked shot');
+  round.dispose();
+});
+
+test('a guard-breaking shot keeps the chip and breaks exactly like a melee guard', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
+  const s = begin(round);
+  s.worker.guard = 30;
+  // One held-guard contact costs 38 guard: the 30 left break at once. The breaking
+  // shot keeps its 25 chip — the break never re-passes the full damage.
+  assert.equal(round.requestShot('p1'), true);
+  const breaking = stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
+  assert.equal(breaking.events.find(event => event.type === 'break')!.power, 25);
+  assert.equal(s.worker.hp, 175, 'the break chipped once, not twice');
+  assert.equal(s.worker.blocking, false);
+  assert.ok(s.worker.stun > 0, 'the break stuns through the shared defense');
+  // The guard is gone: the next shot flies clean for the full share.
+  for (let i = 1; i <= 60 && !round.shotOf('p1').available; i++) round.stepFrame({ p1: idle(), p2: holdBlock() });
+  assert.equal(round.requestShot('p1'), true);
+  const clean = stepUntil(round, events => events.some(event => event.type === 'shot'), 90, { p2: holdBlock() });
+  assert.equal(clean.events.find(event => event.type === 'shot')!.shot!.outcome, 'hit');
+  assert.equal(s.worker.hp, 125, '175 − 50: no held guard left to chip');
+  round.dispose();
+});
+
+test('a grounded crouch clears the horizontal shot', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  const release = stepUntil(round, events => events.some(event => event.type === 'shot'), 90, { p2: holdDown() });
+  const shotEvent = release.events.find(event => event.type === 'shot')!;
+  assert.equal(shotEvent.shot!.outcome, 'miss', 'the ray passes above the crouch envelope');
+  assert.equal(s.worker.hp, 200, 'a geometrically missed opponent takes nothing');
+  assert.equal(s.shot.ammo.player, 5, 'the miss still spends the cartridge');
+  assert.equal(release.events.some(event => event.type === 'hit' || event.type === 'block'), false);
+  round.dispose();
+});
+
+test('the authored range binds the query: just inside hits, just outside misses', () => {
+  const tuning = combatData.shot;
+  // The muzzle height only meets the standing head box: its mirrored world edge is x − 50.
+  const edge = 430 + tuning.muzzle.ahead + tuning.range + 50;
+  const inside = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const si = begin(inside);
+  slot(si, 'p2').x = edge - 1;
+  assert.equal(inside.requestShot('p1'), true);
+  const hitRelease = stepUntil(inside, events => events.some(event => event.type === 'shot'));
+  assert.equal(hitRelease.events.find(event => event.type === 'shot')!.shot!.outcome, 'hit');
+  assert.equal(si.worker.hp, 150);
+  inside.dispose();
+
+  const outside = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const so = begin(outside);
+  slot(so, 'p2').x = edge + 1;
+  assert.equal(outside.requestShot('p1'), true);
+  const missRelease = stepUntil(outside, events => events.some(event => event.type === 'shot'));
+  assert.equal(missRelease.events.find(event => event.type === 'shot')!.shot!.outcome, 'miss');
+  assert.equal(so.worker.hp, 200);
+  outside.dispose();
+});
+
+test('an invulnerable or downed opponent is not touched, behind the muzzle is out of reach', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  s.worker.invulnerable = 0.5;
+  assert.equal(round.requestShot('p1'), true);
+  const release = stepUntil(round, events => events.some(event => event.type === 'shot'));
+  assert.equal(release.events.find(event => event.type === 'shot')!.shot!.outcome, 'miss', 'the invulnerability window skips the contact');
+  assert.equal(s.worker.hp, 200);
+  round.dispose();
+
+  const turned = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const st = begin(turned);
+  st.worker.stun = 0.5;
+  st.worker.reaction = 'down';
+  assert.equal(turned.requestShot('p1'), true);
+  const downedRelease = stepUntil(turned, events => events.some(event => event.type === 'shot'));
+  assert.equal(downedRelease.events.find(event => event.type === 'shot')!.shot!.outcome, 'miss', 'a downed body takes no shot');
+  assert.equal(st.worker.hp, 200);
+  turned.dispose();
+
+  const behind = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const sb = begin(behind);
+  slot(sb, 'p2').x = 250;
+  sb.worker.facing = 1;
+  assert.equal(behind.requestShot('p1'), true);
+  const behindRelease = stepUntil(behind, events => events.some(event => event.type === 'shot'));
+  assert.equal(behindRelease.events.find(event => event.type === 'shot')!.shot!.outcome, 'miss', 'the query never reaches behind the muzzle');
+  behind.dispose();
+});
+
+test('a lethal blocked chip finishes the round through the ordinary path', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
+  const s = begin(round);
+  s.worker.hp = 20;
+  assert.equal(round.requestShot('p1'), true);
+  const release = stepUntil(round, events => events.some(event => event.type === 'block' || event.type === 'break'), 90, { p2: holdBlock() });
+  assert.equal(s.worker.hp, 0, 'the 25 chip empties the last 20');
+  assert.equal(s.ending && s.ending.reason, 'ko');
+  assert.deepEqual(round.outcome(), { winner: 'p1', reason: 'ko' });
+  assert.equal(release.events.some(event => event.type === 'block'), true, 'the guard held; the chip killed');
+  for (let i = 0; i < 300; i++) round.stepFrame({ p1: idle(), p2: idle() });
+  assert.equal(round.state.phase, 'win', 'the ending stages fall, ko and fade before the result');
+  round.dispose();
+});
+
+test('practice keeps its health floor against a lethal shot', () => {
+  const { session, s } = fixtureTraining();
+  s.worker.hp = 1;
+  assert.equal(session.requestShot('p1'), true);
+  stepUntil(sessionRound(session), events => events.some(event => event.type === 'shot'));
+  assert.equal(s.worker.hp, 1, 'the training floor keeps the dummy at one');
+  const firstHit = s.training.firstHit;
+  session.dispose();
+  assert.equal(firstHit, true, 'the shot counts as a landed training contact');
+});
+
+/** The session-level step until helper for training fixtures: one p1 sample per step. */
+function sessionRound(session: FightSession): PvPRound {
+  const adapter = {
+    get state() { return session.state; },
+    get p2Controller() { return 'ai' as const; },
+    stepCpuRound: (frame: FightInput): void => { session.stepFrame(frame); },
+  };
+  return adapter as unknown as PvPRound;
+}
+
+test('simultaneous releases resolve as one trade from the pre-application state', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'armedOfficer' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  assert.equal(round.requestShot('p2'), true);
+  const trade = stepUntil(round, events => events.some(event => event.type === 'shot'));
+  const releases = trade.events.filter(event => event.type === 'shot');
+  assert.equal(releases.length, 2, 'both windows release on the same step');
+  assert.deepEqual(releases.map(event => event.shot!.outcome), ['hit', 'hit'], 'both outcomes resolved before any damage applied');
+  assert.equal(s.player.hp, 180, 'both contacts land: 240 − 60');
+  assert.equal(s.worker.hp, 180);
+  assert.deepEqual([s.shot.ammo.player, s.shot.ammo.worker], [5, 5]);
+  round.dispose();
+});
+
+test('the release fires once, the action holsters at 330 ms and a miss emits the ordinary miss', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  s.worker.invulnerable = 999; // every release misses without killing the target
+  assert.equal(round.requestShot('p1'), true);
+  let releases = 0, missAt = -1, actionGone = -1;
+  for (let i = 1; i <= 60; i++) {
+    round.stepCpuRound(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+    if (missAt < 0 && (s.events as FightEvent[]).some(event => event.type === 'miss')) missAt = i;
+    if (actionGone < 0 && !s.player.action) actionGone = i;
+    assert.ok(releases <= 1, 'one shot burns one ammo even across multi-step aiming');
+  }
+  assert.equal(releases, 1);
+  assert.equal(s.shot.ammo.player, 5);
+  assert.ok(actionGone >= 38 && actionGone <= 42, `the action finishes at 330 ms (ended at step ${actionGone})`);
+  assert.ok(missAt > 0 && missAt <= actionGone, 'the miss event rides the action completion');
+  round.dispose();
+});
+
+test('hitstop suspends the release clock and the boundary fires once afterwards', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  s.player.stop = 0.25; // a real contact leaves exactly this freeze behind
+  for (let i = 1; i <= 23; i++) round.stepCpuRound(idle());
+  assert.equal((s.events as FightEvent[]).some(event => event.type === 'shot') || s.shot.ammo.player < 6, false,
+    'the frozen clock never reaches the boundary');
+  assert.equal(s.shot.ammo.player, 6, 'no spend before the release');
+  let releases = 0;
+  for (let i = 1; i <= 40 && releases === 0; i++) {
+    round.stepCpuRound(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+  }
+  assert.equal(releases, 1);
+  assert.equal(s.shot.ammo.player, 5);
+  for (let i = 1; i <= 20; i++) round.stepCpuRound(idle());
+  assert.equal(s.shot.ammo.player, 5, 'the suspended window never double-fires');
+  round.dispose();
+});
+
+test('pause suspends the release clock; resume completes the same single release', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  round.pause();
+  for (let i = 1; i <= 40; i++) round.stepCpuRound(idle());
+  assert.equal(s.shot.ammo.player, 6, 'a paused fight never reaches the boundary');
+  round.resume();
+  let releases = 0;
+  for (let i = 1; i <= 40 && releases === 0; i++) {
+    round.stepCpuRound(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+  }
+  assert.equal(releases, 1);
+  assert.equal(s.shot.ammo.player, 5);
+  round.dispose();
+});
+
+test('an interrupted windup cancels the window and spends nothing', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  // What a landed hit leaves behind: the action cleared, the seat stunned and reacting.
+  s.player.action = null;
+  s.player.stun = 0.3;
+  s.player.reaction = 'light';
+  for (let i = 1; i <= 40; i++) round.stepCpuRound(idle());
+  assert.equal(s.shot.ammo.player, 6, 'an interruption before release spends zero');
+  assert.equal(s.worker.hp, 200);
+  assert.equal(s.player.action, null, 'the dud action does not come back');
+  round.dispose();
+});
+
+test('the sixth shot fires and the seventh is refused through the gate', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  s.worker.invulnerable = 999; // misses keep the target alive for the whole magazine
+  for (let shot = 1; shot <= 6; shot++) {
+    assert.deepEqual(round.shotOf('p1'), { ammo: 6 - shot + 1, available: true });
+    assert.equal(round.requestShot('p1'), true, `shot ${shot} starts`);
+    for (let i = 1; i <= 45; i++) round.stepCpuRound(idle());
+    assert.equal(s.shot.ammo.player, 6 - shot, `shot ${shot} spent exactly one cartridge`);
+    assert.equal(s.player.action, null, `shot ${shot} holstered before the next request`);
+  }
+  assert.deepEqual(round.shotOf('p1'), { ammo: 0, available: false }, 'the empty magazine is unavailable');
+  assert.equal(round.requestShot('p1'), false, 'the seventh request is refused');
+  assert.equal(s.player.action, null);
+  assert.equal(s.shot.ammo.player, 0);
+  assert.equal(s.worker.hp, 200);
+  round.dispose();
+});
+
+test('independent magazines: one seat spending never touches the other', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'armedOfficer' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  for (let i = 1; i <= 45; i++) round.stepFrame({ p1: idle(), p2: idle() });
+  assert.deepEqual([s.shot.ammo.player, s.shot.ammo.worker], [5, 6]);
+  for (let i = 1; i <= 60 && !round.shotOf('p2').available; i++) round.stepFrame({ p1: idle(), p2: idle() });
+  assert.equal(round.requestShot('p2'), true, 'seat p2 still owns its full magazine');
+  const release = stepUntil(round, events => events.some(event => event.type === 'shot'));
+  assert.equal(release.events.find(event => event.type === 'shot')!.shot!.owner, 'worker');
+  assert.deepEqual([s.shot.ammo.player, s.shot.ammo.worker], [5, 5]);
+  assert.equal(s.player.hp, 240 - 60, 'seat p2 hit landed for the worker-vitals share');
+  round.dispose();
+});
+
+test('a new round and the explicit practice reset refill the magazines', () => {
+  const spent = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const ss = begin(spent);
+  ss.worker.invulnerable = 999;
+  assert.equal(spent.requestShot('p1'), true);
+  for (let i = 1; i <= 45; i++) spent.stepCpuRound(idle());
+  assert.equal(ss.shot.ammo.player, 5);
+  spent.dispose();
+  // A new round is a new world: full cartridges again.
+  const fresh = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  assert.equal(fresh.shotOf('p1').ammo, 6, 'a new round is a new world with full cartridges');
+  fresh.dispose();
+  // The explicit practice round reset restores a mid-aim training magazine.
+  const { session, s } = fixtureTraining();
+  assert.equal(session.requestShot('p1'), true);
+  for (let i = 1; i <= 10; i++) session.stepFrame(idle());
+  assert.equal(s.shot.ammo.player, 6, 'the mid-aim moment has not spent yet');
+  stageFreePracticeMarks(s, false);
+  assert.deepEqual([s.shot.ammo.player, s.shot.ammo.worker], [6, 6], 'the practice reset refills both magazines');
+  assert.equal(s.shot.pending.player, null);
+  session.dispose();
+});
+
+test('a controller change and pause preserve the magazine', () => {
+  const { session, s } = fixtureTraining();
+  assert.equal(session.requestShot('p1'), true);
+  for (let i = 1; i <= 45; i++) session.stepFrame(idle());
+  assert.equal(s.shot.ammo.player, 5);
+  session.pause();
+  session.training.setDummy('guard');
+  assert.equal(s.shot.ammo.player, 5, 'the dummy reset never refills a spent magazine');
+  session.resume();
+  assert.equal(s.shot.ammo.player, 5);
+  session.dispose();
+});
+
+test('a moment saved before the release restores the armed window and fires exactly once', () => {
+  const { session, s } = fixtureTraining();
+  assert.equal(session.requestShot('p1'), true);
+  for (let i = 1; i <= 10; i++) session.stepFrame(idle());
+  assert.ok(s.shot.pending.player, 'the window is armed mid-aim');
+  const registry = fixtureRegistry();
+  const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(session.state, { speed: 1, hitboxes: false }), { fighters: registry });
+  assert.equal(snapshot.state.shot.ammo.player, 6, 'no spend happened before the boundary');
+  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const rs = restored as unknown as Fight;
+  assert.equal(rs.shot.ammo.player, 6, 'the restore neither refunds nor spends early');
+  assert.equal(rs.shot.pending.player && rs.shot.pending.player.owner, 'player');
+  assert.equal(rs.worker.hp, s.worker.hp);
+  // The original world completes its one release.
+  for (let i = 1; i <= 45; i++) session.stepFrame(idle());
+  assert.equal(s.shot.ammo.player, 5);
+  assert.equal(s.worker.hp, 150);
+  // The restored world completes exactly one release of its own — no refund, no duplicate.
+  let restoredReleases = 0;
+  for (let i = 1; i <= 45; i++) {
+    stepFight(restored, idleInput(), 1 / 120);
+    restoredReleases += rs.events.filter(event => event.type === 'shot').length;
+  }
+  assert.equal(restoredReleases, 1, 'the restored armed window fires exactly once');
+  assert.equal(rs.shot.ammo.player, 5);
+  assert.equal(rs.worker.hp, 150);
+  session.dispose();
+});
+
+test('a moment saved after the release keeps the spent magazine without a duplicate', () => {
+  const { session, s } = fixtureTraining();
+  assert.equal(session.requestShot('p1'), true);
+  for (let i = 1; i <= 45; i++) session.stepFrame(idle());
+  assert.equal(s.shot.ammo.player, 5);
+  assert.equal(s.worker.hp, 150);
+  const registry = fixtureRegistry();
+  const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(session.state, { speed: 1, hitboxes: false }), { fighters: registry });
+  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const rs = restored as unknown as Fight;
+  assert.equal(rs.shot.ammo.player, 5, 'the spent cartridge stays spent');
+  assert.equal(rs.shot.pending.player, null);
+  assert.equal(rs.worker.hp, 150);
+  let restoredReleases = 0;
+  for (let i = 1; i <= 45; i++) {
+    stepFight(restored, idleInput(), 1 / 120);
+    restoredReleases += rs.events.filter(event => event.type === 'shot').length;
+  }
+  assert.equal(restoredReleases, 0, 'no duplicate release rides on the restore');
+  assert.equal(rs.shot.ammo.player, 5, 'no refund appears after stepping');
+  session.dispose();
+});
+
+test('a pre-shot moment file loads full and unarmed through the optional-field path', () => {
+  const { session } = fixtureTraining();
+  const registry = fixtureRegistry();
+  const text = serializeTrainingSnapshot(session.state, { speed: 1, hitboxes: false });
+  const legacy = JSON.parse(text) as Record<string, unknown>;
+  const state = legacy.state as Record<string, unknown>;
+  delete state.shot;
+  const parsed = parseTrainingSnapshot(JSON.stringify(legacy), { fighters: registry });
+  assert.deepEqual(parsed.state.shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null } },
+    'a file written before the shot loads full and unarmed');
+  const restored = restoreTrainingSnapshot(parsed, registry);
+  assert.deepEqual((restored as unknown as Fight).shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null } });
+  session.dispose();
+});
+
+test('a bad shot section rejects the whole moment file', () => {
+  const { session } = fixtureTraining();
+  const registry = fixtureRegistry();
+  const text = serializeTrainingSnapshot(session.state, { speed: 1, hitboxes: false });
+  const broken = JSON.parse(text) as { state: { shot: { ammo: { player: number } } } };
+  broken.state.shot.ammo.player = 7;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(broken), { fighters: registry }),
+    /Снимок: выстрел/, 'a cartridge count above the magazine rejects the file');
+  session.dispose();
+});
+
+test('the CPU seat fires the same shares through the same gate', () => {
+  const round = createPvPRound({ p1: 'boxer', p2: 'armedOfficer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  let releases = 0;
+  for (let i = 0; i < 900 && round.outcome() === null; i++) {
+    round.stepCpuRound(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot' && event.shot!.owner === 'worker').length;
+  }
+  assert.ok(releases >= 4, `the policy emptied its reach window (${releases} releases)`);
+  assert.deepEqual(round.outcome(), { winner: 'p2', reason: 'ko' }, 'four clean hits end the 200 hp seat');
+  assert.equal(s.player.hp, 0);
+  assert.equal(s.shot.ammo.player, 6, 'the human seat never spent');
+  assert.ok(s.shot.ammo.worker < 6, 'the CPU magazine spent its own cartridges');
+  round.dispose();
+});
+
+test('the CPU officer stays harmless while the production grant stays walk-only', () => {
+  const round = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
+  const s = begin(round);
+  assert.equal(round.requestShot('p2'), false, 'the production Officer owns no shot');
+  assert.deepEqual(round.shotOf('p2'), { ammo: 6, available: false });
+  for (let i = 0; i < 240; i++) round.stepCpuRound(idle());
+  assert.equal(s.player.hp, 200, 'the walk-only campaign officer never fires');
+  assert.equal(s.shot.ammo.worker, 6);
+  round.dispose();
+});

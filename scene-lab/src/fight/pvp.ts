@@ -82,6 +82,10 @@ export class PvPRound {
     if (!ending) return null;
     return { winner: ending.result === 'win' ? 'p1' : ending.result === 'loss' ? 'p2' : null, reason: ending.reason };
   }
+  /** The live shot contract of one seat: cartridges left and whether the shared gate would start it now (#520). */
+  shotOf(seat: Seat): { ammo: number; available: boolean } { return this.session.shotOf(seat); }
+  /** The seat's voluntary shot request: one shared-gate revalidation, then the action (#520). */
+  requestShot(seat: Seat): boolean { return this.session.requestShot(seat); }
 }
 
 /** Convenience factory mirroring the ordinary host entry. */

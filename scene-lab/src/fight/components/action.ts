@@ -5,10 +5,11 @@ export class ActionComponent {
   private readonly state: Fighter;
   private readonly catalog: () => MoveCatalog;
   private readonly armDirt: (startedAt: number) => void;
+  private readonly armShot: (startedAt: number) => void;
   private readonly issueExec: () => number;
   private get moves(): MoveCatalog { return this.catalog(); }
-  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, issueExec: () => number) {
-    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.issueExec = issueExec;
+  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number) => void, issueExec: () => number) {
+    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.issueExec = issueExec;
   }
   begin(kind: Attack, time = 0): void {
     const f = this.state;
@@ -21,6 +22,8 @@ export class ActionComponent {
     f.action = { kind, time: 0, connected: false, ...options, exec: this.issueExec() }; f.blocking = false; f.velocity = 0;
     // The ranged launch rides the action: the window opens with the move, so a clod never spawns from a bare pose change.
     if (kind === 'dirtFlick') this.armDirt(options.time ?? 0);
+    // The shot rides the action the same way: its release boundary opens with the move (#520).
+    if (kind === 'shot') this.armShot(options.time ?? 0);
   }
   advance(dt: number, emit: (type: FightEvent['type']) => void): void {
     const f = this.state;
