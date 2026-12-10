@@ -228,14 +228,16 @@ export class WorkerBrain {
     const landing = p.x + sign * combatData.dash.clearance;
     const behindBefore = sign > 0 ? w.x - combatData.arena.minX : combatData.arena.maxX - w.x;
     const behindAfter = sign > 0 ? combatData.arena.maxX - landing : landing - combatData.arena.minX;
-    // The whiff window rides the previous observation (#481): the poll names the one
-    // execution it saw, and the decision step verifies that very execution (#487) — the
-    // live action must still carry the observed id, carry no contact and hold a
-    // recovery-phase clock on this step. A completed heavy and a fresh move begun on its
-    // completion step open nothing and spend no cooldown; a poll inside the live recovery
-    // answers while the window is real.
+    // The whiff window rides the previous observation (#481). The metered close-band and wall
+    // escapes keep that poll's own recovering verdict (#500): the window that filled the meter
+    // is the window the attempt spends. Only the medium-range option verifies the very
+    // observed execution on the decision step (#487): the live action must still carry the
+    // observed id, carry no contact and hold a recovery-phase clock. A completed heavy and a
+    // fresh move begun on its completion step open nothing and spend no cooldown; a poll
+    // inside the live recovery answers while the window is real.
     const moves = this.context.moves;
     const live = p.action;
+    const observedWhiff = brain.recovering && !!brain.observedAttack && !brain.observedOutcome;
     const liveWhiff = !!brain.observedAttack && !brain.observedOutcome
       && live !== null && brain.observedExec !== null && live.exec === brain.observedExec
       && !live.result
@@ -246,7 +248,8 @@ export class WorkerBrain {
       atWall: (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4),
       selfCanAct: w.hp > 0 && !w.action && !w.reaction && w.stun <= 0 && w.y === 0 && !w.dash,
       available: dashAvailable(s, 'p2'),
-      whiffWindow: liveWhiff,
+      whiffWindow: observedWhiff,
+      liveWhiffWindow: liveWhiff,
       defendWindow: s.time < brain.defendUntil,
       repeatConfirmed: brain.prepared !== null,
       historyHits: brain.history.length,

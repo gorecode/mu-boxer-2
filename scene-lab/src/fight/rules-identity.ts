@@ -55,8 +55,13 @@ import { combatData } from './combat-data.ts';
  * medium-range window now requires the very observed execution to still be alive, contactless
  * and recovering when the dash is decided, so a moment whose heavy ends or is replaced before
  * the decision replays without the escape it used to fire.
+ * Version 20 is that bump for restoring the metered escape's previous-observation window (#500):
+ * the close-band and wall attempts judge the whiff from the poll that filled the meter again,
+ * while only the medium-range space gain verifies the observed execution on the decision step
+ * (#487), so a moment whose heavy only enters recovery between the poll and the decision
+ * replays without the metered escape it used to fire.
  */
-export const RULES_IDENTITY_VERSION = 19;
+export const RULES_IDENTITY_VERSION = 20;
 
 export interface RulesIdentity { version: number; digest: string }
 
