@@ -229,3 +229,52 @@ test('a hidden page pauses without consuming the window; a failed load explains 
   expect(failures).toEqual([]);
   await broken.close();
 });
+
+test('a registry lineup restages both panes: the officer hero falls back to the neutral preview with an explanation', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#scenario').selectOption('wake');
+  await expect(page.locator('#baseline')).toHaveAttribute('data-scenario', 'wake');
+  // The idle-only Officer cannot block or answer: activation resolves before the rebuild (#515).
+  await page.locator('#lineup-p1').selectOption('officer');
+  await expect(page.locator('#scenario')).toHaveValue('preview');
+  await expect(page.locator('#lineup-note')).toBeVisible();
+  await expect(page.locator('#lineup-note')).toContainText('УЧАСТКОВЫЙ');
+  await expect(page.locator('#lineup-note')).toContainText('блок');
+  for (const pane of ['#baseline', '#experiment']) {
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p1', 'officer');
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p2', 'worker');
+  }
+  await expect(page.locator('[data-player-name]').first()).toHaveText('УЧАСТКОВЫЙ');
+  await expect(page.locator('[data-worker-name]').first()).toHaveText('РАБОЧИЙ');
+
+  // The preview really draws the seated officer in both panes.
+  await page.clock.runFor(40);
+  const [officerBase] = await page.evaluate(() => (window as unknown as { getupLab: { capture(): [string, string] } }).getupLab.capture());
+  await page.locator('#lineup-p1').selectOption('boxer');
+  await expect(page.locator('#scenario')).toHaveValue('preview');
+  await page.clock.runFor(40);
+  const [boxerBase] = await page.evaluate(() => (window as unknown as { getupLab: { capture(): [string, string] } }).getupLab.capture());
+  expect(officerBase).not.toBe(boxerBase);
+
+  // The opponent seat resolves on its own occupant: with the Worker back in p2 the script runs, an Officer opponent cannot stage the sweeps.
+  await page.locator('#lineup-p2').selectOption('worker');
+  await page.locator('#scenario').selectOption('wake');
+  await expect(page.locator('#scenario')).toHaveValue('wake');
+  await expect(page.locator('#lineup-note')).toBeHidden();
+  await page.locator('#lineup-p2').selectOption('officer');
+  await expect(page.locator('#scenario')).toHaveValue('preview');
+  await expect(page.locator('#lineup-note')).toBeVisible();
+  await expect(page.locator('#lineup-note')).toContainText('подсечка');
+  await expect(page.locator('#baseline')).toHaveAttribute('data-lineup-p2', 'officer');
+  await expect(page.locator('#experiment')).toHaveAttribute('data-lineup-p2', 'officer');
+  // Seek and restart run the neutral preview on the selected pair.
+  await setRange(page, '#seek', 600);
+  await page.clock.runFor(40);
+  expect(Number(await attr(page, 'experiment', 'time'))).toBeGreaterThan(0);
+  await page.locator('#restart').click();
+  await page.clock.runFor(300);
+  expect(Number(await attr(page, 'experiment', 'time'))).toBeGreaterThan(0);
+  expect(Number(await attr(page, 'experiment', 'time'))).toBeLessThan(.35);
+  expect(await attr(page, 'experiment', 'hits')).toBe('0');
+  expect(errors).toEqual([]);
+});

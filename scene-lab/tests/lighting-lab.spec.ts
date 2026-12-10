@@ -14,6 +14,7 @@ interface LabStats { frames: number; loops: number; listeners: number; tick: num
 interface MeasureResult { renderer: string; seconds: number; intervals: { count: number; p50: number; p95: number; max: number }; baselineMs: { p50: number }; glMs: { p50: number }; litMs: { p50: number } }
 interface LabApi {
   seek(seconds: number): void; render(): void; restart(): void; scenario(id: string): void; pause(): void; resume(): void;
+  setLineup(lineup: { p1: string; p2: string }): void;
   setLight(patch: Partial<LightSettings>): void; light(): LightSettings; setBoxes(on: boolean): void;
   capture(view: 'baseline' | 'lit' | 'overlay' | 'gl', debug?: 'color' | 'light' | 'mask', options?: { fighters?: boolean }): Pixels;
   stats(): LabStats;
@@ -490,4 +491,65 @@ test('the narrow layout stacks both views without horizontal overflow', async ({
   expect(await page.locator('.views').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
   await expect(page.locator('#lit')).toHaveAttribute('data-gl', 'ok');
+});
+
+test('the registry lineup stages both panes: the officer falls back to the neutral stance with an explanation', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'full-frame pixel reads run on the desktop project');
+  const errors = await open(page);
+  await page.locator('#scenario').selectOption('jabs');
+  // The idle-only Officer cannot run the jabs: activation resolves before the rebuild (#515).
+  await page.locator('#lineup-p1').selectOption('officer');
+  await expect(page.locator('#scenario')).toHaveValue('idle');
+  await expect(page.locator('#lineup-note')).toBeVisible();
+  await expect(page.locator('#lineup-note')).toContainText('УЧАСТКОВЫЙ');
+  await expect(page.locator('#lineup-note')).toContainText('джеб');
+  await page.evaluate(() => window.lightingLab.render());
+  for (const pane of ['#baseline', '#lit']) {
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p1', 'officer');
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p2', 'worker');
+  }
+  await expect(page.locator('[data-player-name]').first()).toHaveText('УЧАСТКОВЫЙ');
+  // A compatible pick keeps the authored scenario and clears the note.
+  await page.locator('#lineup-p2').selectOption('worker');
+  await page.locator('#scenario').selectOption('walk');
+  await expect(page.locator('#scenario')).toHaveValue('walk');
+  await expect(page.locator('#lineup-note')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the lit view draws the seated officer from the shared resolver: light off is pixel-exact, the silhouette is his', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'full-frame pixel reads run on the desktop project');
+  test.setTimeout(120_000);
+  const errors = await open(page, '?light=off');
+  await page.locator('#lineup-p1').selectOption('officer');
+  const report = await page.evaluate(() => {
+    const l = window.lightingLab;
+    l.scenario('idle'); l.seek(.5); l.render();
+    let sum = 0, max = 0;
+    const a = l.capture('baseline'), b = l.capture('lit'), frame = [46, 32, 41];
+    for (let i = 0; i < a.length; i += 4) for (let c = 0; c < 3; c++) {
+      // Where the shake leaves the baseline transparent, the page background shows through it.
+      const alpha = a[i + 3]! / 255, expected = a[i + c]! * alpha + frame[c]! * (1 - alpha);
+      const d = Math.abs(expected - b[i + c]!); sum += d; if (d > max) max = d;
+    }
+    const glOfficer = Array.from(l.capture('gl', 'mask'));
+    return { mean: sum / (a.length / 4 * 3), max, glOfficer };
+  });
+  // The residual matches the established light-off tolerance: bilinear GL resampling against the Canvas 2D filter.
+  expect(report.mean).toBeLessThan(1);
+  expect(report.max).toBeLessThan(36);
+  const boxerReport = await page.evaluate(() => {
+    const l = window.lightingLab;
+    l.setLineup({ p1: 'boxer', p2: 'worker' });
+    l.scenario('idle'); l.seek(.5); l.render();
+    return Array.from(l.capture('gl', 'mask'));
+  });
+  expect(await page.locator('#lit').getAttribute('data-lineup-p1')).toBe('boxer');
+  expect(report.glOfficer).not.toEqual(boxerReport);
+  // The officer's mask is a real subset of the arena: neither view is empty.
+  for (const pixels of [report.glOfficer, boxerReport]) {
+    const lit = pixels.filter((_, i) => i % 4 === 0 && pixels[i]! > 40).length;
+    expect(lit).toBeGreaterThan(1000);
+  }
+  expect(errors).toEqual([]);
 });

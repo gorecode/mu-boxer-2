@@ -387,8 +387,8 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     lineup: () => ({ ...lineup }),
     setLineup(next): void {
       lineup = { p1: next.p1, p2: next.p2 };
-      // Resolve before activation or seek: an incompatible authored scenario falls back to the neutral preview (#515).
-      activate(missingRequirements(lineup, scenario.requires, FIGHTERS).length ? neutralScenario() : scenario);
+      // Resolve before activation or seek (#515): the requested scenario runs only when the lineup can stage it.
+      activate(scenario);
     },
     missingCondition(): string | null { return lineupGap; },
     setLight(patch): void { settings = withLightChange(settings, patch); dirty = true; },
