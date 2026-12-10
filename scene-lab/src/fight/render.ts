@@ -5,6 +5,7 @@ import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
 import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
 import { fighterSprites, fighterAnchor } from './sprite.ts';
+import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { drawSpriteDraw } from './presentation.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
@@ -120,8 +121,11 @@ export class FightRenderer {
    */
   seatMarkers = false;
   private readonly catalog: () => MoveCatalog;
-  constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, catalog: () => MoveCatalog = () => moves, rasterScale: RasterScale = 1) {
+  /** The descriptor registry every drawn seat resolves its occupant's art by (#517). */
+  private readonly fighters: FighterRegistry;
+  constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, catalog: () => MoveCatalog = () => moves, rasterScale: RasterScale = 1, fighters: FighterRegistry = FIGHTERS) {
     this.catalog = catalog;
+    this.fighters = fighters;
     this.assets = assets; this.reducedMotion = reducedMotion;
     // Opt-in smaller backing store (browser tests that measure logic or input): a quarter of the
     // pixels per frame, the same logical coordinates, CSS size and input mapping.
@@ -204,7 +208,7 @@ export class FightRenderer {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer'): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character);
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     const ground = combatData.arena.ground, index = sprites[0].pose;
@@ -282,7 +286,7 @@ export class FightRenderer {
     c.save(); c.lineWidth = 2;
     for (const f of [s.worker, s.player]) {
       const character = s.match[f === s.worker ? 'p2' : 'p1'], isWorker = character === 'worker';
-      const geometry = fighterGeometry(f, isWorker, this.catalog(), character);
+      const geometry = fighterGeometry(f, isWorker, this.catalog(), character, this.fighters);
       for (const kind of ['hurt', 'hit'] as const) {
         c.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
         c.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
@@ -293,7 +297,7 @@ export class FightRenderer {
       }
       // The clod's real target zones (#261): the same face boxes the contact check reads, mirrored with the fighter.
       c.strokeStyle = '#ffd166'; c.fillStyle = '#ffd16622';
-      for (const b of fighterFaceZones(f, isWorker, this.catalog(), character)) {
+      for (const b of fighterFaceZones(f, isWorker, this.catalog(), character, this.fighters)) {
         c.fillRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
         c.strokeRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
       }

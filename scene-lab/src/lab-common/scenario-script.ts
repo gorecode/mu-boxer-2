@@ -92,9 +92,9 @@ export interface ScenarioScript {
   beats: ScriptBeat[];
 }
 
-function fighting(training: boolean, lineup: LabLineup): Fight {
-  const fight = createFightState('street', training, lineupMatch(lineup));
-  new FightSession('street', training, fight);
+function fighting(training: boolean, lineup: LabLineup, fighters: FighterRegistry): Fight {
+  const fight = createFightState('street', training, lineupMatch(lineup), fighters);
+  new FightSession('street', training, fight, undefined, undefined, fighters);
   fight.phase = 'fighting'; fight.countdown = 0; fight.remaining = 90;
   fight.training.dummy = 'idle';
   fight.aiWait = 999; fight.brain.timer = 999;
@@ -129,8 +129,8 @@ export function resetPair(playerX: number, workerX: number, policy: ResetPolicy 
   };
 }
 
-export function createScenarioFight(scenario: ScenarioScript, lineup: LabLineup = DEFAULT_LINEUP): Fight {
-  const fight = fighting(scenario.training ?? true, lineup);
+export function createScenarioFight(scenario: ScenarioScript, lineup: LabLineup = DEFAULT_LINEUP, fighters: FighterRegistry = FIGHTERS): Fight {
+  const fight = fighting(scenario.training ?? true, lineup, fighters);
   scenario.setup(fight);
   return fight;
 }

@@ -4,6 +4,7 @@ import { celAt } from '../fight/moves.ts';
 import { createFightState } from '../fight/state.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
 import { DEFAULT_LINEUP, lineupMatch, type LabLineup, type ScenarioRequirements } from '../lab-common/scenario-script.ts';
+import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 
 /** Public step name of the lab scripts; the value is the catalog's simulation step. */
 export const STEP = STEP_SECONDS;
@@ -54,9 +55,9 @@ function directions(input: Input, frame: DirectionFrame): void {
   input.events = [{ type: 'directions', frame }];
 }
 /** A training fight at the given marks; the Worker is a still dummy unless `ai` lets the production brain act. */
-export function arena(variant: Variant, policy: GetupPolicy | null, lineup: LabLineup = DEFAULT_LINEUP, heroX = 600, workerX = 900, ai = false): Fight {
-  const state = createFightState('street', true, lineupMatch(lineup));
-  new FightSession('street', true, state);
+export function arena(variant: Variant, policy: GetupPolicy | null, lineup: LabLineup = DEFAULT_LINEUP, heroX = 600, workerX = 900, ai = false, fighters: FighterRegistry = FIGHTERS): Fight {
+  const state = createFightState('street', true, lineupMatch(lineup), fighters);
+  new FightSession('street', true, state, undefined, undefined, fighters);
   const fight = state;
   fight.phase = 'fighting'; fight.countdown = 0;
   fight.player.x = heroX; fight.worker.x = workerX; fight.player.facing = 1; fight.worker.facing = -1;

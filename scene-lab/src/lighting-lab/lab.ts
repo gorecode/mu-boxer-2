@@ -3,7 +3,7 @@ import { FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
 import { arenaSlotPlan, type ArenaSlot } from '../fight/slot-draw.ts';
 import { fighterSprites } from '../fight/sprite.ts';
 import { spriteCategories } from '../fight/sprite-sets.ts';
-import { FIGHTERS } from '../fight/fighters.ts';
+import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { LitRenderer, spriteKey, type DebugView, type GlStats, type LitFrame, type NormalMaps, type ShaderSources } from './gl.ts';
 import { ContactLight, lightPresets, movingPoint, resolveLights, withLightChange, type LightPreset, type LightSettings } from './lights.ts';
 import { normalMap } from './normal-map.ts';
@@ -28,6 +28,8 @@ export interface LightingLabOptions {
   scenario?: string;
   /** The registered lineup both panes stage; defaults to the shipped matchup (#515). */
   lineup?: LabLineup;
+  /** The descriptor registry the lineup and the sprite resolvers read; defaults to the built-in one (#517). */
+  fighters?: FighterRegistry;
   light?: Partial<LightSettings>;
   autoplay?: boolean;
   onReady?: () => void;
@@ -138,8 +140,9 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   signal.addEventListener('abort', () => { listeners = 0; });
   const params = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
   let scenario: LightingScenario = scenarios.find(s => s.id === (options.scenario ?? params.get('scenario'))) ?? scenarios[0];
+  const registry: FighterRegistry = options.fighters ?? FIGHTERS;
   let lineup: LabLineup = options.lineup ?? DEFAULT_LINEUP;
-  let fight = createScenarioFight(scenario, lineup);
+  let fight = createScenarioFight(scenario, lineup, registry);
   const presetId = options.light?.preset ?? params.get('light');
   const preset: LightPreset = presetId === 'strong' || presetId === 'moderate' || presetId === 'off' ? presetId : 'moderate';
   let settings: LightSettings = withLightChange(lightPresets[preset], { ...options.light, preset: undefined });
@@ -201,7 +204,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       // its own occupant's draws in the same back-to-front order the Canvas
       // baseline renders, so the lit view never borrows another fighter's art.
       sprites: arenaSlotPlan(fight).order.flatMap(draw =>
-        fighterSprites(fight[draw.slot], draw.worker, m, fight.time, fight.ending, reduced, draw.changing, flight(draw.slot), draw.rise, undefined, draw.character, FIGHTERS)),
+        fighterSprites(fight[draw.slot], draw.worker, m, fight.time, fight.ending, reduced, draw.changing, flight(draw.slot), draw.rise, undefined, draw.character, registry)),
       shadows: [fight.player, fight.worker].map(f => ({ x: f.x, alpha: Math.max(.3, 1 - f.y / 300) })),
       lights: resolveLights(settings, fight.time, contact.light()),
       shake: baseline?.shakeOffset() ?? { x: 0, y: 0 }, debug: debugView, fighters,
@@ -225,7 +228,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   }
   function reset(next: LightingScenario, play = true): void {
     scenario = next;
-    fight = createScenarioFight(scenario, lineup);
+    fight = createScenarioFight(scenario, lineup, registry);
     tick = 0; accumulator = 0; hold = 0; last = 0;
     paused = !play;
     contact.reset();
@@ -234,7 +237,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   }
   /** Activation with the compatibility resolution (#515): the requested scenario runs only when the lineup can stage it. */
   function activate(next: LightingScenario): void {
-    const gap = missingRequirements(lineup, next.requires, FIGHTERS)[0];
+    const gap = missingRequirements(lineup, next.requires, registry)[0];
     if (!gap) {
       lineupGap = null;
       reset(next, true);

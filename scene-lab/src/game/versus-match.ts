@@ -1,4 +1,4 @@
-import { FIGHTERS, matchupCanScore } from '../fight/fighters.ts';
+import { FIGHTERS, matchupCanScore, type FighterRegistry } from '../fight/fighters.ts';
 import type { RoundOutcome } from '../fight/pvp.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 
@@ -63,6 +63,8 @@ export interface VersusMatchConfig {
   lineup: VersusLineup;
   /** Controller of seat p2; defaults to 'human'. 'ai' requires the seat character's AI profile. */
   p2Controller?: ControllerKind;
+  /** The descriptor registry the lineup resolves against; defaults to the built-in one (#517). */
+  fighters?: FighterRegistry;
   devices?: Partial<VersusDevices>;
 }
 
@@ -70,15 +72,15 @@ const SEATS: readonly Seat[] = ['p1', 'p2'];
 const REASONS = new Set(['ko', 'time']);
 const STAGES = new Set<VersusRoundStage>(['fall', 'ko', 'fade']);
 
-function lineupError(lineup: VersusLineup | undefined): string | null {
-  if (!lineup || !FIGHTERS.has(lineup.p1) || !FIGHTERS.has(lineup.p2)) {
+function lineupError(lineup: VersusLineup | undefined, fighters: FighterRegistry): string | null {
+  if (!lineup || !fighters.has(lineup.p1) || !fighters.has(lineup.p2)) {
     return `Unknown versus lineup: ${JSON.stringify(lineup)}`;
   }
   return null;
 }
 
-function assertLineup(lineup: VersusLineup | undefined): VersusLineup {
-  const error = lineupError(lineup);
+function assertLineup(lineup: VersusLineup | undefined, fighters: FighterRegistry): VersusLineup {
+  const error = lineupError(lineup, fighters);
   if (error) throw new RangeError(error);
   return { p1: lineup!.p1, p2: lineup!.p2 };
 }
@@ -106,7 +108,8 @@ function controllerOf(kind: ControllerKind | undefined): ControllerKind {
 }
 
 export function createVersusMatch(config: VersusMatchConfig): VersusMatchState {
-  const lineup = assertLineup(config.lineup);
+  const fighters = config.fighters ?? FIGHTERS;
+  const lineup = assertLineup(config.lineup, fighters);
   return {
     lineup,
     p2Controller: controllerOf(config.p2Controller),
@@ -151,7 +154,7 @@ function outcomeError(outcome: RoundOutcome | undefined): string | null {
   return null;
 }
 
-function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent, { type: 'presented' }>): VersusMatchStep {
+function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent, { type: 'presented' }>, fighters: FighterRegistry): VersusMatchStep {
   if (state.phase !== 'round' || state.suspended || event.launchId !== state.launchId) return idle(state);
   if (!STAGES.has(event.stage)) throw new RangeError(`Invalid ending stage: ${JSON.stringify(event.stage)}`);
   // Raw KO and the fall/KO poses are not a match point. The host reports fade
@@ -165,7 +168,7 @@ function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent
     // every round forever, so its tied round ends the match on the result
     // board — the same retry, reselect and exit the score draw offers (#512).
     // Capable pairs keep the ordinary repeat: they can still settle it.
-    if (!matchupCanScore(state.lineup.p1, state.lineup.p2)) {
+    if (!matchupCanScore(state.lineup.p1, state.lineup.p2, fighters)) {
       return { state: { ...state, phase: 'result', launchId: null }, intent: null };
     }
     return launch(state, state.lineup, state.score);
@@ -186,13 +189,13 @@ function suspend(state: VersusMatchState, kind: 'pause' | 'focus' | 'disconnect'
   };
 }
 
-export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEvent): VersusMatchStep {
+export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEvent, fighters: FighterRegistry = FIGHTERS): VersusMatchStep {
   switch (event.type) {
     case 'start':
       if (state.phase !== 'between' || !state.ready || state.suspended) return idle(state);
       return launch(state, state.lineup, state.score);
     case 'presented':
-      return applyPresented(state, event);
+      return applyPresented(state, event, fighters);
     case 'pause':
       return suspend(state, 'pause', null);
     case 'focus':
@@ -228,7 +231,7 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
       };
     case 'confirm': {
       if (state.phase !== 'select' || state.suspended) return idle(state);
-      const lineup = assertLineup(event.lineup);
+      const lineup = assertLineup(event.lineup, fighters);
       return launch({ ...state, p2Controller: controllerOf(event.p2Controller) }, lineup, emptyScore());
     }
     default: {

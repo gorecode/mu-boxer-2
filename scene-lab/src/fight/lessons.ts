@@ -113,16 +113,16 @@ export function lessonEligible(id: LessonId, actors: LessonActors, source: Fight
 }
 
 /** Fresh deterministic setup: safe distance and HP, ordinary model, no AI decisions. */
-export function prepareLesson(id: LessonId, actors: LessonActors = LESSON_ACTORS): Fight {
-  const missing = lessonMissingCapabilities(id, actors);
+export function prepareLesson(id: LessonId, actors: LessonActors = LESSON_ACTORS, source: FighterRegistry = FIGHTERS): Fight {
+  const missing = lessonMissingCapabilities(id, actors, source);
   if (missing.length) {
     const detail = missing.map(entry => `${entry.seat === 'player' ? 'trainee' : 'dummy'} lacks "${entry.ability}"`).join(', ');
     throw new RangeError(`Lesson "${id}" cannot stage this lineup: ${detail}`);
   }
   const fight = createFightState('street', true, {
     p1: actors.player, p2: actors.dummy, controllers: { p1: 'human', p2: 'ai' },
-  });
-  new FightSession('street', true, fight);
+  }, source);
+  new FightSession('street', true, fight, undefined, undefined, source);
   fight.phase = 'fighting'; fight.resume = 'fighting'; fight.countdown = 0; fight.time = 0;
   fight.player.x = 600; fight.worker.x = 600 + lessons[id].gap;
   fight.player.facing = 1; fight.worker.facing = -1;

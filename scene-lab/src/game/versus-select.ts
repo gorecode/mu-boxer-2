@@ -80,8 +80,8 @@ export function createVersusSelectState(): VersusSelectState {
   };
 }
 
-export function versusCharacter(state: VersusSelectState, seat: Seat): CharacterId {
-  return VERSUS_ROSTER[state.seats[seat].index] ?? VERSUS_ROSTER[0];
+export function versusCharacter(state: VersusSelectState, seat: Seat, roster: readonly CharacterId[] = VERSUS_ROSTER): CharacterId {
+  return roster[state.seats[seat].index] ?? roster[0];
 }
 
 function liveToken(seat: VersusSeat, token: number): boolean {
@@ -92,11 +92,11 @@ function replaceSeat(state: VersusSelectState, seat: Seat, next: VersusSeat): Ve
   return { ...state, seats: { ...state.seats, [seat]: next } };
 }
 
-function lineupOf(state: VersusSelectState): VersusLineup {
-  return { p1: versusCharacter(state, 'p1'), p2: versusCharacter(state, 'p2') };
+function lineupOf(state: VersusSelectState, roster: readonly CharacterId[]): VersusLineup {
+  return { p1: versusCharacter(state, 'p1', roster), p2: versusCharacter(state, 'p2', roster) };
 }
 
-function tryLaunch(state: VersusSelectState): VersusSelectStep {
+function tryLaunch(state: VersusSelectState, roster: readonly CharacterId[]): VersusSelectStep {
   if (state.launch || state.exited || state.mode === null) return { state, launched: null };
   // The CPU seat asks its one human twice — own fighter, then the CPU pick;
   // the two-human game needs both seats joined and confirmed.
@@ -108,7 +108,7 @@ function tryLaunch(state: VersusSelectState): VersusSelectStep {
   const cpuAnswered = state.mode !== 'cpu' || (state.cpuPick && state.seats.p2.ready);
   if (!ready || !cpuAnswered) return { state, launched: null };
   const cpu = state.mode === 'cpu';
-  const launched: VersusLaunch = { id: state.nextLaunchId, lineup: lineupOf(state), p2Controller: cpu ? 'ai' : 'human' };
+  const launched: VersusLaunch = { id: state.nextLaunchId, lineup: lineupOf(state, roster), p2Controller: cpu ? 'ai' : 'human' };
   return {
     state: { ...state, launch: launched, nextLaunchId: state.nextLaunchId + 1 },
     launched,
@@ -125,7 +125,7 @@ function tryLaunch(state: VersusSelectState): VersusSelectStep {
  * already left. Seat changes stop after exit or the single launch; exit itself
  * still applies, and `reset` opens a new selection.
  */
-export function reduceVersusSelect(state: VersusSelectState, event: VersusSelectEvent): VersusSelectStep {
+export function reduceVersusSelect(state: VersusSelectState, event: VersusSelectEvent, roster: readonly CharacterId[] = VERSUS_ROSTER): VersusSelectStep {
   if (event.type === 'reset') {
     const fresh = createVersusSelectState();
     fresh.nextLaunchId = state.nextLaunchId;
@@ -178,17 +178,17 @@ export function reduceVersusSelect(state: VersusSelectState, event: VersusSelect
     if (!state.cpuPick || human.token !== event.token) return { state, launched: null };
     const cpuSeat = state.seats.p2;
     if (event.type === 'confirm') {
-      return tryLaunch(replaceSeat(state, 'p2', { ...cpuSeat, ready: true }));
+      return tryLaunch(replaceSeat(state, 'p2', { ...cpuSeat, ready: true }), roster);
     }
     // A confirmed CPU pick locks its cursor, like every ready seat.
     if (cpuSeat.ready) return { state, launched: null };
     if (event.type === 'move') {
       if (event.delta !== -1 && event.delta !== 1) return { state, launched: null };
-      const index = (cpuSeat.index + event.delta + VERSUS_ROSTER.length) % VERSUS_ROSTER.length;
+      const index = (cpuSeat.index + event.delta + roster.length) % roster.length;
       return { state: replaceSeat(state, 'p2', { ...cpuSeat, index }), launched: null };
     }
     if (event.type === 'point') {
-      if (!Number.isInteger(event.index) || event.index < 0 || event.index >= VERSUS_ROSTER.length) {
+      if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
         return { state, launched: null };
       }
       if (event.index === cpuSeat.index) return { state, launched: null };
@@ -227,12 +227,12 @@ export function reduceVersusSelect(state: VersusSelectState, event: VersusSelect
 
   if (event.type === 'move') {
     if (event.delta !== -1 && event.delta !== 1) return { state, launched: null };
-    const index = (seat.index + event.delta + VERSUS_ROSTER.length) % VERSUS_ROSTER.length;
+    const index = (seat.index + event.delta + roster.length) % roster.length;
     return { state: replaceSeat(state, event.seat, { ...seat, index }), launched: null };
   }
 
   if (event.type === 'point') {
-    if (!Number.isInteger(event.index) || event.index < 0 || event.index >= VERSUS_ROSTER.length) {
+    if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
       return { state, launched: null };
     }
     if (event.index === seat.index) return { state, launched: null };
@@ -245,5 +245,5 @@ export function reduceVersusSelect(state: VersusSelectState, event: VersusSelect
   if (state.mode === 'cpu' && event.seat === 'p1') {
     return { state: { ...confirmed, cpuPick: true }, launched: null };
   }
-  return tryLaunch(confirmed);
+  return tryLaunch(confirmed, roster);
 }

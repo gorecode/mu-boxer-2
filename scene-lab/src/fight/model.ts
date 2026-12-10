@@ -25,6 +25,7 @@ export function copyTraining(s: FightView): Fight {
   if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Сохранение доступно только в активной тренировке.');
   const copy = structuredClone(s) as Fight;
   copy.comboQueue = []; copy.commands = commandState(); copy.held = idleInput(); copy.buffered = null; copy.events = [];
-  new FightSession(copy.difficulty, true, copy, sessionOf(s).moves);
+  const owner = sessionOf(s);
+  new FightSession(copy.difficulty, true, copy, owner.moves, undefined, owner.fighters);
   return copy;
 }
