@@ -483,6 +483,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (!view) return;
     canvas.dataset.phase = view.phase;
     canvas.dataset.ending = view.ending?.stage ?? '';
+    // The round's simulation clock, the same observable the solo host keeps (#489).
+    // Dash evidence times the gap, the crossing and the catch from this value.
+    canvas.dataset.time = view.time.toFixed(3);
     // The projection the last drawn frame used; tests recompute the plate
     // rects through it (#310), the same observable contract as render-scale.
     const projection = camera.view();

@@ -127,6 +127,30 @@ test('one keyboard plays «Против CPU» to the result, rematch and a two-p
 });
 
 /**
+ * #489: the Versus canvas exposes the round's simulation clock on every fighting
+ * frame, so the dash evidence can time a gap, a crossing and a catch. The clock
+ * is finite and nondecreasing; equal neighbours are the hitstop holds.
+ */
+test('the Versus fight canvas exposes its round clock while fighting', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'the CPU route is driven on the desktop viewport');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 670 });
+  await openCpuMatch(page);
+
+  const arena = page.locator('#arena');
+  const times: number[] = [];
+  for (let i = 0; i < 30; i++) {
+    await page.clock.runFor(100);
+    if ((await arena.getAttribute('data-phase')) !== 'fighting') continue;
+    times.push(Number(await arena.getAttribute('data-time')));
+  }
+  expect(times.length).toBeGreaterThan(0);
+  expect(times.every(Number.isFinite), 'every fighting sample carries a finite clock').toBe(true);
+  expect(times.every((value, index) => index === 0 || value >= times[index - 1]!), 'the clock never runs backwards').toBe(true);
+  expect(times.at(-1)!, 'the clock advances with the round').toBeGreaterThan(times[0]!);
+});
+
+/**
  * The reported route (#456): Settings → EN, Play Together → Against CPU →
  * P1 → Ready, with the art list request held back. The whole loading card —
  * button, note and exit — answers in the Settings language before the match
