@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Reference-card camera contract (#184): one stable 16:9 window over the pair, not a fixed lower band. */
 
-const cardStates = (page: Page) => page.locator('#viewer-moves .move-card canvas').evaluateAll(items => items.map(element => {
+const cardStates = (page: Page) => page.locator('#viewer-references [data-character="boxer"] .move-card canvas').evaluateAll(items => items.map(element => {
   const canvas = element as HTMLCanvasElement;
   const numbers = (value: string | undefined): number[] => (value ?? '').split(',').map(Number);
   return {
@@ -32,8 +32,8 @@ async function waitLoaded(page: Page): Promise<void> {
 
 async function openReference(page: Page): Promise<void> {
   await page.locator('#viewer-reference summary').click();
-  await expect(page.locator('#viewer-moves .move-card')).toHaveCount(18);
-  await page.locator('#viewer-moves .move-card').first().scrollIntoViewIfNeeded();
+  await expect(page.locator('#viewer-references [data-character="boxer"] .move-card')).toHaveCount(18);
+  await page.locator('#viewer-references [data-character="boxer"] .move-card').first().scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-preview-active', '0');
   await page.waitForTimeout(400);
@@ -72,7 +72,7 @@ test('hover plays the move without zooming, drifting or changing the composition
   await page.goto('./animations.html?t=0.3');
   await waitLoaded(page);
   await openReference(page);
-  const canvas = page.locator('#viewer-moves .move-card canvas').first();
+  const canvas = page.locator('#viewer-references [data-character="boxer"] .move-card canvas').first();
   const before = await cardState(canvas);
   const still = await canvas.evaluate(element => (element as HTMLCanvasElement).toDataURL());
   await canvas.hover();
@@ -96,7 +96,7 @@ test('narrow, wide and landscape layouts keep the whole card canvas and the same
   await waitLoaded(page);
   await openReference(page);
   const baseline = (await cardStates(page)).map(state => state.crop);
-  const first = page.locator('#viewer-moves .move-card canvas').first();
+  const first = page.locator('#viewer-references [data-character="boxer"] .move-card canvas').first();
   for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 768, height: 1024 }] as const) {
     await page.setViewportSize(size);
     await first.scrollIntoViewIfNeeded();
