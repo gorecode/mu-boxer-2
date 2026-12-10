@@ -258,14 +258,24 @@ test.describe('touch-only versus', () => {
         expect(box!.height, `${action} height`).toBeGreaterThanOrEqual(44);
       }
 
-      // A held finger walks the seat.
+      // A held finger walks the seat. The Worker may land its spin before the
+      // hold ends (#492) and its knockback can put the seat behind the start,
+      // so sample forward progress while the finger is down instead of reading
+      // the final position. Frames with a hit reaction are skipped so only the
+      // walk counts, not the displacement of the hit itself.
       const beforeWalk = Number(await arena.getAttribute('data-player-x'));
       await finger.down(panel('right'));
-      await page.clock.runFor(600);
+      let walkedTo = beforeWalk;
+      for (let elapsed = 0; elapsed < 600; elapsed += 20) {
+        await page.clock.runFor(20);
+        if (((await arena.getAttribute('data-player-reaction')) ?? '') === '') {
+          walkedTo = Math.max(walkedTo, Number(await arena.getAttribute('data-player-x')));
+        }
+      }
       await expect(page.locator(panel('right'))).toHaveClass(/active/);
       await finger.up();
       await page.clock.runFor(50);
-      expect(Number(await arena.getAttribute('data-player-x'))).toBeGreaterThan(beforeWalk);
+      expect(walkedTo, 'the held finger walks forward before any CPU hit').toBeGreaterThan(beforeWalk);
 
       // A tap strikes, and the fighter comes back to idle after it.
       expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready to strike').toBe(true);
