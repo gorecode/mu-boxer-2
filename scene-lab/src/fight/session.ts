@@ -1,6 +1,6 @@
 import { commandState } from './commands.ts';
-import { canWalk, walkStride, workerWalkStride } from './boxer-animation.ts';
-import { fighterWalkClip } from './fighters.ts';
+import { canWalk } from './boxer-animation.ts';
+import { fighterWalkStride } from './fighters.ts';
 import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMoves, type Attack, type Cel, type MoveCatalog, type CelsSnapshot } from './moves.ts';
 import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
@@ -250,8 +250,9 @@ export class FightSession {
   private updateWalk(s: Fight, id: FighterId, before: number): void {
     const f = s[id], delta = f.x - before;
     const character = s.match[id === 'player' ? 'p1' : 'p2'];
-    // The stride is the character's declared walk clip; the cycle bookkeeping stays one shared rule.
-    const stride = fighterWalkClip(character, this.fighters)?.stride ?? (character === 'boxer' ? walkStride : workerWalkStride);
+    // The stride is the character's declared walk clip or its control family's
+    // shipped default; the codecs bound the stored walk phase by the same rule.
+    const stride = fighterWalkStride(character, this.fighters);
     // The directed cycles advance only on real ground in the commanded direction: pressing
     // into a wall or the opponent's body, and passive body separation, keep the stance.
     // The Boxer's four-step strip stays on the plain resolved displacement.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ATTACK_IDS, type Attack } from '../src/fight/combat-data.ts';
 import { DummyRecorder, DummyRecordingInputError, DummyRecordingLimitError, MAX_DUMMY_RECORDING_STEPS } from '../src/fight/dummy-recorder.ts';
+import { UnknownFighterError } from '../src/fight/fighters.ts';
 import { createPvPRound, type PvPRound, type RoundMatchup } from '../src/fight/pvp.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { createFightState, idleInput, legacyMatch } from '../src/fight/state.ts';
@@ -129,7 +130,7 @@ test('explicit operations gate every state; failed takes never damage the finish
 
 test('invalid frames and facings are refused and cancel the take; the finished slot survives', () => {
   const rec = new DummyRecorder();
-  assert.throws(() => rec.startRecording('robot' as CharacterId), RangeError);
+  assert.throws(() => rec.startRecording('robot' as CharacterId), UnknownFighterError);
   const bad: unknown[] = [
     null, undefined, 42, {},
     { ...frame(), jump: 1 },
@@ -496,4 +497,47 @@ test('clearDummyInput resets only the dummy seat runtime and requires training',
   assert.ok(!!s.buffered || s.comboQueue.length > 0, 'the player seat keeps its own pending command');
   session.dispose();
   assert.throws(() => session.training.clearDummyInput(), /disposed/);
+});
+
+test('a slot keeps the registered identity of its dummy: the Officer records, plays and refuses a foreign seat (#516)', () => {
+  const rec = new DummyRecorder();
+  // The idle-only Officer records his walk like any seat: the semantic frame is identity, not a move list.
+  rec.startRecording('officer');
+  rec.record(frame(forward(1)), 1);
+  rec.record(frame(forward(-1)), -1);
+  rec.finishRecording();
+  assert.equal(rec.info.character, 'officer');
+  assert.equal(rec.info.steps, 2);
+  rec.startPlayback('officer');
+  const played = rec.sample(1);
+  assert.deepEqual(played.held, { left: false, right: true, down: false, up: false, block: false });
+  const mirrored = rec.sample(-1);
+  assert.deepEqual(mirrored.held, { left: true, right: false, down: false, up: false, block: false });
+  assert.equal(rec.info.state, 'idle', 'the one-shot playback released after its last step');
+  // The existing mismatch path: the officer slot cannot play on another dummy.
+  assert.throws(() => rec.startPlayback('worker'), /belongs to officer/);
+  // Unregistered identities are the named registry error in both directions.
+  assert.throws(() => rec.startRecording('policeman' as CharacterId), UnknownFighterError);
+  assert.throws(() => rec.startPlayback('policeman' as CharacterId), UnknownFighterError);
+});
+
+test('an attack injection is stored as its semantic command, never as an opaque opcode (#516)', () => {
+  const rec = new DummyRecorder();
+  rec.startRecording('worker');
+  // The touch macro arrives as the diagnostic `attack` kind; the encoding stores
+  // only the directions and presses the seat's own recognizer resolves, so a
+  // foreign kind cannot bypass recognition on playback.
+  rec.record(frame({}, [{ type: 'attack', kind: 'thrust' }, { type: 'attack', kind: 'dirtFlick' }]), 1);
+  rec.finishRecording();
+  const stored = rec.info;
+  assert.equal(stored.character, 'worker');
+  rec.startPlayback('worker');
+  const played = rec.sample(1);
+  assert.equal(rec.info.state, 'idle', 'the one-shot playback released after its only step');
+  assert.deepEqual(played.events.filter(event => event.type === 'press').map(event => (event as { button: string }).button),
+    ['light', 'light'], 'thrust and dirtFlick resolve to their own light presses');
+  assert.ok(played.events.some(event => event.type === 'directions'), 'the command directions travel with the presses');
+  for (const event of played.events) {
+    assert.ok(event.type === 'directions' || event.type === 'press', 'no attack opcode reaches the stored step');
+  }
 });

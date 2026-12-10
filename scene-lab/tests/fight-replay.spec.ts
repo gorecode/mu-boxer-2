@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { localReplayFixture } from './replay-fixture.ts';
+import { localReplayFixture, officerReplayFixture } from './replay-fixture.ts';
 
 // The contract is the model state and the JSON file, not pixels.
 const REDUCED = '?renderScale=0.25';
@@ -149,5 +149,55 @@ test('an incompatible build is refused before a session is created', async ({ pa
   await page.locator('#replay-file').setInputFiles(otherBuild);
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'error');
   await expect(page.locator('#replay-status')).toContainText('записан на сборке');
+  await expect(page.locator('#replay-play')).toBeDisabled();
+});
+
+test('the replay importer opens an Officer recording: identity, playback, seek and the same final state (#516)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const fixture = officerReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
+  expect(data.config.match).toEqual({ p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } });
+  expect(data.final.worker.maxHp).toBe(240);
+  expect(data.commands.filter((command: { actor: string }) => command.actor === 'worker')).toEqual([]);
+
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
+  await page.goto('./replay.html');
+  await page.locator('#replay-file').setInputFiles(fixture);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(page.locator('#replay-status')).toContainText('СОВПАЛО');
+  await expect(page.locator('#replay-details')).toBeEmpty();
+  await expect(page.locator('#replay-summary')).toContainText(`шагов ${data.steps}`);
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-total', String(data.steps));
+
+  // Playback through the recorded lineup.
+  await page.locator('#replay-play').click();
+  await page.clock.runFor(600);
+  const step = Number(await page.locator('#replay-arena').getAttribute('data-step'));
+  expect(step).toBeGreaterThan(0);
+  await page.locator('#replay-play').click();
+  await expect(page.locator('#replay-play')).toHaveText('ИГРАТЬ');
+
+  // Seek back to zero and reset: the rebuilt runner reaches the same recorded final state.
+  await page.locator('#replay-restart').click();
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-step', '0');
+  await page.locator('#replay-check').click();
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(page.locator('#replay-summary')).toContainText(`финал ${data.final.phase}`);
+  expect(errors).toEqual([]);
+});
+
+test('a replay naming an unregistered fighter is refused before a session is created', async ({ page }, info) => {
+  const fixture = localReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
+  data.config.match.p2 = 'bandit';
+  const alien = info.outputPath('alien-fighter.json');
+  await writeFile(alien, JSON.stringify(data));
+
+  await page.goto('./replay.html');
+  await page.locator('#replay-file').setInputFiles(alien);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#replay-status')).toContainText('незарегистрированного бойца');
   await expect(page.locator('#replay-play')).toBeDisabled();
 });

@@ -288,6 +288,27 @@ export function fighterVitals(id: CharacterId, source: FighterRegistry = FIGHTER
   return { hp: slot.hp, walkSpeed: slot.walk };
 }
 
+/**
+ * The attack moves the declaration grants: every scored ability is a catalog
+ * move kind, so the moment and replay codecs validate stored actions against
+ * this exact set (#516) instead of guessing a family from the seat's name. An
+ * idle-only fighter grants none, and no stored action can name a move its
+ * seat's occupant does not own.
+ */
+export function fighterAttackGrants(id: CharacterId, source: FighterRegistry = FIGHTERS): readonly Attack[] {
+  return source.descriptor(id).grants.filter(grant => !NON_SCORING_ABILITIES.includes(grant)) as readonly Attack[];
+}
+
+/**
+ * The walk stride the seat's walk phase is bounded by: the declared clip's, or
+ * the control family's shipped default while no clip is approved. The session's
+ * cycle bookkeeping and the persistence codecs read the same rule (#516).
+ */
+export function fighterWalkStride(id: CharacterId, source: FighterRegistry = FIGHTERS): number {
+  const d = source.descriptor(id);
+  return d.art.walk?.stride ?? fighterWalkClip(d.control === 'boxer' ? 'boxer' : 'worker', FIGHTERS)!.stride;
+}
+
 /** The declared wake-up: the catalog hold-to-get-up policy for `delay`, none for `natural`. */
 export function fighterGetupPolicy(id: CharacterId, source: FighterRegistry = FIGHTERS): GetupPolicy | null {
   if (source.descriptor(id).getup !== 'delay') return null;

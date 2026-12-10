@@ -4,7 +4,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { FightSession, type DirectionFrame, type InputEvent } from '../src/fight/model.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
+import { fighterVitals } from '../src/fight/fighters.ts';
+import { legacyMatch } from '../src/fight/state.ts';
 import { createMoveCatalog, editCel, snapshotCels } from '../src/fight/moves.ts';
+import type { MatchConfig } from '../src/fight/types.ts';
 import {
   checkFightReplay, FightReplayRecorder, fightReplayFinal, MAX_REPLAY_BYTES, MAX_REPLAY_STEPS,
   parseFightReplay, REPLAY_STEP, serializeFightReplay, type FightReplay,
@@ -340,4 +343,95 @@ test('the ordinary fight app creates no recorder and no export action', () => {
       assert.ok(!resources.includes(key), `${file} must not keep ${key}`);
     }
   }
+});
+
+/** A started recording of one named composition; the officer CPU seat keeps its actual policy (#516). */
+function startedMatch(match: MatchConfig, training = false): Recorded {
+  const session = new FightSession('street', training, undefined, undefined, match);
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training, dummy: session.state.training.dummy, match, build: BUILD }, session.profile());
+  session.start();
+  recorder.transition('start');
+  return { session, recorder };
+}
+
+test('a Boxer-versus-Officer recording replays the recorded identities and their actual CPU policy (#516)', () => {
+  const match: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
+  const recorded = startedMatch(match);
+  advance(recorded, 200);
+  const officerStartX = recorded.session.state.worker.x;
+  for (let index = 0; index < 90; index++) advance(recorded, 1, frameInput({ right: true }));
+  advance(recorded, 1, frameInput({}, [directions({ right: true }), press('light')]));
+  for (let index = 0; index < 150; index++) advance(recorded, 1, frameInput());
+  assert.equal(recorded.session.state.phase, 'fighting');
+  assert.ok(recorded.session.state.worker.x !== officerStartX, 'the officer policy kept his seat moving');
+  assert.equal(recorded.session.state.worker.action, null, 'the idle-only Officer starts no move');
+
+  const replay = exportReplay(recorded, true);
+  assert.deepEqual(replay.config.match, match, 'the file names the recorded composition');
+  assert.equal(replay.final.worker.maxHp, fighterVitals('officer').hp, 'the final vitals ceiling is the officer\'s own');
+  assert.equal(replay.final.player.maxHp, fighterVitals('boxer').hp);
+  assert.equal(replay.commands.filter(command => command.actor === 'worker').length, 0, 'an idle-only occupant records no commands');
+  assert.ok(replay.commands.some(command => command.actor === 'player' && command.kind === 'jab'));
+
+  const check = checkFightReplay(replay, { build: BUILD });
+  assert.deepEqual(check.mismatches, []);
+  assert.equal(check.ok, true, 'the recorded officer fight reproduces deterministically');
+  assert.deepEqual(check.final, replay.final);
+});
+
+test('a recording never names a lineup other than the one its session ran (#516)', () => {
+  const session = new FightSession('street', false, undefined, undefined,
+    { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } });
+  // The recorder defaults to the legacy pair; the session runs the officer pair.
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training: false, dummy: 'idle', build: BUILD }, session.profile());
+  session.start();
+  recorder.transition('start');
+  session.stepFrame(frameInput());
+  recorder.record(session.state, frameInput());
+  assert.throws(() => recorder.snapshot(session.state, session.profile()), /другой состав/);
+  // The same mismatch on the controllers is refused too.
+  assert.throws(() => new FightReplayRecorder({ difficulty: 'street', training: false, dummy: 'idle', build: BUILD,
+    match: { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'human' } } }, session.profile()), /только состав/);
+  // Unknown identities are refused before any step is recorded.
+  assert.throws(() => new FightReplayRecorder({ difficulty: 'street', training: false, dummy: 'idle', build: BUILD,
+    match: { p1: 'bandit', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } } }, session.profile()), /bandit/);
+});
+
+test('alien compositions and seat-impossible files are refused before a session exists (#516)', () => {
+  const played = started();
+  advance(played, 200);
+  for (let index = 0; index < 70; index++) advance(played, 1, frameInput({ right: true }));
+  advance(played, 1, frameInput({}, [directions(), press('light')]));
+  for (let index = 0; index < 260; index++) advance(played, 1, frameInput());
+  const legacy = exportReplay(played, true);
+  assert.deepEqual(legacy.config.match, legacyMatch(), 'a file without the match field keeps the default composition');
+  assert.ok(legacy.commands.some(command => command.actor === 'worker'), 'the AI seat recorded its own moves');
+
+  const mutate = (change: (copy: Record<string, unknown>) => void): string => {
+    const copy = JSON.parse(serializeFightReplay(legacy)) as Record<string, unknown>;
+    change(copy);
+    return JSON.stringify(copy);
+  };
+  const cases: Array<[string, (config: Record<string, unknown>) => void, RegExp]> = [
+    ['an unregistered id', config => { (config as unknown as MatchConfig).p2 = 'bandit'; }, /незарегистрированного бойца "bandit"/],
+    ['a malformed id', config => { (config as unknown as MatchConfig).p1 = 9 as unknown as string; }, /недопустимое поле «p1»/],
+    ['a human dummy seat', config => { ((config as unknown as MatchConfig).controllers).p2 = 'human'; }, /только состав/],
+    ['an extra config key', config => { config.referee = true; }, /неизвестное поле «referee»/],
+  ];
+  for (const [name, edit, expected] of cases) {
+    assert.throws(() => parseFightReplay(mutate(file => { edit(matchOf(file)); })), expected, name);
+  }
+  function matchOf(file: Record<string, unknown>): Record<string, unknown> { return (file.config as Record<string, unknown>).match as Record<string, unknown>; }
+
+  // The worker AI recorded its strikes; an officer seat cannot have produced them.
+  const officerClaim = mutate(file => { (matchOf(file) as unknown as MatchConfig).p2 = 'officer'; });
+  assert.throws(() => parseFightReplay(officerClaim), /приём принадлежит другому бойцу/);
+  // The human stream recorded jab presses; an idle-only hero cannot have produced them.
+  const idleHeroClaim = mutate(file => { (matchOf(file) as unknown as MatchConfig).p1 = 'officer'; });
+  assert.throws(() => parseFightReplay(idleHeroClaim), /приём принадлежит другому бойцу/);
+  // A final checkpoint whose vitals ceiling names another fighter is refused.
+  const wrongVitals = JSON.parse(serializeFightReplay(exportReplay(startedMatch(
+    { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } }), true))) as { final: { worker: { maxHp: number } } };
+  wrongVitals.final.worker.maxHp = fighterVitals('boxer').hp;
+  assert.throws(() => parseFightReplay(JSON.stringify(wrongVitals)), /maxHp/);
 });
