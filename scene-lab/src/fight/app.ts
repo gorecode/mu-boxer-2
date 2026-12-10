@@ -13,7 +13,7 @@ import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from './shell.ts';
-import { fighterDisplayName, fighterName } from './presentation.ts';
+import { fighterDisplayName, fighterDisplayNameGenitive, fighterName } from './presentation.ts';
 import { FIGHTERS, fighterIdlePose } from './fighters.ts';
 import { idleFallbackPose, idleFallbackWalkPosition } from './boxer-animation.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
@@ -783,7 +783,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     let callout = '';
     let calloutMode = '';
     if (phase === 'countdown') callout = fight.countdown > .55
-      ? i18n.t('hud:callout.versus', { p1: fighterName(fight.match.p1), p2: fighterName(fight.match.p2) })
+      // The stamp keeps its HUD case and its grammar: «против» takes the declined name (#511).
+      ? i18n.t('hud:callout.versus', { p1: fighterName(fight.match.p1), p2: fighterDisplayNameGenitive(fight.match.p2).toUpperCase() })
       : i18n.t('hud:callout.fight');
     else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
       const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
