@@ -1,0 +1,62 @@
+{
+  "canvas": [
+    452,
+    590
+  ],
+  "anchor": [
+    226,
+    570
+  ],
+  "facing": "left",
+  "cycle": {
+    "label": "Плотная стойка",
+    "phaseOrder": [
+      1,
+      3
+    ],
+    "phaseDurationsMs": [
+      730,
+      590
+    ],
+    "cycleMs": 1320,
+    "shoeContacts": [
+      [
+        106.5,
+        570
+      ],
+      [
+        344.5,
+        566
+      ]
+    ]
+  },
+  "holsterTopLeft": [
+    [
+      289,
+      277
+    ],
+    [
+      292,
+      275
+    ]
+  ],
+  "patchBounds": [
+    [
+      289,
+      277,
+      331,
+      364
+    ],
+    [
+      292,
+      275,
+      334,
+      362
+    ]
+  ],
+  "scale": 1,
+  "frames": [
+    "frames/c-1.png",
+    "frames/c-3.png"
+  ]
+}
