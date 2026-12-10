@@ -18,7 +18,9 @@ import type { DashPolicyParams } from './difficulty.ts';
  * Above the pinned close band (#481) the same dash opens as a space gain: a visible,
  * still-recovering whiff inside the shared reach lets the Worker cross without the pinned
  * meter, but only when the crossing would leave more room behind it than it has now. The
- * close-band contract itself — pressure, meter and the wall escape — is untouched.
+ * close-band contract itself — pressure, meter and the wall escape — is untouched and keeps
+ * the previous poll's window (#500); only the medium-range option verifies the observed
+ * execution on the decision step (#487).
  */
 
 /** Pinned observations the meter holds at most; it decays by one on every free observation. */
@@ -34,8 +36,13 @@ export interface DashObservation {
   selfCanAct: boolean;
   /** The shared dash rule itself allows the attempt right now. */
   available: boolean;
-  /** A visible opponent execution is recovering without having connected: a whiff window. */
+  /** The previous poll saw a contactless recovering execution: the metered escape's window. */
   whiffWindow: boolean;
+  /**
+   * The very observed execution is still alive, contactless and recovering on this decision
+   * step (#487): the only whiff window the medium-range space gain may answer.
+   */
+  liveWhiffWindow: boolean;
   /** The Worker's own defend clock still runs: it has just blocked or been hit. */
   defendWindow: boolean;
   /** The hit history confirmed a repeated command. */
@@ -70,10 +77,11 @@ export function decideDash(params: DashPolicyParams, observation: DashObservatio
   // The attempt needs the worker pinned right now: a meter left over from earlier pressure never escapes on its own.
   const attempt = pinned && observation.available && observation.selfCanAct && window && !observation.mistake && clamp >= need;
   // The medium-range space gain (#481): above the pinned band the shared reach opens without
-  // the meter, but only on a visible still-recovering whiff — the shared rule's own verdict
-  // (`available`) already carries the reach boundary, the landing room and the cooldown, and
-  // the gain check keeps crossings that would pinch the Worker against a wall out of the answer.
-  const spaceGain = observation.distance > params.closeGap && observation.whiffWindow
+  // the meter, but only on the very observed execution still recovering on this decision step
+  // (#487) — the shared rule's own verdict (`available`) already carries the reach boundary,
+  // the landing room and the cooldown, and the gain check keeps crossings that would pinch the
+  // Worker against a wall out of the answer.
+  const spaceGain = observation.distance > params.closeGap && observation.liveWhiffWindow
     && observation.available && observation.selfCanAct && observation.positionalGain && !observation.mistake;
   return { memory: { clamp, intent: attempt || spaceGain } };
 }

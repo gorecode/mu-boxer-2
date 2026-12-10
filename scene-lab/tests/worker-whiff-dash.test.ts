@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
-import { createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { createFight, idleInput, moves, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 
 const dt = 1 / 120;
@@ -16,6 +16,9 @@ const dt = 1 / 120;
  * #487 narrows what counts as a whiff: the observed execution must still be alive,
  * contactless and recovering on the decision step, so a completed or replaced heavy opens
  * nothing and spends no cooldown, while its own last live recovery step stays eligible.
+ * #500 keeps that decision-step check for the medium-range option only: the metered
+ * close-band and wall escapes again read the previous poll's own recovering window, so a
+ * poll that saw the windup never spends the meter when the step finds live recovery.
  *
  * The whiff-drive scenarios run the warm-up profile: its zero approach speed freezes the
  * pair, so the gap under the drive is the gap the policy judged. The street cadence and the
@@ -195,6 +198,51 @@ test('a stale or replaced observed whiff opens nothing: the live recovery on the
   assert.ok(live.worker.dash, 'the live recovery on the decision step still opens the dash');
   assert.equal(live.worker.dash?.time, 0, 'the attempt starts from its first frame');
   assert.equal(live.worker.dashCooldown, combatData.dash.cooldown, 'the real attempt paid the shared cooldown');
+});
+
+test('the metered close-band escape keeps its previous-observation window (#500)', () => {
+  // The audit geometry: a 250 px gap inside the close band, a contactless heavy one step
+  // before its recovery phase, the poll stored from that windup step, the meter filled by an
+  // earlier confirmed contact and the defend window already over. Every case goes through a
+  // moment import round trip, the way a restored moment is judged.
+  const audit = (heavyTime: number, observedRecovering: boolean): Fight => {
+    const s = createFight('street', true);
+    s.phase = 'fighting'; s.training.dummy = 'cpu';
+    s.time = 1;
+    s.player.x = 1000; s.worker.x = 1250;
+    s.player.facing = 1; s.worker.facing = -1;
+    s.player.action = { kind: 'heavy', time: heavyTime, connected: false, exec: 1 };
+    s.actionSeq = 1;
+    s.aiWait = .5;
+    s.brain.history = [{ kind: 'jab', level: 'high', strike: 0, application: 1, exec: 1 }];
+    s.brain.hitSeq = 1;
+    Object.assign(s.brain, {
+      timer: 0, decisions: 1, defendUntil: 1, recovering: observedRecovering,
+      observedAttack: 'heavy', observedOutcome: null, observedExec: 1, observedDistance: 250,
+      dash: { clamp: 3, intent: false },
+    });
+    return s;
+  };
+  const stepped = (s: Fight): Fight => {
+    const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
+    stepFight(restored, idleInput(), dt);
+    return restored;
+  };
+  const recoveryEdge = moves.heavy.windup + moves.heavy.active;
+  // The poll saw the windup: the heavy enters live recovery on the decision step, but the
+  // metered window stays closed, so the dash stays idle and the cooldown stays unspent.
+  const stale = stepped(audit(.366, false));
+  assert.equal(stale.player.action?.exec, 1, 'the observed heavy is still the live execution');
+  assert.ok((stale.player.action?.time ?? 0) > recoveryEdge, 'the decision step really is in live recovery');
+  assert.equal(stale.brain.recovering, true, 'the end-of-step poll did see the live recovery');
+  assert.equal(stale.worker.dash, null, 'the metered escape reads the observed windup, not the live recovery');
+  assert.equal(stale.worker.dashCooldown, 0, 'the closed window spends no cooldown');
+  // The legal metered escape: the poll itself saw the recovery, so the same geometry starts
+  // the dash and pays the shared cooldown.
+  const legal = stepped(audit(.4, true));
+  assert.ok(legal.worker.dash, 'a legal metered escape still starts');
+  assert.equal(legal.worker.dash?.time, 0, 'the attempt starts from its first frame');
+  assert.equal(legal.worker.dashCooldown, combatData.dash.cooldown, 'the real attempt paid the shared cooldown');
 });
 
 test('the caught attempt: a fresh jab into the crossing cancels it, swaps no sides and costs real HP', () => {

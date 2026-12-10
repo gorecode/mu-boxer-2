@@ -11,7 +11,7 @@ const params = difficultyProfiles.street.dash;
 
 function observation(overrides: Partial<DashObservation> = {}): DashObservation {
   return {
-    time: 1, distance: 140, atWall: true, selfCanAct: true, available: true, whiffWindow: false, defendWindow: false,
+    time: 1, distance: 140, atWall: true, selfCanAct: true, available: true, whiffWindow: false, liveWhiffWindow: false, defendWindow: false,
     repeatConfirmed: false, historyHits: 0, opponentAttacking: false, positionalGain: true, mistake: false, ...overrides,
   };
 }
@@ -183,26 +183,26 @@ test('a continuous series still plays out: the dash never cancels a running comb
 
 test('a medium-range whiff opens the dash without the meter, inside the band above the close threshold', () => {
   const fresh = initialDashMemory();
-  const whiff = observation({ atWall: false, distance: 300, whiffWindow: true });
+  const whiff = observation({ atWall: false, distance: 300, liveWhiffWindow: true });
   // The meter stays at zero: nothing pins the worker, yet the whiff alone asks for the attempt.
   const medium = decideDash(params, whiff, fresh);
   assert.equal(medium.memory.clamp, 0, 'an unpinned whiff fills no pinned meter');
   assert.equal(medium.memory.intent, true);
   // The threshold tie: the close threshold itself belongs to the pinned band, so the fresh
   // whiff at exactly 260 px is no answer — without pressure the meter never fills either.
-  assert.equal(decideDash(params, observation({ atWall: false, distance: 260, whiffWindow: true }), fresh).memory.intent, false);
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 260, liveWhiffWindow: true }), fresh).memory.intent, false);
   // One pixel above it does.
-  assert.equal(decideDash(params, observation({ atWall: false, distance: 261, whiffWindow: true }), fresh).memory.intent, true);
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 261, liveWhiffWindow: true }), fresh).memory.intent, true);
   // The shared reach boundary as the brain observes it: the shared rule refused the attempt
   // (the gap passed its limit) — the option dies with it.
-  assert.equal(decideDash(params, observation({ atWall: false, distance: 341, whiffWindow: true, available: false }), fresh).memory.intent, false);
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 341, liveWhiffWindow: true, available: false }), fresh).memory.intent, false);
 });
 
 test('the medium-range option needs the whiff, the room and the gain; a mistake keeps it still', () => {
   const fresh = initialDashMemory();
-  const medium = { atWall: false, distance: 300, whiffWindow: true } as const;
+  const medium = { atWall: false, distance: 300, liveWhiffWindow: true } as const;
   // No eligible recovery: the observed execution connected, or it is not recovering at all.
-  assert.equal(decideDash(params, observation({ ...medium, whiffWindow: false }), fresh).memory.intent, false);
+  assert.equal(decideDash(params, observation({ ...medium, liveWhiffWindow: false }), fresh).memory.intent, false);
   // No landing room: the shared rule refused the attempt right now.
   assert.equal(decideDash(params, observation({ ...medium, available: false }), fresh).memory.intent, false);
   // The worker cannot act through its own move, stun or reaction.
@@ -213,4 +213,27 @@ test('the medium-range option needs the whiff, the room and the gain; a mistake 
   assert.equal(decideDash(params, observation({ ...medium, mistake: true }), fresh).memory.intent, false);
   // A meter left over from earlier pressure never substitutes for the whiff.
   assert.equal(decideDash(params, observation({ atWall: false, distance: 300, historyHits: 2 }), { clamp: 4, intent: false }).memory.intent, false);
+});
+
+// #500: the metered close-band and wall escapes keep the previous poll's window; only the
+// medium-range space gain reads the live execution on the decision step (#487).
+
+test('the metered escape spends its own poll window, the medium-range gain needs the live one', () => {
+  // The close band with a filled meter and real pressure: a live decision-step whiff alone
+  // does not ask for the metered attempt when the poll that filled the meter saw no recovery.
+  const stale = observation({ atWall: false, distance: 250, historyHits: 1, liveWhiffWindow: true });
+  assert.equal(decideDash(params, stale, { clamp: 3, intent: false }).memory.intent, false);
+  // The same pinned state with the poll's own recovering window still escapes.
+  const observed = observation({ atWall: false, distance: 250, historyHits: 1, whiffWindow: true });
+  assert.equal(decideDash(params, observed, { clamp: 3, intent: false }).memory.intent, true);
+  // The wall escape is metered too: the observed window alone opens it even when the live
+  // execution is gone, and the blocked gain keeps the medium-range option out of the answer.
+  const wall = observation({ atWall: true, distance: 300, historyHits: 1, whiffWindow: true, positionalGain: false });
+  assert.equal(decideDash(params, wall, { clamp: 3, intent: false }).memory.intent, true);
+  const wallStale = observation({ atWall: true, distance: 300, historyHits: 1, liveWhiffWindow: true, positionalGain: false });
+  assert.equal(decideDash(params, wallStale, { clamp: 3, intent: false }).memory.intent, false);
+  // Above the close band the two windows separate the other way: the poll's stale window
+  // cannot substitute for the live execution, which the medium-range option requires.
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 300, whiffWindow: true }), initialDashMemory()).memory.intent, false);
+  assert.equal(decideDash(params, observation({ atWall: false, distance: 300, liveWhiffWindow: true }), initialDashMemory()).memory.intent, true);
 });
