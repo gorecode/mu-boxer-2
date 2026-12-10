@@ -2,19 +2,43 @@ import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt } from './moves.ts';
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterIdleClip, fighterWalkClip } from './fighters.ts';
-import type { SpriteCategory } from './sprite-sets.ts';
+import { officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
 import type { FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
 /**
  * The approved walk clips are descriptor data (#510): the Boxer's four-frame
- * strip over 134 game pixels and the Worker's six-pose walk A over 376. The
- * constants below derive from the registry so a clip change lands in one place.
+ * strip over 134 game pixels, the Worker's six-pose walk A over 376 and the
+ * Officer's six-cel walk C over 389. The constants below derive from the
+ * registry so a clip change lands in one place.
  */
 export const walkStride = fighterWalkClip('boxer', FIGHTERS)!.stride;
 const boxerWalkPoses = fighterWalkClip('boxer', FIGHTERS)!.poses;
 export const workerWalkStride = fighterWalkClip('worker', FIGHTERS)!.stride;
 const workerWalkPoses = fighterWalkClip('worker', FIGHTERS)!.poses;
+/**
+ * The approved walk C of the campaign Officer (precinct walk-c @974172c): six drawings
+ * over 389 arena pixels of directed ground. The stride is the declared clip's; the
+ * registration table is asymmetric — 60.5 / 73.5 / 52 / 67.5 / 82 / 53.5 px — so a
+ * retreat rewinds the same cels instead of replaying a mirrored or re-timed cycle.
+ * The phase advances on resolved voluntary displacement, exactly like the Worker's
+ * walk A, so walls, body push and hit pushback leave the idle drawing in place.
+ */
+export const officerWalkStride = fighterWalkClip('officer', FIGHTERS)!.stride;
+const officerWalkBands = [0, 60.5, 134, 186, 253.5, 335.5, 389] as const;
+/** Registration table of walk C: the drawing a walked phase falls into (officer poses 2..7). */
+export function officerWalkPose(walk: number): number {
+  const phase = ((walk % officerWalkStride) + officerWalkStride) % officerWalkStride;
+  return officerWalkBase + officerWalkBands.findIndex((edge, index) => index > 0 && phase < edge) - 1;
+}
+/** The Officer's walk cel while the combat model keeps a cycle, otherwise null. */
+export function officerWalkFrame(f: Fighter): number | null {
+  return f.walk !== null && canWalk(f) ? officerWalkPose(f.walk) : null;
+}
+/** The Officer's drawing: the walk C cel while he keeps a cycle, otherwise the idle cel of the fight clock. */
+export function officerPose(f: Fighter, time: number): number {
+  return officerWalkFrame(f) ?? officerIdleIndex(time);
+}
 /**
  * The approved worker walk A «Ровный шаг» (handoff walk-a @6019924): six drawings
  * over 376 game pixels of directed ground. Phases advance on resolved forward

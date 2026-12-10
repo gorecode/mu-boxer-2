@@ -1,0 +1,18 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.goto('http://127.0.0.1:4976/mu-boxer/practice.html');
+await page.waitForFunction(() => document.querySelector('#arena')?.getAttribute('data-loaded') === 'true', null, { timeout: 40000 });
+await page.locator('#start').click();
+await page.waitForFunction(() => document.querySelector('#arena')?.getAttribute('data-phase') === 'fighting', null, { timeout: 40000 });
+await page.keyboard.press('j');
+await page.waitForTimeout(700);
+await page.keyboard.press('k');
+await page.waitForTimeout(600);
+await page.waitForFunction(() => document.querySelector('#arena')?.getAttribute('data-lesson-state') === 'failure', null, { timeout: 10000 });
+await page.waitForTimeout(300);
+await page.screenshot({ path: '/tmp/opencode/glmflash97300752/frames-after/attempt-diagnosis-practice-1366x768-ru.png', fullPage: true });
+console.log('state:', await page.locator('#arena').getAttribute('data-lesson-state'));
+console.log('reason:', await page.locator('#practice-reason').textContent());
+await browser.close();

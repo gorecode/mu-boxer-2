@@ -12,8 +12,8 @@ function fight(p2: MatchConfig['p2'] = 'worker'): Fight {
   return createFightState('street', false, { p1: 'boxer', p2, controllers: { p1: 'human', p2: 'ai' } });
 }
 
-test('grants are explicit per character: the Officer owns none, and a defined catalog move grants nothing', () => {
-  assert.deepEqual(gate.granted('officer'), []);
+test('grants are explicit per character: the Officer owns ground walking only, and a defined catalog move grants nothing', () => {
+  assert.deepEqual(gate.granted('officer'), ['walk']);
   assert.ok(gate.granted('boxer').includes('jab'));
   assert.ok(!gate.granted('boxer').includes('poke'));
   assert.ok(gate.granted('worker').includes('poke'));
@@ -23,6 +23,13 @@ test('grants are explicit per character: the Officer owns none, and a defined ca
   s.phase = 'fighting';
   assert.equal(gate.allows(s, 'p2', 'poke'), true);
   assert.equal(gate.allows(s, 'p2', 'jab'), false, 'a catalog move outside the Worker declaration is not granted');
+
+  const officer = fight('officer');
+  officer.phase = 'fighting';
+  assert.equal(gate.allows(officer, 'p2', 'walk'), true, 'the approved walk C grants ground walking');
+  for (const ability of ['block', 'dash', 'poke', 'jab'] as const) {
+    assert.equal(gate.allows(officer, 'p2', ability), false, `${ability} is not granted to the campaign Officer`);
+  }
 });
 
 test('an incomplete move stays ungranted when its cels reach past the registered drawings', () => {
@@ -40,14 +47,14 @@ test('an incomplete move stays ungranted when its cels reach past the registered
   assert.ok(!absent.granted('boxer').includes('jab'), 'a missing move definition cannot be granted');
 });
 
-test('the Officer reads an empty available set at every range and after hits or a knockdown', () => {
+test('the Officer reads ground walking as his whole available set, and none while hit or down', () => {
   const s = fight('officer');
   s.phase = 'fighting';
   for (const gap of [100, 320, 700, 1000]) {
     s.worker.x = s.player.x + gap;
-    assert.deepEqual(gate.available(s, 'p2'), [], `gap ${gap}`);
+    assert.deepEqual(gate.available(s, 'p2'), ['walk'], `gap ${gap}`);
     assert.equal(gate.allows(s, 'p2', 'poke'), false);
-    assert.equal(gate.allows(s, 'p2', 'walk'), false);
+    assert.equal(gate.allows(s, 'p2', 'walk'), true);
   }
   s.worker.stun = .2; s.worker.reaction = 'light';
   assert.deepEqual(gate.available(s, 'p2'), []);
@@ -113,7 +120,7 @@ test('an empty available set is a valid outcome: no activation, no movement, no 
   s.worker.x = 700;
   const before = { x: s.worker.x, travel: s.worker.travel, dash: s.worker.dashCooldown, action: s.worker.action, seq: s.actionSeq };
   let activations = 0;
-  for (const ability of ['walk', 'block', 'dash', 'poke', 'dirtFlick'] as const) {
+  for (const ability of ['block', 'dash', 'poke', 'dirtFlick'] as const) {
     assert.equal(gate.request(s, 'p2', ability, () => { activations++; }), false, ability);
   }
   assert.equal(activations, 0);

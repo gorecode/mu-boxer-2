@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AbilityGate } from '../src/fight/abilities.ts';
-import { officerIdleIndex, workerWalkStride } from '../src/fight/boxer-animation.ts';
+import { officerIdleIndex, officerWalkStride, workerWalkStride } from '../src/fight/boxer-animation.ts';
 import { CHARACTER_IDS, characterGetupPolicy, characterHp, characterWalkSpeed, hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { UnknownCpuPolicyError, createCpuPolicy } from '../src/fight/cpu-policy.ts';
@@ -50,9 +50,12 @@ test('the registry is the one declaration of identity, vitals, art and capabilit
   assert.equal(characterHp('officer'), combatData.fighters.worker.hp);
   assert.equal(characterWalkSpeed('officer'), combatData.fighters.worker.walk);
   assert.equal(characterWalkSpeed('boxer'), combatData.fighters.player.walk);
-  assert.equal(FIGHTERS.descriptor('officer').commands.length, 0, 'an idle-only fighter answers no buttons');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, [], 'an idle-only fighter owns no grants');
-  assert.equal(FIGHTERS.descriptor('officer').art.walk, null, 'the Officer walk hook (#504) is still open');
+  assert.equal(FIGHTERS.descriptor('officer').commands.length, 0, 'an idle-walk fighter answers no buttons');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk'], 'the approved walk C grants ground walking (#504)');
+  const officerWalk = FIGHTERS.descriptor('officer').art.walk;
+  assert.deepEqual(officerWalk && [...officerWalk.poses], [2, 3, 4, 5, 6, 7], 'the signed walk C cels stay declared');
+  assert.equal(officerWalk && officerWalk.stride, 389);
+  assert.equal(officerWalkStride, 389, 'the walk stride derives from the declared clip');
   assert.equal(workerWalkStride, fighterWalkClip('worker')!.stride, 'the walk stride derives from the declared clip');
   assert.equal(fighterIdlePose('officer', .7), 0, 'the idle clip resolves the fight-clock phase');
   assert.equal(fighterIdlePose('officer', .8), 1);
@@ -136,7 +139,7 @@ test('fresh headless sessions accept the Officer in either seat and controller m
   }
 });
 
-test('the Officer human seat answers unsupported input with idle in both facings and spends nothing', () => {
+test('the Officer human seat answers unsupported input safely in both facings and spends nothing', () => {
   const match: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'human' } };
   const state = createFightState('street', false, match);
   const session = new FightSession('street', false, state, undefined, undefined, FIGHTERS);
@@ -155,9 +158,13 @@ test('the Officer human seat answers unsupported input with idle in both facings
     assert.equal(state.p2.buffered, null, 'the stale buffer resolves to nothing the seat can own');
     assert.deepEqual(state.p2.comboQueue, []);
   }
-  // Walk is granted to nobody here: a held direction displaces nothing on the Officer seat.
+  // Ground walking is the one granted capability: a held direction walks at the
+  // declared catalog speed, exactly like the campaign policy's own walk.
+  const walkStart = state.worker.x;
   for (let i = 0; i < 30; i++) session.stepRound({ p1: seatFrame(), p2: seatFrame({ right: true }, [{ type: 'directions', frame: { left: false, right: true, down: false, up: false, block: false } }]) });
-  assert.equal(Math.abs(state.worker.x - combatData.fighters.worker.x) < 1e-6, true, 'the Officer never walks');
+  const walked = Math.abs(state.worker.x - walkStart);
+  const declared = characterWalkSpeed('officer') * 30 * dt;
+  assert.ok(Math.abs(walked - declared) < 1, `the Officer walks at the declared speed (${walked} vs ${declared})`);
   session.dispose();
 });
 
@@ -264,8 +271,9 @@ test('the gate keeps the grant and live eligibility split for registry character
   const gate = new AbilityGate();
   const state = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
   state.phase = 'fighting';
-  assert.deepEqual(gate.granted('officer'), [], 'the Officer owns nothing');
-  assert.equal(gate.declares('officer', 'walk'), false);
+  assert.deepEqual(gate.granted('officer'), ['walk'], 'the Officer owns ground walking only');
+  assert.equal(gate.declares('officer', 'walk'), true, 'the declaration alone answers the walk');
+  assert.equal(gate.declares('officer', 'jab'), false);
   assert.equal(gate.declares('boxer', 'jab'), true);
   assert.equal(gate.allows(state, 'p2', 'poke'), true);
   assert.equal(gate.allows(state, 'p2', 'jab'), false);
@@ -360,7 +368,7 @@ test('the rule-bearing descriptor slice feeds the rules identity projection', ()
   const data = ruleBearingFighterData();
   assert.deepEqual(Object.keys(data), FIGHTERS.ids);
   const officer = data.officer as Record<string, unknown>;
-  assert.deepEqual(officer.grants, []);
+  assert.deepEqual(officer.grants, ['walk']);
   assert.equal(officer.policy, 'officer');
   assert.equal('portrait' in officer, false, 'presentation-only data stays out of the identity');
   assert.equal('name' in officer, false);

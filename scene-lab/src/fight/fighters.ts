@@ -31,9 +31,9 @@ export interface IdleClip { readonly poses: readonly number[]; readonly duration
 /**
  * The approved walk clip: drawing indices over one stride of directed ground in
  * pixels. `set` names a different sprite category when the walk drawings live
- * outside the base set (the Boxer's four-frame strip). This is the documented
- * hook a future signed cycle plugs into (#504): declaring `walk` here adds the
- * cycle without touching the mechanics.
+ * outside the base set (the Boxer's four-frame strip). The Officer's walk C
+ * (#504) is declared here: its signed cycle, availability through the walk
+ * grant and the registered scale stay intact.
  */
 export interface WalkClip { readonly set?: SpriteCategory; readonly poses: readonly number[]; readonly stride: number }
 
@@ -244,13 +244,12 @@ const WORKER: FighterDescriptor = {
   portrait: 'art/fight/worker-0.webp',
 };
 /**
- * The campaign Officer: an idle-only fighter whose empty grants, empty commands
- * and natural wake-up are a complete declaration. His two approved idle cels
- * carry no move, guard, step, dash or attack, so every voluntary request
- * resolves to idle in either seat. The campaign fight keeps his own named
- * policy; every other policy-less descriptor takes the generic neutral default.
- * The `art.walk` hook stays open for the Officer walk C (#504): its signed
- * cycle, availability and scale land here as data when approved.
+ * The campaign Officer: a walk-only fighter (#504). His approved two idle cels
+ * and six walk C cels carry no move, guard, dash or attack, so every request
+ * but ground walking resolves to idle in either seat. The campaign fight keeps
+ * his own named policy; every other policy-less descriptor takes the generic
+ * neutral default. His walk C is the declared clip: the signed cycle, its
+ * availability through the walk grant and the registered scale stay intact.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -260,11 +259,11 @@ const OFFICER: FighterDescriptor = {
   art: {
     spriteSet: 'officer',
     idle: { poses: [0, 1], durationsMs: [730, 590] },
-    walk: null,
+    walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 },
     reactions: 'idle',
   },
   commands: [],
-  grants: [],
+  grants: ['walk'],
   policy: 'officer',
   getup: 'natural',
   roster: false,
@@ -311,7 +310,7 @@ export function fighterIdleClip(id: CharacterId, source: FighterRegistry = FIGHT
   return source.descriptor(id).art.idle;
 }
 
-/** The walk clip reference, or null while the fighter owns no approved walk cycle (#504 hook). */
+/** The walk clip reference, or null while the fighter owns no approved walk cycle. */
 export function fighterWalkClip(id: CharacterId, source: FighterRegistry = FIGHTERS): WalkClip | null {
   return source.descriptor(id).art.walk;
 }

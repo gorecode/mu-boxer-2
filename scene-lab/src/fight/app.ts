@@ -22,7 +22,8 @@ import {
   FightSession, sessionOf, endingTiming,
   type Difficulty, type Fight, type FightView, type MatchConfig, type Outcome, type Phase, type CharacterId,
 } from './model.ts';
-import { fighterIdlePose, FIGHTERS } from './fighters.ts';
+import { officerIdleIndex, officerPose, officerWalkFrame } from './boxer-animation.ts';
+import { officerWalkBase } from './sprite-sets.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
 import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
 import { resultActions } from './result.ts';
@@ -662,8 +663,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.text('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
     hud.dataset('difficulty', fight.difficulty);
     hud.dataset('opponentCharacter', fight.match.p2);
-    // The idle-cel dataset follows the opponent's declared idle clip; pose-path fighters print none.
-    hud.dataset('workerIdleCel', FIGHTERS.descriptor(fight.match.p2).art.reactions === 'idle' ? String(fighterIdlePose(fight.match.p2, fight.time)) : '');
+    const officerWalk = fight.match.p2 === 'officer' ? officerWalkFrame(fight.worker) : null;
+    hud.dataset('workerIdleCel', fight.match.p2 === 'officer' && officerWalk === null ? String(officerIdleIndex(fight.time)) : '');
+    hud.dataset('workerWalkCel', officerWalk === null ? '' : String(officerWalk - officerWalkBase));
+    hud.dataset('workerPose', fight.match.p2 === 'officer' ? String(officerPose(fight.worker, fight.time)) : '');
     hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
     hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
     hud.dataset('aiWait', fight.aiWait.toFixed(2)); hud.dataset('aiResponse', fight.brain.response ?? '');
