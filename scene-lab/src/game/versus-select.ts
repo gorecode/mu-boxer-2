@@ -1,8 +1,13 @@
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
 
-/** Playable roster for the first local versus; derived from the descriptor registry (#510). Same order on both seats. */
-export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.roster;
+/**
+ * Playable roster of the local versus: every registered fighter, declaration
+ * order, same list on both seats and the CPU pick (#512). The roster flag stays
+ * a campaign picker concern; versus is the mode where the whole registry is
+ * playable, including the campaign-only idle-only fighters.
+ */
+export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.ids;
 
 export const VERSUS_SEATS: readonly Seat[] = ['p1', 'p2'];
 
@@ -14,14 +19,11 @@ export interface VersusLineup {
 /** The visit asks for a second human or for the CPU seat (#324). */
 export type VersusMode = 'two' | 'cpu';
 
-/** The CPU seat is a fixed contract: the Worker is the only character with an AI profile. */
-export const VERSUS_CPU_CHARACTER: CharacterId = 'worker';
-
 /** One-shot request produced when the mode's seats confirm. */
 export interface VersusLaunch {
   id: number;
   lineup: VersusLineup;
-  /** Controller of seat p2 in the launched match; the CPU seat launches the AI Worker. */
+  /** Controller of seat p2 in the launched match; the CPU seat launches the AI. */
   p2Controller: ControllerKind;
 }
 
@@ -37,6 +39,12 @@ export interface VersusSelectState {
   /** Chosen visit kind; `null` until the mode row answers. Launch waits for it. */
   mode: VersusMode | null;
   seats: Record<Seat, VersusSeat>;
+  /**
+   * CPU visit's second stage: the human picked their own fighter and now picks
+   * the CPU opponent through the device-free seat's cursor. The seat itself
+   * stays joined-free; only the human's own token drives it.
+   */
+  cpuPick: boolean;
   launch: VersusLaunch | null;
   nextLaunchId: number;
   exited: boolean;
@@ -64,6 +72,7 @@ const emptySeat = (): VersusSeat => ({ joined: false, token: null, sourceId: nul
 export function createVersusSelectState(): VersusSelectState {
   return {
     mode: null,
+    cpuPick: false,
     seats: { p1: emptySeat(), p2: emptySeat() },
     launch: null,
     nextLaunchId: 1,
@@ -89,18 +98,17 @@ function lineupOf(state: VersusSelectState): VersusLineup {
 
 function tryLaunch(state: VersusSelectState): VersusSelectStep {
   if (state.launch || state.exited || state.mode === null) return { state, launched: null };
-  // The CPU seat asks its one human only; the two-human game still needs both.
-  const required: readonly Seat[] = state.mode === 'cpu' ? ['p1'] : VERSUS_SEATS;
-  const ready = required.every(seat => {
+  // The CPU seat asks its one human twice — own fighter, then the CPU pick;
+  // the two-human game needs both seats joined and confirmed.
+  const humanSeats: readonly Seat[] = state.mode === 'cpu' ? ['p1'] : VERSUS_SEATS;
+  const ready = humanSeats.every(seat => {
     const cursor = state.seats[seat];
     return cursor.joined && cursor.ready && cursor.token !== null && cursor.sourceId !== null;
   });
-  if (!ready) return { state, launched: null };
+  const cpuAnswered = state.mode !== 'cpu' || (state.cpuPick && state.seats.p2.ready);
+  if (!ready || !cpuAnswered) return { state, launched: null };
   const cpu = state.mode === 'cpu';
-  const lineup: VersusLineup = cpu
-    ? { p1: versusCharacter(state, 'p1'), p2: VERSUS_CPU_CHARACTER }
-    : lineupOf(state);
-  const launched: VersusLaunch = { id: state.nextLaunchId, lineup, p2Controller: cpu ? 'ai' : 'human' };
+  const launched: VersusLaunch = { id: state.nextLaunchId, lineup: lineupOf(state), p2Controller: cpu ? 'ai' : 'human' };
   return {
     state: { ...state, launch: launched, nextLaunchId: state.nextLaunchId + 1 },
     launched,
@@ -110,11 +118,12 @@ function tryLaunch(state: VersusSelectState): VersusSelectStep {
 /**
  * Pure local-versus character select. The mode row answers «Два игрока» or
  * «Против CPU» before the launch; the CPU seat stays device-free: joins for p2
- * are rejected there, the p2 cursor sits on the Worker, and only the human seat
- * confirms. Join never confirms, a held confirm does not emit a second launch,
- * and a stale token cannot act for a seat that has already left. Seat changes
- * stop after exit or the single launch; exit itself still applies, and `reset`
- * opens a new selection.
+ * are rejected there, and the visit's one human answers twice — their own
+ * fighter, then the CPU opponent through the p2 cursor, moved and confirmed
+ * with the human's own token. Join never confirms, a held confirm does not
+ * emit a second launch, and a stale token cannot act for a seat that has
+ * already left. Seat changes stop after exit or the single launch; exit itself
+ * still applies, and `reset` opens a new selection.
  */
 export function reduceVersusSelect(state: VersusSelectState, event: VersusSelectEvent): VersusSelectStep {
   if (event.type === 'reset') {
@@ -134,12 +143,12 @@ export function reduceVersusSelect(state: VersusSelectState, event: VersusSelect
       return { state, launched: null };
     }
     if (state.mode === event.mode) return { state, launched: null };
-    // The human seat keeps its presence and cursor; the CPU pin on p2 never
-    // outlives the CPU mode, and a half-joined p2 leaves when the CPU takes it.
+    // The human seat keeps its presence and cursor; the CPU pick never outlives
+    // the mode switch, and a half-joined p2 leaves when the CPU takes the seat.
     const p2 = event.mode === 'cpu'
-      ? { ...state.seats.p2, joined: false, token: null, sourceId: null, ready: false, index: VERSUS_ROSTER.indexOf(VERSUS_CPU_CHARACTER) }
+      ? { ...state.seats.p2, joined: false, token: null, sourceId: null, ready: false }
       : { ...state.seats.p2, index: 0 };
-    return { state: { ...state, mode: event.mode, seats: { p1: state.seats.p1, p2 } }, launched: null };
+    return { state: { ...state, mode: event.mode, cpuPick: false, seats: { p1: state.seats.p1, p2 } }, launched: null };
   }
 
   const seat = state.seats[event.seat];
@@ -161,18 +170,52 @@ export function reduceVersusSelect(state: VersusSelectState, event: VersusSelect
     };
   }
 
+  // The device-free CPU seat has no live token of its own: the confirmed human
+  // drives the CPU pick — move, point and the arming confirm — with the token
+  // of the seat they do own (#512).
+  if (event.seat === 'p2' && state.mode === 'cpu') {
+    const human = state.seats.p1;
+    if (!state.cpuPick || human.token !== event.token) return { state, launched: null };
+    const cpuSeat = state.seats.p2;
+    if (event.type === 'confirm') {
+      return tryLaunch(replaceSeat(state, 'p2', { ...cpuSeat, ready: true }));
+    }
+    // A confirmed CPU pick locks its cursor, like every ready seat.
+    if (cpuSeat.ready) return { state, launched: null };
+    if (event.type === 'move') {
+      if (event.delta !== -1 && event.delta !== 1) return { state, launched: null };
+      const index = (cpuSeat.index + event.delta + VERSUS_ROSTER.length) % VERSUS_ROSTER.length;
+      return { state: replaceSeat(state, 'p2', { ...cpuSeat, index }), launched: null };
+    }
+    if (event.type === 'point') {
+      if (!Number.isInteger(event.index) || event.index < 0 || event.index >= VERSUS_ROSTER.length) {
+        return { state, launched: null };
+      }
+      if (event.index === cpuSeat.index) return { state, launched: null };
+      return { state: replaceSeat(state, 'p2', { ...cpuSeat, index: event.index }), launched: null };
+    }
+    return { state, launched: null };
+  }
+
   if (!liveToken(seat, event.token)) return { state, launched: null };
 
   if (event.type === 'disconnect') {
+    // A seat that leaves closes the CPU pick it may have opened.
+    const cpuPick = state.mode === 'cpu' && event.seat === 'p1' ? false : state.cpuPick;
     return {
-      state: replaceSeat(state, event.seat, { ...seat, joined: false, token: null, sourceId: null, ready: false }),
+      state: { ...replaceSeat(state, event.seat, { ...seat, joined: false, token: null, sourceId: null, ready: false }), cpuPick },
       launched: null,
     };
   }
 
   if (event.type === 'cancel') {
     if (seat.ready) {
-      return { state: replaceSeat(state, event.seat, { ...seat, ready: false }), launched: null };
+      // Dropping the ready lock closes the CPU pick level it opened.
+      const cpuPick = state.mode === 'cpu' && event.seat === 'p1' ? false : state.cpuPick;
+      return {
+        state: { ...replaceSeat(state, event.seat, { ...seat, ready: false }), cpuPick },
+        launched: null,
+      };
     }
     return {
       state: replaceSeat(state, event.seat, { ...seat, joined: false, token: null, sourceId: null, ready: false }),
@@ -197,5 +240,10 @@ export function reduceVersusSelect(state: VersusSelectState, event: VersusSelect
   }
 
   const confirmed = replaceSeat(state, event.seat, { ...seat, ready: true });
+  // The CPU visit's own-fighter confirm opens the CPU pick instead of arming
+  // the launch; the same device answers the CPU seat next.
+  if (state.mode === 'cpu' && event.seat === 'p1') {
+    return { state: { ...confirmed, cpuPick: true }, launched: null };
+  }
   return tryLaunch(confirmed);
 }

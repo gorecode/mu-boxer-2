@@ -1,5 +1,6 @@
 import type { PairDeviceId } from '../input/pair-seats.ts';
 import { i18n } from '../i18n/index.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
 import {
   guideCopy,
   guideEntries,
@@ -41,10 +42,21 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: sharedCopy('dash') },
 ];
 
-/** Pause reference for the fighter on that seat. The Boxer keeps the shared catalog. */
+/**
+ * Pause reference for the fighter on that seat, derived from capabilities
+ * (#512): the recipe book follows the seat's declared control path, and the
+ * fighter's grants keep exactly the rows they own. A fighter with no attack
+ * grants keeps no move rows — an idle-only fighter shows no borrowed entries.
+ */
 export function versusGuideEntries(character: CharacterId): readonly GuideEntry[] {
-  if (character === 'officer') return [];
-  return character === 'worker' ? workerEntries : guideEntries;
+  const fighter = FIGHTERS.descriptor(character);
+  const grants = new Set<string>(fighter.grants);
+  return (fighter.control === 'worker' ? workerEntries : guideEntries).filter(entry => {
+    if (entry.move) return grants.has(entry.move);
+    if (entry.id === 'block') return grants.has('block');
+    if (entry.id === 'dash') return grants.has('dash');
+    return true;
+  });
 }
 
 /** The panel label keys of one fighter's buttons: an i18n key of the shared touch vocabulary. */
