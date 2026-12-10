@@ -6,11 +6,14 @@
 // change), every other attempt is punished with fresh jabs (the caught attempt). Every
 // frame the page samples its own diagnostic data attributes, so the recorded gap and
 // each fighter's action are exact; each route retries up to three times and keeps the
-// attempt that shows both sides of the evidence.
+// attempt that shows both sides of the evidence. Every fighting frame must carry the
+// round clock, nondecreasing inside its round with hitstop repeats allowed; a missing or
+// invalid clock aborts the capture with the offending frames instead of a null time.
 // Usage: node tests/capture-issue-481.mjs <baseUrl> <outDir>
 import { chromium } from '@playwright/test';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { checkFightClock } from './dash-clock.ts';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4291/';
 const out = process.argv[3] ?? '/tmp/opencode/issue-481/shots';
@@ -27,9 +30,12 @@ const SAMPLER = `(() => {
     const c = document.querySelector('#arena');
     if (!c) { requestAnimationFrame(read); return; }
     const d = c.dataset;
-    if (d.phase !== 'fighting') { frames.push({ t: d.time, phase: d.phase }); requestAnimationFrame(read); return; }
+    if (d.phase !== 'fighting') { frames.push({ phase: d.phase }); requestAnimationFrame(read); return; }
+    const rawTime = d.time;
+    const time = rawTime === undefined || rawTime === '' ? NaN : Number(rawTime);
     frames.push({
-      t: Number(d.time), phase: d.phase,
+      // A fighting frame without a usable clock keeps the raw value instead of a null time (#489).
+      ...(Number.isFinite(time) ? { t: time } : { clock: rawTime ?? null }), phase: d.phase,
       px: Number(d.playerX), wx: Number(d.workerX),
       pAct: d.playerAction || '', wAct: d.workerAction || '',
       pDash: d.playerDash || '', wDash: d.workerDash || '',
@@ -195,6 +201,16 @@ async function drive(page, label, outDir, deadlineMs) {
   // frame, so every dash is re-derived from the frames, with exact gaps and outcomes.
   const frames = await page.evaluate(() => window.__mu481 ?? []);
   writeFileSync(resolve(outDir, `${label}-frames.json`), JSON.stringify(frames));
+  const clock = checkFightClock(frames);
+  if (clock.problems.length) {
+    for (const problem of clock.problems.slice(0, 5)) {
+      const detail = problem.reason === 'decreased'
+        ? `${problem.previous} → ${problem.value}`
+        : `raw ${JSON.stringify(problem.clock ?? null)}`;
+      console.error(`${label}: FIGHT CLOCK ${problem.reason} at frame ${problem.index} (${problem.phase}, round ${problem.round}): ${detail}`);
+    }
+    throw new Error(`${label}: ${clock.problems.length} fighting frames have a missing or invalid fight clock; ${label}-frames.json keeps the raw samples`);
+  }
   const exact = [];
   let n = 0, startFrame = null, orderAt = 0;
   for (const f of frames) {
@@ -208,7 +224,7 @@ async function drive(page, label, outDir, deadlineMs) {
       const wb = dir > 0 ? f.wx - ARENA.minX : ARENA.maxX - f.wx;
       const wa = dir > 0 ? ARENA.maxX - landing : landing - ARENA.minX;
       exact.push({
-        kind: 'dash', n, t: f.t, phase: f.wDash,
+        kind: 'dash', n, startTime: f.t, phase: f.wDash,
         gap: Math.round(Math.abs(f.px - f.wx)), px: Math.round(f.px), wx: Math.round(f.wx),
         dir, gainPositive: wa > wb, landing: Math.round(landing),
         shot: events.find(e => e.kind === 'dash-start' && e.n === n)?.shot,
@@ -217,7 +233,7 @@ async function drive(page, label, outDir, deadlineMs) {
       const caught = !!f.wReact;
       exact.push({
         kind: caught ? 'caught' : 'finished', n,
-        t: f.t, workerReaction: f.wReact ?? '',
+        endTime: f.t, workerReaction: f.wReact ?? '',
         sidesSwapped: Math.sign(f.px - f.wx) !== orderAt,
         gapAfter: Math.round(Math.abs(f.px - f.wx)),
         shot: events.find(e => (e.kind === 'caught' || e.kind === 'finished') && e.n === n)?.shot,
@@ -226,7 +242,7 @@ async function drive(page, label, outDir, deadlineMs) {
     }
   }
   console.log(`${label}: drive done, ${frames.length} frames, ${exact.length} exact dash records`);
-  return { live: events, dashes: exact };
+  return { live: events, dashes: exact, clock };
 }
 
 async function openStory(page) {
@@ -270,10 +286,34 @@ async function route(label, open, outDir, deadlineMs = 90_000) {
   await sleep(500);
   const where = await sample(page);
   console.log(`${label}: fighting at gap ${Math.round(where.gap)} (px ${Math.round(where.px)}, wx ${Math.round(where.wx)})`);
-  const { dashes } = await drive(page, label, outDir, deadlineMs);
+  const { dashes, clock } = await drive(page, label, outDir, deadlineMs);
   await context.close();
-  return dashes;
+  return { dashes, clock };
 }
+
+// The watched medium crossing and the caught attempt are named with the finite model times
+// their dash-start and outcome frames carried, so the summary can be placed on the round clock.
+const crossingOf = dashes => {
+  const index = dashes.findIndex((d, i) => d.kind === 'dash' && d.gap > 260 && d.gap <= 340
+    && dashes[i + 1]?.kind === 'finished' && dashes[i + 1].n === d.n && dashes[i + 1].sidesSwapped);
+  if (index < 0) return null;
+  const dash = dashes[index], outcome = dashes[index + 1];
+  return {
+    n: dash.n, startTime: dash.startTime, endTime: outcome.endTime,
+    gap: dash.gap, gainPositive: dash.gainPositive, sidesSwapped: outcome.sidesSwapped,
+  };
+};
+const caughtOf = dashes => {
+  const index = dashes.findIndex(d => d.kind === 'caught');
+  if (index < 0) return null;
+  const outcome = dashes[index];
+  const dash = dashes.slice(0, index).reverse().find(d => d.kind === 'dash' && d.n === outcome.n);
+  if (!dash) return null;
+  return {
+    n: outcome.n, startTime: dash.startTime, endTime: outcome.endTime,
+    gap: dash.gap, workerReaction: outcome.workerReaction, sidesSwapped: outcome.sidesSwapped,
+  };
+};
 
 // Each route gets up to three live attempts; the attempt that shows the watched medium
 // crossing land uncaught on the far side AND a punished attempt caught wins, and its
@@ -283,19 +323,24 @@ for (const [label, open] of [['story', openStory], ['versus', openVersus]]) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const attemptDir = resolve(out, `${label}-attempt${attempt}`);
     mkdirSync(attemptDir, { recursive: true });
-    const dashes = await route(label, open, attemptDir);
+    const { dashes, clock } = await route(label, open, attemptDir);
     const hasSuccess = dashes.some((d, i) => d.kind === 'dash' && d.gap > 260 && d.gap <= 340
       && dashes[i + 1]?.kind === 'finished' && dashes[i + 1].n === d.n && dashes[i + 1].sidesSwapped);
     const hasCaught = dashes.some(d => d.kind === 'caught');
     const score = (hasSuccess ? 1 : 0) + (hasCaught ? 1 : 0);
     console.log(`${label}: attempt ${attempt} score ${score} (medium side change ${hasSuccess}, caught attempt ${hasCaught})`);
-    if (!best || score > best.score) best = { score, attemptDir, dashes, hasSuccess, hasCaught, attempt };
+    if (!best || score > best.score) best = { score, attemptDir, dashes, clock, hasSuccess, hasCaught, attempt };
     if (score === 2) break;
   }
   console.log(`${label}: best attempt ${best.attempt} (score ${best.score})`);
   writeFileSync(resolve(out, `${label}-frames.json`), readFileSync(resolve(best.attemptDir, `${label}-frames.json`)));
   for (const f of readdirSync(best.attemptDir)) if (f.endsWith('.png')) copyFileSync(resolve(best.attemptDir, f), resolve(out, f));
-  results[label] = best.dashes;
+  results[label] = {
+    clock: best.clock,
+    dashes: best.dashes,
+    crossing: crossingOf(best.dashes),
+    caught: caughtOf(best.dashes),
+  };
 }
 writeFileSync(resolve(out, 'capture-summary.json'), JSON.stringify({ story: results.story, versus: results.versus, arena: ARENA }, null, 2));
 console.log('summary written to', resolve(out, 'capture-summary.json'));
