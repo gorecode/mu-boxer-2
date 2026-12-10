@@ -1,232 +1,247 @@
 {
-  "story": {
-    "clock": {
-      "frames": 1599,
-      "segments": [
-        {
-          "round": 1,
-          "frames": 1599,
-          "startTime": 0,
-          "endTime": 24.87499999999923
-        }
-      ],
-      "problems": []
-    },
-    "dashes": [
-      {
-        "kind": "dash",
-        "n": 1,
-        "startTime": 2.3583333333333276,
-        "phase": "startup@0.000",
-        "gap": 313,
-        "px": 722,
-        "wx": 1034,
-        "dir": -1,
-        "gainPositive": true,
-        "landing": 572,
-        "shot": "story-dash-1-start.png"
-      },
-      {
-        "kind": "finished",
-        "n": 1,
-        "endTime": 2.9249999999999923,
-        "workerReaction": "",
-        "sidesSwapped": true,
-        "gapAfter": 152,
-        "shot": "story-dash-1-landed.png"
-      },
-      {
-        "kind": "dash",
-        "n": 2,
-        "startTime": 4.400000000000008,
-        "phase": "startup@0.000",
-        "gap": 257,
-        "px": 843,
-        "wx": 586,
-        "dir": 1,
-        "gainPositive": true,
-        "landing": 993,
-        "shot": "story-dash-2-start.png"
-      },
-      {
-        "kind": "finished",
-        "n": 2,
-        "endTime": 4.933333333333368,
-        "workerReaction": "",
-        "sidesSwapped": true,
-        "gapAfter": 142,
-        "shot": "story-dash-2-landed.png"
-      },
-      {
-        "kind": "dash",
-        "n": 3,
-        "startTime": 7.71666666666684,
-        "phase": "startup@0.000",
-        "gap": 254,
-        "px": 727,
-        "wx": 981,
-        "dir": -1,
-        "gainPositive": false,
-        "landing": 577,
-        "shot": "story-dash-3-start.png"
-      },
-      {
-        "kind": "finished",
-        "n": 3,
-        "endTime": 8.250000000000172,
-        "workerReaction": "",
-        "sidesSwapped": true,
-        "gapAfter": 156,
-        "shot": "story-dash-3-landed.png"
-      },
-      {
-        "kind": "dash",
-        "n": 4,
-        "startTime": 15.191666666666444,
-        "phase": "startup@0.008",
-        "gap": 250,
-        "px": 865,
-        "wx": 615,
-        "dir": 1,
-        "gainPositive": false,
-        "landing": 1015,
-        "shot": "story-dash-4-start.png"
-      },
-      {
-        "kind": "finished",
-        "n": 4,
-        "endTime": 15.708333333333082,
-        "workerReaction": "",
-        "sidesSwapped": true,
-        "gapAfter": 140,
-        "shot": "story-dash-4-landed.png"
-      },
-      {
-        "kind": "dash",
-        "n": 5,
-        "startTime": 21.599999999999415,
-        "phase": "startup@0.008",
-        "gap": 253,
-        "px": 710,
-        "wx": 963,
-        "dir": -1,
-        "gainPositive": false,
-        "landing": 560,
-        "shot": "story-dash-5-start.png"
-      },
-      {
-        "kind": "finished",
-        "n": 5,
-        "endTime": 22.116666666666053,
-        "workerReaction": "",
-        "sidesSwapped": true,
-        "gapAfter": 153,
-        "shot": "story-dash-5-landed.png"
-      }
-    ],
-    "crossing": {
-      "n": 1,
-      "startTime": 2.3583333333333276,
-      "endTime": 2.9249999999999923,
-      "gap": 313,
-      "gainPositive": true,
-      "sidesSwapped": true
-    },
-    "caught": null
-  },
-  "versus": {
-    "clock": {
-      "frames": 2817,
-      "segments": [
-        {
-          "round": 1,
-          "frames": 1337,
-          "startTime": 0,
-          "endTime": 20.775
-        },
-        {
-          "round": 2,
-          "frames": 1145,
-          "startTime": 0,
-          "endTime": 17.95
-        },
-        {
-          "round": 3,
-          "frames": 335,
-          "startTime": 0,
-          "endTime": 5.242
-        }
-      ],
-      "problems": []
-    },
-    "dashes": [
-      {
-        "kind": "dash",
-        "n": 1,
-        "startTime": 2.475,
-        "phase": "startup@0.008",
-        "gap": 310,
-        "px": 724,
-        "wx": 1034,
-        "dir": -1,
-        "gainPositive": true,
-        "landing": 574,
-        "shot": "versus-dash-1-start.png"
-      },
-      {
-        "kind": "finished",
-        "n": 1,
-        "endTime": 3.025,
-        "workerReaction": "",
-        "sidesSwapped": true,
-        "gapAfter": 152,
-        "shot": "versus-dash-1-landed.png"
-      },
-      {
-        "kind": "dash",
-        "n": 2,
-        "startTime": 4.725,
-        "phase": "startup@0.000",
-        "gap": 258,
-        "px": 855,
-        "wx": 596,
-        "dir": 1,
-        "gainPositive": false,
-        "landing": 1005,
-        "shot": "versus-dash-2-start.png"
-      },
-      {
-        "kind": "caught",
-        "n": 2,
-        "endTime": 5.05,
-        "workerReaction": "light",
-        "sidesSwapped": true,
-        "gapAfter": 162,
-        "shot": "versus-dash-2-caught.png"
-      }
-    ],
-    "crossing": {
-      "n": 1,
-      "startTime": 2.475,
-      "endTime": 3.025,
-      "gap": 310,
-      "gainPositive": true,
-      "sidesSwapped": true
-    },
-    "caught": {
-      "n": 2,
-      "startTime": 4.725,
-      "endTime": 5.05,
-      "gap": 258,
-      "workerReaction": "light",
-      "sidesSwapped": true
-    }
-  },
+  "status": "complete",
+  "exitCode": 0,
   "arena": {
     "minX": 215,
     "maxX": 1385,
     "clearance": 150,
     "closeGap": 260,
     "maxGap": 340
+  },
+  "story": {
+    "status": "complete",
+    "dashes": [
+      {
+        "n": 1,
+        "startTime": 2.3583333333333276,
+        "endTime": 2.9249999999999923,
+        "gap": 316,
+        "px": 719,
+        "wx": 1034,
+        "gainPositive": true,
+        "landing": 569,
+        "response": "watch",
+        "outcome": "finished",
+        "workerReaction": "",
+        "sidesSwapped": true,
+        "catchTiming": null,
+        "gapAfter": 152,
+        "playerActions": [
+          "leadKick"
+        ],
+        "shot": {
+          "start": "story-dash-1-start.png",
+          "outcome": "story-dash-1-landed.png"
+        }
+      },
+      {
+        "n": 2,
+        "startTime": 4.400000000000008,
+        "endTime": 4.508333333333347,
+        "gap": 251,
+        "px": 834,
+        "wx": 583,
+        "gainPositive": true,
+        "landing": 984,
+        "response": "punish",
+        "outcome": "caught",
+        "workerReaction": "light",
+        "sidesSwapped": false,
+        "catchTiming": "before-swap",
+        "gapAfter": 163,
+        "playerActions": [
+          "jab"
+        ],
+        "shot": {
+          "start": "story-dash-2-start.png",
+          "outcome": "story-dash-2-caught.png"
+        }
+      }
+    ],
+    "crossing": {
+      "n": 1,
+      "startTime": 2.3583333333333276,
+      "endTime": 2.9249999999999923,
+      "gap": 316,
+      "px": 719,
+      "wx": 1034,
+      "gainPositive": true,
+      "landing": 569,
+      "response": "watch",
+      "outcome": "finished",
+      "workerReaction": "",
+      "sidesSwapped": true,
+      "catchTiming": null,
+      "gapAfter": 152,
+      "playerActions": [
+        "leadKick"
+      ],
+      "shot": {
+        "start": "story-dash-1-start.png",
+        "outcome": "story-dash-1-landed.png"
+      }
+    },
+    "caught": {
+      "n": 2,
+      "startTime": 4.400000000000008,
+      "endTime": 4.508333333333347,
+      "gap": 251,
+      "px": 834,
+      "wx": 583,
+      "gainPositive": true,
+      "landing": 984,
+      "response": "punish",
+      "outcome": "caught",
+      "workerReaction": "light",
+      "sidesSwapped": false,
+      "catchTiming": "before-swap",
+      "gapAfter": 163,
+      "playerActions": [
+        "jab"
+      ],
+      "shot": {
+        "start": "story-dash-2-start.png",
+        "outcome": "story-dash-2-caught.png"
+      }
+    },
+    "problems": [],
+    "clock": {
+      "frames": 301,
+      "segments": [
+        {
+          "round": 1,
+          "frames": 301,
+          "startTime": 0,
+          "endTime": 4.700000000000023
+        }
+      ],
+      "problems": []
+    },
+    "attempt": 1,
+    "attempts": [
+      {
+        "attempt": 1,
+        "status": "complete",
+        "problems": []
+      }
+    ]
+  },
+  "versus": {
+    "status": "complete",
+    "dashes": [
+      {
+        "n": 1,
+        "startTime": 2.475,
+        "endTime": 3.025,
+        "gap": 316,
+        "px": 719,
+        "wx": 1034,
+        "gainPositive": true,
+        "landing": 569,
+        "response": "watch",
+        "outcome": "finished",
+        "workerReaction": "",
+        "sidesSwapped": true,
+        "catchTiming": null,
+        "gapAfter": 152,
+        "playerActions": [
+          "leadKick"
+        ],
+        "shot": {
+          "start": "versus-dash-1-start.png",
+          "outcome": "versus-dash-1-landed.png"
+        }
+      },
+      {
+        "n": 2,
+        "startTime": 4.725,
+        "endTime": 4.833,
+        "gap": 253,
+        "px": 840,
+        "wx": 587,
+        "gainPositive": true,
+        "landing": 990,
+        "response": "punish",
+        "outcome": "caught",
+        "workerReaction": "light",
+        "sidesSwapped": false,
+        "catchTiming": "before-swap",
+        "gapAfter": 165,
+        "playerActions": [
+          "jab"
+        ],
+        "shot": {
+          "start": "versus-dash-2-start.png",
+          "outcome": "versus-dash-2-caught.png"
+        }
+      }
+    ],
+    "crossing": {
+      "n": 1,
+      "startTime": 2.475,
+      "endTime": 3.025,
+      "gap": 316,
+      "px": 719,
+      "wx": 1034,
+      "gainPositive": true,
+      "landing": 569,
+      "response": "watch",
+      "outcome": "finished",
+      "workerReaction": "",
+      "sidesSwapped": true,
+      "catchTiming": null,
+      "gapAfter": 152,
+      "playerActions": [
+        "leadKick"
+      ],
+      "shot": {
+        "start": "versus-dash-1-start.png",
+        "outcome": "versus-dash-1-landed.png"
+      }
+    },
+    "caught": {
+      "n": 2,
+      "startTime": 4.725,
+      "endTime": 4.833,
+      "gap": 253,
+      "px": 840,
+      "wx": 587,
+      "gainPositive": true,
+      "landing": 990,
+      "response": "punish",
+      "outcome": "caught",
+      "workerReaction": "light",
+      "sidesSwapped": false,
+      "catchTiming": "before-swap",
+      "gapAfter": 165,
+      "playerActions": [
+        "jab"
+      ],
+      "shot": {
+        "start": "versus-dash-2-start.png",
+        "outcome": "versus-dash-2-caught.png"
+      }
+    },
+    "problems": [],
+    "clock": {
+      "frames": 335,
+      "segments": [
+        {
+          "round": 1,
+          "frames": 335,
+          "startTime": 0,
+          "endTime": 5.192
+        }
+      ],
+      "problems": []
+    },
+    "attempt": 1,
+    "attempts": [
+      {
+        "attempt": 1,
+        "status": "complete",
+        "problems": []
+      }
+    ]
   }
 }
