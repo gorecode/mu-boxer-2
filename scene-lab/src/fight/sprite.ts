@@ -1,6 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
-import { boxerPose, officerIdleIndex, spriteSelection, workerPose } from './boxer-animation.ts';
+import { boxerPose, officerPose, spriteSelection, workerPose } from './boxer-animation.ts';
 import { dashPhase, dashProgress } from './dash.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
@@ -67,12 +67,13 @@ export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: numb
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
 export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer'): SpriteDraw[] {
   const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
-  // The campaign Officer owns two approved idle cels and no reaction art. The same
-  // cels stay under every passive reaction and the ending, while position, hurt flash
-  // and the ordinary KO/result paths keep running: a deliberately simple fallback,
-  // not substitute drawings borrowed from another fighter.
+  // The campaign Officer owns two approved idle cels and the six approved walk C cels,
+  // and no reaction art. A live walk cycle picks its cel; every passive reaction and the
+  // ending fall back to the idle cel, while position, hurt flash and the ordinary
+  // KO/result paths keep running: a deliberately simple fallback, not substitute
+  // drawings borrowed from another fighter.
   if (character === 'officer') {
-    const index = officerIdleIndex(time);
+    const index = officerPose(f, time);
     return [{ ...base(worker, 'officer', index, 0, manifest.officer[index], f.x, combatData.arena.ground - f.y, -f.facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {

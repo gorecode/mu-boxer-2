@@ -1,5 +1,5 @@
 import { commandState } from './commands.ts';
-import { canWalk, walkStride, workerWalkStride } from './boxer-animation.ts';
+import { canWalk, officerWalkStride, walkStride, workerWalkStride } from './boxer-animation.ts';
 import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMoves, type Attack, type Cel, type MoveCatalog, type CelsSnapshot } from './moves.ts';
 import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
@@ -183,8 +183,8 @@ export class FightSession {
     identifyLiveExecutions(s);
     sample();
     // Walk cycles belong to every seat: the boxer draws its four-step strip, the worker
-    // plays the approved six-pose walk A by its own stride. `workerPose` reads the
-    // worker's phase from `walk`, so both seats keep the same bookkeeping here.
+    // plays the approved six-pose walk A, the campaign Officer the approved six-cel walk C,
+    // each by its own stride. The pose readers consume the phase kept here.
     const walkers: FighterId[] = ['player', 'worker'];
     const beforeWalk = new Map(walkers.map(id => [id, s[id].x]));
     const frozen = s.hitstop > 0;
@@ -216,11 +216,12 @@ export class FightSession {
   /** Advances one seat's walk cycle from the resolved displacement of this step. */
   private updateWalk(s: Fight, id: FighterId, before: number): void {
     const f = s[id], delta = f.x - before;
-    const worker = s.match[id === 'player' ? 'p1' : 'p2'] === 'worker';
-    const stride = worker ? workerWalkStride : walkStride;
-    // The worker cycles only on real ground in the commanded direction: pressing into a
-    // wall or the opponent's body, and passive body separation, keep the stance.
-    const moved = worker ? delta * Math.sign(f.velocity) > 1e-9 : Math.abs(delta) > 1e-9;
+    const character = s.match[id === 'player' ? 'p1' : 'p2'];
+    const stride = character === 'officer' ? officerWalkStride : character === 'worker' ? workerWalkStride : walkStride;
+    // The directed cycles advance only on real ground in the commanded direction: pressing
+    // into a wall or the opponent's body, and passive body separation, keep the stance.
+    // The Boxer's four-step strip stays on the plain resolved displacement.
+    const moved = character === 'boxer' ? Math.abs(delta) > 1e-9 : delta * Math.sign(f.velocity) > 1e-9;
     f.walk = canWalk(f) && Math.abs(f.velocity) > 1 && moved
       ? (((f.walk ?? 0) + delta * f.facing) % stride + stride) % stride : null;
   }

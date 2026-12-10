@@ -37,28 +37,36 @@ test('the story route selects the Worker then the Officer, and the precinct stub
   assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
 });
 
-test('the Officer stands, takes hits and is knocked out without ever starting a voluntary action', () => {
+test('the Officer walks, takes hits and is knocked out without ever starting another voluntary action', () => {
   const s = officerFight();
   const session = new FightSession('street', false, s);
-  const startX = s.worker.x;
+  s.player.x = 400; s.worker.x = 1200;
   session.start();
-  // The countdown and a quiet second: the Officer keeps his stance and full HP.
-  for (let i = 0; i < 240; i++) session.step(idleInput(), dt);
+  // Out of range he closes the distance on his approved walk and keeps full HP.
+  const startX = s.worker.x;
+  let walked = false;
+  for (let i = 0; i < 240; i++) {
+    session.step(idleInput(), dt);
+    if (i === 60) { walked = s.worker.walk !== null; assert.equal(s.worker.velocity, -320, 'the ground speed is the declared walk speed'); }
+  }
+  assert.ok(s.worker.x < startX, 'the Officer walks toward the Boxer');
+  assert.ok(walked, 'the walk cycle is live while the distance is open');
   assert.equal(s.worker.hp, s.worker.maxHp);
-  assert.equal(s.worker.x, startX);
   assert.equal(s.worker.action, null);
   assert.equal(s.worker.blocking, false);
+  assert.equal(s.worker.crouch, false);
   assert.equal(s.worker.dash, null);
 
-  // The Boxer lands a jab; the Officer's measured idle silhouette is hittable.
+  // The Boxer lands a jab; the Officer's measured walking silhouette is hittable.
   const hit = { ...idleInput(), attackPressed: 'jab' as const };
+  s.player.x = s.worker.x - 200; s.player.facing = 1;
   session.step(hit, dt);
   for (let i = 0; i < 30; i++) session.step(idleInput(), dt);
-  assert.ok(s.worker.hp < s.worker.maxHp, 'the jab connects with the idle hurt geometry');
+  assert.ok(s.worker.hp < s.worker.maxHp, 'the jab connects with the walk hurt geometry');
   assert.ok(s.player.hp === s.player.maxHp, 'the Officer never strikes back');
   assert.equal(s.worker.action, null);
 
-  // The Officer never starts a move, guard, step, dash or attack, and the round still finishes.
+  // The Officer never starts a move, guard, dash or attack, and the round still finishes.
   for (let i = 0; i < 2400 && s.phase === 'fighting'; i++) {
     if (i % 45 === 0) { s.player.x = 760; s.worker.x = 960; s.worker.knockback = 0; s.player.facing = 1; s.worker.facing = -1; }
     session.step(i % 45 === 0 ? hit : idleInput(), dt);
@@ -82,29 +90,31 @@ test('the idle cycle uses the fight clock and stays frozen by pause, hitstop and
   assert.equal(officerIdleIndex(1.32), 0);
 
   const s = officerFight();
+  s.player.x = 700; s.worker.x = 1100;
   const session = new FightSession('street', false, s);
   session.start();
   for (let i = 0; i < 200; i++) session.step(idleInput(), dt);
-  s.hitstop = .1;
+  assert.equal(s.worker.walk, null, 'the middle band holds the idle drawing');
+  s.hitstop = .1; s.player.stop = .1; s.worker.stop = .1;
   const time = s.time;
   session.step(idleInput(), dt);
   assert.equal(s.time, time, 'hitstop freezes the simulation clock the idle reads');
   session.pause();
   session.step(idleInput(), dt);
   assert.equal(s.time, time, 'pause freezes the same clock');
-  s.hitstop = 0;
+  s.hitstop = 0; s.player.stop = 0; s.worker.stop = 0;
   session.resume();
   session.step(idleInput(), dt);
   assert.ok(s.time > time);
 });
 
-test('both registered Officer cels draw at the supplied anchor, facing either side, through reactions and the KO fall', () => {
+test('both registered Officer cels draw at the supplied anchor and scale, facing either side, through reactions and the KO fall', () => {
   const s = officerFight();
   const atStart = fighterSprites(s.worker, true, manifest, 0, null, false, false, undefined, undefined, moves, 'officer');
   assert.equal(atStart.length, 1);
   assert.equal(atStart[0].category, 'officer');
   assert.equal(atStart[0].index, 0);
-  assert.deepEqual(atStart[0].frame, { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1 });
+  assert.deepEqual(atStart[0].frame, { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 });
   assert.equal(atStart[0].facing, 1, 'the left-facing source stays unmirrored while the model faces left');
 
   const second = fighterSprites(s.worker, true, manifest, .8, null, false, false, undefined, undefined, moves, 'officer');
@@ -119,26 +129,26 @@ test('both registered Officer cels draw at the supplied anchor, facing either si
   assert.equal(down[0].index, 1, 'the idle fallback keeps using his own approved cel');
 });
 
-test('the idle hurt geometry is the measured Officer silhouette at the registered anchor and mirrors with facing', () => {
+test('the idle hurt geometry is the measured Officer silhouette at the registered scale and mirrors with facing', () => {
   const s = officerFight();
   const right = fighterGeometry(s.worker, true, moves, 'officer');
   assert.deepEqual(right.hit, []);
   assert.deepEqual(right.hurt, [
-    { left: s.worker.x - 156, right: s.worker.x + 162, bottom: 0, top: 180 },
-    { left: s.worker.x - 149, right: s.worker.x + 134, bottom: 180, top: 450 },
-    { left: s.worker.x - 58, right: s.worker.x + 73, bottom: 450, top: 522 },
+    { left: s.worker.x - 166.9, right: s.worker.x + 173.3, bottom: 0, top: 192.6 },
+    { left: s.worker.x - 159.4, right: s.worker.x + 143.4, bottom: 192.6, top: 481.5 },
+    { left: s.worker.x - 62.1, right: s.worker.x + 78.1, bottom: 481.5, top: 558.5 },
   ]);
   s.worker.facing = 1;
   const left = fighterGeometry(s.worker, true, moves, 'officer');
   assert.deepEqual(left.hurt.map(box => [box.left, box.right]), [
-    [s.worker.x - 162, s.worker.x + 156],
-    [s.worker.x - 134, s.worker.x + 149],
-    [s.worker.x - 73, s.worker.x + 58],
+    [s.worker.x - 173.3, s.worker.x + 166.9],
+    [s.worker.x - 143.4, s.worker.x + 159.4],
+    [s.worker.x - 78.1, s.worker.x + 62.1],
   ]);
   // The catalog carries the same measured boxes, so no drawing change can drift silently.
   assert.deepEqual(combatData.geometry.officer, [
-    { left: -162, bottom: 0, right: 156, top: 180 },
-    { left: -134, bottom: 180, right: 149, top: 450 },
-    { left: -73, bottom: 450, right: 58, top: 522 },
+    { left: -173.3, bottom: 0, right: 166.9, top: 192.6 },
+    { left: -143.4, bottom: 192.6, right: 159.4, top: 481.5 },
+    { left: -78.1, bottom: 481.5, right: 62.1, top: 558.5 },
   ]);
 });

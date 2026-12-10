@@ -1,7 +1,7 @@
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt } from './moves.ts';
 import { dashPhase, dashProgress } from './dash.ts';
-import type { SpriteCategory } from './sprite-sets.ts';
+import { officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
 import type { FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
@@ -16,6 +16,29 @@ export const officerIdleDurationsMs = [730, 590] as const;
 export function officerIdleIndex(time: number): 0 | 1 {
   const phase = ((time * 1000) % officerIdleCycleMs + officerIdleCycleMs) % officerIdleCycleMs;
   return phase < officerIdleDurationsMs[0] ? 0 : 1;
+}
+/**
+ * The approved walk C of the campaign Officer (precinct walk-c @974172c): six drawings
+ * over 389 arena pixels of directed ground. The registration table is asymmetric —
+ * 60.5 / 73.5 / 52 / 67.5 / 82 / 53.5 px — so a retreat rewinds the same cels instead of
+ * replaying a mirrored or re-timed cycle. The phase advances on resolved voluntary
+ * displacement, exactly like the Worker's walk A, so walls, body push and hit pushback
+ * leave the idle drawing in place.
+ */
+export const officerWalkStride = 389;
+const officerWalkBands = [0, 60.5, 134, 186, 253.5, 335.5, 389] as const;
+/** Registration table of walk C: the drawing a walked phase falls into (officer poses 2..7). */
+export function officerWalkPose(walk: number): number {
+  const phase = ((walk % officerWalkStride) + officerWalkStride) % officerWalkStride;
+  return officerWalkBase + officerWalkBands.findIndex((edge, index) => index > 0 && phase < edge) - 1;
+}
+/** The Officer's walk cel while the combat model keeps a cycle, otherwise null. */
+export function officerWalkFrame(f: Fighter): number | null {
+  return f.walk !== null && canWalk(f) ? officerWalkPose(f.walk) : null;
+}
+/** The Officer's drawing: the walk C cel while he keeps a cycle, otherwise the idle cel of the fight clock. */
+export function officerPose(f: Fighter, time: number): number {
+  return officerWalkFrame(f) ?? officerIdleIndex(time);
 }
 /**
  * The approved worker walk A «Ровный шаг» (handoff walk-a @6019924): six drawings

@@ -20,9 +20,10 @@ runtime cels are lossless WebP copies:
 - `scene-lab/public/art/fight/officer-0.webp` — c-1, RGBA pixels identical;
 - `scene-lab/public/art/fight/officer-1.webp` — c-3, RGBA pixels identical.
 
-Canvas `452 × 590`, anchor `(226, 570)`, scale `1`, source faces left. The runtime
-manifest registers both cels with those values. `SHA256SUMS` and
-`registration.json` are preserved next to the sources.
+Canvas `452 × 590`, anchor `(226, 570)`, source faces left. At this milestone the
+runtime manifest registered both cels at scale `1`; #504 moved the shared scale to the
+approved walk preview `1.07` so walk and idle keep the same drawn size. `SHA256SUMS`
+and `registration.json` are preserved next to the sources.
 
 Idle exposure is 730 ms for c-1 and 590 ms for c-3 over a continuous 1320 ms
 cycle. The phase reads the fight clock (`Fight.time`), so pause and hitstop freeze

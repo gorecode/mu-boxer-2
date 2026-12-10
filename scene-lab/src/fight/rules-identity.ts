@@ -63,8 +63,11 @@ import { combatData } from './combat-data.ts';
  * Version 21 is that bump for the campaign Officer and the shared voluntary ability gate (#497):
  * AI and human starts now revalidate an explicit per-character grant and the live state before
  * activation, the Officer's empty set always idles, and the catalog gains his idle hurt geometry.
+ * Version 22 is that bump for the Officer's walk C (#504): he is granted ground walking, the
+ * campaign policy approaches, retreats and holds by distance, and a walk phase advances on the
+ * resolved voluntary displacement through six own hurt envelopes at the shared 1.07 scale.
  */
-export const RULES_IDENTITY_VERSION = 21;
+export const RULES_IDENTITY_VERSION = 22;
 
 export interface RulesIdentity { version: number; digest: string }
 
