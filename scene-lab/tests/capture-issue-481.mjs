@@ -2,18 +2,23 @@
 // real routes. Route A is the story fight (root → new game → intro → prologue → worker
 // scene), route B is Versus Against CPU. On each route the Boxer baits with whiffed lead
 // kicks from a 260–340 px gap inside the gain-positive half of the arena: the first
-// Worker crossing from the medium band is left alone (the successful medium-range side
-// change), every other attempt is punished with fresh jabs (the caught attempt). Every
-// frame the page samples its own diagnostic data attributes, so the recorded gap and
-// each fighter's action are exact; each route retries up to three times and keeps the
-// attempt that shows both sides of the evidence. Every fighting frame must carry the
-// round clock, nondecreasing inside its round with hitstop repeats allowed; a missing or
-// invalid clock aborts the capture with the offending frames instead of a null time.
-// Usage: node tests/capture-issue-481.mjs <baseUrl> <outDir>
+// gain-positive medium crossing is left alone (the successful medium-range side change),
+// every other attempt is punished with fresh jabs (the caught attempt).
+//
+// #488: the drive records the response it gave each dash, and dash-evidence.ts derives
+// the outcome, gap, gain, sides and catch placement from the sampled frames. Each route
+// must carry both examples separately — a watched, gain-positive medium crossing that
+// landed uncaught, and a punished attempt that was caught. Up to three attempts are
+// preserved on disk; if both examples are still missing the summary says `incomplete`
+// and the process exits nonzero instead of publishing an ordinary summary.
+//
+// Every fighting frame must carry the round clock, nondecreasing inside its round with
+// hitstop repeats allowed; a missing or invalid clock is an incomplete route and keeps
+// the offending frames. Usage: node tests/capture-issue-481.mjs <baseUrl> <outDir>
 import { chromium } from '@playwright/test';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { checkFightClock } from './dash-clock.ts';
+import { buildCaptureSummary, DASH_ARENA, dashGain, validateRoute } from './dash-evidence.ts';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4291/';
 const out = process.argv[3] ?? '/tmp/opencode/issue-481/shots';
@@ -21,7 +26,7 @@ mkdirSync(out, { recursive: true });
 const results = {};
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 
-const ARENA = { minX: 215, maxX: 1385, clearance: 150, closeGap: 260, maxGap: 340 };
+const ARENA = DASH_ARENA;
 
 /** Per-frame sampler: one entry per rendered frame while the round fights. */
 const SAMPLER = `(() => {
@@ -62,13 +67,7 @@ const sample = page => page.evaluate(() => {
 });
 
 /** The Worker's own space-gain verdict for the current pair of positions (#481). */
-const gain = s => {
-  const dir = Math.sign(s.px - s.wx) || 1;
-  const landing = s.px + dir * ARENA.clearance;
-  const behindBefore = dir > 0 ? s.wx - ARENA.minX : ARENA.maxX - s.wx;
-  const behindAfter = dir > 0 ? ARENA.maxX - landing : landing - ARENA.minX;
-  return { dir, gain: behindAfter > behindBefore, landing };
-};
+const gain = s => dashGain(s.px, s.wx);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -82,7 +81,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  */
 async function drive(page, label, outDir, deadlineMs) {
   const events = [];
-  const state = { dashes: 0, lastHeavy: 0, keys: { a: false, d: false, l: false }, mediumWatched: false, caught: false, success: false };
+  const state = {
+    dashes: 0, lastHeavy: 0, keys: { a: false, d: false, l: false },
+    mediumWatched: false, current: null, responses: [], caught: false, success: false,
+  };
   const key = async (code, down) => {
     if (state.keys[code.toLowerCase()] === down) return;
     state.keys[code.toLowerCase()] = down;
@@ -108,55 +110,69 @@ async function drive(page, label, outDir, deadlineMs) {
       console.log(`${label}: t=${Math.round((Date.now() - start) / 1000)}s gap=${Math.round(s.gap)} sum=${Math.round(s.px + s.wx)} px=${Math.round(s.px)} wx=${Math.round(s.wx)} pAct=${s.pAct || '-'} wAct=${s.wAct || '-'} pReact=${s.pReact || '-'} wReact=${s.wReact || '-'} cd=${s.wDashCd.toFixed(1)}`);
     }
     const dir = Math.sign(s.px - s.wx) || 1;
-    const { gain: ok, landing } = gain(s);
-    const landingOk = dir > 0 ? landing <= ARENA.maxX : landing >= ARENA.minX;
     // A dash that just left: pick the answer to this attempt and try to catch the moment.
-    // The first crossing from inside the medium band rides unimpeded — that is the
-    // successful side change the issue asks to see; every other dash, close band included,
-    // is punished with fresh jabs.
+    // The first gain-positive crossing from inside the medium band rides unimpeded — that
+    // is the successful side change the issue asks to see; every other dash, close band
+    // included, is punished with fresh jabs. The dash startup freezes both bodies, so the
+    // pre-dash sample still carries the true start gap and the gain verdict.
     if (s.wDash && !lastSample.wDash) {
-      orderAtDash = Math.sign(lastSample.px - lastSample.wx) || 1;
+      const before = s.wDash.startsWith('startup') ? s : lastSample;
+      const startGap = Math.round(before.gap);
+      const verdict = gain(before);
+      // Leave a 5 px margin at each end of the drive's watch band so a sampled start
+      // gap can never put the watched dash outside the 260–340 px acceptance band.
+      const mediumStart = startGap > ARENA.closeGap + 5 && startGap <= ARENA.maxGap - 5;
+      const watched = mediumStart && verdict.gain && !state.mediumWatched;
+      if (watched) state.mediumWatched = true;
+      orderAtDash = verdict.dir;
       state.dashes++;
-      const mediumStart = Math.round(s.gap) > 260 && Math.round(s.gap) <= 340;
-      const punish = !(mediumStart && !state.mediumWatched);
-      if (!punish) state.mediumWatched = true;
+      state.responses.push(watched ? 'watch' : 'punish');
+      state.current = { watched };
       events.push({
         kind: 'dash-start', n: state.dashes,
-        gap: Math.round(s.gap), px: Math.round(s.px), wx: Math.round(s.wx),
-        dir, gainPositive: ok, landingOk, landing: Math.round(landing),
-        punishedWith: punish ? 'jab' : 'nothing',
+        gap: startGap, px: Math.round(before.px), wx: Math.round(before.wx),
+        dir: verdict.dir, gainPositive: verdict.gain,
+        landingOk: verdict.dir > 0 ? verdict.landing <= ARENA.maxX : verdict.landing >= ARENA.minX,
+        landing: Math.round(verdict.landing),
+        response: watched ? 'watch' : 'punish',
       });
-      console.log(`${label}: dash #${state.dashes} at gap ${Math.round(s.gap)} (gain ${ok}, landing ${landingOk}) → ${punish ? 'punish' : 'watch'}`);
+      console.log(`${label}: dash #${state.dashes} at gap ${startGap} (gain ${verdict.gain}) → ${watched ? 'watch' : 'punish'}`);
       await releaseAll();
+      // The punish jab leaves before the screenshot: its 0.08 s windup must still cover
+      // the crossing, and a 0.2–0.3 s screenshot would let the Worker land behind first.
+      if (!watched) await page.keyboard.press('KeyJ', { delay: 40 });
       events[events.length - 1].shot = await shot(`dash-${state.dashes}-start`);
     }
     // A dash that just ended: record how it ended and try to catch the pose.
     if (!s.wDash && lastSample.wDash) {
       const caught = !!s.wReact;
-      const swapped = Math.sign(s.px - s.wx) !== orderAtDash;
+      const endDir = Math.sign(s.px - s.wx);
+      const swapped = endDir !== 0 && endDir !== orderAtDash;
+      const current = state.current ?? { watched: false };
       events.push({
         kind: caught ? 'caught' : 'finished', n: state.dashes,
+        response: current.watched ? 'watch' : 'punish',
         workerReaction: s.wReact, sidesSwapped: swapped,
+        catchTiming: caught ? (swapped ? 'after-swap' : 'before-swap') : null,
         px: Math.round(s.px), wx: Math.round(s.wx), gapAfter: Math.round(s.gap),
       });
-      console.log(`${label}: dash #${state.dashes} ${caught ? 'CAUGHT' : 'finished'} (sides swapped: ${swapped})`);
+      console.log(`${label}: dash #${state.dashes} ${caught ? 'CAUGHT' : 'finished'} (sides swapped: ${swapped}${caught ? `, ${swapped ? 'after' : 'before'}-swap` : ''})`);
       await releaseAll();
       events[events.length - 1].shot = await shot(`dash-${state.dashes}-${caught ? 'caught' : 'landed'}`);
       // The route is done once a watched medium crossing landed uncaught on the far side
-      // and a punished attempt was caught: both halves of the issue's evidence are in.
-      const start = events.findLast(e => e.kind === 'dash-start' && e.n === state.dashes);
-      const medium = start && start.gap > 260 && start.gap <= 340;
-      if (caught) state.caught = true;
-      if (!caught && swapped && medium) state.success = true;
+      // and a separately punished attempt was caught: both halves of the evidence are in.
+      if (!current.watched && caught) state.caught = true;
+      if (current.watched && !caught && swapped) state.success = true;
+      state.current = null;
       if (state.caught && state.success) break;
     }
     if (s.wReact && !lastSample.wReact) events.push({ kind: 'worker-hit', reaction: s.wReact, gap: Math.round(s.gap) });
     if (s.pAct === 'leadKick' && !lastSample.pAct) events.push({ kind: 'whiff-kick', gap: Math.round(s.gap), px: Math.round(s.px), wx: Math.round(s.wx) });
-    // The punishment jabs: pressed again on every free tick while a later dash is in
-    // flight and still on the Boxer's side of the pair, so a hitstun cannot swallow the
-    // answer; once the Worker has crossed, a forward jab would whiff behind it.
-    if (state.dashes >= 2 && s.wDash && !s.pAct && !s.pReact
-      && Math.sign(s.px - s.wx) === orderAtDash) await page.keyboard.press('KeyJ', { delay: 40 });
+    // Keep answering the punished dash until it ends: the Boxer's own bait recovery can
+    // swallow the first jab, and once the Worker has crossed the free Boxer turns and a
+    // fresh jab catches the dash recovery — the after-swap case the summary must keep.
+    if (state.current && !state.current.watched && s.wDash && lastSample.wDash
+      && !s.pAct && !s.pReact) await page.keyboard.press('KeyJ', { delay: 40 });
     // Steering: bait from 292–318 px. That band sits below the Worker's sliding thrust
     // range (it answers recoveries only from 320 px out) and below its approach trigger,
     // so a tap there is a clean contactless execution the brain can watch while the
@@ -197,52 +213,18 @@ async function drive(page, label, outDir, deadlineMs) {
     lastSample = s;
   }
   await releaseAll();
-  // The per-frame log is the authoritative record: the drive ticks are far coarser than a
-  // frame, so every dash is re-derived from the frames, with exact gaps and outcomes.
+  // The per-frame log is authoritative for every outcome: dash-evidence.ts derives the
+  // starts, gaps, gain, sides and catches from it, then validates the two required
+  // examples. A failing clock or a missing example is an incomplete route, not a throw.
   const frames = await page.evaluate(() => window.__mu481 ?? []);
   writeFileSync(resolve(outDir, `${label}-frames.json`), JSON.stringify(frames));
-  const clock = checkFightClock(frames);
-  if (clock.problems.length) {
-    for (const problem of clock.problems.slice(0, 5)) {
-      const detail = problem.reason === 'decreased'
-        ? `${problem.previous} → ${problem.value}`
-        : `raw ${JSON.stringify(problem.clock ?? null)}`;
-      console.error(`${label}: FIGHT CLOCK ${problem.reason} at frame ${problem.index} (${problem.phase}, round ${problem.round}): ${detail}`);
-    }
-    throw new Error(`${label}: ${clock.problems.length} fighting frames have a missing or invalid fight clock; ${label}-frames.json keeps the raw samples`);
-  }
-  const exact = [];
-  let n = 0, startFrame = null, orderAt = 0;
-  for (const f of frames) {
-    if (f.phase !== 'fighting' || f.px === undefined) continue;
-    if (f.wDash && !startFrame) {
-      n++;
-      startFrame = f;
-      orderAt = Math.sign(f.px - f.wx) || 1;
-      const dir = Math.sign(f.px - f.wx) || 1;
-      const landing = f.px + dir * ARENA.clearance;
-      const wb = dir > 0 ? f.wx - ARENA.minX : ARENA.maxX - f.wx;
-      const wa = dir > 0 ? ARENA.maxX - landing : landing - ARENA.minX;
-      exact.push({
-        kind: 'dash', n, startTime: f.t, phase: f.wDash,
-        gap: Math.round(Math.abs(f.px - f.wx)), px: Math.round(f.px), wx: Math.round(f.wx),
-        dir, gainPositive: wa > wb, landing: Math.round(landing),
-        shot: events.find(e => e.kind === 'dash-start' && e.n === n)?.shot,
-      });
-    } else if (!f.wDash && startFrame) {
-      const caught = !!f.wReact;
-      exact.push({
-        kind: caught ? 'caught' : 'finished', n,
-        endTime: f.t, workerReaction: f.wReact ?? '',
-        sidesSwapped: Math.sign(f.px - f.wx) !== orderAt,
-        gapAfter: Math.round(Math.abs(f.px - f.wx)),
-        shot: events.find(e => (e.kind === 'caught' || e.kind === 'finished') && e.n === n)?.shot,
-      });
-      startFrame = null;
-    }
-  }
-  console.log(`${label}: drive done, ${frames.length} frames, ${exact.length} exact dash records`);
-  return { live: events, dashes: exact, clock };
+  const evidence = validateRoute(frames, state.responses);
+  for (const problem of evidence.problems) console.error(`${label}: ${problem.code}: ${problem.detail}`);
+  const seen = evidence.dashes
+    .map(d => `#${d.n} ${d.response} gap ${d.gap} gain ${d.gainPositive} → ${d.outcome}${d.catchTiming ? ` (${d.catchTiming})` : ''}`)
+    .join('; ');
+  console.log(`${label}: drive done, ${frames.length} frames, ${evidence.dashes.length} frame-derived dashes${seen ? `: ${seen}` : ''}`);
+  return { live: events, evidence };
 }
 
 async function openStory(page) {
@@ -286,62 +268,88 @@ async function route(label, open, outDir, deadlineMs = 90_000) {
   await sleep(500);
   const where = await sample(page);
   console.log(`${label}: fighting at gap ${Math.round(where.gap)} (px ${Math.round(where.px)}, wx ${Math.round(where.wx)})`);
-  const { dashes, clock } = await drive(page, label, outDir, deadlineMs);
+  const { evidence, live: events } = await drive(page, label, outDir, deadlineMs);
   await context.close();
-  return { dashes, clock };
+  return { evidence, events };
 }
 
-// The watched medium crossing and the caught attempt are named with the finite model times
-// their dash-start and outcome frames carried, so the summary can be placed on the round clock.
-const crossingOf = dashes => {
-  const index = dashes.findIndex((d, i) => d.kind === 'dash' && d.gap > 260 && d.gap <= 340
-    && dashes[i + 1]?.kind === 'finished' && dashes[i + 1].n === d.n && dashes[i + 1].sidesSwapped);
-  if (index < 0) return null;
-  const dash = dashes[index], outcome = dashes[index + 1];
+/** Attaches the screenshots the drive took to the frame-derived dash records. */
+function withShots(evidence, events) {
+  const shots = new Map();
+  for (const event of events) {
+    if (!event.shot) continue;
+    const current = shots.get(event.n) ?? {};
+    if (event.kind === 'dash-start') current.start = event.shot;
+    else if (event.kind === 'caught' || event.kind === 'finished') current.outcome = event.shot;
+    shots.set(event.n, current);
+  }
+  const dashes = evidence.dashes.map(dash => shots.has(dash.n) ? { ...dash, shot: shots.get(dash.n) } : dash);
+  const byNumber = n => dashes.find(dash => dash.n === n) ?? null;
   return {
-    n: dash.n, startTime: dash.startTime, endTime: outcome.endTime,
-    gap: dash.gap, gainPositive: dash.gainPositive, sidesSwapped: outcome.sidesSwapped,
+    ...evidence,
+    dashes,
+    crossing: evidence.crossing ? byNumber(evidence.crossing.n) : null,
+    caught: evidence.caught ? byNumber(evidence.caught.n) : null,
   };
-};
-const caughtOf = dashes => {
-  const index = dashes.findIndex(d => d.kind === 'caught');
-  if (index < 0) return null;
-  const outcome = dashes[index];
-  const dash = dashes.slice(0, index).reverse().find(d => d.kind === 'dash' && d.n === outcome.n);
-  if (!dash) return null;
-  return {
-    n: outcome.n, startTime: dash.startTime, endTime: outcome.endTime,
-    gap: dash.gap, workerReaction: outcome.workerReaction, sidesSwapped: outcome.sidesSwapped,
-  };
-};
+}
 
-// Each route gets up to three live attempts; the attempt that shows the watched medium
-// crossing land uncaught on the far side AND a punished attempt caught wins, and its
-// frames and screenshots are promoted to the evidence folder.
+const attemptSummary = attempts => attempts.map(attempt => ({
+  attempt: attempt.attempt,
+  status: attempt.evidence?.status ?? 'error',
+  problems: attempt.evidence?.problems ?? [{ code: 'attempt-error', detail: attempt.error }],
+}));
+
+// Each route gets up to three live attempts; every attempt keeps its frames, screenshots
+// and classified evidence on disk for diagnosis. The first attempt that shows BOTH
+// examples wins and is promoted to the evidence folder; after three misses the route
+// stays incomplete and the capture exits nonzero.
 for (const [label, open] of [['story', openStory], ['versus', openVersus]]) {
-  let best = null;
+  const attempts = [];
   for (let attempt = 1; attempt <= 3; attempt++) {
     const attemptDir = resolve(out, `${label}-attempt${attempt}`);
     mkdirSync(attemptDir, { recursive: true });
-    const { dashes, clock } = await route(label, open, attemptDir);
-    const hasSuccess = dashes.some((d, i) => d.kind === 'dash' && d.gap > 260 && d.gap <= 340
-      && dashes[i + 1]?.kind === 'finished' && dashes[i + 1].n === d.n && dashes[i + 1].sidesSwapped);
-    const hasCaught = dashes.some(d => d.kind === 'caught');
-    const score = (hasSuccess ? 1 : 0) + (hasCaught ? 1 : 0);
-    console.log(`${label}: attempt ${attempt} score ${score} (medium side change ${hasSuccess}, caught attempt ${hasCaught})`);
-    if (!best || score > best.score) best = { score, attemptDir, dashes, clock, hasSuccess, hasCaught, attempt };
-    if (score === 2) break;
+    try {
+      const { evidence, events } = await route(label, open, attemptDir);
+      const record = withShots(evidence, events);
+      writeFileSync(resolve(attemptDir, `${label}-evidence.json`), JSON.stringify(record, null, 2));
+      attempts.push({ attempt, attemptDir, evidence: record });
+      console.log(`${label}: attempt ${attempt} ${record.status}${record.problems.length ? ` (${record.problems.map(problem => problem.code).join(', ')})` : ' (both examples)'}`);
+      if (record.status === 'complete') break;
+    } catch (error) {
+      const detail = `${error?.stack ?? error}`;
+      attempts.push({ attempt, attemptDir, error: detail });
+      console.error(`${label}: attempt ${attempt} failed: ${detail}`);
+    }
   }
-  console.log(`${label}: best attempt ${best.attempt} (score ${best.score})`);
+  const complete = attempts.find(attempt => attempt.evidence?.status === 'complete');
+  const best = complete ?? attempts
+    .filter(attempt => attempt.evidence)
+    .sort((a, b) => (b.evidence.caught ? 1 : 0) + (b.evidence.crossing ? 1 : 0)
+      - ((a.evidence.caught ? 1 : 0) + (a.evidence.crossing ? 1 : 0)))[0];
+  if (!best) {
+    const detail = attempts.map(attempt => `attempt ${attempt.attempt}: ${attempt.error ?? 'no evidence'}`).join(' | ');
+    results[label] = {
+      status: 'incomplete', dashes: [], crossing: null, caught: null,
+      problems: [{ code: 'attempt-error', detail }],
+      clock: { frames: 0, segments: [], problems: [] },
+      attempt: null, attempts: attemptSummary(attempts),
+    };
+    continue;
+  }
+  console.log(`${label}: selected attempt ${best.attempt} (${best.evidence.status})`);
   writeFileSync(resolve(out, `${label}-frames.json`), readFileSync(resolve(best.attemptDir, `${label}-frames.json`)));
   for (const f of readdirSync(best.attemptDir)) if (f.endsWith('.png')) copyFileSync(resolve(best.attemptDir, f), resolve(out, f));
-  results[label] = {
-    clock: best.clock,
-    dashes: best.dashes,
-    crossing: crossingOf(best.dashes),
-    caught: caughtOf(best.dashes),
-  };
+  results[label] = { ...best.evidence, attempt: best.attempt, attempts: attemptSummary(attempts) };
 }
-writeFileSync(resolve(out, 'capture-summary.json'), JSON.stringify({ story: results.story, versus: results.versus, arena: ARENA }, null, 2));
-console.log('summary written to', resolve(out, 'capture-summary.json'));
+
+const summary = buildCaptureSummary({ story: results.story, versus: results.versus });
+writeFileSync(resolve(out, 'capture-summary.json'), JSON.stringify(summary, null, 2));
+console.log('summary written to', resolve(out, 'capture-summary.json'), `(${summary.status})`);
 await browser.close();
+if (summary.status !== 'complete') {
+  for (const label of ['story', 'versus']) {
+    for (const problem of summary[label].problems) console.error(`${label}: ${problem.code}: ${problem.detail}`);
+  }
+  console.error(`EVIDENCE INCOMPLETE: ${summary.exitCode}`);
+  process.exitCode = summary.exitCode;
+}
