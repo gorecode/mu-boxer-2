@@ -1,0 +1,194 @@
+{
+  "canvas": [
+    620,
+    648
+  ],
+  "anchor": [
+    310,
+    608
+  ],
+  "scale": 1.07,
+  "facing": "left",
+  "idleComparisonScale": 1.07,
+  "targetPreviewSpeed": 276,
+  "stanceDistancesWorldPx": [
+    202,
+    187
+  ],
+  "spriteStartDistanceWorldPx": [
+    0,
+    60.5,
+    134.0,
+    186.0,
+    253.5,
+    335.5,
+    389.0
+  ],
+  "frames": [
+    {
+      "supportX": 273,
+      "holsterTopLeft": [
+        395,
+        327
+      ],
+      "stanceLegLandmarks": [
+        [
+          380,
+          364
+        ],
+        [
+          304,
+          451
+        ],
+        [
+          263,
+          559
+        ]
+      ],
+      "projectedStanceThighAndShin": [
+        123.6,
+        123.6
+      ],
+      "crownToFloor": 562.8
+    },
+    {
+      "supportX": 349,
+      "holsterTopLeft": [
+        408,
+        328
+      ],
+      "stanceLegLandmarks": [
+        [
+          391,
+          365
+        ],
+        [
+          316,
+          448
+        ],
+        [
+          335,
+          565
+        ]
+      ],
+      "projectedStanceThighAndShin": [
+        119.7,
+        126.8
+      ],
+      "crownToFloor": 560.7
+    },
+    {
+      "supportX": 410,
+      "holsterTopLeft": [
+        394,
+        313
+      ],
+      "stanceLegLandmarks": [
+        [
+          392,
+          343
+        ],
+        [
+          393,
+          452
+        ],
+        [
+          420,
+          565
+        ]
+      ],
+      "projectedStanceThighAndShin": [
+        116.6,
+        124.3
+      ],
+      "crownToFloor": 574.6
+    },
+    {
+      "supportX": 258,
+      "holsterTopLeft": [
+        397,
+        327
+      ],
+      "stanceLegLandmarks": [
+        [
+          381,
+          366
+        ],
+        [
+          301,
+          453
+        ],
+        [
+          250,
+          557
+        ]
+      ],
+      "projectedStanceThighAndShin": [
+        126.5,
+        123.9
+      ],
+      "crownToFloor": 560.7
+    },
+    {
+      "supportX": 347,
+      "holsterTopLeft": [
+        409,
+        324
+      ],
+      "stanceLegLandmarks": [
+        [
+          391,
+          361
+        ],
+        [
+          318,
+          444
+        ],
+        [
+          334,
+          562
+        ]
+      ],
+      "projectedStanceThighAndShin": [
+        118.3,
+        127.4
+      ],
+      "crownToFloor": 565.0
+    },
+    {
+      "supportX": 411,
+      "holsterTopLeft": [
+        402,
+        322
+      ],
+      "stanceLegLandmarks": [
+        [
+          396,
+          355
+        ],
+        [
+          382,
+          467
+        ],
+        [
+          408,
+          566
+        ]
+      ],
+      "projectedStanceThighAndShin": [
+        120.8,
+        109.5
+      ],
+      "crownToFloor": 566.0
+    }
+  ],
+  "previousHeights": [
+    536,
+    541,
+    543,
+    538,
+    546,
+    543
+  ],
+  "legMeasurements": "Approximate 2D landmark distances, not 3D bone lengths."
+}

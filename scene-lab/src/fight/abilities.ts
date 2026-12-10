@@ -29,10 +29,10 @@ const WORKER_GRANTS: readonly VoluntaryAbility[] = [
   'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick',
 ];
 /**
- * The campaign Officer's voluntary set is intentionally empty. His two approved idle
- * cels carry no move, guard, step, dash or attack, so every request resolves to idle.
+ * The campaign Officer owns ground walking only (#504): the approved walk C cels carry
+ * no move, guard, dash or attack, so every other request resolves to idle.
  */
-const OFFICER_GRANTS: readonly VoluntaryAbility[] = [];
+const OFFICER_GRANTS: readonly VoluntaryAbility[] = ['walk'];
 
 /** Explicit grants per character; the exhaustive record keeps every roster addition honest. */
 export const CHARACTER_VOLUNTARY_GRANTS: Record<CharacterId, readonly VoluntaryAbility[]> = {

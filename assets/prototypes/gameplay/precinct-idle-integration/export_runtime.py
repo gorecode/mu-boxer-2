@@ -2,9 +2,10 @@
 
 Source of truth: handoff/precinct-graphics/idle-c at revision
 d79212f9225d24ac123ffe9a4d286812ace8d9fa, certified by its SHA256SUMS. The two
-exact RGBA PNGs (452x590, anchor (226, 570), scale 1, source faces left) become
-lossless officer-0.webp and officer-1.webp. The runtime manifest registers both
-cels; the measured idle hurt envelope lives in combat-data.json. Re-running is
+exact RGBA PNGs (452x590, anchor (226, 570), source faces left) become lossless officer-0.webp and
+officer-1.webp at the walk C preview scale 1.07, the same scale the approved walk
+cycle uses so a walk/idle transition never jumps size. The runtime manifest
+registers both cels; the measured idle hurt envelope lives in combat-data.json. Re-running is
 idempotent: every assertion must hold again.
 """
 from pathlib import Path
@@ -22,14 +23,15 @@ combat_path = project / 'scene-lab/src/fight/combat-data.json'
 SOURCE_REVISION = 'd79212f9225d24ac123ffe9a4d286812ace8d9fa'
 CANVAS = (452, 590)
 ANCHOR = (226, 570)
-FRAME = dict(width=CANVAS[0], height=CANVAS[1], anchorX=ANCHOR[0], anchorY=ANCHOR[1], scale=1)
+SCALE = 1.07
+FRAME = dict(width=CANVAS[0], height=CANVAS[1], anchorX=ANCHOR[0], anchorY=ANCHOR[1], scale=SCALE)
 SOURCES = ['frames/c-1.png', 'frames/c-3.png']
 # Measured alpha envelopes of legs / torso / head across both cels, in the
 # combat-local convention (forward positive, up positive, feet at 0).
 HURT = [
-    dict(left=-162, bottom=0, right=156, top=180),
-    dict(left=-134, bottom=180, right=149, top=450),
-    dict(left=-73, bottom=450, right=58, top=522),
+    dict(left=-173.3, bottom=0, right=166.9, top=192.6),
+    dict(left=-143.4, bottom=192.6, right=159.4, top=481.5),
+    dict(left=-78.1, bottom=481.5, right=62.1, top=558.5),
 ]
 
 sums = dict(reversed(line.split()) for line in (source_dir / 'SHA256SUMS').read_text().splitlines() if line)
@@ -64,7 +66,7 @@ for index, relative in enumerate(SOURCES):
                         registration=FRAME, rgba_matches_source=True,
                         sole_above_anchor=ANCHOR[1] - lowest))
 
-assert len(manifest['officer']) == 2
+assert manifest['officer'][:2] == [FRAME, FRAME], 'the two idle cels stay the first two Officer drawings'
 manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
 (root / 'runtime-assets.json').write_text(json.dumps(records, indent=1) + '\n')
 print('Officer idle C: two sources certified, lossless WebP pixel-exact, manifest and runtime-assets.json updated')

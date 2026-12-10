@@ -1,7 +1,8 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
-import { boxerPose, jabFrame, crossFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
+import { boxerPose, jabFrame, crossFrame, officerWalkFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
+import { officerWalkBase } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
 export interface Geometry { hurt: Box[]; hit: Box[] }
@@ -41,10 +42,15 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     left: f.x + (f.facing === 1 ? b.left : -b.right), right: f.x + (f.facing === 1 ? b.right : -b.left),
     bottom: f.y + b.bottom, top: f.y + b.top,
   });
-  // The Officer's approved idle cels never change pose; one measured silhouette envelope
-  // stays his hurt geometry through passive reactions and the ending. He owns no hit art
-  // or voluntary move, so his strike side is always empty.
-  if (character === 'officer') return { hurt: combatData.geometry.officer.map(world), hit: [] };
+  // The Officer's idle cels share one measured silhouette envelope; a live walk C cel
+  // carries its own measured boxes. Both use the registered anchor, scale and facing,
+  // and the same passive reactions and ending keep the idle envelope. He owns no hit
+  // art or striking move, so his strike side is always empty.
+  if (character === 'officer') {
+    const step = officerWalkFrame(f);
+    const boxes = step === null ? combatData.geometry.officer : combatData.geometry.officerWalk[step - officerWalkBase] ?? combatData.geometry.officer;
+    return { hurt: boxes.map(world), hit: [] };
+  }
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
   const frame = worker ? null : jabFrame(f, catalog);
   const step = worker ? null : walkFrame(f, catalog);
