@@ -19,9 +19,8 @@ function replay(player: PreviewPlayer, steps: number): void {
 test('catalog covers every real move definition of both characters', () => {
   const covered = new Set(viewerCharacters().flatMap(character => character.scenes.map(scene => scene.move)));
   // The viewer derives attack scenes from granted abilities (#514): every move some
-  // registered fighter owns must be previewable. The Officer shot (#520) ships without
-  // a production grant on purpose — its grant lands with the art and input integration,
-  // and until then no registered fighter owns it, so the viewer offers no scene for it.
+  // registered fighter owns must be previewable. The Officer shot (#521) is granted
+  // with its approved clip, so the officer catalog carries the shot scene.
   const owned = new Set(FIGHTERS.ids.flatMap(id => fighterAttackGrants(id)));
   for (const move of Object.keys(moves) as Attack[]) {
     if (!owned.has(move)) {
@@ -30,7 +29,7 @@ test('catalog covers every real move definition of both characters', () => {
     }
     assert.ok(covered.has(move), `missing scene for ${move}`);
   }
-  assert.equal(owned.has('shot'), false, 'the shot stays ungranted until its asset and input integration');
+  assert.equal(owned.has('shot'), true, 'the granted shot offers its viewer scene');
   const worker = characterById('worker');
   for (const scene of attackScenes) {
     assert.ok(scene.move && moves[scene.move], `scene ${scene.id} references a real move`);
@@ -57,12 +56,13 @@ test('every registered fighter has a viewer entry with a live idle scene (#514)'
   }
 });
 
-test('a valid idle-only fighter shows idle plus its declared walk and an empty move group', () => {
+test('a valid idle-fallback fighter shows idle plus its declared walk and its owned shot', () => {
   const officer = characterById('officer');
   const stateIds = officer.scenes.filter(scene => scene.kind === 'state').map(scene => scene.id);
   assert.deepEqual(stateIds, ['idle', 'walkFwd', 'walkBack'],
-    'the walk-only fighter offers exactly the idle and the declared walk clips');
-  assert.equal(officer.scenes.filter(scene => scene.kind === 'attack').length, 0, 'no move group entries');
+    'the walk-and-shot fighter offers exactly the idle and the declared walk states');
+  assert.deepEqual(officer.scenes.filter(scene => scene.kind === 'attack').map(scene => scene.move), ['shot'],
+    'the granted shot is the one move group entry');
   const fwd = new PreviewPlayer(resolveScene('officer', 'walkFwd', null));
   replay(fwd, Math.floor(fwd.totalSteps / 2));
   const actor = fwd.state[fwd.actorSlot];
@@ -242,7 +242,7 @@ test('invalid address falls back to a safe default view', () => {
 test('a missing scene of a valid character resolves to that character, not another one', () => {
   const view = parseView(new URLSearchParams('?char=officer&id=jab'));
   assert.equal(view.char, 'officer');
-  assert.equal(view.sceneId, 'idle', 'the missing move falls back to the fighter first scene');
+  assert.equal(view.sceneId, 'shot', 'the missing move falls back to the fighter first scene');
   const scene = resolveScene('officer', 'jab', 'hit');
   assert.equal(scene.character, 'officer');
 });

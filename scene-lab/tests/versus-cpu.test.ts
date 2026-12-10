@@ -8,9 +8,31 @@ import {
   type VersusMatchEvent,
   type VersusMatchState,
 } from '../src/game/versus-match.ts';
+import { defineFighterRegistry, FIGHTERS, type FighterDescriptor } from '../src/fight/fighters.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 import { STEP_SECONDS } from '../src/fight/time.ts';
 import type { Fight, InputEvent, PressButton } from '../src/fight/model.ts';
+
+/**
+ * A scoreless fixture pair: after the Officer's shot integration (#521) no
+ * production lineup is scoreless, so the neutral-mirror test stages its own
+ * registered pair without any granted attack.
+ */
+const SPECTATOR: FighterDescriptor = {
+  id: 'spectator',
+  vitals: 'worker',
+  control: 'worker',
+  geometry: 'officer',
+  art: { spriteSet: 'officer', idle: { poses: [0, 1], durationsMs: [400, 600] }, walk: null, reactions: 'idle' },
+  commands: [],
+  grants: [],
+  getup: 'natural',
+  roster: false,
+  name: { key: 'officer' },
+  portrait: 'art/fight/officer-0.webp',
+};
+const SCORELESS = defineFighterRegistry([SPECTATOR]);
+const scorelessLineup = { p1: 'spectator' as const, p2: 'spectator' as const };
 
 const dt = STEP_SECONDS;
 const neutral = (): { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean } =>
@@ -24,17 +46,17 @@ const dirs = (held: Partial<ReturnType<typeof neutral>> = {}): InputEvent => ({ 
  * The minimum a versus host does (see game/versus-fight.ts): it owns the match reducer,
  * creates each round from the launch intent and reports the finished outcome back.
  */
-function hostMatch(config: VersusMatchConfig): {
+function hostMatch(config: VersusMatchConfig, fighters = FIGHTERS): {
   state: VersusMatchState;
   round: PvPRound | null;
   launchId: number | null;
   apply(event: VersusMatchEvent): void;
 } {
-  let match = createVersusMatch(config);
+  let match = createVersusMatch({ ...config, fighters });
   let round: PvPRound | null = null;
   let launchId: number | null = null;
   const apply = (event: VersusMatchEvent): void => {
-    const step = reduceVersusMatch(match, event);
+    const step = reduceVersusMatch(match, event, fighters);
     match = step.state;
     if (step.intent?.type === 'launch') {
       round?.dispose();
@@ -42,7 +64,7 @@ function hostMatch(config: VersusMatchConfig): {
         p1: step.intent.lineup.p1,
         p2: step.intent.lineup.p2,
         p2Controller: step.intent.p2Controller,
-      });
+      }, fighters);
       round.start();
       launchId = step.intent.launchId;
     }
@@ -185,8 +207,8 @@ test('the host config answers a neutral CPU seat and refuses an unregistered cha
   );
 });
 
-test('an idle-only CPU mirror ties at the clock and reaches the draw result without a point', () => {
-  const game = hostMatch({ lineup: { p1: 'officer', p2: 'officer' }, p2Controller: 'ai' });
+test('a scoreless CPU mirror ties at the clock and reaches the draw result without a point', () => {
+  const game = hostMatch({ lineup: scorelessLineup, p2Controller: 'ai' }, SCORELESS);
   game.apply({ type: 'start' });
   const round = game.round!;
   const s = round.state as unknown as Fight;

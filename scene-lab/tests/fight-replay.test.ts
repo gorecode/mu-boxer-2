@@ -364,13 +364,16 @@ test('a Boxer-versus-Officer recording replays the recorded identities and their
   for (let index = 0; index < 150; index++) advance(recorded, 1, frameInput());
   assert.equal(recorded.session.state.phase, 'fighting');
   assert.ok(recorded.session.state.worker.x !== officerStartX, 'the officer policy kept his seat moving');
-  assert.equal(recorded.session.state.worker.action, null, 'the idle-only Officer starts no move');
+  const liveAction = recorded.session.state.worker.action;
+  assert.ok(liveAction === null || liveAction.kind === 'shot', 'the officer starts only his granted shot');
 
   const replay = exportReplay(recorded, true);
   assert.deepEqual(replay.config.match, match, 'the file names the recorded composition');
   assert.equal(replay.final.worker.maxHp, fighterVitals('officer').hp, 'the final vitals ceiling is the officer\'s own');
   assert.equal(replay.final.player.maxHp, fighterVitals('boxer').hp);
-  assert.equal(replay.commands.filter(command => command.actor === 'worker').length, 0, 'an idle-only occupant records no commands');
+  const officerCommands = replay.commands.filter(command => command.actor === 'worker');
+  assert.ok(officerCommands.every(command => command.kind === 'shot'), 'the officer records only his shot activations');
+  assert.ok(officerCommands.length > 0, 'the campaign CPU fired inside the recorded window');
   assert.ok(replay.commands.some(command => command.actor === 'player' && command.kind === 'jab'));
 
   const check = checkFightReplay(replay, { build: BUILD });

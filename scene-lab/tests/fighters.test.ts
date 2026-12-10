@@ -90,7 +90,7 @@ test('authoring errors are named: duplicates, missing data, invalid numbers and 
   assert.throws(() => defineFighterRegistry([idleFighter('ghost', { geometry: 'phantom' as FighterDescriptor['geometry'] })]), FighterDescriptorError);
   assert.throws(() => defineFighterRegistry([idleFighter('vague', { vitals: 'nobody' as FighterDescriptor['vitals'] })]), FighterDescriptorError);
   assert.throws(() => defineFighterRegistry([idleFighter('clumsy', { grants: ['flap' as FighterDescriptor['grants'][number]] })]), FighterDescriptorError);
-  assert.throws(() => defineFighterRegistry([idleFighter('artist', { art: { spriteSet: 'officer', idle: { poses: [0, 9], durationsMs: [400, 600] }, walk: null, reactions: 'idle' } })]),
+  assert.throws(() => defineFighterRegistry([idleFighter('artist', { art: { spriteSet: 'officer', idle: { poses: [0, 11], durationsMs: [400, 600] }, walk: null, reactions: 'idle' } })]),
     /drawing index/, 'an idle cel past the registered drawings is an authoring error');
   assert.throws(() => defineFighterRegistry([idleFighter('slow', { art: { spriteSet: 'officer', idle: { poses: [0], durationsMs: [0] }, walk: null, reactions: 'idle' } })]),
     /duration/, 'invalid clip numbers are named errors');
@@ -120,6 +120,10 @@ test('fresh headless sessions accept the Officer in either seat and controller m
       assert.equal(state.match.p1, match.p1, 'the selected identity survives the boundary');
       assert.equal(state.match.p2, match.p2);
       if (controllers.p2 === 'ai') {
+        // The CPU officer fires from his own magazine in the band; the seat
+        // acceptance here stages a spent magazine so no seat acts at all —
+        // the firing contract has its own file.
+        state.shot.ammo.worker = 0;
         for (let i = 0; i < 30; i++) session.stepFrame(seatFrame());
         assert.equal(state.player.action, null, `${match.p1} as AI-driven seat never acts`);
         assert.equal(state.worker.action, null, `${match.p2} as AI-driven seat never acts`);
@@ -271,7 +275,7 @@ test('the gate keeps the grant and live eligibility split for registry character
   const gate = new AbilityGate();
   const state = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
   state.phase = 'fighting';
-  assert.deepEqual(gate.granted('officer'), ['walk'], 'the Officer owns ground walking only');
+  assert.deepEqual(gate.granted('officer'), ['walk', 'shot'], 'the Officer owns walking and the shot');
   assert.equal(gate.declares('officer', 'walk'), true, 'the declaration alone answers the walk');
   assert.equal(gate.declares('officer', 'jab'), false);
   assert.equal(gate.declares('boxer', 'jab'), true);
@@ -368,7 +372,7 @@ test('the rule-bearing descriptor slice feeds the rules identity projection', ()
   const data = ruleBearingFighterData();
   assert.deepEqual(Object.keys(data), FIGHTERS.ids);
   const officer = data.officer as Record<string, unknown>;
-  assert.deepEqual(officer.grants, ['walk']);
+  assert.deepEqual(officer.grants, ['walk', 'shot']);
   assert.equal(officer.policy, 'officer');
   assert.equal('portrait' in officer, false, 'presentation-only data stays out of the identity');
   assert.equal('name' in officer, false);

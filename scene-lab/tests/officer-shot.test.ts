@@ -15,9 +15,9 @@ const idle = (): FightInput => idleFightInput();
 
 /**
  * The owned, art-complete fixture of the shot (#520): the Officer's control family and
- * measured geometry with the shot granted. The production clip art is still pending, so
- * the cels reference registered drawings and the production descriptor stays walk-only —
- * the grant itself lands with the asset and input integration.
+ * measured geometry with only the shot granted. The production descriptor now carries
+ * the same grant together with the walk (#521); this narrower fixture keeps the pure
+ * shot contract readable without the walk interplay.
  */
 const ARMED_OFFICER: FighterDescriptor = {
   id: 'armedOfficer',
@@ -93,16 +93,21 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
   assert.equal(tuning.hitShare, 0.25);
   assert.equal(tuning.hitShare * tuning.blockedShareOfHit, 0.125, 'a held facing guard takes half of the hit share');
+  assert.equal(tuning.cpuCooldown, 1.1, 'the paced CPU cadence ships in the catalog');
   // The muzzle derives from the pinned shot-b registration (anchor [364,570], muzzle
   // [188,139] on the b-shot cel, actor scale 1.07, facing left).
   assert.ok(Math.abs(tuning.muzzle.ahead - (364 - 188) * 1.07) < 1e-9);
   assert.ok(Math.abs(tuning.muzzle.height - (570 - 139) * 1.07) < 1e-9);
   assert.equal(move.level, 'high', 'the horizontal shot reads standing guard');
   for (const cel of move.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
-  assert.deepEqual(fighterAttackGrants('armedOfficer', fixtureRegistry()), ['shot']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk'], 'the production Officer grant stays with the asset and input integration');
+  // The approved shot B clip: the three exact keys play draw, raise, aim, release,
+  // lower and holster exactly as the registration times them (#521).
+  assert.deepEqual(move.cels.map(cel => cel.pose), [8, 9, 10, 10, 9, 8], 'the cels reference the three approved keys');
+  for (const cel of move.cels) assert.ok(cel.hurt.length >= 3, 'every shot phase carries its measured hurt envelope');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'shot'], 'the production Officer owns the walk and the shot (#521)');
+  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot']);
   const gate = new AbilityGate();
-  assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'no production lineup member owns the shot yet');
+  assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
 });
 
 test('the availability query names grant, stance and magazine through the session boundary', () => {
@@ -549,13 +554,16 @@ test('the CPU seat fires the same shares through the same gate', () => {
   round.dispose();
 });
 
-test('the CPU officer stays harmless while the production grant stays walk-only', () => {
+test('the production Officer fires through the same gate as any granted seat', () => {
   const round = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
   const s = begin(round);
-  assert.equal(round.requestShot('p2'), false, 'the production Officer owns no shot');
-  assert.deepEqual(round.shotOf('p2'), { ammo: 6, available: false });
-  for (let i = 0; i < 240; i++) round.stepCpuRound(idle());
-  assert.equal(s.player.hp, 200, 'the walk-only campaign officer never fires');
-  assert.equal(s.shot.ammo.worker, 6);
+  assert.deepEqual(round.shotOf('p2'), { ammo: 6, available: true }, 'the campaign Officer owns the shot');
+  assert.equal(round.requestShot('p1'), false, 'the Boxer seat still owns no shot');
+  // The campaign CPU walks the boxer into his band and fires through the ordinary
+  // request path; the cartridges spend exactly like the human seat's.
+  const release = stepUntil(round, events => events.some(event => event.type === 'shot'), 600);
+  const releaseEvent = release.events.find(event => event.type === 'shot')!;
+  assert.equal(releaseEvent.shot!.owner, 'worker');
+  assert.equal(s.shot.ammo.worker, 5, 'the CPU release spent one cartridge');
   round.dispose();
 });

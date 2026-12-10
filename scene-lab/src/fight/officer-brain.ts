@@ -1,7 +1,8 @@
 import { characterWalkSpeed } from './character.ts';
+import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
-import { shotInRange, startShot } from './shot.ts';
+import { shotAmmo, shotInRange, startShot } from './shot.ts';
 
 /**
  * Provisional distance band of the campaign Officer (#504). Above the outer edge he
@@ -14,23 +15,41 @@ export const officerApproachAbove = 520;
 export const officerRetreatBelow = 300;
 
 /**
- * Campaign policy of the District Officer (#497/#504). He owns ground walking only
- * in the production grant, so the shared gate answers with no strike, guard, dash or
- * dodge ever; every step revalidates the walk request and its live eligibility before
- * the body moves, and the passive components still process damage, hitstop,
- * displacement, HP and the round result on the ordinary path. The shot (#520) rides
- * the same gate as a dormant branch: a registry that grants it lets the policy fire
- * through the ordinary request path, while the walk-only production grant keeps
- * today's behavior unchanged.
+ * Whether the forward situation offers the paced CPU a useful shot (#521): the
+ * standing opponent inside the authored band, neither crouching under the high
+ * line nor down, invulnerable or already beaten. The gate revalidates grant,
+ * stance and magazine at the request itself; this read only chooses the moment.
+ */
+export function officerShotOpportunity(context: CombatContext): boolean {
+  const s = context.state, p = s.player;
+  if (shotAmmo(s, 'p2') <= 0 || !shotInRange(s, 'p2')) return false;
+  return p.hp > 0 && p.y === 0 && !p.crouch && p.reaction === null && p.invulnerable <= 0;
+}
+
+/**
+ * Campaign policy of the District Officer (#497/#504/#521). He owns ground walking
+ * and the approved shot in the production grant, so the shared gate answers every
+ * other request with idle; each step revalidates the request and its live
+ * eligibility before the body moves or the gun fires. The shot rides the same gate
+ * through the ordinary request path: he asks only while his magazine holds, the
+ * standing opponent stands inside his forward band and the pacing cadence allows
+ * another attempt, and a refused request never invents an ungranted attack. The
+ * passive components still process damage, hitstop, displacement, HP and the round
+ * result on the ordinary path.
  */
 export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
+  /** Fight-clock second of the next allowed shot attempt; pacing is a CPU habit, not world state. */
+  private nextShotAt = 0;
   constructor(context: CombatContext) { this.context = context; }
   step(dt: number): void {
     const s = this.context.state, w = s.worker, p = s.player;
-    // The dormant shot: requested only while the grant, the live state and the
-    // magazine answer together, and only with the opponent inside the forward band.
-    if (shotInRange(s, 'p2') && startShot(this.context, 'p2')) return;
+    // The paced shot: requested only while the grant, the magazine, the live state,
+    // the forward band and the cadence answer together, and never mid-recovery.
+    if (s.time >= this.nextShotAt && officerShotOpportunity(this.context) && startShot(this.context, 'p2')) {
+      this.nextShotAt = s.time + combatData.shot.cpuCooldown;
+      return;
+    }
     const gap = Math.abs(p.x - w.x), toward = Math.sign(p.x - w.x);
     const direction = gap > officerApproachAbove ? toward : gap < officerRetreatBelow ? -toward : 0;
     const body = this.context.fighter('worker');
