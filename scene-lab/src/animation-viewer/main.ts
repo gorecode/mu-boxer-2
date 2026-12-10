@@ -1,5 +1,7 @@
 import './style.css';
 import { fighterGeometry } from '../fight/geometry.ts';
+import { fighterControlFamily } from '../fight/fighters.ts';
+import { seatSlot } from '../fight/state.ts';
 import { endingTiming } from '../fight/model.ts';
 import { FightAudio, FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
 import { buildScene, resolveScene, STEP } from './scenarios.ts';
@@ -7,10 +9,11 @@ import { PreviewPlayer } from './player.ts';
 import { createPreviewJob, PreviewScheduler, type PreviewJob } from './preview-scheduler.ts';
 import { scenePreviewBounds } from './preview-frame.ts';
 import { fitPreviewCrop, type GuideCrop } from '../fight/guide-frame.ts';
-import { characters, characterById, outcomeLabels, outcomeNote, supportsOutcome, type CharacterId, type OutcomeId } from './catalog.ts';
+import { characterById, outcomeLabels, outcomeNote, supportsOutcome, viewerCharacters, type OutcomeId } from './catalog.ts';
 import { referenceEntries, referenceTarget, type ReferenceEntry } from './reference.ts';
 import { parseView, serializeView, speeds, zooms, type ViewState } from './url.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
+import type { CharacterId } from '../fight/types.ts';
 
 const W = 1600, H = 900, FLOOR = 820;
 /* Превью рисует только свою область кадра, а не всю арену 1600×900. */
@@ -43,8 +46,7 @@ const fade = required<HTMLDivElement>('viewer-fade');
 const errorCard = required<HTMLDivElement>('viewer-error');
 const errorText = required<HTMLParagraphElement>('viewer-error-text');
 const retryButton = required<HTMLButtonElement>('viewer-retry');
-const movesGrid = required<HTMLDivElement>('viewer-moves');
-const workerGrid = required<HTMLDivElement>('worker-reference');
+const movesGrid = required<HTMLDivElement>('viewer-references');
 const selectionNote = required<HTMLParagraphElement>('viewer-selection');
 const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -72,7 +74,7 @@ player.onEvents = fight => {
   for (const event of fight.events) audio.event(event);
 };
 
-for (const character of characters) {
+for (const character of viewerCharacters()) {
   const option = document.createElement('option');
   option.value = character.id; option.textContent = character.label;
   charSelect.append(option);
@@ -92,7 +94,18 @@ function fillScenes(): void {
     sceneSelect.append(optgroup);
   }
 }
+function fillOutcomes(): void {
+  const meta = characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!;
+  outcomeSelect.replaceChildren(...meta.outcomes.map(outcome => {
+    const option = document.createElement('option');
+    option.value = outcome; option.textContent = outcomeLabels[outcome];
+    return option;
+  }));
+  view.outcome = meta.outcomes.includes(view.outcome) ? view.outcome : meta.outcomes[0]!;
+  outcomeSelect.value = view.outcome;
+}
 fillScenes();
+fillOutcomes();
 
 let anchorX = W / 2, anchorY = FLOOR - 295;
 
@@ -104,7 +117,7 @@ function worldToScreen(x: number, y: number): [number, number] {
 function drawScene(): void {
   if (!renderer) { screen.clearRect(0, 0, W, H); return; }
   renderer.draw(player.state, false);
-  const actor = player.state[view.char === 'boxer' ? 'player' : 'worker'];
+  const actor = player.state[player.actorSlot];
   anchorX = actor.x; anchorY = FLOOR - actor.y - 295;
   mainDraws++;
   canvas.dataset.mainDraws = String(mainDraws);
@@ -150,8 +163,10 @@ function drawAnchor(x: number, y: number): void {
 function drawBoxes(): void {
   screen.save();
   screen.lineWidth = 2 / Math.min(3, view.zoom) * 1.5;
-  for (const name of ['worker', 'player'] as const) {
-    const geometry = fighterGeometry(player.state[name], name === 'worker');
+  const fight = player.state;
+  for (const seat of ['p2', 'p1'] as const) {
+    const character = fight.match[seat];
+    const geometry = fighterGeometry(fight[seatSlot[seat]], fighterControlFamily(character) === 'worker', undefined, character);
     for (const kind of ['hurt', 'hit'] as const) {
       screen.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
       screen.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
@@ -225,7 +240,7 @@ function syncUrl(): void {
 function syncControls(): void {
   charSelect.value = view.char;
   sceneSelect.value = view.sceneId;
-  outcomeSelect.value = view.outcome;
+  fillOutcomes();
   zoomSelect.value = String(view.zoom);
   speedSelect.value = String(view.speed);
   const meta = characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!;
@@ -244,13 +259,14 @@ function applyScene(patch: Partial<ViewState>): void {
     fillScenes();
   }
   if (view.char !== previous && !characterById(view.char).scenes.some(scene => scene.id === view.sceneId)) {
-    view.sceneId = characterById(view.char).scenes[0].id;
+    view.sceneId = characterById(view.char).scenes[0]!.id;
   }
   const meta = characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!;
-  const outcome: OutcomeId | null = supportsOutcome(meta) ? view.outcome : null;
+  const outcome: OutcomeId | null = supportsOutcome(meta) && meta.outcomes.includes(view.outcome) ? view.outcome : supportsOutcome(meta) ? meta.outcomes[0]! : null;
   const wasPlaying = player.playing;
   view.t = 0;
   player.setScene(view.char, meta, outcome);
+  view.outcome = outcome ?? view.outcome;
   if (!wasPlaying) player.pause();
   player.setSpeed(view.speed);
   renderMarks();
@@ -264,7 +280,7 @@ function applyScene(patch: Partial<ViewState>): void {
 
 /** Карточки получают состояние из того же view, поэтому select и карточка не расходятся. */
 function syncReferenceSelection(): void {
-  for (const card of [...movesGrid.children, ...workerGrid.children] as HTMLElement[]) {
+  for (const card of [...movesGrid.querySelectorAll<HTMLElement>('.move-card')]) {
     const selected = card.dataset.char === view.char && card.dataset.scene === view.sceneId;
     card.toggleAttribute('data-selected', selected);
     const state = card.querySelector<HTMLElement>('.move-state');
@@ -417,63 +433,32 @@ function buildReference(assets: Assets): void {
   const scheduler = previews = new PreviewScheduler();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const jobs = new Map<HTMLElement, { job: PreviewJob; reset: () => void }>();
-  const boxer = characters[0];
-  for (const entry of referenceEntries(boxer)) {
-    const meta = entry.scene;
-    const card = document.createElement('article');
-    card.className = 'move-card';
-    const canvasMini = document.createElement('canvas');
-    canvasMini.width = MINI_W; canvasMini.height = MINI_H;
-    canvasMini.tabIndex = 0;
-    canvasMini.setAttribute('role', 'img');
-    canvasMini.setAttribute('aria-label', `Превью приёма: ${entry.label}. Наведение или фокус проигрывают анимацию.`);
-    const command = document.createElement('span');
-    command.className = 'command';
-    command.textContent = entry.command;
-    const use = document.createElement('p');
-    use.textContent = entry.use;
-    const limit = document.createElement('p');
-    limit.textContent = entry.limit;
-    card.append(canvasMini, cardHead(entry.label), command, use, limit);
-    selectionControl(card, entry);
-    movesGrid.append(card);
-    const scene = buildScene(boxer.id, meta, 'hit');
-    const player = new PreviewPlayer(scene);
-    const preview = new FightRenderer(canvasMini, assets, reducedMotion);
-    /* Один кадр на весь приём: стабильная композиция без «дыхания» масштаба между рисунками. */
-    const bounds = scenePreviewBounds(scene, assets.manifest, reducedMotion);
-    const crop = fitPreviewCrop(bounds);
-    const strike = player.marks().find(mark => mark.kind === 'strike');
-    const strikeStep = strike ? strike.step + 2 : Math.floor(player.totalSteps * .4);
-    canvasMini.dataset.scene = meta.id;
-    canvasMini.dataset.crop = [crop.sx, crop.sy, crop.sw, crop.sh].map(value => value.toFixed(3)).join(',');
-    canvasMini.dataset.bounds = bounds
-      ? [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].map(value => value.toFixed(3)).join(',')
-      : '';
-    canvasMini.dataset.contact = String(strikeStep);
-    player.seek(strikeStep);
-    const job = createPreviewJob(seconds => player.advance(seconds), () => miniFrame(player, preview, crop, canvasMini));
-    const reset = (): void => {
-      player.seek(strikeStep);
-      miniFrame(player, preview, crop, canvasMini);
-      previewPaints++;
-    };
-    miniFrame(player, preview, crop, canvasMini);
-    scheduler.add(job);
-    jobs.set(card, { job, reset });
-    const activate = (): void => { scheduler.activate(job, performance.now()); publishPreviewState(); };
-    const deactivate = (): void => {
-      if (!job.active) return;
-      scheduler.deactivate(job);
-      reset();
-      publishPreviewState();
-    };
-    /* Превью принадлежит карточке: наведение/фокус на любом её элементе, включая кнопку выбора,
-       проигрывают кадр только этой карточки. */
-    card.addEventListener('pointerenter', activate);
-    card.addEventListener('pointerleave', deactivate);
-    card.addEventListener('focusin', activate);
-    card.addEventListener('focusout', deactivate);
+  /* One section per registered fighter: entries, copy and emptiness derive from the shared catalog (#514). */
+  for (const character of viewerCharacters()) {
+    const entries = referenceEntries(character);
+    const section = document.createElement('section');
+    section.className = 'fighter-reference';
+    section.dataset.character = character.id;
+    const heading = document.createElement('h3');
+    heading.textContent = character.id === 'worker' ? `${character.label}: угрозы и ответы` : character.label;
+    section.append(heading);
+    const grid = document.createElement('div');
+    grid.className = character.canvasPreviews ? 'viewer-moves' : 'worker-reference';
+    grid.dataset.character = character.id;
+    for (const entry of entries) {
+      const card = character.canvasPreviews
+        ? previewCard(entry, assets, reducedMotion, scheduler, jobs)
+        : threatCard(entry);
+      grid.append(card);
+    }
+    if (!entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'viewer-empty';
+      empty.textContent = `Приёмов нет: ${character.label} держит стойку и ходит — его предпросмотр собирается из заявленных умений реестра.`;
+      grid.append(empty);
+    }
+    section.append(grid);
+    movesGrid.append(section);
   }
   previewObserver = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -485,19 +470,86 @@ function buildReference(assets: Assets): void {
     publishPreviewState();
   }, { rootMargin: '120px' });
   for (const card of jobs.keys()) previewObserver.observe(card);
-  for (const entry of referenceEntries(characters[1])) {
-    const card = document.createElement('article');
-    card.className = 'move-card';
-    const use = document.createElement('p');
-    use.textContent = `Угроза: ${entry.use}`;
-    const limit = document.createElement('p');
-    limit.textContent = `Ответ: ${entry.limit}`;
-    card.append(cardHead(entry.label), use, limit);
-    selectionControl(card, entry);
-    workerGrid.append(card);
-  }
   publishPreviewState();
   syncReferenceSelection();
+}
+
+/** Text reference card of a seated fighter: threat and answer copy, the curated worker-family form. */
+function threatCard(entry: ReferenceEntry): HTMLElement {
+  const card = document.createElement('article');
+  card.className = 'move-card';
+  const use = document.createElement('p');
+  use.textContent = `Угроза: ${entry.use}`;
+  const limit = document.createElement('p');
+  limit.textContent = `Ответ: ${entry.limit}`;
+  card.append(cardHead(entry.label), use, limit);
+  selectionControl(card, entry);
+  return card;
+}
+
+/** Canvas reference card of a leading fighter: one stable strike frame, animated on hover or focus. */
+function previewCard(
+  entry: ReferenceEntry,
+  assets: Assets,
+  reducedMotion: boolean,
+  scheduler: PreviewScheduler,
+  jobs: Map<HTMLElement, { job: PreviewJob; reset: () => void }>,
+): HTMLElement {
+  const meta = entry.scene;
+  const card = document.createElement('article');
+  card.className = 'move-card';
+  const canvasMini = document.createElement('canvas');
+  canvasMini.width = MINI_W; canvasMini.height = MINI_H;
+  canvasMini.tabIndex = 0;
+  canvasMini.setAttribute('role', 'img');
+  canvasMini.setAttribute('aria-label', `Превью приёма: ${entry.label}. Наведение или фокус проигрывают анимацию.`);
+  const command = document.createElement('span');
+  command.className = 'command';
+  command.textContent = entry.command;
+  const use = document.createElement('p');
+  use.textContent = entry.use;
+  const limit = document.createElement('p');
+  limit.textContent = entry.limit;
+  card.append(canvasMini, cardHead(entry.label), command, use, limit);
+  selectionControl(card, entry);
+  const scene = buildScene(entry.character, meta, 'hit');
+  const player = new PreviewPlayer(scene);
+  const preview = new FightRenderer(canvasMini, assets, reducedMotion);
+  /* Один кадр на весь приём: стабильная композиция без «дыхания» масштаба между рисунками. */
+  const bounds = scenePreviewBounds(scene, assets.manifest, reducedMotion);
+  const crop = fitPreviewCrop(bounds);
+  const strike = player.marks().find(mark => mark.kind === 'strike');
+  const strikeStep = strike ? strike.step + 2 : Math.floor(player.totalSteps * .4);
+  canvasMini.dataset.scene = meta.id;
+  canvasMini.dataset.crop = [crop.sx, crop.sy, crop.sw, crop.sh].map(value => value.toFixed(3)).join(',');
+  canvasMini.dataset.bounds = bounds
+    ? [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].map(value => value.toFixed(3)).join(',')
+    : '';
+  canvasMini.dataset.contact = String(strikeStep);
+  player.seek(strikeStep);
+  const job = createPreviewJob(seconds => player.advance(seconds), () => miniFrame(player, preview, crop, canvasMini));
+  const reset = (): void => {
+    player.seek(strikeStep);
+    miniFrame(player, preview, crop, canvasMini);
+    previewPaints++;
+  };
+  miniFrame(player, preview, crop, canvasMini);
+  scheduler.add(job);
+  jobs.set(card, { job, reset });
+  const activate = (): void => { scheduler.activate(job, performance.now()); publishPreviewState(); };
+  const deactivate = (): void => {
+    if (!job.active) return;
+    scheduler.deactivate(job);
+    reset();
+    publishPreviewState();
+  };
+  /* Превью принадлежит карточке: наведение/фокус на любом её элементе, включая кнопку выбора,
+     проигрывают кадр только этой карточки. */
+  card.addEventListener('pointerenter', activate);
+  card.addEventListener('pointerleave', deactivate);
+  card.addEventListener('focusin', activate);
+  card.addEventListener('focusout', deactivate);
+  return card;
 }
 
 function tickPreviews(now: number): void {

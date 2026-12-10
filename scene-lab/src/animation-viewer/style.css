@@ -76,6 +76,7 @@ a.prototype, a.home-link { border: 1px solid #574041; padding: 8px 10px; font-si
 /* Открытый справочник прокручивается сам и не двигает рабочую область выше. */
 .viewer-reference[open] .viewer-reference-body { max-height: min(72vh, 760px); max-height: min(72dvh, 760px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8a5f56 #1b141b; }
 .viewer-reference h3 { font: italic 900 18px Arial, sans-serif; color: #f3c49d; margin: 18px 0 8px; }
+.viewer-empty { margin: 10px 2px; font-size: 13px; color: #a08a80; }
 .viewer-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
 .move-card { border: 1px solid #453037; background: #1b141b; padding: 10px; }
 .move-card[data-selected] { border-color: #e97e62; box-shadow: inset 0 0 0 1px #e97e6266; }

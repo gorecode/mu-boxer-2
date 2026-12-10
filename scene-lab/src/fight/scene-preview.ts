@@ -1,7 +1,9 @@
-import { stepFight, type Fight, type Input } from './model.ts';
+import { stepFight, sessionOf, type Fight, type Input } from './model.ts';
+import { directionFrame } from './state.ts';
 import { moves, type Attack } from './moves.ts';
 import { combatData } from './combat-data.ts';
 import { STEP_SECONDS } from './time.ts';
+import type { FightInput } from './control-input.ts';
 
 /**
  * Deterministic playback of one isolated fight scene. Both the pause guide and
@@ -15,6 +17,29 @@ export interface IsolatedScene {
   setup(): Fight;
   /** Input of one step index; depends only on the index, so playback stays deterministic. */
   input(step: number): Input;
+  /**
+   * Trusted diagnostic frame of seat p2, present only when a scene stages
+   * something on that seat — a held direction of the seated fighter or an
+   * injected action with a declared owner. With it, a step routes through the
+   * session's dummy playback boundary, so seat p2's own command source consumes
+   * the frame; seat p1 then rides the device path and carries held input only.
+   */
+  dummyInput?(step: number): FightInput;
+}
+
+/**
+ * One playback step of an isolated scene. Scenes without a p2 frame step the
+ * plain legacy path; scenes with one stage their p2 operations through the
+ * dummy playback boundary, so both seats run their own command sources.
+ */
+export function stepIsolatedScene(fight: Fight, scene: IsolatedScene, step: number): void {
+  const dummy = scene.dummyInput?.(step);
+  if (!dummy) { stepFight(fight, scene.input(step), STEP_SECONDS); return; }
+  const frame = scene.input(step);
+  sessionOf(fight).stepDummyPlayback({
+    p1: { held: directionFrame(frame), events: [], jump: !!frame.jump, dodge: !!frame.dodge },
+    p2: dummy,
+  });
 }
 
 /** Attacker stance of both previews; the pair is placed around it. */
@@ -135,7 +160,7 @@ export class ScenePlayback {
 
   private takeStep(silent: boolean): void {
     this.policy.onBeforeStep?.(this.fight, this.step);
-    stepFight(this.fight, this.scene.input(this.step), STEP_SECONDS);
+    stepIsolatedScene(this.fight, this.scene, this.step);
     this.step++;
     this.policy.onStep?.(this.fight, { step: this.step, silent });
   }

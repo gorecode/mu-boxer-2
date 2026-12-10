@@ -8,7 +8,7 @@ import { formatRecipe, guideCopy, guideEntries, guideEntryById, guideEntryByMove
 import { MovePreview, previewScene } from '../src/fight/move-preview.ts';
 import { apply, spriteMatrix, type SpriteManifest } from '../src/fight/sprite.ts';
 import type { Fight } from '../src/fight/types.ts';
-import { characters, copyFor } from '../src/animation-viewer/catalog.ts';
+import { characterById, copyFor } from '../src/animation-viewer/catalog.ts';
 
 const dt = 1 / 120;
 const frames = (s: ReturnType<typeof createFight>, input: Partial<Input>, count: number): void => {
@@ -95,7 +95,7 @@ test('recipes print arrows relative to the boxer side and device buttons', () =>
 });
 
 test('the DEV viewer catalog reuses the shared guide copy and recipes', () => {
-  const boxer = characters[0];
+  const boxer = characterById('boxer');
   for (const meta of boxer.scenes.filter(scene => scene.kind === 'attack')) {
     const copy = copyFor(boxer, meta);
     const entry = guideEntryByMove(meta.move!);

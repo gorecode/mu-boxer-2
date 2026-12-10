@@ -238,3 +238,19 @@ export function spriteSelection(f: Fighter, worker: boolean, changing = false, c
   const category: SpriteCategory = clip !== null ? 'jab' : cross !== null ? 'cross' : step !== null ? 'walk' : worker ? 'worker' : 'boxer';
   return { category, index: clip ?? cross ?? step ?? index };
 }
+
+/**
+ * The drawing a fighter shows right now, resolved for any registered character:
+ * idle-fallback descriptors read their declared idle and walk clips, everyone
+ * else the shared pose selection. The renderer's draw list and the DEV viewer's
+ * sprite marks read this one resolver, so a sprite key always names the
+ * drawing actually on screen (#514).
+ */
+export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId, time = 0, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+  const id = character ?? (worker ? 'worker' : 'boxer');
+  const descriptor = fighters.descriptor(id);
+  if (descriptor.art.reactions === 'idle') {
+    return { category: descriptor.art.spriteSet, index: idleFallbackPose(id, f, time, fighters) };
+  }
+  return spriteSelection(f, worker, false, catalog);
+}

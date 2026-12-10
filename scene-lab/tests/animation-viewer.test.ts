@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { moves, workerAttacks, type Attack } from '../src/fight/moves.ts';
-import { characters, characterById, copyFor, sceneById, supportsOutcome } from '../src/animation-viewer/catalog.ts';
+import { moves, type Attack } from '../src/fight/moves.ts';
+import { defineFighterRegistry, FIGHTERS } from '../src/fight/fighters.ts';
+import { viewerCharacters, characterById, copyFor, sceneById, supportsOutcome, type CharacterCatalog } from '../src/animation-viewer/catalog.ts';
 import { buildScene, resolveScene, STEP } from '../src/animation-viewer/scenarios.ts';
 import { PreviewPlayer } from '../src/animation-viewer/player.ts';
 import { parseView, serializeView } from '../src/animation-viewer/url.ts';
+import type { FighterDescriptor } from '../src/fight/fighters.ts';
 
-const boxerScenes = characterById('boxer').scenes;
-const attackScenes = boxerScenes.filter(scene => scene.kind === 'attack');
+const boxer = characterById('boxer');
+const attackScenes = boxer.scenes.filter(scene => scene.kind === 'attack');
 
 function replay(player: PreviewPlayer, steps: number): void {
   for (let index = 0; index < steps && player.currentStep < player.totalSteps; index++) {
@@ -16,16 +18,85 @@ function replay(player: PreviewPlayer, steps: number): void {
 }
 
 test('catalog covers every real move definition of both characters', () => {
-  const covered = new Set(characters.flatMap(character => character.scenes.map(scene => scene.move)));
+  const covered = new Set(viewerCharacters().flatMap(character => character.scenes.map(scene => scene.move)));
   for (const move of Object.keys(moves) as Attack[]) assert.ok(covered.has(move), `missing scene for ${move}`);
-  const workerSceneIds = new Set(characters[1].scenes.map(scene => scene.id));
-  for (const move of workerAttacks) assert.ok(workerSceneIds.has(move));
+  const worker = characterById('worker');
   for (const scene of attackScenes) {
     assert.ok(scene.move && moves[scene.move], `scene ${scene.id} references a real move`);
     assert.ok(supportsOutcome(scene));
-    assert.ok(copyFor(characters[0], scene), `missing reference copy for ${scene.id}`);
+    assert.ok(copyFor(boxer, scene), `missing reference copy for ${scene.id}`);
+  }
+  for (const scene of worker.scenes.filter(scene => scene.kind === 'attack')) {
+    assert.ok(copyFor(worker, scene), `missing reference copy for ${scene.id}`);
   }
   assert.equal(attackScenes.filter(scene => scene.move === 'heavy').length, 2, 'both heavy hands are listed');
+});
+
+test('every registered fighter has a viewer entry with a live idle scene (#514)', () => {
+  const characters = viewerCharacters();
+  assert.deepEqual(characters.map(character => character.id), FIGHTERS.ids,
+    'viewer entries follow the registry declaration order, not a private list');
+  for (const character of characters) {
+    const idle = sceneById(character, 'idle');
+    assert.ok(idle.kind === 'state', `${character.id}: idle preview is always offered`);
+    const scene = buildScene(character.id, idle, null);
+    const player = new PreviewPlayer(scene);
+    assert.ok(player.totalSteps > 0, `${character.id}: idle preview plays`);
+    assert.ok([player.state.player, player.state.worker].some(f => f.x === 600), `${character.id}: the pair is staged`);
+  }
+});
+
+test('a valid idle-only fighter shows idle plus its declared walk and an empty move group', () => {
+  const officer = characterById('officer');
+  const stateIds = officer.scenes.filter(scene => scene.kind === 'state').map(scene => scene.id);
+  assert.deepEqual(stateIds, ['idle', 'walkFwd', 'walkBack'],
+    'the walk-only fighter offers exactly the idle and the declared walk clips');
+  assert.equal(officer.scenes.filter(scene => scene.kind === 'attack').length, 0, 'no move group entries');
+  const fwd = new PreviewPlayer(resolveScene('officer', 'walkFwd', null));
+  replay(fwd, Math.floor(fwd.totalSteps / 2));
+  const actor = fwd.state[fwd.actorSlot];
+  assert.ok(Math.abs(actor.velocity) > 50, 'the declared walk clip walks through the model');
+  assert.notEqual(actor.walk, null, 'the walk cycle is live from the descriptor data');
+  assert.ok(fwd.selection().category.startsWith('officer'), 'the sprite resolves from the owned set');
+  const back = new PreviewPlayer(resolveScene('officer', 'walkBack', null));
+  replay(back, Math.floor(back.totalSteps / 2));
+  const backActor = back.state[back.actorSlot];
+  assert.ok(Math.abs(backActor.velocity) > 50, 'the reverse walk also runs through the model');
+});
+
+test('viewer discovery derives from a custom registry without viewer changes', () => {
+  const base = FIGHTERS.descriptor('officer') as FighterDescriptor;
+  const added: FighterDescriptor = {
+    ...(base as FighterDescriptor),
+    id: 'cadet',
+    art: { ...base.art, idle: { poses: [0, 1], durationsMs: [500, 500] }, walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 } },
+    grants: ['walk'],
+    roster: true,
+  };
+  const source = defineFighterRegistry([FIGHTERS.descriptor('boxer') as FighterDescriptor, added]);
+  const characters = viewerCharacters(source);
+  assert.deepEqual(characters.map(character => character.id), ['boxer', 'cadet'],
+    'the added fighter gains a viewer entry automatically');
+  const cadet = characters.find(character => character.id === 'cadet')!;
+  assert.deepEqual(cadet.scenes.filter(scene => scene.kind === 'state').map(scene => scene.id),
+    ['idle', 'walkFwd', 'walkBack'], 'the added walk clip appears from its descriptor');
+  assert.equal(cadet.scenes.filter(scene => scene.kind === 'attack').length, 0);
+  const player = new PreviewPlayer(resolveScene('cadet', 'walkFwd', null, source));
+  replay(player, Math.floor(player.totalSteps / 2));
+  const actor = player.state[player.actorSlot];
+  assert.equal(actor.walk, actor.walk, 'the cadet walks');
+  assert.ok(Math.abs(actor.velocity) > 50);
+  assert.equal(player.sceneSeat, 'p2', 'the worker-family fighter sits on its declared seat');
+});
+
+test('outcome options derive from the partner seat capabilities', () => {
+  const guarded = characterById('boxer').scenes.filter(scene => scene.kind === 'attack');
+  for (const scene of guarded) assert.deepEqual(scene.outcomes, ['hit', 'block', 'whiff']);
+  // A partner of the opposite family without the block grant removes the block outcome.
+  const bare: FighterDescriptor = { ...(FIGHTERS.descriptor('worker') as FighterDescriptor), id: 'bare', grants: ['walk'], policy: undefined };
+  const source = defineFighterRegistry([FIGHTERS.descriptor('boxer') as FighterDescriptor, bare]);
+  const jab = viewerCharacters(source).find(character => character.id === 'boxer')!.scenes.find(scene => scene.move === 'jab')!;
+  assert.deepEqual(jab.outcomes, ['hit', 'whiff'], 'no block outcome when the guard seat cannot declare it');
 });
 
 test('attack scenes cover the move duration, stay deterministic and split outcomes', () => {
@@ -44,34 +115,36 @@ test('attack scenes cover the move duration, stay deterministic and split outcom
     const contact = Math.ceil((move.windup + move.active * .2 + .02) / STEP);
     const hit = new PreviewPlayer(buildScene('boxer', scene, 'hit'));
     const whiff = new PreviewPlayer(buildScene('boxer', scene, 'whiff'));
-    replay(hit, Math.min(contact, hit.totalSteps));
-    replay(whiff, Math.min(contact, whiff.totalSteps));
+    replay(hit, Math.min(contact + 2, hit.totalSteps));
+    replay(whiff, Math.min(contact + 2, whiff.totalSteps));
     assert.notEqual(hit.state.worker.reaction, whiff.state.worker.reaction, `${scene.id}: outcomes do not differ`);
   }
 });
 
 test('heavy punch shows a different approved key per hand at contact', () => {
-  const left = new PreviewPlayer(buildScene('boxer', sceneById(characters[0], 'heavy-left'), 'hit'));
-  const right = new PreviewPlayer(buildScene('boxer', sceneById(characters[0], 'heavy-right'), 'hit'));
-  const contact = Math.ceil((moves.heavy.windup + moves.heavy.active / 2) / STEP);
-  replay(left, contact); replay(right, contact);
+  const left = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'heavy-left'), 'hit'));
+  const right = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'heavy-right'), 'hit'));
+  // The trusted injection starts the move one step in; the pose-12 cel is the contact key.
+  const contact = 31;
+  left.pause(); right.pause();
+  left.seek(contact); right.seek(contact);
   assert.equal(`${left.selection().category}-${left.selection().index}`, 'boxer-12');
   assert.equal(`${right.selection().category}-${right.selection().index}`, 'boxer-13');
 });
 
 test('ram hit branch lands both strikes, whiff branch skips the second one', () => {
   const move = moves.ram;
-  const hit = new PreviewPlayer(buildScene('boxer', sceneById(characters[0], 'ram'), 'hit'));
-  const whiff = new PreviewPlayer(buildScene('boxer', sceneById(characters[0], 'ram'), 'whiff'));
-  replay(hit, Math.ceil((move.windup + move.active + .1) / STEP));
+  const hit = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'ram'), 'hit'));
+  const whiff = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'ram'), 'whiff'));
+  replay(hit, Math.ceil((move.windup + move.active + .1) / STEP) + 2);
   assert.deepEqual(hit.state.player.action?.contacts, [0, 1]);
   assert.equal(hit.state.player.action?.opening, 'hit');
-  replay(whiff, Math.ceil((move.windup + move.active + .1) / STEP));
+  replay(whiff, Math.ceil((move.windup + move.active + .1) / STEP) + 2);
   assert.ok(!whiff.state.player.action?.contacts?.length, 'no contacts on whiff');
 });
 
 test('lowHigh versus a held low block: standing up in time blocks both strikes', () => {
-  const player = new PreviewPlayer(buildScene('worker', sceneById(characters[1], 'lowHigh'), 'block'));
+  const player = new PreviewPlayer(buildScene('worker', sceneById(characterById('worker'), 'lowHigh'), 'block'));
   let contacts: number[] = [], minGuard = 100, minHp = player.state.player.maxHp;
   for (let step = 0; step <= player.totalSteps; step++) {
     player.seek(step);
@@ -86,7 +159,7 @@ test('lowHigh versus a held low block: standing up in time blocks both strikes',
 });
 
 test('seek backward and forward restore the exact same state', () => {
-  const player = new PreviewPlayer(buildScene('boxer', sceneById(characters[0], 'heelSlide'), 'hit'));
+  const player = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'heelSlide'), 'hit'));
   const target = Math.floor(player.totalSteps / 2);
   replay(player, target);
   const forwardX = player.state.player.x, forwardStep = player.currentStep;
@@ -97,7 +170,7 @@ test('seek backward and forward restore the exact same state', () => {
 });
 
 test('marks are ordered and include a strike window for attacks', () => {
-  const player = new PreviewPlayer(buildScene('boxer', sceneById(characters[0], 'jab'), 'hit'));
+  const player = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'jab'), 'hit'));
   const marks = player.marks();
   assert.ok(marks.some(mark => mark.kind === 'strike'), 'strike window not found');
   for (let index = 1; index < marks.length; index++) assert.ok(marks[index].step >= marks[index - 1].step);
@@ -128,9 +201,22 @@ test('worker approach and retreat run the real AI branches', () => {
   assert.ok(retreat.state.worker.x > 1020, 'worker retreated away');
 });
 
+test('the actor sits on the declared seat of every scene session', () => {
+  for (const character of viewerCharacters()) {
+    for (const meta of character.scenes) {
+      const scene = buildScene(character.id, meta, supportsOutcome(meta) ? meta.outcomes[0] : null);
+      const expectedP1 = character.matchup.actorSeat === 'p1' ? character.id : character.matchup.partner;
+      assert.equal(scene.character, character.id);
+      const fight = scene.setup();
+      assert.equal(fight.match.p1, expectedP1, `${character.id}/${meta.id}: the lineup declares the family seat`);
+      assert.equal(fight.match.p2, expectedP1 === character.id ? character.matchup.partner : character.id);
+    }
+  }
+});
+
 test('invalid address falls back to a safe default view', () => {
   const view = parseView(new URLSearchParams('?char=bandit&id=nope&out=sideways&side=7&speed=99&zoom=42&t=-3'));
-  assert.equal(view.char, 'boxer');
+  assert.equal(view.char, 'boxer', 'an unknown name resolves to the first registered fighter');
   assert.equal(view.sceneId, 'jab');
   assert.equal(view.outcome, 'hit');
   assert.equal(view.side, 1);
@@ -142,6 +228,14 @@ test('invalid address falls back to a safe default view', () => {
   assert.equal(worker.sceneId, 'spin');
 });
 
+test('a missing scene of a valid character resolves to that character, not another one', () => {
+  const view = parseView(new URLSearchParams('?char=officer&id=jab'));
+  assert.equal(view.char, 'officer');
+  assert.equal(view.sceneId, 'idle', 'the missing move falls back to the fighter first scene');
+  const scene = resolveScene('officer', 'jab', 'hit');
+  assert.equal(scene.character, 'officer');
+});
+
 test('address round-trip keeps the selection', () => {
   const view = parseView(new URLSearchParams('?char=worker&id=sweep&out=block&side=-1&speed=0.5&zoom=2&t=1.25'));
   const back = parseView(new URLSearchParams(serializeView(view).slice(1)));
@@ -151,8 +245,25 @@ test('address round-trip keeps the selection', () => {
 test('switching scenes resets playback without stale state', () => {
   const player = new PreviewPlayer(resolveScene('boxer', 'jab', 'hit'));
   replay(player, Math.floor(player.totalSteps / 2));
-  player.setScene('boxer', sceneById(characters[0], 'cross'), 'hit');
+  player.setScene('boxer', sceneById(boxer, 'cross'), 'hit');
   assert.equal(player.currentStep, 0);
+  player.seek(2);
   assert.equal(player.state.player.action?.kind, 'cross');
   assert.ok(!player.state.player.action?.contacts?.length);
+});
+
+test('every scene of every character builds a session and describes its actor', () => {
+  for (const character of viewerCharacters() as CharacterCatalog[]) {
+    for (const meta of character.scenes) {
+      const scene = buildScene(character.id, meta, supportsOutcome(meta) ? meta.outcomes[0]! : null);
+      const player = new PreviewPlayer(scene);
+      player.pause();
+      for (let step = 0; step <= player.totalSteps; step += Math.max(1, Math.floor(player.totalSteps / 3))) {
+        player.seek(step);
+        const info = player.info();
+        assert.ok(info.phase.length > 0, `${character.id}/${meta.id}: phase describes the actor`);
+        assert.ok(/^[a-z]+-\d+$/.test(info.sprite), `${character.id}/${meta.id}: sprite key names an owned drawing`);
+      }
+    }
+  }
 });

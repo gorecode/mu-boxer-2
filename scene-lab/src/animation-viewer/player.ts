@@ -1,14 +1,18 @@
 import type { Fight, Fighter } from '../fight/model.ts';
-import { spriteSelection } from '../fight/boxer-animation.ts';
+import { actorSprite } from '../fight/boxer-animation.ts';
+import { seatSlot } from '../fight/state.ts';
 import { ScenePlayback } from '../fight/scene-preview.ts';
 import { buildScene, describeInfo, sceneMarks, type Mark, type PlaybackInfo, type Scene } from './scenarios.ts';
 import type { OutcomeId, SceneMeta } from './catalog.ts';
+import type { FighterRegistry } from '../fight/fighters.ts';
 
 export interface ViewerSelection { category: string; index: number }
 
 /**
  * Детерминированное воспроизведение одной сцены: вперёд пошагово, назад —
  * пересборкой из чистого начального состояния с той же историей ввода.
+ * Актёр сцены читается по заявленному месту в матче сцены, а не по имени
+ * персонажа (#514).
  */
 export class PreviewPlayer {
   private scene: Scene;
@@ -38,6 +42,10 @@ export class PreviewPlayer {
   get playing(): boolean { return this.playback.playing; }
   get state(): Fight { return this.playback.state; }
   get sceneNote(): string { return this.scene.note; }
+  /** The DTO slot the viewed actor occupies in the scene's declared match. */
+  get actorSlot(): 'player' | 'worker' { return seatSlot[this.scene.actorSeat]; }
+  get sceneSeat(): Scene['actorSeat'] { return this.scene.actorSeat; }
+  get scenePartner(): string { return this.scene.partner; }
 
   get loop(): boolean { return this.playback.loop; }
   set loop(value: boolean) { this.playback.loop = value; }
@@ -50,7 +58,7 @@ export class PreviewPlayer {
   info(): PlaybackInfo { return describeInfo(this.scene, this.playback.state); }
 
   selection(): ViewerSelection {
-    const selection = spriteSelection(this.actor(), this.scene.character === 'worker');
+    const selection = this.spriteSelection();
     return { category: selection.category, index: selection.index };
   }
 
@@ -85,11 +93,16 @@ export class PreviewPlayer {
   }
 
   private spriteKey(fight: Fight): string {
-    const selection = spriteSelection(this.actor(fight), this.scene.character === 'worker');
+    const selection = this.spriteSelection(fight);
     return `${selection.category}-${selection.index}`;
   }
 
+  /** The drawing the shared resolver shows for the scene's actor, in the scene's own registry. */
+  private spriteSelection(fight: Fight = this.playback.state, registry: FighterRegistry = this.scene.source) {
+    return actorSprite(this.actor(fight), this.scene.actorSeat === 'p2', this.scene.character, fight.time, registry);
+  }
+
   private actor(fight: Fight = this.playback.state): Fighter {
-    return this.scene.character === 'boxer' ? fight.player : fight.worker;
+    return fight[seatSlot[this.scene.actorSeat]];
   }
 }
