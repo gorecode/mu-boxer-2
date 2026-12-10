@@ -764,10 +764,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const tap = pauseTaps.get(event.pointerId);
     pauseTaps.delete(event.pointerId);
     if (!tap) return;
-    const clean = Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= TAP_SLOP_PX && pauseTaps.size === 0;
+    // Implicit capture still routes the lift to the chip after the finger has
+    // left it, so the travel alone would pause from a slide off the edge
+    // (#493). The lift must land on the chip as well as inside the tap slop.
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const overChip = !!hit && !!pauseChip && pauseChip.contains(hit);
+    const clean = overChip && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= TAP_SLOP_PX && pauseTaps.size === 0;
     if (clean) togglePause();
     // After the toggle, which drops the gate sample: this tap's click (a lone
-    // finger still synthesizes one) must not toggle a second time.
+    // finger still synthesizes one) must not toggle a second time. A rejected
+    // gesture gates its click the same way, so leaving the chip never acts.
     pauseTouchGates.add(event.pointerId);
   }, { signal });
   query('pause-guide')?.addEventListener('click', () => showGuide(panel !== 'guide'), { signal });

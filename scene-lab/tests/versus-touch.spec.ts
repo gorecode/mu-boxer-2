@@ -657,6 +657,91 @@ test.describe('touch-only versus', () => {
     });
   }
 
+  for (const size of [{ width: 844, height: 390 }, { width: 360, height: 800 }] as const) {
+    test(`a pause tap released just outside the chip leaves the round fighting at ${size.width}x${size.height} (#493)`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+      test.setTimeout(240_000);
+      await page.setViewportSize(size);
+      await openTouchCpuMatch(page);
+      const arena = page.locator('#arena');
+      const cdp = await page.context().newCDPSession(page);
+      const fingers = touchFingers(page, cdp);
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready').toBe(true);
+      const chipBox = await page.locator('#pause').boundingBox();
+      expect(chipBox, '#pause has a box').not.toBeNull();
+      const y = chipBox!.y + chipBox!.height / 2;
+      const inside = { x: chipBox!.x + 2, y };
+      const outside = { x: chipBox!.x - 3, y };
+      expect(Math.hypot(outside.x - inside.x, outside.y - inside.y), 'the slide stays under the 10 px tap slop').toBeLessThanOrEqual(10);
+      const hits = await page.evaluate(({ inside, outside }) => {
+        const chip = document.querySelector('#pause')!;
+        return {
+          inside: chip.contains(document.elementFromPoint(inside.x, inside.y)),
+          outside: chip.contains(document.elementFromPoint(outside.x, outside.y)),
+        };
+      }, { inside, outside });
+      expect(hits.inside, 'the press lands on the chip').toBe(true);
+      expect(hits.outside, 'the lift lands outside the chip').toBe(false);
+
+      // The issue route: press 2 CSS px inside the chip's left edge, slide 5 px
+      // and lift just outside. Implicit capture still delivers the lift to the
+      // chip, so the travel alone used to pause the round.
+      const finger = touchFinger(page, cdp);
+      await finger.downAt(inside.x, inside.y);
+      await finger.moveTo(outside.x, outside.y);
+      await finger.up();
+      await page.clock.runFor(200);
+      await expect(arena, 'the sub-threshold lift outside the chip does not pause').toHaveAttribute('data-phase', 'fighting');
+      await expect(page.locator('#pause-card')).toBeHidden();
+
+      // The rejected gesture leaves no armed action: a fresh tap pauses once.
+      await page.locator('#pause').tap();
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      await page.clock.runFor(200);
+      await expect(arena, 'the fresh tap toggles exactly once').toHaveAttribute('data-phase', 'paused');
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+
+      // A longer drag off the chip leaves the round fighting too.
+      await finger.downAt(chipBox!.x + chipBox!.width / 2, y);
+      const arenaBox = await page.locator('#arena').boundingBox();
+      expect(arenaBox, '#arena has a box').not.toBeNull();
+      await finger.moveTo(arenaBox!.x + arenaBox!.width / 2, arenaBox!.y + arenaBox!.height / 2);
+      await finger.up();
+      await page.clock.runFor(200);
+      await expect(arena, 'the drag off the chip does not pause').toHaveAttribute('data-phase', 'fighting');
+
+      // A cancelled gesture activates nothing even though it started on the chip.
+      await finger.downAt(inside.x, inside.y);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await page.clock.runFor(200);
+      await expect(arena, 'the cancelled gesture does not pause').toHaveAttribute('data-phase', 'fighting');
+
+      // A second-finger tap inside the chip still pauses once and keeps the
+      // release gate while the combat finger holds.
+      expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready again').toBe(true);
+      await fingers.press(panel('block'));
+      const held = await runUntil(page, 400, async () => (await arena.getAttribute('data-player-blocking')) === 'true');
+      expect(held, 'the block finger raises the guard').toBe(true);
+      await fingers.press('#pause');
+      await page.clock.runFor(64);
+      await fingers.lift(2);
+      await page.clock.runFor(200);
+      await expect(page.locator('#pause-card')).toBeVisible();
+      await expect(arena).toHaveAttribute('data-phase', 'paused');
+      await expect(page.locator('#versus-notice')).toBeVisible();
+      await expect(page.locator('#resume')).toHaveAttribute('aria-disabled', 'true');
+      await page.clock.runFor(200);
+      await expect(arena, 'the inside second-finger tap toggles exactly once').toHaveAttribute('data-phase', 'paused');
+      await fingers.lift(1);
+      await page.clock.runFor(200);
+      await expect(page.locator('#versus-notice')).toBeHidden();
+      await page.locator('#resume').tap();
+      await waitFighting(page);
+    });
+  }
+
   test('a cancelled pointer frees held movement and block and drops the pending technique', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(180_000);
