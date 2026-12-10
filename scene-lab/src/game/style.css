@@ -1219,14 +1219,13 @@
 .versus-select-mode[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
 .versus-select-mode:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; filter: drop-shadow(0 0 2px var(--ink)); }
 .versus-select-roster {
-  grid-area: roster; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  align-self: stretch; min-width: 0; min-height: 0;
-  /* The registry grows: a longer catalog scrolls in its own area, cards keep their touch size. */
-  overflow-y: auto; overscroll-behavior: contain; grid-auto-rows: minmax(44px, 1fr);
+  grid-area: roster; display: flex; gap: 8px; align-self: stretch; min-width: 0; min-height: 0;
+  /* The registry grows: a longer strip scrolls sideways in its own area and keeps the tiles tall. */
+  overflow-x: auto; overscroll-behavior: contain;
 }
 .versus-select-card {
-  position: relative; min-width: 0; padding: 4px; border: 3px solid var(--paper); background: var(--ink);
-  box-shadow: 0 0 0 2px var(--ink); overflow: hidden;
+  position: relative; flex: 0 0 clamp(88px, 7.2vw, 132px); min-width: 0; min-height: 44px; padding: 4px;
+  border: 3px solid var(--paper); background: var(--ink); box-shadow: 0 0 0 2px var(--ink); overflow: hidden;
 }
 .versus-select-card-art { position: absolute; inset: 5px; background: radial-gradient(#17141677 1px, transparent 1.2px) 0 0 / 4px 4px, var(--rust); }
 .versus-select-card-art img { height: 280%; width: auto; top: 0; left: 50%; transform: translateX(-50%); }

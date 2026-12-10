@@ -102,12 +102,12 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   // focused, arrows move the CPU cursor, a tap points it, one confirm launches.
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
-  await page.locator('#versus-card-officer').click();
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Участковый');
+  await page.locator('#versus-card-boxer').click();
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
   await page.locator('#versus-ready-p2').click();
-  await expect(page.locator('#versus-launch')).toHaveText('Состав: Рабочий против Участкового');
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Рабочий против Боксёр');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '1');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 

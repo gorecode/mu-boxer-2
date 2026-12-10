@@ -190,9 +190,12 @@ test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
 
-  // The visit answers twice through the one pad: own fighter, then the CPU pick.
+  // The visit answers twice through the one pad: own fighter, then the CPU
+  // pick — one dpad step chooses the Worker brain, the next South arms it.
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
@@ -273,9 +276,12 @@ test('a CPU visit frees a pad that joined p2 early: its hold and loss change not
   await press(page, 1, 0);
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
 
-  // The one pad answers the visit twice: own fighter, then the CPU pick.
+  // The one pad answers the visit twice: own fighter, then the CPU pick —
+  // one dpad step chooses the Worker brain, the next South arms it.
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');

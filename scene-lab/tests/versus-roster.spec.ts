@@ -85,18 +85,18 @@ test('the Officer routes through each human seat and as the CPU opponent', async
   // Two human seats, both the Officer: real clicks pick him twice.
   await launch(page, { locale: 'ru', mode: 'two', p1: 'officer', p2: 'officer' });
   await toFighting(page);
-  await expectIdentity(page, 'УЧАСТКОВЫЙ', 'УЧАСТКОВЫЙ', 'Бой: P1 · Участковый против Участкового.');
+  await expectIdentity(page, 'Участковый', 'Участковый', 'Бой: P1 · Участковый против Участкового.');
   const canvasLabel = await page.locator('#arena').getAttribute('aria-label');
 
   // Pause: the same canvas and HUD keep announcing the seated pair.
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
-  await expectIdentity(page, 'УЧАСТКОВЫЙ', 'УЧАСТКОВЫЙ', canvasLabel!);
+  await expectIdentity(page, 'Участковый', 'Участковый', canvasLabel!);
   await expect(page.locator('#versus-pause-devices span[data-seat="p1"]')).toContainText('P1 · Клавиатура 1');
   await page.screenshot({ path: path.join(shots, 'fight-officer-mirror-pause-1280x670-ru.png') });
   await page.keyboard.press('Escape');
   await waitFighting(page);
-  await expectIdentity(page, 'УЧАСТКОВЫЙ', 'УЧАСТКОВЫЙ', canvasLabel!);
+  await expectIdentity(page, 'Участковый', 'Участковый', canvasLabel!);
 
   // The CPU visit picks the Officer twice through the one keyboard; the CPU
   // seat stays device-free.
@@ -104,12 +104,12 @@ test('the Officer routes through each human seat and as the CPU opponent', async
   await toFighting(page);
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-device', '');
   await expect(page.locator('#versus-devices')).toHaveText('Клавиатура 1 · CPU');
-  await expectIdentity(page, 'УЧАСТКОВЫЙ', 'УЧАСТКОВЫЙ', 'Бой: P1 · Участковый против Участкового.');
+  await expectIdentity(page, 'Участковый', 'Участковый', 'Бой: P1 · Участковый против Участкового.');
 
   // A mixed seat answers too: the Boxer against the Officer.
   await launch(page, { locale: 'ru', mode: 'cpu', p1: 'boxer', p2: 'officer' });
   await toFighting(page);
-  await expectIdentity(page, 'БОКСЁР', 'УЧАСТКОВЫЙ', 'Бой: Боксёр против Участкового.');
+  await expectIdentity(page, 'Боксёр', 'Участковый', 'Бой: Боксёр против Участкового.');
 });
 
 test('an idle-only seat keeps its own art and receives hits without answering', async ({ page }, info) => {
@@ -211,6 +211,8 @@ test('the three-fighter roster stays reachable on narrow and desktop viewports',
     await expect(page.locator('#versus-select')).toBeVisible();
     await page.locator('#versus-mode-cpu').click();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+    await page.locator('#versus-seat-p1').click();
+    await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
 
     // Every registered fighter owns a card; the third one lives in the
     // roster's own scroll on the narrow dock, never a page-level squeeze.
@@ -218,9 +220,10 @@ test('the three-fighter roster stays reachable on narrow and desktop viewports',
     await expect(cards).toHaveCount(3);
     const roster = page.locator('.versus-select-roster');
     const scroll = await roster.evaluate(element => ({
-      scrollHeight: element.scrollHeight, clientHeight: element.clientHeight,
+      scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, clientHeight: element.clientHeight,
     }));
-    expect(scroll.scrollHeight, 'the roster holds every card in its own scroll').toBeGreaterThanOrEqual(scroll.clientHeight);
+    expect(scroll.scrollWidth, 'the roster holds every card in its own scroll').toBeGreaterThanOrEqual(scroll.clientWidth);
+    expect(scroll.clientHeight, 'the tiles keep their height in the dock').toBeGreaterThanOrEqual(84);
     const officer = page.locator('#versus-card-officer');
     await officer.scrollIntoViewIfNeeded();
     await officer.click();

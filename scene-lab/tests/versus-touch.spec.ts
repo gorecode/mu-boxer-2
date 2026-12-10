@@ -38,8 +38,10 @@ async function openTouchCpuMatch(page: Page): Promise<void> {
   await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('Сенсор');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
   await page.locator('#versus-ready-p1').tap();
-  // The visit's second answer: the pick stage confirms the CPU opponent.
+  // The visit's second answer: the Worker keeps a real brain behind the finger.
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await page.locator('#versus-card-worker').tap();
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   await page.locator('#versus-ready-p2').tap();
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
