@@ -1,4 +1,5 @@
-import { characterById, copyFor, type CharacterCatalog, type CharacterId, type SceneMeta } from './catalog.ts';
+import { characterById, copyFor, type CharacterCatalog, type SceneMeta } from './catalog.ts';
+import type { CharacterId } from '../fight/types.ts';
 
 /** One selectable reference card: catalog ids plus the guide copy shown on it. */
 export interface ReferenceEntry {
@@ -22,7 +23,7 @@ function entryFor(character: CharacterCatalog, scene: SceneMeta): ReferenceEntry
   };
 }
 
-/** Every attack scene of the catalog becomes a card, so new entries need no extra wiring. */
+/** Every attack scene of a registered fighter becomes a card, so new entries need no extra wiring (#514). */
 export function referenceEntries(character: CharacterCatalog): ReferenceEntry[] {
   return character.scenes.filter(scene => scene.kind === 'attack').map(scene => entryFor(character, scene));
 }

@@ -1,49 +1,106 @@
-import { createFight, idleInput, stepFight, type Fight, type Fighter, type Input } from '../fight/model.ts';
+import { FightSession, idleInput, directionFrame, type Fight, type Fighter, type Input } from '../fight/model.ts';
+import { createFightState, opponentSeat, seatRuntime, seatSlot } from '../fight/state.ts';
 import { celAt, moves, strikeAt, type Attack } from '../fight/moves.ts';
-import { spriteSelection } from '../fight/boxer-animation.ts';
-import { contactDistance, clodFlightSeconds, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps } from '../fight/scene-preview.ts';
+import { actorSprite } from '../fight/boxer-animation.ts';
+import {
+  contactDistance, clodFlightSeconds, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps,
+  stepIsolatedScene, type IsolatedScene,
+} from '../fight/scene-preview.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
-import { combatData } from '../fight/combat-data.ts';
-import { characterById, type CharacterId, type OutcomeId, type SceneMeta } from './catalog.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
+import { characterById, foreignMoveFor, sceneById, type OutcomeId, type SceneMeta, type SceneMatchup } from './catalog.ts';
+import type { CharacterId, InputEvent, Seat } from '../fight/types.ts';
+import type { FightInput } from '../fight/control-input.ts';
 
 /** Public step name of the viewer scripts; the value is the catalog's simulation step. */
 export const STEP = STEP_SECONDS;
 /** На этой дистанции не достаёт ни один приём, включая скользящие ветки тарана и вертушки. */
 const WHIFF_DISTANCE = 1100;
 
-export interface Scene {
+/**
+ * One isolated preview session. The viewed actor sits on the declared seat of
+ * the scene's own match — never on a slot picked from the character name — and
+ * scripted actions ride the trusted diagnostics channels: seat p1 through the
+ * legacy event list, seat p2 through the dummy playback frame (#514).
+ */
+export interface Scene extends IsolatedScene {
   readonly character: CharacterId;
   readonly meta: SceneMeta;
   readonly outcome: OutcomeId | null;
+  /** The declared seat of the viewed actor inside this scene's match. */
+  readonly actorSeat: Seat;
+  readonly partner: CharacterId;
+  /** The descriptor registry the session and every lookup resolve by. */
+  readonly source: FighterRegistry;
   readonly steps: number;
   readonly note: string;
-  /** Чистое начальное состояние изолированного предпросмотра. */
   setup(): Fight;
-  /** Ввод на шаге; зависит только от номера шага, поэтому воспроизведение детерминировано. */
+  /** Seat p1 frame: held input plus the trusted event list of the p1 owner. */
   input(step: number): Input;
 }
 
-const actorOf = (fight: Fight, character: CharacterId): Fighter => character === 'boxer' ? fight.player : fight.worker;
-const targetOf = (fight: Fight, character: CharacterId): Fighter => character === 'boxer' ? fight.worker : fight.player;
+/** The slot fighter of the scene's actor seat: actors resolve by declared seat, not by name. */
+const actorOf = (fight: Fight, scene: Pick<Scene, 'actorSeat'>): Fighter => fight[seatSlot[scene.actorSeat]];
 
-function baseFight(training = true): Fight {
-  const fight = createFight('street', training);
-  fight.phase = 'fighting';
-  return fight;
+/** The match of one preview session: the actor on its declared family seat, the partner opposite, an AI dummy behind. */
+function matchOf(character: CharacterId, matchup: SceneMatchup): { p1: CharacterId; p2: CharacterId; controllers: { p1: 'human'; p2: 'ai' } } {
+  return {
+    p1: matchup.actorSeat === 'p1' ? character : matchup.partner,
+    p2: matchup.actorSeat === 'p2' ? character : matchup.partner,
+    controllers: { p1: 'human', p2: 'ai' },
+  };
 }
 
-function placePair(fight: Fight, character: CharacterId, distance: number): void {
-  const actor = actorOf(fight, character), target = targetOf(fight, character);
+/** A fresh isolated session with the declared lineup, already fighting. */
+function previewFight(character: CharacterId, matchup: SceneMatchup, source: FighterRegistry): Fight {
+  const state = createFightState('street', true, matchOf(character, matchup), source);
+  new FightSession('street', true, state, undefined, undefined, source);
+  state.phase = 'fighting';
+  return state;
+}
+
+/** Places the pair: the actor on its mark, the partner opposite at `distance`. */
+function placePair(fight: Fight, actorSeat: Seat, distance: number): void {
+  const actor = fight[seatSlot[actorSeat]], partner = fight[seatSlot[opponentSeat(actorSeat)]];
   actor.x = PREVIEW_ACTOR_X; actor.facing = 1;
-  target.x = Math.min(1385, PREVIEW_ACTOR_X + distance); target.facing = -1;
+  partner.x = Math.min(1385, PREVIEW_ACTOR_X + distance); partner.facing = -1;
 }
+
+/** Staging view handed to state scenarios; every coordinate is seat-relative. */
+interface Stage {
+  readonly fight: Fight;
+  readonly actorSeat: Seat;
+  readonly actor: Fighter;
+  readonly partner: Fighter;
+  place(distance: number): void;
+}
+
+const stageOf = (fight: Fight, actorSeat: Seat): Stage => ({
+  fight, actorSeat,
+  actor: fight[seatSlot[actorSeat]],
+  partner: fight[seatSlot[opponentSeat(actorSeat)]],
+  place: distance => placePair(fight, actorSeat, distance),
+});
+
+/** One trusted attack injection of the declaring owner. */
+const attackEvent = (kind: Attack): InputEvent => ({ type: 'attack', kind });
+/** Seat p1 frame with the injection on its first step. */
+const injectedInput = (step: number, kind: Attack, held?: Partial<Input>): Input =>
+  ({ ...idleInput(), ...held, events: step === 0 ? [attackEvent(kind)] : [] });
+/** Seat p2 playback frame: held directions plus the injection of the p2 owner. */
+const dummyFrame = (input: Input, events: readonly InputEvent[] = []): FightInput =>
+  ({ held: directionFrame(input), events: [...events], jump: !!input.jump, dodge: !!input.dodge });
 
 const phaseNames = { windup: 'Замах', active: 'Контакт', settle: 'Выдержка', recovery: 'Возврат' } as const;
 
-function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId): Scene {
+function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId, matchup: SceneMatchup, source: FighterRegistry): Scene {
   const move = meta.move!, kind = moves[move];
+  const actorLeads = matchup.actorSeat === 'p1';
   const distance = outcome === 'whiff' ? WHIFF_DISTANCE : contactDistance(move);
-  const dummyGuards = outcome === 'block' && character === 'boxer';
+  // A leading actor guards the dummy seat through the verified recipe; a seated
+  // actor is guarded by the p1 dummy through the real held-input path.
+  const dummyGuards = outcome === 'block' && actorLeads;
+  const heldGuard = outcome === 'block' && !actorLeads;
   // Связка низ→верх: низкий блок держит первый удар, но не второй — держим низ до его замаха.
   const lastActive = kind.cels.findLastIndex(cel => cel.phase === 'active');
   const standUpStep = kind.strikes && lastActive > 0
@@ -53,29 +110,26 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const dirtFlight = kind.cels.every(cel => !cel.hit.length) ? clodFlightSeconds(distance) : 0;
   const steps = previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
   return {
-    character, meta, outcome, steps,
+    character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,
     note: `${meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : ''}`,
     setup(): Fight {
-      const fight = baseFight();
+      const fight = previewFight(character, matchup, source);
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
-      placePair(fight, character, distance);
-      const actor = actorOf(fight, character);
-      actor.action = { kind: move, time: 0, connected: false };
-      if (meta.hand) actor.action.hand = meta.hand;
-      if (dirtFlight) {
-        // Фикстура готовит то же окно выпуска, что открывает настоящий приём: комок отделяется на ключе release.
-        const owner = character === 'worker' ? 'worker' : 'player';
-        fight.dirtFlick.pending[owner] = { owner, remaining: combatData.projectile.dirtFlick.startup };
-      }
+      placePair(fight, matchup.actorSeat, distance);
+      // The demonstrated hand is the seat's own alternation state; the action itself rides the trusted channel.
+      if (meta.hand) seatRuntime(fight, matchup.actorSeat).heavyHand = meta.hand;
       return fight;
     },
     input(step: number): Input {
-      if (outcome === 'block' && character === 'worker') {
+      if (actorLeads) return injectedInput(step, move);
+      if (heldGuard) {
         const holdLow = Number.isFinite(standUpStep) ? step < standUpStep : simpleLow;
         return { ...idleInput(), block: true, down: holdLow };
       }
       return idleInput();
     },
+    // The seated actor starts its own move through the dummy playback boundary: one trusted injection, declared owner.
+    ...(actorLeads ? {} : { dummyInput: (step: number) => dummyFrame(idleInput(), step === 0 ? [attackEvent(move)] : []) }),
   };
 }
 
@@ -90,124 +144,220 @@ const pressAt = (step: number, key: 'jump' | 'dodge'): Input => {
   return input;
 };
 
-/** Чужой приём, наносимый по рассматриваемому бойцу с фиксированной отметки. */
-function foreignAttack(character: CharacterId, move: Attack) {
-  return (fight: Fight): void => {
-    placePair(fight, character, contactDistance(move));
-    const attacker = targetOf(fight, character);
-    attacker.action = { kind: move, time: 0, connected: false };
+/** A foreign move staged on the partner seat: the pair at the move's reach, the injection on the partner's channel. */
+function foreignSpec(move: Attack): Partial<StateSpec> & Pick<StateSpec, 'inject'> {
+  return {
+    setup: stage => stage.place(contactDistance(move)),
+    inject: { seat: 'partner', kind: move },
   };
 }
 
 interface StateSpec {
   steps: number;
   note?: string;
-  setup(fight: Fight): void;
+  setup?(stage: Stage): void;
+  /** Held input of seat p1. */
   input?(step: number): Input;
+  /** Held frame of seat p2; its presence routes stepping through the playback boundary. */
+  dummy?(step: number): FightInput;
+  /** A scripted action staged on the named seat, injected on the scene's first step. */
+  inject?: { seat: 'actor' | 'partner'; kind: Attack };
 }
 
-const PLAYER_STATES: Record<string, StateSpec> = {
-  idle: { steps: 1.2, setup: () => undefined },
-  walkFwd: { steps: 1.2, setup: fight => { fight.worker.x = 1200; }, input: holdAt('right') },
-  walkBack: { steps: 1.2, setup: fight => { fight.worker.x = 1200; }, input: holdAt('left') },
-  blockStand: { steps: 1.2, setup: fight => { fight.worker.x = 900; }, input: holdAt('block') },
-  blockCrouch: { steps: 1.2, setup: fight => { fight.worker.x = 900; }, input: holdAt('block', 'down') },
-  crouch: { steps: 1.2, setup: fight => { fight.worker.x = 900; }, input: holdAt('down') },
-  jump: { steps: 1.35, setup: fight => { fight.worker.x = 1100; }, input: step => pressAt(step, 'jump') },
-  dodge: { steps: .95, setup: fight => { fight.worker.x = 950; }, input: step => pressAt(step, 'dodge') },
-  hurtLight: { steps: 1.3, note: 'Тычок Рабочего нанесён с фиксированной отметки.', setup: foreignAttack('boxer', 'poke') },
-  hurtHeavy: { steps: 1.5, note: 'Выпад Рабочего с его настоящим движением корня.', setup: foreignAttack('boxer', 'thrust') },
-  down: {
-    steps: 2.3, note: 'Подсечка Рабочего; подъём происходит сам после оглушения, отдельной анимации вставания нет.',
-    setup: foreignAttack('boxer', 'sweep'),
-  },
-  ko: {
-    steps: 3,
-    note: 'Стадии падения, K.O. и затемнения воспроизводятся боевым завершением; начальное состояние зафиксировано как после решающего попадания.',
-    setup(fight: Fight): void {
-      finishAt(fight, fight.player, 'loss');
-    },
-  },
-};
-
-const WORKER_STATES: Record<string, StateSpec> = {
-  idle: { steps: 1.2, setup: () => undefined },
-  walkFwd: {
-    steps: 1.5, note: 'Настоящий подход AI: Боксёр отступает, Рабочий догоняет.',
-    setup(fight: Fight): void {
-      fight.training.dummy = 'cpu';
-      fight.player.x = 700; fight.worker.x = 1300; fight.worker.facing = -1;
-      fight.aiWait = 0; fight.brain.decisions = 4;
-    },
-    input: holdAt('left'),
-  },
-  walkBack: {
-    steps: 1.7, note: 'Настоящее отступление: начинается, когда Боксёр подходит вплотную.',
-    setup(fight: Fight): void {
-      fight.training.dummy = 'cpu';
-      fight.player.x = 700; fight.worker.x = 1020; fight.worker.facing = -1;
-      fight.aiWait = 999;
-    },
-    input: holdAt('right'),
-  },
-  guard: { steps: 1.2, setup: fight => { fight.training.dummy = 'guard'; fight.player.x = 900; } },
-  lowGuard: {
-    steps: 1.3, note: 'Рабочий приседает под низкий удар, который не достаёт: настоящий низкий блок.',
-    setup(fight: Fight): void {
-      fight.training.dummy = 'guard';
-      fight.player.x = 900;
-      placePair(fight, 'worker', WHIFF_DISTANCE);
-      fight.player.action = { kind: 'low', time: 0, connected: false };
-    },
-  },
-  hurtLight: { steps: 1.2, note: 'Джеб Боксёра нанесён с фиксированной отметки.', setup: foreignAttack('worker', 'jab') },
-  hurtHeavy: { steps: 1.4, setup: foreignAttack('worker', 'heavy') },
-  launch: { steps: 2.1, note: 'Апперкот подбрасывает; полёт и падение — физика боя.', setup: foreignAttack('worker', 'upper') },
-  down: {
-    steps: 2.3, note: 'Подсечка с опорой; после оглушения Рабочий встаёт сам.',
-    setup: foreignAttack('worker', 'crouchSweep'),
-  },
-  ko: {
-    steps: 3,
-    note: 'Стадии падения, K.O. и затемнения воспроизводятся боевым завершением; начальное состояние зафиксировано как после решающего попадания.',
-    setup(fight: Fight): void {
-      finishAt(fight, fight.worker, 'win');
-    },
-  },
-};
-
-function finishAt(fight: Fight, defeated: Fighter, result: 'win' | 'loss'): void {
+const finishAt = (stage: Stage, result: 'win' | 'loss'): void => {
+  const fight = stage.fight, defeated = stage.actor;
   fight.training.enabled = false;
   fight.phase = 'ending';
   fight.ending = { result, reason: 'ko', stage: 'fall', elapsed: 0 };
   for (const f of [fight.player, fight.worker]) { f.blocking = false; f.velocity = 0; f.crouch = false; f.dodge = 0; }
   Object.assign(defeated, { action: null, hp: 0, y: .1, vy: 420, reaction: 'down' as const });
+};
+
+/** Curated demonstrations of the two shipped characters, staged by seat instead of by name. */
+const CURATED_STATES: Readonly<Record<string, Readonly<Record<string, StateSpec>>>> = {
+  boxer: {
+    idle: { steps: 1.2 },
+    walkFwd: { steps: 1.2, setup: stage => { stage.partner.x = 1200; }, input: holdAt('right') },
+    walkBack: { steps: 1.2, setup: stage => { stage.partner.x = 1200; }, input: holdAt('left') },
+    blockStand: { steps: 1.2, setup: stage => { stage.partner.x = 900; }, input: holdAt('block') },
+    blockCrouch: { steps: 1.2, setup: stage => { stage.partner.x = 900; }, input: holdAt('block', 'down') },
+    crouch: { steps: 1.2, setup: stage => { stage.partner.x = 900; }, input: holdAt('down') },
+    jump: { steps: 1.35, setup: stage => { stage.partner.x = 1100; }, input: step => pressAt(step, 'jump') },
+    dodge: { steps: .95, setup: stage => { stage.partner.x = 950; }, input: step => pressAt(step, 'dodge') },
+    hurtLight: { steps: 1.3, note: 'Тычок Рабочего нанесён с фиксированной отметки.', setup: foreignSpec('poke').setup, inject: { seat: 'partner', kind: 'poke' } },
+    hurtHeavy: { steps: 1.5, note: 'Выпад Рабочего с его настоящим движением корня.', setup: foreignSpec('thrust').setup, inject: { seat: 'partner', kind: 'thrust' } },
+    down: {
+      steps: 2.3, note: 'Подсечка Рабочего; подъём происходит сам после оглушения, отдельной анимации вставания нет.',
+      setup: foreignSpec('sweep').setup, inject: { seat: 'partner', kind: 'sweep' },
+    },
+    ko: {
+      steps: 3,
+      note: 'Стадии падения, K.O. и затемнения воспроизводятся боевым завершением; начальное состояние зафиксировано как после решающего попадания.',
+      setup: stage => finishAt(stage, 'loss'),
+    },
+  },
+  worker: {
+    idle: { steps: 1.2 },
+    walkFwd: {
+      steps: 1.5, note: 'Настоящий подход AI: Боксёр отступает, Рабочий догоняет.',
+      setup(stage: Stage): void {
+        stage.fight.training.dummy = 'cpu';
+        stage.partner.x = 700; stage.actor.x = 1300; stage.actor.facing = -1;
+        stage.fight.aiWait = 0; stage.fight.brain.decisions = 4;
+      },
+      input: holdAt('left'),
+    },
+    walkBack: {
+      steps: 1.7, note: 'Настоящее отступление: начинается, когда Боксёр подходит вплотную.',
+      setup(stage: Stage): void {
+        stage.fight.training.dummy = 'cpu';
+        stage.partner.x = 700; stage.actor.x = 1020; stage.actor.facing = -1;
+        stage.fight.aiWait = 999;
+      },
+      input: holdAt('right'),
+    },
+    guard: { steps: 1.2, setup: stage => { stage.fight.training.dummy = 'guard'; stage.partner.x = 900; } },
+    lowGuard: {
+      steps: 1.3, note: 'Рабочий приседает под низкий удар, который не достаёт: настоящий низкий блок.',
+      setup(stage: Stage): void {
+        stage.fight.training.dummy = 'guard';
+        stage.place(WHIFF_DISTANCE);
+      },
+      inject: { seat: 'partner', kind: 'low' },
+    },
+    hurtLight: { steps: 1.2, note: 'Джеб Боксёра нанесён с фиксированной отметки.', setup: foreignSpec('jab').setup, inject: { seat: 'partner', kind: 'jab' } },
+    hurtHeavy: { steps: 1.4, setup: foreignSpec('heavy').setup, inject: { seat: 'partner', kind: 'heavy' } },
+    launch: { steps: 2.1, note: 'Апперкот подбрасывает; полёт и падение — физика боя.', setup: foreignSpec('upper').setup, inject: { seat: 'partner', kind: 'upper' } },
+    down: {
+      steps: 2.3, note: 'Подсечка с опорой; после оглушения Рабочий встаёт сам.',
+      setup: foreignSpec('crouchSweep').setup, inject: { seat: 'partner', kind: 'crouchSweep' },
+    },
+    ko: {
+      steps: 3,
+      note: 'Стадии падения, K.O. и затемнения воспроизводятся боевым завершением; начальное состояние зафиксировано как после решающего попадания.',
+      setup: stage => finishAt(stage, 'win'),
+    },
+  },
+};
+
+/**
+ * Declaration-derived state scenarios for every other registered fighter. The
+ * actor sits on its declared seat; a seated actor holds directions through the
+ * playback frame, a leading actor through seat p1 input. A reaction state
+ * stages the family's foreign demonstration move on the partner channel.
+ */
+function genericStateSpec(stateId: string, family: 'boxer' | 'worker', matchup: SceneMatchup): StateSpec | null {
+  const actorLeads = matchup.actorSeat === 'p1';
+  const heldBy = (keys: ('left' | 'right' | 'down' | 'block')[]): Partial<StateSpec> =>
+    actorLeads ? { input: holdAt(...keys) } : { dummy: () => dummyFrame(holdAt(...keys)()) };
+  const partnerInject = (kind: Attack): Partial<StateSpec> => ({ inject: { seat: 'partner', kind } });
+  switch (stateId) {
+    case 'idle':
+      return { steps: 1.2 };
+    case 'walkFwd':
+    case 'walkBack': {
+      const keys: ('left' | 'right')[] = stateId === 'walkFwd' ? ['right'] : ['left'];
+      return {
+        steps: 1.2,
+        note: 'Ходьба из заявленного клипа: цикл ведёт модель на реальном перемещении, вперёд и назад.',
+        setup: stage => { stage.partner.x = 1200; },
+        ...heldBy(keys),
+      };
+    }
+    case 'blockStand':
+    case 'blockCrouch': {
+      const keys: ('block' | 'down')[] = stateId === 'blockStand' ? ['block'] : ['block', 'down'];
+      return { steps: 1.2, setup: stage => { stage.partner.x = 900; }, ...heldBy(keys) };
+    }
+    case 'guard':
+    case 'lowGuard':
+      return {
+        steps: stateId === 'lowGuard' ? 1.3 : 1.2,
+        setup: stage => { stage.fight.training.dummy = 'guard'; stage.partner.x = 900; },
+        ...(stateId === 'lowGuard' ? partnerInject('low') : {}),
+      };
+    case 'crouch':
+      return { steps: 1.2, setup: stage => { stage.partner.x = 900; }, ...heldBy(['down']) };
+    case 'jump':
+      return { steps: 1.35, setup: stage => { stage.partner.x = 1100; }, ...(actorLeads ? { input: (step: number) => pressAt(step, 'jump') } : { dummy: (step: number) => dummyFrame(pressAt(step, 'jump')) }) };
+    case 'dodge':
+      return { steps: .95, setup: stage => { stage.partner.x = 950; }, ...(actorLeads ? { input: (step: number) => pressAt(step, 'dodge') } : { dummy: (step: number) => dummyFrame(pressAt(step, 'dodge')) }) };
+    case 'hurtLight':
+    case 'hurtHeavy':
+    case 'launch':
+    case 'down': {
+      const move = foreignMoveFor(stateId, family);
+      if (!move) return null;
+      return {
+        steps: stateId === 'down' ? 2.3 : stateId === 'launch' ? 2.1 : 1.3,
+        note: 'Чужой приём нанесён с фиксированной отметки через доверенный диагностический канал.',
+        setup: foreignSpec(move).setup,
+        ...partnerInject(move),
+      };
+    }
+    case 'ko':
+      return {
+        steps: 3,
+        note: 'Стадии падения, K.O. и затемнения воспроизводятся боевым завершением; начальное состояние зафиксировано как после решающего попадания.',
+        setup: stage => finishAt(stage, family === 'boxer' ? 'loss' : 'win'),
+      };
+    default:
+      return null;
+  }
 }
 
-export function buildScene(characterId: string, meta: SceneMeta, outcome: OutcomeId | null): Scene {
-  const character = characterById(characterId).id;
-  if (meta.kind === 'attack' && meta.move && outcome) return attackScene(character, meta, outcome);
-  const specs = character === 'worker' ? WORKER_STATES : PLAYER_STATES;
-  const spec = specs[meta.id];
-  if (!spec) throw new Error(`Нет сценария состояния: ${character}/${meta.id}`);
+/** State scenario lookup: the character's curated demonstrations first, the declaration-derived ones second. */
+function stateSpec(character: CharacterId, stateId: string, family: 'boxer' | 'worker', matchup: SceneMatchup): StateSpec | null {
+  return CURATED_STATES[character]?.[stateId] ?? genericStateSpec(stateId, family, matchup);
+}
+
+function buildStateScene(character: CharacterId, meta: SceneMeta, matchup: SceneMatchup, spec: StateSpec, source: FighterRegistry): Scene {
+  const actorSeat = matchup.actorSeat;
+  // A partner-seat injection rides the dummy playback channel; an actor-seat or
+  // leading-seat injection rides seat p1's trusted event list.
+  const p2Injection = spec.inject?.seat === 'partner' && matchup.actorSeat === 'p1';
+  const p1Injection = spec.inject && !p2Injection;
   return {
-    character, meta, outcome: null, steps: previewSteps(spec.steps),
+    character, meta, outcome: null, actorSeat, partner: matchup.partner, source,
+    steps: previewSteps(spec.steps),
     note: spec.note ?? '',
     setup(): Fight {
-      const fight = baseFight();
-      placePair(fight, character, 300);
-      spec.setup(fight);
+      const fight = previewFight(character, matchup, source);
+      placePair(fight, actorSeat, 300);
+      spec.setup?.(stageOf(fight, actorSeat));
       return fight;
     },
-    input: spec.input ?? (() => idleInput()),
+    input(step: number): Input {
+      const held = spec.input?.(step) ?? idleInput();
+      return p1Injection && step === 0 ? { ...held, events: [attackEvent(spec.inject!.kind)] } : held;
+    },
+    ...(p2Injection || spec.dummy ? {
+      dummyInput: (step: number): ReturnType<typeof dummyFrame> => {
+        const base = spec.dummy?.(step) ?? dummyFrame(idleInput());
+        return p2Injection && step === 0 ? { ...base, events: [attackEvent(spec.inject!.kind)] } : base;
+      },
+    } : {}),
   };
 }
 
-/** Сцена по идентификаторам из адреса страницы; невалидные значения дают первый приём. */
-export function resolveScene(characterId: string, sceneId: string, outcome: OutcomeId | null): Scene {
-  const character = characterById(characterId);
-  const meta = character.scenes.find(scene => scene.id === sceneId) ?? character.scenes[0];
-  return buildScene(character.id, meta, meta.kind === 'attack' ? outcome ?? 'hit' : null);
+/** The scene of one catalog entry; the outcome only applies to attack scenes with a supported outcome. */
+export function buildScene(characterId: string, meta: SceneMeta, outcome: OutcomeId | null, source: FighterRegistry = FIGHTERS): Scene {
+  const catalog = characterById(characterId, source);
+  const character = catalog.id;
+  if (meta.kind === 'attack' && meta.move && outcome) return attackScene(character, meta, outcome, catalog.matchup, source);
+  const family = fighterControlFamily(character, source);
+  const spec = stateSpec(character, meta.id, family, catalog.matchup);
+  if (!spec) throw new Error(`Нет сценария состояния: ${character}/${meta.id}`);
+  return buildStateScene(character, meta, catalog.matchup, spec, source);
+}
+
+/** Сцена по идентификаторам из адреса страницы; невалидные значения дают первый доступный предпросмотр. */
+export function resolveScene(characterId: string, sceneId: string, outcome: OutcomeId | null, source: FighterRegistry = FIGHTERS): Scene {
+  const character = characterById(characterId, source);
+  const meta = sceneById(character, sceneId);
+  const supported = meta.kind === 'attack' && meta.outcomes.includes(outcome ?? 'hit');
+  const resolved: OutcomeId | null = meta.kind === 'attack' ? (supported ? outcome! : meta.outcomes[0]!) : null;
+  return buildScene(character.id, meta, resolved, source);
 }
 
 export interface Mark { step: number; kind: 'cel' | 'sprite' | 'strike' | 'strikeEnd'; label: string }
@@ -215,27 +365,22 @@ export interface Mark { step: number; kind: 'cel' | 'sprite' | 'strike' | 'strik
 /** Границы фаз, смен рисунка и контактные окна, снятые с настоящего выбора рисунков рендера. */
 export function sceneMarks(scene: Scene): Mark[] {
   const fight = scene.setup();
-  const actor = actorOf(fight, scene.character);
-  const worker = scene.character === 'worker';
   const marks: Mark[] = [];
   let previousSprite = '', previousPhase = '', previousStrike = false;
   for (let step = 0; step <= scene.steps; step++) {
-    const selection = selectionKey(actor, worker);
-    if (selection !== previousSprite) marks.push({ step, kind: 'sprite', label: selection });
+    const actor = actorOf(fight, scene);
+    const selection = actorSprite(actor, scene.actorSeat === 'p2', scene.character, fight.time, scene.source);
+    const selectionText = `${selection.category}-${selection.index}`;
+    if (selectionText !== previousSprite) marks.push({ step, kind: 'sprite', label: selectionText });
     const phase = describePhase(fight, actor);
     if (phase !== previousPhase) marks.push({ step, kind: 'cel', label: phase });
     const strike = !!actor.action && strikeAt(actor.action.kind, actor.action.time) >= 0;
     if (strike && !previousStrike) marks.push({ step, kind: 'strike', label: 'Контактное окно' });
     if (!strike && previousStrike) marks.push({ step, kind: 'strikeEnd', label: '' });
-    previousSprite = selection; previousPhase = phase; previousStrike = strike;
-    if (step < scene.steps) stepFight(fight, scene.input(step), STEP);
+    previousSprite = selectionText; previousPhase = phase; previousStrike = strike;
+    if (step < scene.steps) stepIsolatedScene(fight, scene, step);
   }
   return marks;
-}
-
-function selectionKey(actor: Fighter, worker: boolean): string {
-  const selection = spriteSelection(actor, worker);
-  return `${selection.category}-${selection.index}`;
 }
 
 export interface PlaybackInfo {
@@ -246,10 +391,11 @@ export interface PlaybackInfo {
 }
 
 export function describeInfo(scene: Scene, fight: Fight): PlaybackInfo {
-  const actor = actorOf(fight, scene.character);
+  const actor = actorOf(fight, scene);
+  const selection = actorSprite(actor, scene.actorSeat === 'p2', scene.character, fight.time, scene.source);
   return {
     phase: describePhase(fight, actor),
-    sprite: selectionKey(actor, scene.character === 'worker'),
+    sprite: `${selection.category}-${selection.index}`,
     rootDx: Math.round(actor.x - PREVIEW_ACTOR_X),
     rootY: Math.round(actor.y),
   };

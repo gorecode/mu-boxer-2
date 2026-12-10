@@ -4,7 +4,8 @@ import fixtureJson from './fixtures/preview-playback-baseline.json' with { type:
 import { MovePreview, previewScene } from '../src/fight/move-preview.ts';
 import { buildScene, STEP } from '../src/animation-viewer/scenarios.ts';
 import { PreviewPlayer } from '../src/animation-viewer/player.ts';
-import { characterById, sceneById, type CharacterId, type OutcomeId } from '../src/animation-viewer/catalog.ts';
+import { characterById, sceneById, type OutcomeId } from '../src/animation-viewer/catalog.ts';
+import type { CharacterId } from '../src/fight/types.ts';
 import { fightDigest } from './preview-digest.ts';
 
 interface Sample { step: number; state: Record<string, unknown> }
@@ -15,6 +16,8 @@ interface ViewerRecord { char: CharacterId; scene: string; outcome: OutcomeId | 
 /** Captured from the two consumer implementations before the shared playback engine was extracted. */
 // Re-captured for the #182 balance catalog from the same pre-extraction implementations
 // (b90abad^) with the new combat-data numbers; only hp/guard values changed.
+// Viewer records re-captured for #514: scenario actions stage through the trusted
+// diagnostics channels, so a staged move starts during its first step instead of at setup.
 const baseline = fixtureJson as unknown as { guide: GuideRecord[]; viewer: ViewerRecord[] };
 
 const viewerScene = (record: ViewerRecord) => buildScene(record.char, sceneById(characterById(record.char), record.scene), record.outcome);
@@ -224,12 +227,15 @@ test('scene switches and separate instances own independent playback state', () 
   first.setScene('boxer', sceneById(characterById('boxer'), 'cross'), 'hit');
   assert.equal(first.currentStep, 0);
   assert.equal(first.playing, true);
+  // The trusted injection starts the move during the first step, not at setup.
+  first.advance(2 * STEP);
   assert.equal(first.state.player.action?.kind, 'cross');
   assert.ok(!first.state.player.action?.contacts?.length);
   assert.equal(second.currentStep, 0);
 
   first.setScene('boxer', sceneById(characterById('boxer'), 'down'), 'hit');
   assert.equal(first.state.player.action, null, 'a second switch rebuilds from the scene, not the old action');
+  first.advance(2 * STEP);
   assert.equal(first.state.worker.action?.kind, 'sweep');
   assert.equal(first.sceneId, 'down');
 

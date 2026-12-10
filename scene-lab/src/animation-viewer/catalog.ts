@@ -1,9 +1,12 @@
-import { moves, workerAttacks, type Attack } from '../fight/moves.ts';
+import { moves, type Attack } from '../fight/moves.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, keyboardLabels, type GuideCopy } from '../fight/move-guide.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
+import { fighterName } from '../fight/presentation.ts';
+import { type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from '../fight/fighters.ts';
+import type { CharacterId, Seat } from '../fight/types.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
 
-export type CharacterId = 'boxer' | 'worker';
 export type OutcomeId = 'hit' | 'block' | 'whiff';
 export type SceneKind = 'attack' | 'state';
 
@@ -14,6 +17,18 @@ export interface SceneMeta {
   move?: Attack;
   hand?: 'left' | 'right';
   group: 'Удары' | 'Состояния';
+  /** Outcomes the configured scenario supports: hit and whiff always, block while the guarding seat declares it (#514). */
+  outcomes: readonly OutcomeId[];
+}
+
+/**
+ * Where the viewed fighter sits in every scene session of this character:
+ * the seat is the registry's control-family seat (Boxer moves left, worker
+ * family moves right), and the partner is the opposing registered fighter.
+ */
+export interface SceneMatchup {
+  readonly actorSeat: Seat;
+  readonly partner: CharacterId;
 }
 
 export interface CharacterCatalog {
@@ -21,6 +36,9 @@ export interface CharacterCatalog {
   label: string;
   scenes: SceneMeta[];
   statesNote: string;
+  matchup: SceneMatchup;
+  /** Canvas reference cards exist for the control family with hybrid art and guide commands. */
+  canvasPreviews: boolean;
 }
 
 export const outcomeLabels: Record<OutcomeId, string> = { hit: 'Попадание', block: 'Блок', whiff: 'Промах' };
@@ -54,70 +72,135 @@ const workerCopy: Partial<Record<Attack, MoveCopy>> = {
   dirtFlick: { label: 'Подброс земли', command: '', use: 'Короткий подброс: комок летит по дуге на дальней дистанции; в лицо — короткое ослепление.', limit: 'Один комок в воздухе: следующий подброс только после его исчезновения; блок удерживает комок.' },
 };
 
-const boxerStates: SceneMeta[] = [
-  { id: 'idle', label: 'Стойка', kind: 'state', group: 'Состояния' },
-  { id: 'walkFwd', label: 'Ходьба вперёд', kind: 'state', group: 'Состояния' },
-  { id: 'walkBack', label: 'Ходьба назад', kind: 'state', group: 'Состояния' },
-  { id: 'blockStand', label: 'Блок стоя', kind: 'state', group: 'Состояния' },
-  { id: 'blockCrouch', label: 'Низкий блок', kind: 'state', group: 'Состояния' },
-  { id: 'crouch', label: 'Присяд', kind: 'state', group: 'Состояния' },
-  { id: 'jump', label: 'Прыжок', kind: 'state', group: 'Состояния' },
-  { id: 'dodge', label: 'Отскок', kind: 'state', group: 'Состояния' },
-  { id: 'hurtLight', label: 'Получение лёгкого удара', kind: 'state', group: 'Состояния' },
-  { id: 'hurtHeavy', label: 'Получение сильного удара', kind: 'state', group: 'Состояния' },
-  { id: 'down', label: 'Падение и подъём', kind: 'state', group: 'Состояния' },
-  { id: 'ko', label: 'Нокаут и завершение', kind: 'state', group: 'Состояния' },
-];
-const workerStates: SceneMeta[] = [
-  { id: 'idle', label: 'Стойка', kind: 'state', group: 'Состояния' },
-  { id: 'walkFwd', label: 'Подход (преследование)', kind: 'state', group: 'Состояния' },
-  { id: 'walkBack', label: 'Отступление', kind: 'state', group: 'Состояния' },
-  { id: 'guard', label: 'Блок лопатой', kind: 'state', group: 'Состояния' },
-  { id: 'lowGuard', label: 'Низкий блок', kind: 'state', group: 'Состояния' },
-  { id: 'hurtLight', label: 'Получение лёгкого удара', kind: 'state', group: 'Состояния' },
-  { id: 'hurtHeavy', label: 'Получение сильного удара', kind: 'state', group: 'Состояния' },
-  { id: 'launch', label: 'Подброс', kind: 'state', group: 'Состояния' },
-  { id: 'down', label: 'Падение и подъём', kind: 'state', group: 'Состояния' },
-  { id: 'ko', label: 'Нокаут и завершение', kind: 'state', group: 'Состояния' },
-];
-
-const workerMoveScenes: SceneMeta[] = workerAttacks.map(move => ({
-  id: move, label: `Рабочий: ${workerCopy[move]!.label.toLowerCase()}`, kind: 'attack' as const, move, group: 'Удары' as const,
-}));
-
-const boxerAttackMoves: Attack[] = (Object.keys(moves) as Attack[]).filter(move => !workerAttacks.includes(move));
-const boxerMoveScenes: SceneMeta[] = boxerAttackMoves.flatMap(move => {
-  const base: SceneMeta = { id: move, label: boxerCopy(move)!.label, kind: 'attack', move, group: 'Удары' };
-  return move === 'heavy' ? [
-    { ...base, id: 'heavy-left', label: `${base.label} · левая`, hand: 'left' as const },
-    { ...base, id: 'heavy-right', label: `${base.label} · правая`, hand: 'right' as const },
-  ] : [base];
-});
-
-export const characters: CharacterCatalog[] = [
-  {
-    id: 'boxer', label: 'Боксёр',
-    scenes: [...boxerMoveScenes, ...boxerStates],
-    statesNote: 'Прыжок и отскок есть; подброс Боксёру противник нанести не может, поэтому состояние не показано.',
+/** Curated state labels of the two shipped characters; other fighters take the generic wording. */
+const curatedStateLabels: Readonly<Record<string, Readonly<Partial<Record<string, string>>>>> = {
+  boxer: {
+    idle: 'Стойка', walkFwd: 'Ходьба вперёд', walkBack: 'Ходьба назад', blockStand: 'Блок стоя', blockCrouch: 'Низкий блок',
+    crouch: 'Присяд', jump: 'Прыжок', dodge: 'Отскок', hurtLight: 'Получение лёгкого удара', hurtHeavy: 'Получение сильного удара',
+    down: 'Падение и подъём', ko: 'Нокаут и завершение',
   },
-  {
-    id: 'worker', label: 'Рабочий',
-    scenes: [...workerMoveScenes, ...workerStates],
-    statesNote: 'Свободной ходьбы и прыжка у Рабочего нет: он держит позицию, подходит преследованием и отступает в тесноте. Присяд существует только как низкий блок.',
+  worker: {
+    idle: 'Стойка', walkFwd: 'Подход (преследование)', walkBack: 'Отступление', guard: 'Блок лопатой', lowGuard: 'Низкий блок',
+    hurtLight: 'Получение лёгкого удара', hurtHeavy: 'Получение сильного удара', launch: 'Подброс',
+    down: 'Падение и подъём', ko: 'Нокаут и завершение',
   },
-];
+};
 
-export function characterById(id: string): CharacterCatalog {
-  return characters.find(character => character.id === id) ?? characters[0];
+const genericStateLabels: Readonly<Record<string, string>> = {
+  idle: 'Стойка', walkFwd: 'Ходьба вперёд', walkBack: 'Ходьба назад', blockStand: 'Блок стоя', blockCrouch: 'Низкий блок',
+  guard: 'Блок', lowGuard: 'Низкий блок', crouch: 'Присяд', jump: 'Прыжок', dodge: 'Отскок',
+  hurtLight: 'Получение лёгкого удара', hurtHeavy: 'Получение сильного удара', launch: 'Подброс',
+  down: 'Падение и подъём', ko: 'Нокаут и завершение',
+};
+
+const curatedStatesNotes: Readonly<Record<string, string>> = {
+  boxer: 'Прыжок и отскок есть; подброс Боксёру противник нанести не может, поэтому состояние не показано.',
+  worker: 'Свободной ходьбы и прыжка у Рабочего нет: он держит позицию, подходит преследованием и отступает в тесноте. Присяд существует только как низкий блок.',
+};
+
+/**
+ * The foreign move each reaction state is demonstrated with, per control
+ * family. The move must be owned by the opposing seat's fighter, so the pair
+ * always stages a legal attacker (#514).
+ */
+const foreignStateMoves: Readonly<Record<'boxer' | 'worker', Readonly<Partial<Record<string, Attack>>>>> = {
+  boxer: { hurtLight: 'poke', hurtHeavy: 'thrust', down: 'sweep' },
+  worker: { hurtLight: 'jab', hurtHeavy: 'heavy', launch: 'upper', down: 'crouchSweep' },
+};
+
+/** The foreign attack a reaction state is staged with, or null when the family demonstrates none. */
+export function foreignMoveFor(stateId: string, family: 'boxer' | 'worker'): Attack | null {
+  return foreignStateMoves[family][stateId] ?? null;
+}
+
+const attackAbilities = (grants: readonly VoluntaryAbility[]): Attack[] =>
+  grants.filter((ability): ability is Attack => ability !== 'walk' && ability !== 'crouch' && ability !== 'block' &&
+    ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && Object.hasOwn(moves, ability));
+
+/** State ids the fighter's declaration supports, in catalog order. */
+function stateIdsFor(descriptor: RegisteredFighter, family: 'boxer' | 'worker'): string[] {
+  const posesArt = descriptor.art.reactions === 'poses';
+  const ids = ['idle'];
+  if (descriptor.grants.includes('walk') && descriptor.art.walk !== null) ids.push('walkFwd', 'walkBack');
+  if (descriptor.grants.includes('block')) ids.push(...(family === 'boxer' ? ['blockStand', 'blockCrouch'] : ['guard', 'lowGuard']));
+  if (descriptor.grants.includes('crouch')) ids.push('crouch');
+  if (descriptor.grants.includes('jump')) ids.push('jump');
+  if (descriptor.grants.includes('dodge')) ids.push('dodge');
+  if (posesArt) {
+    ids.push('hurtLight', 'hurtHeavy');
+    if (family === 'worker') ids.push('launch');
+    ids.push('down', 'ko');
+  }
+  return ids;
+}
+
+/** One registered fighter becomes a viewer entry: label, matchup and every scene its declaration supports (#514). */
+function characterCatalog(id: CharacterId, source: FighterRegistry): CharacterCatalog {
+  const descriptor = source.descriptor(id);
+  const family = descriptor.control;
+  const matchup = buildMatchup(id, source);
+  const partner = source.descriptor(matchup.partner);
+  const outcomes: readonly OutcomeId[] = partner.grants.includes('block') ? ['hit', 'block', 'whiff'] : ['hit', 'whiff'];
+  const owned = attackAbilities(descriptor.grants);
+  const scenes: SceneMeta[] = [];
+  for (const move of Object.keys(moves) as Attack[]) {
+    if (!owned.includes(move)) continue;
+    if (move === 'heavy') {
+      const base = boxerCopy(move);
+      const label = base?.label ?? genericMoveLabel(move);
+      scenes.push(
+        { id: 'heavy-left', label: `${label} · левая`, kind: 'attack', move, hand: 'left', group: 'Удары', outcomes },
+        { id: 'heavy-right', label: `${label} · правая`, kind: 'attack', move, hand: 'right', group: 'Удары', outcomes },
+      );
+      continue;
+    }
+    const copy = family === 'worker' ? workerCopy[move] : boxerCopy(move);
+    scenes.push({ id: move, label: copy?.label ?? genericMoveLabel(move), kind: 'attack', move, group: 'Удары', outcomes });
+  }
+  for (const stateId of stateIdsFor(descriptor, family)) {
+    const label = curatedStateLabels[id]?.[stateId] ?? genericStateLabels[stateId] ?? stateId;
+    scenes.push({ id: stateId, label, kind: 'state', group: 'Состояния', outcomes: [] });
+  }
+  const statesNote = curatedStatesNotes[id] ??
+    'Состояния собираются из заявленных умений бойца: показано только то, что персонаж действительно умеет.';
+  return { id, label: fighterName(id, source), scenes, statesNote, matchup, canvasPreviews: family === 'boxer' };
+}
+
+function buildMatchup(id: CharacterId, source: FighterRegistry): SceneMatchup {
+  const actorSeat: Seat = source.descriptor(id).control === 'boxer' ? 'p1' : 'p2';
+  const ownFamily = source.descriptor(id).control;
+  const partner = source.ids.find(other => other !== id && source.descriptor(other).control !== ownFamily)
+    ?? source.ids.find(other => other !== id) ?? id;
+  return { actorSeat, partner };
+}
+
+/** A move without curated copy shows its registry id; today every shipped move carries copy. */
+const genericMoveLabel = (move: Attack): string => move;
+
+/** Catalogs derive once per registry; the declarations are immutable, so the derivation is stable. */
+const catalogs = new WeakMap<FighterRegistry, CharacterCatalog[]>();
+
+/** Every registered fighter in declaration order — the selector, deep links and the reference derive from this. */
+export function viewerCharacters(source: FighterRegistry = FIGHTERS): CharacterCatalog[] {
+  const cached = catalogs.get(source);
+  if (cached) return cached;
+  const built = source.ids.map(id => characterCatalog(id, source));
+  catalogs.set(source, built);
+  return built;
+}
+
+export function characterById(id: string, source: FighterRegistry = FIGHTERS): CharacterCatalog {
+  const characters = viewerCharacters(source);
+  return characters.find(character => character.id === id) ?? characters[0]!;
 }
 export function sceneById(character: CharacterCatalog, id: string): SceneMeta {
-  return character.scenes.find(scene => scene.id === id) ?? character.scenes[0];
+  return character.scenes.find(scene => scene.id === id) ?? character.scenes[0]!;
 }
 export function copyFor(character: CharacterCatalog, meta: SceneMeta): MoveCopy | null {
   if (meta.kind !== 'attack' || !meta.move) return null;
-  return (character.id === 'worker' ? workerCopy[meta.move] : boxerCopy(meta.move)) ?? null;
+  return (character.matchup.actorSeat === 'p2' ? workerCopy[meta.move] : boxerCopy(meta.move)) ?? null;
 }
-/** Истина, когда выбор исхода имеет смысл: у приёмов есть попадание, блок и промах. */
+/** Истина, когда выбор исхода имеет смысл: у приёмов есть исходы, у состояний нет. */
 export function supportsOutcome(meta: SceneMeta): boolean {
   return meta.kind === 'attack';
 }

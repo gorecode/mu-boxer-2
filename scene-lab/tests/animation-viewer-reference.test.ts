@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { characters, characterById } from '../src/animation-viewer/catalog.ts';
+import { viewerCharacters, characterById } from '../src/animation-viewer/catalog.ts';
 import { referenceEntries, referenceTarget } from '../src/animation-viewer/reference.ts';
 
 const attackScenes = (characterId: string) =>
   characterById(characterId).scenes.filter(scene => scene.kind === 'attack');
 
 test('every attack scene becomes one card with its own character, scene and heavy hand', () => {
-  for (const character of characters) {
+  for (const character of viewerCharacters()) {
     const entries = referenceEntries(character);
     assert.deepEqual(entries.map(entry => entry.scene.id), attackScenes(character.id).map(scene => scene.id),
       `${character.id}: cards must follow the catalog order`);
@@ -17,7 +17,7 @@ test('every attack scene becomes one card with its own character, scene and heav
       assert.ok(entry.label.length > 0, `${character.id}/${entry.scene.id}: card needs a label`);
     }
   }
-  const boxer = referenceEntries(characters[0]);
+  const boxer = referenceEntries(characterById('boxer'));
   assert.equal(boxer.length, 18);
   const heavy = boxer.filter(entry => entry.scene.move === 'heavy');
   assert.deepEqual(heavy.map(entry => [entry.scene.id, entry.scene.hand]), [
@@ -28,13 +28,18 @@ test('every attack scene becomes one card with its own character, scene and heav
 });
 
 test('worker cards select the existing worker move, not the boxer scene with the same id', () => {
-  const worker = referenceEntries(characters[1]);
+  const worker = referenceEntries(characterById('worker'));
   assert.equal(worker.length, 8);
   for (const entry of worker) assert.equal(entry.character, 'worker');
   const target = referenceTarget('worker', 'sweep');
   assert.equal(target?.character, 'worker');
   assert.equal(target?.scene.move, 'sweep');
   assert.ok(target!.use.length > 0 && target!.limit.length > 0, 'worker card keeps threat and answer copy');
+});
+
+test('a fighter without attacks yields no cards, so the guide group reads as empty', () => {
+  assert.equal(referenceEntries(characterById('officer')).length, 0);
+  assert.equal(referenceTarget('officer', 'idle'), null, 'state scenes are not cards');
 });
 
 test('stale, unknown and non-attack card ids select nothing', () => {

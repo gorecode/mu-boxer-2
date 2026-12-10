@@ -45,8 +45,17 @@ test('the static playback note, reference intro and service footer stay off the 
   await expect(page.locator('#viewer-char')).toBeVisible();
   await expect(page.locator('#viewer-play')).toBeVisible();
   await page.locator('#viewer-reference summary').click();
-  await expect(page.locator('#viewer-moves .move-card')).toHaveCount(18);
-  await expect(page.locator('#worker-reference .move-card')).toHaveCount(8);
+  await expect(page.locator('#viewer-references [data-character="boxer"] .move-card')).toHaveCount(18);
+  await expect(page.locator('#viewer-references [data-character="worker"] .move-card')).toHaveCount(8);
+});
+
+test('every registered fighter is listed in the character selector (#514)', async ({ page }) => {
+  await page.goto('./animations.html');
+  await waitLoaded(page);
+  const options = await page.locator('#viewer-char option').evaluateAll(options =>
+    options.map(option => ({ value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent ?? '' })));
+  expect(options.map(option => option.value)).toEqual(['boxer', 'worker', 'officer']);
+  for (const option of options) expect(option.label.trim()).not.toBe('');
 });
 
 test('scrub, mark stepping, speed, loop and restart control the timeline', async ({ page }) => {
@@ -64,7 +73,8 @@ test('scrub, mark stepping, speed, loop and restart control the timeline', async
   expect(await step(page)).toBeGreaterThan(back);
   await page.locator('#viewer-range').fill('0');
   await page.locator('#viewer-forward').click();
-  await expect(frame).toHaveAttribute('data-sprite', 'jab-0');
+  // The staged move begins during its first step, so the first mark boundary sits at step 1.
+  expect(await step(page)).toBe(1);
   await page.locator('#viewer-speed').selectOption('0.25');
   await page.locator('#viewer-restart').click();
   expect(await step(page)).toBeLessThan(20);
@@ -147,6 +157,61 @@ test('overlays draw hitboxes and the anchor marker, toggles change the picture',
   await page.getByRole('checkbox', { name: 'ХИТБОКСЫ' }).uncheck();
   await page.getByRole('checkbox', { name: 'ПОЛ И ЯКОРЬ' }).uncheck();
   expect(await shot(page)).not.toBe(withBoxes);
+});
+
+test('the registered walk-only fighter previews live idle art through the selector and a direct URL (#514)', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  await page.goto('./animations.html?char=officer&id=idle');
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'officer:idle');
+  await expect(frame).toHaveAttribute('data-sprite', /officer-\d/);
+  await expect(page.locator('#viewer-outcome-box')).toBeHidden();
+  await page.locator('#viewer-range').fill('0');
+  const firstCel = await frame.getAttribute('data-sprite');
+  await page.locator('#viewer-range').fill(String(Number(await frame.getAttribute('data-total')) - 1));
+  const breathing = await frame.getAttribute('data-sprite');
+  expect(breathing, 'the two-cel idle clip changes its drawing over the cycle').toMatch(/officer-\d/);
+  const idleShot = await shot(page);
+  expect(idleShot.length).toBeGreaterThan(2000);
+  // Canvas actually paints the officer: his silhouette differs from a blank arena frame.
+  const painted = await page.locator('#viewer-canvas').evaluate((canvas: HTMLCanvasElement) =>
+    canvas.getContext('2d')!.getImageData(0, 0, 1600, 900).data.some(channel => channel !== 0));
+  expect(painted).toBe(true);
+  expect(firstCel).not.toBe(breathing);
+
+  await page.goto('./animations.html');
+  await waitLoaded(page);
+  await page.locator('#viewer-char').selectOption('officer');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:idle');
+  await expect(page.locator('#viewer-char')).toHaveValue('officer');
+
+  await page.goto('./animations.html?char=officer&id=walkFwd');
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'officer:walkFwd');
+  // The scrub pauses by design; start from the clean mark and resume.
+  await page.locator('#viewer-range').fill('0');
+  await expect(frame).toHaveAttribute('data-sprite', /officer-\d/);
+  const startRoot = Number(await frame.getAttribute('data-root-x'));
+  await page.locator('#viewer-play').click();
+  await expect(frame).toHaveAttribute('data-playing', 'true');
+  await page.waitForTimeout(700);
+  // The scene loops after 1.2 s, so the measurement starts from the clean mark.
+  expect(Number(await frame.getAttribute('data-root-x'))).toBeGreaterThan(startRoot);
+  expect(await frame.getAttribute('data-sprite')).toMatch(/officer-[2-7]/);
+
+  await page.goto('./animations.html?char=officer&id=walkBack');
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'officer:walkBack');
+  await expect(frame).toHaveAttribute('data-sprite', /officer-\d/);
+});
+
+test('a missing move of a registered fighter resolves to that fighter, not another one', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  await page.goto('./animations.html?char=officer&id=jab&out=block');
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'officer:idle');
+  await expect(page.locator('#viewer-char')).toHaveValue('officer');
+  await expect(frame).toHaveAttribute('data-sprite', /officer-\d/);
 });
 
 test('character and scene switches rebuild playback; outcome select follows attack scenes', async ({ page }) => {
@@ -244,18 +309,22 @@ test('asset failure explains the error and retry recovers', async ({ page }) => 
   await expect(page.locator('#viewer-error')).toBeHidden();
 });
 
-test('reference section loops real previews for every fighter move and lists worker threats', async ({ page }) => {
+test('reference sections follow the registry: canvas cards, threat cards and an understandable empty group', async ({ page }) => {
   await page.goto('./animations.html');
   await waitLoaded(page);
-  const cards = page.locator('#viewer-moves .move-card');
-  await expect(cards).toHaveCount(18);
+  const boxerCards = page.locator('#viewer-references [data-character="boxer"] .move-card');
+  const workerCards = page.locator('#viewer-references [data-character="worker"] .move-card');
+  await expect(boxerCards).toHaveCount(18);
+  await expect(workerCards).toHaveCount(8);
   await page.locator('#viewer-reference summary').click();
-  await cards.first().scrollIntoViewIfNeeded();
+  await boxerCards.first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(700);
-  const painted = await cards.first().locator('canvas').evaluate((canvas: HTMLCanvasElement) =>
+  const painted = await boxerCards.first().locator('canvas').evaluate((canvas: HTMLCanvasElement) =>
     canvas.getContext('2d')!.getImageData(0, 0, 480, 270).data.some(channel => channel !== 0));
   expect(painted).toBe(true);
-  await expect(page.locator('#worker-reference .move-card')).toHaveCount(8);
+  const officerSection = page.locator('#viewer-references [data-character="officer"]');
+  await expect(officerSection.locator('.move-card')).toHaveCount(0);
+  await expect(officerSection.locator('.viewer-empty')).toContainText('Приёмов нет');
 });
 
 test('workspace keeps frame, transport, seek and selection inside the viewport', async ({ page }) => {
