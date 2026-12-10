@@ -48,7 +48,22 @@ function workerFight(): FlowState {
   return finishCutscene(state);
 }
 
-test('route is the approved ordered chain with one real fight and six stubs', () => {
+/** Wins the launched fight and returns the next cutscene. */
+function winFight(state: FlowState): FlowState {
+  let next = ready(state);
+  next = act(next, { type: 'fight-result', token: token(next), outcome: 'win' });
+  assert.equal(next.screen.kind === 'fight' && next.screen.result, 'win');
+  return act(next, { type: 'fight-continue', token: token(next) });
+}
+
+/** Plays the Worker fight and the precinct cutscene into the launched Officer fight. */
+function precinctFight(): FlowState {
+  const cutscene = winFight(workerFight());
+  assert.equal(currentStage(cutscene), 'precinct');
+  return finishCutscene(cutscene);
+}
+
+test('route is the approved ordered chain with two real fights and five stubs', () => {
   assert.deepEqual(stages.map((stage) => stage.id), [
     'prologue', 'worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit', 'epilogue',
   ]);
@@ -60,14 +75,15 @@ test('route is the approved ordered chain with one real fight and six stubs', ()
   }
   assert.deepEqual(
     stages.filter((stage) => stage.encounter?.kind === 'fight').map((stage) => stage.id),
-    ['worker'],
+    ['worker', 'precinct'],
   );
   assert.deepEqual(
     stages.filter((stage) => stage.encounter?.kind === 'stub').map((stage) => stage.id),
-    ['precinct', 'animator', 'slider', 'service', 'queue', 'bandit'],
+    ['animator', 'slider', 'service', 'queue', 'bandit'],
   );
   assert.equal(stageById('service').encounter?.opponent, 'Анжелика');
   assert.equal(stageById('worker').encounter?.opponent, 'Рабочий');
+  assert.equal(stageById('precinct').encounter?.opponent, 'Участковый');
   assert.equal(stageById('prologue').encounter, null);
   assert.equal(stageById('epilogue').encounter, null);
   assert.equal(isStageId('intro'), false);
@@ -227,7 +243,7 @@ test('intro loading and error cannot complete the intro; retry keeps its context
   );
 });
 
-test('complete route visits every stage, six stubs and the completed screen exactly once', () => {
+test('complete route visits every stage, two fights, five stubs and the completed screen exactly once', () => {
   let state = beginRun();
   const cutscenes: string[] = [];
   const stubs: string[] = [];
@@ -241,7 +257,7 @@ test('complete route visits every stage, six stubs and the completed screen exac
 
     if (stage.encounter?.kind === 'fight') {
       assert.equal(state.screen.kind, 'fight');
-      assert.equal(currentStage(state), 'worker');
+      assert.equal(currentStage(state), stage.id);
       state = ready(state);
       state = act(state, { type: 'fight-result', token: token(state), outcome: 'win' });
       assert.equal(state.screen.kind, 'fight');
@@ -255,10 +271,34 @@ test('complete route visits every stage, six stubs and the completed screen exac
   }
 
   assert.deepEqual(cutscenes, stages.map((stage) => stage.id));
-  assert.deepEqual(stubs, ['precinct', 'animator', 'slider', 'service', 'queue', 'bandit']);
+  assert.deepEqual(stubs, ['animator', 'slider', 'service', 'queue', 'bandit']);
   assert.deepEqual(state.screen, { kind: 'completed' });
   assert.equal(currentToken(state), undefined);
   assert.deepEqual(act(state, { type: 'back-to-menu' }).screen, { kind: 'menu' });
+});
+
+test('the Officer fight continues into the Animator chapter only from its win result', () => {
+  const state = precinctFight();
+  assert.equal(state.screen.kind, 'fight');
+  assert.equal(currentStage(state), 'precinct');
+  assert.equal(state.screen.kind === 'fight' && state.screen.result, null);
+
+  const winReady = ready(state);
+  const win = act(winReady, { type: 'fight-result', token: token(winReady), outcome: 'win' });
+  assert.equal(win.screen.kind === 'fight' && win.screen.result, 'win');
+  const next = act(win, { type: 'fight-continue', token: token(win) });
+  assert.equal(next.screen.kind, 'cutscene');
+  assert.equal(currentStage(next), 'animator');
+
+  for (const outcome of ['loss', 'draw'] as const) {
+    let lost = ready(precinctFight());
+    lost = act(lost, { type: 'fight-result', token: token(lost), outcome });
+    assert.deepEqual(act(lost, { type: 'fight-continue', token: token(lost) }).screen, lost.screen);
+    const retry = act(lost, { type: 'fight-retry', token: token(lost) });
+    assert.equal(currentStage(retry), 'precinct');
+    assert.equal(retry.screen.kind === 'fight' && retry.screen.result, null);
+    assert.notEqual(token(retry), token(lost));
+  }
 });
 
 test('a fight waits for the result screen, then a win and the continue button before the next chapter', () => {
@@ -385,8 +425,12 @@ test('repeated, closed and previous-run events never advance the story', () => {
   const precinctToken = token(state);
   state = ready(state);
   state = act(state, { type: 'scene-end', token: precinctToken });
-  assert.deepEqual(state.screen, { kind: 'stub', stage: 'precinct' });
-  state = act(state, { type: 'stub-continue' });
+  assert.equal(state.screen.kind, 'fight');
+  assert.equal(currentStage(state), 'precinct');
+  state = ready(state);
+  const officerToken = token(state);
+  state = act(state, { type: 'fight-result', token: officerToken, outcome: 'win' });
+  state = act(state, { type: 'fight-continue', token: officerToken });
   assert.equal(currentStage(state), 'animator');
   assert.deepEqual(act(state, { type: 'stub-continue' }).screen, state.screen);
   assert.deepEqual(act(state, { type: 'scene-end', token: precinctToken }).screen, state.screen);
@@ -443,8 +487,8 @@ test('skipping a stub chapter opens that stub, and skipping the finale opens the
     return ready(state);
   };
 
-  const precinctState = reach('precinct');
-  assert.deepEqual(act(precinctState, { type: 'scene-skip', token: token(precinctState) }).screen, { kind: 'stub', stage: 'precinct' });
+  const animatorState = reach('animator');
+  assert.deepEqual(act(animatorState, { type: 'scene-skip', token: token(animatorState) }).screen, { kind: 'stub', stage: 'animator' });
   const finale = reach('epilogue');
   assert.deepEqual(act(finale, { type: 'scene-skip', token: token(finale) }).screen, { kind: 'completed' });
 });
@@ -464,7 +508,7 @@ test('every stub card exits to the menu, and the next entry starts the story fro
     return state;
   };
 
-  for (const id of ['precinct', 'animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+  for (const id of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
     let state = reachStub(id);
     assert.deepEqual(state.screen, { kind: 'stub', stage: id });
 
@@ -495,6 +539,7 @@ test('completed ending does not loop; screens keep their own state', () => {
 
   while (state.screen.kind !== 'completed') {
     if (state.screen.kind === 'cutscene') state = finishCutscene(state);
+    else if (state.screen.kind === 'fight') state = winFight(state);
     else if (state.screen.kind === 'stub') state = act(state, { type: 'stub-continue' });
     else assert.fail(`unexpected ${state.screen.kind} while finishing the run`);
   }

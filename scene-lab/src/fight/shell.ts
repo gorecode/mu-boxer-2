@@ -209,7 +209,7 @@ const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust
 
 /** Touch inputs of the panel that follows one controlled fighter (#303). */
 export function fighterTouchInputs(character: CharacterId): readonly string[] {
-  return character === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
+  return character === 'worker' || character === 'officer' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
 }
 
 /**
@@ -225,6 +225,10 @@ export const TOUCH_BUTTON_KEYS = {
   worker: {
     light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
     leadKick: 'hud:touch.workerSweep', rearKick: 'hud:touch.workerOverhead',
+  },
+  officer: {
+    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
+    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
   },
 } as const satisfies Record<CharacterId, Record<GuideButton, string>>;
 

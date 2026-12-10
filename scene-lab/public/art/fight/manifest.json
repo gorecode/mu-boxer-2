@@ -388,6 +388,22 @@
       "scale": 1
     }
   ],
+  "officer": [
+    {
+      "width": 452,
+      "height": 590,
+      "anchorX": 226,
+      "anchorY": 570,
+      "scale": 1
+    },
+    {
+      "width": 452,
+      "height": 590,
+      "anchorX": 226,
+      "anchorY": 570,
+      "scale": 1
+    }
+  ],
   "jab": [
     {
       "width": 500,

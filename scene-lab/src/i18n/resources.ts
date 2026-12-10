@@ -145,6 +145,7 @@ export const game = {
     characters: {
       boxer: 'Боксёр',
       worker: 'Рабочий',
+      officer: 'Участковый',
     },
     seat: { p1: 'P1', p2: 'P2' },
     round: 'МАТЧ',
@@ -230,6 +231,7 @@ export const hud = {
   names: {
     boxer: 'БОКСЁР',
     worker: 'РАБОЧИЙ',
+    officer: 'УЧАСТКОВЫЙ',
   },
   guard: {
     label: 'ЗАЩИТА',
@@ -238,6 +240,7 @@ export const hud = {
   aria: {
     shell: 'Арена боя',
     arena: 'Бой с Рабочим.',
+    arenaOfficer: 'Бой с Участковым.',
     arenaVersus: {
       'boxer-boxer': 'Бой: {{p1}} против Боксёра.',
       'boxer-worker': 'Бой: Боксёр против Рабочего.',
@@ -245,10 +248,10 @@ export const hud = {
       'worker-worker': 'Бой: {{p1}} против Рабочего.',
     },
     hud: 'Состояние боя',
-    health: { boxer: 'Здоровье Боксёра', worker: 'Здоровье Рабочего' },
-    guard: { boxer: 'Защита Боксёра', worker: 'Защита Рабочего' },
-    healthSeat: { boxer: 'Здоровье {{seat}} Боксёра', worker: 'Здоровье {{seat}} Рабочего' },
-    guardSeat: { boxer: 'Защита {{seat}} Боксёра', worker: 'Защита {{seat}} Рабочего' },
+    health: { boxer: 'Здоровье Боксёра', worker: 'Здоровье Рабочего', officer: 'Здоровье Участкового' },
+    guard: { boxer: 'Защита Боксёра', worker: 'Защита Рабочего', officer: 'Защита Участкового' },
+    healthSeat: { boxer: 'Здоровье {{seat}} Боксёра', worker: 'Здоровье {{seat}} Рабочего', officer: 'Здоровье {{seat}} Участкового' },
+    guardSeat: { boxer: 'Защита {{seat}} Боксёра', worker: 'Защита {{seat}} Рабочего', officer: 'Защита {{seat}} Участкового' },
     touch: 'Сенсорное управление',
   },
   guardLowSuffix: ' · низкая защита',
@@ -345,6 +348,7 @@ export const hud = {
     titleDraw: 'ОБА ПРИ СВОЁМ.',
     titleLoss: 'НЕ ТОТ АРГУМЕНТ.',
     copyWin: 'Рабочий больше не возражал.',
+    copyWinOfficer: 'Участковый больше не возражал.',
     copyDraw: 'Придётся обсудить ещё раз.',
     copyLoss: 'У лопаты оказались свои доводы. Попробуй блок и контратаку.',
     koTime: 'ВРЕМЯ!',

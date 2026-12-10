@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -42,6 +42,12 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.ok(!('dirtClod' in combatData.geometry));
   assert.equal(setPoseLimit(false), 27);
   assert.equal(setPoseLimit(true), 26);
+  assert.equal(spriteSets.officer.count, 2);
+  assert.deepEqual(manifest.officer, [
+    { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1 },
+    { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1 },
+  ]);
+  assert.equal(combatData.geometry.officer.length, 3);
   assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
   assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);
 });

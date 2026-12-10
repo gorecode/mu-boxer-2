@@ -43,6 +43,7 @@ const workerEntries: readonly GuideEntry[] = [
 
 /** Pause reference for the fighter on that seat. The Boxer keeps the shared catalog. */
 export function versusGuideEntries(character: CharacterId): readonly GuideEntry[] {
+  if (character === 'officer') return [];
   return character === 'worker' ? workerEntries : guideEntries;
 }
 

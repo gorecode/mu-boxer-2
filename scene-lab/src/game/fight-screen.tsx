@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createFightApp, type FightApp } from '../fight/app.ts';
-import { fightHost, fightShell } from '../fight/shell.ts';
+import { applyHudFighters, fightHost, fightShell } from '../fight/shell.ts';
+import { i18n } from '../i18n/index.ts';
 import type { Difficulty } from '../fight/difficulty.ts';
+import type { CharacterId } from '../fight/types.ts';
+import { fightCharacter } from './route.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
 import '../fight/style.css';
 
@@ -12,10 +15,16 @@ import '../fight/style.css';
  * in game mode. The game host passes no tool mounts, so the DEV editor and
  * lesson harness DOM code never enters the game runtime graph.
  */
-function fightView(): HTMLElement {
+function fightView(opponent: CharacterId): HTMLElement {
   const view = document.createElement('main');
   view.className = 'fight-page';
   view.innerHTML = fightShell({ ...fightHost(), intro: '' });
+  if (opponent !== 'worker') {
+    applyHudFighters(view, 'boxer', opponent);
+    const canvas = view.querySelector('#arena');
+    canvas?.setAttribute('data-i18n-aria', 'hud:aria.arenaOfficer');
+    canvas?.setAttribute('aria-label', i18n.t('hud:aria.arenaOfficer'));
+  }
   return view;
 }
 
@@ -45,6 +54,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   const host = useRef<HTMLDivElement>(null);
   const fight = useRef<FightApp | undefined>(undefined);
   const token = screen.token;
+  const opponent = fightCharacter(screen.stage);
   const dispatchRef = useRef(dispatch);
   const soundAtLaunch = useRef(soundEnabled);
   const hitboxesAtLaunch = useRef(showHitboxes);
@@ -61,10 +71,11 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   useEffect(() => {
     const node = host.current;
     if (!node) return;
-    node.replaceChildren(fightView());
+    node.replaceChildren(fightView(opponent));
     const root = node.querySelector<HTMLElement>('.fight-page')!;
     const app = createFightApp({
       root,
+      opponent,
       difficulty: difficultyAtLaunch.current,
       soundEnabled: soundAtLaunch.current,
       showHitboxes: hitboxesAtLaunch.current,
@@ -87,7 +98,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
       fight.current = undefined;
       app.close();
     };
-  }, [token]);
+  }, [token, opponent]);
 
   useEffect(() => {
     fight.current?.setSound(soundEnabled);

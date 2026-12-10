@@ -46,7 +46,8 @@ export class ContactResolver {
       (b.invulnerable > 0 && (attack.chain ?? 0) === 0) || b.reaction === 'down') return null;
     const strike = strikeAt(attack.kind, attack.time, this.context.moves);
     if (strike < 0 || attack.contacts?.includes(strike)) return null;
-    const geometry = fighterGeometry(a, s.match[seatOf(from)] === 'worker', this.context.moves), target = fighterGeometry(b, s.match[seatOf(to)] === 'worker', this.context.moves);
+    const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
+    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter), target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter);
     const hit = geometry.hit.find(h => target.hurt.some(b => overlaps(h, b)));
     if (!hit) return null;
     const m = strikeMove(attack.kind, strike, this.context.moves);

@@ -20,8 +20,9 @@ import { SettingsScreen } from '../game/settings-screen.tsx';
 import type { FightInput } from './control-input.ts';
 import {
   FightSession, sessionOf, endingTiming,
-  type Difficulty, type Fight, type FightView, type Outcome, type Phase,
+  type Difficulty, type Fight, type FightView, type MatchConfig, type Outcome, type Phase, type CharacterId,
 } from './model.ts';
+import { officerIdleIndex } from './boxer-animation.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
 import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
 import { resultActions } from './result.ts';
@@ -54,6 +55,11 @@ export interface FightAppOptions {
   /** Opt-in smaller arena backing store for browser tests that measure logic or input; undefined keeps the full 1600 × 900 raster. */
   renderScale?: number;
   difficulty?: Difficulty;
+  /**
+   * Story opponent on seat p2. The campaign host passes the stage's fight
+   * character; the stand, practice and versus hosts keep the Worker contract.
+   */
+  opponent?: CharacterId;
   /** Shared game sound setting; applied to fight audio on start and change. */
   soundEnabled?: boolean;
   /** DEV hitbox overlay chosen in settings; applied to every draw. */
@@ -357,7 +363,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const camera = new FightCamera({ enabled: options.cameraEnabled ?? true, reducedMotion });
-  let session = new FightSession(options.difficulty ?? 'street');
+  const opponent = options.opponent ?? 'worker';
+  const matchup = (): MatchConfig => ({ p1: 'boxer', p2: opponent, controllers: { p1: 'human', p2: 'ai' } });
+  let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup());
   let fight = session.state;
   camera.reset(fight);
   let soundEnabled = options.soundEnabled ?? false;
@@ -523,7 +531,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function reset(play = true): void {
     latency?.cancel('restart', nowMs());
-    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves);
+    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup());
     session.dispose(); session = next;
     // Practice always stages its selected lesson in the fresh session.
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
@@ -572,7 +580,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const won = fight.phase === 'win', draw = fight.phase === 'draw';
     setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
     setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
-    setText('result-copy', won ? i18n.t('hud:result.copyWin') : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
+    setText('result-copy', won ? i18n.t(fight.match.p2 === 'officer' ? 'hud:result.copyWinOfficer' : 'hud:result.copyWin') : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
     const stats = query('result-stats');
     if (stats) {
       const children: HTMLDivElement[] = [];
@@ -653,6 +661,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('playerBlock', guardState); hud.dataset('workerBlock', String(fight.worker.blocking));
     hud.text('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
     hud.dataset('difficulty', fight.difficulty);
+    hud.dataset('opponentCharacter', fight.match.p2);
+    hud.dataset('workerIdleCel', fight.match.p2 === 'officer' ? String(officerIdleIndex(fight.time)) : '');
     hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
     hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
     hud.dataset('aiWait', fight.aiWait.toFixed(2)); hud.dataset('aiResponse', fight.brain.response ?? '');

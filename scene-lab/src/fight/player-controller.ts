@@ -32,6 +32,9 @@ export class PlayerCommandSource {
   /** Diagnostic shadow: which latency receipt rode the buffered request and each queued link. */
   private bufferedTrace: number | null = null;
   private queueTraces: Array<number | null> = [];
+  /** Scripted `attack` injections are diagnostics, not voluntary requests: they bypass the ability gate. */
+  private scriptedBuffered = false;
+  private scriptedQueue: boolean[] = [];
   private sampleFacing: number | null = null;
   private trace: TraceState = { started: null, replaced: [], blocked: [], dropped: [] };
   constructor(context: CombatContext, seat: Seat) {
@@ -74,19 +77,22 @@ export class PlayerCommandSource {
     if (this.queueTraces.length !== rt.comboQueue.length) {
       for (const entry of this.queueTraces) this.dropTrace(entry, reason);
       this.queueTraces = rt.comboQueue.map(() => null);
+      this.scriptedQueue = rt.comboQueue.map(() => false);
     }
     if ((this.bufferedTrace === null) !== (rt.buffered === null)) {
       this.dropTrace(this.bufferedTrace, reason);
       this.bufferedTrace = null;
+      this.scriptedBuffered = false;
     }
     this.sampleFacing = this.me(s).facing;
   }
 
-  private acceptAttack(s: Fight, requested: Attack | 'light' | 'jump' | 'dodge', trace: number | null = null): void {
+  private acceptAttack(s: Fight, requested: Attack | 'light' | 'jump' | 'dodge', trace: number | null = null, scripted = false): void {
     const rt = this.rt(s);
     if (requested === 'jump' || requested === 'dodge') {
       for (const entry of this.queueTraces) this.dropTrace(entry, 'queue-cleared');
       this.queueTraces = [];
+      this.scriptedQueue = [];
       rt.comboQueue = [];
     }
     const a = this.me(s).action;
@@ -96,6 +102,7 @@ export class PlayerCommandSource {
       if (rt.buffered) this.replaceTrace(this.bufferedTrace);
       rt.buffered = { kind, remaining: BUFFER_TIME };
       this.bufferedTrace = trace;
+      this.scriptedBuffered = false;
       return;
     }
     // The landed prefix plus the still-planned links; a continuation must extend one recipe.
@@ -106,10 +113,12 @@ export class PlayerCommandSource {
       (!a || a.result !== 'block' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow)) {
       rt.comboQueue.push(kind);
       this.queueTraces.push(trace);
+      this.scriptedQueue.push(scripted);
     } else {
       if (rt.buffered) this.replaceTrace(this.bufferedTrace);
       rt.buffered = { kind, remaining: BUFFER_TIME };
       this.bufferedTrace = trace;
+      this.scriptedBuffered = scripted;
     }
   }
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
@@ -143,7 +152,7 @@ export class PlayerCommandSource {
         if (event.trace !== undefined) this.trace.blocked.push(event.trace);
         continue;
       }
-      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(strike)) : event.kind, event.trace ?? null);
+      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(strike)) : event.kind, event.trace ?? null, event.type === 'attack');
       accepted++;
     }
     if (sampled && (frame.left !== input.left || frame.right !== input.right || frame.down !== input.down ||
@@ -162,6 +171,7 @@ export class PlayerCommandSource {
       if (rt.buffered.remaining <= 0) {
         this.dropTrace(this.bufferedTrace, 'buffer-expired');
         this.bufferedTrace = null;
+        this.scriptedBuffered = false;
         rt.buffered = null;
       }
     }
@@ -172,6 +182,7 @@ export class PlayerCommandSource {
       !a && !rt.buffered) {
       if (rt.comboQueue.length) for (const entry of this.queueTraces) this.dropTrace(entry, 'queue-cleared');
       this.queueTraces = [];
+      this.scriptedQueue = [];
       rt.comboQueue = [];
     }
   }
@@ -213,7 +224,8 @@ export class PlayerCommandSource {
       for (const kind of legacyRequests(s, input, button => this.commandFor(s, button, input))) {
         // A dodge press toward the opponent is the dash; the back dodge belongs to the Boxer alone.
         if (kind === 'dodge' && (dash || !this.boxer(s))) continue;
-        this.acceptAttack(s, kind);
+        // The legacy DTO API is the scenario/diagnostic path, not a voluntary device request.
+        this.acceptAttack(s, kind, null, true);
       }
     }
     this.rt(s).held = { ...input, events: undefined };
@@ -228,14 +240,17 @@ export class PlayerCommandSource {
     // The dash request of this very step (#441): it starts now or never, and it owns the step.
     if (rt.dashRequested) {
       rt.dashRequested = false;
-      if (startDash(s, this.seat)) { p.blocking = false; p.crouch = false; return; }
+      if (this.context.abilities.request(s, this.seat, 'dash', () => { startDash(s, this.seat); })) {
+        p.blocking = false; p.crouch = false; return;
+      }
     }
     // A dash in flight owns the body: no block, no crouch, no walk and no buffered action.
     if (p.dash) { p.blocking = false; p.crouch = false; return; }
     if (this.stepGetup(s, input, dt)) { p.blocking = false; p.crouch = false; return; }
     if (p.stun > 0 || p.reaction) { p.blocking = p.reaction === 'guard' && input.block && p.y === 0; if (p.reaction !== 'guard') p.crouch = false; return; }
     p.crouch = input.down && p.y === 0;
-    p.blocking = input.block && p.y === 0 && !p.action;
+    if (input.block && p.y === 0 && !p.action) this.context.abilities.request(s, this.seat, 'block', () => { p.blocking = true; });
+    else p.blocking = false;
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
     if (p.dodge > 0) { p.blocking = false; p.crouch = false; this.entity().motion.move(p.dodgeDirection * 500, dt); return; }
     const queued = !!p.action && rt.comboQueue.length > 0;
@@ -244,12 +259,16 @@ export class PlayerCommandSource {
       if (requested === 'dodge') {
         // The back dodge belongs to the Boxer's profile only; the Worker seat refuses it without a hidden action.
         if (this.boxer(s) && p.y === 0 && !p.action && p.dodgeCooldown <= 0) {
-          p.dodge = .18; p.dodgeCooldown = .65; p.dodgeDirection = -p.facing; p.invulnerable = Math.max(p.invulnerable, .08);
-          p.crouch = false; rt.buffered = null;
+          this.context.abilities.request(s, this.seat, 'dodge', () => {
+            p.dodge = .18; p.dodgeCooldown = .65; p.dodgeDirection = -p.facing; p.invulnerable = Math.max(p.invulnerable, .08);
+            p.crouch = false; this.scriptedBuffered = false; rt.buffered = null;
+          });
         }
       } else if (requested === 'jump') {
         if (p.y === 0 && !p.action) {
-          p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); rt.buffered = null;
+          this.context.abilities.request(s, this.seat, 'jump', () => {
+            p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
+          });
         }
       } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'].includes(requested)) {
         const a = p.action;
@@ -262,29 +281,39 @@ export class PlayerCommandSource {
             : requested === 'long' && p.y === 0 && (opponent.x - p.x) * p.facing > 0
               ? clamp(Math.abs(opponent.x - p.x) - 220, 0, 110)
               : 0;
-          if (requested === 'jab' || requested === 'cross') rt.lightHand = requested === 'jab' ? 'cross' : 'jab';
           const hand = requested === 'heavy' ? rt.heavyHand : undefined;
-          if (requested === 'heavy') {
-            rt.heavyHand = rt.heavyHand === 'left' ? 'right' : 'left';
-          }
-          if (chain === 0) rt.series = startsRecipe([requested]) ? [requested] : [];
-          else rt.series = [...rt.series, requested];
           // A continuation enters mid-windup: its linked startup replaces the ordinary one, the poses stay the same.
           const lead = chain > 0 ? comboWindup(requested) : undefined;
           const time = lead === undefined ? 0 : Math.max(0, this.context.moves[requested].windup - lead);
-          this.entity().action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
           const startedTrace = queued ? this.queueTraces[0] ?? null : this.bufferedTrace;
-          if (queued) {
-            rt.comboQueue.shift();
-            this.queueTraces.shift();
-          }
-          if (this.bufferedTrace !== null) {
-            // The buffered slot is consumed by this start or taken over by the queued link.
-            if (queued) this.dropTrace(this.bufferedTrace, 'queued-start');
-            this.bufferedTrace = null;
-          }
-          if (startedTrace !== null) this.trace.started = startedTrace;
-          rt.buffered = null;
+          const scripted = queued ? this.scriptedQueue[0] ?? false : this.scriptedBuffered;
+          const activate = (): void => {
+            if (requested === 'jab' || requested === 'cross') rt.lightHand = requested === 'jab' ? 'cross' : 'jab';
+            if (requested === 'heavy') {
+              rt.heavyHand = rt.heavyHand === 'left' ? 'right' : 'left';
+            }
+            if (chain === 0) rt.series = startsRecipe([requested]) ? [requested] : [];
+            else rt.series = [...rt.series, requested];
+            this.entity().action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
+            if (queued) {
+              rt.comboQueue.shift();
+              this.queueTraces.shift();
+              this.scriptedQueue.shift();
+            }
+            if (this.bufferedTrace !== null) {
+              // The buffered slot is consumed by this start or taken over by the queued link.
+              if (queued) this.dropTrace(this.bufferedTrace, 'queued-start');
+              this.bufferedTrace = null;
+            }
+            if (startedTrace !== null) this.trace.started = startedTrace;
+            this.scriptedBuffered = false;
+            rt.buffered = null;
+          };
+          // The shared gate revalidates the grant and the live cancel corridor right
+          // before the action id is issued; a refusal leaves the buffer for a later step.
+          // An explicit scenario `attack` injection is a diagnostic, not a voluntary request.
+          if (scripted) activate();
+          else this.context.abilities.request(s, this.seat, requested, activate);
         }
       }
     }
@@ -312,7 +341,8 @@ export class PlayerCommandSource {
       const direction = Number(input.right) - Number(input.left);
       const walk = !p.action && !p.blocking && !p.crouch && p.y === 0
         ? direction * humanProfile(s.match[this.seat]).walkSpeed : 0;
-      this.entity().motion.move(walk, dt);
+      if (walk !== 0) this.context.abilities.request(s, this.seat, 'walk', () => { this.entity().motion.move(walk, dt); });
+      else this.entity().motion.move(0, dt);
       if (p.action) advanceWorkerTravel(this.context, seatSlot[this.seat], dt);
       return;
     }
@@ -323,6 +353,12 @@ export class PlayerCommandSource {
     const lead = p.action && (p.action.chain ?? 0) > 0 ? comboWindup(p.action.kind) : undefined;
     const elapsed = p.action ? p.action.time - (lead === undefined ? 0 : Math.max(0, windup - lead)) : 0;
     const follow = p.action && (p.action.lunge ?? 0) > 0 && elapsed < stepTime;
+    const groundWalk = !p.action && !p.blocking && !p.crouch && direction !== 0 && p.y === 0;
+    if (groundWalk) {
+      const walk = direction * humanProfile(s.match[this.seat]).walkSpeed;
+      if (!this.context.abilities.request(s, this.seat, 'walk', () => { this.entity().motion.move(walk, dt); })) this.entity().motion.move(0, dt);
+      return;
+    }
     this.entity().motion.move(follow ? p.facing * p.action!.lunge! / stepTime : p.action || p.blocking || p.crouch ? 0 : direction * (p.y > 0 ? 245 : humanProfile(s.match[this.seat]).walkSpeed),
       follow ? Math.min(dt, stepTime - elapsed) : dt);
   }

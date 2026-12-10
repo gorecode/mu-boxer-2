@@ -2,7 +2,7 @@ import { combatData } from './combat-data.ts';
 import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { moves } from './moves.ts';
-import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent } from './types.ts';
+import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
 import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
 import { fighterSprites, fighterAnchor } from './sprite.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
@@ -61,6 +61,7 @@ export interface AssetLoadOptions {
 const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   boxer: index => `boxer-${index}.webp`,
   worker: index => `worker-${index}.webp`,
+  officer: index => `officer-${index}.webp`,
   jab: index => `jab-hybrid/jab-${index}.webp`,
   cross: index => `cross-hybrid/cross-${index}.webp`,
   walk: index => `walk/walk-${index}.webp`,
@@ -201,8 +202,8 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog());
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer'): void {
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character);
     for (const s of sprites) {
       c.save(); c.translate(s.x, s.y); c.scale(s.facing * s.squash, 1);
       c.translate(s.offsetX, -220); c.rotate(s.rotation); c.translate(0, 220);
@@ -285,8 +286,8 @@ export class FightRenderer {
     const c = this.ctx;
     c.save(); c.lineWidth = 2;
     for (const f of [s.worker, s.player]) {
-      const isWorker = f === s.worker;
-      const geometry = fighterGeometry(f, isWorker, this.catalog());
+      const character = s.match[f === s.worker ? 'p2' : 'p1'], isWorker = character === 'worker';
+      const geometry = fighterGeometry(f, isWorker, this.catalog(), character);
       for (const kind of ['hurt', 'hit'] as const) {
         c.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
         c.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
@@ -297,7 +298,7 @@ export class FightRenderer {
       }
       // The clod's real target zones (#261): the same face boxes the contact check reads, mirrored with the fighter.
       c.strokeStyle = '#ffd166'; c.fillStyle = '#ffd16622';
-      for (const b of fighterFaceZones(f, isWorker, this.catalog())) {
+      for (const b of fighterFaceZones(f, isWorker, this.catalog(), character)) {
         c.fillRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
         c.strokeRect(b.left, combatData.arena.ground - b.top, b.right - b.left, b.top - b.bottom);
       }
@@ -371,7 +372,7 @@ export class FightRenderer {
     if (s.phase === 'fighting') for (const slot of plan.cues) this.workerCue(s[slot]);
     for (const drawn of plan.order) {
       const progress = flight && flight.victim === drawn.slot ? flight.progress : undefined;
-      this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise);
+      this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character);
     }
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);

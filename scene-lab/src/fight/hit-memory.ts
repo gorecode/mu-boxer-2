@@ -46,7 +46,7 @@ export function hitBaseCommand(kind: Attack): Attack { return kind === 'cross' ?
 
 /** Whether the AI brain actually drives the Worker in this fight: never under a human seat or a non-CPU dummy. */
 export function aiWorkerControlled(s: Fight): boolean {
-  return s.match.controllers.p2 === 'ai' && (!s.training.enabled || s.training.dummy === 'cpu');
+  return s.match.p2 === 'worker' && s.match.controllers.p2 === 'ai' && (!s.training.enabled || s.training.dummy === 'cpu');
 }
 
 /** Distinct applications of one base command inside the current history. */
