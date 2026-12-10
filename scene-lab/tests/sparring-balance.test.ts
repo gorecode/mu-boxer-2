@@ -73,10 +73,10 @@ test('medians handle odd and even samples and p90 follows the shared rank rule',
 test('aggregation groups by category, policy, difficulty and facing with explicit denominators', () => {
   const sample = [
     episode({ id: 'a-win', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'win', activeFightingSeconds: 10 }),
-    episode({ id: 'a-loss', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'loss', activeFightingSeconds: 30 }),
+    episode({ id: 'a-loss', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'loss', terminal: { phase: 'loss', reason: 'ko', at: 30 }, activeFightingSeconds: 30 }),
     episode({ id: 'a-timeout', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'timeout', outcomeReason: 'missing-result: no terminal result', terminal: null, activeFightingSeconds: 100 }),
-    episode({ id: 'b-draw', policy: 'guard', difficulty: 'warmup', facing: -1, outcome: 'draw' }),
-    episode({ id: 'a-fixture', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'loss', category: 'fixture' }),
+    episode({ id: 'b-draw', policy: 'guard', difficulty: 'warmup', facing: -1, outcome: 'draw', terminal: { phase: 'draw', reason: 'time', at: 20 } }),
+    episode({ id: 'a-fixture', policy: 'mixed', difficulty: 'street', facing: 1, outcome: 'loss', terminal: { phase: 'loss', reason: 'ko', at: 20 }, category: 'fixture' }),
   ];
   const summary = summarizeEpisodes(sample);
   assert.deepEqual(summary.groups.map(group => `${group.policy}/${group.difficulty}/${group.facing}/${group.category}`), [
@@ -193,6 +193,36 @@ test('a finished episode must carry a finite non-negative active duration (#483)
   assert.deepEqual(summary.total.outcomes, { win: 0, loss: 0, draw: 0, timeout: 1, invalid: 1 });
 });
 
+test('a finished episode must carry a terminal record matching its outcome (#502)', () => {
+  for (const outcome of ['win', 'loss', 'draw'] as const) {
+    const matched = [episode({ id: `t-${outcome}`, outcome, terminal: { phase: outcome, reason: 'ko', at: 20 } })];
+    assert.doesNotThrow(() => validateEpisodes(matched));
+
+    const missing = [episode({ id: `t-${outcome}`, outcome })];
+    missing[0]!.terminal = null;
+    const missingMessage = new RegExp(`episode t-${outcome}: terminal is null for the finished outcome "${outcome}"`);
+    assert.throws(() => validateEpisodes(missing), missingMessage);
+    assert.throws(() => parseEpisodes(JSON.parse(JSON.stringify(missing))), missingMessage);
+
+    const contradiction = outcome === 'win' ? 'loss' : 'win';
+    const mismatched = [episode({ id: `t-${outcome}`, outcome, terminal: { phase: contradiction, reason: 'ko', at: 20 } })];
+    const mismatchMessage = new RegExp(`episode t-${outcome}: terminal\\.phase "${contradiction}" does not match the outcome "${outcome}"`);
+    assert.throws(() => validateEpisodes(mismatched), mismatchMessage);
+    assert.throws(() => parseEpisodes(JSON.parse(JSON.stringify(mismatched))), mismatchMessage);
+  }
+
+  // Явный null terminal остаётся честной диагностической неполнотой timeout/invalid.
+  for (const outcome of ['timeout', 'invalid'] as const) {
+    const incomplete = [episode({
+      id: `t-${outcome}`, outcome, outcomeReason: outcome === 'timeout' ? 'budget' : 'load-error',
+      terminal: null, activeFightingSeconds: null, countdownSeconds: null, hp: null, metrics: null,
+      violations: [{ code: outcome, message: 'incomplete' }],
+    })];
+    assert.doesNotThrow(() => validateEpisodes(incomplete));
+    assert.doesNotThrow(() => parseEpisodes(JSON.parse(JSON.stringify(incomplete))));
+  }
+});
+
 test('plan parsing is explicit about unknown, duplicate and invalid facets', () => {
   assert.deepEqual(parsePolicies('mixed,guard'), ['mixed', 'guard']);
   assert.deepEqual(parseDifficulties('warmup'), ['warmup']);
@@ -279,7 +309,7 @@ test('the same seed reproduces the same recorded episode except wall time', () =
 test('reports round-trip through JSON and recompute completeness themselves', () => {
   const sample = [
     episode({ id: 'r1', policy: 'mixed', difficulty: 'street', facing: 1 }),
-    episode({ id: 'r2', policy: 'guard', difficulty: 'warmup', facing: -1, outcome: 'draw' }),
+    episode({ id: 'r2', policy: 'guard', difficulty: 'warmup', facing: -1, outcome: 'draw', terminal: { phase: 'draw', reason: 'time', at: 20 } }),
   ];
   const meta: Omit<BalanceMeta, 'complete'> = {
     command: 'node tests/bots/sparring-balance-cli.ts --seeds 11',
@@ -473,4 +503,91 @@ test('CLI rejects a finished episode whose active fight duration is damaged (#48
   const flaggedRun = aggregateMutated('honest-timeout-diagnostic', flagged);
   assert.equal(flaggedRun.status, 0, flaggedRun.stderr);
   assert.ok(flaggedRun.stdout.includes('НЕПОЛНАЯ'), flaggedRun.stdout);
+});
+
+test('CLI rejects a finished episode whose terminal is missing or contradicts the outcome (#502)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'sparring-balance-cli.ts');
+  const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  const reportPath = join(artifactDir, 'sparring-balance-smoke502.json');
+  const collectRun = run([
+    '--policies', 'jab-pressure', '--difficulties', 'street', '--facings', '1', '--seeds', '11',
+    '--out', reportPath,
+  ]);
+  assert.equal(collectRun.status, 0, collectRun.stderr);
+
+  // Подлинный отчёт по-прежнему агрегируется как полный и сохраняет win и duration.
+  const controlRun = run(['--aggregate', reportPath, '--format', 'json']);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  const control = JSON.parse(controlRun.stdout) as {
+    meta: BalanceMeta;
+    episodes: Array<{ id: string; outcome: string; terminal: { phase: string } | null; activeFightingSeconds: number | null }>;
+    summary: { total: { duration: { count: number } | null; activeSeconds: number | null } };
+  };
+  assert.equal(control.meta.complete, true);
+  assert.equal(control.episodes[0]!.id, 'bal-jab-pressure-street-fr-s11');
+  assert.equal(control.episodes[0]!.outcome, 'win');
+  assert.equal(control.episodes[0]!.terminal!.phase, 'win');
+  assert.ok(control.episodes[0]!.activeFightingSeconds! > 0);
+  assert.equal(control.summary.total.duration!.count, 1);
+  assert.ok(control.summary.total.activeSeconds! > 0);
+
+  interface Smoke502 {
+    meta: { diagnostic: boolean };
+    episodes: Array<{
+      id: string; outcome: string;
+      terminal: { phase: string; reason?: string; at: number } | null;
+      activeFightingSeconds: number | null;
+    }>;
+    summary?: unknown;
+  }
+  const readReport = (): Smoke502 => JSON.parse(readFileSync(reportPath, 'utf8')) as Smoke502;
+  const aggregateMutated = (name: string, report: Smoke502): CliRun => {
+    delete report.summary;
+    const path = join(artifactDir, `sparring-balance-smoke502-${name}.json`);
+    writeFileSync(path, JSON.stringify(report, null, 1));
+    return run(['--aggregate', path]);
+  };
+
+  const cases = [
+    { outcome: 'win', contradiction: 'loss' },
+    { outcome: 'loss', contradiction: 'draw' },
+    { outcome: 'draw', contradiction: 'win' },
+  ] as const;
+  for (const { outcome, contradiction } of cases) {
+    // Совпадающая фаза для каждого исхода остаётся валидной и полной.
+    const matched = readReport();
+    matched.episodes[0]!.outcome = outcome;
+    matched.episodes[0]!.terminal = { phase: outcome, at: 20 };
+    const matchedRun = aggregateMutated(`terminal-${outcome}-matched`, matched);
+    assert.equal(matchedRun.status, 0, matchedRun.stderr);
+    assert.ok(matchedRun.stdout.includes('## Группы'), matchedRun.stdout);
+
+    // Наблюдение #502: null terminal у finished-строки агрегировался с exit 0.
+    const missing = readReport();
+    missing.episodes[0]!.outcome = outcome;
+    missing.episodes[0]!.terminal = null;
+    const missingRun = aggregateMutated(`terminal-${outcome}-null`, missing);
+    assert.equal(missingRun.status, 2, missingRun.stderr);
+    assert.ok(missingRun.stderr.includes('bal-jab-pressure-street-fr-s11'), missingRun.stderr);
+    assert.ok(missingRun.stderr.includes(`terminal is null for the finished outcome "${outcome}"`), missingRun.stderr);
+    assert.equal(missingRun.stdout.trim(), '', 'a rejected report must not print a summary');
+
+    // Противоречивая фаза при заявленном исходе — те же повреждённые данные.
+    const mismatched = readReport();
+    mismatched.episodes[0]!.outcome = outcome;
+    mismatched.episodes[0]!.terminal = { phase: contradiction, at: 20 };
+    const mismatchedRun = aggregateMutated(`terminal-${outcome}-contradictory`, mismatched);
+    assert.equal(mismatchedRun.status, 2, mismatchedRun.stderr);
+    assert.ok(mismatchedRun.stderr.includes('bal-jab-pressure-street-fr-s11'), mismatchedRun.stderr);
+    assert.ok(mismatchedRun.stderr.includes(`terminal.phase "${contradiction}" does not match the outcome "${outcome}"`), mismatchedRun.stderr);
+    assert.equal(mismatchedRun.stdout.trim(), '', 'a rejected report must not print a summary');
+  }
 });
