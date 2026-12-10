@@ -176,6 +176,22 @@ function finishedDurationDefect(episode: SparringEpisode): string | null {
 }
 
 /**
+ * Указанная длительность обязана быть неотрицательным числом независимо от
+ * исхода (#501): строка `"34"` у timeout-строки проходила в сумму как есть и
+ * давала `"034"` в JSON и `toFixed` на строке в Markdown. Явный null остаётся
+ * штатной неполнотой диагностической строки; NaN/Infinity отвергает общий
+ * конечный guard с более точным сообщением.
+ */
+function suppliedDurationDefect(episode: SparringEpisode): string | null {
+  const value = episode.activeFightingSeconds;
+  if (value === null) return null;
+  if (typeof value !== 'number' || value < 0) {
+    return `activeFightingSeconds ${JSON.stringify(value)} is not a non-negative number`;
+  }
+  return null;
+}
+
+/**
  * Финальный исход обязан донести terminal с той же фазой (#502): в спарринге
  * `terminal.phase` — сам исход боя (win/loss/draw), и rollup считал строку по
  * заявленному outcome. Finished-строка без terminal или с чужой фазой —
@@ -217,6 +233,10 @@ export function validateEpisodes(episodes: readonly SparringEpisode[]): void {
     // finished-строка без конечного неотрицательного числа отвергается.
     const durationDefect = finishedDurationDefect(episode);
     if (durationDefect) fail(`episode ${String(episode.id)}: ${durationDefect}`);
+    // Отдельная проверка для диагностических строк (#501): исход не обязывает
+    // их нести число, но указанное значение не должно попадать в сумму как есть.
+    const suppliedDefect = suppliedDurationDefect(episode);
+    if (suppliedDefect) fail(`episode ${String(episode.id)}: ${suppliedDefect}`);
     // Finished-строка обязана донести terminal с той же фазой, что заявленный
     // исход: rollup не должен считать исход по неподтверждённой метке (#502).
     const terminalDefect = finishedTerminalDefect(episode);
