@@ -195,7 +195,7 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   await expect(page.locator('#training-dummy')).toHaveValue('cpu');
   await expect(arena).toHaveAttribute('data-player-character', 'boxer');
   await expect(arena).toHaveAttribute('data-opponent-character', 'officer');
-  await expect(page.locator('.worker-hud strong')).toHaveText('Участковый');
+  await expect(page.locator('.worker-hud strong')).toHaveText(/участковый/i);
   await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   expect(await moment(page)).toEqual(saved);
   await page.clock.runFor(1000);

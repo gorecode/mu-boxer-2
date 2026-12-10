@@ -617,8 +617,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
    * The shared label boundary (#511): both HUD seats and the arena canvas name
    * the fighters actually sitting in them. Always applied, so returning to the
    * default pair — by selection or by an imported moment (#516) — rewrites the
-   * labels a previous non-default lineup had left; a mirror adds the seat marks
-   * the per-character labels take.
+   * labels a previous non-default lineup had left. The shipped shell names the
+   * default matchup verbatim, so the default pair gets its own arena label back
+   * instead of the generic matchup template; a mirror adds the seat marks the
+   * per-character labels take.
    */
   function applyLineupPresentation(): void {
     const marks = lineup.p1 === lineup.p2
@@ -626,6 +628,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       : undefined;
     applyHudFighters(rootElement, lineup.p1, lineup.p2, marks);
     applyArenaCanvasName(rootElement, lineup.p1, lineup.p2, marks);
+    if (lineup.p1 === 'boxer' && lineup.p2 === 'worker') {
+      const canvas = rootElement.querySelector('#arena');
+      canvas?.setAttribute('data-i18n-aria', 'hud:aria.arena');
+      canvas?.removeAttribute('data-i18n-params');
+      canvas?.setAttribute('aria-label', i18n.t('hud:aria.arena'));
+    }
   }
   /**
    * One lineup boundary for setup, restart and reselection: the registry
