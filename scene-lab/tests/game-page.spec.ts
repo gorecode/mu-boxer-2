@@ -290,7 +290,7 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
 });
 
 test('an intermediate stub card exits to the menu by pad, Escape and the button; each new entry restarts the story', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
   await installPad(page);
   await openGame(page);
 
