@@ -8,7 +8,7 @@ import { pad, padLayoutText, padStatusText } from '../input/gamepad.ts';
 import { initLabPanel, labPanelEscapeLayers } from '../lab-common/lab-panel.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
 import { abilityLabel } from '../lab-common/ability-labels.ts';
-import { missingRequirements, type LabLineup } from '../lab-common/scenario-script.ts';
+import { DEFAULT_LINEUP, missingRequirements, type LabLineup } from '../lab-common/scenario-script.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
 import { fighterName } from '../fight/presentation.ts';
 import { GETUP_DEFAULTS, STEP, arena, neutralScenario, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
@@ -62,7 +62,7 @@ const signal = controller.signal;
 
 let scenarioIndex = Math.max(0, scenarios.findIndex(s => s.id === new URLSearchParams(location.search).get('scenario')));
 let scenario: Scenario = scenarios[scenarioIndex]!;
-let lineup: LabLineup = { p1: lineupP1.value, p2: lineupP2.value };
+let lineup: LabLineup = DEFAULT_LINEUP;
 
 for (const select of [lineupP1, lineupP2]) {
   for (const id of FIGHTERS.ids) {

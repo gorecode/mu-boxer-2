@@ -77,6 +77,7 @@ function resolveScenario(next?: CameraScenario): void {
   if (next) scenario = next;
   const gap = missingRequirements(lineup, scenario.requires)[0];
   if (!gap) {
+    scenarioIndex = scenarios.findIndex(s => s.id === scenario.id);
     lineupNote.hidden = true;
     lineupNote.textContent = '';
     return;

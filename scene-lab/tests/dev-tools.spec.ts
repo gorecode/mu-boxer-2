@@ -198,7 +198,7 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await press(page, 15); // right: next column, not the next row
   await expect(page.locator('#dev-animations')).toBeFocused();
   await press(page, 13); // down: the column below
-  await expect(page.locator('#dev-lighting')).toBeFocused();
+  await expect(page.locator('#dev-camera')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
@@ -280,13 +280,13 @@ test('keyboard walks the grid, confirms once, and Escape returns without a lefto
   await expect(page.locator('#dev-animations')).toBeFocused();
   await expect(page.locator('#dev-caption')).toHaveCount(0);
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#dev-lighting')).toBeFocused();
+  await expect(page.locator('#dev-camera')).toBeFocused();
   await page.locator('#dev-scenes').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#dev-scenes')).toBeFocused();
   await page.locator('#dev-scenes').dispatchEvent('keydown', { key: 'Enter', repeat: true });
   await expect(body(page)).toHaveAttribute('data-screen', 'dev');
-  await page.locator('#dev-lighting').focus();
+  await page.locator('#dev-replay').focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#dev-back')).toBeFocused();
   await page.keyboard.press('Escape');
