@@ -23,6 +23,14 @@ async function pause(page: Page): Promise<void> {
   await page.clock.runFor(40);
 }
 
+/** Opens the settings panel; the seat selectors live beside the other lab settings (#515). */
+async function openPanel(page: Page): Promise<void> {
+  const panel = page.locator('details.lab-panel');
+  if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await page.locator('.lab-panel > summary').click();
+  }
+}
+
 async function setRange(page: Page, selector: string, value: number): Promise<void> {
   await page.locator(selector).evaluate((element, next) => {
     const input = element as HTMLInputElement;
@@ -181,6 +189,7 @@ test('hidden page pauses, the K.O. overlay is screen-space and narrow layout doe
 
 test('a registry lineup stages both panes: the officer falls back to the neutral preview with an explanation', async ({ page }) => {
   const errors = await open(page);
+  await openPanel(page);
   await page.locator('#scenario').selectOption('strikes');
   // The idle-only Officer cannot run the strikes: activation resolves before the rebuild (#515).
   await page.locator('#lineup-p1').selectOption('officer');
@@ -216,6 +225,7 @@ test('a registry lineup stages both panes: the officer falls back to the neutral
 
 test('a compatible lineup keeps the authored scenario: the officer walks the approach for real', async ({ page }) => {
   const errors = await open(page);
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   await expect(page.locator('#lineup-note')).toBeHidden();
   await page.locator('#scenario').selectOption('approach');

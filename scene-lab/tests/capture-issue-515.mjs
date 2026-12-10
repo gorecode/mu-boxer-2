@@ -17,6 +17,14 @@ async function shot(page, name) {
   await page.screenshot({ path: `${out}/${name}.png` });
 }
 
+/** Opens the settings panel that holds the seat selectors; clicking an open summary would close it. */
+async function openPanel(page) {
+  const panel = page.locator('details.lab-panel');
+  if (!(await panel.evaluate((element) => element.open))) {
+    await page.locator('.lab-panel > summary').click();
+  }
+}
+
 async function openLab(page, pageName, canvasId, query = '', { width = 1366, height = 768 } = {}) {
   await page.setViewportSize({ width, height });
   await page.goto(`${base}${pageName}${query}`, { waitUntil: 'load' });
@@ -60,6 +68,7 @@ for (const [width, height] of [[1600, 900], [1366, 768], [390, 844], [320, 568]]
   await openLab(page, 'camera-lab.html', 'baseline');
   await shot(page, 'camera-default-lineup-1366x768-ru');
   await page.locator('#scenario').selectOption('strikes');
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   await page.waitForTimeout(500);
   await shot(page, 'camera-officer-incompatible-neutral-note-1366x768-ru');
@@ -74,6 +83,7 @@ for (const [width, height] of [[1600, 900], [1366, 768], [390, 844], [320, 568]]
   await shot(page, 'camera-officer-approach-walk-1366x768-ru');
   await openLab(page, 'camera-lab.html', 'baseline', '', { width: 390, height: 844 });
   await page.locator('#scenario').selectOption('strikes');
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   await page.waitForTimeout(500);
   await shot(page, 'camera-officer-neutral-note-390x844-ru');
@@ -87,6 +97,7 @@ for (const [width, height] of [[1600, 900], [1366, 768], [390, 844], [320, 568]]
   const page = await context.newPage();
   await openLab(page, 'lighting-lab.html', 'baseline');
   await page.locator('#scenario').selectOption('jabs');
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   await page.waitForTimeout(600);
   await shot(page, 'lighting-officer-neutral-note-1366x768-ru');
@@ -94,6 +105,7 @@ for (const [width, height] of [[1600, 900], [1366, 768], [390, 844], [320, 568]]
   await page.waitForTimeout(600);
   await shot(page, 'lighting-officer-pair-idle-1366x768-ru');
   await openLab(page, 'lighting-lab.html', 'baseline', '', { width: 320, height: 568 });
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   await page.waitForTimeout(600);
   await shot(page, 'lighting-officer-idle-320x568-ru');
@@ -107,6 +119,7 @@ for (const [width, height] of [[1600, 900], [1366, 768], [390, 844], [320, 568]]
   const page = await context.newPage();
   await openLab(page, 'getup-lab.html', 'baseline');
   await shot(page, 'getup-default-wake-1366x768-ru');
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   await page.waitForTimeout(600);
   await shot(page, 'getup-officer-neutral-note-1366x768-ru');
@@ -114,6 +127,7 @@ for (const [width, height] of [[1600, 900], [1366, 768], [390, 844], [320, 568]]
   await page.waitForTimeout(600);
   await shot(page, 'getup-officer-pair-preview-1366x768-ru');
   await openLab(page, 'getup-lab.html', 'baseline', '', { width: 390, height: 844 });
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   await page.waitForTimeout(600);
   await shot(page, 'getup-officer-preview-390x844-ru');

@@ -29,12 +29,6 @@
         <label class="control">Сценарий
           <select id="scenario"></select>
         </label>
-        <label class="control">Боец 1
-          <select id="lineup-p1"></select>
-        </label>
-        <label class="control">Соперник
-          <select id="lineup-p2"></select>
-        </label>
         <button id="play" type="button">ПАУЗА</button>
         <button id="restart" type="button">ЗАНОВО</button>
         <label class="control seek-control">Время
@@ -100,6 +94,14 @@
     <details class="lab-panel">
       <summary>Режим и настройки</summary>
       <div class="lab-panel-body">
+        <section class="controls" aria-label="Состав боя">
+          <label class="control">Боец 1
+            <select id="lineup-p1"></select>
+          </label>
+          <label class="control">Соперник
+            <select id="lineup-p2"></select>
+          </label>
+        </section>
         <section class="controls" aria-label="Режим эксперимента">
           <label class="check"><input id="manual" type="checkbox"> ИГРАТЬ ВРУЧНУЮ</label>
           <button id="swap" type="button" hidden>ПОМЕНЯТЬ СТОРОНЫ</button>

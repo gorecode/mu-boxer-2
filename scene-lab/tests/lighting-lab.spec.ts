@@ -49,6 +49,13 @@ async function open(page: Page, query = '', reduced = false): Promise<string[]> 
   await page.clock.pauseAt(new Date(now + 400));
   return errors;
 }
+/** Opens the settings panel; the seat selectors live beside the light settings (#515). */
+async function openPanel(page: Page): Promise<void> {
+  const panel = page.locator('details.lab-panel');
+  if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await page.locator('.lab-panel > summary').click();
+  }
+}
 const attribute = async (page: Page, name: string): Promise<string> => (await page.locator('#lit').getAttribute(`data-${name}`)) ?? '';
 /** The same scenario stepped in Node; the page must show exactly this model state. */
 function reference(id: string, seconds: number): { playerX: number; playerY: number; workerX: number; playerHp: number; playerFacing: number; tick: number } {
@@ -496,6 +503,7 @@ test('the narrow layout stacks both views without horizontal overflow', async ({
 test('the registry lineup stages both panes: the officer falls back to the neutral stance with an explanation', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'full-frame pixel reads run on the desktop project');
   const errors = await open(page);
+  await openPanel(page);
   await page.locator('#scenario').selectOption('jabs');
   // The idle-only Officer cannot run the jabs: activation resolves before the rebuild (#515).
   await page.locator('#lineup-p1').selectOption('officer');
@@ -521,6 +529,7 @@ test('the lit view draws the seated officer from the shared resolver: light off 
   test.skip(info.project.name === 'mobile', 'full-frame pixel reads run on the desktop project');
   test.setTimeout(120_000);
   const errors = await open(page, '?light=off');
+  await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
   const report = await page.evaluate(() => {
     const l = window.lightingLab;

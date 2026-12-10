@@ -232,6 +232,7 @@ test('a hidden page pauses without consuming the window; a failed load explains 
 
 test('a registry lineup restages both panes: the officer hero falls back to the neutral preview with an explanation', async ({ page }) => {
   const errors = await open(page);
+  await openPanel(page);
   await page.locator('#scenario').selectOption('wake');
   await expect(page.locator('#baseline')).toHaveAttribute('data-scenario', 'wake');
   // The idle-only Officer cannot block or answer: activation resolves before the rebuild (#515).

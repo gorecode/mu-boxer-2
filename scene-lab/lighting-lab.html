@@ -27,8 +27,6 @@
     <div class="lab-main">
       <section class="controls lab-transport" aria-label="Сценарий">
         <label class="control">Сценарий <select id="scenario"></select></label>
-        <label class="control">Боец 1 <select id="lineup-p1"></select></label>
-        <label class="control">Соперник <select id="lineup-p2"></select></label>
         <button id="play" type="button">ПАУЗА</button>
         <button id="restart" type="button">ЗАНОВО</button>
         <label class="control seek-control">Время <input id="seek" type="range" min="0" max="1000" value="0" step="1"><output id="seek-label" for="seek">0.00 / 0.00 с</output></label>
@@ -86,6 +84,10 @@
     <details class="lab-panel">
       <summary>Настройки света и замер</summary>
       <div class="lab-panel-body">
+        <section class="controls" aria-label="Состав боя">
+          <label class="control">Боец 1 <select id="lineup-p1"></select></label>
+          <label class="control">Соперник <select id="lineup-p2"></select></label>
+        </section>
         <section class="controls light-controls" aria-label="Свет">
           <label class="control">Источник X <input id="point-x" type="range" min="0" max="1600" step="10"><output id="point-x-label" for="point-x"></output></label>
           <label class="control">Высота <input id="point-height" type="range" min="0" max="900" step="10"><output id="point-height-label" for="point-height"></output></label>
