@@ -366,7 +366,7 @@ export class FightRenderer {
       shadow.addColorStop(0, '#160e22b8'); shadow.addColorStop(1, '#160e2200');
       c.fillStyle = shadow; c.globalAlpha = Math.max(.3, 1 - f.y / 300); c.beginPath(); c.arc(0, 0, 145, 0, Math.PI * 2); c.fill(); c.restore();
     }
-    const plan = arenaSlotPlan(s);
+    const plan = arenaSlotPlan(s, this.fighters);
     const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
     if (s.phase === 'fighting') for (const slot of plan.cues) this.workerCue(s[slot]);
     for (const drawn of plan.order) {

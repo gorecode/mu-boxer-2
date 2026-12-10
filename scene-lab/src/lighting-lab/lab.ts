@@ -203,7 +203,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       // The sprite list is the shared draw resolver's (#515): each seat contributes
       // its own occupant's draws in the same back-to-front order the Canvas
       // baseline renders, so the lit view never borrows another fighter's art.
-      sprites: arenaSlotPlan(fight).order.flatMap(draw =>
+      sprites: arenaSlotPlan(fight, registry).order.flatMap(draw =>
         fighterSprites(fight[draw.slot], draw.worker, m, fight.time, fight.ending, reduced, draw.changing, flight(draw.slot), draw.rise, undefined, draw.character, registry)),
       shadows: [fight.player, fight.worker].map(f => ({ x: f.x, alpha: Math.max(.3, 1 - f.y / 300) })),
       lights: resolveLights(settings, fight.time, contact.light()),
@@ -285,8 +285,8 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       const { maps, ms } = await buildNormalMaps(loaded);
       if (disposed) return;
       normalMapsMs = ms; loadMs = performance.now() - started; assets = loaded; blank = image;
-      baseline = new FightRenderer(baselineCanvas, loaded, reduced);
-      overlay = new FightRenderer(overlayCanvas, effectAssets(loaded, image), reduced);
+      baseline = new FightRenderer(baselineCanvas, loaded, reduced, undefined, 1, registry);
+      overlay = new FightRenderer(overlayCanvas, effectAssets(loaded, image), reduced, undefined, 1, registry);
       overlay.shadows = false;
       lit = new LitRenderer(litCanvas, loaded, maps, options.shaders);
       ready = true;
@@ -363,8 +363,8 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   if (media) listen(media, 'change', event => {
     reduced = (event as MediaQueryListEvent).matches;
     if (!assets || !blank) return;
-    baseline = new FightRenderer(baselineCanvas, assets, reduced);
-    overlay = new FightRenderer(overlayCanvas, effectAssets(assets, blank), reduced);
+    baseline = new FightRenderer(baselineCanvas, assets, reduced, undefined, 1, registry);
+    overlay = new FightRenderer(overlayCanvas, effectAssets(assets, blank), reduced, undefined, 1, registry);
     overlay.shadows = false;
     dirty = true;
   });

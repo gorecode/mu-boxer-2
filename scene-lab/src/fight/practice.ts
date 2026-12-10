@@ -229,7 +229,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     marked = token;
     if (pageRoot) applyTouchFighter(pageRoot, fighter);
     const needed = new Set(choice === 'free'
-      ? fighterTouchInputs(fighter)
+      ? fighterTouchInputs(fighter, fighters)
       : lessonControls[choice]);
     for (const button of controls) button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
   }
@@ -641,7 +641,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     if (seatToken !== hudSeatToken) {
       hudSeatToken = seatToken;
       const [left, right] = seatToken.split('|') as [CharacterId, CharacterId];
-      if (pageRoot) applyHudFighters(pageRoot, left, right);
+      if (pageRoot) applyHudFighters(pageRoot, left, right, undefined, fighters);
     }
     const progress = trainer?.progress;
     // The setup block follows the mode in both branches: leaving free must
