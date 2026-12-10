@@ -122,6 +122,35 @@ test('a recorded block hold stops the fighter jab without hp damage', () => {
   f.session.dispose();
 });
 
+test('an Officer dummy records his walk take and replays it on the same identity only (#516)', () => {
+  const f = free('boxer', 'officer');
+  f.rec.startRecording('officer');
+  for (let i = 0; i < 30; i++) step(f, frame(forward(-1)));
+  f.rec.finishRecording();
+  assert.equal(f.rec.info.character, 'officer');
+  const startX = f.fight.worker.x;
+  f.rec.startPlayback('officer');
+  for (let i = 0; i < 30; i++) play(f, frame());
+  assert.ok(Math.abs(f.fight.worker.x - startX) > 1, 'the officer dummy really walks from the recorded take');
+  assert.equal(f.fight.worker.action ?? null, null, 'the idle-only Officer starts no move from the take');
+  // The existing mismatch path survives the registry identities: another dummy refuses the officer slot.
+  assert.throws(() => f.rec.startPlayback('worker'), /belongs to officer/);
+  f.session.dispose();
+});
+
+test('an injected move cannot bypass the officer dummy through recording or playback (#516)', () => {
+  const f = free('boxer', 'officer');
+  f.rec.startRecording('officer');
+  for (let i = 0; i < 10; i++) step(f, i === 5 ? frame({}, [{ type: 'attack', kind: 'poke' }]) : frame());
+  assert.equal(f.fight.worker.action ?? null, null, 'the routed injection resolves through a recognizer the officer fails');
+  f.rec.finishRecording();
+  f.rec.startPlayback('officer');
+  for (let i = 0; i < 10; i++) play(f, frame());
+  assert.equal(f.fight.worker.action ?? null, null, 'no stored press turns into a foreign move on playback');
+  assert.equal(f.fight.worker.hp, f.fight.worker.maxHp);
+  f.session.dispose();
+});
+
 test('looping playback wraps without teleporting anyone and the wrap clears only the dummy tails', () => {
   const f = free('boxer', 'worker');
   f.rec.startRecording('worker');

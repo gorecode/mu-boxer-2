@@ -615,12 +615,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   /**
    * The shared label boundary (#511): both HUD seats and the arena canvas name
-   * the fighters actually sitting in them. The shell markup already names the
-   * default matchup, so only a different lineup is rewritten; a mirror adds
-   * the seat marks the per-character labels take.
+   * the fighters actually sitting in them. Always applied, so returning to the
+   * default pair — by selection or by an imported moment (#516) — rewrites the
+   * labels a previous non-default lineup had left; a mirror adds the seat marks
+   * the per-character labels take.
    */
   function applyLineupPresentation(): void {
-    if (lineup.p1 === 'boxer' && lineup.p2 === 'worker') return;
     const marks = lineup.p1 === lineup.p2
       ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
       : undefined;
@@ -923,6 +923,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       reset: () => reset(fight.phase !== 'menu'),
       replace: s => {
         session.dispose(); session = sessionOf(s); fight = session.state;
+        // A restored moment brings its own registered lineup (#516): the app's
+        // seat state, labels and seat markers follow the session it now runs.
+        lineup = { p1: fight.match.p1, p2: fight.match.p2 };
+        applyLineupPresentation();
+        if (renderer) renderer.seatMarkers = lineup.p1 === lineup.p2;
+        options.onLineupChange?.(lineup);
         clearInput(); driver.reset(); lastPhase = undefined; camera.reset(fight); renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
       },
     }, signal)

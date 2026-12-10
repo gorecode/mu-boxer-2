@@ -8,7 +8,11 @@ import { applyCels, editCel, resetCels, snapshotCels, strikeMove } from '../src/
 import { recordOpponentHit } from '../src/fight/hit-memory.ts';
 import { ProfileError } from '../src/fight/profile.ts';
 import { combatData } from '../src/fight/combat-data.ts';
+import { fighterVitals } from '../src/fight/fighters.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { createFightState, legacyMatch } from '../src/fight/state.ts';
 import { currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION, type RulesIdentity } from '../src/fight/rules-identity.ts';
+import type { MatchConfig } from '../src/fight/types.ts';
 import {
   MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
   serializeTrainingSnapshot, trainingSnapshotFileName,
@@ -421,4 +425,94 @@ test('the genuine pre-#426 moment is refused by its rules identity while a curre
   const restored = restoreTrainingSnapshot(parseTrainingSnapshot(text));
   assert.deepEqual(restored.brain.history, s.brain.history);
   assert.deepEqual(restored.brain.prepared, s.brain.prepared, 'the armed prepared defense survives the import');
+});
+
+test('a selected Officer lineup round trips identity, phase and vitals and replays the same walk (#516)', () => {
+  const officer: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
+  const s = createFightState('street', true, officer);
+  new FightSession('street', true, s, moves);
+  s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0; s.training.dummy = 'cpu';
+  s.player.x = 600; s.worker.x = 1240;
+  advance(s, .4);
+  assert.ok(s.worker.x < 1240, 'the Officer CPU policy walks him toward the hero');
+  const [actual] = replay(s, [12, 60, 150]);
+  assert.deepEqual(actual.match, officer);
+  assert.equal(actual.worker.maxHp, fighterVitals('officer').hp);
+  assert.equal(actual.hits, s.hits);
+  const data = JSON.parse(serializeTrainingSnapshot(s, options)) as { match: MatchConfig };
+  assert.deepEqual(data.match, officer, 'the file names the recorded composition');
+  // The same lineup restored twice never shares state and both stay identical to the source fight.
+  const first = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, options)));
+  const second = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, options)));
+  assert.deepEqual(first, second);
+  assert.deepEqual(first.match, officer);
+});
+
+test('a legacy file without the match field keeps the default composition and version (#516)', () => {
+  const s = training();
+  advance(s, .12, { light: true });
+  const text = serializeTrainingSnapshot(s, options);
+  const file = JSON.parse(text) as Record<string, unknown>;
+  assert.deepEqual(file.match, legacyMatch(), 'the default lineup is written explicitly');
+  delete file.match;
+  const parsed = parseTrainingSnapshot(JSON.stringify(file));
+  assert.deepEqual(parsed.match, legacyMatch());
+  const restored = restoreTrainingSnapshot(parsed);
+  assert.deepEqual(restored, reference(s), 'the default-composition restore stays byte-identical to the #515 behavior');
+});
+
+test('alien identities, unsupported controllers and seat-impossible states are refused before any restore (#516)', () => {
+  const officer: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
+  const s = createFightState('street', true, officer);
+  new FightSession('street', true, s, moves);
+  s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0; s.training.dummy = 'idle';
+  s.player.x = 600; s.worker.x = 900;
+  const text = serializeTrainingSnapshot(s, options);
+  const source = (): Record<string, unknown> => JSON.parse(text) as Record<string, unknown>;
+  const cases: Array<[string, (file: Record<string, unknown>) => void, RegExp]> = [
+    ['an unregistered p2 id', file => { (file.match as MatchConfig).p2 = 'bandit'; }, /незарегистрированного бойца "bandit"/],
+    ['an unregistered p1 id', file => { (file.match as MatchConfig).p1 = 'cop'; }, /незарегистрированного бойца "cop"/],
+    ['a malformed p1 id', file => { (file.match as MatchConfig).p1 = 7 as unknown as string; }, /недопустимое поле «p1»/],
+    ['a human dummy seat', file => { (file.match as MatchConfig).controllers.p2 = 'human'; }, /только состав/],
+    ['an ai hero seat', file => { (file.match as MatchConfig).controllers.p1 = 'ai'; }, /только состав/],
+    ['an extra controllers field', file => { ((file.match as MatchConfig).controllers as Record<string, unknown>).p3 = 'ai'; }, /неизвестное поле «p3»/],
+    // The Officer grants no attack: a stored worker strike cannot ride an officer seat.
+    ['an attack the officer does not grant', file => {
+      (file.match as MatchConfig).p2 = 'officer';
+      (file.state as { worker: { action: unknown } }).worker.action = { kind: 'poke', time: 0.05, connected: false };
+    }, /чужой приём/],
+    // The vitals come from the named fighter, not from the stored state.
+    ['a seat whose vitals disagree', file => { (file.match as MatchConfig).p2 = 'boxer'; }, /maxHp/],
+  ];
+  for (const [name, mutate, expected] of cases) {
+    const file = source();
+    mutate(file);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), expected, name);
+  }
+  // The real file still restores after every refusal.
+  const parsed = parseTrainingSnapshot(text);
+  assert.deepEqual(restoreTrainingSnapshot(parsed).match, officer);
+});
+
+test('an idle-only hero records his walk phase and the declared stride bounds the stored value (#516)', () => {
+  const officerHero: MatchConfig = { p1: 'officer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } };
+  const s = createFightState('street', true, officerHero);
+  new FightSession('street', true, s, moves);
+  s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0;
+  s.player.x = 600; s.worker.x = 600 + 260;
+  advance(s, .25, { right: true });
+  assert.ok(s.player.walk !== null, 'the Officer hero walks when the input asks');
+  const [actual] = replay(s, [10, 40]);
+  assert.deepEqual(actual.match, officerHero);
+  assert.equal(actual.player.maxHp, fighterVitals('officer').hp);
+  // The hero seat's own grants bound its stored action: no move may ride the idle-only Officer.
+  const alien = JSON.parse(serializeTrainingSnapshot(s, options)) as { state: { player: { action: unknown } } };
+  alien.state.player.action = { kind: 'poke', time: 0.05, connected: false };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(alien)), /чужой приём/);
+  // A stored walk phase above the officer's own declared stride is refused.
+  const file = JSON.parse(serializeTrainingSnapshot(s, options)) as { state: { player: { walk: number | null } } };
+  file.state.player.walk = 389.5;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), /walk/);
+  file.state.player.walk = 389;
+  assert.equal(parseTrainingSnapshot(JSON.stringify(file)).match.p1, 'officer');
 });

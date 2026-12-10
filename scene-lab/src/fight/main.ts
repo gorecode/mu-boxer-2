@@ -130,7 +130,13 @@ const app = createFightApp({
   onSoundChange: enabled => updateSettings({ soundEnabled: enabled }),
   onHitboxesChange: enabled => updateSettings({ dev: { showHitboxes: enabled } }),
   onDifficultyChange: value => updateSettings({ difficulty: value }),
-  onLineupChange: syncTouchPanel,
+  onLineupChange: lineup => {
+    // The intro selector follows every lineup boundary (#511, #516): a moment
+    // import may re-seat the session outside the page's own picker.
+    if (p1Select) p1Select.value = lineup.p1;
+    if (p2Select) p2Select.value = lineup.p2;
+    syncTouchPanel(lineup);
+  },
   // The page owns both card exits (#319): the pause link and the intro button
   // navigate to the game menu directly, without browser history.
   onQuit: () => { window.location.assign(homeHref); },

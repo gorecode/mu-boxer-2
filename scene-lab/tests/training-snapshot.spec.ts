@@ -147,8 +147,89 @@ test('a moment file survives a reload: corrupt files change nothing, the valid o
   if (info.project.name === 'desktop') await page.video()?.saveAs(info.outputPath('training-snapshot-restore.webm'));
 });
 
-test('moment export and import are available only in an active training fight', async ({ page }) => {
-  await begin(page); const arena = page.locator('#arena');
+/** The training fight with the Officer selected in the intro's lineup selector (#516). */
+async function beginOfficer(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(`./fight.html${REDUCED}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
+  await page.locator('#lineup-p2').selectOption('officer');
+  await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
+  await page.locator('#start').click(); await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-training', 'true');
+  await expect(page.locator('#arena')).toHaveAttribute('data-player-character', 'boxer');
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'officer');
+}
+
+test('a selected Officer moment round trips identity, phase, pause and vitals; rejected content leaves the session intact (#516)', async ({ page }, info) => {
+  test.slow(); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 1280, height: 1500 });
+  await beginOfficer(page);
+  const arena = page.locator('#arena');
+  // The CPU dummy is the Officer: his own policy walks him while the moment runs.
+  await page.locator('#training-dummy').selectOption('cpu');
+  await page.clock.runFor(700);
+  await page.locator('#training-freeze').click();
+  await expect(arena).toHaveAttribute('data-frozen', 'true');
+  expect(Number(await attr(page, 'worker-x'))).not.toBe(1170);
+  const saved = await moment(page);
+  await page.locator('#training-export').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#training-export').click();
+  const download = await downloadPromise, path = (await download.path())!;
+  expect(download.suggestedFilename()).toMatch(/^mu-boxer-moment-street-cpu-[\d.]+s\.json$/);
+  const data = JSON.parse(await readFile(path, 'utf8')) as { match: { p1: string; p2: string; controllers: { p1: string; p2: string } } };
+  expect(data.match).toEqual({ p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } });
+  expect(await moment(page)).toEqual(saved);
+
+  // A default-lineup page imports the Officer moment: the same seats, pause and vitals come back.
+  await reload(page);
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'worker');
+  await page.locator('#training-freeze').click();
+  await expect(arena).toHaveAttribute('data-frozen', 'true');
+  const before = await moment(page);
+  expect(before).not.toEqual(saved);
+  await pick(page, path);
+  await expect(page.locator('#training-status')).toHaveText('Момент восстановлен из файла. Выполните шаг или пустите бой.');
+  await expect(arena).toHaveAttribute('data-frozen', 'true');
+  await expect(page.locator('#training-dummy')).toHaveValue('cpu');
+  await expect(arena).toHaveAttribute('data-player-character', 'boxer');
+  await expect(arena).toHaveAttribute('data-opponent-character', 'officer');
+  await expect(page.locator('.worker-hud strong')).toHaveText('Участковый');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
+  expect(await moment(page)).toEqual(saved);
+  await page.clock.runFor(1000);
+  expect(await moment(page)).toEqual(saved);
+
+  // Rejected content: an unregistered id and an unsupported controller pair both refuse whole.
+  const source = async () => JSON.parse(await readFile(path, 'utf8')) as { match: { p2?: unknown; controllers: Record<string, unknown> } };
+  const alien = await source(); alien.match.p2 = 'bandit';
+  const alienFile = info.outputPath('alien-fighter-moment.json'); await writeFile(alienFile, JSON.stringify(alien));
+  await pick(page, alienFile);
+  await expect(page.locator('#training-status')).toContainText('незарегистрированного бойца "bandit"');
+  const human = await source(); human.match.controllers.p2 = 'human';
+  const humanFile = info.outputPath('human-p2-moment.json'); await writeFile(humanFile, JSON.stringify(human));
+  await pick(page, humanFile);
+  await expect(page.locator('#training-status')).toContainText('только состав');
+  await page.clock.runFor(500);
+  expect(await moment(page)).toEqual(saved);
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'officer');
+
+  // The intro selector follows the imported lineup at the shared reset boundary.
+  await page.locator('#pause').click();
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#pause-lineup').click();
+  await expect(page.locator('#intro-card')).toBeVisible();
+  await expect(page.locator('#lineup-p2')).toHaveValue('officer');
+  await expect(page.locator('#lineup-p1')).toHaveValue('boxer');
+  await page.locator('#start').click(); await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-opponent-character', 'officer');
+  expect(errors).toEqual([]);
+  await page.close();
+  if (info.project.name === 'desktop') await page.video()?.saveAs(info.outputPath('officer-moment-restore.webm'));
+});
+
+test('moment export and import are available only in an active training fight', async ({ page }) => {  await begin(page); const arena = page.locator('#arena');
   await expect(page.locator('#training-export')).toBeEnabled(); await expect(page.locator('#training-import')).toBeEnabled();
   await page.locator('#pause').click(); await expect(arena).toHaveAttribute('data-phase', 'paused');
   await expect(page.locator('#training-export')).toBeDisabled(); await expect(page.locator('#training-import')).toBeDisabled();

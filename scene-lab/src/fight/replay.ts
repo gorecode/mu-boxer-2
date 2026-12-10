@@ -1,12 +1,13 @@
-import { createMoveCatalog, moves, workerAttacks, type Attack, type CelsSnapshot } from './moves.ts';
+import { createMoveCatalog, moves, type Attack, type CelsSnapshot } from './moves.ts';
 import { maxChain } from './commands.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FightSession } from './session.ts';
-import { createFightState } from './state.ts';
+import { createFightState, legacyMatch } from './state.ts';
+import { FIGHTERS, fighterAttackGrants, fighterVitals } from './fighters.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { FightInput } from './control-input.ts';
 import type { Difficulty } from './difficulty.ts';
-import type { DirectionFrame, FightEvent, FightView, InputEvent, Phase, PressButton } from './types.ts';
+import type { DirectionFrame, FightEvent, FightView, InputEvent, MatchConfig, Phase, PressButton } from './types.ts';
 
 /**
  * Ordinary-fight recording: the exact ordered device input handed to the model,
@@ -19,9 +20,21 @@ import type { DirectionFrame, FightEvent, FightView, InputEvent, Phase, PressBut
  * input. The file carries only data the model consumed; recording itself reads
  * state and does not change timing, commands, AI or the fight result.
  *
- * The initial fight state is rebuilt from `difficulty`/`training`/`dummy` and the
- * embedded move profile; files of another format version or another build are
- * rejected as a whole before a session is created.
+ * The initial fight state is rebuilt from `difficulty`/`training`/`dummy`, the
+ * embedded move profile and the recorded seat composition; files of another
+ * format version or another build are rejected as a whole before a session is
+ * created.
+ *
+ * The seat composition (#516) rides in `config.match`: the registered fighter in
+ * each DTO slot and the controllers the fight ran with. Validation derives every
+ * seat's answerable attack kinds from that occupant's own grants — an idle-only
+ * fighter such as the Officer names no attack anywhere in the file — and both
+ * final-state hp ceilings from the occupants' vitals slots; nothing is guessed
+ * from the slot names. A file without `match` predates the field and keeps the
+ * legacy default composition under the same version and build checks. Import
+ * refuses an unregistered id and a controller pair other than the supported
+ * «human p1 against AI p2» before a session exists; already-rejected fixtures
+ * stay rejected.
  */
 export const REPLAY_KIND = 'mu-boxer-fight-replay';
 export const REPLAY_VERSION = 1;
@@ -70,7 +83,11 @@ export interface ReplayConfig {
   difficulty: Difficulty;
   training: boolean;
   dummy: FightView['training']['dummy'];
+  /** The recorded seat composition: registry ids plus controllers (#516); every file names one. */
+  match: MatchConfig;
 }
+/** What a recording caller names up front; the composition defaults to the legacy pair. */
+export type ReplayRecordingConfig = Omit<ReplayConfig, 'match'> & { match?: MatchConfig };
 export interface FightReplay {
   kind: typeof REPLAY_KIND;
   version: typeof REPLAY_VERSION;
@@ -90,20 +107,51 @@ export interface FightReplay {
 export class ReplayError extends Error {}
 
 const ATTACKS = Object.keys(moves) as Attack[];
-const BOXER_ATTACKS = ATTACKS.filter(kind => !workerAttacks.includes(kind));
-const WORKER_ATTACKS = new Set<Attack>(workerAttacks);
 const PRESS_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 const EVENT_TYPES: readonly ReplayContact['type'][] = ['hit', 'block', 'break', 'miss', 'jump', 'land', 'start', 'finish'];
 const PHASES: readonly Phase[] = ['menu', 'countdown', 'fighting', 'ending', 'paused', 'win', 'loss', 'draw'];
 const REACTIONS = ['light', 'heavy', 'launch', 'down', 'guard', 'getup'] as const;
 const DUMMIES: readonly FightView['training']['dummy'][] = ['idle', 'guard', 'after-hit', 'cpu'];
 const DIFFICULTIES: readonly Difficulty[] = ['street', 'warmup'];
+const CONTROLLERS: readonly MatchConfig['controllers']['p1'][] = ['human', 'ai'];
+const SUPPORTED_CONTROLLERS: MatchConfig['controllers'] = { p1: 'human', p2: 'ai' };
 const DIRECTIONS_FIELDS = ['left', 'right', 'down', 'up', 'block'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'hand'] as const;
 const FIGHTER_FIELDS = ['x', 'y', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'stun', 'stop', 'reaction', 'action'] as const;
 
 type Data = Record<string, unknown>;
 const isRecord = (value: unknown): value is Data => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The DTO slot's occupant: the identity every seat check derives from (#516). */
+const seatCharacter = (match: MatchConfig, actor: 'player' | 'worker'): string => actor === 'player' ? match.p1 : match.p2;
+/** The attack kinds the seat's occupant really grants; an idle-only fighter grants none. */
+const seatAttacks = (match: MatchConfig, actor: 'player' | 'worker'): readonly Attack[] => fighterAttackGrants(seatCharacter(match, actor));
+/** The vitals ceiling of the seat's occupant. */
+const seatMaxHp = (match: MatchConfig, actor: 'player' | 'worker'): number => fighterVitals(seatCharacter(match, actor)).hp;
+
+/**
+ * The stored seat composition: stable registry ids and the controllers the fight
+ * ran with. The format carries one supported composition — a human seat p1
+ * against an AI seat p2; anything else is refused before a session exists (#516).
+ */
+function parseMatchField(raw: unknown, s: ReturnType<typeof scope>): MatchConfig {
+  const v = s.object(raw, 'состав');
+  s.keys(v, ['p1', 'p2', 'controllers']);
+  const seat = (value: unknown, field: 'p1' | 'p2'): string => {
+    if (typeof value !== 'string' || !value.length || value.length > 64) {
+      throw new ReplayError(`Файл боя: состав: недопустимое поле «${field}».`);
+    }
+    if (!FIGHTERS.has(value)) throw new ReplayError(`Файл боя: состав называет незарегистрированного бойца ${JSON.stringify(value)}.`);
+    return value;
+  };
+  const c = s.object(v.controllers, 'controllers'), cs = scope('Файл боя: состав: контроллеры');
+  cs.keys(c, ['p1', 'p2']);
+  const controllers: MatchConfig['controllers'] = { p1: cs.oneOf(c.p1, CONTROLLERS, 'p1'), p2: cs.oneOf(c.p2, CONTROLLERS, 'p2') };
+  if (controllers.p1 !== SUPPORTED_CONTROLLERS.p1 || controllers.p2 !== SUPPORTED_CONTROLLERS.p2) {
+    throw new ReplayError('Файл боя: запись поддерживает только состав «человек против AI».');
+  }
+  return { p1: seat(v.p1, 'p1'), p2: seat(v.p2, 'p2'), controllers };
+}
 
 function scope(where: string) {
   const bad = (field: string): never => { throw new ReplayError(`${where}: недопустимое поле «${field}».`); };
@@ -129,9 +177,9 @@ function scope(where: string) {
   };
 }
 
-function attackOf(actor: 'player' | 'worker', value: unknown): Attack {
+function attackOf(actor: 'player' | 'worker', match: MatchConfig, value: unknown): Attack {
   if (typeof value !== 'string' || !ATTACKS.includes(value as Attack)) throw new ReplayError('Файл боя: неизвестный приём.');
-  if ((actor === 'worker') !== WORKER_ATTACKS.has(value as Attack)) throw new ReplayError('Файл боя: приём принадлежит другому бойцу.');
+  if (!seatAttacks(match, actor).includes(value as Attack)) throw new ReplayError('Файл боя: приём принадлежит другому бойцу.');
   return value as Attack;
 }
 
@@ -200,8 +248,16 @@ export class FightReplayRecorder {
   private readonly commands: ReplayCommand[] = [];
   private readonly contacts: ReplayContact[] = [];
 
-  constructor(config: ReplayConfig & { build: string }, profile: CelsSnapshot) {
-    this.config = { difficulty: config.difficulty, training: config.training, dummy: config.dummy };
+  constructor(config: ReplayRecordingConfig & { build: string }, profile: CelsSnapshot) {
+    // The composition is stored as named: unknown ids fail here, and only the
+    // supported human-against-AI pair may be recorded (#516).
+    const match = config.match ?? legacyMatch();
+    for (const id of [match.p1, match.p2]) FIGHTERS.descriptor(id);
+    if (match.controllers.p1 !== SUPPORTED_CONTROLLERS.p1 || match.controllers.p2 !== SUPPORTED_CONTROLLERS.p2) {
+      throw new ReplayError('Запись боя поддерживает только состав «человек против AI».');
+    }
+    this.config = { difficulty: config.difficulty, training: config.training, dummy: config.dummy,
+      match: { p1: match.p1, p2: match.p2, controllers: { ...match.controllers } } };
     this.build = config.build;
     this.profileText = serializeMovesProfile(profile);
     this.profile = JSON.parse(this.profileText) as MovesProfile;
@@ -242,10 +298,16 @@ export class FightReplayRecorder {
     if (this.steps >= MAX_REPLAY_STEPS) { this.truncated = true; this.frozenFinal = fightReplayFinal(fight); }
   }
 
-  /** A complete, still unvalidated file object; recording of another build or a changed profile is refused. */
+  /** A complete, still unvalidated file object; recording of another build, a changed profile or another lineup is refused. */
   snapshot(fight: FightView, profile: CelsSnapshot): FightReplay {
     if (serializeMovesProfile(profile) !== this.profileText) {
       throw new ReplayError('Профиль приёмов изменился во время записи боя; такой файл не воспроизводится.');
+    }
+    // A file must never name a lineup other than the one the session actually ran (#516).
+    const same = (seat: 'p1' | 'p2'): boolean =>
+      fight.match[seat] === this.config.match[seat] && fight.match.controllers[seat] === this.config.match.controllers[seat];
+    if (!same('p1') || !same('p2')) {
+      throw new ReplayError('Запись называет другой состав, чем тот, с которым шёл бой; такой файл не воспроизводится.');
     }
     if (!this.transitions.some(transition => transition.type === 'start')) throw new ReplayError('Бой ещё не начинался: в записи нет старта.');
     const final = this.truncated && this.frozenFinal ? this.frozenFinal : fightReplayFinal(fight);
@@ -290,7 +352,7 @@ function parseDirectionFrame(raw: unknown, where: string): DirectionFrame {
     up: s.bool(v.up, 'up'), block: s.bool(v.block, 'block'),
   };
 }
-function parseInputEvent(raw: unknown, where: string): InputEvent {
+function parseInputEvent(raw: unknown, where: string, humanAttacks: readonly Attack[]): InputEvent {
   const s = scope(where), v = s.object(raw, 'событие'), type = s.oneOf(v.type, ['directions', 'press', 'attack'] as const, 'type');
   if (type === 'directions') {
     s.keys(v, ['type', 'frame']);
@@ -301,12 +363,12 @@ function parseInputEvent(raw: unknown, where: string): InputEvent {
     return { type, button: s.oneOf(v.button, PRESS_BUTTONS, 'button') };
   }
   s.keys(v, ['type', 'kind']);
-  return { type, kind: s.oneOf(v.kind, BOXER_ATTACKS, 'kind') };
+  return { type, kind: s.oneOf(v.kind, humanAttacks, 'kind') };
 }
-function parseAction(raw: unknown, actor: 'player' | 'worker'): ReplayActionState {
+function parseAction(raw: unknown, actor: 'player' | 'worker', match: MatchConfig): ReplayActionState {
   const s = scope(`Файл боя: действие ${actor}`), v = s.object(raw, 'action');
   s.keys(v, ACTION_FIELDS);
-  const kind = attackOf(actor, v.kind);
+  const kind = attackOf(actor, match, v.kind);
   const contacts = v.contacts === undefined ? undefined : (s.array(v.contacts, 'contacts', 8) as unknown[]).map(strike => s.int(strike, 0, 3, 'contacts'));
   const chain = v.chain === undefined ? undefined : s.int(v.chain, 0, maxChain, 'chain');
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, ['left', 'right'] as const, 'hand');
@@ -320,7 +382,8 @@ function parseAction(raw: unknown, actor: 'player' | 'worker'): ReplayActionStat
     ...(hand === undefined ? {} : { hand }),
   };
 }
-function parseFighter(raw: unknown, actor: 'player' | 'worker', maxHp: number): ReplayFighterState {
+function parseFighter(raw: unknown, actor: 'player' | 'worker', match: MatchConfig): ReplayFighterState {
+  const maxHp = seatMaxHp(match, actor);
   const where = `Файл боя: ${actor === 'player' ? 'Боксёр' : 'Рабочий'}`, s = scope(where), v = s.object(raw, 'fighter');
   s.keys(v, FIGHTER_FIELDS);
   if (v.maxHp !== maxHp) s.bad('maxHp');
@@ -330,10 +393,10 @@ function parseFighter(raw: unknown, actor: 'player' | 'worker', maxHp: number): 
     crouch: s.bool(v.crouch, 'crouch'), blocking: s.bool(v.blocking, 'blocking'),
     stun: s.num(v.stun, 0, 10, 'stun'), stop: s.num(v.stop, 0, 10, 'stop'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
-    action: v.action === null ? null : parseAction(v.action, actor),
+    action: v.action === null ? null : parseAction(v.action, actor, match),
   };
 }
-function parseFinal(raw: unknown): ReplayFinalState {
+function parseFinal(raw: unknown, match: MatchConfig): ReplayFinalState {
   const s = scope('Файл боя: итог'), v = s.object(raw, 'final');
   s.keys(v, ['phase', 'time', 'remaining', 'hitstop', 'combo', 'comboTime', 'hits', 'blocked', 'player', 'worker']);
   const model = createFightState('street');
@@ -342,8 +405,8 @@ function parseFinal(raw: unknown): ReplayFinalState {
     remaining: s.num(v.remaining, 0, model.remaining, 'remaining'), hitstop: s.num(v.hitstop, 0, 10, 'hitstop'),
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 2, 'comboTime'),
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
-    player: parseFighter(v.player, 'player', model.player.maxHp),
-    worker: parseFighter(v.worker, 'worker', model.worker.maxHp),
+    player: parseFighter(v.player, 'player', match),
+    worker: parseFighter(v.worker, 'worker', match),
   };
 }
 function parseTransitions(raw: unknown, steps: number): ReplayTransition[] {
@@ -371,7 +434,7 @@ function parseTransitions(raw: unknown, steps: number): ReplayTransition[] {
   if (!started) throw new ReplayError('Файл боя: нет старта записи.');
   return transitions;
 }
-function parseInputs(raw: unknown, steps: number): ReplayInputStep[] {
+function parseInputs(raw: unknown, steps: number, match: MatchConfig): ReplayInputStep[] {
   const s = scope('Файл боя: ввод'), list = s.array(raw, 'inputs', steps);
   let previous = -1;
   return list.map((entry, index) => {
@@ -383,8 +446,9 @@ function parseInputs(raw: unknown, steps: number): ReplayInputStep[] {
     const held = v.held === undefined ? undefined : parseDirectionFrame(v.held, `Файл боя: ввод ${index + 1}: удержания`);
     const jump = v.jump === undefined ? undefined : t.bool(v.jump, 'jump');
     const dodge = v.dodge === undefined ? undefined : t.bool(v.dodge, 'dodge');
+    // The human stream is seat p1: an attack macro must name a move its occupant grants.
     const events = v.events === undefined ? undefined : (t.array(v.events, 'events', 16) as unknown[]).map((event, eventIndex) =>
-      parseInputEvent(event, `Файл боя: ввод ${index + 1}, событие ${eventIndex + 1}`));
+      parseInputEvent(event, `Файл боя: ввод ${index + 1}, событие ${eventIndex + 1}`, seatAttacks(match, 'player')));
     if (!held && !jump && !dodge && !events?.length) throw new ReplayError('Файл боя: пустой шаг ввода.');
     return {
       step,
@@ -395,7 +459,7 @@ function parseInputs(raw: unknown, steps: number): ReplayInputStep[] {
     };
   });
 }
-function parseCommands(raw: unknown, steps: number): ReplayCommand[] {
+function parseCommands(raw: unknown, steps: number, match: MatchConfig): ReplayCommand[] {
   const s = scope('Файл боя: команды'), list = s.array(raw, 'commands', steps * 2);
   let previous = -1;
   return list.map((entry, index) => {
@@ -405,7 +469,7 @@ function parseCommands(raw: unknown, steps: number): ReplayCommand[] {
     if (step < previous) throw new ReplayError('Файл боя: команды идут не по порядку.');
     previous = step;
     const actor = t.oneOf(v.actor, ['player', 'worker'] as const, 'actor');
-    return { step, actor, kind: attackOf(actor, v.kind), hand: v.hand === null ? null : t.oneOf(v.hand, ['left', 'right'] as const, 'hand') };
+    return { step, actor, kind: attackOf(actor, match, v.kind), hand: v.hand === null ? null : t.oneOf(v.hand, ['left', 'right'] as const, 'hand') };
   });
 }
 function parseContacts(raw: unknown, steps: number): ReplayContact[] {
@@ -438,11 +502,14 @@ function validateReplay(raw: unknown): FightReplay {
   const truncated = s.bool(v.truncated, 'truncated');
   if (truncated && steps < MAX_REPLAY_STEPS) throw new ReplayError('Файл боя: отметка ограничения без достигнутого предела.');
   const c = s.object(v.config, 'config'), configScope = scope('Файл боя: конфигурация');
-  configScope.keys(c, ['difficulty', 'training', 'dummy']);
+  configScope.keys(c, ['difficulty', 'training', 'dummy', 'match']);
   const config: ReplayConfig = {
     difficulty: configScope.oneOf(c.difficulty, DIFFICULTIES, 'difficulty'),
     training: configScope.bool(c.training, 'training'),
     dummy: configScope.oneOf(c.dummy, DUMMIES, 'dummy'),
+    // A file before #516 carries no composition: it predates registered lineups
+    // and keeps the legacy default pair under the same version and build checks.
+    match: c.match === undefined ? legacyMatch() : parseMatchField(c.match, configScope),
   };
   try {
     validateMovesProfile(v.profile);
@@ -453,10 +520,10 @@ function validateReplay(raw: unknown): FightReplay {
     kind: REPLAY_KIND, version: REPLAY_VERSION, build, step: REPLAY_STEP, config,
     profile: v.profile as MovesProfile, steps, truncated,
     transitions: parseTransitions(v.transitions, steps),
-    inputs: parseInputs(v.inputs, steps),
-    commands: parseCommands(v.commands, steps),
+    inputs: parseInputs(v.inputs, steps, config.match),
+    commands: parseCommands(v.commands, steps, config.match),
     contacts: parseContacts(v.contacts, steps),
-    final: parseFinal(v.final),
+    final: parseFinal(v.final, config.match),
   };
 }
 
@@ -490,7 +557,10 @@ export class FightReplayRunner {
     this.replay = replay;
     this.inputs = new Map(replay.inputs.map(entry => [entry.step, entry]));
     this.transitions = replay.transitions;
-    this.session = new FightSession(replay.config.difficulty, replay.config.training, undefined, createMoveCatalog(validateMovesProfile(replay.profile)));
+    // The recorded lineup rebuilds the session: the same registered fighters sit
+    // in the same seats, with their own vitals, policies and wake-up (#516).
+    this.session = new FightSession(replay.config.difficulty, replay.config.training, undefined,
+      createMoveCatalog(validateMovesProfile(replay.profile)), replay.config.match);
     if (replay.config.training) this.session.training.setDummy(replay.config.dummy);
   }
 

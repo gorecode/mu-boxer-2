@@ -1,5 +1,5 @@
 import { copyFightInput, type FightInput } from './control-input.ts';
-import { PRACTICE_IDS } from './character.ts';
+import { FIGHTERS, UnknownFighterError } from './fighters.ts';
 import type { Attack } from './moves.ts';
 import { SIMULATION_HZ } from './time.ts';
 import type { CharacterId, DirectionFrame, InputEvent, PressButton } from './types.ts';
@@ -221,7 +221,11 @@ export class DummyRecorder {
   /** Begins a new take for a character; the finished slot stays untouched until a successful finish. */
   startRecording(character: CharacterId): void {
     this.requireIdle('startRecording');
-    if (!PRACTICE_IDS.includes(character)) throw new RangeError(`Unknown character ${JSON.stringify(character)}`);
+    // The slot keeps the stable registry identity of its dummy (#516): an
+    // unregistered id is the named registry error, never a silent slot.
+    if (!FIGHTERS.has(character)) {
+      throw new UnknownFighterError(`Unknown fighter ${JSON.stringify(character)}: the descriptor registry does not declare this character`);
+    }
     this.take = { character, steps: [] };
     this.mode = 'recording';
   }
@@ -300,10 +304,13 @@ export class DummyRecorder {
     this.slot = null;
   }
 
-  /** Starts playback on a dummy of the same character; an empty or foreign slot is refused. */
+  /** Starts playback on a dummy of the same character; an empty, unknown or foreign slot is refused. */
   startPlayback(character: CharacterId, options: { loop?: boolean } = {}): void {
     this.requireIdle('startPlayback');
     if (!this.slot) throw new RangeError('The dummy slot is empty: record a take first');
+    if (!FIGHTERS.has(character)) {
+      throw new UnknownFighterError(`Unknown fighter ${JSON.stringify(character)}: the descriptor registry does not declare this character`);
+    }
     if (character !== this.slot.character) {
       throw new RangeError(`The recording belongs to ${this.slot.character} and cannot play on ${JSON.stringify(character)}`);
     }

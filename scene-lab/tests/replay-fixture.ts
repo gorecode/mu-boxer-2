@@ -9,10 +9,22 @@ import { FightReplayRecorder, LOCAL_BUILD, serializeFightReplay } from '../src/f
  * matches the page under test the way a real diagnostic file would.
  */
 export function localReplayFixture(): { name: string; mimeType: string; buffer: Buffer } {
+  return fightFixture(legacyLineup(), 'local-fight.json');
+}
+
+/** The recorded seat composition a fixture stages; the officer pair differs in both seats (#516). */
+function legacyLineup(): { p1: string; p2: string; controllers: { p1: 'human'; p2: 'ai' } } {
+  return { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } };
+}
+
+function fightFixture(
+  match: { p1: string; p2: string; controllers: { p1: 'human'; p2: 'ai' } },
+  name: string,
+): { name: string; mimeType: string; buffer: Buffer } {
   const build = process.env.GITHUB_SHA || LOCAL_BUILD;
-  const session = new FightSession('street', false);
+  const session = new FightSession('street', false, undefined, undefined, match);
   const recorder = new FightReplayRecorder(
-    { difficulty: 'street', training: false, dummy: session.state.training.dummy, build },
+    { difficulty: 'street', training: false, dummy: session.state.training.dummy, match, build },
     session.profile(),
   );
   const frame = (overrides: Partial<DirectionFrame> = {}): DirectionFrame =>
@@ -31,8 +43,17 @@ export function localReplayFixture(): { name: string; mimeType: string; buffer: 
   session.pause();
   recorder.transition('pause');
   return {
-    name: 'local-fight.json',
+    name,
     mimeType: 'application/json',
     buffer: Buffer.from(serializeFightReplay(recorder.snapshot(session.state, session.profile()))),
   };
+}
+
+/**
+ * The Officer diagnostic recording (#516): differing seat identities and the
+ * Officer's actual CPU policy, in the same ordinary one-human-stream scope as
+ * the legacy fixture.
+ */
+export function officerReplayFixture(): { name: string; mimeType: string; buffer: Buffer } {
+  return fightFixture({ p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } }, 'local-fight-officer.json');
 }
