@@ -18,7 +18,10 @@ controllers and presentation read descriptors, never the reverse.
   `UnknownFighterError`.
 - `registry.ids` / `registry.roster` / `registry.has(id)` /
   `registry.descriptor(id)` — enumeration, pickable roster and lookup.
-- `fighterRoster(source?)` — roster ids in declaration order.
+- `fighterRoster(source?)` — roster ids in declaration order (the
+  player-facing pickers).
+- `fighterIds(source?)` — every registered id in declaration order (the
+  practice seats stage all of them, #513).
 - `fighterVitals(id, source?)` — catalog hp and walk speed of the declared
   vitals slot; `characterHp` / `characterWalkSpeed` are the same adapters.
 - `fighterGetupPolicy(id, source?)` — the wake-up rule (`delay` reads the
@@ -28,7 +31,8 @@ controllers and presentation read descriptors, never the reverse.
 - `fighterGeometryFamily(id, source?)` — the hurt/face geometry family
   (`boxer`, `worker`, `officer` static envelope).
 - `hasNamedPolicy(id, source?)` — whether a real, named CPU policy exists;
-  backs `hasAiProfile` (the training and versus CPU gate).
+  backs `hasAiProfile`, which now only tells the practice UI when a seat's CPU
+  runs the neutral default instead of its own brain.
 - `ruleBearingFighterData(source?)` — the rule-bearing projection the rules
   identity digests (see below).
 
@@ -97,11 +101,31 @@ fighter is a complete contract with empty commands and grants.
 `CpuPolicy` is the narrow AI contract; `createCpuPolicy(key, context)` builds
 the named brain (`worker`, `officer`) and throws `UnknownCpuPolicyError` for
 an unknown key. `NeutralCpuPolicy` is the safe default for every descriptor
-without its own policy: in training it plays the shared dummy default (guard
-and after-hit hold the block behind the seat's own block capability, a low
-incoming attack crouches under it where the character owns a crouch), outside
-training it stays idle while passive components keep processing damage,
-hitstop, displacement, HP and the round result.
+without its own policy: it starts nothing and reads its available set while
+passive components keep processing damage, hitstop, displacement, HP and the
+round result. A CPU seat therefore works for every registered fighter — the
+practice and versus hosts never gate the CPU mode on a named policy (#512,
+#513); the practice UI only notes when the neutral default answers.
+
+## Practice seats and dummy recipes (#513)
+
+- `fighterIds(source?)` — every registered id in declaration order; the
+  practice seats (`PRACTICE_IDS`, `fight/character.ts`) stage each of them as
+  trainee or dummy, the campaign Officer included. The player-facing pickers
+  keep using `fighterRoster`.
+- `fight/dummy-recipe.ts` owns the training dummy semantics: `idle`, `guard`,
+  `after-hit` and `cpu` are recipes with declared requirements
+  (`dummyRecipeRequirements` / `missingDummyRecipeAbilities` /
+  `dummyRecipeSupported`), and `applyTrainingDummyRecipe` verifies them at
+  execution — the session applies it for every AI dummy seat outside CPU mode
+  (`FightSession` never steps a character brain there), so dummy behavior
+  stays separate from combat AI and an unsupported choice resolves to the
+  shared idle fallback.
+- Exercises (`fight/lessons.ts`) declare their actor prerequisites
+  (`trainee` abilities, `traineeScoring`, the scripted threat's kind) and
+  stage the practice page's chosen pair through `prepareLesson(id, actors)`;
+  `lessonMissingCapabilities` / `lessonEligible` decide which exercises the
+  picker offers, and an ineligible staging is a named error.
 
 ## Clip and art resolvers
 

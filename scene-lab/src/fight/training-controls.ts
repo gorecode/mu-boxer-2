@@ -3,9 +3,8 @@ import type { Fighter, Fight } from './types.ts';
 import { risingHop, type Attack } from './moves.ts';
 import { commandState } from './commands.ts';
 import { fighterMoveSeat } from './fighters.ts';
-import { idleInput, seatCharacter } from './state.ts';
+import { idleInput } from './state.ts';
 import { STEP_SECONDS } from './time.ts';
-import { hasAiProfile } from './character.ts';
 import type { LessonAttempt } from './lessons.ts';
 
 /** Explicit staging parameters of free practice (#285); the code is their only home. */
@@ -28,10 +27,8 @@ export class TrainingControls {
     if (!['idle', 'guard', 'after-hit', 'cpu'].includes(dummy)) throw new RangeError('Unknown training dummy');
     const s = this.context.state;
     if (!s.training.enabled) throw new Error('Requires training');
-    // The AI mode stays honest (#285): it needs the seat character's own real AI profile.
-    if (dummy === 'cpu' && !hasAiProfile(seatCharacter(s, 'p2'))) {
-      throw new RangeError(`No AI profile for the dummy character "${seatCharacter(s, 'p2')}"`);
-    }
+    // The CPU mode accepts every registered fighter (#513): the session runs the
+    // seat's own named policy, or the generic neutral default without one.
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, dash: null, dashCooldown: 0 });
   }

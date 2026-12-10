@@ -1,8 +1,15 @@
-import { FIGHTERS, fighterGetupPolicy, fighterRoster, fighterVitals, hasNamedPolicy, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterGetupPolicy, fighterIds, fighterRoster, fighterVitals, hasNamedPolicy, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, GetupPolicy, PressButton } from './types.ts';
 
 /** Characters a player or the practice/versus selectors may choose; derived from the descriptor registry (#510). */
 export const CHARACTER_IDS: readonly CharacterId[] = fighterRoster();
+
+/**
+ * Every registered fighter the practice seats may stage (#513): the roster
+ * pickers keep their own audience, while the trainee and dummy seats of free
+ * practice offer each registered character, the campaign Officer included.
+ */
+export const PRACTICE_IDS: readonly CharacterId[] = [...fighterIds()];
 
 /**
  * Catalog starting vitals of a character; identical rules in either seat. The

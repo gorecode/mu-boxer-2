@@ -494,6 +494,13 @@ export const practice = {
     punish: 'Наказание промаха',
     heelSwap: 'Подкат и разворот',
   },
+  lessonsUnavailable: 'Для этой пары недоступно:',
+  capabilities: {
+    scoring: 'любой удар',
+    missing: '«{{actor}}» не владеет приёмом «{{ability}}»',
+    missingScoring: 'у «{{actor}}» нет ни одного удара',
+  },
+  abilities: { block: 'БЛОК', crouch: 'ПРИСЕД', dash: 'РЫВОК' },
   hints: {
     combo: 'НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР',
     mixed: 'РУКИ, ПОТОМ ОБЕ НОГИ · НОВОЕ НАЖАТИЕ НА КАЖДЫЙ УДАР',
@@ -515,9 +522,11 @@ export const practice = {
     dummy: 'МАНЕКЕН',
     behavior: 'ПОВЕДЕНИЕ МАНЕКЕНА',
     modes: { idle: 'Стоит', guard: 'Всегда блокирует', 'after-hit': 'Блок после первого попадания', cpu: 'AI' },
-    aiUnavailable: 'ИИ есть только у Рабочего.',
+    aiNeutral: 'Своего ИИ у этого бойца нет — нейтральный ИИ сохраняет спокойную стойку.',
+    modesUnavailable: 'У «{{character}}» нет приёма «{{ability}}» — режимы блокировки стоят.',
     guide: 'ПРИЁМЫ БОЙЦА',
     guideBack: 'СКРЫТЬ ПРИЁМЫ',
+    guideEmpty: 'У этого бойца нет приёмов — только перемещение.',
     reset: 'НА ИСХОДНУЮ ДИСТАНЦИЮ',
     swap: 'СМЕНИТЬ СТОРОНЫ',
     record: {

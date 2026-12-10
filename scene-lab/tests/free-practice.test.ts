@@ -3,12 +3,14 @@ import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
 import { hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { commandState } from '../src/fight/commands.ts';
+import { FIGHTERS, defineFighterRegistry, type FighterDescriptor } from '../src/fight/fighters.ts';
 import {
   FreePracticeTrainer, freePracticeBoundary, prepareFreePractice,
 } from '../src/fight/free-practice.ts';
-import { idleInput, sessionOf, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { FightSession, idleInput, sessionOf, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { createFightState } from '../src/fight/state.ts';
 import { workerAttacks } from '../src/fight/moves.ts';
-import { FREE_PRACTICE_GAP, FREE_PRACTICE_MARK_X } from '../src/fight/training-controls.ts';
+import { FREE_PRACTICE_GAP, FREE_PRACTICE_MARK_X, stageFreePracticeMarks } from '../src/fight/training-controls.ts';
 import type { CharacterId } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
@@ -173,21 +175,39 @@ test('the after-hit dummy takes the first contact and blocks the follow-up once 
   sessionOf(f.fight).dispose();
 });
 
-test('the AI mode exists only where a real AI profile exists', () => {
+test('the CPU dummy accepts every registered fighter: a named policy plays, the neutral default stays idle', () => {
   assert.equal(hasAiProfile('worker'), true);
+  assert.equal(hasAiProfile('officer'), true);
   assert.equal(hasAiProfile('boxer'), false);
+  // The policy-less Boxer dummy stages through the generic neutral policy:
+  // the seat never acts, so no AI decision ever runs there (#513).
   for (const { player } of matchups) {
-    assert.throws(() => prepareFreePractice({ player, dummy: 'boxer' }, 'cpu'),
-      /No AI profile for the dummy character "boxer"/, `boxer dummy + cpu must refuse (${player})`);
+    const neutral = free(player, 'boxer', 'cpu');
+    assert.equal(neutral.fight.training.dummy, 'cpu');
+    assert.equal(neutral.fight.match.p2, 'boxer');
+    advance(neutral, 1);
+    assert.equal(neutral.fight.aiTurn, 0, 'the neutral dummy runs no decisions');
+    assert.equal(neutral.fight.worker.action, null, 'the neutral dummy starts no action');
+    assert.equal(neutral.fight.worker.blocking, false);
+    assert.equal(neutral.fight.worker.x, FREE_PRACTICE_MARK_X + FREE_PRACTICE_GAP, 'the neutral dummy never walks');
+    sessionOf(neutral.fight).dispose();
   }
+  // A refused mode change no longer exists: the live session accepts cpu too.
   const f = free('boxer', 'boxer');
-  assert.throws(() => sessionOf(f.fight).training.setDummy('cpu'), /No AI profile for the dummy character "boxer"/);
-  assert.equal(f.fight.training.dummy, 'idle', 'a refused mode change leaves the session unchanged');
+  sessionOf(f.fight).training.setDummy('cpu');
+  assert.equal(f.fight.training.dummy, 'cpu', 'the cpu mode applies for every registered fighter');
   sessionOf(f.fight).dispose();
   // The worker dummy keeps the honest AI: the brain really decides there.
   const ai = free('boxer', 'worker', 'cpu');
   assert.equal(until(ai, x => x.fight.aiTurn > 0, {}, 3000), true, 'the worker dummy runs its own brain');
   sessionOf(ai.fight).dispose();
+  // The Officer dummy plays its own campaign policy: the seat really walks.
+  const officer = free('boxer', 'officer', 'cpu');
+  officer.fight.player.x = FREE_PRACTICE_MARK_X - 400; // far beyond the approach band
+  const start = officer.fight.worker.x;
+  assert.equal(until(officer, x => Math.abs(x.fight.worker.x - start) > 40, {}, 3000), true,
+    'the officer dummy closes the gap under its own policy');
+  sessionOf(officer.fight).dispose();
 });
 
 test('spent vitals come back only between completed exchanges, never mid-stun or mid-flight', () => {
@@ -300,4 +320,65 @@ test('free sessions close cleanly', () => {
   session.dispose();
   assert.throws(() => stepFight(f.fight, idleInput(), dt), /disposed/);
   assert.throws(() => session.training.setDummy('idle'), /disposed/);
+});
+
+test('the Officer trains in every practice role: walking trainee, quiet and CPU dummy', () => {
+  // Trainee: the Officer walks by his own contract, never attacks and receives a real hit.
+  const t = free('officer', 'worker', 'idle');
+  t.fight.worker.x += 600; // keep the dummy far: pure walk displacement
+  const x0 = t.fight.player.x;
+  advance(t, .6, { right: true });
+  assert.ok(t.fight.player.x - x0 > 60, 'the officer trainee really walks');
+  sessionOf(t.fight).dispose();
+  // Trainee takes a real attack from a CPU worker dummy.
+  const hit = free('officer', 'worker', 'cpu');
+  const hp0 = hit.fight.player.hp;
+  assert.equal(until(hit, x => x.fight.player.hp < hp0, {}, 4000), true, 'the CPU dummy reaches and hits the officer');
+  sessionOf(hit.fight).dispose();
+  // Idle dummy: the Officer stays quiet and eats the jab.
+  const q = free('boxer', 'officer', 'idle');
+  walkIntoRange(q);
+  const officerHp = q.fight.worker.hp;
+  assert.equal(until(q, x => x.fight.events.some(e => e.type === 'hit' && e.target === 'worker'), { light: true }, 600), true);
+  assert.ok(q.fight.worker.hp < officerHp, 'the officer dummy takes the real hit');
+  advance(q, 1.5);
+  assert.equal(q.fight.worker.action, null, 'the officer dummy starts no action');
+  assert.equal(q.fight.worker.blocking, false);
+  sessionOf(q.fight).dispose();
+  // Guard recipe against a block-less dummy: the execution resolves to idle.
+  const g = free('boxer', 'officer', 'guard');
+  walkIntoRange(g);
+  assert.equal(until(g, x => x.fight.events.some(e => e.type === 'hit' && e.target === 'worker'), { light: true }, 600), true,
+    'the unsupported guard recipe keeps the seat idle, so the jab lands');
+  assert.equal(g.fight.worker.blocking, false, 'the officer never holds a block he does not declare');
+  assert.equal(g.fight.training.dummy, 'guard');
+  sessionOf(g.fight).dispose();
+});
+
+test('a registered fighter without a bespoke AI still holds the supported dummy recipes', () => {
+  // A test registry: a shield-bearer with block and crouch but no named policy —
+  // the guard and after-hit recipes must work exactly as for the Boxer dummy.
+  const shieldBearer: FighterDescriptor = {
+    ...FIGHTERS.descriptor('boxer'),
+    id: 'shieldBearer',
+    grants: ['walk', 'crouch', 'block'],
+    policy: undefined,
+    roster: false,
+    name: { key: 'boxer' },
+    portrait: 'art/fight/boxer-0.webp',
+  };
+  const fighters = defineFighterRegistry([shieldBearer, FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker')]);
+  const stagedState = createFightState('street', true, {
+    p1: 'boxer', p2: 'shieldBearer', controllers: { p1: 'human', p2: 'ai' },
+  }, fighters);
+  new FightSession('street', true, stagedState, undefined, undefined, fighters);
+  stagedState.phase = 'fighting'; stagedState.resume = 'fighting'; stagedState.countdown = 0; stagedState.time = 0;
+  stagedState.training.dummy = 'guard'; stagedState.training.firstHit = false; stagedState.training.gap = false;
+  stageFreePracticeMarks(stagedState, false);
+  const f = { fight: stagedState, trainer: new FreePracticeTrainer() };
+  walkIntoRange(f);
+  assert.equal(until(f, x => x.fight.events.some(e => e.type === 'block' && e.target === 'worker'), { light: true }, 600), true,
+    'the neutral-policy dummy holds the guard recipe behind its own declaration');
+  assert.equal(f.fight.worker.hp, f.fight.worker.maxHp, 'a blocked jab never costs hp');
+  sessionOf(f.fight).dispose();
 });

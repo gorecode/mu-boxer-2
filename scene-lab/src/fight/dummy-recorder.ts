@@ -1,5 +1,5 @@
 import { copyFightInput, type FightInput } from './control-input.ts';
-import { CHARACTER_IDS } from './character.ts';
+import { PRACTICE_IDS } from './character.ts';
 import type { Attack } from './moves.ts';
 import { SIMULATION_HZ } from './time.ts';
 import type { CharacterId, DirectionFrame, InputEvent, PressButton } from './types.ts';
@@ -221,7 +221,7 @@ export class DummyRecorder {
   /** Begins a new take for a character; the finished slot stays untouched until a successful finish. */
   startRecording(character: CharacterId): void {
     this.requireIdle('startRecording');
-    if (!CHARACTER_IDS.includes(character)) throw new RangeError(`Unknown character ${JSON.stringify(character)}`);
+    if (!PRACTICE_IDS.includes(character)) throw new RangeError(`Unknown character ${JSON.stringify(character)}`);
     this.take = { character, steps: [] };
     this.mode = 'recording';
   }

@@ -491,6 +491,13 @@ export const practice = {
     punish: 'Punish the whiff',
     heelSwap: 'Slide and turn',
   },
+  lessonsUnavailable: 'Not offered for this pair:',
+  capabilities: {
+    scoring: 'any strike',
+    missing: '{{actor}} does not own {{ability}}',
+    missingScoring: '{{actor}} owns no strike at all',
+  },
+  abilities: { block: 'BLOCK', crouch: 'CROUCH', dash: 'DASH' },
   hints: {
     combo: 'A NEW PRESS FOR EVERY STRIKE',
     mixed: 'HANDS, THEN BOTH LEGS · A NEW PRESS FOR EVERY STRIKE',
@@ -512,9 +519,11 @@ export const practice = {
     dummy: 'DUMMY',
     behavior: 'DUMMY BEHAVIOR',
     modes: { idle: 'Stands', guard: 'Always blocks', 'after-hit': 'Blocks after the first hit', cpu: 'AI' },
-    aiUnavailable: 'Only the Worker has an AI.',
+    aiNeutral: 'This fighter has no AI of its own — the neutral AI keeps a quiet stance.',
+    modesUnavailable: '{{character}} does not own {{ability}} — the blocking modes stand idle.',
     guide: 'FIGHTER MOVES',
     guideBack: 'HIDE MOVES',
+    guideEmpty: 'This fighter owns no moves — only movement.',
     reset: 'BACK TO THE MARKS',
     swap: 'SWAP SIDES',
     record: {
