@@ -163,3 +163,119 @@ buffered request expires without activating. The legacy DTO channel
 `attack` injections are fixture operations that bypass the gate on purpose.
 Held down and guard transitions honor the declared capabilities, including in
 reactions; the hold-to-get-up still reads the raw direction.
+
+## Adding a fighter: the one-entry onboarding flow (#517)
+
+A new character built from existing mechanics registers exactly once, in the
+descriptor list of `FIGHTERS` (`fight/fighters.ts`). Nothing else changes:
+every mode and DEV tool derives its view of the fighter from that one
+declaration through the resolvers above. The proof that this stays true is
+automated (see the next section): a test-only fourth fighter registers through
+the same `defineFighterRegistry` path and must appear, with its own art and
+behavior, on every surface.
+
+**Mandatory base data** — every field the validator demands; missing or invalid
+data is a named `FighterDescriptorError`, never a fallback:
+
+- `id` — the stable registry identity every seat, codec and tool resolves by.
+- `vitals` — the combat-catalog fighter slot (`player` or `worker`) supplying
+  hp and walk speed; the registry adds no numbers of its own.
+- `control` — the existing human control path the seat rides (`boxer` or
+  `worker` recognizer and movement branch).
+- `geometry` — the hurt/face geometry family in `combatData.geometry`.
+- `art.spriteSet` — the base sprite set that owns pose indices and pose hurt
+  geometry; the drawing counts come from `sprite-sets.ts`.
+- `art.idle` — the idle clip: base-set drawing indices over one cycle of
+  durations in ms. A single-pose clip is a static stance; a longer one breathes.
+- `art.reactions` — `'poses'` plays the ordinary pose selection under hits and
+  the ending; `'idle'` (the idle-fallback contract) keeps the declared idle
+  cels under every reaction and the ending, and answers the shared touch core
+  alone.
+- `commands` — the answered buttons; `[]` is a complete idle-only fighter.
+- `grants` — the owned voluntary abilities; `[]` keeps every request safely
+  idle and names no attack kinds in the codecs.
+- `getup` — `'delay'` reads the catalog hold-to-get-up policy, `'natural'`
+  rises at once.
+- `roster` — whether the player-facing pickers offer the fighter. Versus and
+  the practice seats stage the whole registry regardless; the flag governs the
+  campaign pickers only.
+- `name.key` — the suffix of the `hud:names.` i18n key (plus the
+  `game:versus.characters.*` and `charactersGenitive.*` rows for the prose
+  labels).
+- `portrait` — the public art path under `art/`, resolved through the host's
+  asset base.
+
+**Optional capabilities** — declared, not coded:
+
+- `art.walk` — the approved walk clip (directed stride in px; `set` names a
+  different sprite category). Absent `walk` plus a `'walk'` grant means the
+  fighter moves at catalog speed with the control family's shipped default
+  stride bookkeeping and no owned cycle; a declared clip plays its own cels,
+  forward and rewound on retreat. Re-declaring an existing clip (poses and
+  stride of another fighter) is data and needs no engine change.
+- `policy` — the named CPU brain (`createCpuPolicy`); absent means the generic
+  neutral policy, so a CPU seat works for every registered fighter without a
+  brain of its own.
+- Additional grants beyond movement and defense make the fighter able to score
+  (`fighterCanScore`), which the versus draw rule and the lesson requirements
+  read.
+
+**Legal fallback states** — what an incomplete-looking declaration still
+guarantees: an idle-only fighter is selectable and stageable everywhere, plays
+a full round to the time-out draw, starts nothing under the neutral policy,
+and reports its declared idle cel through the hosts' diagnostic datasets; a
+dummy recipe the seat cannot hold resolves to the shared idle fallback; a
+lesson whose prerequisites the pair lacks is not offered, and staging it
+anyway is a named error.
+
+**Media validation** — the validator checks declared indices against the
+registered drawing counts (`sprite-sets.ts`) at registration: an idle or walk
+cel past the set's count, a duration that is not a positive finite ms value,
+or a repeated idle index is an authoring error before any consumer runs. The
+asset loader still loads every registered set; a descriptor with valid owned
+assets needs no load branch anywhere.
+
+**Adding a specialized AI** — implement the brain behind a new `policy` key in
+`cpu-policy.ts` (`createCpuPolicy` builds it; an unknown key is a named error)
+and name the key on the descriptor. Until then the neutral default answers the
+CPU seat safely.
+
+**Adding a move** — the move lives in the combat catalog (`combat-data.json`
+and the move catalog); the fighter gains it by listing the ability in `grants`.
+Ownership (`fighterMoveSeat`), the ability gate, the codecs' attack-kind
+validation and the viewer's scene list all follow the declaration.
+
+**Adding a story chapter** — a stage is plain authored data in
+`game/route.ts`: an entry with `encounter: { kind: 'fight', opponent, character }`
+references a registered id and resolves through the same host construction as
+the shipped Officer chapter, with no engine change. The chapter order, scenes
+and opponents stay author decisions.
+
+## Where the mode contract is tested (#517)
+
+`tests/fighter-proof.test.ts` (unit, runs in `npm test`) registers a test-only
+fourth fighter through `defineFighterRegistry` — the same path as the shipping
+three — and drives every surface through its real entry point with that
+registry: session construction in both seats and both controller modes, a full
+CPU round, a two-human round, the versus match reducer and the select state
+machine, practice staging with lesson refusals, the lab scenario script and
+the get-up arena, the moment/replay/dummy codecs in both directions (a
+fixture file is accepted under its own registry and refused by the built-in
+one, by name), the viewer catalog, direct-link parsing and scene resolution,
+and the story route data. The walk case extends the same id through data only
+and plays the owned clip forward and in reverse inside a real session.
+
+`tests/fighter-proof.spec.ts` (browser, runs in `npm run test:browser`) mounts
+the real stand app, the real practice harness, the real viewer modules and the
+real lighting lab factory on fixture pages under `tests/fixtures/`, with the
+same registry, and proves discovery and selected identity on the actual
+Canvas: the fixture's own slot art, its HUD name, its declared idle cel, a
+live walk cel from the owned clip, the registry-derived seat pickers, and the
+lit lineup. The shots land in `docs/design/issue-517/`.
+
+A surface that reintroduces a filtered roster — a hand-written pair list, a
+selector keyed on Boxer/Worker, art resolved from the slot name, a codec that
+only accepts the built-in ids — fails these tests, because the fixture is a
+fourth identity the built-in registry does not declare. The remaining default
+`FIGHTERS` reads in production are the hosts' own content choices (the game
+flow, the production pages' option lists), not per-mode membership curation.

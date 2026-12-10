@@ -12,6 +12,7 @@ import { FightAudio } from '../fight/fight-audio.ts';
 import { dashPhase } from '../fight/dash.ts';
 import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
+import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
 import { fighterDisplayName } from '../fight/presentation.ts';
@@ -49,6 +50,8 @@ function VersusPauseSettings({ onBack, padSnapshotOf }: {
 export interface VersusFightOptions {
   root: HTMLElement;
   lineup: VersusLineup;
+  /** The descriptor registry both seats resolve by; defaults to the built-in one (#517). */
+  fighters?: FighterRegistry;
   /** Controller of seat p2 for the whole match; defaults to the two-human game. */
   p2Controller?: ControllerKind;
   soundEnabled: boolean;
@@ -71,7 +74,7 @@ export interface VersusFight {
 const artLoadTimeoutMs = 20_000;
 const STAGES: readonly VersusRoundStage[] = ['fall', 'ko', 'fade'];
 
-function shell(lineup: VersusLineup): HTMLElement {
+function shell(lineup: VersusLineup, fighters: FighterRegistry): HTMLElement {
   const view = document.createElement('main');
   view.className = 'fight-page versus-fight';
   view.innerHTML = fightShell({ ...fightHost(), intro: '' });
@@ -79,16 +82,16 @@ function shell(lineup: VersusLineup): HTMLElement {
   // fighters carry the seat marks, the same rule the HUD bars keep.
   applyArenaCanvasName(view, lineup.p1, lineup.p2, lineup.p1 === lineup.p2
     ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
-    : undefined);
+    : undefined, fighters);
   return view;
 }
 
-function seatName(character: CharacterId): string {
-  return fighterDisplayName(character);
+function seatName(character: CharacterId, fighters: FighterRegistry = FIGHTERS): string {
+  return fighterDisplayName(character, fighters);
 }
 
-function mark(seat: Seat, character: CharacterId): string {
-  return i18n.t('game:versus.sameMark', { seat: i18n.t(`game:versus.seat.${seat}`), name: seatName(character) });
+function mark(seat: Seat, character: CharacterId, fighters: FighterRegistry): string {
+  return i18n.t('game:versus.sameMark', { seat: i18n.t(`game:versus.seat.${seat}`), name: seatName(character, fighters) });
 }
 
 /**
@@ -99,7 +102,8 @@ function mark(seat: Seat, character: CharacterId): string {
  * the screen's own controls shows the panel of its fighter and drives it (#455).
  */
 export function createVersusFight(options: VersusFightOptions): VersusFight {
-  const page = shell(options.lineup);
+  const fighters = options.fighters ?? FIGHTERS;
+  const page = shell(options.lineup, fighters);
   options.root.replaceChildren(page);
   const query = <T extends HTMLElement>(id: string): T | null => page.querySelector<T>(`#${id}`);
   const required = <T extends HTMLElement>(id: string): T => {
@@ -115,7 +119,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   const camera = new FightCamera({ enabled: options.cameraEnabled, reducedMotion });
   const driver = new FixedStepDriver();
   let soundEnabled = options.soundEnabled;
-  let match: VersusMatchState = createVersusMatch({ lineup: options.lineup, p2Controller: options.p2Controller });
+  let match: VersusMatchState = createVersusMatch({ lineup: options.lineup, p2Controller: options.p2Controller, fighters });
   let round: PvPRound | undefined;
   let renderer: FightRenderer | undefined;
   let launchId: number | null = null;
@@ -318,7 +322,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       button.textContent = i18n.t(`game:versus.seat.${seat}`);
       button.setAttribute('aria-pressed', String(guideSeat === seat));
     }
-    guideName.textContent = seatName(character);
+    guideName.textContent = seatName(character, fighters);
     const list = query('versus-guide-list');
     if (!list) return;
     list.replaceChildren();
@@ -396,7 +400,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       badge.textContent = i18n.t(`game:versus.seat.${seat}`);
       const name = document.createElement('span');
       name.className = 'versus-fighter-name';
-      name.textContent = seatName(character);
+      name.textContent = seatName(character, fighters);
       node.append(badge, document.createTextNode(' '), name);
     };
     // The four bars announce the fighters actually sitting in the seats (#395):
@@ -536,14 +540,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
     const callout = query('callout');
     if (callout) {
-      const names = i18n.t('game:versus.fightCallout', { p1: seatName(lineup.p1), p2: seatName(lineup.p2) });
+      const names = i18n.t('game:versus.fightCallout', { p1: seatName(lineup.p1, fighters), p2: seatName(lineup.p2, fighters) });
       callout.textContent = view.phase === 'countdown' && view.countdown > .55 ? names : view.phase === 'countdown' ? i18n.t('hud:callout.fight') : '';
     }
     const technique = (seat: Seat, fighter: FightView['player'], combo: number): string => {
       if (!fighter.action && combo <= 1) return '';
       const name = fighter.action ? i18n.t(`hud:moves.${fighter.action.kind}`) : '';
       const series = combo > 1 ? i18n.t('hud:callout.combo', { count: combo }) : '';
-      return [mark(seat, seat === 'p1' ? lineup.p1 : lineup.p2), name, series].filter(Boolean).join(' · ');
+      return [mark(seat, seat === 'p1' ? lineup.p1 : lineup.p2, fighters), name, series].filter(Boolean).join(' · ');
     };
     const tech = query('player-technique');
     const shown = [technique('p1', view.player, view.combo), technique('p2', view.worker, view.p2.combo)].filter(Boolean).join('  ');
@@ -558,7 +562,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     result.hidden = match.phase !== 'result';
     if (match.phase === 'result') {
       const leader = match.score.p1 === match.score.p2 ? null : match.score.p1 > match.score.p2 ? 'p1' : 'p2';
-      const leaderName = leader ? seatName(lineup[leader]) : '';
+      const leaderName = leader ? seatName(lineup[leader], fighters) : '';
       resultTitle.textContent = leader
         ? i18n.t('game:versus.victory', { seat: i18n.t(`game:versus.seat.${leader}`) })
         : i18n.t('game:versus.drawStamp');
@@ -582,7 +586,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     round?.dispose();
     reported.clear();
     launchId = nextLaunch;
-    round = createPvPRound({ p1: lineup.p1, p2: lineup.p2, p2Controller });
+    round = createPvPRound({ p1: lineup.p1, p2: lineup.p2, p2Controller }, fighters);
     round.start();
     pair.clear();
     pauseTouchGates.clear();
@@ -834,7 +838,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     try {
       const assets = await loadAssets({ signal: loadAbort.signal });
       if (closed || generation !== loadGeneration) return;
-      renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale));
+      renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale), fighters);
       // Identical mirrored lineups only (#290): the plates answer «which one is mine».
       renderer.seatMarkers = options.lineup.p1 === options.lineup.p2;
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);

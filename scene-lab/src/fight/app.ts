@@ -14,7 +14,7 @@ import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from './shell.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive, fighterName } from './presentation.ts';
-import { FIGHTERS, fighterIdlePose } from './fighters.ts';
+import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
 import { idleFallbackPose, idleFallbackWalkPosition } from './boxer-animation.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
@@ -82,6 +82,13 @@ export interface FightAppOptions {
    * passes it; the game and practice hosts keep their own exits.
    */
   lineupSelect?: boolean;
+  /**
+   * The descriptor registry both seats, the labels, the touch panel and every
+   * drawing resolve by (#517). Absent keeps the built-in registry; a host with
+   * its own validated registry (tests, future tools) passes it and the whole
+   * app follows the seated descriptors — no per-mode selector, no slot art.
+   */
+  fighters?: FighterRegistry;
   /** Shared game sound setting; applied to fight audio on start and change. */
   soundEnabled?: boolean;
   /** DEV hitbox overlay chosen in settings; applied to every draw. */
@@ -181,7 +188,7 @@ export interface PracticeTools {
 /** The DEV training editor mount; only the standalone fight page (fight/main.ts) passes it. */
 export type TrainingMount = (canvas: HTMLCanvasElement, host: TrainingHost, signal: AbortSignal) => Trainer;
 /** The practice lesson harness mount; only the practice page (practice/main.ts) passes it. */
-export type PracticeMount = (host: PracticeHost) => PracticeTools;
+export type PracticeMount = (host: PracticeHost, fighters?: FighterRegistry) => PracticeTools;
 
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
 /** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
@@ -310,6 +317,8 @@ function createHudWriter(root: ParentNode, canvas: HTMLCanvasElement) {
 export function createFightApp(options: FightAppOptions = {}): FightApp {
   const root = options.root ?? document;
   const page = options.page ?? false;
+  /** The registry both seats, every label and every drawing resolve by (#517). */
+  const fighters: FighterRegistry = options.fighters ?? FIGHTERS;
   const query = <T extends HTMLElement>(id: string): T | null => root.querySelector<T>(`#${id}`);
   const required = <T extends HTMLElement>(id: string): T => {
     const node = query<T>(id);
@@ -394,7 +403,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // option and the practice host the Worker contract.
   let lineup = { p1: options.lineup?.p1 ?? 'boxer', p2: options.lineup?.p2 ?? options.opponent ?? 'worker' };
   const matchup = (): MatchConfig => ({ ...lineup, controllers: { p1: 'human', p2: 'ai' } });
-  let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup());
+  let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup(), fighters);
   let fight = session.state;
   camera.reset(fight);
   let soundEnabled = options.soundEnabled ?? false;
@@ -568,7 +577,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function reset(play = true): void {
     latency?.cancel('restart', nowMs());
-    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup());
+    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters);
     session.dispose(); session = next;
     // Practice always stages its selected lesson in the fresh session.
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
@@ -626,8 +635,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const marks = lineup.p1 === lineup.p2
       ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
       : undefined;
-    applyHudFighters(rootElement, lineup.p1, lineup.p2, marks);
-    applyArenaCanvasName(rootElement, lineup.p1, lineup.p2, marks);
+    applyHudFighters(rootElement, lineup.p1, lineup.p2, marks, fighters);
+    applyArenaCanvasName(rootElement, lineup.p1, lineup.p2, marks, fighters);
     if (lineup.p1 === 'boxer' && lineup.p2 === 'worker') {
       const canvas = rootElement.querySelector('#arena');
       canvas?.setAttribute('data-i18n-aria', 'hud:aria.arena');
@@ -644,8 +653,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   function setLineup(next: { p1: CharacterId; p2: CharacterId }): void {
     if (closed) return;
     // A typo must fail here as a named registry error, never as a broken session.
-    FIGHTERS.descriptor(next.p1);
-    FIGHTERS.descriptor(next.p2);
+    fighters.descriptor(next.p1);
+    fighters.descriptor(next.p2);
     lineup = { ...next };
     applyLineupPresentation();
     // Identical mirrored lineups only (#290): the plates answer «which one is mine».
@@ -658,7 +667,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const won = fight.phase === 'win', draw = fight.phase === 'draw';
     setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
     setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
-    setText('result-copy', won ? i18n.t('hud:result.copyWin', { name: fighterDisplayName(fight.match.p2) }) : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
+    setText('result-copy', won ? i18n.t('hud:result.copyWin', { name: fighterDisplayName(fight.match.p2, fighters) }) : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
     const stats = query('result-stats');
     if (stats) {
       const children: HTMLDivElement[] = [];
@@ -746,11 +755,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // the slot name.
     for (const [name, fighter] of [['player', fight.player], ['worker', fight.worker]] as const) {
       const character = fight.match[name === 'player' ? 'p1' : 'p2'];
-      if (FIGHTERS.descriptor(character).art.reactions !== 'idle') continue;
-      const walk = idleFallbackWalkPosition(character, fighter);
-      hud.dataset(`${name}IdleCel`, walk === null ? String(fighterIdlePose(character, fight.time)) : '');
+      if (fighters.descriptor(character).art.reactions !== 'idle') continue;
+      const walk = idleFallbackWalkPosition(character, fighter, fighters);
+      hud.dataset(`${name}IdleCel`, walk === null ? String(fighterIdlePose(character, fight.time, fighters)) : '');
       hud.dataset(`${name}WalkCel`, walk === null ? '' : String(walk));
-      hud.dataset(`${name}Pose`, String(idleFallbackPose(character, fighter, fight.time)));
+      hud.dataset(`${name}Pose`, String(idleFallbackPose(character, fighter, fight.time, fighters)));
     }
     hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
     hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
@@ -792,7 +801,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     let calloutMode = '';
     if (phase === 'countdown') callout = fight.countdown > .55
       // The stamp keeps its HUD case and its grammar: «против» takes the declined name (#511).
-      ? i18n.t('hud:callout.versus', { p1: fighterName(fight.match.p1), p2: fighterDisplayNameGenitive(fight.match.p2).toUpperCase() })
+      ? i18n.t('hud:callout.versus', { p1: fighterName(fight.match.p1, fighters), p2: fighterDisplayNameGenitive(fight.match.p2, fighters).toUpperCase() })
       : i18n.t('hud:callout.fight');
     else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
       const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
@@ -851,7 +860,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const loaded = await loadAssets({ signal: controller.signal });
       if (closed || generation !== loadGeneration) return;
       assets = loaded;
-      renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale));
+      renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale), fighters);
       // Identical mirrored lineups only (#290): the plates answer «which one is mine».
       renderer.seatMarkers = lineup.p1 === lineup.p2;
       // The applied raster is observable so a test that asked for the reduced mode never silently gets the full one.
@@ -922,7 +931,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     resume,
     canvas,
     assets: () => assets,
-  });
+  }, fighters);
   training = page && trainingMode && options.training
     ? options.training(canvas, {
       session: () => session, fight: () => fight, clear: clearInput, step: () => { driver.step(tick); },

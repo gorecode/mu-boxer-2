@@ -1,4 +1,4 @@
-import { fighterControlFamily } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, FightView as Fight, MatchConfig } from './types.ts';
 
 export type ArenaSlot = 'player' | 'worker';
@@ -103,13 +103,13 @@ export function arenaSlotPlan(s: {
   getup: Fight['getup'];
   p2: { getup: Fight['getup'] };
   transfer: { victim: ArenaSlot } | null;
-}): ArenaSlotPlan {
+}, fighters: FighterRegistry = FIGHTERS): ArenaSlotPlan {
   const flight = s.transfer?.victim ?? null;
   const orderSlots: ArenaSlot[] = flight === 'worker' ? ['player', 'worker'] : ['worker', 'player'];
   const cues: ArenaSlot[] = [];
   const order = orderSlots.map((slot): ArenaSlotDraw => {
     const seat = slot === 'player' ? 'p1' : 'p2';
-    const character = s.match[seat], worker = fighterControlFamily(character) === 'worker';
+    const character = s.match[seat], worker = fighterControlFamily(character, fighters) === 'worker';
     if (worker) cues.push(slot);
     const getup = slot === 'player' ? s.getup : s.p2.getup;
     const rise = !worker && getup.state?.phase === 'getup' ? getup.state.progress : undefined;

@@ -1,6 +1,6 @@
 import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
-import { PRACTICE_IDS, hasAiProfile } from './character.ts';
+import { hasAiProfile } from './character.ts';
 import { type FightInput } from './control-input.ts';
 import { type DummyRecipe, dummyRecipeSupported, missingDummyRecipeAbilities } from './dummy-recipe.ts';
 import { DummyRecorder, DummyRecordingLimitError, MAX_DUMMY_RECORDING_STEPS, routedDummySeatInput } from './dummy-recorder.ts';
@@ -22,7 +22,7 @@ import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { versusEntryName, versusGuideEntries } from '../game/versus-guide.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
-import type { VoluntaryAbility } from './fighters.ts';
+import { FIGHTERS, fighterIds, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId } from './types.ts';
 
 export { practiceCard, practiceDemo, practiceDemoToggle };
@@ -56,7 +56,8 @@ interface Hint { result: LessonResult; left: number }
  * The evaluator judges each exchange, a short hint reports it and the next
  * exchange re-arms at a natural boundary without start, retry or a deadline.
  */
-export function mountPractice(host: PracticeHost): PracticeTools {
+export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FIGHTERS): PracticeTools {
+  const practiceIds = fighterIds(fighters);
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
   const select = get<HTMLSelectElement>('practice-lesson');
   const hint = get('practice-hint');
@@ -119,7 +120,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   /** The fighters the lessons and the free setup stage right now (#513). */
   const freeActors = (): LessonActors => ({ player: freePlayer, dummy: freeDummy });
   /** Whether the current lineup can stage the exercise at all. */
-  const eligible = (id: LessonId): boolean => lessonEligible(id, freeActors());
+  const eligible = (id: LessonId): boolean => lessonEligible(id, freeActors(), fighters);
   /** Localized label of one capability the exercises and recipes name. */
   const abilityLabel = (ability: VoluntaryAbility | 'scoring'): string => ability === 'scoring'
     ? i18n.t('practice:capabilities.scoring')
@@ -208,7 +209,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
       const offered = id === 'free' || eligible(id);
       if (button.hidden !== !offered) button.hidden = !offered;
       if (!offered) {
-        hidden.push(`${lessonName(id)} — ${lessonMissingCapabilities(id, freeActors())
+        hidden.push(`${lessonName(id)} — ${lessonMissingCapabilities(id, freeActors(), fighters)
           .map(entry => missingText(entry.seat, entry.ability)).join(', ')}`);
       }
     }
@@ -228,7 +229,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     marked = token;
     if (pageRoot) applyTouchFighter(pageRoot, fighter);
     const needed = new Set(choice === 'free'
-      ? fighterTouchInputs(fighter)
+      ? fighterTouchInputs(fighter, fighters)
       : lessonControls[choice]);
     for (const button of controls) button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
   }
@@ -241,8 +242,8 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   freeSetup.hidden = true;
   const freeButtons = new Map<string, HTMLButtonElement>();
   for (const group of [
-    { key: 'player', labelKey: 'practice:free.player', values: PRACTICE_IDS },
-    { key: 'dummy', labelKey: 'practice:free.dummy', values: PRACTICE_IDS },
+    { key: 'player', labelKey: 'practice:free.player', values: practiceIds },
+    { key: 'dummy', labelKey: 'practice:free.dummy', values: practiceIds },
     { key: 'mode', labelKey: 'practice:free.behavior', values: dummyModes },
   ] as const) {
     const label = document.createElement('p');
@@ -277,7 +278,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   freeSetup.append(freeModeNote);
   // Dummy recording (#292): one slot owned by the page host. The slot survives
   // session rebuilds; an active take or run dies with the session it drove.
-  const recorder = new DummyRecorder();
+  const recorder = new DummyRecorder(fighters);
   let takeSteps = 0;
   const recTitle = document.createElement('p');
   recTitle.className = 'practice-pause-label';
@@ -368,8 +369,8 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     if (freeSetup.hidden) return;
     // The CPU seat accepts every registered fighter (#513): a fighter without
     // its own brain answers through the generic neutral default instead.
-    freeAiNote.hidden = hasAiProfile(freeDummy);
-    const missingBlock = missingDummyRecipeAbilities('guard', freeDummy);
+    freeAiNote.hidden = hasAiProfile(freeDummy, fighters);
+    const missingBlock = missingDummyRecipeAbilities('guard', freeDummy, fighters);
     if (missingBlock.length) {
       text(freeModeNote, i18n.t('practice:free.modesUnavailable', {
         character: characterName(freeDummy), ability: abilityLabel(missingBlock[0]!),
@@ -385,7 +386,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
         pressed = value === freeDummyMode; label = i18n.t(`practice:free.modes.${value}`);
         // A defensive recipe the seat cannot hold is refused here: the execution
         // would fall back to idle anyway, so the choice never pretends (#513).
-        disabled = (value === 'guard' || value === 'after-hit') && !dummyRecipeSupported(value as DummyRecipe, freeDummy);
+        disabled = (value === 'guard' || value === 'after-hit') && !dummyRecipeSupported(value as DummyRecipe, freeDummy, fighters);
       }
       if (button.textContent !== label) button.textContent = label;
       if (button.getAttribute('aria-pressed') !== String(pressed)) button.setAttribute('aria-pressed', String(pressed));
@@ -509,19 +510,19 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     const player = button.dataset.player as CharacterId | undefined;
     const dummy = button.dataset.dummy as CharacterId | undefined;
     const mode = button.dataset.mode as (typeof dummyModes)[number] | undefined;
-    if (player && (PRACTICE_IDS as readonly string[]).includes(player)) {
+    if (player && (practiceIds as readonly string[]).includes(player)) {
       freePlayer = player;
       applyFreeSetup();
-    } else if (dummy && (PRACTICE_IDS as readonly string[]).includes(dummy)) {
+    } else if (dummy && (practiceIds as readonly string[]).includes(dummy)) {
       freeDummy = dummy;
       // The idle fallback is explicit (#513): a defensive recipe the new dummy
       // cannot hold steps down to the quiet mode instead of pretending.
-      if ((freeDummyMode === 'guard' || freeDummyMode === 'after-hit') && !dummyRecipeSupported(freeDummyMode, freeDummy)) {
+      if ((freeDummyMode === 'guard' || freeDummyMode === 'after-hit') && !dummyRecipeSupported(freeDummyMode, freeDummy, fighters)) {
         freeDummyMode = 'idle';
       }
       applyFreeSetup();
     } else if (mode && (dummyModes as readonly string[]).includes(mode)) {
-      if ((mode === 'guard' || mode === 'after-hit') && !dummyRecipeSupported(mode, freeDummy)) return;
+      if ((mode === 'guard' || mode === 'after-hit') && !dummyRecipeSupported(mode, freeDummy, fighters)) return;
       freeDummyMode = mode;
       applyFreeSetup();
     }
@@ -640,7 +641,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
     if (seatToken !== hudSeatToken) {
       hudSeatToken = seatToken;
       const [left, right] = seatToken.split('|') as [CharacterId, CharacterId];
-      if (pageRoot) applyHudFighters(pageRoot, left, right);
+      if (pageRoot) applyHudFighters(pageRoot, left, right, undefined, fighters);
     }
     const progress = trainer?.progress;
     // The setup block follows the mode in both branches: leaving free must
@@ -906,13 +907,13 @@ export function mountPractice(host: PracticeHost): PracticeTools {
         // The lesson guidance re-renders after a free visit: its cache key
         // cannot know the mode changed underneath it.
         guidanceToken = '';
-        fight = prepareFreePractice({ player: freePlayer, dummy: freeDummy }, freeDummyMode);
+        fight = prepareFreePractice({ player: freePlayer, dummy: freeDummy }, freeDummyMode, fighters);
       } else {
         freeTrainer = undefined;
         trainer = new LessonTrainer(choice);
         // The exercise stages the chosen pair (#513): eligibility kept the
         // value reachable, so the staging verifies the same prerequisites.
-        fight = prepareLesson(choice, freeActors());
+        fight = prepareLesson(choice, freeActors(), fighters);
         fight.phase = 'fighting'; fight.resume = 'fighting'; fight.countdown = 0;
       }
       marked = undefined;

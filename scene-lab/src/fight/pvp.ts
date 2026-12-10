@@ -1,7 +1,7 @@
 import { FightSession } from './session.ts';
 import { createFightState, legacyMatch } from './state.ts';
 import { humanProfile } from './character.ts';
-import { FIGHTERS } from './fighters.ts';
+import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import type { FightInput } from './control-input.ts';
 import type { CharacterId, ControllerKind, Seat } from './types.ts';
 
@@ -30,8 +30,8 @@ export class PvPRound {
   private readonly session: FightSession;
   /** The resolved controller of seat p2; seat p1 is always human. */
   readonly p2Controller: ControllerKind;
-  constructor(matchup: RoundMatchup) {
-    if (!FIGHTERS.has(matchup.p1) || !FIGHTERS.has(matchup.p2)) {
+  constructor(matchup: RoundMatchup, fighters: FighterRegistry = FIGHTERS) {
+    if (!fighters.has(matchup.p1) || !fighters.has(matchup.p2)) {
       throw new RangeError(`Unknown round composition: ${JSON.stringify(matchup)}`);
     }
     const controller = matchup.p2Controller ?? 'human';
@@ -41,14 +41,14 @@ export class PvPRound {
     // A CPU seat runs its own character's brain — or the neutral policy the
     // session starts for a fighter without one. An unregistered character is a
     // named error above, never a silent fallback.
-    humanProfile(matchup.p1);
-    if (controller === 'human') humanProfile(matchup.p2);
+    humanProfile(matchup.p1, fighters);
+    if (controller === 'human') humanProfile(matchup.p2, fighters);
     this.p2Controller = controller;
     const match = legacyMatch();
     match.p1 = matchup.p1;
     match.p2 = matchup.p2;
     match.controllers.p2 = controller;
-    this.session = new FightSession('street', false, createFightState('street', false, match));
+    this.session = new FightSession('street', false, createFightState('street', false, match, fighters), undefined, undefined, fighters);
   }
   get state() { return this.session.state; }
   view() { return this.session.state; }
@@ -85,4 +85,4 @@ export class PvPRound {
 }
 
 /** Convenience factory mirroring the ordinary host entry. */
-export function createPvPRound(matchup: RoundMatchup): PvPRound { return new PvPRound(matchup); }
+export function createPvPRound(matchup: RoundMatchup, fighters: FighterRegistry = FIGHTERS): PvPRound { return new PvPRound(matchup, fighters); }

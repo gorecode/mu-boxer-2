@@ -2,6 +2,7 @@ import { FightSession } from './model.ts';
 import { createFightState } from './state.ts';
 import { trainingBoundary } from './lessons.ts';
 import { stageFreePracticeMarks } from './training-controls.ts';
+import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, Fight, FightView } from './types.ts';
 
 /**
@@ -23,11 +24,11 @@ export interface FreePracticeMatchup { player: CharacterId; dummy: CharacterId }
  * execution and resolves the unsupported choice to the shared idle fallback
  * (#513), so an ability-less fighter never breaks the session.
  */
-export function prepareFreePractice(matchup: FreePracticeMatchup, dummy: Fight['training']['dummy']): Fight {
+export function prepareFreePractice(matchup: FreePracticeMatchup, dummy: Fight['training']['dummy'], fighters: FighterRegistry = FIGHTERS): Fight {
   const state = createFightState('street', true, {
     p1: matchup.player, p2: matchup.dummy, controllers: { p1: 'human', p2: 'ai' },
-  });
-  new FightSession('street', true, state);
+  }, fighters);
+  new FightSession('street', true, state, undefined, undefined, fighters);
   state.phase = 'fighting'; state.resume = 'fighting'; state.countdown = 0; state.time = 0;
   state.training.dummy = dummy; state.training.firstHit = false; state.training.gap = false;
   stageFreePracticeMarks(state, false);

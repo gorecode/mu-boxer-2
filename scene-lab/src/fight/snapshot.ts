@@ -8,7 +8,7 @@ import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
-import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride } from './fighters.ts';
+import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, type FighterRegistry } from './fighters.ts';
 import { createFightState, legacyMatch } from './state.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
@@ -88,6 +88,8 @@ export interface SnapshotState {
 export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
 /** A parsed and fully validated snapshot; nothing is applied until the caller does it. */
 export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot; rules: RulesIdentity; match: MatchConfig }
+/** Registry the stored composition and seat contracts resolve against; the built-in one by default (#517). */
+export interface ParseSnapshotOptions { fighters?: FighterRegistry }
 
 export class SnapshotError extends Error {}
 
@@ -123,24 +125,24 @@ const CONTROLLER_PAIR: MatchConfig['controllers'] = { p1: 'human', p2: 'ai' };
  * Nothing is derived from the DTO slot's legacy name (#516).
  */
 interface SeatContract { maxHp: number; attacks: readonly Attack[]; walkBound: number }
-const seatContract = (character: string): SeatContract => ({
-  maxHp: fighterVitals(character).hp,
-  attacks: fighterAttackGrants(character),
-  walkBound: fighterWalkStride(character),
+const seatContract = (character: string, fighters: FighterRegistry): SeatContract => ({
+  maxHp: fighterVitals(character, fighters).hp,
+  attacks: fighterAttackGrants(character, fighters),
+  walkBound: fighterWalkStride(character, fighters),
 });
 /**
  * The stored seat composition: stable registry ids and the controllers the moment
  * ran with. The format carries one supported composition — a human seat p1 against
  * an AI seat p2; anything else is refused before a live session changes (#516).
  */
-function parseMatch(raw: unknown): MatchConfig {
+function parseMatch(raw: unknown, fighters: FighterRegistry): MatchConfig {
   const s = scope('Снимок: состав'), v = s.object(raw, 'состав');
   s.keys(v, ['p1', 'p2', 'controllers']);
   const seat = (value: unknown, field: string): string => {
     if (typeof value !== 'string' || !value.length || value.length > 64) {
       throw new SnapshotError(`Снимок: состав: недопустимое поле «${field}».`);
     }
-    if (!FIGHTERS.has(value)) throw new SnapshotError(`Снимок: состав называет незарегистрированного бойца ${JSON.stringify(value)}.`);
+    if (!fighters.has(value)) throw new SnapshotError(`Снимок: состав называет незарегистрированного бойца ${JSON.stringify(value)}.`);
     return value;
   };
   const c = s.object(v.controllers, 'controllers'), cs = scope('Снимок: состав: контроллеры');
@@ -310,13 +312,13 @@ function parseSeries(value: unknown, action: SnapshotAction | null, where: Scope
   if (series.length !== chain + 1 || series[chain] !== action.kind) throw new SnapshotError('Снимок: индекс звена серии не соответствует действию Боксёра.');
   return series;
 }
-function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig): SnapshotState {
+function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fighters: FighterRegistry): SnapshotState {
   const s = scope('Снимок'), v = s.object(raw, 'Снимок');
   s.keys(v, STATE_FIELDS);
   // The seats validate against the fighters the file names, not the legacy defaults:
   // the reference state supplies only match-independent bounds (the round seconds).
-  const model = createFightState('street', true, match);
-  const hero = seatContract(match.p1), dummy = seatContract(match.p2);
+  const model = createFightState('street', true, match, fighters);
+  const hero = seatContract(match.p1, fighters), dummy = seatContract(match.p2, fighters);
   const player = parseFighter('Снимок: Боксёр', s.object(v.player, 'Боксёр'), hero, profile);
   const worker = parseFighter('Снимок: Рабочий', s.object(v.worker, 'Рабочий'), dummy, profile);
   const transfer = v.transfer === null ? null : parseTransfer(s.object(v.transfer, 'перелёт'));
@@ -581,7 +583,8 @@ export function trainingSnapshotFileName(s: FightView): string {
   return `mu-boxer-moment-${s.difficulty}-${s.training.dummy}-${s.time.toFixed(1)}s.json`;
 }
 /** Parses and validates the whole file together with its embedded profile; nothing is applied. */
-export function parseTrainingSnapshot(text: string): TrainingSnapshot {
+export function parseTrainingSnapshot(text: string, options: ParseSnapshotOptions = {}): TrainingSnapshot {
+  const fighters = options.fighters ?? FIGHTERS;
   if (text.length > MAX_SNAPSHOT_BYTES) throw new SnapshotError('Файл момента больше 512 КБ.');
   let root: unknown;
   try { root = JSON.parse(text); } catch { throw new SnapshotError('Файл не содержит корректный JSON.'); }
@@ -593,15 +596,15 @@ export function parseTrainingSnapshot(text: string): TrainingSnapshot {
   const profile = validateMovesProfile(v.profile);
   // A file before #516 carries no composition: it predates registered lineups and
   // keeps the legacy default pair under the same version and rules checks.
-  const match = v.match === undefined ? legacyMatch() : parseMatch(v.match);
-  return { options: parseOptions(v.options), state: parseState(v.state, profile, match), profile, rules, match };
+  const match = v.match === undefined ? legacyMatch() : parseMatch(v.match, fighters);
+  return { options: parseOptions(v.options), state: parseState(v.state, profile, match, fighters), profile, rules, match };
 }
 /** Builds a training fight in the fighting phase from a validated snapshot; input, buffer, chain queue, commands and events start empty. */
-export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
+export function restoreTrainingSnapshot(snapshot: TrainingSnapshot, fighters: FighterRegistry = FIGHTERS): Fight {
   const { state, match } = snapshot;
   // The seats rebuild by the recorded identities: the same fighters sit in the same
   // slots, with the vitals, policies and wake-up their descriptors declare (#516).
-  const s = createFightState(state.difficulty, true, match);
+  const s = createFightState(state.difficulty, true, match, fighters);
   const fighter = (f: SnapshotFighter): Fighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
   const restored: Fight = {
     ...s, phase: 'fighting', resume: 'fighting', ending: null, countdown: 0,
@@ -618,6 +621,6 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
   };
   // The AI seat's landed-hit bookkeeping rides in the file; its input artifacts stay freshly empty.
   if (state.p2) Object.assign(restored.p2, state.p2);
-  new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile));
+  new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile), match, fighters);
   return restored;
 }

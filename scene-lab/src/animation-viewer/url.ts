@@ -1,5 +1,5 @@
 import { characterById, type OutcomeId } from './catalog.ts';
-import { FIGHTERS } from '../fight/fighters.ts';
+import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import type { CharacterId } from '../fight/types.ts';
 
 export interface ViewState {
@@ -16,8 +16,8 @@ export const speeds = [.25, .5, 1, 2] as const;
 export const zooms = [1, 1.5, 2, 3] as const;
 
 /** Registry lookup instead of a binary check: an unknown name resolves to the first registered fighter (#514). */
-const asCharacter = (value: string | null): CharacterId =>
-  value !== null && FIGHTERS.has(value) ? value : FIGHTERS.ids[0]!;
+const asCharacter = (value: string | null, fighters: FighterRegistry): CharacterId =>
+  value !== null && fighters.has(value) ? value : fighters.ids[0]!;
 const asOutcome = (value: string | null): OutcomeId => value === 'block' || value === 'whiff' ? value : 'hit';
 const asSide = (value: string | null): 1 | -1 => value === '-1' ? -1 : 1;
 const asChoice = <T extends number>(value: string | null, choices: readonly T[], fallback: T): T =>
@@ -28,9 +28,9 @@ const asTime = (value: string | null): number => {
 };
 
 /** Разбор адреса; невалидные значения дают безопасный просмотр с первой сцены первого бойца. */
-export function parseView(params: URLSearchParams): ViewState {
-  const char = asCharacter(params.get('char'));
-  const character = characterById(char);
+export function parseView(params: URLSearchParams, fighters: FighterRegistry = FIGHTERS): ViewState {
+  const char = asCharacter(params.get('char'), fighters);
+  const character = characterById(char, fighters);
   const requested = params.get('id') ?? '';
   const sceneId = character.scenes.some(scene => scene.id === requested) ? requested : character.scenes[0]!.id;
   return {
