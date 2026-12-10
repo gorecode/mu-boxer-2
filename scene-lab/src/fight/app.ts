@@ -12,7 +12,10 @@ import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
-import { applyTouchKeyHints } from './shell.ts';
+import { applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from './shell.ts';
+import { fighterDisplayName, fighterDisplayNameGenitive, fighterName } from './presentation.ts';
+import { FIGHTERS, fighterIdlePose } from './fighters.ts';
+import { idleFallbackPose, idleFallbackWalkPosition } from './boxer-animation.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
 import { useGameFullscreen } from '../game/fullscreen.ts';
@@ -22,8 +25,6 @@ import {
   FightSession, sessionOf, endingTiming,
   type Difficulty, type Fight, type FightView, type MatchConfig, type Outcome, type Phase, type CharacterId,
 } from './model.ts';
-import { officerIdleIndex, officerPose, officerWalkFrame } from './boxer-animation.ts';
-import { officerWalkBase } from './sprite-sets.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
 import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
 import { resultActions } from './result.ts';
@@ -61,6 +62,26 @@ export interface FightAppOptions {
    * character; the stand, practice and versus hosts keep the Worker contract.
    */
   opponent?: CharacterId;
+  /**
+   * The full lineup both seats run (#511): the stand's roster selector and any
+   * future host launch any registered pair through it, the Officer included in
+   * either seat and as a mirror. Absent, seat p1 keeps the Boxer and `opponent`
+   * (default Worker) sits in p2. Ids resolve through the descriptor registry;
+   * an unknown one is a named session error, never a fallback.
+   */
+  lineup?: { p1: CharacterId; p2: CharacterId };
+  /**
+   * Host-side follow-up to a lineup change: the page re-labels its own
+   * per-fighter chrome (the touch panel) after the app has re-staged the
+   * session, the HUD and the arena name.
+   */
+  onLineupChange?: (lineup: { p1: CharacterId; p2: CharacterId }) => void;
+  /**
+   * Stand opt-in: the pause card gains the way back to the intro card and its
+   * lineup selector without leaving the page. Only the standalone fight page
+   * passes it; the game and practice hosts keep their own exits.
+   */
+  lineupSelect?: boolean;
   /** Shared game sound setting; applied to fight audio on start and change. */
   soundEnabled?: boolean;
   /** DEV hitbox overlay chosen in settings; applied to every draw. */
@@ -91,11 +112,15 @@ export interface FightApp {
   readonly closed: boolean;
   /** Animation frames run; diagnostics for lifecycle checks. */
   readonly frames: number;
+  /** The lineup both seats currently run. */
+  readonly lineup: { p1: CharacterId; p2: CharacterId };
   load(): Promise<void>;
   start(): void;
   pause(): void;
   resume(): void;
   retry(): void;
+  /** Re-stages the fight with a new registered pair: the same boundary a retry uses. */
+  setLineup(lineup: { p1: CharacterId; p2: CharacterId }): void;
   setSound(enabled: boolean): void;
   close(): void;
 }
@@ -364,8 +389,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const camera = new FightCamera({ enabled: options.cameraEnabled ?? true, reducedMotion });
-  const opponent = options.opponent ?? 'worker';
-  const matchup = (): MatchConfig => ({ p1: 'boxer', p2: opponent, controllers: { p1: 'human', p2: 'ai' } });
+  // The registered pair both seats run (#511): the stand's selector launches
+  // any registered pair through one lineup; the story host keeps its p2
+  // option and the practice host the Worker contract.
+  let lineup = { p1: options.lineup?.p1 ?? 'boxer', p2: options.lineup?.p2 ?? options.opponent ?? 'worker' };
+  const matchup = (): MatchConfig => ({ ...lineup, controllers: { p1: 'human', p2: 'ai' } });
   let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup());
   let fight = session.state;
   camera.reset(fight);
@@ -439,6 +467,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       query('pause-card')?.append(pauseQuit);
     }
     settingsToggle.addEventListener('click', () => { if (settingsOpen) closeSettings(); else showSettings(); }, { signal });
+  }
+  // The stand's way back to the intro card and its lineup selector (#511): the
+  // shared reset boundary lands the same session rebuild a retry uses, without
+  // starting the fight. Game and practice hosts never opt in.
+  const lineupButton = query<HTMLButtonElement>('pause-lineup');
+  if (options.lineupSelect && lineupButton) {
+    lineupButton.hidden = false;
+    lineupButton.addEventListener('click', () => { guide.hide(); reset(false); }, { signal });
   }
   let settingsOpen = false;
   let settingsRoot: Root | null = null;
@@ -577,11 +613,44 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     canvas.focus({ preventScroll: true });
     update();
   }
+  /**
+   * The shared label boundary (#511): both HUD seats and the arena canvas name
+   * the fighters actually sitting in them. The shell markup already names the
+   * default matchup, so only a different lineup is rewritten; a mirror adds
+   * the seat marks the per-character labels take.
+   */
+  function applyLineupPresentation(): void {
+    if (lineup.p1 === 'boxer' && lineup.p2 === 'worker') return;
+    const marks = lineup.p1 === lineup.p2
+      ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
+      : undefined;
+    applyHudFighters(rootElement, lineup.p1, lineup.p2, marks);
+    applyArenaCanvasName(rootElement, lineup.p1, lineup.p2, marks);
+  }
+  /**
+   * One lineup boundary for setup, restart and reselection: the registry
+   * validates both ids, the labels and the seat markers follow the pair, the
+   * host hears back before the session is rebuilt, and the same reset a retry
+   * uses stages the fight.
+   */
+  function setLineup(next: { p1: CharacterId; p2: CharacterId }): void {
+    if (closed) return;
+    // A typo must fail here as a named registry error, never as a broken session.
+    FIGHTERS.descriptor(next.p1);
+    FIGHTERS.descriptor(next.p2);
+    lineup = { ...next };
+    applyLineupPresentation();
+    // Identical mirrored lineups only (#290): the plates answer «which one is mine».
+    if (renderer) renderer.seatMarkers = lineup.p1 === lineup.p2;
+    options.onLineupChange?.(lineup);
+    reset(fight.phase !== 'menu');
+    renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+  }
   function result(): void {
     const won = fight.phase === 'win', draw = fight.phase === 'draw';
     setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
     setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
-    setText('result-copy', won ? i18n.t(fight.match.p2 === 'officer' ? 'hud:result.copyWinOfficer' : 'hud:result.copyWin') : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
+    setText('result-copy', won ? i18n.t('hud:result.copyWin', { name: fighterDisplayName(fight.match.p2) }) : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
     const stats = query('result-stats');
     if (stats) {
       const children: HTMLDivElement[] = [];
@@ -662,11 +731,19 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('playerBlock', guardState); hud.dataset('workerBlock', String(fight.worker.blocking));
     hud.text('timer', String(Math.ceil(fight.remaining)).padStart(2, '0'));
     hud.dataset('difficulty', fight.difficulty);
+    hud.dataset('playerCharacter', fight.match.p1);
     hud.dataset('opponentCharacter', fight.match.p2);
-    const officerWalk = fight.match.p2 === 'officer' ? officerWalkFrame(fight.worker) : null;
-    hud.dataset('workerIdleCel', fight.match.p2 === 'officer' && officerWalk === null ? String(officerIdleIndex(fight.time)) : '');
-    hud.dataset('workerWalkCel', officerWalk === null ? '' : String(officerWalk - officerWalkBase));
-    hud.dataset('workerPose', fight.match.p2 === 'officer' ? String(officerPose(fight.worker, fight.time)) : '');
+    // Idle-fallback fighters report their declared clip per seat: the idle
+    // drawing, the walk position and the live pose follow the occupant, not
+    // the slot name.
+    for (const [name, fighter] of [['player', fight.player], ['worker', fight.worker]] as const) {
+      const character = fight.match[name === 'player' ? 'p1' : 'p2'];
+      if (FIGHTERS.descriptor(character).art.reactions !== 'idle') continue;
+      const walk = idleFallbackWalkPosition(character, fighter);
+      hud.dataset(`${name}IdleCel`, walk === null ? String(fighterIdlePose(character, fight.time)) : '');
+      hud.dataset(`${name}WalkCel`, walk === null ? '' : String(walk));
+      hud.dataset(`${name}Pose`, String(idleFallbackPose(character, fighter, fight.time)));
+    }
     hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
     hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));
     hud.dataset('aiWait', fight.aiWait.toFixed(2)); hud.dataset('aiResponse', fight.brain.response ?? '');
@@ -705,7 +782,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.firstText('pause', phase === 'paused' ? i18n.t('hud:toolbar.resume') : i18n.t('hud:toolbar.pause'));
     let callout = '';
     let calloutMode = '';
-    if (phase === 'countdown') callout = fight.countdown > .55 ? i18n.t('hud:callout.versus') : i18n.t('hud:callout.fight');
+    if (phase === 'countdown') callout = fight.countdown > .55
+      // The stamp keeps its HUD case and its grammar: «против» takes the declined name (#511).
+      ? i18n.t('hud:callout.versus', { p1: fighterName(fight.match.p1), p2: fighterDisplayNameGenitive(fight.match.p2).toUpperCase() })
+      : i18n.t('hud:callout.fight');
     else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
       const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
       callout = `${i18n.t('hud:callout.combo', { count: fight.combo })} · ${i18n.t('hud:callout.comboDamage', { damage: fight.comboDamage, percent })}`;
@@ -764,6 +844,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (closed || generation !== loadGeneration) return;
       assets = loaded;
       renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale));
+      // Identical mirrored lineups only (#290): the plates answer «which one is mine».
+      renderer.seatMarkers = lineup.p1 === lineup.p2;
       // The applied raster is observable so a test that asked for the reduced mode never silently gets the full one.
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       renderer.draw(session.view(), hitboxes?.checked ?? false, camera.view());
@@ -892,6 +974,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // The touch keycaps bind before the translator runs, so the placeholder
   // labels never render raw and a locale switch keeps them (#305).
   applyTouchKeyHints(rootElement);
+  applyLineupPresentation();
   applyDomTranslations(rootElement);
   syncLangButtons();
   const offLocaleChange = onLocaleChange(() => {
@@ -967,11 +1050,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     get soundEnabled() { return soundEnabled; },
     get closed() { return closed; },
     get frames() { return frames; },
+    get lineup() { return lineup; },
     load,
     start(): void { if (closed || fight.phase !== 'menu') return; if (!renderer) { void load(); return; } reset(); },
     pause: setPause,
     resume,
     retry(): void { if (!closed) reset(); },
+    setLineup,
     setSound(enabled: boolean): void {
       if (closed) return;
       soundEnabled = enabled;

@@ -14,6 +14,7 @@ import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
+import { fighterDisplayName } from '../fight/presentation.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
@@ -83,7 +84,7 @@ function shell(lineup: VersusLineup): HTMLElement {
 }
 
 function seatName(character: CharacterId): string {
-  return i18n.t(`game:versus.characters.${character}`);
+  return fighterDisplayName(character);
 }
 
 function mark(seat: Seat, character: CharacterId): string {

@@ -39,6 +39,10 @@ h1 em { font-style: inherit; color: #ee9576; }
 .overlay p { font-size: clamp(10px, 1.1vw, 15px); line-height: 1.6; color: #ceb3aa; margin: 0 0 22px; }
 .selection { display: flex; align-items: center; gap: 16px; margin: 0 0 15px; font-size: 11px; color: #bba19a; }
 .selection select { font: inherit; background: #2b2029; border: 1px solid #73524c; color: #edc5ab; padding: 6px 30px 6px 10px; }
+/* The stand's lineup row keeps each seat pick atomic and wraps as a whole, so
+   no select is clipped on a narrow intro card (#511). */
+.lineup-selection { flex-wrap: wrap; row-gap: 8px; }
+.lineup-selection .seat-pick { display: inline-flex; align-items: center; gap: 8px; }
 button.primary { min-width: 220px; padding: 16px 28px; font-size: 12px; font-weight: 800; letter-spacing: 2px; background: #ed9976; border: 1px solid #ffd4a8; color: #24151b; box-shadow: 4px 4px 0 #160e18; transform: skewX(-4deg); }
 button.primary:hover { background: #ffc092; }
 .overlay .load-note { font-size: 10px; margin: 12px 0 0; color: #b89a92; }
@@ -132,8 +136,10 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 .technique-controls button { width: auto; padding: 0 12px; font-size: 9px; }
 /* The Worker's recipe macros belong to a worker seat: hosts where the Boxer is
    the human keep them out of the panel; the practice page shows them through
-   its own fighter picker (#303). */
+   its own fighter picker (#303). The stand keys the same override on the
+   seated fighter's family (#511); the per-button sync wins over it. */
 .technique-controls button[data-fighter="worker"] { display: none; }
+.fight-standalone[data-touch-fighter="worker"] .technique-controls button[data-fighter="worker"]:not([hidden]) { display: block; }
 .control-group small { line-height: 1.7; }
 
 .player-technique { margin: 0; padding: 6px 0; color: #efd1b6; font-size: 11px; letter-spacing: .06em; overflow-wrap: anywhere; }

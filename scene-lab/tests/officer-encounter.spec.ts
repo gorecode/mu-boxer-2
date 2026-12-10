@@ -94,7 +94,7 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
   await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
   await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
-  await expect(page.locator('#arena')).toHaveAttribute('aria-label', 'Бой с Участковым.');
+  await expect(page.locator('#arena')).toHaveAttribute('aria-label', 'Бой: Боксёр против Участкового.');
 
   // Approach: the Officer already walks in on the live clock; the Boxer backing off
   // re-opens the distance so the forward cycle can be captured in full.

@@ -5,6 +5,7 @@ import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
 import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
 import { fighterSprites, fighterAnchor } from './sprite.ts';
+import { drawSpriteDraw } from './presentation.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 
@@ -204,13 +205,7 @@ export class FightRenderer {
   }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer'): void {
     const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character);
-    for (const s of sprites) {
-      c.save(); c.translate(s.x, s.y); c.scale(s.facing * s.squash, 1);
-      c.translate(s.offsetX, -220); c.rotate(s.rotation); c.translate(0, 220);
-      c.scale(s.frame.scale, s.frame.scale); c.globalAlpha = s.alpha;
-      if (s.hurt) c.filter = 'brightness(1.45) sepia(.22)';
-      c.drawImage(this.assets[s.category][s.index], -s.frame.anchorX, -s.frame.anchorY + s.breath, s.frame.width, s.frame.height); c.restore();
-    }
+    for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     const ground = combatData.arena.ground, index = sprites[0].pose;
     if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {

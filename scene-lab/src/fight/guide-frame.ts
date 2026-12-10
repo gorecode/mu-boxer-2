@@ -1,5 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { apply, fighterSprites, spriteMatrix, type SpriteDraw, type SpriteManifest } from './sprite.ts';
+import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import type { FightView } from './types.ts';
 
 const ARENA_W = combatData.arena.width;
@@ -12,16 +13,21 @@ export const PREVIEW_CROP_PADDING = 36;
 export interface GuideCrop { sx: number; sy: number; sw: number; sh: number }
 export interface PreviewBounds { minX: number; minY: number; maxX: number; maxY: number }
 
-/** Sprites the guide preview actually draws, with the same flight and rise the renderer uses. */
-export function previewFighterDraws(state: FightView, manifest: SpriteManifest, reducedMotion: boolean): SpriteDraw[] {
+/**
+ * Sprites the guide preview actually draws, with the same flight and rise the
+ * renderer uses. Both seats resolve their fighter through the running match,
+ * so a mixed or mirrored lineup previews the fighters actually sitting in it.
+ * The registry defaults to the game's; custom registries pass their own.
+ */
+export function previewFighterDraws(state: FightView, manifest: SpriteManifest, reducedMotion: boolean, fighters: FighterRegistry = FIGHTERS): SpriteDraw[] {
   const flight = state.transfer;
   const progress = flight ? flight.time / flight.duration : undefined;
   const rise = state.getup.state?.phase === 'getup' ? state.getup.state.progress : undefined;
   return [
     ...fighterSprites(state.player, false, manifest, state.time, state.ending, reducedMotion, false,
-      flight?.victim === 'player' ? progress : undefined, rise),
+      flight?.victim === 'player' ? progress : undefined, rise, undefined, state.match.p1, fighters),
     ...fighterSprites(state.worker, true, manifest, state.time, state.ending, reducedMotion, state.brain.stageTime > 0,
-      flight?.victim === 'worker' ? progress : undefined, undefined),
+      flight?.victim === 'worker' ? progress : undefined, undefined, undefined, state.match.p2, fighters),
   ];
 }
 
@@ -88,6 +94,6 @@ export function fitPreviewCrop(bounds: PreviewBounds | null, padding = PREVIEW_C
  * Source window for the pause-guide preview. A fixed band cut the heads off and
  * missed hops and long reaches; this follows both fighters and stays 16:9.
  */
-export function guidePreviewCrop(state: FightView, manifest: SpriteManifest, reducedMotion: boolean): GuideCrop {
-  return fitPreviewCrop(previewDrawBounds(previewFighterDraws(state, manifest, reducedMotion)));
+export function guidePreviewCrop(state: FightView, manifest: SpriteManifest, reducedMotion: boolean, fighters: FighterRegistry = FIGHTERS): GuideCrop {
+  return fitPreviewCrop(previewDrawBounds(previewFighterDraws(state, manifest, reducedMotion, fighters)));
 }

@@ -1,8 +1,8 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
-import { boxerPose, officerPose, spriteSelection, workerPose } from './boxer-animation.ts';
+import { idleFallbackPose, boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
 import { dashPhase, dashProgress } from './dash.ts';
-import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { CharacterId, FighterView as Fighter, FightView as Fight } from './types.ts';
@@ -67,24 +67,32 @@ export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: numb
 
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
 export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS): SpriteDraw[] {
-  const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
-  // An idle-fallback fighter (the campaign Officer) owns his approved idle cels and the
-  // six approved walk C cels, and no reaction art. A live walk cycle picks its declared
-  // clip's cel; every passive reaction and the ending fall back to the idle cel, while
-  // position, hurt flash and the ordinary KO/result paths keep running: a deliberately
+  // The draw family is the character's, resolved through the registry: the
+  // mirrored worker-family path and the pose resolver follow the seat's
+  // occupant, never the slot name. The `worker` flag only picks the default
+  // character and stays for the established call sites.
+  const family = fighterControlFamily(character, fighters) === 'worker';
+  const facing = family ? -f.facing : f.facing, hurt = f.hurt > .2;
+  const key: SpriteCategory = family ? 'worker' : 'boxer';
+  // An idle-fallback fighter (the campaign Officer, or any descriptor declared
+  // `art.reactions: 'idle'`) owns his approved idle cels and his declared walk
+  // clip, and no reaction art. A live walk cycle picks the clip's cel; every
+  // passive reaction and the ending fall back to the idle cel, while position,
+  // hurt flash and the ordinary KO/result paths keep running: a deliberately
   // simple fallback, not substitute drawings borrowed from another fighter.
   if (fighters.descriptor(character).art.reactions === 'idle') {
-    const index = officerPose(f, time);
-    return [{ ...base(worker, 'officer', index, 0, manifest.officer[index], f.x, combatData.arena.ground - f.y, -f.facing, hurt) }];
+    const set = fighters.descriptor(character).art.spriteSet;
+    const index = idleFallbackPose(character, f, time, fighters);
+    return [{ ...base(worker, set, index, 0, manifest[set][index], f.x, combatData.arena.ground - f.y, facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
-    if (f.reaction === 'getup') return risingSprites(f, worker, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
+    if (f.reaction === 'getup') return risingSprites(f, family, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
     const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
       : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
     const x = fighterAnchor(f, ending, flight, rise).x;
     const blend = flight !== undefined ? Math.max(0, Math.min(1, (flight - .9) / .1))
       : f.y === 0 ? 1 : reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
-    const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (worker ? 1 : -1);
+    const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (family ? 1 : -1);
     const sprites: SpriteDraw[] = [];
     for (const [index, alpha, angle] of [[6, 1 - blend, tilt], [11, blend, 0]]) {
       if (alpha > 0) sprites.push({ ...base(worker, key, index, index, manifest[key][index], x, combatData.arena.ground - f.y, facing, hurt), rotation: angle, alpha });
@@ -92,12 +100,12 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     return sprites;
   }
   // The drawing comes from the selection shared with the animation viewer; only the placement lives here.
-  const { category, index } = spriteSelection(f, worker, changing, catalog);
-  const pose = changing && !f.reaction ? 5 : worker ? workerPose(f, catalog) : boxerPose(f, catalog);
+  const { category, index } = spriteSelection(f, family, changing, catalog);
+  const pose = changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog);
   const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
-  const breath = reducedMotion || !worker ? 0 : idle ? Math.sin(time * 3.7 + (worker ? 2 : 0)) * 2 : 0;
+  const breath = reducedMotion || !family ? 0 : idle ? Math.sin(time * 3.7 + (family ? 2 : 0)) * 2 : 0;
   let squash = 1;
-  if (worker && f.action?.kind === 'spin' && !reducedMotion) {
+  if (family && f.action?.kind === 'spin' && !reducedMotion) {
     const t = (f.action.time - catalog.spin.windup) / catalog.spin.active;
     if (t >= 0 && t < 1) { const turn = Math.cos((t - .25) * Math.PI * 4); squash = Math.sign(turn) * Math.max(.25, Math.abs(turn)); }
   }
@@ -109,7 +117,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       const phase = dashPhase(f.dash), progress = dashProgress(f.dash);
       if (phase === 'startup') { offsetX = -14 * progress; rotation = offsetX * .002; }
       else if (phase === 'recovery') rotation = -.09 * (1 - progress);
-    } else if (worker && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh' && f.action.kind !== 'thrust') {
+    } else if (family && f.action && f.action.kind !== 'shove' && f.action.kind !== 'lowHigh' && f.action.kind !== 'thrust') {
       const m = catalog[f.action.kind], t = f.action.time;
       offsetX = t < m.windup ? -8 * Math.sin(t / m.windup * Math.PI / 2) : 10 * Math.max(0, 1 - (t - m.windup) / (m.active + m.recovery));
       rotation = offsetX * .002;
@@ -117,8 +125,8 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       rotation = f.reaction === 'heavy' ? -.13 : f.reaction === 'launch' ? -.22 : f.reaction === 'guard' ? -.035 : -.06;
       offsetX = -Math.min(10, f.stun * 24);
     }
-    if (offsetX) offsetX *= worker ? -1 : 1;
-    if (rotation) rotation *= worker ? -1 : 1;
+    if (offsetX) offsetX *= family ? -1 : 1;
+    if (rotation) rotation *= family ? -1 : 1;
   }
   return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, facing, hurt), squash, offsetX, rotation, breath }];
 }

@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createFightApp, type FightApp } from '../fight/app.ts';
-import { applyHudFighters, fightHost, fightShell } from '../fight/shell.ts';
-import { i18n } from '../i18n/index.ts';
+import { fightHost, fightShell } from '../fight/shell.ts';
 import type { Difficulty } from '../fight/difficulty.ts';
-import type { CharacterId } from '../fight/types.ts';
 import { fightCharacter } from './route.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
 import '../fight/style.css';
@@ -13,18 +11,14 @@ import '../fight/style.css';
  * The same arena shell the standalone stand renders, without page chrome or
  * the training editor; `createFightApp` hides the training and hitbox toggles
  * in game mode. The game host passes no tool mounts, so the DEV editor and
- * lesson harness DOM code never enters the game runtime graph.
+ * lesson harness DOM code never enters the game runtime graph. The stage's
+ * fighter rides in `opponent`; the app resolves the seat labels through the
+ * descriptor registry, so no host-side character branch remains (#511).
  */
-function fightView(opponent: CharacterId): HTMLElement {
+function fightView(): HTMLElement {
   const view = document.createElement('main');
   view.className = 'fight-page';
   view.innerHTML = fightShell({ ...fightHost(), intro: '' });
-  if (opponent !== 'worker') {
-    applyHudFighters(view, 'boxer', opponent);
-    const canvas = view.querySelector('#arena');
-    canvas?.setAttribute('data-i18n-aria', 'hud:aria.arenaOfficer');
-    canvas?.setAttribute('aria-label', i18n.t('hud:aria.arenaOfficer'));
-  }
   return view;
 }
 
@@ -71,7 +65,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   useEffect(() => {
     const node = host.current;
     if (!node) return;
-    node.replaceChildren(fightView(opponent));
+    node.replaceChildren(fightView());
     const root = node.querySelector<HTMLElement>('.fight-page')!;
     const app = createFightApp({
       root,

@@ -2,7 +2,7 @@ import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
 import { boxerPose, jabFrame, crossFrame, officerWalkFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
-import { FIGHTERS, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
 import { officerWalkBase } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
@@ -11,6 +11,8 @@ export function overlaps(a: Box, b: Box): boolean {
   const epsilon = 1e-9;
   return a.left <= b.right + epsilon && a.right + epsilon >= b.left && a.bottom <= b.top + epsilon && a.top + epsilon >= b.bottom;
 }
+/** The pose-indexed art family a fighter draws its hurt and face geometry from; the `worker` flag only picks the default character. */
+const drawFamily = (character: CharacterId, fighters: FighterRegistry): boolean => fighterControlFamily(character, fighters) === 'worker';
 /**
  * Small semantic face zones of the current pose, in the same local convention and world mapping as the
  * hurt boxes they refine. A pose without an entry has no face: the clod then reads as a body hit instead
@@ -18,10 +20,11 @@ export function overlaps(a: Box, b: Box): boolean {
  */
 export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS): Box[] {
   if (fighterGeometryFamily(character, fighters) === 'officer') return [];
+  const family = drawFamily(character, fighters);
   const face = combatData.geometry.face;
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
-  const frame = worker ? null : jabFrame(f, catalog), step = worker ? null : walkFrame(f, catalog);
-  const workerStep = worker ? workerWalkFrame(f) : null;
+  const frame = family ? null : jabFrame(f, catalog), step = family ? null : walkFrame(f, catalog);
+  const workerStep = family ? workerWalkFrame(f) : null;
   const local = f.reaction === 'down' ? []
     : f.reaction === 'getup' ? face.crouching
     : frame !== null ? face.jab[frame]
@@ -39,6 +42,7 @@ export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatal
   return local.map(world);
 }
 export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS): Geometry {
+  const family = drawFamily(character, fighters);
   const world = (b: Box): Box => ({
     left: f.x + (f.facing === 1 ? b.left : -b.right), right: f.x + (f.facing === 1 ? b.right : -b.left),
     bottom: f.y + b.bottom, top: f.y + b.top,
@@ -54,9 +58,9 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     return { hurt: boxes.map(world), hit: [] };
   }
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
-  const frame = worker ? null : jabFrame(f, catalog);
-  const step = worker ? null : walkFrame(f, catalog);
-  const workerStep = worker ? workerWalkFrame(f) : null;
+  const frame = family ? null : jabFrame(f, catalog);
+  const step = family ? null : walkFrame(f, catalog);
+  const workerStep = family ? workerWalkFrame(f) : null;
   const hurt = f.reaction === 'down' && f.y === 0 ? [{ left: -105, bottom: 0, right: 105, top: 85 }]
     : f.reaction === 'getup' ? crouching
     : frame !== null ? jabHurtByFrame[frame]

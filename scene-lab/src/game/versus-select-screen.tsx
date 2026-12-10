@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { typingTarget } from '../fight/device-input.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
+import { fighterPortraitUrl } from '../fight/presentation.ts';
 import { settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
 import { deviceKey } from '../input/pair-seats.ts';
 import {
@@ -18,11 +19,9 @@ import {
   type VersusSelectState,
 } from './versus-select.ts';
 
-const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
-
 /** Portraits are descriptor data: every registered fighter names its own public art path (#510). */
 const portraits: Record<CharacterId, string> = Object.fromEntries(
-  FIGHTERS.ids.map(id => [id, publicAsset(FIGHTERS.descriptor(id).portrait)]),
+  FIGHTERS.ids.map(id => [id, fighterPortraitUrl(id)]),
 );
 
 export interface VersusSelectScreenProps {

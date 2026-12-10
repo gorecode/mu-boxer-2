@@ -1,9 +1,9 @@
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt } from './moves.ts';
 import { dashPhase, dashProgress } from './dash.ts';
-import { FIGHTERS, fighterIdleClip, fighterWalkClip } from './fighters.ts';
+import { FIGHTERS, fighterIdleClip, fighterIdlePose, fighterWalkClip, type FighterRegistry, type WalkClip } from './fighters.ts';
 import { officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
-import type { FighterView as Fighter } from './types.ts';
+import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
 /**
@@ -31,6 +31,47 @@ export function officerWalkPose(walk: number): number {
   const phase = ((walk % officerWalkStride) + officerWalkStride) % officerWalkStride;
   return officerWalkBase + officerWalkBands.findIndex((edge, index) => index > 0 && phase < edge) - 1;
 }
+
+/**
+ * Approved asymmetric walk registrations, keyed by the character they were
+ * measured for. A declared walk clip without a registration here — any new
+ * idle-fallback descriptor — divides its stride evenly over its poses, so a
+ * new character never needs a render branch; the shipped Officer keeps his
+ * hand-registered walk C bands (#504).
+ */
+const approvedWalkRegistrations: Partial<Record<CharacterId, readonly number[]>> = { officer: officerWalkBands };
+
+/** Position of a walked phase inside one clip's pose list: the approved registration when one exists, otherwise an even division of the stride. */
+function walkClipPosition(character: CharacterId, walk: number, clip: WalkClip): number {
+  const bands = approvedWalkRegistrations[character];
+  const phase = ((walk % clip.stride) + clip.stride) % clip.stride;
+  if (bands) return Math.max(0, Math.min(clip.poses.length - 1, bands.findIndex((edge, index) => index > 0 && phase < edge) - 1));
+  return Math.min(clip.poses.length - 1, Math.floor(phase / (clip.stride / clip.poses.length)));
+}
+
+/** The walking drawing of an idle-fallback fighter's declared clip, or `null` while no cycle is live. */
+export function idleFallbackWalkDraw(character: CharacterId, f: Fighter, fighters: FighterRegistry = FIGHTERS): number | null {
+  const clip = fighters.descriptor(character).art.walk;
+  if (f.walk === null || !canWalk(f) || !clip) return null;
+  return clip.poses[walkClipPosition(character, f.walk, clip)]!;
+}
+
+/** Position of the live walk cel inside the declared clip's pose list, or `null`; the diagnostic contract of the fight hosts. */
+export function idleFallbackWalkPosition(character: CharacterId, f: Fighter, fighters: FighterRegistry = FIGHTERS): number | null {
+  const draw = idleFallbackWalkDraw(character, f, fighters);
+  return draw === null ? null : fighters.descriptor(character).art.walk!.poses.indexOf(draw);
+}
+
+/**
+ * The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the
+ * declared walk cel while a cycle is live, otherwise the declared idle cel of
+ * the fight clock. For the Officer this is exactly `officerPose`; any other
+ * idle-fallback descriptor resolves through its own clip data alone.
+ */
+export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS): number {
+  return idleFallbackWalkDraw(character, f, fighters) ?? fighterIdlePose(character, time, fighters);
+}
+
 /** The Officer's walk cel while the combat model keeps a cycle, otherwise null. */
 export function officerWalkFrame(f: Fighter): number | null {
   return f.walk !== null && canWalk(f) ? officerWalkPose(f.walk) : null;

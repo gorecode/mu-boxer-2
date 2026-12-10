@@ -45,8 +45,44 @@ campaign Officer and any validated test-only descriptor in either seat and
 either controller mode; an unregistered id is a named error, never a silent
 fallback.
 
-## Capability resolver (`src/fight/abilities.ts`)
+## Presentation resolvers (#511)
 
+Every consumer resolves what a seat looks and sounds like through shared
+modules, never through character ids or slot names:
+
+- `fight/presentation.ts` — localized names (`fighterName`, the HUD prose
+  `fighterDisplayName` and its genitive), the relative portrait URL, and
+  `drawSpriteDraw`, the one Canvas op behind every sprite. `sprite.ts`
+  (`SpriteDraw`, `spriteMatrix`) is the matching geometry a WebGL consumer
+  drives; `guide-frame.ts` bounds and crop the same draw list.
+- `fight/sprite.ts` / `fight/geometry.ts` derive the mirrored worker-family
+  path and the pose resolver from the seated fighter's descriptor (the
+  `worker` flag only picks the default character). An idle-fallback fighter
+  (`art.reactions: 'idle'`) draws its declared sprite set through
+  `idleFallbackPose`: the walk clip's cel while a cycle is live (approved
+  per-character walk registrations where they exist, an even stride division
+  otherwise), otherwise the declared idle cel of the fight clock.
+- `fight/slot-draw.ts` keys the draw order, the telegraph cue, the AI flourish
+  and the rising art on the seat's own occupant.
+- `fight/shell.ts` names the HUD seats and the arena canvas from the registry
+  (`applyHudFighters`, `applyArenaCanvasName` — one localized matchup template
+  plus the per-character genitive table, so a new descriptor needs no pair
+  keys), and derives the touch panel from the control family
+  (`fighterTouchInputs`); an idle-only fighter answers the shared core alone.
+- `fight/app.ts` stages the whole pair through one lineup: the `lineup`
+  option, `setLineup` and the shared reset boundary launch any registered pair
+  (the stand's `fight.html` selector drives it), rewrite the seat labels, and
+  turn on the seat plates for a mirror. The result copy and the countdown
+  callout interpolate the seated names.
+- `fight/training.ts` / `training-controls.ts` stage a cel-editor move on the
+  seat whose occupant declares it (`fighterMoveSeat`); a move nobody owns is
+  the named unavailable state, never a fighter frozen into foreign art.
+
+An additional descriptor with valid owned assets therefore needs no name,
+render or load branch: the loader already loads every registered set, and
+every label, pose, crop and control above resolves through the descriptor.
+
+## Capability resolver (`src/fight/abilities.ts`)
 `AbilityGate(catalog?, fighters?)` keeps the grant/live eligibility split:
 `granted(id)` filters the declared grants by real art (`descriptor.poseLimit`),
 `declares(id, ability)` answers the declaration alone, `eligible(state, seat,

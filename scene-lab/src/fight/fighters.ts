@@ -1,6 +1,6 @@
-import { combatData, freeze } from './combat-data.ts';
+import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
-import type { CharacterId, GetupPolicy, PressButton } from './types.ts';
+import type { CharacterId, GetupPolicy, MatchConfig, PressButton, Seat } from './types.ts';
 
 /**
  * The fighter declarations: one validated, immutable registry that drives
@@ -303,6 +303,21 @@ export function fighterControlFamily(id: CharacterId, source: FighterRegistry = 
 /** The hurt/face geometry family of the character. */
 export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' {
   return source.descriptor(id).geometry;
+}
+
+/**
+ * The seat whose occupant owns a move kind, or `null` when nobody in the lineup
+ * executes it. Ownership reads the occupants' declared grants, so the training
+ * preview and the cel editor stage a move on a fighter that actually owns it,
+ * never on a slot picked by the move family. When both occupants own the kind,
+ * the move family's own seat keeps the stage (Boxer moves left, worker moves
+ * right), which is exactly where the preview has always put them.
+ */
+export function fighterMoveSeat(match: MatchConfig, kind: Attack, source: FighterRegistry = FIGHTERS): Seat | null {
+  const owns = (seat: Seat): boolean => source.descriptor(match[seat]).grants.includes(kind as VoluntaryAbility);
+  const p1 = owns('p1'), p2 = owns('p2');
+  if (p1 && p2) return WORKER_ATTACK_IDS.includes(kind) ? 'p2' : 'p1';
+  return p1 ? 'p1' : p2 ? 'p2' : null;
 }
 
 /** The idle clip reference: poses of the base set over one cycle of durations. */
