@@ -1,0 +1,1 @@
+../skills/swarm-audit/SKILL.md

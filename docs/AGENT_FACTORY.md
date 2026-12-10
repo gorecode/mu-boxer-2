@@ -207,12 +207,33 @@ python3 scripts/factory/swarm_watch.py \
 `scripts/factory/swarm_audit.py` запускается каждые шесть часов на одном
 назначенном хосте. На текущем VPS он работает под `enikey`. Состояние всех
 сессий лидера хранится в `~/projects/mu-boxer-workers/ops/audit`. С других
-хостов обращайтесь к этому запуску и его результатам. Ручной проход на
-назначенном хосте запускается той же командой. `--status` сверяет опубликованный
-диапазон. `--initialize <полный SHA>` однократно задаёт уже проверенную ревизию.
+хостов обращайтесь к этому запуску и его результатам. `--status` сверяет
+опубликованный диапазон. `--initialize <полный SHA>` однократно задаёт уже
+проверенную ревизию.
 
 Блокировка удерживается от выбора опубликованной ревизии до отметки о завершении.
 Незавершённый аудит сохраняет диапазон. Готовый отчёт сохраняется перед публикацией
 задач и используется при повторном запуске. Метка в теле issue позволяет найти
 её по API даже после прерывания доставки. Контрольная отметка продвигается после
 публикации всех задач. Отчёт и ссылки лежат в `runs/<SHA>/` рядом с журналом прогона.
+
+## Manual audit of completed swarm tasks
+
+Run `$swarm-audit` in Codex or `/swarm-audit` in Claude on the designated factory host.
+The same audit runs from the repository root with:
+
+```sh
+python3 scripts/factory/swarm_audit.py --swarm
+```
+
+The command selects merged factory PRs from main, even when Pages is behind.
+For each audited delivery, the owner-authored PR comment includes the merge SHA,
+the technical and player checks, and any new defect tasks. Both audit modes use
+those receipts and share the host lock. Existing `runs/*/complete.json` records
+still count. History through `b8cc0411d058b3d504e70ef911ebd1093646724a` is the
+original initialized audit baseline. The launcher checks the main history
+against that baseline, so a failed scan cannot silently skip merges.
+
+Use `--swarm --status` to list pending PRs without GitHub writes. Logs and saved
+reports for this mode are under `audit/prs/<PR>-<merge SHA>/` in the same factory
+state directory. An incomplete review leaves its PR eligible for a later run.
