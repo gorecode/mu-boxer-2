@@ -3,7 +3,7 @@ import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves
 import { celAt, strikeAt, crouching, standing, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
 import { boxerPose, jabFrame, crossFrame, officerWalkFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
 import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
-import { officerWalkBase } from './sprite-sets.ts';
+import { officerShotBase, officerWalkBase } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
 export interface Geometry { hurt: Box[]; hit: Box[] }
@@ -48,13 +48,16 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     bottom: f.y + b.bottom, top: f.y + b.top,
   });
   // The Officer's idle cels share one measured silhouette envelope; a live walk C cel
-  // carries its own measured boxes. Both use the registered anchor, scale and facing,
-  // and the same passive reactions and ending keep the idle envelope. He owns no hit
-  // art or striking move, so his strike side is always empty. The family — declared
-  // in the descriptor registry — selects this resolver.
+  // carries its own measured boxes, and a live shot B cel (#521) its own per-key
+  // envelope. All use the registered anchor, scale and facing, and the same passive
+  // reactions and ending keep the idle envelope. His shot carries no melee strike
+  // art, so his strike side stays empty. The family — declared in the descriptor
+  // registry — selects this resolver.
   if (fighterGeometryFamily(character, fighters) === 'officer') {
     const step = officerWalkFrame(f);
-    const boxes = step === null ? combatData.geometry.officer : combatData.geometry.officerWalk[step - officerWalkBase] ?? combatData.geometry.officer;
+    const shot = f.action?.kind === 'shot'
+      ? combatData.geometry.officerShot[celAt('shot', f.action.time, catalog).cel.pose - officerShotBase] : null;
+    const boxes = shot ?? (step === null ? combatData.geometry.officer : combatData.geometry.officerWalk[step - officerWalkBase] ?? combatData.geometry.officer);
     return { hurt: boxes.map(world), hit: [] };
   }
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;

@@ -76,8 +76,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * catalog and the step order with a per-seat magazine, one release boundary on the unfrozen
  * clock and a bounded hitscan contact through the shared gate, so a moment recorded before
  * the shot replays under other rules and stays rejected.
+ * Version 25 is that bump for the Officer's owned shot B integration (#521): the production
+ * Officer declares the shot grant, his clip cels reference the three approved keys and carry
+ * their measured hurt envelopes, and the catalog gains the CPU pacing cadence, so a moment
+ * recorded before the grant replays under other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 24;
+export const RULES_IDENTITY_VERSION = 25;
 
 export interface RulesIdentity { version: number; digest: string }
 

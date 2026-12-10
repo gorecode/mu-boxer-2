@@ -1,22 +1,26 @@
-/** The two approved Officer idle cels, then the six approved walk C cels of the campaign figure. */
+/** The two approved Officer idle cels, then the six approved walk C cels, then the three approved shot B cels. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
+/** The approved shot B clip (#521): draw, b-ready and b-shot after the walk cels. */
+export const officerShotBase = officerIdleCount + officerWalkCount;
+export const officerShotCount = 3;
 
 /**
  * The approved art composition. Each set draws consecutive files from index 0,
  * so adding an approved frame means bumping `count` here; the loader, pose validation
  * and manifest metadata check all read this registry. Resource paths and browser images
  * stay in the loader adapter (`render.ts`). The `boxer` and `worker` sets own the pose
- * indices of their move catalogs; `officer` owns the two approved campaign idle cels
- * followed by the six approved walk C cels, and the remaining sets are extra fighter
- * drawings or standalone VFX sprites that no pose geometry follows. Worker poses 21..26
- * are the approved walk A «Ровный шаг» cycle; Officer poses 2..7 are walk C.
+ * indices of their move catalogs; `officer` owns the two approved campaign idle cels,
+ * the six approved walk C cels and the three approved shot B cels, and the remaining
+ * sets are extra fighter drawings or standalone VFX sprites that no pose geometry
+ * follows. Worker poses 21..26 are the approved walk A «Ровный шаг» cycle; Officer
+ * poses 2..7 are walk C and poses 8..10 are shot B.
  */
 export const spriteSets = {
   boxer: { count: 28 },
   worker: { count: 27 },
-  officer: { count: officerIdleCount + officerWalkCount },
+  officer: { count: officerIdleCount + officerWalkCount + officerShotCount },
   jab: { count: 2 },
   cross: { count: 1 },
   walk: { count: 4 },

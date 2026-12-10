@@ -51,7 +51,7 @@ test('the registry is the one declaration of identity, vitals, art and capabilit
   assert.equal(characterWalkSpeed('officer'), combatData.fighters.worker.walk);
   assert.equal(characterWalkSpeed('boxer'), combatData.fighters.player.walk);
   assert.equal(FIGHTERS.descriptor('officer').commands.length, 0, 'an idle-walk fighter answers no buttons');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk'], 'the approved walk C grants ground walking (#504)');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'shot'], 'the approved walk C and shot B stay declared (#504, #521)');
   const officerWalk = FIGHTERS.descriptor('officer').art.walk;
   assert.deepEqual(officerWalk && [...officerWalk.poses], [2, 3, 4, 5, 6, 7], 'the signed walk C cels stay declared');
   assert.equal(officerWalk && officerWalk.stride, 389);
