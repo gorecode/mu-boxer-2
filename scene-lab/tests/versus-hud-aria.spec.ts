@@ -45,8 +45,10 @@ async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: strin
     await page.locator('#versus-ready-p1').click();
     await page.locator('#versus-ready-p2').click();
   } else {
-    // The CPU seat is the fixed Worker; only the human seat readies up.
+    // The CPU pick is the visit's second answer: own fighter, then the opponent.
     await page.locator('#versus-ready-p1').click();
+    await page.locator(`#versus-card-${p2}`).click();
+    await page.locator('#versus-ready-p2').click();
   }
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   const arena = page.locator('#arena');

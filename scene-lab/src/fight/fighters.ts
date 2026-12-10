@@ -84,6 +84,8 @@ const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'ju
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
   'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'];
+/** Grants that never score: ground movement and defense. Everything else is an attack. */
+const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
@@ -298,6 +300,16 @@ export function hasNamedPolicy(id: CharacterId, source: FighterRegistry = FIGHTE
 /** Which existing human control path the seat rides. */
 export function fighterControlFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' {
   return source.descriptor(id).control;
+}
+
+/** Whether the character owns a way to score: at least one grant beyond movement and defense. */
+export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
+  return source.descriptor(id).grants.some(grant => !NON_SCORING_ABILITIES.includes(grant));
+}
+
+/** Whether either seat of the matchup owns a way to score; the versus draw rule reads it (#512). */
+export function matchupCanScore(p1: CharacterId, p2: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
+  return fighterCanScore(p1, source) || fighterCanScore(p2, source);
 }
 
 /** The hurt/face geometry family of the character. */

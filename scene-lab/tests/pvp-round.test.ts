@@ -544,10 +544,14 @@ test('the CPU round accepts no second sample and the human round no CPU step', (
   human.round.dispose();
 });
 
-test('a CPU seat needs its own AI profile and a known controller kind', () => {
+test('a CPU seat answers for any registered fighter and keeps a known controller kind', () => {
+  // The neutral policy keeps a brain-less CPU seat safely idle (#510/#512).
+  const neutral = cpuRound({ p1: 'worker', p2: 'boxer', p2Controller: 'ai' });
+  assert.equal(neutral.round.p2Controller, 'ai');
+  neutral.round.dispose();
   assert.throws(
-    () => createPvPRound({ p1: 'worker', p2: 'boxer', p2Controller: 'ai' }),
-    /No AI profile for the CPU character "boxer"/,
+    () => createPvPRound({ p1: 'boxer', p2: 'ghost' as 'worker', p2Controller: 'ai' }),
+    /Unknown round composition/,
   );
   assert.throws(
     () => createPvPRound({ p1: 'boxer', p2: 'worker', p2Controller: 'bot' as unknown as 'ai' }),

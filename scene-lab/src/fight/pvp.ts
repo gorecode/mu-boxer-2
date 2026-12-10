@@ -1,6 +1,7 @@
 import { FightSession } from './session.ts';
 import { createFightState, legacyMatch } from './state.ts';
-import { CHARACTER_IDS, hasAiProfile, humanProfile } from './character.ts';
+import { humanProfile } from './character.ts';
+import { FIGHTERS } from './fighters.ts';
 import type { FightInput } from './control-input.ts';
 import type { CharacterId, ControllerKind, Seat } from './types.ts';
 
@@ -18,28 +19,28 @@ export interface RoundOutcome { winner: Seat | null; reason: 'ko' | 'time' }
 
 /**
  * Headless single round: one simulation, two seats, an independent `FightInput` for each
- * human seat. The composition is fixed at creation and never changes mid-step. A CPU seat
- * p2 is the seat character's own AI brain: it takes no second sample, reads no human
- * buttons and needs no virtual device. The final menu/device/match integration is out of
- * scope; this is the core those tasks bind to.
+ * human seat. The composition is fixed at creation and never changes mid-step. Every
+ * registered fighter may sit either seat; a CPU seat p2 runs the seat character's own
+ * named policy, and the descriptor registry's generic neutral policy keeps a brain-less
+ * fighter safely idle (#510/#512): it takes no second sample, reads no human buttons and
+ * needs no virtual device. The final menu/device/match integration is out of scope; this
+ * is the core those tasks bind to.
  */
 export class PvPRound {
   private readonly session: FightSession;
   /** The resolved controller of seat p2; seat p1 is always human. */
   readonly p2Controller: ControllerKind;
   constructor(matchup: RoundMatchup) {
-    if (!CHARACTER_IDS.includes(matchup.p1) || !CHARACTER_IDS.includes(matchup.p2)) {
+    if (!FIGHTERS.has(matchup.p1) || !FIGHTERS.has(matchup.p2)) {
       throw new RangeError(`Unknown round composition: ${JSON.stringify(matchup)}`);
     }
     const controller = matchup.p2Controller ?? 'human';
     if (controller !== 'human' && controller !== 'ai') {
       throw new RangeError(`Unknown p2 controller: ${JSON.stringify(matchup.p2Controller)}`);
     }
-    // A CPU seat runs its own character's brain and refuses a character without one; the
-    // error names the character, not the seat. An incomplete human profile never enters a match.
-    if (controller === 'ai' && !hasAiProfile(matchup.p2)) {
-      throw new RangeError(`No AI profile for the CPU character "${matchup.p2}"`);
-    }
+    // A CPU seat runs its own character's brain — or the neutral policy the
+    // session starts for a fighter without one. An unregistered character is a
+    // named error above, never a silent fallback.
     humanProfile(matchup.p1);
     if (controller === 'human') humanProfile(matchup.p2);
     this.p2Controller = controller;

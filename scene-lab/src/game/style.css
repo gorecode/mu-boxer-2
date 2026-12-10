@@ -1147,8 +1147,9 @@
 }
 .versus-select-portrait-p1 img { left: 30%; }
 .versus-select-portrait-p2 img { left: 64%; }
-.versus-select-portrait-p1 img[data-character="worker"],
-.versus-select-portrait-p2 img[data-character="boxer"] { transform: translateX(-50%) scaleX(-1); }
+/* The arena draw op mirrors worker-family sprites; the portraits face each other the same way. */
+.versus-select-portrait-p1 img[data-family="worker"],
+.versus-select-portrait-p2 img[data-family="boxer"] { transform: translateX(-50%) scaleX(-1); }
 .versus-select-plate {
   position: absolute; z-index: 2; bottom: 0; left: 5%; max-width: 94%;
   display: flex; align-items: stretch; gap: 0; margin: 0; padding: 0 10px 0 0;
@@ -1217,10 +1218,14 @@
 }
 .versus-select-mode[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
 .versus-select-mode:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; filter: drop-shadow(0 0 2px var(--ink)); }
-.versus-select-roster { grid-area: roster; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-self: stretch; min-width: 0; min-height: 0; }
+.versus-select-roster {
+  grid-area: roster; display: flex; gap: 8px; align-self: stretch; min-width: 0; min-height: 0;
+  /* The registry grows: a longer strip scrolls sideways in its own area and keeps the tiles tall. */
+  overflow-x: auto; overscroll-behavior: contain;
+}
 .versus-select-card {
-  position: relative; min-width: 0; padding: 4px; border: 3px solid var(--paper); background: var(--ink);
-  box-shadow: 0 0 0 2px var(--ink); overflow: hidden;
+  position: relative; flex: 0 0 clamp(88px, 7.2vw, 132px); min-width: 0; min-height: 44px; padding: 4px;
+  border: 3px solid var(--paper); background: var(--ink); box-shadow: 0 0 0 2px var(--ink); overflow: hidden;
 }
 .versus-select-card-art { position: absolute; inset: 5px; background: radial-gradient(#17141677 1px, transparent 1.2px) 0 0 / 4px 4px, var(--rust); }
 .versus-select-card-art img { height: 280%; width: auto; top: 0; left: 50%; transform: translateX(-50%); }

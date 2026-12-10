@@ -8,6 +8,7 @@ import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapsh
 import type { FightInput } from '../src/fight/control-input.ts';
 import { combatData, validateCombatData } from '../src/fight/combat-data.ts';
 import { CHARACTER_IDS, characterWalkSpeed, humanProfile, assertHumanProfile } from '../src/fight/character.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
 import { VERSUS_ROSTER } from '../src/game/versus-select.ts';
 import { spriteSelection, workerPose, workerWalkPose, workerWalkStride, walkStride } from '../src/fight/boxer-animation.ts';
 import { fighterFaceZones, fighterGeometry } from '../src/fight/geometry.ts';
@@ -513,9 +514,9 @@ test('walk poses carry measured pose-bound zones, registered once in combat data
   }
 });
 
-test('every roster character declares a complete human profile and walks by it in both seats', () => {
-  for (const character of VERSUS_ROSTER) {
-    assert.ok(CHARACTER_IDS.includes(character), `game roster character ${character} exists in the catalog`);
+test('every game roster character declares a complete human profile and walks by it in both seats', () => {
+  for (const character of CHARACTER_IDS) {
+    assert.ok(FIGHTERS.has(character), `game roster character ${character} exists in the catalog`);
     const profile = humanProfile(character);
     assert.ok(Number.isFinite(profile.walkSpeed) && profile.walkSpeed > 0, `${character}: positive finite walk speed`);
     assert.equal(profile.walkSpeed, characterWalkSpeed(character));
@@ -553,6 +554,44 @@ test('every roster character declares a complete human profile and walks by it i
       });
       if (profile.jump || profile.dodge) assert.ok(me.dodge > 0 || me.y > 0, `${character} at ${seat}: a declared evasion starts`);
       else assert.equal(me.dodge, 0, `${character} at ${seat}: no hidden evasion`);
+      r.dispose();
+    }
+  }
+});
+
+test('every versus-only fighter walks by its profile and keeps idle-only requests safe', () => {
+  const versusOnly = VERSUS_ROSTER.filter(character => !CHARACTER_IDS.includes(character));
+  assert.ok(versusOnly.length > 0, 'the versus roster offers registered fighters beyond the game roster');
+  for (const character of versusOnly) {
+    const profile = humanProfile(character);
+    // The walk stays real: the versus-only fighter moves at its declared speed.
+    assert.ok(Number.isFinite(profile.walkSpeed) && profile.walkSpeed > 0, `${character}: positive finite walk speed`);
+    assert.ok(profile.buttons.length === 0, `${character}: an idle-only fighter answers no button`);
+    for (const seat of ['p1', 'p2'] as const) {
+      const matchup: RoundMatchup = seat === 'p1' ? { p1: character, p2: 'boxer' } : { p1: 'boxer', p2: character };
+      const { round: r, s } = round(matchup);
+      const me = seatOf(s, seat);
+      const at = me.x;
+      run(r, .2, seat === 'p1' ? { right: true } : {}, seat === 'p2' ? { right: true } : {});
+      assert.ok(Math.abs(me.x - at - .2 * profile.walkSpeed) < 1e-6, `${character} at ${seat}: walks at the declared speed`);
+      // No block grant, no guard: the hold resolves to nothing.
+      assert.equal(profile.block, false, `${character}: the block grant stays undeclared`);
+      run(r, .1, seat === 'p1' ? { block: true } : {}, seat === 'p2' ? { block: true } : {});
+      assert.equal(me.blocking, false, `${character} at ${seat}: the block hold is safely idle`);
+      // Every command button resolves to idle, never to a borrowed action.
+      for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
+        r.stepFrame({
+          p1: seat === 'p1' ? seatFrame({}, [press(button)]) : seatFrame(),
+          p2: seat === 'p2' ? seatFrame({}, [press(button)]) : seatFrame(),
+        });
+        assert.equal(me.action, null, `${character} at ${seat}: ${button} stays idle`);
+      }
+      // No declared evasion: the jump/dodge request does nothing.
+      r.stepFrame({
+        p1: seat === 'p1' ? { ...seatFrame(), jump: true, dodge: true } : seatFrame(),
+        p2: seat === 'p2' ? { ...seatFrame(), jump: true, dodge: true } : seatFrame(),
+      });
+      assert.equal(me.dodge, 0, `${character} at ${seat}: no hidden evasion`);
       r.dispose();
     }
   }

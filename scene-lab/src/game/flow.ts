@@ -1,4 +1,5 @@
 import type { ControllerKind } from '../fight/types.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
 import type { VersusLineup } from './versus-match.ts';
 import { firstStageId, stageById, type StageId } from './route.ts';
 
@@ -71,7 +72,7 @@ export interface VersusScreen {
   token: number;
   load: LoadState;
   lineup: VersusLineup;
-  /** Controller of seat p2 for the whole match; the CPU seat is the AI Worker. */
+  /** Controller of seat p2 for the whole match; the CPU seat stays device-free. */
   p2Controller: ControllerKind;
 }
 
@@ -364,13 +365,12 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
 
     case 'versus-launch': {
       if (screen.kind !== 'versus-select') return state;
-      if (action.lineup.p1 !== 'boxer' && action.lineup.p1 !== 'worker') return state;
-      if (action.lineup.p2 !== 'boxer' && action.lineup.p2 !== 'worker') return state;
-      // The match contract rejects a CPU seat without its own AI profile; the
-      // Worker is the only one today (docs/COMBAT_CONTRACTS.md, #323).
-      const cpu = action.p2Controller === 'ai' && action.lineup.p2 === 'worker';
-      if (!cpu && action.p2Controller !== 'human') return state;
-      return launched(state, (token) => versusFight(action.lineup, cpu ? 'ai' : 'human', token));
+      // The registry answers both seats: every registered fighter may sit a
+      // human seat or the device-free CPU seat, whose policy the session
+      // resolves — named brain or the generic neutral default (#512).
+      if (!FIGHTERS.has(action.lineup.p1) || !FIGHTERS.has(action.lineup.p2)) return state;
+      if (action.p2Controller !== 'human' && action.p2Controller !== 'ai') return state;
+      return launched(state, (token) => versusFight(action.lineup, action.p2Controller, token));
     }
 
     case 'versus-ready': {

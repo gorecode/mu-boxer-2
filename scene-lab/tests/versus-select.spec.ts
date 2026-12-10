@@ -66,7 +66,7 @@ test('keyboard and pointer choose the same fighter once, then leave', async ({ p
   await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '1');
 });
 
-test('the CPU visit answers one seat: the second slot is the CPU Worker', async ({ page }) => {
+test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({ page }) => {
   await openSelect(page);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', '');
   // The mode row is the door: two players or the CPU.
@@ -76,25 +76,38 @@ test('the CPU visit answers one seat: the second slot is the CPU Worker', async 
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
   await expect(page.locator('#versus-modes')).toBeHidden();
 
-  // The second slot shows the CPU Worker and asks nobody to join.
+  // The second slot is device-free and names its current CPU pick.
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-status', 'cpu');
   await expect(page.locator('#versus-seat-p2')).toBeDisabled();
   await expect(page.locator('#versus-ready-p2')).toBeDisabled();
   await expect(page.locator('#versus-cancel-p2')).toBeDisabled();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
-  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('#versus-card-worker .versus-select-marks')).toContainText('CPU');
-  await expect(page.locator('.versus-select-help')).toContainText('CPU · Рабочий');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-boxer .versus-select-marks')).toContainText('CPU');
+  await expect(page.locator('.versus-select-help')).toContainText('соперник CPU');
 
-  // One keyboard answers: the fresh mode hands over seat p1, arrows pick, one confirm launches.
+  // One keyboard answers: the fresh mode hands over seat p1, arrows pick, the
+  // first confirm opens the CPU pick.
   await expect(page.locator('#versus-seat-p1')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
   await page.locator('#versus-ready-p1').click();
-  await expect(page.locator('#versus-launch')).toHaveText('Состав: Рабочий против Рабочий');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('.versus-select-help')).toContainText('соперника CPU');
+
+  // The pick stage answers through the device-free seat: its confirm button is
+  // focused, arrows move the CPU cursor, a tap points it, one confirm launches.
+  await expect(page.locator('#versus-ready-p2')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
+  await page.locator('#versus-card-boxer').click();
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Рабочий против Боксёр');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '1');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 
@@ -200,6 +213,16 @@ test('the CPU pick stays reachable and photographed across the acceptance viewpo
     await page.locator('#versus-seat-p1').click();
     await page.locator('#versus-card-worker').click();
     await page.locator('#versus-ready-p1').click();
+    // The CPU pick is the visit's second answer on every viewport; the card tap
+    // now answers the device-free seat.
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+    await page.locator('#versus-card-worker').click();
+    await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+    const readyBox = await page.locator('#versus-ready-p2').boundingBox();
+    expect(readyBox).not.toBeNull();
+    expect(readyBox!.width).toBeGreaterThanOrEqual(44);
+    expect(readyBox!.height).toBeGreaterThanOrEqual(44);
+    await page.locator('#versus-ready-p2').click();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
     if (size.width === 390) {
       await expect(page.locator('#versus-launch')).toHaveText('Lineup: Worker versus Worker');

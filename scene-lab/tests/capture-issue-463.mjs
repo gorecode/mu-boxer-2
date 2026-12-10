@@ -27,6 +27,7 @@ async function capture(card, locale) {
   await page.locator('#versus-seat-p1').tap();
   await page.locator(`#versus-card-${card}`).tap();
   await page.locator('#versus-ready-p1').tap();
+  await page.locator('#versus-ready-p2').tap();
   await page.waitForFunction(() => document.querySelector('#arena')?.getAttribute('data-phase') === 'fighting', null, { timeout: 30_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/panel-${card}-${locale}-844x390.png` });

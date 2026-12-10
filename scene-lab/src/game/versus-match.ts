@@ -1,4 +1,4 @@
-import { CHARACTER_IDS, hasAiProfile } from '../fight/character.ts';
+import { FIGHTERS, matchupCanScore } from '../fight/fighters.ts';
 import type { RoundOutcome } from '../fight/pvp.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 
@@ -71,7 +71,7 @@ const REASONS = new Set(['ko', 'time']);
 const STAGES = new Set<VersusRoundStage>(['fall', 'ko', 'fade']);
 
 function lineupError(lineup: VersusLineup | undefined): string | null {
-  if (!lineup || !CHARACTER_IDS.includes(lineup.p1) || !CHARACTER_IDS.includes(lineup.p2)) {
+  if (!lineup || !FIGHTERS.has(lineup.p1) || !FIGHTERS.has(lineup.p2)) {
     return `Unknown versus lineup: ${JSON.stringify(lineup)}`;
   }
   return null;
@@ -92,16 +92,15 @@ function devicesOf(devices: Partial<VersusDevices> | undefined): VersusDevices {
 }
 
 /**
- * Resolves the p2 controller of a lineup: a missing answer is the two-human game, an
- * unknown kind and a CPU seat without its own AI profile are clear rejections.
+ * Resolves the p2 controller of a lineup: a missing answer is the two-human game and
+ * an unknown kind is a clear rejection. Every registered fighter may sit the device-free
+ * CPU seat: the session starts the seat character's named policy, or the generic neutral
+ * policy for a fighter without one (#510/#512).
  */
-function controllerOf(kind: ControllerKind | undefined, lineup: VersusLineup): ControllerKind {
+function controllerOf(kind: ControllerKind | undefined): ControllerKind {
   const resolved = kind ?? 'human';
   if (resolved !== 'human' && resolved !== 'ai') {
     throw new RangeError(`Unknown versus p2 controller: ${JSON.stringify(kind)}`);
-  }
-  if (resolved === 'ai' && !hasAiProfile(lineup.p2)) {
-    throw new RangeError(`No AI profile for the versus CPU character "${lineup.p2}"`);
   }
   return resolved;
 }
@@ -110,7 +109,7 @@ export function createVersusMatch(config: VersusMatchConfig): VersusMatchState {
   const lineup = assertLineup(config.lineup);
   return {
     lineup,
-    p2Controller: controllerOf(config.p2Controller, lineup),
+    p2Controller: controllerOf(config.p2Controller),
     score: emptyScore(),
     targetWins: VERSUS_TARGET_WINS,
     phase: 'between',
@@ -161,7 +160,16 @@ function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent
   const error = outcomeError(event.outcome);
   if (error) throw new RangeError(error);
   const { winner } = event.outcome;
-  if (winner === null) return launch(state, state.lineup, state.score);
+  if (winner === null) {
+    // A drawn round repeats without a point. A pair that cannot score draws
+    // every round forever, so its tied round ends the match on the result
+    // board — the same retry, reselect and exit the score draw offers (#512).
+    // Capable pairs keep the ordinary repeat: they can still settle it.
+    if (!matchupCanScore(state.lineup.p1, state.lineup.p2)) {
+      return { state: { ...state, phase: 'result', launchId: null }, intent: null };
+    }
+    return launch(state, state.lineup, state.score);
+  }
   const score = { ...state.score, [winner]: state.score[winner] + 1 };
   if (score[winner] < state.targetWins) return launch(state, state.lineup, score);
   return {
@@ -221,7 +229,7 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
     case 'confirm': {
       if (state.phase !== 'select' || state.suspended) return idle(state);
       const lineup = assertLineup(event.lineup);
-      return launch({ ...state, p2Controller: controllerOf(event.p2Controller, lineup) }, lineup, emptyScore());
+      return launch({ ...state, p2Controller: controllerOf(event.p2Controller) }, lineup, emptyScore());
     }
     default: {
       const unexpected: never = event;

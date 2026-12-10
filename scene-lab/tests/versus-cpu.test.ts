@@ -173,9 +173,45 @@ test('Worker on P1 against the CPU Worker resolves a round by the same rules', (
   game.round!.dispose();
 });
 
-test('the host config rejects a CPU seat without its own AI profile before any launch', () => {
+test('the host config answers a neutral CPU seat and refuses an unregistered character before any launch', () => {
+  // A brain-less CPU seat is valid: the session starts the neutral policy.
+  const neutral = hostMatch({ lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' });
+  neutral.apply({ type: 'start' });
+  assert.equal(neutral.round!.p2Controller, 'ai');
+  neutral.round!.dispose();
   assert.throws(
-    () => hostMatch({ lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' }),
-    /No AI profile for the versus CPU character "boxer"/,
+    () => hostMatch({ lineup: { p1: 'boxer', p2: 'ghost' as 'boxer' }, p2Controller: 'ai' }),
+    /Unknown versus lineup/,
   );
+});
+
+test('an idle-only CPU mirror ties at the clock and reaches the draw result without a point', () => {
+  const game = hostMatch({ lineup: { p1: 'officer', p2: 'officer' }, p2Controller: 'ai' });
+  game.apply({ type: 'start' });
+  const round = game.round!;
+  const s = round.state as unknown as Fight;
+  skipCountdown(round);
+  assert.equal(round.p2Controller, 'ai');
+
+  // Nobody can score: both seats idle and walk into the round clock (90 s at
+  // the 120 Hz step, plus the countdown).
+  for (let i = 0; i < 13000 && s.ending === null; i++) round.stepCpuRound(frameOf());
+  assert.ok(s.ending, 'the neutral mirror reaches the round clock');
+  assert.deepEqual(round.outcome(), { winner: null, reason: 'time' });
+  assert.equal(s.player.hp, s.player.maxHp, 'no hit ever landed');
+  assert.equal(s.worker.hp, s.worker.maxHp);
+  runCpu(round, 2.8);
+  assert.equal(s.phase, 'draw');
+
+  // The fade reports the tie: a pair that cannot score ends the match, 0:0.
+  reportFade(game, round);
+  assert.equal(game.state.phase, 'result');
+  assert.deepEqual(game.state.score, { p1: 0, p2: 0 });
+
+  // Retry restarts the same idle mirror; reselect and quit stay the other answers.
+  game.apply({ type: 'rematch' });
+  assert.equal(game.state.phase, 'round');
+  assert.equal(game.state.launchId, 2);
+  assert.equal(game.round!.p2Controller, 'ai');
+  game.round!.dispose();
 });

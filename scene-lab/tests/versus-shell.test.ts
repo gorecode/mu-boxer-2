@@ -120,11 +120,15 @@ test('the versus launch carries the CPU seat and the retry keeps it', () => {
   assert.deepEqual(retried.screen.lineup, { p1: 'boxer', p2: 'worker' });
 });
 
-test('the versus launch rejects CPU kinds the match contract would decline', () => {
+test('the versus launch rejects CPU kinds and unknown fighters the match contract would decline', () => {
   const select = reduceFlow(createFlowState(), { type: 'open-versus' });
-  // The Worker is the only character with an AI profile (#323).
+  // Any registered fighter may sit the CPU seat (#512); an unknown one never does.
   const boxerCpu = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' });
-  assert.equal(boxerCpu.screen.kind, 'versus-select');
+  assert.equal(boxerCpu.screen.kind, 'versus');
+  const ghostCpu = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'ghost' as 'boxer' }, p2Controller: 'ai' });
+  assert.equal(ghostCpu.screen.kind, 'versus-select');
+  const ghostHuman = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'ghost' as 'boxer', p2: 'worker' }, p2Controller: 'human' });
+  assert.equal(ghostHuman.screen.kind, 'versus-select');
   const unknown = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'robot' as never });
   assert.equal(unknown.screen.kind, 'versus-select');
 });

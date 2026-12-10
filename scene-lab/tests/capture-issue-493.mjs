@@ -20,6 +20,7 @@ async function openMatch(page, width, height) {
   await page.locator('#versus-mode-cpu').tap();
   await page.locator('#versus-seat-p1').tap();
   await page.locator('#versus-ready-p1').tap();
+  await page.locator('#versus-ready-p2').tap();
   await page.waitForFunction(() => document.querySelector('#arena')?.getAttribute('data-phase') === 'fighting', null, { timeout: 60_000 });
   await page.waitForFunction(() => (document.querySelector('.versus-fight [data-player-action]')?.getAttribute('data-player-action') ?? '') === '', null, { timeout: 15_000 });
 }

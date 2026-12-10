@@ -41,6 +41,8 @@ function finish(launchId: number, winner: RoundOutcome['winner'], reason: RoundO
 describe('versus match', () => {
   it('rejects an unknown lineup and a malformed live result', () => {
     assert.throws(() => createVersusMatch({ lineup: { p1: 'boxer', p2: 'hero' as 'boxer' } }), RangeError);
+    // The registry answers the seats: a campaign-only registered fighter is valid.
+    assert.equal(createVersusMatch({ lineup: { p1: 'officer', p2: 'worker' } }).lineup.p1, 'officer');
     const started = run([{ type: 'start' }]);
     assert.throws(
       () => reduceVersusMatch(started.state, presented(1, { winner: 'player' as 'p1', reason: 'ko' })),
@@ -89,6 +91,41 @@ describe('versus match', () => {
     ]);
     assert.deepEqual(drawn.state.score, { p1: 0, p2: 2 });
     assert.equal(drawn.intents.filter(intent => intent.type === 'launch').length, 4);
+  });
+
+  it('a tied round ends the match without a point only for a pair that cannot score', () => {
+    // Officer vs officer owns no attack: the tied round goes to the result board.
+    const idle = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+    ], createVersusMatch({ lineup: { p1: 'officer', p2: 'officer' } }));
+    assert.equal(idle.state.phase, 'result');
+    assert.deepEqual(idle.state.score, { p1: 0, p2: 0 });
+    assert.equal(idle.state.launchId, null);
+    assert.deepEqual(idle.intents.map(intent => intent.type), ['launch']);
+
+    // The result board answers: a rematch restarts the same idle mirror at 0:0.
+    const retry = run([{ type: 'rematch' }], idle.state);
+    assert.equal(retry.state.phase, 'round');
+    assert.equal(retry.state.launchId, 2);
+
+    // A capable pair keeps the ordinary rule: the drawn round repeats, a point never moves.
+    const capable = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+      ...finish(2, null, 'time'),
+    ]);
+    assert.equal(capable.state.phase, 'round');
+    assert.deepEqual(capable.state.score, { p1: 0, p2: 0 });
+    assert.equal(capable.intents.filter(intent => intent.type === 'launch').length, 3);
+
+    // Capability, not id: a mixed lineup with one scorer repeats its draws too.
+    const mixed = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+    ], createVersusMatch({ lineup: { p1: 'officer', p2: 'worker' } }));
+    assert.equal(mixed.state.phase, 'round');
+    assert.equal(mixed.intents.filter(intent => intent.type === 'launch').length, 2);
   });
 
   it('ignores a raw KO, a duplicate fade, and a stale launch token', () => {
@@ -187,15 +224,18 @@ describe('versus match', () => {
     const launchOf = (step: { intents: VersusMatchIntent[] }): VersusMatchIntent | undefined =>
       step.intents.find(intent => intent.type === 'launch');
 
-    it('defaults to two humans and rejects a CPU seat without its own AI profile', () => {
+    it('defaults to two humans and answers any registered fighter in the CPU seat', () => {
       assert.equal(createVersusMatch({ lineup }).p2Controller, 'human');
-      assert.throws(
-        () => createVersusMatch({ lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' }),
-        /No AI profile for the versus CPU character "boxer"/,
-      );
+      // The neutral policy keeps a brain-less CPU seat valid (#510/#512).
+      assert.equal(createVersusMatch({ lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' }).p2Controller, 'ai');
+      assert.equal(createVersusMatch({ lineup: { p1: 'officer', p2: 'officer' }, p2Controller: 'ai' }).p2Controller, 'ai');
       assert.throws(
         () => createVersusMatch({ lineup, p2Controller: 'bot' as unknown as 'ai' }),
         /Unknown versus p2 controller/,
+      );
+      assert.throws(
+        () => createVersusMatch({ lineup: { p1: 'boxer', p2: 'ghost' as 'boxer' }, p2Controller: 'ai' }),
+        /Unknown versus lineup/,
       );
     });
 
@@ -233,9 +273,11 @@ describe('versus match', () => {
       const cpu = reduceVersusMatch(reselected.state, { type: 'confirm', lineup: { p1: 'worker', p2: 'worker' }, p2Controller: 'ai' });
       assert.ok(cpu.intent?.type === 'launch' && cpu.intent.p2Controller === 'ai');
       assert.equal(cpu.state.p2Controller, 'ai');
+      const neutral = reduceVersusMatch(reselected.state, { type: 'confirm', lineup: { p1: 'officer', p2: 'boxer' }, p2Controller: 'ai' });
+      assert.ok(neutral.intent?.type === 'launch' && neutral.intent.p2Controller === 'ai');
       assert.throws(
-        () => reduceVersusMatch(reselected.state, { type: 'confirm', lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' }),
-        /No AI profile/,
+        () => reduceVersusMatch(reselected.state, { type: 'confirm', lineup: { p1: 'boxer', p2: 'ghost' as 'boxer' }, p2Controller: 'ai' }),
+        /Unknown versus lineup/,
       );
       const human = reduceVersusMatch(reselected.state, { type: 'confirm', lineup });
       assert.ok(human.intent?.type === 'launch' && human.intent.p2Controller === 'human');
