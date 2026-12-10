@@ -109,4 +109,4 @@ hurt shape on the drawing rather than changing the fight balance. The distance b
 provisional and lives as two named constants in `officer-brain.ts`; the holstered
 pistol stays a visible prop. The walking Officer's speed is the catalog ground speed
 (320 px/s, the Worker's provisional value from #497), independent of the animation
-distance.
+distance; the preview's 276 px/s only set the comparison playback.
