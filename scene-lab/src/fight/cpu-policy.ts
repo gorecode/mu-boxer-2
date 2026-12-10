@@ -1,5 +1,4 @@
 import type { CombatContext } from './context.ts';
-import { moves } from './moves.ts';
 import { WorkerBrain } from './worker-brain.ts';
 import { OfficerBrain } from './officer-brain.ts';
 
@@ -18,26 +17,19 @@ export interface CpuPolicy {
 export class UnknownCpuPolicyError extends Error {}
 
 /**
- * The generic neutral CPU policy. Within training it plays the safe dummy
- * default every seat always had: the guard and after-hit modes hold the block
- * behind the seat's own block capability, a low incoming attack crouches under
- * the guard where the character owns a crouch, and idle does nothing. Outside
- * training it starts nothing: it reads its available set and stays idle, while
- * the passive components still process damage, hitstop, displacement, HP and
- * the round result on the ordinary path.
+ * The generic neutral CPU policy. Outside training it starts nothing: it reads
+ * its available set and stays idle, while the passive components still process
+ * damage, hitstop, displacement, HP and the round result on the ordinary path.
+ * Training dummy seats never reach it — the session applies the shared dummy
+ * recipe there (#513) — so a policy-less fighter is a valid quiet, guard or
+ * after-hit dummy and a valid, always-idle CPU opponent.
  */
 export class NeutralCpuPolicy implements CpuPolicy {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
   step(): void {
-    const s = this.context.state, w = s.worker, gate = this.context.abilities;
-    if (s.training.enabled && s.training.dummy !== 'cpu') {
-      const guard = s.training.dummy === 'guard' || s.training.dummy === 'after-hit' && s.training.firstHit;
-      w.blocking = guard && gate.declares(s.match.p2, 'block');
-      w.crouch = w.blocking && !!s.player.action && moves[s.player.action.kind].level === 'low' && gate.declares(s.match.p2, 'crouch');
-    }
     // Read-only decision input, like every other policy: the neutral seat acts by no one.
-    gate.available(s, 'p2');
+    this.context.abilities.available(this.context.state, 'p2');
   }
 }
 

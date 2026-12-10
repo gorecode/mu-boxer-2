@@ -1,7 +1,10 @@
-import { createFight, type Attack, type Fight, type FightView, type FightEvent } from './model.ts';
+import { type Attack, type Fight, type FightView, type FightEvent, FightSession } from './model.ts';
 import { combatData } from './combat-data.ts';
+import { FIGHTERS, fighterCanScore, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
+import { createFightState } from './state.ts';
 import { moves } from './moves.ts';
 import { STEP_SECONDS } from './time.ts';
+import type { CharacterId } from './types.ts';
 
 /**
  * Runtime-safe lesson evaluator for the practice page. It watches the real
@@ -42,6 +45,15 @@ export interface LessonDefinition {
   gap: number;
   /** Per-exchange threat of the scripted defenses; it repeats after recovery. */
   worker?: LessonWorkerScript;
+  /**
+   * Actor prerequisites (#513): the abilities the exercise judges by name must
+   * sit in the trainee seat, and a scripted threat needs a dummy that owns the
+   * kind. An exercise whose actors cannot stage it is not offered, and the
+   * missing capabilities explain why.
+   */
+  trainee?: readonly VoluntaryAbility[];
+  /** The trainee needs any scoring attack; the recovery window judges whatever strike lands. */
+  traineeScoring?: boolean;
 }
 export const lessonIds: readonly LessonId[] = ['combo', 'mixed', 'ram', 'lowHigh', 'punish', 'heelSwap'];
 /** The two finite ground series the practice asks for, read from the recipes the fight executes. */
@@ -55,16 +67,62 @@ export const lessonSeries: Partial<Record<LessonId, readonly Attack[]>> = {
   mixed: recipeMoves('jab-cross-lead-rear'),
 };
 export const lessons: Record<LessonId, LessonDefinition> = {
-  combo: { id: 'combo', gap: 230 },
-  mixed: { id: 'mixed', gap: 230 },
-  ram: { id: 'ram', gap: 450 },
-  lowHigh: { id: 'lowHigh', gap: 300, worker: { at: 1.2, kind: 'lowHigh' } },
-  punish: { id: 'punish', gap: 720, worker: { at: 1.2, kind: 'thrust' } },
-  heelSwap: { id: 'heelSwap', gap: 350 },
+  combo: { id: 'combo', gap: 230, trainee: ['jab', 'cross', 'heavy'] },
+  mixed: { id: 'mixed', gap: 230, trainee: ['jab', 'cross', 'leadKick', 'rearKick'] },
+  ram: { id: 'ram', gap: 450, trainee: ['ram'] },
+  lowHigh: { id: 'lowHigh', gap: 300, worker: { at: 1.2, kind: 'lowHigh' }, trainee: ['block', 'crouch'] },
+  punish: { id: 'punish', gap: 720, worker: { at: 1.2, kind: 'thrust' }, traineeScoring: true },
+  heelSwap: { id: 'heelSwap', gap: 350, trainee: ['heelSlide', 'ram'] },
 };
+
+/** The fighters an exercise stages: the trainee seat and the dummy seat (#513). */
+export interface LessonActors { player: CharacterId; dummy: CharacterId }
+/** The authored staging of every exercise: the story pair the copy and examples were checked against. */
+export const LESSON_ACTORS: LessonActors = { player: 'boxer', dummy: 'worker' };
+/** One capability an exercise needs and its staging does not provide. */
+export interface MissingLessonCapability { seat: 'player' | 'dummy'; ability: VoluntaryAbility | 'scoring' }
+
+/** The scripted threat rides the dummy seat: only a dummy owning the kind stages the exercise. */
+const dummyThreatAbility = (id: LessonId): VoluntaryAbility | null => {
+  const kind = lessons[id].worker?.kind;
+  return kind ? kind as VoluntaryAbility : null;
+};
+
+/**
+ * The exercise's actor prerequisites against a staging pair: the trainee's
+ * named moves, its scoring ability where the exercise judges any strike, and
+ * the dummy's scripted threat. An empty result stages; a non-empty one names
+ * exactly what the pair is missing.
+ */
+export function lessonMissingCapabilities(id: LessonId, actors: LessonActors, source: FighterRegistry = FIGHTERS): readonly MissingLessonCapability[] {
+  const definition = lessons[id];
+  const missing: MissingLessonCapability[] = [];
+  const trainee = source.descriptor(actors.player).grants;
+  for (const ability of definition.trainee ?? []) {
+    if (!trainee.includes(ability)) missing.push({ seat: 'player', ability });
+  }
+  if (definition.traineeScoring && !fighterCanScore(actors.player, source)) missing.push({ seat: 'player', ability: 'scoring' });
+  const threat = dummyThreatAbility(id);
+  if (threat && !source.descriptor(actors.dummy).grants.includes(threat)) missing.push({ seat: 'dummy', ability: threat });
+  return missing;
+}
+
+/** Whether the pair can stage the exercise at all. */
+export function lessonEligible(id: LessonId, actors: LessonActors, source: FighterRegistry = FIGHTERS): boolean {
+  return lessonMissingCapabilities(id, actors, source).length === 0;
+}
+
 /** Fresh deterministic setup: safe distance and HP, ordinary model, no AI decisions. */
-export function prepareLesson(id: LessonId): Fight {
-  const fight = createFight('street', true);
+export function prepareLesson(id: LessonId, actors: LessonActors = LESSON_ACTORS): Fight {
+  const missing = lessonMissingCapabilities(id, actors);
+  if (missing.length) {
+    const detail = missing.map(entry => `${entry.seat === 'player' ? 'trainee' : 'dummy'} lacks "${entry.ability}"`).join(', ');
+    throw new RangeError(`Lesson "${id}" cannot stage this lineup: ${detail}`);
+  }
+  const fight = createFightState('street', true, {
+    p1: actors.player, p2: actors.dummy, controllers: { p1: 'human', p2: 'ai' },
+  });
+  new FightSession('street', true, fight);
   fight.phase = 'fighting'; fight.resume = 'fighting'; fight.countdown = 0; fight.time = 0;
   fight.player.x = 600; fight.worker.x = 600 + lessons[id].gap;
   fight.player.facing = 1; fight.worker.facing = -1;

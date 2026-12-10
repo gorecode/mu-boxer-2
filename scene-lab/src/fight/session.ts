@@ -6,7 +6,7 @@ import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
 import { STEP_SECONDS, validateStep } from './time.ts';
 import { copyFightInput, heldInput, idleFightInput, type FightInput } from './control-input.ts';
-import { createFightState, idleInput, identifyLiveExecutions, stepSeatGetup } from './state.ts';
+import { createFightState, idleInput, identifyLiveExecutions, seatRuntime, stepSeatGetup } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { Fight, FightEvent, Input, FightView, MatchConfig, Seat } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
@@ -15,6 +15,8 @@ import { FighterEntity } from './fighter.ts';
 import { PlayerCommandSource } from './player-controller.ts';
 import { createCpuPolicy, NeutralCpuPolicy, type CpuPolicy } from './cpu-policy.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { applyTrainingDummyRecipe } from './dummy-recipe.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
 import { AbilityGate } from './abilities.ts';
 import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
@@ -77,6 +79,29 @@ export class FightSession {
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
   }
   private fighter(id: FighterId): FighterEntity { return id === 'player' ? this.player : this.worker; }
+  /**
+   * One CPU step of the dummy seat (#513). Outside CPU mode the training dummy
+   * recipe drives the seat: the quiet, guard and after-hit semantics apply
+   * through the shared verified rule, a scripted or recorded action still
+   * travels on the seat's own motion rule, and no character policy decides —
+   * dummy behavior stays separate from combat AI. Inside CPU mode and outside
+   * training the seat's own declared policy (or the neutral default) answers.
+   */
+  private stepCpu(dt: number): void {
+    const s = this.mutable;
+    if (s.training.enabled && s.training.dummy !== 'cpu') {
+      // The dummy seat stays still on its own: the velocity resets like the old
+      // inline brain branch did, a scripted or recorded action still travels,
+      // and the verified recipe decides the stance.
+      s.worker.velocity = 0;
+      if (s.worker.action) advanceWorkerTravel(this.context, 'worker', dt);
+      const runtime = seatRuntime(s, 'p2');
+      runtime.linkDelay = Math.max(0, runtime.linkDelay - dt);
+      applyTrainingDummyRecipe(s, this.abilities, this.moves);
+      return;
+    }
+    this.policy?.step(dt);
+  }
   private emit(type: FightEvent['type'], target: FighterId, power = 0): void {
     const f = this.mutable[target]; this.mutable.events.push({ type, target, x: f.x, y: f.y, power });
   }
@@ -212,7 +237,7 @@ export class FightSession {
       else if (this.commandsP2) this.commandsP2.act(heldP2, dt);
       // An AI-driven seat still runs its own character's getup policy: a downed
       // boxer dummy rises naturally instead of lying forever (#285).
-      else if (!stepSeatGetup(s, 'p2', false, dt)) this.policy!.step(dt);
+      else if (!stepSeatGetup(s, 'p2', false, dt)) this.stepCpu(dt);
     }
     this.contacts.separate(dt);
     if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);

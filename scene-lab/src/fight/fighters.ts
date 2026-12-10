@@ -279,6 +279,9 @@ export const FIGHTERS: FighterRegistry = defineFighterRegistry([BOXER, WORKER, O
 /** Roster characters in declaration order; the pickers derive their options from this. */
 export function fighterRoster(source: FighterRegistry = FIGHTERS): readonly string[] { return source.roster; }
 
+/** Every registered character in declaration order; the practice seats stage each of them (#513). */
+export function fighterIds(source: FighterRegistry = FIGHTERS): readonly string[] { return source.ids; }
+
 /** Catalog vitals of a fighter: hp and walk speed in arena units, identical rules in either seat. */
 export function fighterVitals(id: CharacterId, source: FighterRegistry = FIGHTERS): { hp: number; walkSpeed: number } {
   const slot = combatData.fighters[source.descriptor(id).vitals];

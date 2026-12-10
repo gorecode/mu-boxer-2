@@ -40,68 +40,68 @@ export class WorkerBrain {
     }
     w.velocity = 0;
     if (brain.thrustCooldown > 0) brain.thrustCooldown = Math.max(0, brain.thrustCooldown - dt);
-    if (!s.training.enabled || s.training.dummy === 'cpu') {
-      brain.timer -= dt;
-      if (brain.timer <= 0) {
-        const interval = profile.decideEvery, thrust = profile.thrust;
-        brain.timer = interval; brain.decisions++;
-        // The prepared dirt-flick policy (#260) runs first, on the same previous-only observations,
-        // and its non-defer intents override this interval's legacy answer below.
-        this.decideDirt(profile);
-        const distance = brain.observedDistance, recovering = brain.recovering;
-        const mid = distance > thrust.minGap && distance <= thrust.maxGap;
-        const accumulate = (value: number, condition: boolean) => clamp(value + (condition ? interval : -interval * 2), 0, 2);
-        brain.pressure = accumulate(brain.pressure, brain.observedClosing && distance > thrust.closeMin && distance <= thrust.closeMax);
-        brain.crouching = accumulate(brain.crouching, brain.observedCrouch && distance <= 430);
-        brain.waiting = accumulate(brain.waiting, brain.observedIdle && distance > 320);
-        brain.retreatMemory = accumulate(brain.retreatMemory, brain.observedRetreat && mid);
-        const mistake = brain.decisions % profile.mistakeEvery === 0;
-        this.decideEscape(profile, mistake);
-        const threatened = !!(brain.observedAttack && distance <= moves[brain.observedAttack].range + 60);
-        // A jab string keeps the existing anti-jab answer; the thrust does not replace it.
-        const thrustDue = brain.thrustCooldown <= 0 && mid && brain.jabStreak === 0 && brain.observedAttack !== 'jab'
-          && !(threatened && !recovering) && (
-          brain.pressure >= thrust.pressure
-          || (recovering && brain.recoverStreak >= thrust.recoverAfter)
-          || brain.retreatMemory >= thrust.retreat
-        );
-        brain.response = brain.crouching >= .5 ? 'sweep' : thrustDue ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
-        brain.intent = threatened && !recovering && !mistake ? 'guard'
-          : recovering && !mistake && brain.recoverStreak >= profile.punishAfter ? 'punish' : distance < 210 ? 'retreat' : distance > 320 ? 'wait' : 'attack';
-        brain.low = !!brain.observedAttack && moves[brain.observedAttack].level === 'low';
-        const action = p.action;
-        const away = Math.sign(w.x - p.x);
-        brain.observedDistance = Math.abs(p.x - w.x);
-        brain.observedAttack = action && action.time >= .06 ? action.kind : null;
-        brain.observedOutcome = action && action.time >= .06 ? action.result ?? null : null;
-        // The observed attack is one specific execution (#446): its id travels with the observation,
-        // so the armed window can only be spent on the execution it actually saw.
-        brain.observedExec = action && action.time >= .06 ? action.exec ?? null : null;
-        brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
-        // The whiff punish (#412) rides the exact observed execution (#428): it arms only on a
-        // contactless recovering observation and dies at that execution's own model-time end,
-        // so a next strike begun after the poll never inherits the stale opening. The reaction
-        // keeps its delay — nothing here reads the live action between observations. This poll
-        // runs after the step clock and the action timer have both advanced this step, so the
-        // remaining life is `total - action.time` with no extra dt: the deadline is the true
-        // end, every brain step where the execution is still live may answer — the last
-        // recovery step included — and the first step after the end cannot (#438).
-        const punished = brain.recovering && brain.observedAttack && !brain.observedOutcome ? moves[brain.observedAttack] : null;
-        brain.punishUntil = punished && action ? s.time + punished.windup + punished.active + punished.recovery - action.time : 0;
-        // The visible phase of the observed execution refines the armed window's stance (#411):
-        // the nearest contact the familiar move can still deliver decides the block level.
-        if (action && action.time >= .06) observePreparedStance(s, action.kind, action.time, moves);
-        brain.jabStreak = brain.observedAttack === 'jab' ? Math.min(brain.jabStreak + 1, 99) : 0;
-        brain.recoverStreak = brain.recovering ? Math.min(brain.recoverStreak + 1, 99) : 0;
-        brain.observedCrouch = p.crouch;
-        brain.observedClosing = !p.reaction && p.stun <= 0 && p.velocity * away > 50;
-        brain.observedRetreat = !p.reaction && p.stun <= 0 && p.velocity * away < -thrust.retreatSpeed;
-        // Passivity is stationary waiting at range whatever the guard pose is:
-        // alternating stand/crouch blocks must not erase the waiting memory.
-        // Real movement, an attack or a hurt reaction still reset it.
-        brain.observedIdle = Math.abs(p.velocity) < 20 && !p.action && !p.reaction && p.stun <= 0
-          && (profile.passivePoseWaiting || !p.crouch);
-      }
+    // The brain is combat AI only (#513): the session never steps it for a
+    // training dummy seat, so every run below is a real CPU exchange.
+    brain.timer -= dt;
+    if (brain.timer <= 0) {
+      const interval = profile.decideEvery, thrust = profile.thrust;
+      brain.timer = interval; brain.decisions++;
+      // The prepared dirt-flick policy (#260) runs first, on the same previous-only observations,
+      // and its non-defer intents override this interval's legacy answer below.
+      this.decideDirt(profile);
+      const distance = brain.observedDistance, recovering = brain.recovering;
+      const mid = distance > thrust.minGap && distance <= thrust.maxGap;
+      const accumulate = (value: number, condition: boolean) => clamp(value + (condition ? interval : -interval * 2), 0, 2);
+      brain.pressure = accumulate(brain.pressure, brain.observedClosing && distance > thrust.closeMin && distance <= thrust.closeMax);
+      brain.crouching = accumulate(brain.crouching, brain.observedCrouch && distance <= 430);
+      brain.waiting = accumulate(brain.waiting, brain.observedIdle && distance > 320);
+      brain.retreatMemory = accumulate(brain.retreatMemory, brain.observedRetreat && mid);
+      const mistake = brain.decisions % profile.mistakeEvery === 0;
+      this.decideEscape(profile, mistake);
+      const threatened = !!(brain.observedAttack && distance <= moves[brain.observedAttack].range + 60);
+      // A jab string keeps the existing anti-jab answer; the thrust does not replace it.
+      const thrustDue = brain.thrustCooldown <= 0 && mid && brain.jabStreak === 0 && brain.observedAttack !== 'jab'
+        && !(threatened && !recovering) && (
+        brain.pressure >= thrust.pressure
+        || (recovering && brain.recoverStreak >= thrust.recoverAfter)
+        || brain.retreatMemory >= thrust.retreat
+      );
+      brain.response = brain.crouching >= .5 ? 'sweep' : thrustDue ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
+      brain.intent = threatened && !recovering && !mistake ? 'guard'
+        : recovering && !mistake && brain.recoverStreak >= profile.punishAfter ? 'punish' : distance < 210 ? 'retreat' : distance > 320 ? 'wait' : 'attack';
+      brain.low = !!brain.observedAttack && moves[brain.observedAttack].level === 'low';
+      const action = p.action;
+      const away = Math.sign(w.x - p.x);
+      brain.observedDistance = Math.abs(p.x - w.x);
+      brain.observedAttack = action && action.time >= .06 ? action.kind : null;
+      brain.observedOutcome = action && action.time >= .06 ? action.result ?? null : null;
+      // The observed attack is one specific execution (#446): its id travels with the observation,
+      // so the armed window can only be spent on the execution it actually saw.
+      brain.observedExec = action && action.time >= .06 ? action.exec ?? null : null;
+      brain.recovering = !!action && action.time > moves[action.kind].windup + moves[action.kind].active;
+      // The whiff punish (#412) rides the exact observed execution (#428): it arms only on a
+      // contactless recovering observation and dies at that execution's own model-time end,
+      // so a next strike begun after the poll never inherits the stale opening. The reaction
+      // keeps its delay — nothing here reads the live action between observations. This poll
+      // runs after the step clock and the action timer have both advanced this step, so the
+      // remaining life is `total - action.time` with no extra dt: the deadline is the true
+      // end, every brain step where the execution is still live may answer — the last
+      // recovery step included — and the first step after the end cannot (#438).
+      const punished = brain.recovering && brain.observedAttack && !brain.observedOutcome ? moves[brain.observedAttack] : null;
+      brain.punishUntil = punished && action ? s.time + punished.windup + punished.active + punished.recovery - action.time : 0;
+      // The visible phase of the observed execution refines the armed window's stance (#411):
+      // the nearest contact the familiar move can still deliver decides the block level.
+      if (action && action.time >= .06) observePreparedStance(s, action.kind, action.time, moves);
+      brain.jabStreak = brain.observedAttack === 'jab' ? Math.min(brain.jabStreak + 1, 99) : 0;
+      brain.recoverStreak = brain.recovering ? Math.min(brain.recoverStreak + 1, 99) : 0;
+      brain.observedCrouch = p.crouch;
+      brain.observedClosing = !p.reaction && p.stun <= 0 && p.velocity * away > 50;
+      brain.observedRetreat = !p.reaction && p.stun <= 0 && p.velocity * away < -thrust.retreatSpeed;
+      // Passivity is stationary waiting at range whatever the guard pose is:
+      // alternating stand/crouch blocks must not erase the waiting memory.
+      // Real movement, an attack or a hurt reaction still reset it.
+      brain.observedIdle = Math.abs(p.velocity) < 20 && !p.action && !p.reaction && p.stun <= 0
+        && (profile.passivePoseWaiting || !p.crouch);
     }
     if (w.action) {
       advanceWorkerTravel(this.context, 'worker', dt);
@@ -117,11 +117,6 @@ export class WorkerBrain {
     // The AI seat's link pause ticks in its own control step, like the hero's does in act().
     const rt = seatRuntime(s, 'p2');
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
-    if (s.training.enabled && s.training.dummy !== 'cpu') {
-      w.blocking = s.training.dummy === 'guard' || s.training.dummy === 'after-hit' && s.training.firstHit;
-      w.crouch = w.blocking && !!p.action && moves[p.action.kind].level === 'low';
-      return;
-    }
     s.aiWait -= dt;
     const stage = w.hp <= w.maxHp / 3 ? 3 : w.hp <= w.maxHp * 2 / 3 ? 2 : 1;
     if (stage > brain.stage) {

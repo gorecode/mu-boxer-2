@@ -1,26 +1,29 @@
 import { FightSession } from './model.ts';
 import { createFightState } from './state.ts';
-import { hasAiProfile } from './character.ts';
 import { trainingBoundary } from './lessons.ts';
 import { stageFreePracticeMarks } from './training-controls.ts';
 import type { CharacterId, Fight, FightView } from './types.ts';
 
 /**
  * Free practice (#285): one live training session against a dummy seat, with the
- * composition chosen from the acting roster. The model layer owns the fresh
- * session shape, the safe-boundary rule and the deferred-arrangement
+ * composition chosen from the registered fighters (#513). The model layer owns
+ * the fresh session shape, the safe-boundary rule and the deferred-arrangement
  * bookkeeping; the practice page only reads the view and calls the narrow
  * session operations.
  */
 
-/** Who trains and who holds the dummy seat; both come from the acting roster. */
+/** Who trains and who holds the dummy seat; both come from the registered fighters. */
 export interface FreePracticeMatchup { player: CharacterId; dummy: CharacterId }
 
-/** A fresh free session: training semantics, an AI dummy seat, no round limit and no ending. */
+/**
+ * A fresh free session: training semantics, an AI dummy seat, no round limit and
+ * no ending. Every registered fighter stages in either place; the CPU dummy runs
+ * its own declared policy or the generic neutral default. A defensive recipe the
+ * dummy seat cannot hold still stages — the recipe verifies its requirements at
+ * execution and resolves the unsupported choice to the shared idle fallback
+ * (#513), so an ability-less fighter never breaks the session.
+ */
 export function prepareFreePractice(matchup: FreePracticeMatchup, dummy: Fight['training']['dummy']): Fight {
-  if (dummy === 'cpu' && !hasAiProfile(matchup.dummy)) {
-    throw new RangeError(`No AI profile for the dummy character "${matchup.dummy}"`);
-  }
   const state = createFightState('street', true, {
     p1: matchup.player, p2: matchup.dummy, controllers: { p1: 'human', p2: 'ai' },
   });
