@@ -1,9 +1,11 @@
 import type { CombatContext } from './context.ts';
 import type { Attack } from './moves.ts';
+import type { Fight } from './types.ts';
 import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
 import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
 import { decideDash, initialDashMemory, type DashObservation } from './dash-policy.ts';
-import { dashAvailable, startDash } from './dash.ts';
+import { startDash } from './dash.ts';
+import type { VoluntaryAbility } from './abilities.ts';
 import { hitBaseCommand, HIT_MEMORY_BACKSTEP, HIT_MEMORY_REACH_MARGIN, inboundDirtThreat, observePreparedStance } from './hit-memory.ts';
 import { combatData } from './combat-data.ts';
 import { clamp } from './math.ts';
@@ -12,6 +14,10 @@ import { seatRuntime } from './state.ts';
 export class WorkerBrain {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
+  /** Every voluntary start of this seat passes the shared grant/eligibility gate. */
+  private request(s: Fight, ability: VoluntaryAbility, activate: () => void): boolean {
+    return this.context.abilities.request(s, 'p2', ability, activate);
+  }
   step(dt: number): void {
     const s = this.context.state, moves = this.context.moves;
     const w = s.worker, p = s.player, brain = s.brain;
@@ -132,7 +138,7 @@ export class WorkerBrain {
     // or it is dropped, exactly like the human command. A started dash owns the step.
     if (brain.dash.intent) {
       brain.dash.intent = false;
-      if (startDash(s, 'p2')) { brain.dash.clamp = 0; s.aiWait = profile.actDelay[brain.stage - 1]; return; }
+      if (this.request(s, 'dash', () => { startDash(s, 'p2'); })) { brain.dash.clamp = 0; s.aiWait = profile.actDelay[brain.stage - 1]; return; }
     }
     // The prepared defense (#407) owns the step against any regular answer. In reach it
     // holds the stance the familiar threat requires — or, with room behind at the reach
@@ -164,16 +170,15 @@ export class WorkerBrain {
         brain.prepared = null;
         if (distance <= 320) {
           const kind = distance <= moves.shove.range ? 'shove' : 'poke';
-          this.context.fighter('worker').action.begin(kind);
-          s.aiWait = profile.counterDelay;
+          if (this.request(s, kind, () => { this.context.fighter('worker').action.begin(kind); })) s.aiWait = profile.counterDelay;
           return;
         }
         if (brain.thrustCooldown <= 0 && distance > profile.thrust.minGap && distance <= profile.thrust.maxGap) brain.response = 'thrust';
-      } else if (ranged) { w.blocking = true; w.crouch = prepared.level === 'low'; return; }
+      } else if (ranged) { this.request(s, 'block', () => { w.blocking = true; }); w.crouch = prepared.level === 'low'; return; }
       else {
         const atWall = (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4);
-        if (distance > moves[prepared.kind].range && !atWall) this.context.fighter('worker').motion.move(-sign * HIT_MEMORY_BACKSTEP, dt);
-        else { w.blocking = true; w.crouch = prepared.level === 'low'; }
+        if (distance > moves[prepared.kind].range && !atWall) this.request(s, 'walk', () => { this.context.fighter('worker').motion.move(-sign * HIT_MEMORY_BACKSTEP, dt); });
+        else this.request(s, 'block', () => { w.blocking = true; w.crouch = prepared.level === 'low'; });
         return;
       }
     }
@@ -181,8 +186,8 @@ export class WorkerBrain {
     if (s.time >= brain.defendUntil) brain.counter = false;
     if (brain.counter && distance <= 320) {
       const kind = distance <= moves.shove.range ? 'shove' : 'poke';
-      this.context.fighter('worker').action.begin(kind, kind === 'shove' ? .08 : 0);
-      brain.counter = false; s.aiWait = profile.counterDelay; return;
+      if (this.request(s, kind, () => { this.context.fighter('worker').action.begin(kind, kind === 'shove' ? .08 : 0); })) s.aiWait = profile.counterDelay;
+      brain.counter = false; return;
     }
     if (s.time < brain.defendUntil) brain.intent = 'guard';
     const response = brain.response, band = profile.thrust;
@@ -191,23 +196,28 @@ export class WorkerBrain {
     // A dash that has already left the band, or a jab that is already out, must not spend the stored thrust.
     if (response === 'thrust' && (!responseInRange || p.action?.kind === 'jab')) brain.response = null;
     else if (s.aiWait <= 0 && response && responseInRange && !(response === 'thrust' && brain.intent === 'guard')) {
-      this.context.fighter('worker').action.begin(response); brain.response = null; brain.pressure = 0; brain.crouching = 0; brain.waiting = 0; brain.retreatMemory = 0;
-      if (response === 'thrust') brain.thrustCooldown = band.cooldown;
-      s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      const started = this.request(s, response, () => { this.context.fighter('worker').action.begin(response); });
+      brain.response = null;
+      if (started) {
+        brain.pressure = 0; brain.crouching = 0; brain.waiting = 0; brain.retreatMemory = 0;
+        if (response === 'thrust') brain.thrustCooldown = band.cooldown;
+        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+      }
       return;
     }
-    if (brain.intent === 'retreat' && distance < 210) this.context.fighter('worker').motion.move(-sign * 190, dt);
-    else if (brain.intent === 'guard') { w.blocking = true; w.crouch = brain.low; }
+    if (brain.intent === 'retreat' && distance < 210) this.request(s, 'walk', () => { this.context.fighter('worker').motion.move(-sign * 190, dt); });
+    else if (brain.intent === 'guard') this.request(s, 'block', () => { w.blocking = true; w.crouch = brain.low; });
     if (!w.blocking && s.aiWait <= 0 && brain.decisions >= 4) {
       const answer = brain.jabStreak >= profile.jabPatience
         ? distance <= moves.shove.range ? 'shove' : distance <= 345 ? 'sweep' : distance <= 800 ? 'spin' : null
         : null;
-      if (answer) { this.context.fighter('worker').action.begin(answer); brain.jabStreak = 0; }
-      else if (distance <= moves.shove.range) this.context.fighter('worker').action.begin('shove');
+      if (answer) { if (this.request(s, answer, () => { this.context.fighter('worker').action.begin(answer); })) brain.jabStreak = 0; }
+      else if (distance <= moves.shove.range) this.request(s, 'shove', () => { this.context.fighter('worker').action.begin('shove'); });
       else if (distance <= 320) {
         const pattern: Attack[] = brain.stage === 2 ? ['poke', 'lowHigh', 'poke', 'sweep', 'lowHigh'] : ['poke', 'lowHigh', 'overhead', 'sweep'];
-        this.context.fighter('worker').action.begin(brain.intent === 'punish' ? 'poke' : pattern[s.aiTurn % pattern.length]);
-      } else if (profile.approachSpeed > 0 && brain.intent !== 'guard') this.context.fighter('worker').motion.move(sign * profile.approachSpeed, dt);
+        const kind = brain.intent === 'punish' ? 'poke' : pattern[s.aiTurn % pattern.length];
+        this.request(s, kind, () => { this.context.fighter('worker').action.begin(kind); });
+      } else if (profile.approachSpeed > 0 && brain.intent !== 'guard') this.request(s, 'walk', () => { this.context.fighter('worker').motion.move(sign * profile.approachSpeed, dt); });
       if (w.action) {
         s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
       }
@@ -247,7 +257,7 @@ export class WorkerBrain {
       distance: Math.abs(p.x - w.x),
       atWall: (sign > 0 && w.x >= combatData.arena.maxX - 4) || (sign < 0 && w.x <= combatData.arena.minX + 4),
       selfCanAct: w.hp > 0 && !w.action && !w.reaction && w.stun <= 0 && w.y === 0 && !w.dash,
-      available: dashAvailable(s, 'p2'),
+      available: this.context.abilities.available(s, 'p2').includes('dash'),
       whiffWindow: observedWhiff,
       liveWhiffWindow: liveWhiff,
       defendWindow: s.time < brain.defendUntil,
@@ -313,8 +323,9 @@ export class WorkerBrain {
     if (dirt.memory.mode === 'awaiting') {
       if (dirt.pendingAction === 'dirtFlick') {
         dirt.pendingAction = null;
-        this.context.fighter('worker').action.begin('dirtFlick');
-        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+        if (this.request(s, 'dirtFlick', () => { this.context.fighter('worker').action.begin('dirtFlick'); })) {
+          s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+        }
       }
       return true;
     }
@@ -322,14 +333,15 @@ export class WorkerBrain {
       const stun = s.dirtFlick.faceStun.player;
       if (!stun || stun.owner !== 'worker' || stun.remaining <= 0) return false;
       if (distance > params.engageRange) {
-        if (!wallBlocked) this.context.fighter('worker').motion.move(sign * dirt.approachSpeed, dt);
+        if (!wallBlocked) this.request(s, 'walk', () => { this.context.fighter('worker').motion.move(sign * dirt.approachSpeed, dt); });
         return true;
       }
       if (dirt.pendingAction === 'strike') {
         dirt.pendingAction = null;
         const kind = distance <= this.context.moves.shove.range ? 'shove' : 'poke';
-        this.context.fighter('worker').action.begin(kind);
-        s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+        if (this.request(s, kind, () => { this.context.fighter('worker').action.begin(kind); })) {
+          s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];
+        }
       }
       return true;
     }

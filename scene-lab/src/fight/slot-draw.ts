@@ -1,10 +1,11 @@
-import type { FightView as Fight, MatchConfig } from './types.ts';
+import type { CharacterId, FightView as Fight, MatchConfig } from './types.ts';
 
 export type ArenaSlot = 'player' | 'worker';
 
 /** How one simulation slot is drawn: sprites follow the character, flight follows the slot. */
 export interface ArenaSlotDraw {
   slot: ArenaSlot;
+  character: CharacterId;
   worker: boolean;
   /** AI worker pose-change flourish. A human worker never borrows the brain timer. */
   changing: boolean;
@@ -104,12 +105,12 @@ export function arenaSlotPlan(s: {
   const cues: ArenaSlot[] = [];
   const order = orderSlots.map((slot): ArenaSlotDraw => {
     const seat = slot === 'player' ? 'p1' : 'p2';
-    const worker = s.match[seat] === 'worker';
+    const character = s.match[seat], worker = character === 'worker';
     if (worker) cues.push(slot);
     const getup = slot === 'player' ? s.getup : s.p2.getup;
     const rise = !worker && getup.state?.phase === 'getup' ? getup.state.progress : undefined;
     const changing = worker && s.match.controllers[seat] === 'ai' && s.brain.stageTime > 0;
-    return { slot, worker, changing, rise };
+    return { slot, character, worker, changing, rise };
   });
   return { order, cues };
 }

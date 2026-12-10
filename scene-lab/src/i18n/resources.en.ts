@@ -145,6 +145,7 @@ export const game = {
     characters: {
       boxer: 'Boxer',
       worker: 'Worker',
+      officer: 'Officer',
     },
     seat: { p1: 'P1', p2: 'P2' },
     round: 'MATCH',
@@ -230,6 +231,7 @@ export const hud = {
   names: {
     boxer: 'BOXER',
     worker: 'WORKER',
+    officer: 'OFFICER',
   },
   guard: {
     label: 'GUARD',
@@ -238,6 +240,7 @@ export const hud = {
   aria: {
     shell: 'Fight arena',
     arena: 'Fight against the Worker.',
+    arenaOfficer: 'Fight against the Officer.',
     arenaVersus: {
       'boxer-boxer': 'Fight: {{p1}} versus Boxer.',
       'boxer-worker': 'Fight: Boxer versus Worker.',
@@ -245,10 +248,10 @@ export const hud = {
       'worker-worker': 'Fight: {{p1}} versus Worker.',
     },
     hud: 'Fight state',
-    health: { boxer: 'Boxer health', worker: 'Worker health' },
-    guard: { boxer: 'Boxer guard', worker: 'Worker guard' },
-    healthSeat: { boxer: '{{seat}} Boxer health', worker: '{{seat}} Worker health' },
-    guardSeat: { boxer: '{{seat}} Boxer guard', worker: '{{seat}} Worker guard' },
+    health: { boxer: 'Boxer health', worker: 'Worker health', officer: 'Officer health' },
+    guard: { boxer: 'Boxer guard', worker: 'Worker guard', officer: 'Officer guard' },
+    healthSeat: { boxer: '{{seat}} Boxer health', worker: '{{seat}} Worker health', officer: '{{seat}} Officer health' },
+    guardSeat: { boxer: '{{seat}} Boxer guard', worker: '{{seat}} Worker guard', officer: '{{seat}} Officer guard' },
     touch: 'Touch controls',
   },
   guardLowSuffix: ' · low guard',
@@ -345,6 +348,7 @@ export const hud = {
     titleDraw: 'HONOURS EVEN.',
     titleLoss: 'THE WRONG ARGUMENT.',
     copyWin: 'The Worker raised no more objections.',
+    copyWinOfficer: 'The Officer raised no more objections.',
     copyDraw: 'This calls for another discussion.',
     copyLoss: 'The shovel had arguments of its own. Try blocking and countering.',
     koTime: 'TIME!',

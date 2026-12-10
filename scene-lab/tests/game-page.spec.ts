@@ -163,7 +163,7 @@ async function expectReachable(page: Page, selector: string): Promise<void> {
   expect(reachable, `${selector} is the hit target at its centre`).toBe(true);
 }
 
-test('a full run: menu, backstory, a new game, story scenes, the real fight, six stubs and the finale', async ({ page }, info) => {
+test('a full run: menu, backstory, a new game, story scenes, two fights, five stubs and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
   test.setTimeout(180_000);
   const errors: string[] = [];
@@ -234,17 +234,34 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
   await expect(body(page)).toHaveAttribute('data-stage', 'precinct');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'precinct');
 
-  for (const stage of ['precinct', 'animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+  // The precinct cutscene now opens the real Officer fight; its victory continues to the Animator chapter.
+  await playStage(page, 'precinct', { screen: 'fight', stage: 'precinct' });
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
+  await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
+  await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-fight.png') });
+  await winFight(page);
+  await page.clock.runFor(3000);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-result.png') });
+  await page.locator('#fight-continue').click();
+  await expect(body(page)).toHaveAttribute('data-stage', 'animator');
+
+  for (const stage of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
     await expect(body(page)).toHaveAttribute('data-stage', stage);
-    const encounter = stageById(stage).encounter!;
+    const encounter = stageById(stage).encounter;
+    if (encounter?.kind !== 'stub') throw new Error(`expected a stub at ${stage}`);
     await expect(page.locator('#stub')).toHaveCount(0);
     await playStage(page, stage, { screen: 'stub', stage });
     await expect(page.locator('#stub-opponent')).toHaveText(encounter.opponent);
-    await expect(page.locator('#stub-text')).toHaveText(encounter.message!);
+    await expect(page.locator('#stub-text')).toHaveText(encounter.message);
     await expect(page.locator('#stub-continue')).toHaveText('Продолжить историю');
     await expectQuickCornerClear(page, '#stub-continue');
     await expectQuickCornerClear(page, '#stub-text');
-    if (stage === 'precinct') await page.locator('#stub').screenshot({ path: info.outputPath('stub.png') });
+    if (stage === 'animator') await page.locator('#stub').screenshot({ path: info.outputPath('stub.png') });
     await page.locator('#stub-continue').click();
   }
 
@@ -273,12 +290,12 @@ test('a full run: menu, backstory, a new game, story scenes, the real fight, six
 });
 
 test('an intermediate stub card exits to the menu by pad, Escape and the button; each new entry restarts the story', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
   await installPad(page);
   await openGame(page);
 
   /** Starts a new run from the menu, plays it into the first stub card and reports the intro token. */
-  const reachPrecinctStub = async (): Promise<number> => {
+  const reachFirstStub = async (): Promise<number> => {
     await page.locator('#new-game').click();
     await expect(body(page)).toHaveAttribute('data-screen', 'intro');
     const introToken = Number(await body(page).getAttribute('data-token'));
@@ -294,11 +311,19 @@ test('an intermediate stub card exits to the menu by pad, Escape and the button;
     await expect(arena(page)).toHaveAttribute('data-phase', 'win');
     await expect(body(page)).toHaveAttribute('data-result', 'win');
     await page.locator('#fight-continue').click();
-    await playStage(page, 'precinct', { screen: 'stub', stage: 'precinct' });
+    await playStage(page, 'precinct', { screen: 'fight', stage: 'precinct' });
+    await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+    await page.clock.runFor(1800);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await winFight(page);
+    await page.clock.runFor(3000);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+    await page.locator('#fight-continue').click();
+    await playStage(page, 'animator', { screen: 'stub', stage: 'animator' });
     return introToken;
   };
 
-  const token = await reachPrecinctStub();
+  const token = await reachFirstStub();
   await expect(page.locator('#stub-continue')).toHaveText('Продолжить историю');
   await expect(page.locator('#stub-back-to-menu')).toHaveText('В главное меню');
   await expectQuickCornerClear(page, '#stub-back-to-menu');
@@ -309,13 +334,13 @@ test('an intermediate stub card exits to the menu by pad, Escape and the button;
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 
   // A re-entry starts the story over, not the abandoned chapter.
-  const secondToken = await reachPrecinctStub();
+  const secondToken = await reachFirstStub();
   expect(secondToken).toBeGreaterThan(token);
   await page.keyboard.press('Escape');
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 
   // The visible button is the shared route out of every intermediate card.
-  const thirdToken = await reachPrecinctStub();
+  const thirdToken = await reachFirstStub();
   expect(thirdToken).toBeGreaterThan(secondToken);
   await page.locator('#stub-back-to-menu').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');

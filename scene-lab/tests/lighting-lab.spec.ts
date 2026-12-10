@@ -293,7 +293,7 @@ test('pause, restart, scenario change, resize, DPR and context loss keep one loo
   const errors = await open(page);
   const stats = (): Promise<LabStats> => page.evaluate(() => window.lightingLab.stats());
   const first = await stats();
-  expect(first.loops).toBe(1); expect(first.gl?.status).toBe('ok'); expect(first.gl?.textures).toBe(128); expect(first.gl?.programs).toBe(1); expect(first.gl?.buffers).toBe(1);
+  expect(first.loops).toBe(1); expect(first.gl?.status).toBe('ok'); expect(first.gl?.textures).toBe(132); expect(first.gl?.programs).toBe(1); expect(first.gl?.buffers).toBe(1);
   expect(first.listeners).toBe(6);
   const setPaused = async (paused: boolean): Promise<void> => {
     if ((await attribute(page, 'paused')) !== String(paused)) await page.locator('#play').click();
@@ -323,7 +323,7 @@ test('pause, restart, scenario change, resize, DPR and context loss keep one loo
   await page.clock.runFor(50);
   expect(await attribute(page, 'paused')).toBe('true');
   const last = await stats();
-  expect(last.loops).toBe(1); expect(last.gl?.lost).toBe(0); expect(last.gl?.textures).toBe(128); expect(last.gl?.programs).toBe(1);
+  expect(last.loops).toBe(1); expect(last.gl?.lost).toBe(0); expect(last.gl?.textures).toBe(132); expect(last.gl?.programs).toBe(1);
   expect(last.listeners).toBe(first.listeners);
   expect(last.frames).toBeGreaterThan(first.frames + 20);
   expect(await page.evaluate(() => [document.querySelector<HTMLCanvasElement>('#lit')!.width, document.querySelector<HTMLCanvasElement>('#lit')!.height])).toEqual([1600, 900]);
@@ -451,7 +451,7 @@ test('disposing releases the context, the loop and the listeners; remounting sta
     await expect.poll(() => page.evaluate(() => window.lightingHost.stats()?.ready ?? false), { timeout: 60_000 }).toBe(true);
     const stats = await page.evaluate(() => window.lightingHost.stats()!);
     expect(stats.loops).toBe(1); expect(stats.listeners).toBe(6);
-    expect([stats.gl?.textures, stats.gl?.programs, stats.gl?.listeners]).toEqual([128, 1, 2]);
+    expect([stats.gl?.textures, stats.gl?.programs, stats.gl?.listeners]).toEqual([132, 1, 2]);
     const closed = await page.evaluate(async () => {
       const canvas = document.querySelector<HTMLCanvasElement>('#lit')!, gl = canvas.getContext('webgl2')!, frames = Number(canvas.dataset.frames);
       window.lightingHost.close();

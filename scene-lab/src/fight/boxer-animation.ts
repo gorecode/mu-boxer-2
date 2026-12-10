@@ -7,6 +7,17 @@ export type { SpriteCategory } from './sprite-sets.ts';
 
 export const walkStride = 134;
 /**
+ * The approved campaign Officer idle: two registered cels over one 1320 ms cycle,
+ * 730 ms then 590 ms. The phase comes from the fight clock, so pause and hitstop
+ * freeze the breathing exactly like every other simulation clock.
+ */
+export const officerIdleCycleMs = 1320;
+export const officerIdleDurationsMs = [730, 590] as const;
+export function officerIdleIndex(time: number): 0 | 1 {
+  const phase = ((time * 1000) % officerIdleCycleMs + officerIdleCycleMs) % officerIdleCycleMs;
+  return phase < officerIdleDurationsMs[0] ? 0 : 1;
+}
+/**
  * The approved worker walk A «Ровный шаг» (handoff walk-a @6019924): six drawings
  * over 376 game pixels of directed ground. Phases advance on resolved forward
  * displacement and play in reverse on retreat, so the pose index below comes straight

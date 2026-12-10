@@ -7,12 +7,14 @@ import { STEP_SECONDS, validateStep } from './time.ts';
 import { copyFightInput, heldInput, idleFightInput, type FightInput } from './control-input.ts';
 import { createFightState, idleInput, identifyLiveExecutions, stepSeatGetup } from './state.ts';
 import type { Difficulty } from './difficulty.ts';
-import type { Fight, FightEvent, Input, FightView, Seat } from './types.ts';
+import type { Fight, FightEvent, Input, FightView, MatchConfig, Seat } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { InputTraceReport } from './input-latency.ts';
 import { FighterEntity } from './fighter.ts';
 import { PlayerCommandSource } from './player-controller.ts';
 import { WorkerBrain } from './worker-brain.ts';
+import { OfficerBrain, type CpuPolicy } from './officer-brain.ts';
+import { AbilityGate } from './abilities.ts';
 import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
 import { RoundLifecycle } from './round.ts';
@@ -34,17 +36,20 @@ export class FightSession {
   private readonly commandsP2: PlayerCommandSource | null;
   /** The dummy seat's temporary command path (#292); created on first directed step, kept for the session. */
   private directedP2: PlayerCommandSource | null = null;
-  private readonly brain: WorkerBrain | null;
+  private readonly abilities: AbilityGate;
+  private readonly policy: CpuPolicy | null;
   private readonly contacts: ContactResolver;
   private readonly projectiles: Projectiles;
   private readonly round: RoundLifecycle;
   private disposed = false;
-  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog) {
-    this.mutable = state ?? createFightState(difficulty, training);
+  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig) {
+    this.mutable = state ?? createFightState(difficulty, training, match);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
+    this.abilities = new AbilityGate(() => this.moves);
     const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
+      abilities: this.abilities,
       fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
       get projectiles() { return projectilesOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
@@ -54,7 +59,10 @@ export class FightSession {
     this.worker = new FighterEntity('worker', this.mutable.worker, context);
     this.commands = new PlayerCommandSource(context, 'p1');
     this.commandsP2 = this.mutable.match.controllers.p2 === 'human' ? new PlayerCommandSource(context, 'p2') : null;
-    this.brain = this.commandsP2 ? null : new WorkerBrain(context);
+    // An AI seat runs its own character's policy. The Worker keeps his established
+    // brain; the campaign Officer has an intentionally empty voluntary set.
+    this.policy = this.commandsP2 ? null
+      : this.mutable.match.p2 === 'officer' ? new OfficerBrain(context) : new WorkerBrain(context);
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
     this.projectiles = new Projectiles(context);
     this.training = new TrainingControls(context, () => this.alive());
@@ -196,7 +204,7 @@ export class FightSession {
       else if (this.commandsP2) this.commandsP2.act(heldP2, dt);
       // An AI-driven seat still runs its own character's getup policy: a downed
       // boxer dummy rises naturally instead of lying forever (#285).
-      else if (!stepSeatGetup(s, 'p2', false, dt)) this.brain!.step(dt);
+      else if (!stepSeatGetup(s, 'p2', false, dt)) this.policy!.step(dt);
     }
     this.contacts.separate(dt);
     if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);

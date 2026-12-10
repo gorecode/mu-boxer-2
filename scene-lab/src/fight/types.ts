@@ -10,7 +10,7 @@ export type PressButton = 'light' | 'heavy' | 'leadKick' | 'rearKick';
 /** One player place in a round; a seat owns a controller, not a character. */
 export type Seat = 'p1' | 'p2';
 /** Which drawn fighter's moves, poses and catalog parameters a seat runs. */
-export type CharacterId = 'boxer' | 'worker';
+export type CharacterId = 'boxer' | 'worker' | 'officer';
 /** Who drives a seat this round; the pair is fixed when the round is created. */
 export type ControllerKind = 'human' | 'ai';
 export interface MatchConfig {

@@ -163,7 +163,8 @@ export class Projectiles {
       const victim: FighterId = clod.owner === 'player' ? 'worker' : 'player';
       const f = s[victim], sweep = this.sweeps.get(clod.id);
       if (!sweep || f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
-      const best = firstContact(sweep, fighterGeometry(f, s.match[victim === 'player' ? 'p1' : 'p2'] === 'worker', this.context.moves).hurt, fighterFaceZones(f, s.match[victim === 'player' ? 'p1' : 'p2'] === 'worker', this.context.moves), tuning.radius);
+      const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
+      const best = firstContact(sweep, fighterGeometry(f, worker, this.context.moves, character).hurt, fighterFaceZones(f, worker, this.context.moves, character), tuning.radius);
       if (!best) continue;
       const guarded = f.blocking && (clod.x - f.x) * f.facing > 0 &&
         (tuning.level === 'low' ? f.crouch : tuning.level === 'overhead' ? !f.crouch : true);

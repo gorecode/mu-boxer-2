@@ -19,7 +19,7 @@ import {
 
 const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
 
-const portraits = { boxer: publicAsset('art/fight/boxer-0.webp'), worker: publicAsset('art/fight/worker-0.webp') };
+const portraits = { boxer: publicAsset('art/fight/boxer-0.webp'), worker: publicAsset('art/fight/worker-0.webp'), officer: publicAsset('art/fight/officer-0.webp') };
 
 export interface VersusSelectScreenProps {
   onLaunch?: (launch: VersusLaunch) => void;

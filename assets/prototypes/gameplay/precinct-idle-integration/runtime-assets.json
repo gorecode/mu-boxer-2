@@ -1,0 +1,38 @@
+[
+ {
+  "key": "officer",
+  "index": 0,
+  "source": "handoff/precinct-graphics/idle-c/frames/c-1.png",
+  "source_revision": "d79212f9225d24ac123ffe9a4d286812ace8d9fa",
+  "source_sha256": "7a1d4ef04c053e51ef3c686f70ee376027c80e6db4c10b8cd0478aa608cbe79b",
+  "runtime": "public/art/fight/officer-0.webp",
+  "runtime_sha256": "317db2c806f602a79e4bce2be9b5b96ea904200e3a35429e38922d2ebf85cf10",
+  "registration": {
+   "width": 452,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 1,
+  "source": "handoff/precinct-graphics/idle-c/frames/c-3.png",
+  "source_revision": "d79212f9225d24ac123ffe9a4d286812ace8d9fa",
+  "source_sha256": "3a1fe8e984811967cfe05506599a62ef38e19d9635926a29372e677135b45b8b",
+  "runtime": "public/art/fight/officer-1.webp",
+  "runtime_sha256": "572d8437c19032ebd73d56d046eff4a022fc9d27e64867d6eb9647714857f413",
+  "registration": {
+   "width": 452,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ }
+]

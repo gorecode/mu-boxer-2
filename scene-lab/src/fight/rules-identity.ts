@@ -60,8 +60,11 @@ import { combatData } from './combat-data.ts';
  * while only the medium-range space gain verifies the observed execution on the decision step
  * (#487), so a moment whose heavy only enters recovery between the poll and the decision
  * replays without the metered escape it used to fire.
+ * Version 21 is that bump for the campaign Officer and the shared voluntary ability gate (#497):
+ * AI and human starts now revalidate an explicit per-character grant and the live state before
+ * activation, the Officer's empty set always idles, and the catalog gains his idle hurt geometry.
  */
-export const RULES_IDENTITY_VERSION = 20;
+export const RULES_IDENTITY_VERSION = 21;
 
 export interface RulesIdentity { version: number; digest: string }
 

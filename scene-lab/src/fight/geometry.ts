@@ -2,7 +2,7 @@ import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
 import { boxerPose, jabFrame, crossFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
-import type { FighterView as Fighter } from './types.ts';
+import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
 export interface Geometry { hurt: Box[]; hit: Box[] }
 export function overlaps(a: Box, b: Box): boolean {
@@ -14,7 +14,8 @@ export function overlaps(a: Box, b: Box): boolean {
  * hurt boxes they refine. A pose without an entry has no face: the clod then reads as a body hit instead
  * of inventing a face above the drawn figure. Hair, the back of the head and raised arms stay outside.
  */
-export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves): Box[] {
+export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer'): Box[] {
+  if (character === 'officer') return [];
   const face = combatData.geometry.face;
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
   const frame = worker ? null : jabFrame(f, catalog), step = worker ? null : walkFrame(f, catalog);
@@ -35,7 +36,15 @@ export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatal
   });
   return local.map(world);
 }
-export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves): Geometry {
+export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer'): Geometry {
+  const world = (b: Box): Box => ({
+    left: f.x + (f.facing === 1 ? b.left : -b.right), right: f.x + (f.facing === 1 ? b.right : -b.left),
+    bottom: f.y + b.bottom, top: f.y + b.top,
+  });
+  // The Officer's approved idle cels never change pose; one measured silhouette envelope
+  // stays his hurt geometry through passive reactions and the ending. He owns no hit art
+  // or voluntary move, so his strike side is always empty.
+  if (character === 'officer') return { hurt: combatData.geometry.officer.map(world), hit: [] };
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
   const frame = worker ? null : jabFrame(f, catalog);
   const step = worker ? null : walkFrame(f, catalog);
@@ -49,9 +58,5 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     : f.action?.kind === 'heavy' && cel?.pose === 12 ? boxerHurtByPose[boxerPose(f, catalog)] ?? cel.hurt
     : f.action?.kind === 'jab' && cel?.phase === 'recovery' && f.crouch ? crouching
     : cel?.hurt ?? (f.crouch ? crouching : standing);
-  const world = (b: Box): Box => ({
-    left: f.x + (f.facing === 1 ? b.left : -b.right), right: f.x + (f.facing === 1 ? b.right : -b.left),
-    bottom: f.y + b.bottom, top: f.y + b.top,
-  });
   return { hurt: hurt.map(world), hit: (f.action && strikeAt(f.action.kind, f.action.time, catalog) >= 0 ? cel?.hit ?? [] : []).map(world) };
 }
