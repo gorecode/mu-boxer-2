@@ -26,6 +26,9 @@ export type SparringOutcome = 'win' | 'loss' | 'draw' | 'timeout' | 'invalid';
 /** Коды Судьи, означающие «бюджет закончился без результата», а не сломанный прогон. */
 const BUDGET_CODES: ReadonlySet<string> = new Set(['missing-result', 'timeout', 'budget']);
 
+const isFinished = (episode: SparringEpisode): boolean =>
+  episode.outcome === 'win' || episode.outcome === 'loss' || episode.outcome === 'draw';
+
 export interface CatalogRules { kind: string; version: number; playerMaxHp: number; workerMaxHp: number }
 
 export interface EpisodeRules extends CatalogRules { difficulty: Difficulty }
@@ -172,7 +175,24 @@ function finishedDurationDefect(episode: SparringEpisode): string | null {
   return null;
 }
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, длительность активного боя у финального исхода (#483). */
+/**
+ * Финальный исход обязан донести terminal с той же фазой (#502): в спарринге
+ * `terminal.phase` — сам исход боя (win/loss/draw), и rollup считал строку по
+ * заявленному outcome. Finished-строка без terminal или с чужой фазой —
+ * повреждённая запись. timeout/invalid остаются штатной неполнотой с явным null.
+ */
+function finishedTerminalDefect(episode: SparringEpisode): string | null {
+  if (!isFinished(episode)) return null;
+  if (episode.terminal === null) {
+    return `terminal is null for the finished outcome "${episode.outcome}"`;
+  }
+  if (episode.terminal.phase !== episode.outcome) {
+    return `terminal.phase ${JSON.stringify(episode.terminal.phase)} does not match the outcome "${episode.outcome}"`;
+  }
+  return null;
+}
+
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, длительность активного боя (#483) и terminal финального исхода (#502). */
 export function validateEpisodes(episodes: readonly SparringEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -197,6 +217,10 @@ export function validateEpisodes(episodes: readonly SparringEpisode[]): void {
     // finished-строка без конечного неотрицательного числа отвергается.
     const durationDefect = finishedDurationDefect(episode);
     if (durationDefect) fail(`episode ${String(episode.id)}: ${durationDefect}`);
+    // Finished-строка обязана донести terminal с той же фазой, что заявленный
+    // исход: rollup не должен считать исход по неподтверждённой метке (#502).
+    const terminalDefect = finishedTerminalDefect(episode);
+    if (terminalDefect) fail(`episode ${String(episode.id)}: ${terminalDefect}`);
     if (seen.has(episode.id)) fail(`duplicate episode id ${episode.id}`);
     seen.add(episode.id);
     assertFiniteDeep(episode, `episode ${episode.id}`);
@@ -499,9 +523,6 @@ export interface BalanceReport {
   episodes: SparringEpisode[];
   summary: SparringSummary;
 }
-
-const isFinished = (episode: SparringEpisode): boolean =>
-  episode.outcome === 'win' || episode.outcome === 'loss' || episode.outcome === 'draw';
 
 /** Отчёт = meta + эпизоды + сводка; полнота пересчитывается, а не принимается на слово. */
 export function buildBalanceReport(episodes: readonly SparringEpisode[], meta: Omit<BalanceMeta, 'complete'>): BalanceReport {
