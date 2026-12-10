@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { idleInput, moves, pauseFight, resumeFight, sessionOf, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import {
-  LessonAttempt, LessonTrainer, lessonIds, lessons, prepareLesson, trainingBoundary,
-  type LessonId, type LessonResult, type LessonRuntime,
+  LessonAttempt, LessonTrainer, lessonEligible, lessonIds, lessonMissingCapabilities, lessons, prepareLesson, trainingBoundary,
+  type LessonActors, type LessonId, type LessonResult, type LessonRuntime,
 } from '../src/fight/lessons.ts';
 
 const dt = 1 / 120;
@@ -369,4 +369,50 @@ test('spent health and guard are restored only at a safe exchange boundary', () 
   assert.equal(s.fight.player.guard, 100);
   trainerStep(s, { light: true });
   assert.equal(trainingBoundary(s.fight), false);
+});
+
+test('exercises are offered only when the staged pair satisfies their declared actors', () => {
+  const actors: LessonActors = { player: 'boxer', dummy: 'worker' };
+  // The authored pair runs every exercise.
+  for (const id of lessonIds) {
+    assert.deepEqual(lessonMissingCapabilities(id, actors), [], `${id} stages for the story pair`);
+    assert.equal(lessonEligible(id, actors), true);
+  }
+  // The dummy seat must own the scripted threat.
+  assert.deepEqual(lessonMissingCapabilities('lowHigh', { player: 'boxer', dummy: 'boxer' }), [{ seat: 'dummy', ability: 'lowHigh' }]);
+  assert.deepEqual(lessonMissingCapabilities('punish', { player: 'boxer', dummy: 'boxer' }), [{ seat: 'dummy', ability: 'thrust' }]);
+  assert.equal(lessonEligible('lowHigh', { player: 'boxer', dummy: 'boxer' }), false);
+  // The trainee must own the judged moves.
+  assert.deepEqual(lessonMissingCapabilities('combo', { player: 'worker', dummy: 'worker' }), [
+    { seat: 'player', ability: 'jab' }, { seat: 'player', ability: 'cross' }, { seat: 'player', ability: 'heavy' },
+  ]);
+  assert.deepEqual(lessonMissingCapabilities('heelSwap', { player: 'worker', dummy: 'worker' }), [
+    { seat: 'player', ability: 'heelSlide' }, { seat: 'player', ability: 'ram' },
+  ]);
+  assert.deepEqual(lessonMissingCapabilities('lowHigh', { player: 'officer', dummy: 'worker' }), [
+    { seat: 'player', ability: 'block' }, { seat: 'player', ability: 'crouch' },
+  ]);
+  // The recovery-window exercise needs any scoring strike and its scripted thrust.
+  assert.deepEqual(lessonMissingCapabilities('punish', { player: 'worker', dummy: 'worker' }), []);
+  assert.deepEqual(lessonMissingCapabilities('punish', { player: 'officer', dummy: 'worker' }), [{ seat: 'player', ability: 'scoring' }]);
+  // The Officer trainee can run no exercise at all.
+  for (const id of lessonIds) assert.equal(lessonEligible(id, { player: 'officer', dummy: 'officer' }), false);
+});
+
+test('an exercise stages its chosen actors and refuses an ineligible pair by name', () => {
+  // A worker trainee can hold the low-high guard: the staging carries the pair.
+  const staged = prepareLesson('lowHigh', { player: 'worker', dummy: 'worker' });
+  assert.deepEqual(staged.match, { p1: 'worker', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
+  assert.equal(staged.worker.maxHp, staged.player.maxHp);
+  assert.equal(staged.worker.x - staged.player.x, lessons.lowHigh.gap);
+  sessionOf(staged).dispose();
+  // Ineligible stagings fail as named errors before any world is built.
+  assert.throws(() => prepareLesson('combo', { player: 'officer', dummy: 'worker' }),
+    /trainee lacks "jab"/, 'an ability-less trainee cannot stage combo');
+  assert.throws(() => prepareLesson('punish', { player: 'boxer', dummy: 'boxer' }),
+    /dummy lacks "thrust"/, 'a threat-less dummy cannot stage punish');
+  // The authored staging stays the default pair.
+  const authored = prepareLesson('combo');
+  assert.equal(authored.match.p1, 'boxer'); assert.equal(authored.match.p2, 'worker');
+  sessionOf(authored).dispose();
 });

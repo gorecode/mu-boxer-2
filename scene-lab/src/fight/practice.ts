@@ -191,7 +191,7 @@ export function mountPractice(host: PracticeHost): PracticeTools {
   // note names the missing capability instead of a silent gap (#513).
   const lessonNote = document.createElement('p');
   lessonNote.id = 'practice-lessons-note';
-  lessonNote.className = 'practice-pause-label';
+  lessonNote.className = 'practice-lessons-note';
   lessonNote.hidden = true;
   pausePicker.append(pauseLabel, pauseGrid, lessonNote);
   const pauseCard = get('pause-card');

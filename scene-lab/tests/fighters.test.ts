@@ -70,7 +70,7 @@ test('the registry is the one declaration of identity, vitals, art and capabilit
 test('the derived adapters agree with the declarations', () => {
   assert.equal(hasAiProfile('worker'), true);
   assert.equal(hasAiProfile('officer'), true, 'the campaign policy is a named one');
-  assert.equal(hasAiProfile('boxer'), false, 'no named policy, no CPU dummy');
+  assert.equal(hasAiProfile('boxer'), false, 'no named policy: the CPU seat runs the neutral default');
   const boxer = humanProfile('boxer'), worker = humanProfile('worker'), officer = humanProfile('officer');
   assert.equal(boxer.control, 'boxer');
   assert.equal(worker.control, 'worker');
