@@ -9,8 +9,14 @@ export interface Ending { result: Outcome; reason: 'ko' | 'time'; stage: 'fall' 
 export type PressButton = 'light' | 'heavy' | 'leadKick' | 'rearKick';
 /** One player place in a round; a seat owns a controller, not a character. */
 export type Seat = 'p1' | 'p2';
-/** Which drawn fighter's moves, poses and catalog parameters a seat runs. */
-export type CharacterId = 'boxer' | 'worker' | 'officer';
+/**
+ * Which drawn fighter's moves, poses and catalog parameters a seat runs. The id
+ * is the stable key of the descriptor registry (`fight/fighters.ts`); the three
+ * shipped fighters register there, and validated test descriptors may register
+ * any other id in their own registry. Unknown ids are named registry errors,
+ * never silent fallbacks.
+ */
+export type CharacterId = string;
 /** Who drives a seat this round; the pair is fixed when the round is created. */
 export type ControllerKind = 'human' | 'ai';
 export interface MatchConfig {

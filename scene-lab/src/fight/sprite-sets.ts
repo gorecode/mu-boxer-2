@@ -1,5 +1,3 @@
-import type { CharacterId } from './types.ts';
-
 /** The two approved Officer idle cels, then the six approved walk C cels of the campaign figure. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
@@ -30,12 +28,8 @@ export type SpriteCategory = keyof typeof spriteSets;
 export const spriteCategories = Object.keys(spriteSets) as SpriteCategory[];
 /** The base set that owns pose indices and pose-indexed hurt geometry of a fighter. */
 export const fighterSet = (worker: boolean): 'boxer' | 'worker' => worker ? 'worker' : 'boxer';
-/** The base set of a character; the campaign Officer keeps his own two-cel idle strip. */
-export const characterSet = (character: CharacterId): 'boxer' | 'worker' | 'officer' => character;
 /** Highest pose index a fighter set draws: its drawings are exactly `0 .. count - 1`. */
 export const poseLimit = (worker: boolean): number => spriteSets[fighterSet(worker)].count - 1;
-/** Highest registered drawing index of one character. */
-export const characterPoseLimit = (character: CharacterId): number => spriteSets[characterSet(character)].count - 1;
 
 export interface SpriteFrame { width: number; height: number; anchorX: number; anchorY: number; scale: number }
 export type SpriteManifest = { [K in SpriteCategory]: SpriteFrame[] };

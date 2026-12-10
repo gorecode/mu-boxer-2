@@ -2,64 +2,30 @@ import { combatData } from './combat-data.ts';
 import { continuesRecipe, maxChain } from './commands.ts';
 import { dashAvailable } from './dash.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
-import { characterPoseLimit } from './sprite-sets.ts';
 import { seatRuntime, seatSlot } from './state.ts';
+import { FIGHTERS, type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId, Fight, Fighter, Seat } from './types.ts';
 
-/**
- * Capability contract of a voluntary action (#497). A grant says what a character
- * owns; eligibility says whether that granted ability may start in the current
- * authoritative state. A catalog move, a sprite sheet or an observed opponent act
- * grants nothing by itself: the declaration below is the only source of grants.
- */
-export type VoluntaryAbility =
-  | 'walk' | 'block' | 'jump' | 'dodge' | 'dash'
-  | 'jab' | 'cross' | 'heavy' | 'low' | 'upper'
-  | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
-  | 'overhand' | 'backfist' | 'ram' | 'counter'
-  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick';
-
-const BOXER_GRANTS: readonly VoluntaryAbility[] = [
-  'walk', 'block', 'jump', 'dodge', 'dash',
-  'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
-  'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-];
-const WORKER_GRANTS: readonly VoluntaryAbility[] = [
-  'walk', 'block', 'dash',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick',
-];
-/**
- * The campaign Officer owns ground walking only (#504): the approved walk C cels carry
- * no move, guard, dash or attack, so every other request resolves to idle.
- */
-const OFFICER_GRANTS: readonly VoluntaryAbility[] = ['walk'];
-
-/** Explicit grants per character; the exhaustive record keeps every roster addition honest. */
-export const CHARACTER_VOLUNTARY_GRANTS: Record<CharacterId, readonly VoluntaryAbility[]> = {
-  boxer: BOXER_GRANTS,
-  worker: WORKER_GRANTS,
-  officer: OFFICER_GRANTS,
-};
+export type { VoluntaryAbility } from './fighters.ts';
 
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
   'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep',
 ];
-const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'block' &&
-  ability !== 'jump' && ability !== 'dodge' && ability !== 'dash';
+const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
+  ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash';
 
 /**
  * A declaration is complete only while the character owns the real art for it.
  * A move whose cels reach past the registered drawings (or a missing definition)
  * stays ungranted even if a catalog or a policy mentions it.
  */
-function completeGrant(character: CharacterId, ability: VoluntaryAbility, catalog: MoveCatalog): boolean {
+function completeGrant(fighter: RegisteredFighter, ability: VoluntaryAbility, catalog: MoveCatalog): boolean {
   if (!isAttack(ability)) return true;
   const move = catalog[ability];
   if (!move) return false;
-  const limit = characterPoseLimit(character);
-  return move.cels.every(cel => cel.pose <= limit);
+  return move.cels.every(cel => cel.pose <= fighter.poseLimit);
 }
 
 /** Whether a granted attack may legally start now, including the existing cancel/buffer corridor. */
@@ -83,14 +49,26 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
  * scripted-free start passes through `request`, which revalidates the declaration and
  * the live state at the very moment of activation. A refused request runs no
  * activation, so it creates no action id, movement, projectile, cooldown or hit count.
+ * Grants come from the fighter descriptor registry; the split between what a
+ * character owns (grant) and what may start right now (eligibility) stays intact.
  */
 export class AbilityGate {
   private readonly catalog: () => MoveCatalog;
-  constructor(catalog: () => MoveCatalog = () => baselineMoves) { this.catalog = catalog; }
+  private readonly fighters: FighterRegistry;
+  constructor(catalog: () => MoveCatalog = () => baselineMoves, fighters: FighterRegistry = FIGHTERS) {
+    this.catalog = catalog;
+    this.fighters = fighters;
+  }
 
   /** Declared and art-complete abilities of one character, in declaration order. */
   granted(character: CharacterId): readonly VoluntaryAbility[] {
-    return CHARACTER_VOLUNTARY_GRANTS[character].filter(ability => completeGrant(character, ability, this.catalog()));
+    const fighter = this.fighters.descriptor(character);
+    return fighter.grants.filter(ability => completeGrant(fighter, ability, this.catalog()));
+  }
+
+  /** Whether the character declares the ability at all, regardless of the live state. */
+  declares(character: CharacterId, ability: VoluntaryAbility): boolean {
+    return this.fighters.descriptor(character).grants.includes(ability);
   }
 
   /** Live eligibility of one ability for a seat; grants are checked separately. */
@@ -99,6 +77,7 @@ export class AbilityGate {
     const p: Fighter = state[seatSlot[seat]];
     if (p.hp <= 0 || p.stun > 0 || p.reaction || p.dash) return false;
     if (ability === 'walk') return p.y === 0 && !p.action && !p.blocking && !p.crouch && p.dodge <= 0;
+    if (ability === 'crouch') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'block') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'dash') return dashAvailable(state, seat);
     if (ability === 'jump') return p.y === 0 && !p.action && p.dodge <= 0;

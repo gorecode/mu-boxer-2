@@ -8,7 +8,8 @@ import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
 import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
-import { humanProfile } from './character.ts';
+import { fighterVitals } from './fighters.ts';
+import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 const BUFFER_TIME = combatData.commands.buffer;
@@ -44,7 +45,8 @@ export class PlayerCommandSource {
   private me(s: Fight): Fighter { return s[seatSlot[this.seat]]; }
   private opponent(s: Fight): Fighter { return s[seatSlot[opponentSeat(this.seat)]]; }
   private rt(s: Fight): SeatRuntime { return seatRuntime(s, this.seat); }
-  private boxer(s: Fight): boolean { return s.match[this.seat] === 'boxer'; }
+  /** The control family the seat's character declares; the boxer path is one of two existing recognizers. */
+  private boxer(s: Fight): boolean { return this.context.fighters.descriptor(s.match[this.seat]).control === 'boxer'; }
   private entity() { return this.context.fighter(seatSlot[this.seat]); }
 
   /** How the last consumed sample disposed every traced press; null before the first sample. */
@@ -133,7 +135,13 @@ export class PlayerCommandSource {
   private frameInput(frame: DirectionFrame): Input {
     return { ...idleInput(), ...frame };
   }
-  private readEvents(s: Fight, events: readonly DeepReadonly<InputEvent>[], input: Input): number {
+  /**
+   * Reads one ordered event list. `trusted` marks the diagnostic DTO channel: its
+   * `attack` injections are fixture operations that bypass the ability gate. Every
+   * ordinary path — the touch panels, the pads and the keyboard all emit direct
+   * macro events — gates at activation like any voluntary request (#510).
+   */
+  private readEvents(s: Fight, events: readonly DeepReadonly<InputEvent>[], input: Input, trusted: boolean): number {
     let frame = directionFrame(input);
     let sampled = false;
     let accepted = 0;
@@ -152,7 +160,7 @@ export class PlayerCommandSource {
         if (event.trace !== undefined) this.trace.blocked.push(event.trace);
         continue;
       }
-      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(strike)) : event.kind, event.trace ?? null, event.type === 'attack');
+      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(strike)) : event.kind, event.trace ?? null, trusted && event.type === 'attack');
       accepted++;
     }
     if (sampled && (frame.left !== input.left || frame.right !== input.right || frame.down !== input.down ||
@@ -190,7 +198,7 @@ export class PlayerCommandSource {
     const input = heldInput(frame), s = this.context.state;
     this.beginSample(s);
     this.prepare(input, dt);
-    this.consume(s, frame, input);
+    this.consume(s, frame, input, false);
     this.rt(s).held = input;
   }
   /** True when this step's held direction points at the opponent: the dash half of the dodge press. */
@@ -198,8 +206,8 @@ export class PlayerCommandSource {
     const facing = this.me(s).facing;
     return facing === 1 ? input.right && !input.left : input.left && !input.right;
   }
-  private consume(s: Fight, frame: FightInput, input: Input): void {
-    const accepted = this.readEvents(s, frame.events, input);
+  private consume(s: Fight, frame: FightInput, input: Input, trusted: boolean): void {
+    const accepted = this.readEvents(s, frame.events, input, trusted);
     if (frame.dodge) {
       // One command, one action: toward the opponent the press asks for the dash, anywhere else
       // for the Boxer's back dodge. The Worker has no back dodge, so its request fails safely.
@@ -215,8 +223,10 @@ export class PlayerCommandSource {
     this.beginSample(s);
     this.prepare(input, dt);
     if (input.events) {
+      // The DTO event list is the trusted diagnostic channel: its attack injections
+      // are fixture operations, not voluntary device requests.
       this.consume(s, { held: directionFrame(input), events: input.events,
-        jump: input.jump && !this.rt(s).held.jump, dodge: !!input.dodge && !this.rt(s).held.dodge }, input);
+        jump: input.jump && !this.rt(s).held.jump, dodge: !!input.dodge && !this.rt(s).held.dodge }, input, true);
     } else {
       observeDirections(this.rt(s).commands, input, this.me(s).facing, s.time);
       const dash = !!input.dodge && !this.rt(s).held.dodge && this.toward(s, input);
@@ -234,6 +244,10 @@ export class PlayerCommandSource {
   private stepGetup(s: Fight, input: Input, dt: number): boolean {
     return stepSeatGetup(s, this.seat, input.down, dt);
   }
+  /** Whether the seat's character declares the ability at all, regardless of the live state. */
+  private declares(s: Fight, ability: VoluntaryAbility): boolean {
+    return this.context.abilities.declares(s.match[this.seat], ability);
+  }
   act(input: Input, dt: number): void {
     const s = this.context.state;
     const p = this.me(s), rt = this.rt(s), opponent = this.opponent(s);
@@ -247,8 +261,16 @@ export class PlayerCommandSource {
     // A dash in flight owns the body: no block, no crouch, no walk and no buffered action.
     if (p.dash) { p.blocking = false; p.crouch = false; return; }
     if (this.stepGetup(s, input, dt)) { p.blocking = false; p.crouch = false; return; }
-    if (p.stun > 0 || p.reaction) { p.blocking = p.reaction === 'guard' && input.block && p.y === 0; if (p.reaction !== 'guard') p.crouch = false; return; }
-    p.crouch = input.down && p.y === 0;
+    if (p.stun > 0 || p.reaction) {
+      // The guard transition honors the capability also in reactions (#510): a
+      // character without the block grant never guards, in or out of a reaction.
+      p.blocking = this.declares(s, 'block') && p.reaction === 'guard' && input.block && p.y === 0;
+      if (p.reaction !== 'guard') p.crouch = false;
+      return;
+    }
+    // Held down changes the stance only where the declaration owns a crouch (#510);
+    // hold-to-get-up reads the raw direction and stays independent of the stance.
+    p.crouch = this.declares(s, 'crouch') && input.down && p.y === 0;
     if (input.block && p.y === 0 && !p.action) this.context.abilities.request(s, this.seat, 'block', () => { p.blocking = true; });
     else p.blocking = false;
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
@@ -340,7 +362,7 @@ export class PlayerCommandSource {
       // Human Worker: held directions walk at the character's catalog speed; thrust/spin keep their own travel.
       const direction = Number(input.right) - Number(input.left);
       const walk = !p.action && !p.blocking && !p.crouch && p.y === 0
-        ? direction * humanProfile(s.match[this.seat]).walkSpeed : 0;
+        ? direction * fighterVitals(s.match[this.seat], this.context.fighters).walkSpeed : 0;
       if (walk !== 0) this.context.abilities.request(s, this.seat, 'walk', () => { this.entity().motion.move(walk, dt); });
       else this.entity().motion.move(0, dt);
       if (p.action) advanceWorkerTravel(this.context, seatSlot[this.seat], dt);
@@ -355,11 +377,11 @@ export class PlayerCommandSource {
     const follow = p.action && (p.action.lunge ?? 0) > 0 && elapsed < stepTime;
     const groundWalk = !p.action && !p.blocking && !p.crouch && direction !== 0 && p.y === 0;
     if (groundWalk) {
-      const walk = direction * humanProfile(s.match[this.seat]).walkSpeed;
+      const walk = direction * fighterVitals(s.match[this.seat], this.context.fighters).walkSpeed;
       if (!this.context.abilities.request(s, this.seat, 'walk', () => { this.entity().motion.move(walk, dt); })) this.entity().motion.move(0, dt);
       return;
     }
-    this.entity().motion.move(follow ? p.facing * p.action!.lunge! / stepTime : p.action || p.blocking || p.crouch ? 0 : direction * (p.y > 0 ? 245 : humanProfile(s.match[this.seat]).walkSpeed),
+    this.entity().motion.move(follow ? p.facing * p.action!.lunge! / stepTime : p.action || p.blocking || p.crouch ? 0 : direction * (p.y > 0 ? 245 : fighterVitals(s.match[this.seat], this.context.fighters).walkSpeed),
       follow ? Math.min(dt, stepTime - elapsed) : dt);
   }
 }

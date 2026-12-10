@@ -3,7 +3,7 @@ import { commandState } from './commands.ts';
 import { difficultyProfiles, type Difficulty } from './difficulty.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { initialDashMemory } from './dash-policy.ts';
-import { characterGetupPolicy, characterHp } from './character.ts';
+import { FIGHTERS, fighterGetupPolicy, fighterVitals, type FighterRegistry } from './fighters.ts';
 import type { Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
 export const endingTiming = combatData.round.ending;
 export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
@@ -74,14 +74,14 @@ function brainDirt(): Fight['brain']['dirt'] {
   const sign = Math.sign(combatData.fighters.player.x - combatData.fighters.worker.x) || 1;
   return { memory: initialDirtFlickMemory(sign as 1 | -1, 1), intent: 'defer', approachSpeed: 0, pendingAction: null };
 }
-export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch()): Fight {
+export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {
     phase: 'menu', resume: 'countdown', difficulty, ending: null, match,
-    player: fighter(combatData.fighters.player.x, characterHp(match.p1), combatData.fighters.player.facing), worker: fighter(combatData.fighters.worker.x, characterHp(match.p2), combatData.fighters.worker.facing),
+    player: fighter(combatData.fighters.player.x, fighterVitals(match.p1, fighters).hp, combatData.fighters.player.facing), worker: fighter(combatData.fighters.worker.x, fighterVitals(match.p2, fighters).hp, combatData.fighters.worker.facing),
     time: 0, remaining: combatData.round.seconds, countdown: combatData.round.countdown, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, comboDamage: 0, linkDelay: 0, series: [],
-    hits: 0, blocked: 0, events: [], transfer: null, dashResidual: false, getup: { policy: characterGetupPolicy(match.p1), state: null },
+    hits: 0, blocked: 0, events: [], transfer: null, dashResidual: false, getup: { policy: fighterGetupPolicy(match.p1, fighters), state: null },
     dirtFlick: { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } },
     training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, observedRetreat: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, observedOutcome: null, observedExec: null, punishUntil: 0, jabStreak: 0, recoverStreak: 0, thrustCooldown: 0, retreatMemory: 0, dirt: brainDirt(), history: [], prepared: null, hitSeq: 0, dash: initialDashMemory() }, actionSeq: 0, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false, dashRequested: false,
-    p2: { ...seatRuntimeState(), getup: { policy: characterGetupPolicy(match.p2), state: null } },
+    p2: { ...seatRuntimeState(), getup: { policy: fighterGetupPolicy(match.p2, fighters), state: null } },
   };
 }

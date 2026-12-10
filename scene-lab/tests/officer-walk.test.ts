@@ -11,7 +11,8 @@ import { combatData } from '../src/fight/combat-data.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { createFightState, idleInput } from '../src/fight/state.ts';
 import { apply, fighterSprites, spriteMatrix } from '../src/fight/sprite.ts';
-import { characterPoseLimit, characterSet, spriteSets, validateSpriteManifest, type SpriteManifest } from '../src/fight/sprite-sets.ts';
+import { spriteSets, validateSpriteManifest, type SpriteManifest } from '../src/fight/sprite-sets.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { STEP_SECONDS } from '../src/fight/time.ts';
 import type { Fight } from '../src/fight/types.ts';
@@ -262,8 +263,8 @@ test('a knockdown and the round result keep the idle fallback over the walk', ()
 });
 
 test('the walk C assets are certified: six sources, lossless WebP, registration and character lookup', () => {
-  assert.equal(characterSet('officer'), 'officer');
-  assert.equal(characterPoseLimit('officer'), 7);
+  assert.equal(FIGHTERS.descriptor('officer').art.spriteSet, 'officer');
+  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 7);
   assert.equal(spriteSets.officer.count, 8);
   assert.equal(characterWalkSpeed('officer'), 320);
   assert.equal(records.length, 6);

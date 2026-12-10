@@ -1,9 +1,6 @@
 import { characterWalkSpeed } from './character.ts';
 import type { CombatContext } from './context.ts';
-/** The narrow policy contract every CPU character implements; the session owns the step order. */
-export interface CpuPolicy {
-  step(dt: number): void;
-}
+import type { CpuPolicy } from './cpu-policy.ts';
 
 /**
  * Provisional distance band of the campaign Officer (#504). Above the outer edge he

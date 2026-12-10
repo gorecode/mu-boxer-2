@@ -1,5 +1,6 @@
 import { commandState } from './commands.ts';
-import { canWalk, officerWalkStride, walkStride, workerWalkStride } from './boxer-animation.ts';
+import { canWalk, walkStride, workerWalkStride } from './boxer-animation.ts';
+import { fighterWalkClip } from './fighters.ts';
 import { createMoveCatalog, snapshotCels, editCel, freeze, moves as baselineMoves, type Attack, type Cel, type MoveCatalog, type CelsSnapshot } from './moves.ts';
 import { validateCelsSnapshot } from './profile.ts';
 import { TrainingControls } from './training-controls.ts';
@@ -12,8 +13,8 @@ import type { CombatContext, FighterId } from './context.ts';
 import type { InputTraceReport } from './input-latency.ts';
 import { FighterEntity } from './fighter.ts';
 import { PlayerCommandSource } from './player-controller.ts';
-import { WorkerBrain } from './worker-brain.ts';
-import { OfficerBrain, type CpuPolicy } from './officer-brain.ts';
+import { createCpuPolicy, NeutralCpuPolicy, type CpuPolicy } from './cpu-policy.ts';
+import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { AbilityGate } from './abilities.ts';
 import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
@@ -37,19 +38,26 @@ export class FightSession {
   /** The dummy seat's temporary command path (#292); created on first directed step, kept for the session. */
   private directedP2: PlayerCommandSource | null = null;
   private readonly abilities: AbilityGate;
+  /** The descriptor registry this session resolves both seats by. */
+  readonly fighters: FighterRegistry;
   private readonly policy: CpuPolicy | null;
   private readonly contacts: ContactResolver;
   private readonly projectiles: Projectiles;
   private readonly round: RoundLifecycle;
   private disposed = false;
-  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig) {
-    this.mutable = state ?? createFightState(difficulty, training, match);
+  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig, fighters: FighterRegistry = FIGHTERS) {
+    this.mutable = state ?? createFightState(difficulty, training, match, fighters);
+    this.fighters = fighters;
+    // Every seat resolves by character identity at the boundary: an unregistered
+    // character is a named error before the world is touched.
+    fighters.descriptor(this.mutable.match.p1);
+    const p2 = fighters.descriptor(this.mutable.match.p2);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
-    this.abilities = new AbilityGate(() => this.moves);
+    this.abilities = new AbilityGate(() => this.moves, fighters);
     const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
-      abilities: this.abilities,
+      abilities: this.abilities, fighters,
       fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
       get projectiles() { return projectilesOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
@@ -59,10 +67,10 @@ export class FightSession {
     this.worker = new FighterEntity('worker', this.mutable.worker, context);
     this.commands = new PlayerCommandSource(context, 'p1');
     this.commandsP2 = this.mutable.match.controllers.p2 === 'human' ? new PlayerCommandSource(context, 'p2') : null;
-    // An AI seat runs its own character's policy. The Worker keeps his established
-    // brain; the campaign Officer has an intentionally empty voluntary set.
+    // An AI seat runs its own character's policy. A descriptor names a specialized
+    // policy; without one, the generic neutral policy keeps the seat safely idle.
     this.policy = this.commandsP2 ? null
-      : this.mutable.match.p2 === 'officer' ? new OfficerBrain(context) : new WorkerBrain(context);
+      : p2.policy ? createCpuPolicy(p2.policy, context) : new NeutralCpuPolicy(context);
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
     this.projectiles = new Projectiles(context);
     this.training = new TrainingControls(context, () => this.alive());
@@ -217,7 +225,8 @@ export class FightSession {
   private updateWalk(s: Fight, id: FighterId, before: number): void {
     const f = s[id], delta = f.x - before;
     const character = s.match[id === 'player' ? 'p1' : 'p2'];
-    const stride = character === 'officer' ? officerWalkStride : character === 'worker' ? workerWalkStride : walkStride;
+    // The stride is the character's declared walk clip; the cycle bookkeeping stays one shared rule.
+    const stride = fighterWalkClip(character, this.fighters)?.stride ?? (character === 'boxer' ? walkStride : workerWalkStride);
     // The directed cycles advance only on real ground in the commanded direction: pressing
     // into a wall or the opponent's body, and passive body separation, keep the stance.
     // The Boxer's four-step strip stays on the plain resolved displacement.
