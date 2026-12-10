@@ -21,6 +21,11 @@ interface PadsWindow extends Window {
   };
 }
 
+interface TechniqueWindow extends Window {
+  /** Every non-empty technique label the HUD painted since the recorder was armed. */
+  __techniqueLog: string[];
+}
+
 const setButton = (page: Page, slot: number, index: number, pressed: boolean): Promise<void> =>
   page.evaluate(({ slot, index, pressed }) => {
     (window as unknown as PadsWindow).__pads.setButton(slot, index, pressed);
@@ -81,6 +86,28 @@ async function hold(page: Page, slot: number, index: number, count: number): Pro
 
 /** Lets a just-asserted screen finish its mount before the next press. */
 const settle = (page: Page): Promise<void> => frames(page, 3);
+
+/**
+ * The technique label lives only while its action runs — a jab ends after
+ * 0.34 s — so a sample taken a fixed number of frames after the press races
+ * the animation and misses it on a shard whose frames are slow (#491). The
+ * recorder keeps every label the HUD paints; the test reads the transition
+ * instead of sampling the live element.
+ */
+async function recordTechnique(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const node = document.querySelector('#player-technique');
+    const log: string[] = [];
+    (window as unknown as TechniqueWindow).__techniqueLog = log;
+    if (!node) return;
+    const record = (): void => { if (node.textContent) log.push(node.textContent); };
+    record();
+    new MutationObserver(record).observe(node, { childList: true, characterData: true, subtree: true });
+  });
+}
+
+const techniqueLog = (page: Page): Promise<string> =>
+  page.evaluate(() => (window as unknown as TechniqueWindow).__techniqueLog.join('\n'));
 
 /** Steps the pad down until the target is focused. */
 async function walkTo(page: Page, slot: number, targetId: string, maxSteps: number): Promise<void> {
@@ -168,11 +195,13 @@ test('rebound combat buttons keep the physical menu keys from the main menu to t
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   await settle(page);
 
-  // In the fight LT strikes; the menu layer is not listening here.
+  // In the fight LT strikes; the menu layer is not listening here. Record the
+  // painted label so the check observes the action however fast it ends.
+  await expect(page.locator('#player-technique')).toBeHidden();
+  await recordTechnique(page);
   await setButton(page, 0, 6, true);
-  await frames(page, 12);
-  await expect(page.locator('#player-technique')).toContainText('ДЖЕБ');
-  await expect(page.locator('#player-technique')).toContainText('P1');
+  await expect.poll(() => techniqueLog(page), { message: 'a fresh LT must start a P1 jab' }).toContain('ДЖЕБ');
+  await expect.poll(() => techniqueLog(page)).toContain('P1');
   await setButton(page, 0, 6, false);
   await frames(page);
 
