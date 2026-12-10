@@ -10,7 +10,7 @@
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `officer-brain`, `cpu-policy`, `fighters`, `abilities`, `dirt-flick-policy`, `contacts`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `dummy-recipe`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `free-practice`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `controls`, `versus-select`, `versus-match`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `officer-brain`, `cpu-policy`, `fighters`, `abilities`, `dirt-flick-policy`, `contacts`, `shot`, `projectiles`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `dummy-recipe`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `free-practice`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `controls`, `versus-select`, `versus-match`. | только `core` |
 | `shared` | Общая runtime-библиотека без DEV-страниц: `audio/synth.ts` — маршрутизация событий боя в звук и параметры голоса. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
@@ -51,10 +51,11 @@
 - Зарегистрированный `fight/combat-data.json` — данные `core`; импорт без query
   разрешён. Остальные JSON остаются ассетами и не получают общего исключения.
 - Внутренние сборочные классы и контекст симуляции доступны только `core`:
-  `fighter`, `context`, `components/*`, `contacts`, `player-controller`,
-  `worker-brain`, `round`, `training-controls`, `legacy-input`. Внешний хост
-  использует `FightSession`, readonly view и явные операции; запрет касается
-  также type-only imports/re-export. DTO API fixtures остаётся совместимым.
+  `fighter`, `context`, `components/*`, `contacts`, `shot`, `projectiles`,
+  `player-controller`, `worker-brain`, `round`, `training-controls`,
+  `legacy-input`. Внешний хост использует `FightSession`, readonly view и
+  явные операции; запрет касается также type-only imports/re-export. DTO API
+  fixtures остаётся совместимым.
 
 Контракты состояния, ввода, времени и данных: [COMBAT_CONTRACTS.md](COMBAT_CONTRACTS.md).
 

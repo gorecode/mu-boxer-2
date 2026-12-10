@@ -19,7 +19,7 @@ export type VoluntaryAbility =
   | 'jab' | 'cross' | 'heavy' | 'low' | 'upper'
   | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
   | 'overhand' | 'backfist' | 'ram' | 'counter'
-  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick';
+  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -83,7 +83,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot'];
 /** Grants that never score: ground movement and defense. Everything else is an attack. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];

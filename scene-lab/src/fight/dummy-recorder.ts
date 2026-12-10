@@ -137,7 +137,7 @@ const BACK_FORWARD: readonly SemanticEvent[] = [relDir(REL), relDir(REL_BACK), r
  * so a new move cannot skip the encoding (#313); a blocked injection stores nothing at all,
  * exactly like the model skips it.
  */
-const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
+const COMMAND_EVENTS: Record<Exclude<Attack, 'shot'>, readonly SemanticEvent[]> = {
   jab: [relPress('light')], cross: [relPress('light')], heavy: [relPress('heavy')],
   low: [relDir(REL_DOWN), relPress('light')], upper: [relDir(REL_DOWN), relPress('heavy')],
   rising: [relDir(REL_UP), relPress('light')], overhand: [relDir(REL_UP), relPress('heavy')],
@@ -156,6 +156,13 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   thrust: [...DOUBLE_FORWARD, relPress('light')],
   spin: [...DOUBLE_FORWARD, relPress('heavy')],
   dirtFlick: [...BACK_FORWARD, relPress('light')],
+};
+
+/** The command encoding of an injected move; the Officer shot has none until its input integration (#520). */
+const commandEvents = (kind: Attack): readonly SemanticEvent[] => {
+  const command = COMMAND_EVENTS[kind as Exclude<Attack, 'shot'>];
+  if (!command) throw new RangeError(`Attack kind "${kind}" has no command encoding: it ships without an input mapping (#520)`);
+  return command;
 };
 
 /**
@@ -178,7 +185,7 @@ export function routedDummySeatInput(frame: FightInput, facing: number): FightIn
       continue;
     }
     if (tracked.block) { events.push(event); continue; }
-    const command = COMMAND_EVENTS[event.kind];
+    const command = commandEvents(event.kind);
     for (let index = 0; index < command.length; index++) {
       const semantic = command[index]!;
       if (semantic.type === 'directions') {
@@ -281,7 +288,7 @@ export class DummyRecorder {
       } else if (event.type === 'press') {
         step.events.push({ type: 'press', button: event.button });
       } else if (!frame.block) {
-        step.events.push(...COMMAND_EVENTS[event.kind]);
+        step.events.push(...commandEvents(event.kind));
       }
     }
     return step;

@@ -2,7 +2,7 @@ import { FightSession, sessionOf } from './session.ts';
 import { createMoveCatalog } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
-import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun } from './model.ts';
+import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
@@ -83,6 +83,8 @@ export interface SnapshotState {
   p2?: SnapshotSeatRuntime;
   /** Flying dirt clods and the confirmed face stun (#259); a file written before #259 carries no field and loads them empty. */
   dirtFlick: DirtFlickState;
+  /** Per-seat shot magazine and armed release windows (#520); a file written before the shot loads full and unarmed. */
+  shot: ShotState;
 }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
 export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
@@ -112,7 +114,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'actionSeq', 'dashResidual'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'actionSeq', 'dashResidual'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -387,6 +389,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
     // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
     dirtFlick: parseDirtFlick(v.dirtFlick),
+    // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
+    shot: parseShot(v.shot),
     actionSeq, dashResidual,
   };
 }
@@ -530,6 +534,37 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
   };
   return { pending, active, faceStun: { player: slot(stunRaw.player, 'player'), worker: slot(stunRaw.worker, 'worker') } };
 }
+/**
+ * The per-seat shot state (#520): the cartridges left in each magazine and the armed
+ * release windows. Files written before the shot carry no field and load full and
+ * unarmed, so a pre-shot moment stays compatible through the established optional-field
+ * path. A moment taken before its release restores the armed window, so the boundary
+ * fires exactly once — never refunded, never duplicated; a moment taken after it
+ * restores the already spent magazine. Wrong volumes, owners or remaining times
+ * reject the whole file.
+ */
+function parseShot(raw: unknown): ShotState {
+  if (raw === undefined) return { ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine }, pending: { player: null, worker: null } };
+  const s = scope('Снимок: выстрел'), d = s.object(raw, 'shot');
+  s.keys(d, ['ammo', 'pending']);
+  const ammoRaw = s.object(d.ammo, 'ammo'), ammoScope = scope('Снимок: выстрел: магазин');
+  ammoScope.keys(ammoRaw, ['player', 'worker']);
+  const ammo = {
+    player: ammoScope.int(ammoRaw.player, 0, combatData.shot.magazine, 'player'),
+    worker: ammoScope.int(ammoRaw.worker, 0, combatData.shot.magazine, 'worker'),
+  };
+  const pendingRaw = s.object(d.pending, 'pending'), pendingScope = scope('Снимок: выстрел: окно выпуска');
+  pendingScope.keys(pendingRaw, ['player', 'worker']);
+  const window = (value: unknown, owner: 'player' | 'worker'): ShotPending | null => {
+    if (value === null) return null;
+    const p = pendingScope.object(value, owner), inner = scope(`Снимок: выстрел: окно выпуска ${owner}`);
+    inner.keys(p, ['owner', 'remaining']);
+    const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (named !== owner) inner.bad('owner');
+    return { owner: named, remaining: inner.num(p.remaining, 0, combatData.shot.release, 'remaining') };
+  };
+  return { ammo, pending: { player: window(pendingRaw.player, 'player'), worker: window(pendingRaw.worker, 'worker') } };
+}
 const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
   pending: {
     player: d.pending.player ? { ...d.pending.player } : null,
@@ -560,6 +595,10 @@ function parseRulesIdentity(raw: unknown): RulesIdentity {
 const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}) });
 const fighterData = (f: Fighter): SnapshotFighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
 const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.policy } : null, state: getup.state ? { ...getup.state } : null });
+const copyShot = (shot: ShotState): ShotState => ({
+  ammo: { ...shot.ammo },
+  pending: { player: shot.pending.player ? { ...shot.pending.player } : null, worker: shot.pending.worker ? { ...shot.pending.worker } : null },
+});
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
 export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
   const copy = copyTraining(s);
@@ -570,7 +609,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), actionSeq: copy.actionSeq,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
   };
   const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
@@ -616,6 +655,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot, fighters: Fi
     actionSeq: state.actionSeq ?? 0,
     player: fighter(state.player), worker: fighter(state.worker),
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
+    shot: copyShot(state.shot),
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };

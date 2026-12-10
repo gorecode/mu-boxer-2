@@ -3,6 +3,7 @@ import type { MoveCatalog } from './moves.ts';
 import type { FighterEntity } from './fighter.ts';
 import type { ContactResolver } from './contacts.ts';
 import type { Projectiles } from './projectiles.ts';
+import type { Shots } from './shot.ts';
 import type { AbilityGate } from './abilities.ts';
 import type { FighterRegistry } from './fighters.ts';
 export type FighterId = 'player' | 'worker';
@@ -14,5 +15,6 @@ export interface CombatContext {
   fighter(id: FighterId): FighterEntity;
   readonly contacts: ContactResolver;
   readonly projectiles: Projectiles;
+  readonly shots: Shots;
   emit(type: FightEvent['type'], target: FighterId, power?: number): void;
 }

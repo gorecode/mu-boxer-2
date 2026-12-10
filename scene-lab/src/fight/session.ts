@@ -20,6 +20,7 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 import { AbilityGate } from './abilities.ts';
 import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
+import { Shots, shotAmmo, startShot } from './shot.ts';
 import { RoundLifecycle } from './round.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
@@ -45,6 +46,7 @@ export class FightSession {
   private readonly policy: CpuPolicy | null;
   private readonly contacts: ContactResolver;
   private readonly projectiles: Projectiles;
+  private readonly shots: Shots;
   private readonly round: RoundLifecycle;
   private disposed = false;
   constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig, fighters: FighterRegistry = FIGHTERS) {
@@ -56,12 +58,12 @@ export class FightSession {
     const p2 = fighters.descriptor(this.mutable.match.p2);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
-    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
       abilities: this.abilities, fighters,
       fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
-      get projectiles() { return projectilesOf(); },
+      get projectiles() { return projectilesOf(); }, get shots() { return shotsOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
     this.context = context;
@@ -75,6 +77,7 @@ export class FightSession {
       : p2.policy ? createCpuPolicy(p2.policy, context) : new NeutralCpuPolicy(context);
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
     this.projectiles = new Projectiles(context);
+    this.shots = new Shots(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
   }
@@ -133,6 +136,26 @@ export class FightSession {
   }
   resetProfile(): void { this.alive(); this.applyProfile(snapshotCels(baselineMoves)); }
   view(): FightView { return this.mutable; }
+  /**
+   * The live shot contract of one seat (#520): the cartridges left in its magazine and
+   * whether the shared gate would start the shot right now — the read-only half of the
+   * consumer boundary, answering grant, grounded standing state and the magazine at once.
+   */
+  shotOf(seat: Seat): { ammo: number; available: boolean } {
+    this.alive();
+    const s = this.mutable;
+    return { ammo: shotAmmo(s, seat), available: this.abilities.allows(s, seat, 'shot') };
+  }
+  /**
+   * The voluntary shot request of one seat (#520): one revalidation at the shared grant
+   * and activation gate directly before the action starts. A refused request spends
+   * nothing and creates no action id, window or movement. This is the activation entry
+   * for hosts and tests until the shot's own input mapping ships with its art.
+   */
+  requestShot(seat: Seat): boolean {
+    this.alive();
+    return startShot(this.context, seat);
+  }
   /** Diagnostic: how the last consumed sample disposed every traced press; null before the first traced sample. */
   get inputTrace(): InputTraceReport | null { return this.commands.lastTrace; }
   /** The same report for a specific seat; null while an AI drives that seat. */
@@ -231,6 +254,8 @@ export class FightSession {
     if (s.player.stun <= 0 && s.player.stop <= 0) s.p2.comboActive = false;
     // The clod shares the fight clock: hitstop passes 0, so flight, age and the release window freeze with the world.
     this.projectiles.step(frozen ? 0 : dt);
+    // The shot window shares it too: pause and hitstop suspend the release boundary (#520).
+    this.shots.step(frozen ? 0 : dt);
     if (playerReady) this.commands.act(held, dt);
     if (workerReady) {
       if (actP2) actP2(heldP2, dt);

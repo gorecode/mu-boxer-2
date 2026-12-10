@@ -22,6 +22,8 @@ export class RoundLifecycle {
     s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0; s.p2.getup.state = null;
     // Round end is explicit: no further clod contacts or damage, no surviving stun confirmation.
     this.context.projectiles.clearForRound();
+    // No further shot releases either; both magazines stay as the round spent them (#520).
+    this.context.shots.clearForRound();
   }
   stepEnding(dt: number): void {
     const s = this.context.state;

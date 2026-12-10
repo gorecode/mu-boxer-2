@@ -72,8 +72,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * grants, named policy and wake-up mode) joins the catalog in the digest, so a descriptor change
  * that moves simulation behavior refuses old moment files like any other mechanics change.
  * Presentation-only descriptor data (roster flag, name key, portrait, clip timing) stays out.
+ * Version 24 is that bump for the Officer's limited-ammo shot (#520): the shot joins the
+ * catalog and the step order with a per-seat magazine, one release boundary on the unfrozen
+ * clock and a bounded hitscan contact through the shared gate, so a moment recorded before
+ * the shot replays under other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 23;
+export const RULES_IDENTITY_VERSION = 24;
 
 export interface RulesIdentity { version: number; digest: string }
 

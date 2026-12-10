@@ -165,7 +165,7 @@ test('invalid frames and facings are refused and cancel the take; the finished s
 
 test('every attack injection is stored as the semantic command of its move, never as a diagnostic', () => {
   const injection = (kind: Attack): FightInput => frame({}, [dir(), { type: 'attack', kind }]);
-  const button: Record<Attack, PressButton> = {
+  const button: Record<Exclude<Attack, 'shot'>, PressButton> = {
     jab: 'light', cross: 'light', heavy: 'heavy', low: 'light', upper: 'heavy',
     rising: 'light', overhand: 'heavy', backfist: 'heavy', long: 'heavy', ram: 'light',
     counter: 'light', leadKick: 'leadKick', rearKick: 'rearKick', doublePiston: 'leadKick',
@@ -173,7 +173,11 @@ test('every attack injection is stored as the semantic command of its move, neve
     shove: 'heavy', sweep: 'leadKick', overhead: 'rearKick', lowHigh: 'heavy',
     thrust: 'light', spin: 'heavy', dirtFlick: 'light',
   };
-  for (const kind of ATTACK_IDS) {
+  // The Officer shot (#520) ships without a command mapping on purpose: its activation
+  // boundary is the shared gate/session request until the input integration lands, so
+  // no press resolves it and it stays out of this recognizer roundtrip.
+  const kinds = ATTACK_IDS.filter(kind => kind !== 'shot') as Exclude<Attack, 'shot'>[];
+  for (const kind of kinds) {
     const rec = new DummyRecorder();
     rec.startRecording('boxer');
     rec.record(injection(kind), 1);

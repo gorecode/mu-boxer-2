@@ -67,10 +67,12 @@ export interface Fighter {
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
 }
 export interface FightEvent {
-  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile';
+  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot';
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
   /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
   projectile?: ProjectileEvent;
+  /** Present only on `shot` events: the one release of a seat's magazine (#520). */
+  shot?: ShotEvent;
 }
 export type DirtFlickOutcome = 'face' | 'body' | 'blocked';
 /** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
@@ -90,6 +92,18 @@ export interface DirtFlickState {
   pending: { player: DirtFlickPending | null; worker: DirtFlickPending | null };
   active: DirtFlick[];
   faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
+}
+/** Outcome of one shot release as the bounded query resolved it (#520). */
+export type ShotOutcome = 'hit' | 'blocked' | 'miss';
+/** Readonly payload of the release event; `target` is the shooting seat's slot and `ammo` the magazine after the spend. */
+export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outcome: ShotOutcome; ammo: number }
+/** One armed release window: the boundary waits on the unfrozen fight clock, frozen by pause and hitstop. */
+export interface ShotPending { owner: 'player' | 'worker'; remaining: number }
+/** Session-owned shot state (#520): a per-seat magazine plus at most one armed release window per seat. */
+export interface ShotState {
+  /** Remaining shots of each seat; refilled by a new round and the explicit practice reset. */
+  ammo: { player: number; worker: number };
+  pending: { player: ShotPending | null; worker: ShotPending | null };
 }
 /**
  * Dirt-flick policy state of the Worker brain (#260): the decision memory rides in the DTO
@@ -133,6 +147,8 @@ export interface Fight {
   dashResidual: boolean;
   /** Scenario-launched dirt clods (#259); empty and inert until a training/scenario operation starts one. */
   dirtFlick: DirtFlickState;
+  /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
+  shot: ShotState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';

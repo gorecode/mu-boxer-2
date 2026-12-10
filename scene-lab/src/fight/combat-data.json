@@ -209,6 +209,14 @@
       "maxActivePerOwner": 1
     }
   },
+  "shot": {
+    "release": 0.19,
+    "range": 600,
+    "hitShare": 0.25,
+    "blockedShareOfHit": 0.5,
+    "magazine": 6,
+    "muzzle": { "ahead": 188.32, "height": 461.17 }
+  },
   "moves": {
     "jab": {
       "damage": 9,
@@ -609,6 +617,23 @@
         {"phase":"windup","duration":0.12,"pose":14,"hit":[],"hurt":[{"left":-170,"bottom":0,"right":185,"top":280},{"left":-100,"bottom":250,"right":110,"top":450},{"left":10,"bottom":440,"right":120,"top":549},{"left":60,"bottom":270,"right":250,"top":340}]},
         {"phase":"active","duration":0.16,"pose":15,"hit":[],"hurt":[{"left":-145,"bottom":0,"right":195,"top":280},{"left":-100,"bottom":260,"right":95,"top":470},{"left":0,"bottom":460,"right":90,"top":571},{"left":85,"bottom":380,"right":259,"top":520}]},
         {"phase":"recovery","duration":0.14,"pose":0,"hit":[],"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}]}
+      ]
+    },
+    "shot": {
+      "damage": 0,
+      "level": "high",
+      "push": 0,
+      "hitstun": 0.3,
+      "stop": [0.04,0.08],
+      "reaction": "light",
+      "lift": 0,
+      "cels": [
+        {"phase":"windup","duration":0.05,"pose":0,"hit":[],"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}]},
+        {"phase":"windup","duration":0.04,"pose":0,"hit":[],"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}]},
+        {"phase":"windup","duration":0.1,"pose":0,"hit":[],"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}]},
+        {"phase":"active","duration":0.05,"pose":0,"hit":[],"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}]},
+        {"phase":"recovery","duration":0.04,"pose":0,"hit":[],"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}]},
+        {"phase":"recovery","duration":0.05,"pose":0,"hit":[],"hurt":[{"left":-65,"bottom":0,"right":65,"top":180},{"left":-65,"bottom":180,"right":65,"top":450},{"left":-45,"bottom":450,"right":50,"top":570}]}
       ]
     }
   }

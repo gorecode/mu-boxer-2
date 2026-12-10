@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moves, type Attack } from '../src/fight/moves.ts';
-import { defineFighterRegistry, FIGHTERS } from '../src/fight/fighters.ts';
+import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescriptor } from '../src/fight/fighters.ts';
 import { viewerCharacters, characterById, copyFor, sceneById, supportsOutcome, type CharacterCatalog } from '../src/animation-viewer/catalog.ts';
 import { buildScene, resolveScene, STEP } from '../src/animation-viewer/scenarios.ts';
 import { PreviewPlayer } from '../src/animation-viewer/player.ts';
 import { parseView, serializeView } from '../src/animation-viewer/url.ts';
-import type { FighterDescriptor } from '../src/fight/fighters.ts';
 
 const boxer = characterById('boxer');
 const attackScenes = boxer.scenes.filter(scene => scene.kind === 'attack');
@@ -19,7 +18,19 @@ function replay(player: PreviewPlayer, steps: number): void {
 
 test('catalog covers every real move definition of both characters', () => {
   const covered = new Set(viewerCharacters().flatMap(character => character.scenes.map(scene => scene.move)));
-  for (const move of Object.keys(moves) as Attack[]) assert.ok(covered.has(move), `missing scene for ${move}`);
+  // The viewer derives attack scenes from granted abilities (#514): every move some
+  // registered fighter owns must be previewable. The Officer shot (#520) ships without
+  // a production grant on purpose — its grant lands with the art and input integration,
+  // and until then no registered fighter owns it, so the viewer offers no scene for it.
+  const owned = new Set(FIGHTERS.ids.flatMap(id => fighterAttackGrants(id)));
+  for (const move of Object.keys(moves) as Attack[]) {
+    if (!owned.has(move)) {
+      assert.equal(covered.has(move), false, `${move}: an ungranted move must not offer a viewer scene`);
+      continue;
+    }
+    assert.ok(covered.has(move), `missing scene for ${move}`);
+  }
+  assert.equal(owned.has('shot'), false, 'the shot stays ungranted until its asset and input integration');
   const worker = characterById('worker');
   for (const scene of attackScenes) {
     assert.ok(scene.move && moves[scene.move], `scene ${scene.id} references a real move`);

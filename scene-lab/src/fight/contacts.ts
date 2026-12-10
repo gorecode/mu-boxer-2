@@ -34,10 +34,14 @@ export class ContactResolver {
     const s = this.context.state;
     // Clod contacts join the melee list before anything is applied: a simultaneous hit and clod land as one trade.
     const clods = this.context.projectiles.collect();
+    // Shot contacts were gathered at their releases, before any damage of this step: a
+    // simultaneous pair of releases resolves as one trade with the melee contacts (#520).
+    const shots = this.context.shots.collect();
     const contacts = [this.contact(s, 'player', 'worker'), this.contact(s, 'worker', 'player')];
     // Both contacts exist before any damage: a trade lands for both seats or for neither.
     for (const contact of contacts) if (contact) this.applyContact(s, contact);
     for (const clod of clods) this.context.projectiles.apply(clod);
+    for (const contact of shots) this.context.shots.apply(contact);
     this.context.projectiles.expire();
   }
   private contact(s: Fight, from: Contact['from'], to: Contact['to']): Contact | null {

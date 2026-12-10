@@ -11,7 +11,7 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep',
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot',
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash';
@@ -33,6 +33,9 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   const p = state[seatSlot[seat]], rt = seatRuntime(state, seat);
   if (p.blocking) return false;
   if (GROUND_ONLY_ATTACKS.includes(ability) && p.y !== 0) return false;
+  // The shot is a standing, grounded action funded by the seat's own magazine (#520):
+  // a crouching shooter and an empty magazine keep the common gate refused.
+  if (ability === 'shot' && (p.crouch || state.shot.ammo[seatSlot[seat]] <= 0)) return false;
   const a = p.action;
   if (!a) return true;
   const move = catalog[a.kind];

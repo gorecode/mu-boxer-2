@@ -4,6 +4,7 @@ import { risingHop, type Attack } from './moves.ts';
 import { commandState } from './commands.ts';
 import { fighterMoveSeat } from './fighters.ts';
 import { idleInput } from './state.ts';
+import { resetShotState } from './shot.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
 
@@ -142,5 +143,6 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.dirtFlick.pending.player = null; s.dirtFlick.pending.worker = null;
   s.dirtFlick.active.length = 0;
   s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;
+  resetShotState(s);
   s.training.firstHit = false; s.training.gap = false;
 }
