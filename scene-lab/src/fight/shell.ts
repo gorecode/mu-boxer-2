@@ -93,7 +93,7 @@ const LOAD_STATUS = `<p class="load-note" id="load-status" role="status">Гот�
 const RESUME = `<button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button>`;
 const PAUSE_GUIDE = `<button id="pause-guide" class="text-button" data-i18n="hud:actions.guide">Приёмы</button>`;
 const PAUSE_RESTART = `<button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button>`;
-/** The stand's way back to the intro card and its lineup selector (#511); the app opts hosts in. */
+/** The stand's way back to the intro card and its lineup selector (#511); the app opts hosts in. It trails the exit so the resume → guide → restart → exit walk stays exactly as #319 pinned it. */
 const PAUSE_LINEUP = `<button id="pause-lineup" class="text-button" hidden data-i18n="hud:actions.lineup">Сменить состав</button>`;
 /** Story and standalone-page hosts unhide the pause menu exit (#318, #319); the practice page stays without it. */
 const PAUSE_QUIT = `<button id="pause-quit" class="text-button" data-pad-back hidden data-i18n="hud:pause.toMenu">В главное меню</button>`;
@@ -131,7 +131,7 @@ export function fightShell(options: FightShellOptions): string {
     '    <div id="finish-fade" aria-hidden="true"></div>',
     '    <div id="overlay" class="overlay">',
     `      <div class="intro-card" id="intro-card">${options.intro}${START}${options.loadQuit ? LOAD_QUIT : ''}${LOAD_STATUS}</div>`,
-    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}${PAUSE_LINEUP}${PAUSE_QUIT}</div>`,
+    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}${PAUSE_QUIT}${PAUSE_LINEUP}</div>`,
     ...(options.fightCards ? [GUIDE_CARD, RESULT_CARD] : []),
     '    </div>',
     '    <div class="arena-caption"><span id="fight-hint"></span></div>',
