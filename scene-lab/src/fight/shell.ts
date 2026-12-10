@@ -215,7 +215,8 @@ export function fighterTouchInputs(character: CharacterId): readonly string[] {
 /**
  * Touch label keys of every guide button per fighter (#463): the arena panel
  * and the pause move guide print the same words from these same keys, so a
- * panel wording change cannot leave the guide behind.
+ * panel wording change cannot leave the guide behind. Registered ids index it;
+ * a fighter without a row falls back to the shared Boxer core.
  */
 export const TOUCH_BUTTON_KEYS = {
   boxer: {
@@ -231,6 +232,11 @@ export const TOUCH_BUTTON_KEYS = {
     leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
   },
 } as const satisfies Record<CharacterId, Record<GuideButton, string>>;
+
+/** The label-key row of one fighter; the shared core answers for an id without its own row. */
+export function touchButtonKeys(character: CharacterId): typeof TOUCH_BUTTON_KEYS[keyof typeof TOUCH_BUTTON_KEYS] {
+  return TOUCH_BUTTON_KEYS[character as keyof typeof TOUCH_BUTTON_KEYS] ?? TOUCH_BUTTON_KEYS.boxer;
+}
 
 /** Keycaps of the solo keyboard seat: the primary code of every guide button, read fresh. */
 const touchKeycaps = (): Record<string, unknown> => keyboardButtonLabels(settings().controls.keyboard.p1);
@@ -259,7 +265,7 @@ export function applyTouchKeyHints(root: ParentNode): void {
  * keycap part follows the live profile (#305) exactly like `applyTouchKeyHints`.
  */
 export function applyTouchFighter(root: ParentNode, character: CharacterId): void {
-  const keys = TOUCH_BUTTON_KEYS[character];
+  const keys = touchButtonKeys(character);
   const paint = (input: string, key: string): void => {
     const button = root.querySelector(`[data-input="${input}"]`);
     if (!button) return;

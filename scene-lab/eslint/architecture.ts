@@ -21,6 +21,8 @@ const FILES: Readonly<Record<string, Layer>> = {
   // Pure simulation, data and codecs: no React, DOM, browser adapters, DEV or tests.
   'fight/boxer-animation.ts': 'core',
   'fight/character.ts': 'core',
+  'fight/fighters.ts': 'core',
+  'fight/cpu-policy.ts': 'core',
   'fight/abilities.ts': 'core',
   'fight/officer-brain.ts': 'core',
   'fight/commands.ts': 'core',

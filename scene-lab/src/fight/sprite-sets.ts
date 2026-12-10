@@ -1,5 +1,3 @@
-import type { CharacterId } from './types.ts';
-
 /**
  * The approved art composition. Each set draws consecutive files from index 0,
  * so adding an approved frame means bumping `count` here; the loader, pose validation
@@ -8,7 +6,8 @@ import type { CharacterId } from './types.ts';
  * indices of their move catalogs; `officer` owns only the two approved campaign idle
  * cels and no voluntary move, and the remaining sets are extra fighter drawings or
  * standalone VFX sprites that no pose geometry follows. Worker poses 21..26 are the
- * approved walk A «Ровный шаг» cycle.
+ * approved walk A «Ровный шаг» cycle. Which fighter references which set is the
+ * descriptor registry's declaration (`fight/fighters.ts`), not a name convention here.
  */
 export const spriteSets = {
   boxer: { count: 28 },
@@ -25,12 +24,8 @@ export type SpriteCategory = keyof typeof spriteSets;
 export const spriteCategories = Object.keys(spriteSets) as SpriteCategory[];
 /** The base set that owns pose indices and pose-indexed hurt geometry of a fighter. */
 export const fighterSet = (worker: boolean): 'boxer' | 'worker' => worker ? 'worker' : 'boxer';
-/** The base set of a character; the campaign Officer keeps his own two-cel idle strip. */
-export const characterSet = (character: CharacterId): 'boxer' | 'worker' | 'officer' => character;
 /** Highest pose index a fighter set draws: its drawings are exactly `0 .. count - 1`. */
 export const poseLimit = (worker: boolean): number => spriteSets[fighterSet(worker)].count - 1;
-/** Highest registered drawing index of one character. */
-export const characterPoseLimit = (character: CharacterId): number => spriteSets[characterSet(character)].count - 1;
 
 export interface SpriteFrame { width: number; height: number; anchorX: number; anchorY: number; scale: number }
 export type SpriteManifest = { [K in SpriteCategory]: SpriteFrame[] };

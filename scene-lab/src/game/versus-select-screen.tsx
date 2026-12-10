@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { typingTarget } from '../fight/device-input.ts';
-import type { Seat } from '../fight/types.ts';
+import type { CharacterId, Seat } from '../fight/types.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
 import { settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
 import { deviceKey } from '../input/pair-seats.ts';
 import {
@@ -19,7 +20,10 @@ import {
 
 const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
 
-const portraits = { boxer: publicAsset('art/fight/boxer-0.webp'), worker: publicAsset('art/fight/worker-0.webp'), officer: publicAsset('art/fight/officer-0.webp') };
+/** Portraits are descriptor data: every registered fighter names its own public art path (#510). */
+const portraits: Record<CharacterId, string> = Object.fromEntries(
+  FIGHTERS.ids.map(id => [id, publicAsset(FIGHTERS.descriptor(id).portrait)]),
+);
 
 export interface VersusSelectScreenProps {
   onLaunch?: (launch: VersusLaunch) => void;

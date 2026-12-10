@@ -1,36 +1,64 @@
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt } from './moves.ts';
 import { dashPhase, dashProgress } from './dash.ts';
+import { FIGHTERS, fighterIdleClip, fighterWalkClip } from './fighters.ts';
 import type { SpriteCategory } from './sprite-sets.ts';
 import type { FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
-export const walkStride = 134;
 /**
- * The approved campaign Officer idle: two registered cels over one 1320 ms cycle,
- * 730 ms then 590 ms. The phase comes from the fight clock, so pause and hitstop
- * freeze the breathing exactly like every other simulation clock.
+ * The approved walk clips are descriptor data (#510): the Boxer's four-frame
+ * strip over 134 game pixels and the Worker's six-pose walk A over 376. The
+ * constants below derive from the registry so a clip change lands in one place.
  */
-export const officerIdleCycleMs = 1320;
-export const officerIdleDurationsMs = [730, 590] as const;
-export function officerIdleIndex(time: number): 0 | 1 {
-  const phase = ((time * 1000) % officerIdleCycleMs + officerIdleCycleMs) % officerIdleCycleMs;
-  return phase < officerIdleDurationsMs[0] ? 0 : 1;
-}
+export const walkStride = fighterWalkClip('boxer', FIGHTERS)!.stride;
+const boxerWalkPoses = fighterWalkClip('boxer', FIGHTERS)!.poses;
+export const workerWalkStride = fighterWalkClip('worker', FIGHTERS)!.stride;
+const workerWalkPoses = fighterWalkClip('worker', FIGHTERS)!.poses;
 /**
  * The approved worker walk A «Ровный шаг» (handoff walk-a @6019924): six drawings
  * over 376 game pixels of directed ground. Phases advance on resolved forward
  * displacement and play in reverse on retreat, so the pose index below comes straight
  * from the registration table.
  */
-export const workerWalkStride = 376;
 const workerWalkBands = [0, 54, 130, 188, 254, 333, 376] as const;
 /** The worker's walk drawings sit right after the last registered attack pose. */
-export const workerWalkBase = 21;
+export const workerWalkBase = workerWalkPoses[0]!;
 /** Registration table of walk A: the phase band a walked distance falls into. */
 export function workerWalkPose(walk: number): number {
   const phase = ((walk % workerWalkStride) + workerWalkStride) % workerWalkStride;
-  return workerWalkBase + workerWalkBands.findIndex((edge, index) => index > 0 && phase < edge) - 1;
+  return workerWalkPoses[workerWalkBands.findIndex((edge, index) => index > 0 && phase < edge) - 1]!;
+}
+/**
+ * The Boxer's walk frame: one of the four strip drawings by the walked distance.
+ */
+function boxerWalkIndex(walk: number): number {
+  return Math.min(boxerWalkPoses.length - 1, Math.floor((walk + 1e-9) / (walkStride / boxerWalkPoses.length)));
+}
+
+/**
+ * The approved campaign Officer idle: two registered cels over one 1320 ms cycle,
+ * 730 ms then 590 ms. The clip timing is descriptor data; the phase comes from
+ * the fight clock, so pause and hitstop freeze the breathing exactly like every
+ * other simulation clock.
+ */
+const officerIdleClip = fighterIdleClip('officer', FIGHTERS);
+export const officerIdleCycleMs = officerIdleClip.durationsMs.reduce((sum, entry) => sum + entry, 0);
+export const officerIdleDurationsMs = officerIdleClip.durationsMs;
+export function officerIdleIndex(time: number): 0 | 1 {
+  const index = fighterIdlePoseAt(officerIdleClip, time);
+  return index === 0 ? 0 : 1;
+}
+/** The idle drawing of one clip at the fight-clock phase; a single-pose clip is static. */
+function fighterIdlePoseAt(clip: { poses: readonly number[]; durationsMs: readonly number[] }, time: number): number {
+  if (clip.poses.length === 1) return clip.poses[0]!;
+  const cycle = clip.durationsMs.reduce((sum, entry) => sum + entry, 0);
+  let phase = ((time * 1000) % cycle + cycle) % cycle;
+  for (let index = 0; index < clip.poses.length; index++) {
+    if (phase < clip.durationsMs[index]!) return clip.poses[index]!;
+    phase -= clip.durationsMs[index]!;
+  }
+  return clip.poses[clip.poses.length - 1]!;
 }
 
 export function canWalk(f: Fighter): boolean {
@@ -46,7 +74,7 @@ export function walkFrame(f: Fighter, catalog: MoveCatalog = baselineMoves): num
     }
   }
   if (f.walk === null || !canWalk(f)) return null;
-  return Math.min(3, Math.floor((f.walk + 1e-9) / (walkStride / 4)));
+  return boxerWalkIndex(f.walk);
 }
 
 export function boxerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): number {

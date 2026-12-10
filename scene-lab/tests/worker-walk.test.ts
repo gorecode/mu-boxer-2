@@ -411,7 +411,7 @@ test('attack and reaction override the walk immediately, then the hold walks aga
   run(hit.round, .3, { right: true });
   assert.ok(gap(hit.s) <= 145, 'the walking worker pressed into the boxer');
   assert.equal(workerPose(hit.s.player) === 0, (hit.s.player.x - xStart) === 0, 'stepping implies ground');
-  hit.round.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true })]), p2: seatFrame({}, [{ type: 'attack', kind: 'poke' }]) });
+  hit.round.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true })]), p2: seatFrame({}, [{ type: 'attack', kind: 'long' }]) });
   for (let i = 0; i < 120 && hit.s.player.hurt <= 0 && hit.s.player.reaction === null; i++) {
     hit.round.stepFrame({ p1: seatFrame({ right: true }, [dir({ right: true })]), p2: seatFrame() });
   }

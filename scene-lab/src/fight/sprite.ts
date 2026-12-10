@@ -1,7 +1,8 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
-import { boxerPose, officerIdleIndex, spriteSelection, workerPose } from './boxer-animation.ts';
+import { boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
 import { dashPhase, dashProgress } from './dash.ts';
+import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { CharacterId, FighterView as Fighter, FightView as Fight } from './types.ts';
@@ -65,15 +66,16 @@ export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: numb
 }
 
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer'): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS): SpriteDraw[] {
   const facing = worker ? -f.facing : f.facing, hurt = f.hurt > .2, key: SpriteCategory = worker ? 'worker' : 'boxer';
-  // The campaign Officer owns two approved idle cels and no reaction art. The same
-  // cels stay under every passive reaction and the ending, while position, hurt flash
-  // and the ordinary KO/result paths keep running: a deliberately simple fallback,
-  // not substitute drawings borrowed from another fighter.
-  if (character === 'officer') {
-    const index = officerIdleIndex(time);
-    return [{ ...base(worker, 'officer', index, 0, manifest.officer[index], f.x, combatData.arena.ground - f.y, -f.facing, hurt) }];
+  // An idle-clip fighter (the campaign Officer) owns two approved idle cels and no
+  // reaction art. The same cels stay under every passive reaction and the ending,
+  // while position, hurt flash and the ordinary KO/result paths keep running: a
+  // deliberately simple fallback, not substitute drawings borrowed from another fighter.
+  if (fighters.descriptor(character).art.reactions === 'idle') {
+    const set = fighters.descriptor(character).art.spriteSet;
+    const index = fighterIdlePose(character, time, fighters);
+    return [{ ...base(worker, set, index, 0, manifest[set][index], f.x, combatData.arena.ground - f.y, -f.facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
     if (f.reaction === 'getup') return risingSprites(f, worker, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);

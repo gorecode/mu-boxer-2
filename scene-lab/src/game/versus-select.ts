@@ -1,7 +1,8 @@
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
 
-/** Playable roster for the first local versus. Same order on both seats. */
-export const VERSUS_ROSTER: readonly CharacterId[] = ['boxer', 'worker'];
+/** Playable roster for the first local versus; derived from the descriptor registry (#510). Same order on both seats. */
+export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.roster;
 
 export const VERSUS_SEATS: readonly Seat[] = ['p1', 'p2'];
 

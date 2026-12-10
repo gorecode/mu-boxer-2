@@ -11,7 +11,7 @@ import {
   type GuideStep,
   type RecipeLabels,
 } from '../fight/move-guide.ts';
-import { TOUCH_BUTTON_KEYS } from '../fight/shell.ts';
+import { TOUCH_BUTTON_KEYS, touchButtonKeys } from '../fight/shell.ts';
 import { keyboardButtonLabels, padButtonLabels } from './controls.ts';
 import { settings } from './settings-store.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
@@ -47,8 +47,8 @@ export function versusGuideEntries(character: CharacterId): readonly GuideEntry[
   return character === 'worker' ? workerEntries : guideEntries;
 }
 
-/** The panel label keys of one fighter's buttons. */
-type TouchButtonKey = (typeof TOUCH_BUTTON_KEYS)[CharacterId][GuideButton];
+/** The panel label keys of one fighter's buttons: an i18n key of the shared touch vocabulary. */
+type TouchButtonKey = typeof TOUCH_BUTTON_KEYS[keyof typeof TOUCH_BUTTON_KEYS][GuideButton];
 
 /**
  * The two leg buttons print `NAME · keycap` on the panel; the guide command
@@ -59,7 +59,7 @@ const panelButtonName = (key: TouchButtonKey): string => i18n.t(key).split(' · 
 
 /** Touch button names of one fighter: the active panel's own labels (#463). */
 const touchLabels = (character: CharacterId, facing: 1 | -1): RecipeLabels => {
-  const keys = TOUCH_BUTTON_KEYS[character];
+  const keys = touchButtonKeys(character);
   return {
     directions: keyboardLabels(facing).directions,
     buttons: {

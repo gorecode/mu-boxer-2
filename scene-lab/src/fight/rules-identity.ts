@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { ruleBearingFighterData } from './fighters.ts';
 
 /**
  * Identity of the simulation rules behind a training moment.
@@ -63,8 +64,13 @@ import { combatData } from './combat-data.ts';
  * Version 21 is that bump for the campaign Officer and the shared voluntary ability gate (#497):
  * AI and human starts now revalidate an explicit per-character grant and the live state before
  * activation, the Officer's empty set always idles, and the catalog gains his idle hurt geometry.
+ * Version 22 is that bump for the fighter descriptor registry (#510): the rule-bearing slice of
+ * the declarations (vitals slot, control and geometry families, base art set, answered commands,
+ * grants, named policy and wake-up mode) joins the catalog in the digest, so a descriptor change
+ * that moves simulation behavior refuses old moment files like any other mechanics change.
+ * Presentation-only descriptor data (roster flag, name key, portrait, clip timing) stays out.
  */
-export const RULES_IDENTITY_VERSION = 21;
+export const RULES_IDENTITY_VERSION = 22;
 
 export interface RulesIdentity { version: number; digest: string }
 
@@ -89,9 +95,14 @@ export function rulesDigest(data: unknown = combatData): string {
   return hash.toString(16).padStart(16, '0');
 }
 
+/** The exact payload the current identity digests: the catalog plus the rule-bearing descriptor slice. */
+export function currentRulesData(): Record<string, unknown> {
+  return { catalog: combatData, fighters: ruleBearingFighterData() };
+}
+
 let cachedDigest: string | null = null;
 /** The identity the current build stores in a new moment file and checks imports against. */
 export function currentRulesIdentity(): RulesIdentity {
-  cachedDigest ??= rulesDigest(combatData);
+  cachedDigest ??= rulesDigest(currentRulesData());
   return { version: RULES_IDENTITY_VERSION, digest: cachedDigest };
 }

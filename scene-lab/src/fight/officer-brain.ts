@@ -1,8 +1,5 @@
 import type { CombatContext } from './context.ts';
-/** The narrow policy contract every CPU character implements; the session owns the step order. */
-export interface CpuPolicy {
-  step(dt: number): void;
-}
+import type { CpuPolicy } from './cpu-policy.ts';
 
 /**
  * Campaign policy of the District Officer (#497). His voluntary ability set is

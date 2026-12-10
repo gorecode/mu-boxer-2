@@ -1,0 +1,351 @@
+import { combatData, freeze } from './combat-data.ts';
+import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
+import type { CharacterId, GetupPolicy, PressButton } from './types.ts';
+
+/**
+ * The fighter declarations: one validated, immutable registry that drives
+ * identity, combat composition and capability discovery for every character
+ * (#510). A fighter built from existing mechanics registers exactly once, here,
+ * and every consumer derives its view from the same descriptor: the seat
+ * resolves by character identity, the gate reads the declared grants, the
+ * session picks the declared CPU policy, the presentation resolves art, idle
+ * clip timing, name key and portrait. The declarations import nothing but the
+ * catalog data and the art counts, so the boundary stays acyclic: descriptors
+ * (this file) are data, implementations (abilities, brains, controllers) read
+ * them, never the other way around.
+ */
+export type VoluntaryAbility =
+  | 'walk' | 'crouch' | 'block' | 'jump' | 'dodge' | 'dash'
+  | 'jab' | 'cross' | 'heavy' | 'low' | 'upper'
+  | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
+  | 'overhand' | 'backfist' | 'ram' | 'counter'
+  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick';
+
+/** Authoring a descriptor failed validation; the message names the descriptor and the field. */
+export class FighterDescriptorError extends Error {}
+/** A seat, consumer or lookup asked for a character no registry declares. */
+export class UnknownFighterError extends Error {}
+
+/** The neutral idle presentation: poses of the base set over one cycle of durations, in ms. */
+export interface IdleClip { readonly poses: readonly number[]; readonly durationsMs: readonly number[] }
+/**
+ * The approved walk clip: drawing indices over one stride of directed ground in
+ * pixels. `set` names a different sprite category when the walk drawings live
+ * outside the base set (the Boxer's four-frame strip). This is the documented
+ * hook a future signed cycle plugs into (#504): declaring `walk` here adds the
+ * cycle without touching the mechanics.
+ */
+export interface WalkClip { readonly set?: SpriteCategory; readonly poses: readonly number[]; readonly stride: number }
+
+/**
+ * One fighter of the roster. Every field is either a reference into existing
+ * combat data (vitals slot, geometry family, art sets) or the capability
+ * declaration itself (commands, grants, policy). Character-specific assets,
+ * strings and mechanics stay content linked by the descriptor: the i18n key and
+ * the portrait path are presentation-only and never enter the rules identity.
+ */
+export interface FighterDescriptor {
+  /** Stable unique registry id; seats resolve their fighter by this identity. */
+  readonly id: string;
+  /** The combat-catalog fighter slot that supplies hp and walk speed. */
+  readonly vitals: 'player' | 'worker';
+  /** Which existing human control path the seat rides: command recognizer and movement branch. */
+  readonly control: 'boxer' | 'worker';
+  /** The pose-indexed hurt/face geometry family in `combatData.geometry`. */
+  readonly geometry: 'boxer' | 'worker' | 'officer';
+  /** Approved art references: base set, idle clip, optional walk clip and the reaction fallback. */
+  readonly art: {
+    /** The base sprite set that owns pose indices and pose hurt geometry. */
+    readonly spriteSet: SpriteCategory;
+    readonly idle: IdleClip;
+    readonly walk: WalkClip | null;
+    /** `poses` plays the ordinary pose selection; `idle` keeps the idle cels under every reaction and the ending. */
+    readonly reactions: 'poses' | 'idle';
+  };
+  /** Buttons the seat's human command recognizer answers; empty is a complete idle-only fighter. */
+  readonly commands: readonly PressButton[];
+  /** Voluntary abilities the character owns; an empty list keeps every request safely idle. */
+  readonly grants: readonly VoluntaryAbility[];
+  /** Named CPU policy; absent means the generic neutral policy, a safe always-idle default. */
+  readonly policy?: string;
+  /** Knockdown wake-up: `delay` reads the catalog hold-to-get-up policy, `natural` rises at once. */
+  readonly getup: 'delay' | 'natural';
+  /** Selectable in the player-facing rosters; campaign-only fighters stay out of the pickers. */
+  readonly roster: boolean;
+  /** Presentation-only name reference: the suffix of the `hud:names.` i18n key. */
+  readonly name: { readonly key: string };
+  /** Presentation-only public portrait path, resolved through the host's asset base. */
+  readonly portrait: string;
+}
+/** The frozen registry entry: the validated descriptor plus its derived pose bound. */
+export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number };
+
+const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
+  'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
+  'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'];
+const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
+const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer'];
+const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
+
+const fail = (id: string, field: string, why: string): never => {
+  throw new FighterDescriptorError(`Invalid fighter descriptor ${JSON.stringify(id)}: ${field} — ${why}`);
+};
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const poseIndices = (id: string, field: string, value: unknown, limit: number, unique: boolean): number[] => {
+  if (!Array.isArray(value) || !value.length || value.length > 64) return fail(id, field, 'must be a non-empty drawing index list');
+  const poses = value.map(entry => {
+    if (!Number.isInteger(entry) || (entry as number) < 0 || (entry as number) > limit) return fail(id, field, `drawing index must be an integer of 0..${limit}`);
+    return entry as number;
+  });
+  if (unique && new Set(poses).size !== poses.length) return fail(id, field, 'repeats a drawing index');
+  return poses;
+};
+const durations = (id: string, value: unknown, count: number): number[] => {
+  if (!Array.isArray(value) || value.length !== count) return fail(id, 'art.idle.durationsMs', 'must name one duration per idle pose');
+  const values = value.map(entry => {
+    if (!finite(entry) || (entry as number) <= 0 || (entry as number) > 60000) return fail(id, 'art.idle.durationsMs', 'each duration must be a finite ms value of 0..60000');
+    return entry as number;
+  });
+  return values;
+};
+const strings = (id: string, field: string, value: unknown, allowed: readonly string[]): string => {
+  if (typeof value !== 'string' || !allowed.includes(value)) return fail(id, field, `must be one of ${allowed.join(', ')}`);
+  return value;
+};
+
+const poseLimitOf = (set: string): number => spriteSets[set as SpriteCategory].count - 1;
+/** Validates one descriptor against the catalog and the registered art; the result is frozen. */
+function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter {
+  const d = value as unknown as Record<string, unknown>;
+  if (!d || typeof d !== 'object') throw new FighterDescriptorError('Invalid fighter descriptor: a descriptor object is required');
+  if (typeof d.id !== 'string' || !d.id.length || d.id.length > 64) {
+    throw new FighterDescriptorError('Invalid fighter descriptor: id must be a non-empty string of at most 64 characters');
+  }
+  const id = d.id;
+  strings(id, 'vitals', d.vitals, Object.keys(combatData.fighters));
+  strings(id, 'control', d.control, CONTROL_FAMILIES);
+  strings(id, 'geometry', d.geometry, GEOMETRY_FAMILIES);
+  const art = d.art as unknown as Record<string, unknown>;
+  if (!art || typeof art !== 'object') return fail(id, 'art', 'must declare the approved art references');
+  const set = strings(id, 'art.spriteSet', art.spriteSet, spriteCategories);
+  const poseLimit = poseLimitOf(set);
+  const idleRaw = art.idle as unknown as Record<string, unknown>;
+  if (!idleRaw || typeof idleRaw !== 'object') return fail(id, 'art.idle', 'must declare the idle clip');
+  const idlePoses = poseIndices(id, 'art.idle.poses', idleRaw.poses, poseLimit, true);
+  const idle = freeze({ poses: idlePoses, durationsMs: durations(id, idleRaw.durationsMs, idlePoses.length) });
+  let walk: WalkClip | null = null;
+  if (art.walk !== null && art.walk !== undefined) {
+    const raw = art.walk as unknown as Record<string, unknown>;
+    if (!raw || typeof raw !== 'object') return fail(id, 'art.walk', 'must be a walk clip or null');
+    const walkSet = raw.set === undefined ? set : strings(id, 'art.walk.set', raw.set, spriteCategories);
+    const walkLimit = poseLimitOf(walkSet);
+    walk = freeze({ set: walkSet as SpriteCategory, poses: poseIndices(id, 'art.walk.poses', raw.poses, walkLimit, false),
+      stride: !finite(raw.stride) || (raw.stride as number) <= 0 || (raw.stride as number) > 10000
+        ? fail(id, 'art.walk.stride', 'must be a finite positive px value') : raw.stride as number });
+  }
+  strings(id, 'art.reactions', art.reactions, ['poses', 'idle']);
+  if (!Array.isArray(d.commands) || d.commands.some(entry => !COMMAND_BUTTONS.includes(entry as PressButton))) {
+    return fail(id, 'commands', `must list the answered buttons of ${COMMAND_BUTTONS.join(', ')}`);
+  }
+  if (new Set(d.commands).size !== d.commands.length) return fail(id, 'commands', 'repeats a button');
+  if (!Array.isArray(d.grants) || d.grants.some(entry => !ABILITY_IDS.includes(entry as VoluntaryAbility))) {
+    return fail(id, 'grants', 'must list known voluntary abilities');
+  }
+  if (new Set(d.grants).size !== d.grants.length) return fail(id, 'grants', 'repeats an ability');
+  if (d.policy !== undefined && (typeof d.policy !== 'string' || !d.policy.length || d.policy.length > 64)) {
+    return fail(id, 'policy', 'must name a registered CPU policy or stay absent');
+  }
+  strings(id, 'getup', d.getup, ['delay', 'natural']);
+  if (typeof d.roster !== 'boolean') return fail(id, 'roster', 'must state the roster selection explicitly');
+  const name = d.name as unknown as Record<string, unknown>;
+  if (!name || typeof name !== 'object' || typeof name.key !== 'string' || !name.key.length) return fail(id, 'name.key', 'must name the i18n key suffix');
+  if (typeof d.portrait !== 'string' || !d.portrait.length || !d.portrait.startsWith('art/')) return fail(id, 'portrait', 'must be the public art path');
+  // The registry entry carries the validated, normalized art references, not the raw input.
+  return freeze({
+    ...(value as FighterDescriptor),
+    art: { spriteSet: set as SpriteCategory, idle, walk, reactions: art.reactions as 'poses' | 'idle' },
+    poseLimit,
+  });
+}
+
+/** One validated, immutable lookup of fighter descriptors; duplicate ids are an authoring error. */
+export interface FighterRegistry {
+  /** Every registered id in declaration order. */
+  readonly ids: readonly string[];
+  /** Ids the player-facing rosters may offer, in declaration order. */
+  readonly roster: readonly string[];
+  has(id: string): boolean;
+  /** The frozen descriptor; an unknown id is a named error, never a silent fallback. */
+  descriptor(id: string): RegisteredFighter;
+}
+
+export function defineFighterRegistry(descriptors: readonly FighterDescriptor[]): FighterRegistry {
+  const byId = new Map<string, RegisteredFighter>();
+  for (const descriptor of descriptors) {
+    const fighter = validateFighterDescriptor(descriptor);
+    if (byId.has(fighter.id)) {
+      throw new FighterDescriptorError(`Invalid fighter descriptor ${JSON.stringify(fighter.id)}: duplicate registry id`);
+    }
+    byId.set(fighter.id, fighter);
+  }
+  return freeze({
+    ids: [...byId.keys()],
+    roster: [...byId.values()].filter(entry => entry.roster).map(entry => entry.id),
+    has: (id: string): boolean => byId.has(id),
+    descriptor(id: string): RegisteredFighter {
+      const fighter = byId.get(id);
+      if (!fighter) throw new UnknownFighterError(`Unknown fighter ${JSON.stringify(id)}: the descriptor registry does not declare this character`);
+      return fighter;
+    },
+  });
+}
+
+/** The registered fighters of the game: the Boxer and the Worker are selectable, the campaign Officer is not. */
+const BOXER: FighterDescriptor = {
+  id: 'boxer',
+  vitals: 'player',
+  control: 'boxer',
+  geometry: 'boxer',
+  art: {
+    spriteSet: 'boxer',
+    idle: { poses: [0], durationsMs: [1] },
+    walk: { set: 'walk', poses: [0, 1, 2, 3], stride: 134 },
+    reactions: 'poses',
+  },
+  commands: ['light', 'heavy', 'leadKick', 'rearKick'],
+  grants: ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
+    'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
+    'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter'],
+  policy: undefined,
+  getup: 'delay',
+  roster: true,
+  name: { key: 'boxer' },
+  portrait: 'art/fight/boxer-0.webp',
+};
+const WORKER: FighterDescriptor = {
+  id: 'worker',
+  vitals: 'worker',
+  control: 'worker',
+  geometry: 'worker',
+  art: {
+    spriteSet: 'worker',
+    idle: { poses: [0], durationsMs: [1] },
+    walk: { poses: [21, 22, 23, 24, 25, 26], stride: 376 },
+    reactions: 'poses',
+  },
+  commands: ['light', 'heavy', 'leadKick', 'rearKick'],
+  grants: ['walk', 'crouch', 'block', 'dash',
+    'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'],
+  policy: 'worker',
+  getup: 'natural',
+  roster: true,
+  name: { key: 'worker' },
+  portrait: 'art/fight/worker-0.webp',
+};
+/**
+ * The campaign Officer: an idle-only fighter whose empty grants, empty commands
+ * and natural wake-up are a complete declaration. His two approved idle cels
+ * carry no move, guard, step, dash or attack, so every voluntary request
+ * resolves to idle in either seat. The campaign fight keeps his own named
+ * policy; every other policy-less descriptor takes the generic neutral default.
+ * The `art.walk` hook stays open for the Officer walk C (#504): its signed
+ * cycle, availability and scale land here as data when approved.
+ */
+const OFFICER: FighterDescriptor = {
+  id: 'officer',
+  vitals: 'worker',
+  control: 'worker',
+  geometry: 'officer',
+  art: {
+    spriteSet: 'officer',
+    idle: { poses: [0, 1], durationsMs: [730, 590] },
+    walk: null,
+    reactions: 'idle',
+  },
+  commands: [],
+  grants: [],
+  policy: 'officer',
+  getup: 'natural',
+  roster: false,
+  name: { key: 'officer' },
+  portrait: 'art/fight/officer-0.webp',
+};
+
+/** The one descriptor registry of the game; tests may define their own with `defineFighterRegistry`. */
+export const FIGHTERS: FighterRegistry = defineFighterRegistry([BOXER, WORKER, OFFICER]);
+
+/** Roster characters in declaration order; the pickers derive their options from this. */
+export function fighterRoster(source: FighterRegistry = FIGHTERS): readonly string[] { return source.roster; }
+
+/** Catalog vitals of a fighter: hp and walk speed in arena units, identical rules in either seat. */
+export function fighterVitals(id: CharacterId, source: FighterRegistry = FIGHTERS): { hp: number; walkSpeed: number } {
+  const slot = combatData.fighters[source.descriptor(id).vitals];
+  return { hp: slot.hp, walkSpeed: slot.walk };
+}
+
+/** The declared wake-up: the catalog hold-to-get-up policy for `delay`, none for `natural`. */
+export function fighterGetupPolicy(id: CharacterId, source: FighterRegistry = FIGHTERS): GetupPolicy | null {
+  if (source.descriptor(id).getup !== 'delay') return null;
+  const { enabled, window, max, getup } = combatData.getup;
+  return enabled ? { window, max, getup } : null;
+}
+
+/** Whether the character owns a named CPU policy; the generic neutral policy is not a named one. */
+export function hasNamedPolicy(id: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
+  return source.descriptor(id).policy !== undefined;
+}
+
+/** Which existing human control path the seat rides. */
+export function fighterControlFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' {
+  return source.descriptor(id).control;
+}
+
+/** The hurt/face geometry family of the character. */
+export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' {
+  return source.descriptor(id).geometry;
+}
+
+/** The idle clip reference: poses of the base set over one cycle of durations. */
+export function fighterIdleClip(id: CharacterId, source: FighterRegistry = FIGHTERS): IdleClip {
+  return source.descriptor(id).art.idle;
+}
+
+/** The walk clip reference, or null while the fighter owns no approved walk cycle (#504 hook). */
+export function fighterWalkClip(id: CharacterId, source: FighterRegistry = FIGHTERS): WalkClip | null {
+  return source.descriptor(id).art.walk;
+}
+
+/** The idle drawing of the fight-clock phase: a single-pose clip is static, a longer one breathes. */
+export function fighterIdlePose(id: CharacterId, time: number, source: FighterRegistry = FIGHTERS): number {
+  const clip = fighterIdleClip(id, source);
+  if (clip.poses.length === 1) return clip.poses[0]!;
+  const cycle = clip.durationsMs.reduce((sum, entry) => sum + entry, 0);
+  let phase = ((time * 1000) % cycle + cycle) % cycle;
+  for (let index = 0; index < clip.poses.length; index++) {
+    if (phase < clip.durationsMs[index]!) return clip.poses[index]!;
+    phase -= clip.durationsMs[index]!;
+  }
+  return clip.poses[clip.poses.length - 1]!;
+}
+
+/**
+ * The rule-bearing slice of the registry for the rules identity: capabilities,
+ * vitals and geometry references and the policy keys. Presentation-only data
+ * (roster flag, name key, portrait, idle and walk clip timing) stays out.
+ */
+export function ruleBearingFighterData(source: FighterRegistry = FIGHTERS): Record<string, unknown> {
+  return Object.fromEntries(source.ids.map(id => {
+    const d = source.descriptor(id);
+    return [id, {
+      vitals: d.vitals,
+      control: d.control,
+      geometry: d.geometry,
+      spriteSet: d.art.spriteSet,
+      commands: d.commands,
+      grants: d.grants,
+      policy: d.policy ?? null,
+      getup: d.getup,
+    }];
+  }));
+}
