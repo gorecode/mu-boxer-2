@@ -443,7 +443,7 @@
     height: 66.9%;
     margin: 0 auto;
   }
-  .game-dev-grid { height: 100%; grid-template-rows: repeat(2, minmax(0, 1fr)); align-content: stretch; }
+  .game-dev-grid { height: 100%; grid-template-rows: repeat(3, minmax(0, 1fr)); align-content: stretch; }
   .game-dev-tool { min-height: 0; }
   .game-dev-art { flex: 1 1 auto; min-height: 0; height: auto; }
   .game-dev-footer {

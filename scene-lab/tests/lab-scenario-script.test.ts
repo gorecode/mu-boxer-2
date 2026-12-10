@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createFight, idleInput, stepFight, type Fight } from '../src/fight/model.ts';
-import { appliesAt, createScenarioFight, durationTicks, place, resetPair, scriptedInput, STEP, type ScenarioScript, type ScriptBeat } from '../src/lab-common/scenario-script.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { missingRequirements, appliesAt, createScenarioFight, durationTicks, place, resetPair, scriptedInput, STEP, type ScenarioScript, type ScriptBeat } from '../src/lab-common/scenario-script.ts';
 import { scenarios as cameraScenarios } from '../src/camera-lab/scenarios.ts';
 import { scenarios as lightingScenarios } from '../src/lighting-lab/scenarios.ts';
 
 const script = (beats: ScriptBeat[], duration = 2, setup: ScenarioScript['setup'] = () => {}): ScenarioScript =>
-  ({ id: 'probe', label: 'probe', note: 'probe', duration, setup, beats });
+  ({ id: 'probe', label: 'probe', note: 'probe', duration, requires: {}, setup, beats });
 
 const runTo = (scenario: ScenarioScript, ticks: number): ReturnType<typeof createScenarioFight> => {
   const fight = createScenarioFight(scenario);
@@ -150,6 +151,63 @@ test('invalid beat times and durations fail predictably at the shared API bounda
   assert.equal(durationTicks({ ...never, duration: 0 }), 1, 'a zero duration normalizes to one tick');
   assert.equal(durationTicks({ ...never, duration: -4 }), 1, 'a negative duration normalizes to one tick');
   assert.equal(durationTicks({ ...never, duration: Number.NaN }), Number.NaN, 'a non-finite duration propagates (existing normalization)');
+});
+
+test('a declared lineup stages both seats: the default reproduces the shipped matchup exactly', () => {
+  const probe = script([], 2, fight => place(fight, 600, 900));
+  const legacy = createScenarioFight(probe);
+  assert.equal(legacy.match.p1, 'boxer');
+  assert.equal(legacy.match.p2, 'worker');
+  assert.equal(legacy.match.controllers.p1, 'human');
+  assert.equal(legacy.match.controllers.p2, 'ai');
+  const officer = createScenarioFight(probe, { p1: 'officer', p2: 'officer' });
+  assert.equal(officer.match.p1, 'officer');
+  assert.equal(officer.match.p2, 'officer');
+  assert.equal(officer.player.maxHp, officer.worker.maxHp, 'the Officer rides the worker vitals in either seat');
+  assert.equal(officer.getup.policy, null, 'the Officer wakes naturally in the hero seat');
+  assert.equal(legacy.getup.policy?.window, combatData.getup.window, 'the Boxer keeps the catalog hold-to-get-up policy');
+  stepFight(officer, scriptedInput(probe, 0), STEP);
+});
+
+test('missingRequirements resolves declared capabilities per seat before activation', () => {
+  const strikes = script([]); strikes.requires = { p1: ['jab', 'cross'], p2: ['spin'] };
+  assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'worker' }, strikes.requires), [], 'the shipped lineup stages it');
+  assert.deepEqual(
+    missingRequirements({ p1: 'officer', p2: 'worker' }, strikes.requires),
+    [{ seat: 'p1', ability: 'jab' }, { seat: 'p1', ability: 'cross' }],
+    'the idle-only hero misses every declared strike in order',
+  );
+  assert.deepEqual(
+    missingRequirements({ p1: 'boxer', p2: 'boxer' }, strikes.requires),
+    [{ seat: 'p2', ability: 'spin' }],
+    'the opponent seat is resolved on its own occupant',
+  );
+  const finishing = script([]); finishing.requires = { scoring: true };
+  assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'worker' }, finishing.requires), []);
+  assert.deepEqual(missingRequirements({ p1: 'officer', p2: 'officer' }, finishing.requires), [{ seat: 'p1', ability: 'scoring' }]);
+});
+
+test('every authored camera and lighting scenario declares its conditions and the shipped lineup satisfies them', () => {
+  const authored = [...cameraScenarios, ...lightingScenarios];
+  const neutral = new Set(['preview', 'idle']);
+  for (const scenario of authored) {
+    assert.ok(scenario.requires !== undefined, `${scenario.id} declares its requirements`);
+    if (!neutral.has(scenario.id)) {
+      assert.ok(
+        (scenario.requires.p1?.length ?? 0) + (scenario.requires.p2?.length ?? 0) + (scenario.requires.scoring ? 1 : 0) > 0,
+        `${scenario.id} names at least one capability or stays a declared neutral scenario`,
+      );
+    }
+    assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'worker' }, scenario.requires), [], `${scenario.id} runs on the default matchup`);
+  }
+  const cameraNeutral = cameraScenarios.find(s => s.id === 'preview')!;
+  const lightingNeutral = lightingScenarios.find(s => s.id === 'idle')!;
+  assert.deepEqual(cameraNeutral.requires, {}, 'the camera lab keeps a requirement-free neutral scenario');
+  assert.deepEqual(lightingNeutral.requires, {}, 'the lighting lab keeps a requirement-free neutral scenario');
+  for (const lineup of [{ p1: 'officer', p2: 'officer' }, { p1: 'worker', p2: 'boxer' }, { p1: 'officer', p2: 'boxer' }] as const) {
+    assert.deepEqual(missingRequirements(lineup, cameraNeutral.requires), []);
+    assert.deepEqual(missingRequirements(lineup, lightingNeutral.requires), []);
+  }
 });
 
 // Projections captured from main@a3558ee before extracting the shared helpers.

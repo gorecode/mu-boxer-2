@@ -189,6 +189,9 @@ export const game = {
       animations: 'Анимации',
       scenes: 'Сцены и игрофильм',
       lighting: 'Свет',
+      camera: 'Камера',
+      getup: 'Подъём',
+      replay: 'Повтор боя',
     },
   },
   opponents: {

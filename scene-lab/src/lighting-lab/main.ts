@@ -6,6 +6,8 @@ import { createLightingLab, type LightingLab } from './lab.ts';
 import { durationTicks, STEP } from '../lab-common/scenario-script.ts';
 import { initLabPanel, labPanelEscapeLayers } from '../lab-common/lab-panel.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
+import { fighterName } from '../fight/presentation.ts';
 import { scenarios } from './scenarios.ts';
 
 initLabPanel();
@@ -19,6 +21,9 @@ const must = <T extends Element>(selector: string): T => {
   return node;
 };
 const scenarioSelect = must<HTMLSelectElement>('#scenario');
+const lineupP1 = must<HTMLSelectElement>('#lineup-p1');
+const lineupP2 = must<HTMLSelectElement>('#lineup-p2');
+const lineupNote = must<HTMLElement>('#lineup-note');
 const playButton = must<HTMLButtonElement>('#play');
 const restartButton = must<HTMLButtonElement>('#restart');
 const retryButton = must<HTMLButtonElement>('#retry');
@@ -41,6 +46,13 @@ for (const s of scenarios) {
   const option = document.createElement('option');
   option.value = s.id; option.textContent = s.label;
   scenarioSelect.append(option);
+}
+for (const select of [lineupP1, lineupP2]) {
+  for (const id of FIGHTERS.ids) {
+    const option = document.createElement('option');
+    option.value = id; option.textContent = fighterName(id);
+    select.append(option);
+  }
 }
 
 const range = (id: string): { input: HTMLInputElement; label: HTMLOutputElement } => ({ input: must<HTMLInputElement>(`#${id}`), label: must<HTMLOutputElement>(`#${id}-label`) });
@@ -80,6 +92,9 @@ const lab: LightingLab = createLightingLab({
     seekLabel.textContent = `${view.time.toFixed(2)} / ${total.toFixed(2)} с`;
     playButton.textContent = view.paused ? 'ПРОДОЛЖИТЬ' : 'ПАУЗА';
     playButton.setAttribute('aria-pressed', String(view.paused));
+    // The HUD names the seated fighters, so a registry change relabels both panes (#515).
+    for (const node of document.querySelectorAll<HTMLElement>('[data-player-name]')) node.textContent = fighterName(view.lineup.p1);
+    for (const node of document.querySelectorAll<HTMLElement>('[data-worker-name]')) node.textContent = fighterName(view.lineup.p2);
     for (const node of document.querySelectorAll<HTMLElement>('[data-player-health]')) node.style.width = `${view.playerHp / view.playerMaxHp * 100}%`;
     for (const node of document.querySelectorAll<HTMLElement>('[data-worker-health]')) node.style.width = `${view.workerHp / view.workerMaxHp * 100}%`;
     for (const node of document.querySelectorAll<HTMLElement>('[data-clock]')) node.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
@@ -103,6 +118,7 @@ const lab: LightingLab = createLightingLab({
   },
 });
 let lastPreset = lab.light().preset;
+lineupP1.value = lab.lineup().p1; lineupP2.value = lab.lineup().p2;
 scenarioSelect.value = lab.stats().scenario;
 
 function patchPoint(key: keyof PointLight, value: number): void {
@@ -132,7 +148,26 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-preset]
   button.addEventListener('click', () => lab.setLight({ ...lightPresets[button.dataset.preset as LightPreset] }), { signal });
 }
 scenarioSelect.addEventListener('change', () => {
+  // Activation resolves inside the lab: an incompatible request lands on the neutral preview (#515).
   lab.scenario(scenarioSelect.value);
+  scenarioSelect.value = lab.stats().scenario;
+  syncLineupNote();
+}, { signal });
+/** The note explains a neutral fallback; hidden while the authored scenario runs (#515). */
+function syncLineupNote(): void {
+  const condition = lab.missingCondition();
+  lineupNote.hidden = condition === null;
+  lineupNote.textContent = condition ?? '';
+}
+lineupP1.addEventListener('change', () => {
+  lab.setLineup({ p1: lineupP1.value, p2: lineupP2.value });
+  scenarioSelect.value = lab.stats().scenario;
+  syncLineupNote();
+}, { signal });
+lineupP2.addEventListener('change', () => {
+  lab.setLineup({ p1: lineupP1.value, p2: lineupP2.value });
+  scenarioSelect.value = lab.stats().scenario;
+  syncLineupNote();
 }, { signal });
 playButton.addEventListener('click', () => { if (lab.stats().paused) lab.resume(); else lab.pause(); }, { signal });
 restartButton.addEventListener('click', () => lab.restart(), { signal });

@@ -1,0 +1,22 @@
+import type { VoluntaryAbility } from '../fight/fighters.ts';
+
+/**
+ * Readable Russian names of the declared scenario capabilities for the DEV
+ * lab compatibility notes (#515). The lab pages keep their hardcoded Russian
+ * chrome, so this stays a plain map instead of an i18n key: the labs have no
+ * language switcher, and `practice` keeps its own localized picker labels.
+ */
+const LABELS: Readonly<Record<VoluntaryAbility | 'scoring', string>> = {
+  walk: 'ходьба', crouch: 'присед', block: 'блок', jump: 'прыжок', dodge: 'отскок', dash: 'рывок',
+  jab: 'джеб', cross: 'второй лёгкий', heavy: 'тяжёлый', low: 'удар по ногам', upper: 'апперкот',
+  leadKick: 'прямой передней ногой', rearKick: 'прямой задней ногой',
+  crouchKick: 'прямой из приседа', crouchSweep: 'подсечка с опорой',
+  doublePiston: 'двойной поршень', heelSlide: 'подкат пяткой', rising: 'апперкот стоя',
+  long: 'длинный прямой', overhand: 'удар сверху', backfist: 'бэкфист', ram: 'таранный прямой', counter: 'двойка после подшага',
+  poke: 'тычок', sweep: 'подсечка', thrust: 'выпад', spin: 'вертушка', overhead: 'удар сверху', shove: 'отбой древком',
+  lowHigh: 'подсечка → удар сверху', dirtFlick: 'подброс земли',
+  scoring: 'результативный приём',
+};
+
+/** The label one missing condition is named by in the lab notes. */
+export const abilityLabel = (ability: VoluntaryAbility | 'scoring'): string => LABELS[ability];

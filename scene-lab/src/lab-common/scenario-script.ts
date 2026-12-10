@@ -1,4 +1,7 @@
-import { createFight, idleInput, type Fighter, type Fight, type Input } from '../fight/model.ts';
+import { FightSession, idleInput, type Fighter, type Fight, type Input } from '../fight/model.ts';
+import { FIGHTERS, fighterCanScore, type FighterRegistry, type VoluntaryAbility } from '../fight/fighters.ts';
+import { createFightState } from '../fight/state.ts';
+import type { CharacterId, MatchConfig, Seat } from '../fight/types.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
 
 /**
@@ -10,6 +13,18 @@ import { STEP_SECONDS } from '../fight/time.ts';
  * stay with their labs; there is no DOM, WebGL, camera or light knowledge
  * here. This is a DEV module: production code must not import it.
  *
+ * Lineup (#515): every scripted fight is created from the registry through a
+ * declared lineup. The default lineup is the shipped matchup, so the authored
+ * scenarios and their recorded projections keep running unchanged. A scenario
+ * declares the voluntary abilities its beats rely on per seat (plus the
+ * scoring condition) in `requires`; `missingRequirements` resolves the
+ * declaration against the selected lineup before a lab activates the scenario
+ * or seeks into it. Voluntary input stays behind the session's ability gate —
+ * a fighter without the grant simply keeps his stance — while scripted setup
+ * (`apply` beats) stages trusted diagnostics and stays separate from it.
+ * The get-up lab keeps its own distinct scenario path; this module stays
+ * beat-script only.
+ *
  * Reset policy (kept from the pre-refactor labs): `resetPair` always restores
  * vitals, clears transient fighter state, hitstop and queued input and
  * re-places the pair facing each other. Combo counters are a policy choice:
@@ -18,6 +33,44 @@ import { STEP_SECONDS } from '../fight/time.ts';
  */
 
 export const STEP = STEP_SECONDS;
+
+/** One registered character per seat; the labs stage both panes from one lineup. */
+export interface LabLineup { p1: CharacterId; p2: CharacterId }
+/** The shipped matchup every authored scenario and recorded projection targets. */
+export const DEFAULT_LINEUP: LabLineup = { p1: 'boxer', p2: 'worker' };
+/** The labs drive seat p1 themselves; the opposite seat stays the scripted AI dummy. */
+export function lineupMatch(lineup: LabLineup): MatchConfig {
+  return { p1: lineup.p1, p2: lineup.p2, controllers: { p1: 'human', p2: 'ai' } };
+}
+
+/** A capability condition per seat: voluntary abilities the beats rely on, and whether someone must be able to score. */
+export interface ScenarioRequirements {
+  readonly p1?: readonly VoluntaryAbility[];
+  readonly p2?: readonly VoluntaryAbility[];
+  /** At least one seat owns a way to score; a finishing scenario needs it. */
+  readonly scoring?: boolean;
+}
+export type RequirementSeat = Extract<Seat, 'p1' | 'p2'>;
+/** One unmet condition: the seat that cannot stage it and the missing ability (or the scoring condition). */
+export interface MissingRequirement { seat: RequirementSeat; ability: VoluntaryAbility | 'scoring' }
+
+/**
+ * Resolves a scenario's declared requirements against the selected lineup:
+ * an empty list means the lineup may run the scenario as authored. Declaration
+ * order is kept, so the first entry is the stable explanation candidate.
+ */
+export function missingRequirements(lineup: LabLineup, requires: ScenarioRequirements, fighters: FighterRegistry = FIGHTERS): MissingRequirement[] {
+  const missing: MissingRequirement[] = [];
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const ability of requires[seat] ?? []) {
+      if (!fighters.descriptor(lineup[seat]).grants.includes(ability)) missing.push({ seat, ability });
+    }
+  }
+  if (requires.scoring && !fighterCanScore(lineup.p1, fighters) && !fighterCanScore(lineup.p2, fighters)) {
+    missing.push({ seat: 'p1', ability: 'scoring' });
+  }
+  return missing;
+}
 
 export interface ScriptBeat {
   at: number;
@@ -33,12 +86,15 @@ export interface ScenarioScript {
   duration: number;
   /** Training fights run against the idle dummy; a finishing scenario turns training off. */
   training?: boolean;
+  /** The capabilities the beats rely on; resolved against the lineup before activation or seek. */
+  requires: ScenarioRequirements;
   setup: (fight: Fight) => void;
   beats: ScriptBeat[];
 }
 
-function fighting(training: boolean): Fight {
-  const fight = createFight('street', training);
+function fighting(training: boolean, lineup: LabLineup): Fight {
+  const fight = createFightState('street', training, lineupMatch(lineup));
+  new FightSession('street', training, fight);
   fight.phase = 'fighting'; fight.countdown = 0; fight.remaining = 90;
   fight.training.dummy = 'idle';
   fight.aiWait = 999; fight.brain.timer = 999;
@@ -73,8 +129,8 @@ export function resetPair(playerX: number, workerX: number, policy: ResetPolicy 
   };
 }
 
-export function createScenarioFight(scenario: ScenarioScript): Fight {
-  const fight = fighting(scenario.training ?? true);
+export function createScenarioFight(scenario: ScenarioScript, lineup: LabLineup = DEFAULT_LINEUP): Fight {
+  const fight = fighting(scenario.training ?? true, lineup);
   scenario.setup(fight);
   return fight;
 }

@@ -29,6 +29,12 @@
         <label class="control">Сценарий
           <select id="scenario"></select>
         </label>
+        <label class="control">Боец 1
+          <select id="lineup-p1"></select>
+        </label>
+        <label class="control">Соперник
+          <select id="lineup-p2"></select>
+        </label>
         <button id="play" type="button">ПАУЗА</button>
         <button id="restart" type="button">ЗАНОВО</button>
         <label class="control seek-control">Время
@@ -56,9 +62,9 @@
             <div class="frame">
               <canvas id="baseline" width="1600" height="900" aria-label="Бой с обычным подъёмом после нокдауна"></canvas>
               <div class="lab-hud" aria-hidden="true">
-                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-side"><b data-player-name>БОКСЁР</b><i><span data-player-health></span></i></div>
                 <div class="lab-clock" data-clock>90</div>
-                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+                <div class="lab-side lab-worker"><b data-worker-name>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
               </div>
               <output class="lab-state" data-state="idle" for="baseline">СТОЙКА</output>
             </div>
@@ -70,9 +76,9 @@
             <div class="frame">
               <canvas id="experiment" width="1600" height="900" aria-label="Тот же бой с задержкой подъёма после нокдауна"></canvas>
               <div class="lab-hud" aria-hidden="true">
-                <div class="lab-side"><b>БОКСЁР</b><i><span data-player-health></span></i></div>
+                <div class="lab-side"><b data-player-name>БОКСЁР</b><i><span data-player-health></span></i></div>
                 <div class="lab-clock" data-clock>90</div>
-                <div class="lab-side lab-worker"><b>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
+                <div class="lab-side lab-worker"><b data-worker-name>РАБОЧИЙ</b><i><span data-worker-health></span></i></div>
               </div>
               <output class="lab-state" data-state="idle" for="experiment">СТОЙКА</output>
             </div>
@@ -81,6 +87,7 @@
         </div>
       </div>
 
+      <p id="lineup-note" role="status" hidden></p>
       <p id="status" role="status">Готовим двор и бойцов.</p>
 
       <section class="touch-controls" aria-label="Сенсорное управление">

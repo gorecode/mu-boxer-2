@@ -7,7 +7,11 @@ import { FightRenderer, loadAssets } from '../fight/render.ts';
 import { pad, padLayoutText, padStatusText } from '../input/gamepad.ts';
 import { initLabPanel, labPanelEscapeLayers } from '../lab-common/lab-panel.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
-import { GETUP_DEFAULTS, STEP, arena, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
+import { abilityLabel } from '../lab-common/ability-labels.ts';
+import { missingRequirements, type LabLineup } from '../lab-common/scenario-script.ts';
+import { FIGHTERS } from '../fight/fighters.ts';
+import { fighterName } from '../fight/presentation.ts';
+import { GETUP_DEFAULTS, STEP, arena, neutralScenario, scenarios, type LabFight, type Scenario, type Variant } from './scenarios.ts';
 
 export interface GetupLab {
   pause(): void;
@@ -35,6 +39,9 @@ const must = <T extends Element>(selector: string): T => {
   return node;
 };
 const scenarioSelect = must<HTMLSelectElement>('#scenario');
+const lineupP1 = must<HTMLSelectElement>('#lineup-p1');
+const lineupP2 = must<HTMLSelectElement>('#lineup-p2');
+const lineupNote = must<HTMLElement>('#lineup-note');
 const playButton = must<HTMLButtonElement>('#play');
 const restartButton = must<HTMLButtonElement>('#restart');
 const retryButton = must<HTMLButtonElement>('#retry');
@@ -55,6 +62,36 @@ const signal = controller.signal;
 
 let scenarioIndex = Math.max(0, scenarios.findIndex(s => s.id === new URLSearchParams(location.search).get('scenario')));
 let scenario: Scenario = scenarios[scenarioIndex]!;
+let lineup: LabLineup = { p1: lineupP1.value, p2: lineupP2.value };
+
+for (const select of [lineupP1, lineupP2]) {
+  for (const id of FIGHTERS.ids) {
+    const option = document.createElement('option');
+    option.value = id; option.textContent = fighterName(id);
+    select.append(option);
+  }
+}
+lineupP1.value = lineup.p1; lineupP2.value = lineup.p2;
+
+/**
+ * One compatibility pass before activation or seek (#515): a lineup that
+ * cannot run the authored pressure script stays visible in the neutral
+ * preview, and the note names the first missing condition.
+ */
+function resolveScenario(next?: Scenario): void {
+  if (next) scenario = next;
+  const gap = missingRequirements(lineup, scenario.requires)[0];
+  if (!gap) {
+    lineupNote.hidden = true;
+    lineupNote.textContent = '';
+    return;
+  }
+  lineupNote.textContent = `${fighterName(lineup[gap.seat])} не владеет: ${abilityLabel(gap.ability)} — «${scenario.label}» заменён нейтральным прогоном.`;
+  lineupNote.hidden = false;
+  scenario = neutralScenario();
+  scenarioIndex = scenarios.findIndex(s => s.id === scenario.id);
+  scenarioSelect.value = scenario.id;
+}
 let policy: GetupPolicy = { ...GETUP_DEFAULTS };
 applyPolicyValues(policy);
 showPolicy();
@@ -107,8 +144,8 @@ function variantOf(pane: Pane): Variant {
 function build(): void {
   for (const pane of panes) {
     pane.variant = variantOf(pane);
-    if (manual) { pane.fight = arena(pane.variant, policy, swapped ? 900 : 600, swapped ? 600 : 900, true); pane.lab = null; }
-    else { pane.lab = scenario.run(pane.variant, policy); pane.fight = pane.lab.fight; }
+    if (manual) { pane.fight = arena(pane.variant, policy, lineup, swapped ? 900 : 600, swapped ? 600 : 900, true); pane.lab = null; }
+    else { pane.lab = scenario.run(pane.variant, policy, lineup); pane.fight = pane.lab.fight; }
     pane.counters = freshCounters();
     pane.renderer?.clear();
   }
@@ -189,6 +226,9 @@ function updatePanel(): void {
   playButton.textContent = paused ? 'ПРОДОЛЖИТЬ' : 'ПАУЗА';
   playButton.setAttribute('aria-pressed', String(paused));
   status.textContent = `${manual ? 'ручной ввод против AI' : scenario.label} · ${time.toFixed(2)} с · ${paused ? ended ? 'конец сценария' : 'пауза' : 'идёт'}${manual ? swapped ? ' · Боксёр справа' : ' · Боксёр слева' : ''}`;
+  // The HUD names the seated fighters, so a registry change relabels both panes (#515).
+  for (const node of document.querySelectorAll<HTMLElement>('[data-player-name]')) node.textContent = fighterName(panes[0]!.fight.match.p1);
+  for (const node of document.querySelectorAll<HTMLElement>('[data-worker-name]')) node.textContent = fighterName(panes[0]!.fight.match.p2);
   for (const pane of panes) {
     const f = pane.fight, p = f.player, w = f.worker, state = f.getup.state, d = pane.canvas.dataset;
     const health = pane.frame.querySelectorAll<HTMLElement>('[data-player-health], [data-worker-health]');
@@ -201,6 +241,7 @@ function updatePanel(): void {
     d.time = (tick * STEP).toFixed(3); d.tick = String(tick); d.paused = String(paused); d.phase = f.phase;
     d.scenario = manual ? 'manual' : scenario.id; d.manual = String(manual); d.ended = String(ended);
     d.playerState = state?.phase ?? ''; d.playerReaction = p.reaction ?? ''; d.playerX = p.x.toFixed(2); d.playerY = p.y.toFixed(2);
+    d.lineupP1 = f.match.p1; d.lineupP2 = f.match.p2;
     d.playerHp = String(p.hp); d.playerGuard = p.guard.toFixed(1); d.playerFacing = String(p.facing); d.playerBlocking = String(p.blocking);
     d.playerCrouch = String(p.crouch); d.playerStun = p.stun.toFixed(3); d.playerAction = p.action?.kind ?? '';
     d.workerAction = w.action?.kind ?? ''; d.workerX = w.x.toFixed(2); d.workerHp = String(w.hp);
@@ -279,15 +320,25 @@ for (const s of scenarios) {
   scenarioSelect.append(option);
 }
 scenarioSelect.value = scenario.id;
+resolveScenario();
 padPanel.querySelector('.gamepad-layout')!.textContent = padLayoutText();
 syncNotes();
 
 scenarioSelect.addEventListener('change', () => {
-  const index = scenarios.findIndex(s => s.id === scenarioSelect.value);
-  if (index < 0) return;
-  scenarioIndex = index; scenario = scenarios[index]!;
+  const wanted = scenarios.find(s => s.id === scenarioSelect.value);
+  if (!wanted) return;
+  // Resolve before activation: an incompatible pressure script falls back to the neutral preview (#515).
+  resolveScenario(wanted);
   reset(true);
 }, { signal });
+/** A registry pick resolves the selected scenario before the rebuild (#515). */
+function applyLineup(): void {
+  lineup = { p1: lineupP1.value, p2: lineupP2.value };
+  resolveScenario();
+  reset(true);
+}
+lineupP1.addEventListener('change', applyLineup, { signal });
+lineupP2.addEventListener('change', applyLineup, { signal });
 playButton.addEventListener('click', () => { if (paused) { if (ended && !manual) reset(true); else resume(); } else pause(); }, { signal });
 restartButton.addEventListener('click', () => { reset(true); dirty = true; }, { signal });
 seek.addEventListener('input', () => { seekTo(Number(seek.value) / 1000 * durationTicks()); }, { signal });
@@ -307,7 +358,10 @@ const lab: GetupLab = {
   scenario(id) {
     const index = scenarios.findIndex(s => s.id === id);
     if (index < 0) return;
-    scenarioIndex = index; scenario = scenarios[index]!; scenarioSelect.value = id; reset(true);
+    // The API path resolves like the picker: an incompatible request lands on the neutral preview (#515).
+    resolveScenario(scenarios[index]!);
+    scenarioSelect.value = scenario.id;
+    reset(true);
   },
   policy(next) {
     applyPolicyValues(next);

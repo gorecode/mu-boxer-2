@@ -25,6 +25,9 @@ export const devTools: readonly DevTool[] = [
   { href: './animations.html', key: 'animations', art: 'art/animator-final-v2.webp', crop: 'center 32%' },
   { href: './scenes.html', key: 'scenes', art: 'art/precinct.webp', crop: 'center 36%' },
   { href: './lighting-lab.html', key: 'lighting', art: 'art/epilogue-city-v1.webp', crop: 'center 45%' },
+  { href: './camera-lab.html', key: 'camera', art: 'art/queue-wide.webp', crop: 'center 40%' },
+  { href: './getup-lab.html', key: 'getup', art: 'art/epilogue-crumple-v1.webp', crop: 'center 38%' },
+  { href: './replay.html', key: 'replay', art: 'art/intro-court-v2.webp', crop: 'center 40%' },
 ];
 
 /** Approved character art flanking the wide workshop. Decorative only. */

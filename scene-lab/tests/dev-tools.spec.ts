@@ -202,7 +202,7 @@ test('the gamepad drives the submenu through the shared menu adapter', async ({ 
   await page.locator('#dev-scenes').focus();
   await press(page, 15); // right edge of the first row stays put
   await expect(page.locator('#dev-scenes')).toBeFocused();
-  await page.locator('#dev-lighting').focus();
+  await page.locator('#dev-replay').focus();
   await press(page, 13); // down: the return control is reachable from the last row
   await expect(page.locator('#dev-back')).toBeFocused();
   await press(page, 1); // East: data-pad-back returns to the menu

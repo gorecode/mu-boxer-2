@@ -1,7 +1,9 @@
-import { createFight, directionFrame, idleInput, stepFight, type Attack, type DirectionFrame, type Fight, type GetupPolicy, type Input, type PressButton } from '../fight/model.ts';
+import { FightSession, directionFrame, idleInput, stepFight, type Attack, type DirectionFrame, type Fight, type GetupPolicy, type Input, type PressButton } from '../fight/model.ts';
 import { combatData } from '../fight/combat-data.ts';
 import { celAt } from '../fight/moves.ts';
+import { createFightState } from '../fight/state.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
+import { DEFAULT_LINEUP, lineupMatch, type LabLineup, type ScenarioRequirements } from '../lab-common/scenario-script.ts';
 
 /** Public step name of the lab scripts; the value is the catalog's simulation step. */
 export const STEP = STEP_SECONDS;
@@ -15,6 +17,9 @@ const holds = (variant: Variant): boolean => variant === 'delayed';
  */
 export const GETUP_DEFAULTS: GetupPolicy = { window: combatData.getup.window, max: combatData.getup.max, getup: combatData.getup.getup };
 
+/** The requirement-free scenario an incompatible lineup falls back to (#515); no knockdown, no scripted strikes. */
+export const NEUTRAL_SCENARIO_ID = 'preview';
+
 /** One simulated fight of a scenario: the fixture actions and the hero input are applied per tick by `tick()`. */
 export interface LabFight {
   readonly fight: Fight;
@@ -26,7 +31,9 @@ export interface Scenario {
   label: string;
   note: string;
   duration: number;
-  run(variant: Variant, policy: GetupPolicy): LabFight;
+  /** The hero (p1) and opponent (p2) capabilities the script relies on, resolved against the lineup (#515). */
+  requires: ScenarioRequirements;
+  run(variant: Variant, policy: GetupPolicy, lineup?: LabLineup): LabFight;
 }
 
 export type Stage = 'wait' | 'down' | 'rising' | 'ready' | 'answered';
@@ -47,8 +54,10 @@ function directions(input: Input, frame: DirectionFrame): void {
   input.events = [{ type: 'directions', frame }];
 }
 /** A training fight at the given marks; the Worker is a still dummy unless `ai` lets the production brain act. */
-export function arena(variant: Variant, policy: GetupPolicy | null, heroX = 600, workerX = 900, ai = false): Fight {
-  const fight = createFight('street', true);
+export function arena(variant: Variant, policy: GetupPolicy | null, lineup: LabLineup = DEFAULT_LINEUP, heroX = 600, workerX = 900, ai = false): Fight {
+  const state = createFightState('street', true, lineupMatch(lineup));
+  new FightSession('street', true, state);
+  const fight = state;
   fight.phase = 'fighting'; fight.countdown = 0;
   fight.player.x = heroX; fight.worker.x = workerX; fight.player.facing = 1; fight.worker.facing = -1;
   fight.training.dummy = ai ? 'cpu' : 'idle';
@@ -102,10 +111,11 @@ const wake: Scenario = {
   id: 'wake',
   label: 'Подсечка → тычок → тычок',
   note: 'Рабочий подсекает и тычет сразу после возврата подсечки, затем ещё раз. Обычный подъём попадает под первый тычок: успевает только заранее готовый блок. Задержка лежит под первым тычком, встаёт под второй и блокирует его.',
+  requires: { p1: ['block', 'jab'], p2: ['sweep', 'poke'] },
   duration: 3.6,
-  run(variant, policy) {
+  run(variant, policy, lineup = DEFAULT_LINEUP) {
     // 230 px: after the sweep's knockback the hero stays inside the poke's 320 px reach.
-    const fight = arena(variant, policy, 670, 900), director = new Director(fight);
+    const fight = arena(variant, policy, lineup, 670, 900), director = new Director(fight);
     const hero = pressureHero(variant, fight, () => director.first('poke1 done', fight.time >= 2 && fight.worker.action === null), () => 3.1, 'light');
     return {
       fight,
@@ -125,9 +135,10 @@ const meaty: Scenario = {
   id: 'meaty',
   label: 'Подсечка → сверху на подъёме',
   note: 'Тот же разгон, но Рабочий бьёт сверху по предсказуемой задержке: удар активен ровно тогда, когда Боксёр встаёт. Обычный подъём блокирует удар; отложенный попадает под него без управления.',
+  requires: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'] },
   duration: 3.6,
-  run(variant, policy) {
-    const fight = arena(variant, policy, 670, 900), director = new Director(fight);
+  run(variant, policy, lineup = DEFAULT_LINEUP) {
+    const fight = arena(variant, policy, lineup, 670, 900), director = new Director(fight);
     const hero = pressureHero(variant, fight, () => director.first('release', fight.time >= 1.9), () => 3.2, 'rearKick');
     return {
       fight,
@@ -146,9 +157,10 @@ const forced: Scenario = {
   id: 'forced',
   label: 'Держим до предела',
   note: 'Боксёр держит вниз до принудительного подъёма. Предел известен противнику: удар сверху активен в момент вынужденного вставания. Обычный подъём блокирует тот же удар.',
+  requires: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'] },
   duration: 3.8,
-  run(variant, policy) {
-    const fight = arena(variant, policy, 670, 900), director = new Director(fight);
+  run(variant, policy, lineup = DEFAULT_LINEUP) {
+    const fight = arena(variant, policy, lineup, 670, 900), director = new Director(fight);
     const hero = pressureHero(variant, fight, () => false, () => 3.4, 'rearKick');
     return {
       fight,
@@ -167,9 +179,10 @@ const ai: Scenario = {
   id: 'ai',
   label: 'Настоящий Рабочий (AI)',
   note: 'AI без правок: долгий присед рядом провоцирует подсечку, дальше Рабочий решает сам. Оба Боксёра блокируют первую атаку Рабочего после подсечки и отвечают; обычный подъём встаёт сразу, задержка лежит до начала этой атаки и встаёт под её замах. Успевает ли, видно по счётчикам.',
+  requires: { p1: ['block', 'rearKick'] },
   duration: 6,
-  run(variant, policy) {
-    const fight = arena(variant, policy, 600, 900, true);
+  run(variant, policy, lineup = DEFAULT_LINEUP) {
+    const fight = arena(variant, policy, lineup, 600, 900, true);
     const memory: { stage: Stage; sweep: Fight['worker']['action']; followup: boolean } = { stage: 'wait', sweep: null, followup: false };
     const followup = (w: Fight['worker']): boolean => w.action !== null && w.action !== memory.sweep;
     const lowThreat = (w: Fight['worker']): boolean => w.action !== null &&
@@ -209,9 +222,10 @@ const wall: Scenario = {
   id: 'wall',
   label: 'После подката у стены',
   note: 'Боксёр проходит подкатом пяткой и оказывается справа, лицом влево; Рабочий встаёт и подсекает у стены. Вниз остаётся экранным: та же клавиша задерживает подъём зеркального Боксёра.',
+  requires: { p1: ['block', 'rearKick', 'heelSlide'], p2: ['sweep', 'poke'] },
   duration: 5.6,
-  run(variant, policy) {
-    const fight = arena(variant, policy, 1000, 1240), director = new Director(fight);
+  run(variant, policy, lineup = DEFAULT_LINEUP) {
+    const fight = arena(variant, policy, lineup, 1000, 1240), director = new Director(fight);
     const memory: { phase: 'command' | 'pressure'; slide: boolean; sweepAt: number; poke1: boolean } = { phase: 'command', slide: false, sweepAt: 0, poke1: false };
     const hero = pressureHero(variant, fight, () => memory.poke1 && fight.worker.action === null, () => memory.sweepAt + 2.75, 'rearKick');
     return {
@@ -238,7 +252,33 @@ const wall: Scenario = {
   },
 };
 
-export const scenarios: Scenario[] = [wake, meaty, forced, ai, wall];
+/** The neutral preview: the selected pair stands and walks, nothing is staged, the counters stay quiet (#515). */
+const preview: Scenario = {
+  id: 'preview',
+  label: 'Нейтральный прогон',
+  note: 'Стойка и ходьба выбранной пары без нокдаунов и сценариев давления: лаборатория показывает настоящих бойцов, когда авторский сценарий им недоступен.',
+  requires: {},
+  duration: 4.2,
+  run(variant, policy, lineup = DEFAULT_LINEUP) {
+    const fight = arena(variant, policy, lineup, 600, 900);
+    return {
+      fight,
+      tick(): Input {
+        // The walks ride the voluntary gate: a fighter without the grant keeps his stance.
+        const input = idleInput();
+        return fight.time >= .4 && fight.time < 1.7 ? { ...input, right: true }
+          : fight.time >= 2.2 && fight.time < 3.4 ? { ...input, left: true } : input;
+      },
+    };
+  },
+};
+
+export const scenarios: Scenario[] = [wake, meaty, forced, ai, wall, preview];
+
+/** The fallback target for an incompatible lineup: the selected pair stays visible (#515). */
+export function neutralScenario(): Scenario {
+  return scenarios.find(s => s.id === NEUTRAL_SCENARIO_ID)!;
+}
 
 export interface Observation {
   scenario: string; variant: Variant;
@@ -252,8 +292,8 @@ export interface Observation {
   answer: 'hit' | 'block' | 'none';
 }
 /** Runs one scenario variant to its end and measures what the hero could and could not do. */
-export function observe(scenario: Scenario, variant: Variant, policy: GetupPolicy, ticks = Math.round(scenario.duration / STEP)): Observation {
-  const lab = scenario.run(variant, policy), fight = lab.fight;
+export function observe(scenario: Scenario, variant: Variant, policy: GetupPolicy, ticks = Math.round(scenario.duration / STEP), lineup: LabLineup = DEFAULT_LINEUP): Observation {
+  const lab = scenario.run(variant, policy, lineup), fight = lab.fight;
   const result: Observation = { scenario: scenario.id, variant, knockdownAt: null, riseAt: null, readyAt: null, forced: false, hits: 0, damage: 0, hitAt: [], blocks: 0, whiffs: 0, answer: 'none' };
   for (let tick = 0; tick < ticks; tick++) {
     const before = fight.getup.state?.phase, lying = fight.player.reaction === 'down', input = lab.tick();

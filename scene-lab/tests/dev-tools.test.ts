@@ -51,13 +51,14 @@ test('every published DEV tool is a built page with a unique link and key', () =
   const hrefs = devTools.map((tool) => tool.href);
   const keys = devTools.map((tool) => tool.key);
   assert.deepEqual(keys, [
-    'fight', 'animations', 'scenes', 'lighting',
+    'fight', 'animations', 'scenes', 'lighting', 'camera', 'getup', 'replay',
   ]);
-  assert.equal(devTools.length, 4, 'the workshop keeps the four remaining menu tools');
-  assert.ok(!hrefs.includes('./getup-lab.html'), 'the getup stand is not a menu entry');
+  assert.equal(devTools.length, 7, 'the workshop keeps the seven menu tools');
+  assert.ok(hrefs.includes('./getup-lab.html'), 'the getup stand is a menu entry');
   assert.ok(existsSync(fileURLToPath(new URL('../getup-lab.html', import.meta.url))), 'the getup technical stand stays on disk');
-  assert.ok(!hrefs.includes('./camera-lab.html'), 'the camera stand is not a menu entry');
+  assert.ok(hrefs.includes('./camera-lab.html'), 'the camera stand is a menu entry');
   assert.ok(existsSync(fileURLToPath(new URL('../camera-lab.html', import.meta.url))), 'the camera technical stand stays on disk');
+  assert.ok(hrefs.includes('./replay.html'), 'the replay stand is a menu entry');
   assert.ok(!hrefs.includes('./layered.html'), 'the integrated layer etude is not a menu entry');
   assert.ok(!existsSync(fileURLToPath(new URL('../layered.html', import.meta.url))), 'the layered page is removed');
   assert.equal(new Set(hrefs).size, hrefs.length, 'links are unique');
@@ -99,14 +100,14 @@ test('the removed sound lab keeps no page, entry, source or catalog link', () =>
   }
 });
 
-/** The desktop cells measured at 1600×900: 388×289 with one empty slot, back under the left column. */
+/** The desktop cells measured at 1600×900: 388×186 with one empty slot, back under the left column. */
 function wideGrid(): GridRect[] {
   const cells: GridRect[] = [];
-  const keys = ['fight', 'animations', 'scenes', 'lighting'];
+  const keys = ['fight', 'animations', 'scenes', 'lighting', 'camera', 'getup', 'replay'];
   keys.forEach((id, index) => {
     const column = index % 3;
     const row = Math.floor(index / 3);
-    cells.push({ id, left: column * 398, top: row * 301, width: 388, height: 289 });
+    cells.push({ id, left: column * 398, top: row * 196, width: 388, height: 186 });
   });
   cells.push({ id: 'back', left: -173, top: 635, width: 224, height: 45 });
   return cells;
@@ -121,13 +122,19 @@ test('workshop focus follows the painted columns, the incomplete last row and th
   assert.equal(gridNeighbor(wide, 'fight', 'left'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'up'), null);
   assert.equal(gridNeighbor(wide, 'fight', 'down'), 'lighting');
-  assert.equal(gridNeighbor(wide, 'animations', 'down'), 'lighting');
-  assert.equal(gridNeighbor(wide, 'scenes', 'down'), null, 'nothing sits below the third column');
+  assert.equal(gridNeighbor(wide, 'animations', 'down'), 'camera', 'the column mate comes first');
+  assert.equal(gridNeighbor(wide, 'scenes', 'down'), 'getup', 'the column mate comes first');
   assert.equal(gridNeighbor(wide, 'lighting', 'up'), 'fight');
+  assert.equal(gridNeighbor(wide, 'camera', 'up'), 'animations');
+  assert.equal(gridNeighbor(wide, 'getup', 'up'), 'scenes');
+  assert.equal(gridNeighbor(wide, 'lighting', 'down'), 'replay', 'the last row follows under the first column');
+  assert.equal(gridNeighbor(wide, 'camera', 'down'), null, 'nothing sits below the second column');
+  assert.equal(gridNeighbor(wide, 'getup', 'down'), null, 'nothing sits below the third column');
+  assert.equal(gridNeighbor(wide, 'replay', 'up'), 'lighting');
   assert.equal(gridNeighbor(wide, 'lighting', 'left'), 'back', 'the return control sits left of the first column');
-  assert.equal(gridNeighbor(wide, 'lighting', 'right'), 'animations', 'the nearest column to the right wins');
-  assert.equal(gridNeighbor(wide, 'lighting', 'down'), 'back', 'the return control is reachable from the last row');
-  assert.equal(gridNeighbor(wide, 'back', 'up'), 'lighting');
+  assert.equal(gridNeighbor(wide, 'lighting', 'right'), 'camera', 'the nearest column to the right wins');
+  assert.equal(gridNeighbor(wide, 'replay', 'down'), 'back', 'the return control is reachable from the last row');
+  assert.equal(gridNeighbor(wide, 'back', 'up'), 'replay');
   assert.equal(gridNeighbor([], 'fight', 'right'), null);
 
   const narrow: GridRect[] = [
