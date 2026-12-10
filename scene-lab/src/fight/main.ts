@@ -21,7 +21,7 @@ function lineupSelect(): string {
   const options = (selected: CharacterId): string => FIGHTERS.ids
     .map(id => `<option value="${id}"${id === selected ? ' selected' : ''}>${fighterName(id)}</option>`)
     .join('');
-  return `  <div class="selection lineup-selection"><span data-i18n="hud:lineup.label">Состав боя</span><label for="lineup-p1" data-i18n="hud:lineup.p1">Боец 1</label><select id="lineup-p1">${options('boxer')}</select><label for="lineup-p2" data-i18n="hud:lineup.p2">Соперник</label><select id="lineup-p2">${options('worker')}</select></div>`;
+  return `  <div class="selection lineup-selection"><span data-i18n="hud:lineup.label">Состав боя</span><span class="seat-pick"><label for="lineup-p1" data-i18n="hud:lineup.p1">Боец 1</label><select id="lineup-p1">${options('boxer')}</select></span><span class="seat-pick"><label for="lineup-p2" data-i18n="hud:lineup.p2">Соперник</label><select id="lineup-p2">${options('worker')}</select></span></div>`;
 }
 
 /**
@@ -107,6 +107,9 @@ const saved = settings();
 function syncTouchPanel(lineup: { p1: CharacterId; p2: CharacterId }): void {
   if (!page) return;
   applyTouchFighter(page, lineup.p1);
+  // The layout default hides the worker macros in CSS; the seated fighter's own
+  // family keys the override, and the per-button sync stays authoritative.
+  page.dataset.touchFighter = FIGHTERS.descriptor(lineup.p1).control;
   const needed = new Set(fighterTouchInputs(lineup.p1));
   for (const button of page.querySelectorAll<HTMLButtonElement>('button[data-input]')) {
     button.hidden = !needed.has(button.dataset.input ?? '');

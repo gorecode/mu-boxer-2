@@ -29,7 +29,7 @@ export function fighterDisplayNameGenitive(character: CharacterId, source: Fight
 
 /** Relative public URL of the fighter's portrait: the descriptor path through the host's asset base. */
 export function fighterPortraitUrl(character: CharacterId, source: FighterRegistry = FIGHTERS): string {
-  return `${import.meta.env.BASE_URL}${source.descriptor(character).portrait}`;
+  return `${import.meta.env?.BASE_URL ?? './'}${source.descriptor(character).portrait}`;
 }
 
 /** The loaded sprite images a draw op reads; the asset loader's `Assets` satisfies it. */

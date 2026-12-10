@@ -7,7 +7,7 @@ import { combatData } from './combat-data.ts';
 import { i18n } from '../i18n/index.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
-import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive } from './presentation.ts';
 import type { GuideButton } from './move-guide.ts';
 import type { CharacterId } from './types.ts';
@@ -214,9 +214,11 @@ const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
 /** The Worker panel: the same semantic core plus its own recipe macros (#303) and the shared dash (#441). */
 const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
 
-/** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path. */
+/** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. */
 export function fighterTouchInputs(character: CharacterId): readonly string[] {
-  return fighterControlFamily(character) === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
+  const fighter = FIGHTERS.descriptor(character);
+  if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block')) return SHARED_TOUCH_INPUTS;
+  return fighter.control === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
 }
 
 /**

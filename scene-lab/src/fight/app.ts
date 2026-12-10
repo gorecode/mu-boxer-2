@@ -640,6 +640,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     FIGHTERS.descriptor(next.p2);
     lineup = { ...next };
     applyLineupPresentation();
+    // Identical mirrored lineups only (#290): the plates answer «which one is mine».
+    if (renderer) renderer.seatMarkers = lineup.p1 === lineup.p2;
     options.onLineupChange?.(lineup);
     reset(fight.phase !== 'menu');
     renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
