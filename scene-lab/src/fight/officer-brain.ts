@@ -36,7 +36,7 @@ export class OfficerBrain implements CpuPolicy {
     const body = this.context.fighter('worker');
     // The same narrow walk operation the human seats use: a refused request moves nothing,
     // so wall and body checks, hit reactions and the ending never become a hidden step.
-    const walk = direction * characterWalkSpeed(s.match.p2);
+    const walk = direction * characterWalkSpeed(s.match.p2, this.context.fighters);
     if (walk !== 0 && this.context.abilities.request(s, 'p2', 'walk', () => body.motion.move(walk, dt))) return;
     body.motion.move(0, dt);
   }
