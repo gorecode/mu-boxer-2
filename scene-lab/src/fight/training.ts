@@ -1,9 +1,11 @@
 import type { Trainer, TrainingHost } from './app.ts';
 import { copyTraining, type Attack, type Fight, type FightView } from './model.ts';
-import { celAt, poseLimit, workerAttacks, type Box, type CelsSnapshot } from './moves.ts';
+import { celAt, poseLimit, type Box, type CelsSnapshot } from './moves.ts';
 import { CelsHistory } from './history.ts';
 import { MAX_PROFILE_BYTES, parseMovesProfile, serializeMovesProfile } from './profile.ts';
 import { fighterGeometry } from './geometry.ts';
+import { fighterMoveSeat } from './fighters.ts';
+import { fighterName } from './presentation.ts';
 import {
   MAX_SNAPSHOT_BYTES, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, trainingSnapshotFileName, type TrainingSnapshot,
 } from './snapshot.ts';
@@ -26,10 +28,22 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   const edges = ['left', 'bottom', 'right', 'top'] as const;
   const inputs = edges.map(edge => get<HTMLInputElement>(`edit-${edge}`));
   let frozen = false, saved: Fight | null = null, importEpoch = 0;
+  let ownerNote: string | null = null;
   let drag: { id: number; index: number; x: number; y: number; box: Box; before: CelsSnapshot } | null = null;
   const kind = () => attack.value as Attack;
   const index = () => Number(phase.value);
-  const actor = () => workerAttacks.includes(kind()) ? host.fight().worker : host.fight().player;
+  // Ownership, not the move family (#511): the actor is the seat whose occupant
+  // declares the move. `null` means nobody in the current lineup executes it —
+  // the editor then shows the unavailable state instead of freezing a fighter
+  // into foreign art.
+  const ownerSeat = (): 'p1' | 'p2' | null => fighterMoveSeat(host.fight().match, kind(), session().fighters);
+  const actor = () => ownerSeat() === null ? null : ownerSeat() === 'p2' ? host.fight().worker : host.fight().player;
+  const ownerLabel = (): string => {
+    const seat = ownerSeat();
+    if (!seat) return '';
+    const character = seat === 'p2' ? host.fight().match.p2 : host.fight().match.p1;
+    return `${fighterName(character)} · ${seat.toUpperCase()}`;
+  };
   const active = () => !signal.aborted && mode.checked && host.fight().phase === 'fighting';
   // A newer file, edit, undo, restore, restart or close must win even if an older read finishes last.
   const invalidateImports = (): void => { importEpoch += 1; };
@@ -57,20 +71,29 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     freeze.disabled = !active(); step.disabled = !active() || !frozen;
     get<HTMLButtonElement>('training-save').disabled = !active();
     get<HTMLButtonElement>('training-load').disabled = !active() || !saved;
-    for (const id of ['training-health', 'training-export', 'training-import', 'edit-preview', 'edit-import']) get<HTMLButtonElement>(id).disabled = !active();
+    for (const id of ['training-health', 'training-export', 'training-import', 'edit-import']) get<HTMLButtonElement>(id).disabled = !active();
+    // The preview stages only on an owner: without one the editor offers the
+    // unavailable state and points at the stand's lineup selector instead.
+    const owned = ownerSeat() !== null;
+    get<HTMLButtonElement>('edit-preview').disabled = !active() || !owned;
     undoButton.disabled = !active() || !history.canUndo;
     redoButton.disabled = !active() || !history.canRedo;
     const s = host.fight();
     const remaining = (f: FightView['player']) => Math.round(1000 * (f.stop + Math.max(f.stun, f.action ? catalog()[f.action.kind].windup + catalog()[f.action.kind].active + catalog()[f.action.kind].recovery - f.action.time : 0)));
     const names = { windup: 'замах', active: 'контакт', settle: 'выдержка', recovery: 'возврат' };
     const name = (f: FightView['player']) => f.action ? names[celAt(f.action.kind, f.action.time, catalog()).cel.phase] : 'стойка';
-    stats.textContent = `Боксёр: ${name(s.player)} / Рабочий: ${name(s.worker)} · остаток приёма/оглушения ${remaining(s.player)} мс / ${remaining(s.worker)} мс · ${s.training.gap ? 'ЕСТЬ РАЗРЫВ — МАНЕКЕН ЗАБЛОКИРОВАЛ' : `серия ${s.combo}`} · AI: ${s.brain.intent}`;
+    stats.textContent = `${fighterName(s.match.p1)}: ${name(s.player)} / ${fighterName(s.match.p2)}: ${name(s.worker)} · остаток приёма/оглушения ${remaining(s.player)} мс / ${remaining(s.worker)} мс · ${s.training.gap ? 'ЕСТЬ РАЗРЫВ — МАНЕКЕН ЗАБЛОКИРОВАЛ' : `серия ${s.combo}`} · AI: ${s.brain.intent}`;
+    const owner = owned ? ownerLabel() : null;
+    if (owner !== ownerNote) {
+      ownerNote = owner;
+      status.textContent = owner ? `Превью приёма: ${owner}.` : 'В текущем составе приём никто не выполняет — выберите совместимый состав в селекторе состава.';
+    }
   }
   function stop(): void {
     frozen = true; host.clear(); session().clearInput();
   }
   function preview(): void {
-    if (!active()) return;
+    if (!active() || ownerSeat() === null) return;
     stop();
     session().training.previewAction(kind(), index());
     dummy.value = 'idle';
@@ -171,8 +194,9 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     return { x: (e.clientX - r.left - (r.width - width)/2) * 1600 / width, y: 820 - (e.clientY - r.top - (r.height - height)/2) * 900 / height };
   };
   canvas.addEventListener('pointerdown', e => {
-    if (!active() || !frozen || !hitboxes.checked || catalog()[kind()].cels[index()].phase !== 'active' || actor().action?.kind !== kind() || celAt(kind(), actor().action!.time, catalog()).index !== index()) return;
-    const p = point(e), b = fighterGeometry(actor(), workerAttacks.includes(kind()), catalog()).hit[0];
+    const current = actor();
+    if (!current || !active() || !frozen || !hitboxes.checked || catalog()[kind()].cels[index()].phase !== 'active' || current.action?.kind !== kind() || celAt(kind(), current.action!.time, catalog()).index !== index()) return;
+    const p = point(e), b = fighterGeometry(current, false, catalog(), host.fight().match[ownerSeat() === 'p2' ? 'p2' : 'p1']).hit[0];
     if (!b || p.x < b.left || p.x > b.right || p.y < b.bottom || p.y > b.top) return;
     e.preventDefault(); canvas.setPointerCapture(e.pointerId);
     invalidateImports();
@@ -180,7 +204,9 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
   }, { signal });
   canvas.addEventListener('pointermove', e => {
     if (!drag || drag.id !== e.pointerId || !active() || !frozen) return;
-    const p = point(e), dx = (p.x - drag.x) * actor().facing, dy = p.y - drag.y, b = drag.box;
+    const current = actor();
+    if (!current) return;
+    const p = point(e), dx = (p.x - drag.x) * current.facing, dy = p.y - drag.y, b = drag.box;
     try { session().editCel(kind(), drag.index, { hit: [{ left: Math.round(b.left + dx), right: Math.round(b.right + dx), bottom: Math.round(b.bottom + dy), top: Math.round(b.top + dy) }] }); fields(); host.draw(); }
     catch { status.textContent = 'Зона должна оставаться в пределах редактора.'; }
   }, { signal });

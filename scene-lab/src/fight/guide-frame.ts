@@ -12,16 +12,20 @@ export const PREVIEW_CROP_PADDING = 36;
 export interface GuideCrop { sx: number; sy: number; sw: number; sh: number }
 export interface PreviewBounds { minX: number; minY: number; maxX: number; maxY: number }
 
-/** Sprites the guide preview actually draws, with the same flight and rise the renderer uses. */
+/**
+ * Sprites the guide preview actually draws, with the same flight and rise the
+ * renderer uses. Both seats resolve their fighter through the running match,
+ * so a mixed or mirrored lineup previews the fighters actually sitting in it.
+ */
 export function previewFighterDraws(state: FightView, manifest: SpriteManifest, reducedMotion: boolean): SpriteDraw[] {
   const flight = state.transfer;
   const progress = flight ? flight.time / flight.duration : undefined;
   const rise = state.getup.state?.phase === 'getup' ? state.getup.state.progress : undefined;
   return [
     ...fighterSprites(state.player, false, manifest, state.time, state.ending, reducedMotion, false,
-      flight?.victim === 'player' ? progress : undefined, rise),
+      flight?.victim === 'player' ? progress : undefined, rise, undefined, state.match.p1),
     ...fighterSprites(state.worker, true, manifest, state.time, state.ending, reducedMotion, state.brain.stageTime > 0,
-      flight?.victim === 'worker' ? progress : undefined, undefined),
+      flight?.victim === 'worker' ? progress : undefined, undefined, undefined, state.match.p2),
   ];
 }
 

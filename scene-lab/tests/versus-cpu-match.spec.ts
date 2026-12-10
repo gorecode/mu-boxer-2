@@ -63,7 +63,7 @@ test('one keyboard plays «Против CPU» to the result, rematch and a two-p
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
   // The canvas announces the CPU match's lineup (#417), the mixed pair names the characters.
   expect(await page.evaluate(() => document.getElementById('arena')?.getAttribute('aria-label'))).toBe('Бой: Боксёр против Рабочего.');
-  expect(await page.evaluate(() => document.getElementById('arena')?.getAttribute('data-i18n-aria'))).toBe('hud:aria.arenaVersus.boxer-worker');
+  expect(await page.evaluate(() => document.getElementById('arena')?.getAttribute('data-i18n-aria'))).toBe('hud:aria.arenaMatchup');
   const fight = page.locator('.versus-fight');
   await expect(fight).toHaveAttribute('data-p1-device', 'keys-p1');
   await expect(fight).toHaveAttribute('data-p2-device', '');

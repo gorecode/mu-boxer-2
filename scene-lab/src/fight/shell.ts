@@ -7,6 +7,8 @@ import { combatData } from './combat-data.ts';
 import { i18n } from '../i18n/index.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
+import { fighterDisplayName, fighterDisplayNameGenitive } from './presentation.ts';
 import type { GuideButton } from './move-guide.ts';
 import type { CharacterId } from './types.ts';
 
@@ -91,6 +93,8 @@ const LOAD_STATUS = `<p class="load-note" id="load-status" role="status">Гот�
 const RESUME = `<button id="resume" class="primary" data-pad-default data-i18n="hud:actions.resume">ПРОДОЛЖИТЬ</button>`;
 const PAUSE_GUIDE = `<button id="pause-guide" class="text-button" data-i18n="hud:actions.guide">Приёмы</button>`;
 const PAUSE_RESTART = `<button id="pause-restart" class="text-button" data-i18n="hud:actions.restartFight">Начать заново</button>`;
+/** The stand's way back to the intro card and its lineup selector (#511); the app opts hosts in. */
+const PAUSE_LINEUP = `<button id="pause-lineup" class="text-button" hidden data-i18n="hud:actions.lineup">Сменить состав</button>`;
 /** Story and standalone-page hosts unhide the pause menu exit (#318, #319); the practice page stays without it. */
 const PAUSE_QUIT = `<button id="pause-quit" class="text-button" data-pad-back hidden data-i18n="hud:pause.toMenu">В главное меню</button>`;
 const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span>`;
@@ -127,7 +131,7 @@ export function fightShell(options: FightShellOptions): string {
     '    <div id="finish-fade" aria-hidden="true"></div>',
     '    <div id="overlay" class="overlay">',
     `      <div class="intro-card" id="intro-card">${options.intro}${START}${options.loadQuit ? LOAD_QUIT : ''}${LOAD_STATUS}</div>`,
-    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}${PAUSE_QUIT}</div>`,
+    `      <div id="pause-card" class="pause-card" hidden><h2 data-i18n="hud:pause.title">Пауза</h2>${RESUME}${pause.guide ? PAUSE_GUIDE : ''}${PAUSE_RESTART}${PAUSE_LINEUP}${PAUSE_QUIT}</div>`,
     ...(options.fightCards ? [GUIDE_CARD, RESULT_CARD] : []),
     '    </div>',
     '    <div class="arena-caption"><span id="fight-hint"></span></div>',
@@ -146,23 +150,26 @@ export function fightShell(options: FightShellOptions): string {
 /**
  * Points the two HUD seats at the characters actually sitting in them: the name
  * row and the accessible health/guard labels follow the seat, not the original
- * story pair. The `data-i18n` keys are rewritten too, so a later locale change
- * re-applies the same seat characters. Optional seat marks qualify the bar
- * labels when both seats sit the same fighter and the character name alone
- * cannot tell the two bars apart.
+ * story pair. Name keys resolve through the descriptor registry, so any
+ * registered fighter labels itself without a new branch. The `data-i18n` keys
+ * are rewritten too, so a later locale change re-applies the same seat
+ * characters. Optional seat marks qualify the bar labels when both seats sit
+ * the same fighter and the character name alone cannot tell the two bars apart.
  */
-export function applyHudFighters(root: ParentNode, left: CharacterId, right: CharacterId, seats?: { left: string; right: string }): void {
+export function applyHudFighters(root: ParentNode, left: CharacterId, right: CharacterId, seats?: { left: string; right: string }, source: FighterRegistry = FIGHTERS): void {
+  const keyOf = (character: CharacterId): string => source.descriptor(character).name.key;
   const paint = (seat: 'player' | 'worker', character: CharacterId, mark?: string): void => {
+    const nameKey = keyOf(character);
     const name = root.querySelector(`.${seat}-hud strong`);
     if (name) {
-      const key = `hud:names.${character}`;
+      const key = `hud:names.${nameKey}`;
       name.setAttribute('data-i18n', key);
       name.textContent = i18n.t(key);
     }
     for (const track of ['health', 'guard'] as const) {
       const bar = root.querySelector(`#${seat}-${track}`);
       if (!bar) continue;
-      const key = mark ? `hud:aria.${track}Seat.${character}` : `hud:aria.${track}.${character}`;
+      const key = mark ? `hud:aria.${track}Seat.${nameKey}` : `hud:aria.${track}.${nameKey}`;
       bar.setAttribute('data-i18n-aria', key);
       if (mark) {
         bar.setAttribute('data-i18n-params', JSON.stringify({ seat: mark }));
@@ -178,25 +185,25 @@ export function applyHudFighters(root: ParentNode, left: CharacterId, right: Cha
 }
 
 /**
- * Names the arena canvas after the fight actually running on it (#417): the
- * versus host lists the two seated fighters — identical ones carry the seat
- * marks — while the story and page hosts keep the single-game name. Each
- * lineup pair picks its own declined string, the way the per-character bar
- * labels do; the key and the interpolation params stay on the element, so a
- * later locale change re-applies the same lineup through the DOM translator.
+ * Names the arena canvas after the fight actually running on it (#417): both
+ * fighters resolve through the descriptor registry and one localized matchup
+ * template, so any registered pair labels itself — an identical pair takes the
+ * seat marks. The template key and the interpolation params stay on the
+ * element, so a later locale change re-applies the same lineup through the DOM
+ * translator.
  */
-export function applyArenaCanvasName(root: ParentNode, left: CharacterId, right: CharacterId, seats?: { left: string; right: string }): void {
+export function applyArenaCanvasName(root: ParentNode, left: CharacterId, right: CharacterId, seats?: { left: string; right: string }, source: FighterRegistry = FIGHTERS): void {
   const canvas = root.querySelector('#arena');
   if (!canvas) return;
   const params = {
     p1: seats?.left
-      ? i18n.t('game:versus.sameMark', { seat: seats.left, name: i18n.t(`game:versus.characters.${left}`) })
-      : i18n.t(`game:versus.characters.${left}`),
-    p2: i18n.t(`game:versus.characters.${right}`),
+      ? i18n.t('game:versus.sameMark', { seat: seats.left, name: fighterDisplayName(left, source) })
+      : fighterDisplayName(left, source),
+    p2: fighterDisplayNameGenitive(right, source),
   };
-  canvas.setAttribute('data-i18n-aria', `hud:aria.arenaVersus.${left}-${right}`);
+  canvas.setAttribute('data-i18n-aria', 'hud:aria.arenaMatchup');
   canvas.setAttribute('data-i18n-params', JSON.stringify(params));
-  canvas.setAttribute('aria-label', i18n.t(`hud:aria.arenaVersus.${left}-${right}`, params));
+  canvas.setAttribute('aria-label', i18n.t('hud:aria.arenaMatchup', params));
 }
 
 /** Semantic buttons both fighters answer; the panel of each fighter keeps them. */
@@ -207,9 +214,9 @@ const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
 /** The Worker panel: the same semantic core plus its own recipe macros (#303) and the shared dash (#441). */
 const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
 
-/** Touch inputs of the panel that follows one controlled fighter (#303). */
+/** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path. */
 export function fighterTouchInputs(character: CharacterId): readonly string[] {
-  return character === 'worker' || character === 'officer' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
+  return fighterControlFamily(character) === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
 }
 
 /**

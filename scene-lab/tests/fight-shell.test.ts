@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { fightHost, fightShell, fighterTouchInputs } from '../src/fight/shell.ts';
 import { trainingPanelMarkup } from '../src/fight/training.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle } from '../src/fight/practice-markup.ts';
-import { hud as hudRu } from '../src/i18n/resources.ts';
-import { hud as hudEn } from '../src/i18n/resources.en.ts';
+import { hud as hudRu, game as gameRu } from '../src/i18n/resources.ts';
+import { hud as hudEn, game as gameEn } from '../src/i18n/resources.en.ts';
 
 const root = path.join(import.meta.dirname, '..');
 const ids = (markup: string): string[] => [...markup.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
@@ -149,28 +149,31 @@ test('the HUD seat labels are keyed per character so the practice host can resea
 });
 
 test('the solo hosts keep the single-game arena name; versus paints the lineup one (#417)', () => {
-  // Story and standalone fight stay «Бой с Рабочим.»; practice keeps its lesson name.
+  // Story and standalone fight stay «Бой с Рабочим.» in the markup; the app
+  // rewrites the canvas only when a different lineup is staged (#511).
   for (const [name, markup] of [['fight', fight], ['game', game]] as const) {
     assert.match(markup, /id="arena"[^>]*data-i18n-aria="hud:aria\.arena"/, `${name} canvas keeps the single-game key`);
     assert.match(markup, /id="arena"[^>]*aria-label="Бой с Рабочим\."/, `${name} canvas keeps the single-game label`);
-    assert.ok(!markup.includes('hud:aria.arenaVersus'), `${name} canvas carries no versus key`);
+    assert.ok(!markup.includes('hud:aria.arenaMatchup'), `${name} canvas carries no matchup key`);
+    assert.ok(!markup.includes('hud:aria.arenaOfficer'), `${name} markup carries no per-character branch`);
   }
   assert.match(practice, /id="arena"[^>]*data-i18n-aria="practice:aria\.canvas"/, 'practice canvas keeps its own key');
-  // Every lineup pair spells its own declined fight name; the identical pairs
-  // take the seat-marked first fighter, the mixed pairs name both characters.
+  // One matchup template names every lineup: the declined second fighter comes
+  // from the per-character genitive table, not from per-pair keys (#511).
   for (const [locale, aria] of [['ru', hudRu.aria], ['en', hudEn.aria]] as const) {
-    assert.deepEqual(Object.keys(aria.arenaVersus).sort(),
-      ['boxer-boxer', 'boxer-worker', 'worker-boxer', 'worker-worker'],
-      `${locale} versus arena names cover every lineup`);
-    for (const pair of ['boxer-boxer', 'worker-worker'] as const) {
-      assert.match(aria.arenaVersus[pair], /\{\{p1\}\}/, `${locale} ${pair} takes the seat-marked first fighter`);
-    }
-    for (const pair of ['boxer-worker', 'worker-boxer'] as const) {
-      assert.ok(!aria.arenaVersus[pair].includes('{{p1}}'), `${locale} ${pair} spells both fighters`);
-    }
+    assert.match(aria.arenaMatchup, /\{\{p1\}\}/, `${locale} matchup template takes the first fighter`);
+    assert.match(aria.arenaMatchup, /\{\{p2\}\}/, `${locale} matchup template takes the declined second fighter`);
   }
-  assert.equal(hudRu.aria.arenaVersus['worker-boxer'], 'Бой: Рабочий против Боксёра.');
-  assert.equal(hudEn.aria.arenaVersus['worker-boxer'], 'Fight: Worker versus Boxer.');
+  const ruNames = gameRu.versus.characters, ruGenitive = gameRu.versus.charactersGenitive;
+  const enNames = gameEn.versus.characters, enGenitive = gameEn.versus.charactersGenitive;
+  for (const key of Object.keys(ruNames)) {
+    assert.ok(ruGenitive[key as keyof typeof ruGenitive], `ru genitive covers ${key}`);
+    assert.ok(enGenitive[key as keyof typeof enGenitive], `en genitive covers ${key}`);
+  }
+  assert.equal(hudRu.aria.arenaMatchup.replace('{{p1}}', ruNames.worker).replace('{{p2}}', ruGenitive.boxer),
+    'Бой: Рабочий против Боксёра.');
+  assert.equal(hudEn.aria.arenaMatchup.replace('{{p1}}', enNames.worker).replace('{{p2}}', enGenitive.boxer),
+    'Fight: Worker versus Boxer.');
 });
 
 test('the touch technique panel is owned per fighter so practice follows the driven seat (#303)', () => {

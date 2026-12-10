@@ -240,8 +240,8 @@ test('the canvas announces the fight the seats are running, the solo fight keeps
   await openVersus(page, 'ru');
   expect(await canvasAnnouncement(page)).toEqual({
     label: 'Бой: P1 · Боксёр против Боксёра.',
-    key: 'hud:aria.arenaVersus.boxer-boxer',
-    params: JSON.stringify({ p1: 'P1 · Боксёр', p2: 'Боксёр' }),
+    key: 'hud:aria.arenaMatchup',
+    params: JSON.stringify({ p1: 'P1 · Боксёр', p2: 'Боксёра' }),
   });
   // A locale switch from the pause settings repaints the same lineup (#417):
   // the versus toolbar hides the quick language buttons, so players change the
@@ -252,7 +252,7 @@ test('the canvas announces the fight the seats are running, the solo fight keeps
   await page.locator('#settings-lang-en').click();
   expect(await canvasAnnouncement(page)).toEqual({
     label: 'Fight: P1 · Boxer versus Boxer.',
-    key: 'hud:aria.arenaVersus.boxer-boxer',
+    key: 'hud:aria.arenaMatchup',
     params: JSON.stringify({ p1: 'P1 · Boxer', p2: 'Boxer' }),
   });
   await page.keyboard.press('Escape');
@@ -264,13 +264,13 @@ test('the canvas announces the fight the seats are running, the solo fight keeps
   await openLineup(page, 'ru', 'worker', 'boxer');
   expect(await canvasAnnouncement(page)).toEqual({
     label: 'Бой: Рабочий против Боксёра.',
-    key: 'hud:aria.arenaVersus.worker-boxer',
-    params: JSON.stringify({ p1: 'Рабочий', p2: 'Боксёр' }),
+    key: 'hud:aria.arenaMatchup',
+    params: JSON.stringify({ p1: 'Рабочий', p2: 'Боксёра' }),
   });
   await openLineup(page, 'en', 'worker', 'boxer');
   expect(await canvasAnnouncement(page)).toEqual({
     label: 'Fight: Worker versus Boxer.',
-    key: 'hud:aria.arenaVersus.worker-boxer',
+    key: 'hud:aria.arenaMatchup',
     params: JSON.stringify({ p1: 'Worker', p2: 'Boxer' }),
   });
 
@@ -278,7 +278,7 @@ test('the canvas announces the fight the seats are running, the solo fight keeps
   await openLineup(page, 'en', 'boxer', 'worker', 'cpu');
   expect(await canvasAnnouncement(page)).toEqual({
     label: 'Fight: Boxer versus Worker.',
-    key: 'hud:aria.arenaVersus.boxer-worker',
+    key: 'hud:aria.arenaMatchup',
     params: JSON.stringify({ p1: 'Boxer', p2: 'Worker' }),
   });
 

@@ -1,3 +1,4 @@
+import { fighterControlFamily } from './fighters.ts';
 import type { CharacterId, FightView as Fight, MatchConfig } from './types.ts';
 
 export type ArenaSlot = 'player' | 'worker';
@@ -6,8 +7,9 @@ export type ArenaSlot = 'player' | 'worker';
 export interface ArenaSlotDraw {
   slot: ArenaSlot;
   character: CharacterId;
+  /** The occupant's draw family: the mirrored worker-family path of the seated fighter. */
   worker: boolean;
-  /** AI worker pose-change flourish. A human worker never borrows the brain timer. */
+  /** AI worker-family pose-change flourish. A human worker never borrows the brain timer. */
   changing: boolean;
   rise?: number;
 }
@@ -90,8 +92,10 @@ export function arenaSeatMarkers(anchors: { p1: SeatAnchor; p2: SeatAnchor }, vi
 
 /**
  * Drawing order for the current view. Story (boxer p1, worker p2) keeps the
- * previous order, worker sprites and the single worker cue. A swapped or
- * mirrored versus lineup follows `match`, not the slot name.
+ * previous order, worker-family sprites and the single worker cue. A swapped,
+ * mirrored or otherwise mixed lineup follows `match`, not the slot name: the
+ * draw family, the telegraph cue, the AI pose-change flourish and the Boxer's
+ * rising art all resolve from the seat's own occupant.
  */
 export function arenaSlotPlan(s: {
   match: MatchConfig;
@@ -105,7 +109,7 @@ export function arenaSlotPlan(s: {
   const cues: ArenaSlot[] = [];
   const order = orderSlots.map((slot): ArenaSlotDraw => {
     const seat = slot === 'player' ? 'p1' : 'p2';
-    const character = s.match[seat], worker = character === 'worker';
+    const character = s.match[seat], worker = fighterControlFamily(character) === 'worker';
     if (worker) cues.push(slot);
     const getup = slot === 'player' ? s.getup : s.p2.getup;
     const rise = !worker && getup.state?.phase === 'getup' ? getup.state.progress : undefined;

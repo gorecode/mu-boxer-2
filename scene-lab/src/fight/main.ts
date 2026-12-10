@@ -1,13 +1,28 @@
 import './style.css';
 import { createFightApp } from './app.ts';
 import { mountTraining, trainingPanelMarkup } from './training.ts';
-import { difficultySelect, fightHost, fightShell } from './shell.ts';
+import { difficultySelect, fightHost, fightShell, applyTouchFighter, fighterTouchInputs } from './shell.ts';
+import { FIGHTERS } from './fighters.ts';
+import { fighterName } from './presentation.ts';
+import type { CharacterId } from './types.ts';
 import { settings, updateSettings } from '../game/settings-store.ts';
 import { homeHref, practiceEntryHref } from '../game/navigation.ts';
 
 // Page chrome belongs to the standalone fight host; the game fight renders the
 // same shell without it.
 const masthead = `  <header class="masthead" lang="ru"><a href="${homeHref}" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ГЛАВА 01 <i></i> А ВОТ ЖЕ ЛЕНТА</span><a href="./animations.html" class="prototype">АНИМАЦИИ ↗</a><a href="${practiceEntryHref('fight')}" class="prototype" data-i18n="common:nav.practice">ПРАКТИКА ↗</a></header>`;
+
+/**
+ * The stand's roster-derived lineup selector (#511): every registered fighter
+ * is pickable in either seat, the shipped matchup stays the initial default,
+ * and the names resolve through the same descriptor keys the HUD uses.
+ */
+function lineupSelect(): string {
+  const options = (selected: CharacterId): string => FIGHTERS.ids
+    .map(id => `<option value="${id}"${id === selected ? ' selected' : ''}>${fighterName(id)}</option>`)
+    .join('');
+  return `  <div class="selection lineup-selection"><span data-i18n="hud:lineup.label">Состав боя</span><label for="lineup-p1" data-i18n="hud:lineup.p1">Боец 1</label><select id="lineup-p1">${options('boxer')}</select><label for="lineup-p2" data-i18n="hud:lineup.p2">Соперник</label><select id="lineup-p2">${options('worker')}</select></div>`;
+}
 
 /**
  * The standalone page keeps the arena, the HUD, pause and primary input on one
@@ -69,7 +84,7 @@ page.classList.add('fight-standalone');
 page.innerHTML = fightShell({
   ...fightHost(),
   masthead,
-  intro: difficultySelect,
+  intro: `${difficultySelect}\n${lineupSelect()}`,
   beforeTouch: trainingPanelMarkup(),
 });
 layoutStandalone(page);
@@ -83,10 +98,27 @@ page.querySelector<HTMLButtonElement>('#pause-quit')?.removeAttribute('hidden');
 // supported and nothing is persisted, so an ordinary URL and every unmarked test keep the full backing store.
 const renderScale = Number(new URLSearchParams(location.search).get('renderScale'));
 const saved = settings();
-createFightApp({
+
+/**
+ * The touch panel follows seat p1's occupant (#303, #511): the leg buttons
+ * take the fighter's labels and every control the fighter does not own leaves
+ * the panel instead of firing into the void.
+ */
+function syncTouchPanel(lineup: { p1: CharacterId; p2: CharacterId }): void {
+  if (!page) return;
+  applyTouchFighter(page, lineup.p1);
+  const needed = new Set(fighterTouchInputs(lineup.p1));
+  for (const button of page.querySelectorAll<HTMLButtonElement>('button[data-input]')) {
+    button.hidden = !needed.has(button.dataset.input ?? '');
+  }
+}
+
+const app = createFightApp({
   page: true,
   // This page owns the DEV training panel; the game host never mounts it.
   training: mountTraining,
+  // The page owns the roster selector; the pause card gains the way back to it.
+  lineupSelect: true,
   renderScale: Number.isFinite(renderScale) ? renderScale : undefined,
   difficulty: saved.difficulty,
   soundEnabled: saved.soundEnabled,
@@ -95,7 +127,18 @@ createFightApp({
   onSoundChange: enabled => updateSettings({ soundEnabled: enabled }),
   onHitboxesChange: enabled => updateSettings({ dev: { showHitboxes: enabled } }),
   onDifficultyChange: value => updateSettings({ difficulty: value }),
+  onLineupChange: syncTouchPanel,
   // The page owns both card exits (#319): the pause link and the intro button
   // navigate to the game menu directly, without browser history.
   onQuit: () => { window.location.assign(homeHref); },
 });
+
+// The selector launches any registered pair through the shared app boundary;
+// a change re-stages the intro session and the page chrome together.
+const p1Select = page.querySelector<HTMLSelectElement>('#lineup-p1');
+const p2Select = page.querySelector<HTMLSelectElement>('#lineup-p2');
+const chosenLineup = (): { p1: CharacterId; p2: CharacterId } => ({ p1: p1Select?.value ?? 'boxer', p2: p2Select?.value ?? 'worker' });
+for (const select of [p1Select, p2Select]) {
+  select?.addEventListener('change', () => app.setLineup(chosenLineup()));
+}
+syncTouchPanel(chosenLineup());
