@@ -238,6 +238,10 @@ test('sweep pressure on «Против CPU»: confirmed sweeps land, the risen w
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-ready-p1').click();
+  // The CPU opponent keeps a real brain: the pick stage answers the Worker.
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await page.locator('#versus-card-worker').click();
+  await page.locator('#versus-ready-p2').click();
   for (let i = 0; i < 100 && (await attr(page, 'phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');

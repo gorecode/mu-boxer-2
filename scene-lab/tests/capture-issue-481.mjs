@@ -254,6 +254,7 @@ async function openVersus(page) {
   await page.locator('#versus-mode-cpu').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
   await page.waitForFunction(() => document.querySelector('#arena')?.getAttribute('data-phase') === 'fighting', null, { timeout: 60_000 });
 }
 

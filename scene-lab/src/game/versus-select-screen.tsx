@@ -364,7 +364,6 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   const cpuSeat = (seat: Seat): boolean => seat === 'p2' && state.mode === 'cpu';
   const cpuVisit = state.mode === 'cpu';
   const cpuPickOpen = cpuVisit && state.cpuPick && state.seats.p1.ready;
-  const cpuCursor = state.seats.p2;
   const seatStatus = (seat: Seat): string => {
     const cursor = state.seats[seat];
     // The CPU slot names itself in the source line: «CPU · Участковый» must survive any width.

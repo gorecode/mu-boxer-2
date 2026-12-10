@@ -97,7 +97,7 @@ function devicesOf(devices: Partial<VersusDevices> | undefined): VersusDevices {
  * CPU seat: the session starts the seat character's named policy, or the generic neutral
  * policy for a fighter without one (#510/#512).
  */
-function controllerOf(kind: ControllerKind | undefined, lineup: VersusLineup): ControllerKind {
+function controllerOf(kind: ControllerKind | undefined): ControllerKind {
   const resolved = kind ?? 'human';
   if (resolved !== 'human' && resolved !== 'ai') {
     throw new RangeError(`Unknown versus p2 controller: ${JSON.stringify(kind)}`);
@@ -109,7 +109,7 @@ export function createVersusMatch(config: VersusMatchConfig): VersusMatchState {
   const lineup = assertLineup(config.lineup);
   return {
     lineup,
-    p2Controller: controllerOf(config.p2Controller, lineup),
+    p2Controller: controllerOf(config.p2Controller),
     score: emptyScore(),
     targetWins: VERSUS_TARGET_WINS,
     phase: 'between',
@@ -229,7 +229,7 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
     case 'confirm': {
       if (state.phase !== 'select' || state.suspended) return idle(state);
       const lineup = assertLineup(event.lineup);
-      return launch({ ...state, p2Controller: controllerOf(event.p2Controller, lineup) }, lineup, emptyScore());
+      return launch({ ...state, p2Controller: controllerOf(event.p2Controller) }, lineup, emptyScore());
     }
     default: {
       const unexpected: never = event;

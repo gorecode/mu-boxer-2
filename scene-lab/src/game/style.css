@@ -1222,7 +1222,7 @@
   grid-area: roster; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   align-self: stretch; min-width: 0; min-height: 0;
   /* The registry grows: a longer catalog scrolls in its own area, cards keep their touch size. */
-  overflow-y: auto; overscroll-behavior: contain; grid-auto-rows: minmax(64px, 1fr);
+  overflow-y: auto; overscroll-behavior: contain; grid-auto-rows: minmax(44px, 1fr);
 }
 .versus-select-card {
   position: relative; min-width: 0; padding: 4px; border: 3px solid var(--paper); background: var(--ink);

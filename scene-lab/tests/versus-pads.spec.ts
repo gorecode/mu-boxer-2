@@ -190,6 +190,9 @@ test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
 
+  // The visit answers twice through the one pad: own fighter, then the CPU pick.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
@@ -270,6 +273,9 @@ test('a CPU visit frees a pad that joined p2 early: its hold and loss change not
   await press(page, 1, 0);
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
 
+  // The one pad answers the visit twice: own fighter, then the CPU pick.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
@@ -362,6 +368,9 @@ test('a fresh LT strike fires while the resume button is still held (#370)', asy
   await expect(page.locator('#versus-mode-cpu')).toBeFocused();
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  // Own fighter, then the CPU pick: the same South answers both levels.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   const arena = page.locator('#arena');
