@@ -178,6 +178,119 @@ test('the campaign Officer answers his chord and no plain button', () => {
   session.dispose();
 });
 
+/** Officer-profile shooters with exactly the given shot grants: the #627 chord-gate family. */
+const shooter = (grants: FighterDescriptor['grants']): FighterDescriptor => ({
+  id: 'shooter',
+  vitals: 'worker',
+  control: 'worker',
+  geometry: 'officer',
+  art: { spriteSet: 'officer', idle: { poses: [0, 1], durationsMs: [730, 590] }, walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 }, reactions: 'idle' },
+  commands: [],
+  grants,
+  policy: 'officer',
+  getup: 'natural',
+  roster: false,
+  name: { key: 'officer' },
+  portrait: 'art/fight/officer-0.webp',
+});
+
+/** A live round with the shooter on `seat` and the Boxer seated on the side `facing` looks at; both controllers stay quiet. */
+function beginShot(seat: Seat, grants: FighterDescriptor['grants'], facing: 1 | -1): Fixture {
+  const registry: FighterRegistry = defineFighterRegistry([shooter(grants), FIGHTERS.descriptor('boxer')]);
+  const match: MatchConfig = seat === 'p1'
+    ? { p1: 'shooter', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } }
+    : { p1: 'boxer', p2: 'shooter', controllers: { p1: 'human', p2: 'human' } };
+  const s = createFightState('street', false, match, registry);
+  s.phase = 'fighting'; s.countdown = 0;
+  const me = seat === 'p1' ? s.player : s.worker, other = seat === 'p1' ? s.worker : s.player;
+  me.x = 700; other.x = me.x + facing * 500; // the pair auto-faces while free: the side stages the facing
+  const session = new FightSession('street', false, s, undefined, undefined, registry);
+  const step = seat === 'p1'
+    ? (sample: FightInput): void => session.stepFrame(sample)
+    : (sample: FightInput): void => session.stepRound({ p1: frame(), p2: sample });
+  return { session, s, me, rt: seat === 'p1' ? s : s.p2, step };
+}
+
+/** Feeds one chord gesture — `down` is forward → back, `straight` is back → forward — ending with a button press. */
+function feedChord(fx: Fixture, chord: 'down' | 'straight', button: PressButton): void {
+  // Two idle observes first: the first anchors a fresh seat's stale facing, the second
+  // absorbs the rebase the settled facing triggers, so the gesture keeps its press edge.
+  fx.step(frame({}, dirs()));
+  fx.step(frame({}, dirs()));
+  const facing = fx.me.facing;
+  const forward = facing === 1 ? { right: true } : { left: true };
+  const back = facing === 1 ? { left: true } : { right: true };
+  const first = chord === 'down' ? forward : back, second = chord === 'down' ? back : forward;
+  fx.step(frame(first, dirs(first)));
+  fx.step(frame({}, dirs()));
+  fx.step(frame(second, [...dirs(second), press(button)]));
+}
+
+test('each chord aim is authorized by its own grant, in both seats and facings (#627)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      // The down-only descriptor answers the mirrored forward → back chord with its aim;
+      // the shipped gate demanded the horizontal grant and started nothing instead.
+      const downOnly = beginShot(seat, ['shotDown'], facing);
+      feedChord(downOnly, 'down', 'light');
+      assert.equal(kindOf(downOnly.me), 'shotDown', `${seat} facing ${facing}: the declared down chord starts the downward aim`);
+      assert.equal(downOnly.s.actionSeq, 1, `${seat} facing ${facing}: one execution id`);
+      downOnly.session.dispose();
+
+      const downOnlyQuiet = beginShot(seat, ['shotDown'], facing);
+      feedChord(downOnlyQuiet, 'straight', 'light');
+      assert.equal(kindOf(downOnlyQuiet.me), null, `${seat} facing ${facing}: the undeclared straight chord starts nothing`);
+      assert.equal(downOnlyQuiet.s.actionSeq, 0, `${seat} facing ${facing}: the refused chord issues no execution id`);
+      assert.equal(downOnlyQuiet.rt.buffered, null, `${seat} facing ${facing}: the refused chord is never buffered`);
+      // An ordinary undeclared button stays silent next to the refused chord.
+      downOnlyQuiet.step(frame({}, [...dirs(), press('heavy')]));
+      assert.equal(kindOf(downOnlyQuiet.me), null, `${seat} facing ${facing}: an undeclared plain button starts nothing`);
+      assert.equal(downOnlyQuiet.rt.buffered, null, `${seat} facing ${facing}: an undeclared plain button is never buffered`);
+      downOnlyQuiet.session.dispose();
+
+      // The straight-only descriptor mirrors the split for the horizontal aim.
+      const straightOnly = beginShot(seat, ['shot'], facing);
+      feedChord(straightOnly, 'straight', 'light');
+      assert.equal(kindOf(straightOnly.me), 'shot', `${seat} facing ${facing}: the declared straight chord starts the shot`);
+      straightOnly.session.dispose();
+
+      const straightOnlyQuiet = beginShot(seat, ['shot'], facing);
+      feedChord(straightOnlyQuiet, 'down', 'light');
+      assert.equal(kindOf(straightOnlyQuiet.me), null, `${seat} facing ${facing}: the undeclared down chord starts nothing`);
+      assert.equal(straightOnlyQuiet.s.actionSeq, 0, `${seat} facing ${facing}: the refused chord issues no execution id`);
+      assert.equal(straightOnlyQuiet.rt.buffered, null, `${seat} facing ${facing}: the refused chord is never buffered`);
+      straightOnlyQuiet.session.dispose();
+
+      // The both-aims descriptor starts each chord's own aim from one magazine.
+      const both = beginShot(seat, ['shot', 'shotDown'], facing);
+      feedChord(both, 'down', 'light');
+      assert.equal(kindOf(both.me), 'shotDown', `${seat} facing ${facing}: the down chord starts its own aim`);
+      for (let i = 0; i < 60 && both.me.action !== null; i++) both.step(frame({}, dirs()));
+      assert.equal(both.me.action, null, `${seat} facing ${facing}: the downward aim holsters before the second chord`);
+      feedChord(both, 'straight', 'light');
+      assert.equal(kindOf(both.me), 'shot', `${seat} facing ${facing}: the straight chord starts its own aim`);
+      both.session.dispose();
+    }
+  }
+});
+
+test('a chord for an undeclared aim neither starts an action nor replaces a valid pending request (#627)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const fx = beginShot(seat, ['shot'], 1);
+    fx.me.stun = 0.14; // both chords complete inside the stun; the declared press waits in the buffer
+    feedChord(fx, 'straight', 'light');
+    assert.equal((fx.rt.buffered?.kind ?? null), 'shot', `${seat}: the declared chord is pending through the stun`);
+    feedChord(fx, 'down', 'light');
+    assert.equal(kindOf(fx.me), null, `${seat}: the undeclared down chord starts nothing`);
+    assert.equal((fx.rt.buffered?.kind ?? null), 'shot', `${seat}: the undeclared chord replaces nothing`);
+    assert.equal(fx.s.actionSeq, 0, `${seat}: the refused chord issues no execution id`);
+    fx.me.stun = 0;
+    for (let i = 0; i < 30 && fx.me.action === null; i++) fx.step(frame({}, dirs()));
+    assert.equal(fx.me.action?.kind, 'shot', `${seat}: the pending straight shot still starts once the stun ends`);
+    fx.session.dispose();
+  }
+});
+
 test('a traced undeclared press is reported as dropped, never buffered', () => {
   const { session, step } = begin('p1', ['light']);
   step(frame({}, [press('heavy', 7)]));
