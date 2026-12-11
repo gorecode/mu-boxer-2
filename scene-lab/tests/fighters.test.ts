@@ -4,7 +4,7 @@ import { AbilityGate } from '../src/fight/abilities.ts';
 import { officerIdleIndex, officerWalkStride, workerWalkStride } from '../src/fight/boxer-animation.ts';
 import { CHARACTER_IDS, characterGetupPolicy, characterHp, characterWalkSpeed, hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { combatData } from '../src/fight/combat-data.ts';
-import { UnknownCpuPolicyError, UnsupportedCpuSeatError, createCpuPolicy } from '../src/fight/cpu-policy.ts';
+import { UnknownCpuPolicyError, UnsupportedCpuSeatError, createCpuPolicy, policyAbilities, seatCanScore } from '../src/fight/cpu-policy.ts';
 import {
   FIGHTERS, FighterDescriptorError, UnknownFighterError, defineFighterRegistry, fighterGetupPolicy,
   fighterIdlePose, fighterRoster, fighterWalkClip, ruleBearingFighterData,
@@ -139,6 +139,32 @@ test('the policy factory builds both declared keys for the seats they drive and 
   }
   // A brain that owns one seat refuses the other by name instead of steering it.
   assert.throws(() => createCpuPolicy('worker', context, 'p1'), UnsupportedCpuSeatError);
+});
+
+test('a policy declares the abilities it can request and the tied-round rule intersects them with grants (#626)', () => {
+  assert.deepEqual(policyAbilities('officer', 'p1'), ['walk', 'shot', 'shotDown', 'dogSummon'], 'the Officer policy requests both shots in either seat');
+  assert.deepEqual(policyAbilities('officer', 'p2'), policyAbilities('officer', 'p1'));
+  assert.deepEqual(policyAbilities('worker', 'p2'), ['walk', 'dash', 'block', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick']);
+  assert.deepEqual(policyAbilities('worker', 'p1'), [], 'the Worker policy does not drive p1');
+  assert.deepEqual(policyAbilities(undefined, 'p2'), [], 'the neutral default requests nothing');
+
+  // The human seat answers its scoring grants; a CPU seat only scores through
+  // an ability its active policy can request for that seat.
+  const reg = defineFighterRegistry([
+    idleFighter('jabber', { commands: ['light'], grants: ['walk', 'jab'], policy: 'officer' }),
+    idleFighter('presser', { commands: ['heavy'], grants: ['walk', 'shot'], policy: 'officer' }),
+    idleFighter('puncher', { commands: ['light'], grants: ['walk', 'jab'] }),
+    idleFighter('spectator'),
+  ]);
+  assert.equal(seatCanScore('jabber', 'p1', 'human', reg), true, 'a human answers the granted jab');
+  assert.equal(seatCanScore('jabber', 'p2', 'ai', reg), false, 'the Officer policy has no jab path');
+  assert.equal(seatCanScore('presser', 'p2', 'ai', reg), true, 'the policy can request the granted shot');
+  assert.equal(seatCanScore('puncher', 'p2', 'ai', reg), false, 'the neutral default starts nothing');
+  assert.equal(seatCanScore('spectator', 'p1', 'human', reg), false, 'no scoring grant stays scoreless');
+  assert.equal(seatCanScore('worker', 'p2', 'ai', FIGHTERS), true, 'the Worker policy reaches its granted attacks');
+  assert.equal(seatCanScore('boxer', 'p2', 'ai', FIGHTERS), false, 'the neutral Boxer CPU starts nothing');
+  assert.equal(seatCanScore('boxer', 'p1', 'human', FIGHTERS), true);
+  assert.equal(seatCanScore('officer', 'p2', 'ai', FIGHTERS), true, 'the production Officer CPU still scores');
 });
 
 test('registration rejects every policy key the policy table does not declare', () => {

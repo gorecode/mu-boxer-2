@@ -14,9 +14,10 @@ import { STEP_SECONDS } from '../src/fight/time.ts';
 import type { Fight, InputEvent, PressButton } from '../src/fight/model.ts';
 
 /**
- * A scoreless fixture pair: after the Officer's shot integration (#521) no
- * production lineup is scoreless, so the neutral-mirror test stages its own
- * registered pair without any granted attack.
+ * Fixtures for the tie and CPU rules. After the Officer's shot integration
+ * (#521) no production lineup is scoreless, so the neutral-mirror test stages
+ * its own registered pair without any granted attack. The jabber owns a jab
+ * behind the Officer policy, whose paths never request it (#626).
  */
 const SPECTATOR: FighterDescriptor = {
   id: 'spectator',
@@ -31,7 +32,14 @@ const SPECTATOR: FighterDescriptor = {
   name: { key: 'officer' },
   portrait: 'art/fight/officer-0.webp',
 };
-const SCORELESS = defineFighterRegistry([SPECTATOR]);
+const JABBER: FighterDescriptor = {
+  ...SPECTATOR,
+  id: 'jabber',
+  commands: ['light'],
+  grants: ['walk', 'jab'],
+  policy: 'officer',
+};
+const FIXTURES = defineFighterRegistry([SPECTATOR, JABBER]);
 const scorelessLineup = { p1: 'spectator' as const, p2: 'spectator' as const };
 
 const dt = STEP_SECONDS;
@@ -208,7 +216,7 @@ test('the host config answers a neutral CPU seat and refuses an unregistered cha
 });
 
 test('a scoreless CPU mirror ties at the clock and reaches the draw result without a point', () => {
-  const game = hostMatch({ lineup: scorelessLineup, p2Controller: 'ai' }, SCORELESS);
+  const game = hostMatch({ lineup: scorelessLineup, p2Controller: 'ai' }, FIXTURES);
   game.apply({ type: 'start' });
   const round = game.round!;
   const s = round.state as unknown as Fight;
@@ -231,6 +239,43 @@ test('a scoreless CPU mirror ties at the clock and reaches the draw result witho
   assert.deepEqual(game.state.score, { p1: 0, p2: 0 });
 
   // Retry restarts the same idle mirror; reselect and quit stay the other answers.
+  game.apply({ type: 'rematch' });
+  assert.equal(game.state.phase, 'round');
+  assert.equal(game.state.launchId, 2);
+  assert.equal(game.round!.p2Controller, 'ai');
+  game.round!.dispose();
+});
+
+test('a jab-only Officer-policy CPU cannot score, so its clock draw ends the match 0:0', () => {
+  const game = hostMatch({ lineup: { p1: 'spectator', p2: 'jabber' }, p2Controller: 'ai' }, FIXTURES);
+  game.apply({ type: 'start' });
+  const round = game.round!;
+  const s = round.state as unknown as Fight;
+  skipCountdown(round);
+  assert.equal(round.p2Controller, 'ai');
+
+  // The Officer policy has no jab path: through a full fixed-step round the CPU
+  // walks, never starts an action and issues no action id.
+  let actionSteps = 0;
+  for (let i = 0; i < 13000 && s.ending === null; i++) {
+    round.stepCpuRound(frameOf());
+    if (s.player.action || s.worker.action) actionSteps++;
+  }
+  assert.equal(actionSteps, 0, 'the granted jab stays unreachable');
+  assert.ok(s.ending, 'the round reaches the clock');
+  assert.deepEqual(round.outcome(), { winner: null, reason: 'time' });
+  assert.equal(s.player.hp, s.player.maxHp, 'no hit ever landed');
+  assert.equal(s.worker.hp, s.worker.maxHp);
+  runCpu(round, 2.8);
+  assert.equal(s.phase, 'draw');
+
+  // Neither active controller can score: the tie goes to the 0:0 result board.
+  reportFade(game, round);
+  assert.equal(game.state.phase, 'result');
+  assert.deepEqual(game.state.score, { p1: 0, p2: 0 });
+  assert.equal(game.state.launchId, null);
+
+  // Retry restarts the same pair, with the CPU still on the Officer policy.
   game.apply({ type: 'rematch' });
   assert.equal(game.state.phase, 'round');
   assert.equal(game.state.launchId, 2);

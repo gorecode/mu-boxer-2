@@ -11,6 +11,15 @@ import { combatData } from './combat-data.ts';
 import { clamp } from './math.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { seatRuntime } from './state.ts';
+
+/**
+ * The voluntary abilities the Worker's combat AI can request for its p2 seat:
+ * the existing movement, guard, escape and strike paths. The tied-round rule
+ * intersects this declaration with the fighter's grants (#626).
+ */
+export const WORKER_POLICY_ABILITIES: readonly VoluntaryAbility[] = [
+  'walk', 'dash', 'block', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick',
+];
 export class WorkerBrain {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
