@@ -10,6 +10,7 @@ import { characterWalkSpeed } from '../src/fight/character.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { createFightState, idleInput } from '../src/fight/state.ts';
+import { idleFightInput } from '../src/fight/control-input.ts';
 import { apply, fighterSprites, spriteMatrix } from '../src/fight/sprite.ts';
 import { spriteSets, validateSpriteManifest, type SpriteManifest } from '../src/fight/sprite-sets.ts';
 import { FIGHTERS } from '../src/fight/fighters.ts';
@@ -201,6 +202,86 @@ test('passive separation and hit pushback move the body without starting or driv
   assert.equal(bout.s.worker.walk, null, 'hit pushback does not drive the cycle');
   assert.ok(officerPose(bout.s.worker, bout.s.time) <= 1, 'the approved idle cel covers the reaction');
   session.dispose(); bout.session.dispose();
+});
+
+test('a residual hit pushback under a retreat advances only the voluntary ground, in both facings', () => {
+  // #523: the Boxer lands an ordinary jab at 190 px; the crowded Officer backs off while the
+  // pushback still resolves. The cycle may only count the ground his own walk command resolved.
+  const voluntary = 320 * dt;
+  for (const side of ['right', 'left'] as const) {
+    const { session, s } = campaign();
+    place(s, side === 'right' ? 600 : 1000, side === 'right' ? 790 : 810);
+    session.stepFrame({ ...idleFightInput(), events: [{ type: 'press', button: 'light' }] });
+    let landed = false;
+    for (let i = 0; i < 60 && !landed; i++) {
+      session.stepFrame(idleFightInput());
+      landed = s.worker.hurt > 0 || s.worker.reaction !== null;
+    }
+    assert.ok(landed, `the jab connected at ${side}`);
+    // The reaction clears the cycle; the first step that may walk again starts a fresh one.
+    let waited = 0;
+    while (waited < 240 && (s.worker.walk === null || s.worker.hurt > 0 || s.worker.reaction !== null || s.worker.stun > 0)) {
+      session.stepFrame(idleFightInput()); waited++;
+    }
+    assert.ok(s.worker.walk !== null, `the Officer retreats at ${side}`);
+    assert.ok(Math.abs(s.worker.knockback) > 1, `the residual pushback is still resolving at ${side}: ${s.worker.knockback}`);
+    const startX = s.worker.x;
+    let expected = s.worker.walk!;
+    for (let step = 2; step <= 20; step++) {
+      session.stepFrame(idleFightInput());
+      expected = ((expected - voluntary) % officerWalkStride + officerWalkStride) % officerWalkStride;
+      assert.ok(s.worker.walk !== null && Math.abs(s.worker.walk - expected) < 1e-9,
+        `step ${step} counts the voluntary ground only at ${side}: ${s.worker.walk} instead of ${expected}`);
+    }
+    assert.ok(Math.abs(s.worker.walk! - 335.6667) < 1e-3, `the twentieth retreat step lands on the voluntary phase: ${s.worker.walk}`);
+    assert.equal(officerPose(s.worker, s.time), 7, `pose 7 is still drawn on the twentieth step at ${side}`);
+    assert.ok(Math.abs(s.worker.x - startX) > 19 * voluntary, `the pushback still moves the body at ${side}: ${s.worker.x - startX}`);
+    session.dispose();
+  }
+});
+
+test('passive displacement moves the Officer without driving the directed cycle', () => {
+  // A residual pushback in the hold band drifts the body; no command, no cycle.
+  const { session, s } = campaign();
+  place(s, 600, 1000);
+  const held = s.worker.x;
+  s.worker.knockback = 200;
+  step(session, {}, 30);
+  assert.ok(Math.abs(s.worker.x - held) > 5, `the residual pushback still moves him: ${s.worker.x - held}`);
+  assert.equal(s.worker.walk, null, 'pure passive displacement starts no cycle');
+
+  // The Boxer crowds him from behind while he retreats: the contact push adds to his ground,
+  // never to the phase, which keeps advancing by his own walk command alone.
+  place(s, 700, 840);
+  const voluntary = 320 * dt;
+  let previous = s.worker.walk, steps = 0;
+  for (let i = 0; i < 40; i++) {
+    const before = s.worker.x;
+    step(session, { right: true });
+    if (s.worker.walk === null) { previous = null; continue; }
+    const advance = ((previous! - s.worker.walk) % officerWalkStride + officerWalkStride) % officerWalkStride;
+    assert.ok(Math.abs(advance - voluntary) < 1e-9, `the phase rewinds by the commanded ground only: ${advance}`);
+    assert.ok(s.worker.x - before >= voluntary - 1e-9, `the body still covers at least the commanded ground: ${s.worker.x - before}`);
+    previous = s.worker.walk; steps++;
+  }
+  assert.ok(steps > 20, `the retreat ran under contact: ${steps} steps`);
+  session.dispose();
+});
+
+test('a wall and a pinned body keep the stance while a residual pushback resolves', () => {
+  const { session, s } = campaign();
+  place(s, 1200, 1385);
+  s.worker.knockback = 200;
+  step(session, {}, 4);
+  assert.equal(s.worker.x, combatData.arena.maxX, 'the wall keeps him in place');
+  assert.ok(Math.abs(s.worker.velocity) > 1, 'the retreat direction is still commanded');
+  assert.equal(s.worker.walk, null, 'no resolved ground, no cycle');
+  // The Boxer presses in on the pinned Officer: contact cancels the commanded ground.
+  step(session, { right: true }, 30);
+  assert.equal(s.worker.x, combatData.arena.maxX);
+  assert.equal(s.worker.walk, null, 'body push does not turn into a walk');
+  assert.ok(officerPose(s.worker, s.time) <= 1, 'the stance plays while pressed');
+  session.dispose();
 });
 
 test('a temporary loss of walk eligibility clears the cycle and it restarts once he may walk again', () => {

@@ -256,23 +256,37 @@ export class FightSession {
     this.projectiles.step(frozen ? 0 : dt);
     // The shot window shares it too: pause and hitstop suspend the release boundary (#520).
     this.shots.step(frozen ? 0 : dt);
-    if (playerReady) this.commands.act(held, dt);
+    // Each seat's own command is bracketed, so the walk cycle can tell the ground that
+    // command resolved from the passive displacement around it (#523).
+    const acted = new Map<FighterId, { from: number; to: number }>();
+    if (playerReady) {
+      const from = s.player.x;
+      this.commands.act(held, dt);
+      acted.set('player', { from, to: s.player.x });
+    }
     if (workerReady) {
+      const from = s.worker.x;
       if (actP2) actP2(heldP2, dt);
       else if (this.commandsP2) this.commandsP2.act(heldP2, dt);
       // An AI-driven seat still runs its own character's getup policy: a downed
       // boxer dummy rises naturally instead of lying forever (#285).
       else if (!stepSeatGetup(s, 'p2', false, dt)) this.stepCpu(dt);
+      acted.set('worker', { from, to: s.worker.x });
     }
     this.contacts.separate(dt);
-    if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!);
-    if (workerReady) this.updateWalk(s, 'worker', beforeWalk.get('worker')!);
+    if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!, acted.get('player')!);
+    if (workerReady) this.updateWalk(s, 'worker', beforeWalk.get('worker')!, acted.get('worker')!);
     this.contacts.resolve();
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
     this.contacts.separate(dt); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
   }
-  /** Advances one seat's walk cycle from the resolved displacement of this step. */
-  private updateWalk(s: Fight, id: FighterId, before: number): void {
+  /**
+   * Advances one seat's walk cycle from the resolved displacement of this step. `acted`
+   * brackets the seat's own command, so a directed cycle reads the ground that command
+   * resolved against the wall and the opponent's body: residual knockback, flight and a
+   * push the other seat caused still move the fighter but never drive the cycle (#523).
+   */
+  private updateWalk(s: Fight, id: FighterId, before: number, acted: { from: number; to: number }): void {
     const f = s[id], delta = f.x - before;
     const character = s.match[id === 'player' ? 'p1' : 'p2'];
     // The stride is the character's declared walk clip or its control family's
@@ -281,9 +295,11 @@ export class FightSession {
     // The directed cycles advance only on real ground in the commanded direction: pressing
     // into a wall or the opponent's body, and passive body separation, keep the stance.
     // The Boxer's four-step strip stays on the plain resolved displacement.
-    const moved = character === 'boxer' ? Math.abs(delta) > 1e-9 : delta * Math.sign(f.velocity) > 1e-9;
+    const commanded = acted.to - acted.from, contact = f.x - acted.to;
+    const ground = character === 'boxer' ? delta : commanded + (commanded * contact < 0 ? contact : 0);
+    const moved = character === 'boxer' ? Math.abs(ground) > 1e-9 : ground * Math.sign(commanded) > 1e-9;
     f.walk = canWalk(f) && Math.abs(f.velocity) > 1 && moved
-      ? (((f.walk ?? 0) + delta * f.facing) % stride + stride) % stride : null;
+      ? (((f.walk ?? 0) + ground * f.facing) % stride + stride) % stride : null;
   }
 }
 
