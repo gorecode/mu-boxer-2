@@ -33,6 +33,13 @@ when both are present and exits nonzero otherwise.
   whether the observed catch happened `before-swap` or `after-swap`, and
   `sidesSwapped` keeps the actual side state instead of implying a side change.
 
+The side change, the gap after the dash and the catch placement are read only
+from an outcome frame that carries both finite fighter positions (`px` and
+`wx`). An outcome frame without them supports neither example: the record keeps
+the observed frame as `unclassified` with `sidesSwapped`, `catchTiming` and
+`gapAfter` left `null`, the route reports `missing-end-position` with the dash
+number and the unusable field, and the capture exits nonzero (#526).
+
 Every dash record also lists the player actions the frames observed inside the
 dash (`playerActions`), so the bait kick and the punish jab stay visible in the
 record. The capture retries a route up to three times and keeps the first

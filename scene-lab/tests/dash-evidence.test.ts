@@ -267,3 +267,87 @@ describe('stored #481 recordings', () => {
     }
   });
 });
+
+/** The outcome frame of the punished dash, with the fields the test wants to control. */
+function punishedEnd(overrides: Partial<DashFrame> = {}): DashFrame {
+  return { phase: 'fighting', t: 5.3, pAct: '', wDash: '', wReact: 'light', ...overrides };
+}
+
+/** A watched crossing plus a punished dash whose outcome frame is `end`. */
+function framesWithPunishedEnd(end: DashFrame): DashFrame[] {
+  return [...dashFrames(mediumCrossing), ...dashFrames({ start: 5, px: 850, wx: 590, actions: ['jab'] }), end];
+}
+
+describe('outcome frames without both positions (#526)', () => {
+  it('does not count a catch whose outcome frame carries no coordinates', () => {
+    const route = validateRoute(framesWithPunishedEnd(punishedEnd()), ['watch', 'punish']);
+    assert.equal(route.status, 'incomplete');
+    assert.equal(route.caught, null, 'the interrupted attempt is not counted');
+    assert.deepEqual(codes(route), ['missing-end-position', 'missing-interrupted-attempt']);
+    assert.match(route.problems[0]!.detail, /dash #2 ended on a frame without a finite px and wx/);
+
+    // The record keeps the observed frame and invents no placement or distance.
+    const dash = route.dashes[1]!;
+    assert.equal(dash.outcome, 'unclassified');
+    assert.equal(dash.endTime, 5.3);
+    assert.equal(dash.workerReaction, 'light');
+    assert.equal(dash.catchTiming, null);
+    assert.equal(dash.sidesSwapped, null);
+    assert.equal(dash.gapAfter, null);
+    assert.deepEqual(dash.playerActions, ['jab']);
+
+    const summary = buildCaptureSummary({ story: route, versus: route });
+    assert.equal(summary.status, 'incomplete');
+    assert.equal(summary.exitCode, 1);
+  });
+
+  it('names the missing or non-finite field of either fighter', () => {
+    const cases: readonly [DashFrame, string][] = [
+      [punishedEnd({ px: 850 }), 'wx'],
+      [punishedEnd({ wx: 1010 }), 'px'],
+      [punishedEnd({ px: Number.NaN, wx: 1010 }), 'px'],
+      [punishedEnd({ px: 850, wx: Number.POSITIVE_INFINITY }), 'wx'],
+      [punishedEnd({ px: '850', wx: 1010 }), 'px'],
+    ];
+    for (const [end, field] of cases) {
+      const route = validateRoute(framesWithPunishedEnd(end), ['watch', 'punish']);
+      assert.equal(route.status, 'incomplete', `${field}: route stays incomplete`);
+      assert.equal(route.caught, null, `${field}: the catch is not counted`);
+      const problem = route.problems.find(candidate => candidate.code === 'missing-end-position');
+      assert.ok(problem, `${field}: the route names the unusable outcome frame`);
+      assert.match(problem.detail, new RegExp(`dash #2 ended on a frame without a finite ${field}$`));
+      assert.equal(route.dashes[1]!.outcome, 'unclassified');
+      assert.equal(buildCaptureSummary({ story: route, versus: route }).exitCode, 1);
+    }
+  });
+
+  it('does not let a watched dash without end positions stand in for the crossing', () => {
+    const frames = [
+      ...dashFrames({ start: 2, px: 800, wx: 1100 }),
+      { phase: 'fighting', t: 2.55, pAct: '', wDash: '', wReact: '' } satisfies DashFrame,
+      ...dashFrames(caughtAfterSwap),
+    ];
+    const route = validateRoute(frames, ['watch', 'punish']);
+    assert.equal(route.status, 'incomplete');
+    assert.equal(route.crossing, null);
+    assert.ok(codes(route).includes('missing-end-position'));
+    assert.match(route.problems.find(problem => problem.code === 'missing-watched-crossing')!.detail,
+      /the outcome frame carried no finite positions/);
+  });
+
+  it('keeps the placement and the measured gap of a positioned outcome frame', () => {
+    const after = validateRoute(dashFrames(mediumCrossing, caughtAfterSwap), ['watch', 'punish']);
+    assert.equal(after.status, 'complete');
+    assert.equal(after.caught?.catchTiming, 'after-swap');
+    assert.equal(after.caught?.sidesSwapped, true);
+    assert.equal(after.caught?.gapAfter, 160);
+
+    const before = validateRoute(dashFrames(mediumCrossing, {
+      start: 5, end: 5.2, px: 850, wx: 590, endPx: 850, endWx: 700, caught: true, actions: ['jab'],
+    }), ['watch', 'punish']);
+    assert.equal(before.status, 'complete');
+    assert.equal(before.caught?.catchTiming, 'before-swap');
+    assert.equal(before.caught?.sidesSwapped, false);
+    assert.equal(before.caught?.gapAfter, 150);
+  });
+});
