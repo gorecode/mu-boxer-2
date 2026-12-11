@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   buildCaptureSummary,
   classifyDashes,
   validateRoute,
+  DASH_ARENA,
   type DashFrame,
   type DashResponse,
 } from './dash-evidence.ts';
@@ -146,6 +148,37 @@ describe('dash evidence validation', () => {
     assert.match(close.problems[0]!.detail, /inside the 260 px close band/);
   });
 
+  it('compares the measured start distance with the band, not its rounded display value', () => {
+    // The watched crossing keeps its gain and its swap; only the start distance moves.
+    const routeAt = (wx: number) => validateRoute(dashFrames(
+      { start: 2, end: 2.55, px: 800, wx, endPx: 800, endWx: 650 },
+      caughtAfterSwap,
+    ), ['watch', 'punish']);
+
+    const counted = routeAt(1060.3); // measured 260.3 px, rounds to 260
+    assert.equal(counted.status, 'complete');
+    assert.equal(counted.crossing?.n, 1);
+    assert.equal(counted.crossing?.gap, 260, 'the record keeps the rounded distance for display');
+    assert.ok(Math.abs(counted.crossing!.rawGap - 260.3) < 1e-9, 'the band check reads the measured distance');
+
+    const atReach = routeAt(1140); // measured 340.0 px, the inclusive edge
+    assert.equal(atReach.status, 'complete');
+    assert.equal(atReach.crossing?.n, 1);
+
+    const atCloseBand = routeAt(1060); // measured 260.0 px, the exclusive edge
+    assert.equal(atCloseBand.status, 'incomplete');
+    assert.equal(atCloseBand.crossing, null);
+    assert.deepEqual(codes(atCloseBand), ['missing-watched-crossing']);
+    assert.match(atCloseBand.problems[0]!.detail, /gap 260 is inside the 260 px close band/);
+
+    const beyondReach = routeAt(1140.3); // measured 340.3 px, rounds to 340
+    assert.equal(beyondReach.status, 'incomplete');
+    assert.equal(beyondReach.crossing, null);
+    assert.deepEqual(codes(beyondReach), ['missing-watched-crossing']);
+    assert.match(beyondReach.problems[0]!.detail, /gap 340\.3 is beyond the 340 px reach/);
+    assert.equal(buildCaptureSummary({ story: beyondReach, versus: atReach }).exitCode, 1);
+  });
+
   it('fails a route whose fighting frame has no usable clock, keeping the frame record', () => {
     const frames = dashFrames(mediumCrossing, caughtAfterSwap);
     frames[1] = { ...frames[1], t: undefined, clock: null };
@@ -209,5 +242,28 @@ describe('capture summary', () => {
     const responses: readonly DashResponse[] = ['watch', 'punish'];
     assert.deepEqual(complete.dashes.map(dash => dash.response), responses);
     assert.equal(summary.story.clock.problems.length, 0);
+  });
+});
+
+describe('stored #481 recordings', () => {
+  it('revalidates both recorded routes with the measured band', () => {
+    const evidence = new URL('../../docs/design/issue-481/evidence/', import.meta.url);
+    const read = <T>(name: string): T => JSON.parse(readFileSync(new URL(name, evidence), 'utf8')) as T;
+    const stored = read<Record<'story' | 'versus', {
+      dashes: { response: DashResponse }[]; crossing: { n: number }; caught: { n: number };
+    }>>('capture-summary.json');
+
+    for (const route of ['story', 'versus'] as const) {
+      const frames = read<DashFrame[]>(`${route}-frames.json`);
+      const revalidated = validateRoute(frames, stored[route].dashes.map(dash => dash.response));
+      assert.deepEqual(revalidated.problems, [], `${route} route keeps no problem`);
+      assert.equal(revalidated.status, 'complete', `${route} route stays complete`);
+      assert.equal(revalidated.crossing?.n, stored[route].crossing.n);
+      assert.equal(revalidated.caught?.n, stored[route].caught.n);
+      const crossing = revalidated.crossing!;
+      assert.ok(crossing.rawGap > DASH_ARENA.closeGap && crossing.rawGap <= DASH_ARENA.maxGap,
+        `${route} watched crossing is measured inside the band`);
+      assert.equal(crossing.gap, Math.round(crossing.rawGap), `${route} record keeps the rounded display distance`);
+    }
   });
 });
