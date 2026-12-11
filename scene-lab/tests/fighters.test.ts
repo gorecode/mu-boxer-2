@@ -8,9 +8,10 @@ import { UnknownCpuPolicyError, createCpuPolicy } from '../src/fight/cpu-policy.
 import {
   FIGHTERS, FighterDescriptorError, UnknownFighterError, defineFighterRegistry, fighterGetupPolicy,
   fighterIdlePose, fighterRoster, fighterWalkClip, ruleBearingFighterData,
-  type FighterDescriptor,
+  type FighterDescriptor, type FighterRegistry,
 } from '../src/fight/fighters.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
+import { moves } from '../src/fight/moves.ts';
 import { directionFrame, idleInput, sessionOf, stepFight } from '../src/fight/model.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 import type { DirectionFrame, InputEvent, MatchConfig } from '../src/fight/types.ts';
@@ -101,10 +102,55 @@ test('authoring errors are named: duplicates, missing data, invalid numbers and 
   assert.throws(() => characterHp('nobody'), UnknownFighterError);
 });
 
-test('an absent policy key is a named error; a present one creates its brain', () => {
+test('a baseline move grant must own its drawings (#531)', () => {
+  assert.throws(
+    () => defineFighterRegistry([idleFighter('overreacher', { grants: ['walk', 'rising'] })]),
+    (error: unknown) => error instanceof FighterDescriptorError &&
+      error.message.includes('"overreacher"') && error.message.includes('"rising"') &&
+      error.message.includes('drawing index 14 beyond the registered art 0..12'),
+    'the authoring error names the fighter, the move and the unavailable drawing');
+  // The shipping declarations, an idle-only descriptor and a grant the art covers still register.
+  const registry = defineFighterRegistry([
+    FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'), FIGHTERS.descriptor('officer'),
+    idleFighter('quiet'), idleFighter('jabber', { grants: ['jab'] }),
+  ]);
+  assert.deepEqual(registry.ids, ['boxer', 'worker', 'officer', 'quiet', 'jabber']);
+  // An edited session catalog keeps its own check at the gate: a profile the art
+  // cannot draw never activates.
+  const edited = { ...moves, jab: { ...moves.jab, cels: moves.jab.cels.map(cel => ({ ...cel, pose: 13 })) } } as typeof moves;
+  const gate = new AbilityGate(() => edited, registry);
+  assert.ok(!gate.granted('jabber').includes('jab'), 'the edited profile drops the move the art cannot draw');
+  const state = createFightState('street', false, { p1: 'boxer', p2: 'jabber', controllers: { p1: 'human', p2: 'human' } }, registry);
+  state.phase = 'fighting';
+  let started = false;
+  assert.equal(gate.request(state, 'p2', 'jab', () => { started = true; }), false);
+  assert.equal(started, false, 'no activation without the drawings');
+});
+
+test('the policy factory builds both declared keys and names every other key', () => {
   const context = { abilities: { available: (): readonly string[] => [] } } as unknown as Parameters<typeof createCpuPolicy>[1];
-  assert.throws(() => createCpuPolicy('nonexistent', context), UnknownCpuPolicyError);
-  assert.ok(createCpuPolicy('officer', context));
+  assert.ok(createCpuPolicy('worker', context), 'the Worker brain resolves');
+  assert.ok(createCpuPolicy('officer', context), 'the Officer brain resolves');
+  // An inherited name resolves to no policy of its own: the table is an own-key lookup.
+  for (const key of ['nonexistent', 'constructor', 'toString', '__proto__']) {
+    assert.throws(() => createCpuPolicy(key, context), UnknownCpuPolicyError, `${key} is not a declared policy`);
+  }
+});
+
+test('registration rejects every policy key the policy table does not declare', () => {
+  for (const key of ['no-such-policy', 'constructor', 'toString', '__proto__', '']) {
+    assert.throws(() => defineFighterRegistry([idleFighter('dreamer', { policy: key })]), FighterDescriptorError,
+      `${JSON.stringify(key)} is an authoring error at registration`);
+  }
+  assert.throws(() => defineFighterRegistry([idleFighter('numeric', { policy: 7 as unknown as string })]), FighterDescriptorError);
+  const declared = defineFighterRegistry([
+    idleFighter('worker', { policy: 'worker' }),
+    idleFighter('officer', { policy: 'officer' }),
+    idleFighter('quiet'),
+  ]);
+  assert.equal(declared.descriptor('worker').policy, 'worker', 'a declared key registers');
+  assert.equal(declared.descriptor('officer').policy, 'officer');
+  assert.equal(declared.descriptor('quiet').policy, undefined, 'an omitted policy stays the neutral default');
 });
 
 test('fresh headless sessions accept the Officer in either seat and controller mode', () => {
@@ -226,8 +272,17 @@ test('the neutral CPU policy is the safe default for a descriptor without its ow
   trainingSession.dispose();
 });
 
-test('a CPU session refuses an unregistered or policy-less broken descriptor loudly', () => {
-  const broken = defineFighterRegistry([FIGHTERS.descriptor('boxer'), idleFighter('dreamer', { policy: 'nonexistent' })]);
+test('a CPU session still refuses a registry that names an unregistered policy or seat', () => {
+  // The registry validates the key at authoring time; a hand-built registry that
+  // bypasses that validation still meets the named refusal at seat construction.
+  const broken: FighterRegistry = {
+    ids: [...FIGHTERS.ids, 'dreamer'],
+    roster: FIGHTERS.roster,
+    has: id => id === 'dreamer' || FIGHTERS.has(id),
+    descriptor: id => (id === 'dreamer'
+      ? { ...idleFighter('dreamer', { policy: 'nonexistent' }), poseLimit: 1 }
+      : FIGHTERS.descriptor(id)),
+  };
   const state = createFightState('street', false, { p1: 'boxer', p2: 'dreamer', controllers: { p1: 'human', p2: 'ai' } }, broken);
   assert.throws(() => new FightSession('street', false, state, undefined, undefined, broken), UnknownCpuPolicyError);
   assert.throws(() => createFightState('street', false, { p1: 'ghost', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, broken), UnknownFighterError);

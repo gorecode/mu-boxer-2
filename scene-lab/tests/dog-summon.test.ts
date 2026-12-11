@@ -83,7 +83,7 @@ test('the summon timing, the balance and the reserved production grant match the
   assert.ok(Math.abs(tuning.hitShare - .15) < 1e-9, '15% of max health on the first unblocked bite');
   assert.ok(Math.abs(tuning.hold - .6) < 1e-9, 'the tug holds for about 0.6 s');
   assert.ok(tuning.snap > 0 && tuning.snap < tuning.hold, 'the guard snap is shorter than the tug');
-  assert.equal(RULES_IDENTITY_VERSION, 28, 'the production grant bumps the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 29, 'the production grant bumps the rules identity');
   assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'shot', 'dogSummon'], 'the production grant owns the call (#569)');
   assert.deepEqual(fighterAttackGrants('officer'), ['shot'], 'the call is not a catalog action');
   const gate = new AbilityGate();

@@ -75,7 +75,7 @@ same scene at the solo pace.
 ## Verification and evidence
 
 - `docs/COMBAT_CONTRACTS.md` — grant, presentation, sound and viewer contract;
-  rules identity version 28.
+  rules identity version 29.
 - Unit: `scene-lab/tests/dog-presentation.test.ts` (run/tug tables, one scale,
   call boundaries, mouth-to-grip alignment, chord, CPU and the whistle voice);
   updated `dog-summon`, `fighters`, `abilities`, `officer-*`, `sprite-sets`,
