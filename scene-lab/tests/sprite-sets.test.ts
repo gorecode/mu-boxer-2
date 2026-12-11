@@ -42,12 +42,14 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.ok(!('dirtClod' in combatData.geometry));
   assert.equal(setPoseLimit(false), 27);
   assert.equal(setPoseLimit(true), 26);
-  assert.equal(spriteSets.officer.count, 16);
+  assert.equal(spriteSets.officer.count, 19);
   assert.equal(spriteSets.dog.count, 17);
   const idle = { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 };
   const walk = { width: 620, height: 648, anchorX: 310, anchorY: 608, scale: 1.07 };
   const shot = { width: 590, height: 590, anchorX: 364, anchorY: 570, scale: 1.07 };
-  assert.deepEqual(manifest.officer, [idle, idle, walk, walk, walk, walk, walk, walk, shot, shot, shot, idle, idle, idle, idle, idle]);
+  const fall = { width: 640, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 };
+  assert.deepEqual(manifest.officer,
+    [idle, idle, walk, walk, walk, walk, walk, walk, shot, shot, shot, idle, idle, idle, idle, fall, fall, idle, idle]);
   // The shepherd is one registered 1.189 frame table for every approved cel.
   assert.equal(manifest.dog.length, 17);
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });

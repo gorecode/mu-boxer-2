@@ -18,7 +18,7 @@ CPU and the animation viewer to it. No approved drawing was redrawn.
 
 | Runtime set | Cels | Registration | Source |
 | --- | --- | --- | --- |
-| `officer` 14–15 (`turn`, `whistle`) | 2 | 452×590, anchor (226,570), scale 1.07 | `officer/turn.png`, `officer/whistle.png` |
+| `officer` 17–18 (`turn`, `whistle`) | 2 | 452×590, anchor (226,570), scale 1.07 | `officer/turn.png`, `officer/whistle.png` |
 | `dog` 0–16 | 17 (10 B-sprint, landing, lunge, 5 tug grips) | 542×375, anchor (270,335), scale 1.189 | `dog/run/b-01…10`, `dog/landing`, `dog/lunge`, `dog/tug/grip-*` |
 
 The shepherd has exactly one scale for the whole move, the registered 1.189;

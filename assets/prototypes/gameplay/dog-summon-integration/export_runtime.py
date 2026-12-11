@@ -30,7 +30,7 @@ SOURCE_REVISION = 'c453c0cd1a5d3c37375b396374261a5aa0c16290'
 OFFICER_CANVAS = (452, 590)
 OFFICER_ANCHOR = (226, 570)
 OFFICER_SCALE = 1.07
-OFFICER_BASE = 14
+OFFICER_BASE = 17
 DOG_CANVAS = (542, 375)
 DOG_ANCHOR = (270, 335)
 DOG_SCALE = 1.189
@@ -96,7 +96,7 @@ def main() -> None:
 
     checks = sums()
     manifest = json.loads(manifest_path.read_text())
-    assert len(manifest['officer']) in (OFFICER_BASE, OFFICER_BASE + 2), 'the officer set does not end at the state cels'
+    assert len(manifest['officer']) in (OFFICER_BASE, OFFICER_BASE + 2), 'the officer set does not end at the reaction cels'
     assert len(manifest.get('dog', [])) in (0, len(DOG_KEYS)), 'the dog set drifted'
 
     officer_frame = dict(width=OFFICER_CANVAS[0], height=OFFICER_CANVAS[1], anchorX=OFFICER_ANCHOR[0], anchorY=OFFICER_ANCHOR[1], scale=OFFICER_SCALE)

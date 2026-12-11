@@ -131,6 +131,12 @@ function stateIdsFor(descriptor: RegisteredFighter, family: 'boxer' | 'worker'):
     ids.push('hurtLight', 'hurtHeavy');
     if (family === 'worker') ids.push('launch');
     ids.push('down', 'ko');
+  } else {
+    // A declared reaction set rides the same demonstrations (#600): the hit
+    // scenes need the hurt cel, the fall and KO scenes the fall and ground cels.
+    const states = descriptor.art.states;
+    if (states?.hurt !== undefined) ids.push('hurtLight', 'hurtHeavy');
+    if (states?.falling !== undefined && states?.down !== undefined) ids.push('down', 'ko');
   }
   return ids;
 }

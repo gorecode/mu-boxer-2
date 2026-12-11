@@ -208,7 +208,23 @@ function finishedTerminalDefect(episode: SparringEpisode): string | null {
   return null;
 }
 
-/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, длительность активного боя (#483) и terminal финального исхода (#502). */
+/**
+ * Время финального исхода обязано быть конечным неотрицательным числом (#527):
+ * Markdown форматирует `terminal.at` через `toFixed`, поэтому удалённое или
+ * строковое значение роняло вывод без указания эпизода, а отрицательное
+ * печаталось как время финала. timeout/invalid остаются штатной неполнотой.
+ */
+function finishedTerminalTimeDefect(episode: SparringEpisode): string | null {
+  if (!isFinished(episode) || episode.terminal === null) return null;
+  const value: unknown = (episode.terminal as Record<string, unknown>).at;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    const shown = typeof value === 'number' ? String(value) : JSON.stringify(value);
+    return `terminal.at ${shown} is not a non-negative number for the finished outcome "${episode.outcome}"`;
+  }
+  return null;
+}
+
+/** Явная проверка готовой выборки: пустота, дубликаты ID, неизвестные значения, нечисловые числа, длительность активного боя (#483) и terminal финального исхода (#502, #527). */
 export function validateEpisodes(episodes: readonly SparringEpisode[]): void {
   if (!episodes.length) fail('sample is empty');
   const seen = new Set<string>();
@@ -241,6 +257,10 @@ export function validateEpisodes(episodes: readonly SparringEpisode[]): void {
     // исход: rollup не должен считать исход по неподтверждённой метке (#502).
     const terminalDefect = finishedTerminalDefect(episode);
     if (terminalDefect) fail(`episode ${String(episode.id)}: ${terminalDefect}`);
+    // Время terminal.at проверяется до агрегации и форматирования: иначе
+    // повреждённое значение доходит до toFixed в Markdown (#527).
+    const terminalTimeDefect = finishedTerminalTimeDefect(episode);
+    if (terminalTimeDefect) fail(`episode ${String(episode.id)}: ${terminalTimeDefect}`);
     if (seen.has(episode.id)) fail(`duplicate episode id ${episode.id}`);
     seen.add(episode.id);
     assertFiniteDeep(episode, `episode ${episode.id}`);

@@ -63,20 +63,28 @@ export function idleFallbackWalkPosition(character: CharacterId, f: Fighter, fig
 }
 
 /**
- * The approved state pose for the live stance (#599), or `null` while the
- * fighter keeps his own fallback: the declared crouch cel under held down,
- * the declared high or low guard cel while the seat holds guard — including
- * the guard hit reaction, exactly like the shared pose selection keeps the
- * block pose — and the low guard while down is held under a live guard. A
- * state the descriptor does not declare (or a knocked-down body) stays
- * undeclared art and falls back to the fighter's own cels.
+ * The approved state pose for the live stance or reaction (#599, #600), or
+ * `null` while the fighter keeps his own fallback: the declared crouch cel
+ * under held down, the declared high or low guard cel while the seat holds
+ * guard — including the guard hit reaction, exactly like the shared pose
+ * selection keeps the block pose — and the low guard while down is held
+ * under a live guard. The declared reaction art rides the shared windows:
+ * the hit cel for a light or heavy reaction and the lingering hurt flash,
+ * the falling cel while the body is airborne or just knocked, and the
+ * grounded cel afterwards — held through the wake-up, the KO and the whole
+ * round ending. A state the descriptor does not declare stays undeclared art
+ * and falls back to the fighter's own cels.
  */
 export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighters: FighterRegistry = FIGHTERS): number | null {
-  if (f.hp <= 0 || f.reaction === 'down' || f.reaction === 'getup') return null;
   const states = fighters.descriptor(character).art.states;
   if (!states) return null;
+  if (f.hp <= 0 || f.reaction === 'down' || f.reaction === 'getup') {
+    const falling = f.y > 0 || (f.reaction !== 'getup' && f.hurt > 0);
+    return (falling ? states.falling : states.down) ?? null;
+  }
   if (f.blocking || f.reaction === 'guard') return (f.crouch ? states.blockLow : states.blockHigh) ?? null;
   if (f.crouch) return states.crouch ?? null;
+  if (f.reaction || f.hurt > 0) return states.hurt ?? null;
   return null;
 }
 
@@ -84,9 +92,9 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
  * The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the
  * declared walk cel while a cycle is live, the declared idle cel of the fight
  * clock otherwise, the live shot clip's cel while a shot action runs
- * (#521), and the declared state pose of the live crouch or guard stance
- * (#599) — draw, b-ready and b-shot play exactly as the approved registration
- * times them, mirrored with the fighter like every other drawing.
+ * (#521), and the declared state pose of the live stance or reaction
+ * (#599, #600) — draw, b-ready and b-shot play exactly as the approved
+ * registration times them, mirrored with the fighter like every other drawing.
  */
 export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): number {
   if (f.action?.kind === 'shot') return celAt('shot', f.action.time, catalog).cel.pose;
@@ -101,9 +109,9 @@ export interface IdleFallbackDraw { idleCel: number | null; walkCel: number | nu
 /**
  * The diagnostic sample every fight host writes for an idle-fallback seat: the
  * declared idle cel while standing unguarded, the declared walk position while
- * a cycle is live, the declared state pose while crouched or guarding and the
- * drawing in use. Non-idle-fallback fighters return `null`; their ordinary
- * move cels already report through the action diagnostics.
+ * a cycle is live, the declared state pose while a declared stance or reaction
+ * draws and the drawing in use. Non-idle-fallback fighters return `null`; their
+ * ordinary move cels already report through the action diagnostics.
  */
 export function idleFallbackDrawData(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): IdleFallbackDraw | null {
   if (fighters.descriptor(character).art.reactions !== 'idle') return null;
@@ -121,7 +129,7 @@ export function idleFallbackDrawData(character: CharacterId, f: Fighter, time: n
 export function officerWalkFrame(f: Fighter): number | null {
   return f.walk !== null && canWalk(f) ? officerWalkPose(f.walk) : null;
 }
-/** The Officer's drawing: the approved state pose of a live crouch or guard, the walk C cel while he keeps a cycle, otherwise the idle cel of the fight clock. */
+/** The Officer's drawing: the approved state pose of a live stance or reaction, the walk C cel while he keeps a cycle, otherwise the idle cel of the fight clock. */
 export function officerPose(f: Fighter, time: number): number {
   return idleFallbackStatePose('officer', f) ?? officerWalkFrame(f) ?? officerIdleIndex(time);
 }
