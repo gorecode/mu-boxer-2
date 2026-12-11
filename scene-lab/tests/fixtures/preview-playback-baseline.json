@@ -2721,7 +2721,7 @@
             "time": 0,
             "ending": null,
             "player": {
-              "x": 600,
+              "x": 215,
               "y": 0,
               "hp": 200,
               "guard": 100,
@@ -2757,7 +2757,7 @@
             "time": 0.083,
             "ending": null,
             "player": {
-              "x": 600,
+              "x": 215,
               "y": 0,
               "hp": 200,
               "guard": 100,
@@ -2800,7 +2800,7 @@
             "time": 0.217,
             "ending": null,
             "player": {
-              "x": 600,
+              "x": 215,
               "y": 0,
               "hp": 200,
               "guard": 100,
@@ -2843,7 +2843,7 @@
             "time": 0.442,
             "ending": null,
             "player": {
-              "x": 600,
+              "x": 215,
               "y": 0,
               "hp": 200,
               "guard": 100,
@@ -2879,7 +2879,7 @@
             "time": 0.667,
             "ending": null,
             "player": {
-              "x": 600,
+              "x": 215,
               "y": 0,
               "hp": 200,
               "guard": 100,
@@ -2915,7 +2915,7 @@
             "time": 0.892,
             "ending": null,
             "player": {
-              "x": 600,
+              "x": 215,
               "y": 0,
               "hp": 200,
               "guard": 100,

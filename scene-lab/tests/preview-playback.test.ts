@@ -18,6 +18,7 @@ interface ViewerRecord { char: CharacterId; scene: string; outcome: OutcomeId | 
 // (b90abad^) with the new combat-data numbers; only hp/guard values changed.
 // Viewer records re-captured for #514: scenario actions stage through the trusted
 // diagnostics channels, so a staged move starts during its first step instead of at setup.
+// The whiff record re-captured for #554: the out-of-reach pair now stands across the arena ends.
 const baseline = fixtureJson as unknown as { guide: GuideRecord[]; viewer: ViewerRecord[] };
 
 const viewerScene = (record: ViewerRecord) => buildScene(record.char, sceneById(characterById(record.char), record.scene), record.outcome);

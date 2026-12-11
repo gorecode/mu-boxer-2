@@ -1,6 +1,7 @@
 import { FightSession, idleInput, directionFrame, type Fight, type Fighter, type Input } from '../fight/model.ts';
 import { createFightState, opponentSeat, seatRuntime, seatSlot } from '../fight/state.ts';
 import { celAt, moves, strikeAt, type Attack } from '../fight/moves.ts';
+import { combatData } from '../fight/combat-data.ts';
 import { actorSprite } from '../fight/boxer-animation.ts';
 import {
   contactDistance, clodFlightSeconds, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps,
@@ -14,8 +15,10 @@ import type { FightInput } from '../fight/control-input.ts';
 
 /** Public step name of the viewer scripts; the value is the catalog's simulation step. */
 export const STEP = STEP_SECONDS;
-/** На этой дистанции не достаёт ни один приём, включая скользящие ветки тарана и вертушки. */
+/** Дальняя отметка состояний: на этой дистанции не достаёт низкий удар, которым показывают низкий блок. */
 const WHIFF_DISTANCE = 1100;
+/** Полная ширина арены: самое большое законное расстояние между телами одного предпросмотра. */
+const ARENA_SPAN = combatData.arena.maxX - combatData.arena.minX;
 
 /**
  * One isolated preview session. The viewed actor sits on the declared seat of
@@ -66,6 +69,17 @@ function placePair(fight: Fight, actorSeat: Seat, distance: number): void {
   partner.x = Math.min(1385, PREVIEW_ACTOR_X + distance); partner.facing = -1;
 }
 
+/**
+ * Widest legal pair of the arena: the actor on the near wall, the target on the
+ * far one. A whiff staged here stays outside the full travel and reach of any
+ * move that cannot cross the whole arena (#554).
+ */
+function placeAcrossArena(fight: Fight, actorSeat: Seat): void {
+  const actor = fight[seatSlot[actorSeat]], partner = fight[seatSlot[opponentSeat(actorSeat)]];
+  actor.x = combatData.arena.minX; actor.facing = 1;
+  partner.x = combatData.arena.maxX; partner.facing = -1;
+}
+
 /** Staging view handed to state scenarios; every coordinate is seat-relative. */
 interface Stage {
   readonly fight: Fight;
@@ -96,7 +110,8 @@ const phaseNames = { windup: 'Замах', active: 'Контакт', settle: 'В
 function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId, matchup: SceneMatchup, source: FighterRegistry): Scene {
   const move = meta.move!, kind = moves[move];
   const actorLeads = matchup.actorSeat === 'p1';
-  const distance = outcome === 'whiff' ? WHIFF_DISTANCE : contactDistance(move);
+  const miss = outcome === 'whiff';
+  const distance = miss ? ARENA_SPAN : contactDistance(move);
   // A leading actor guards the dummy seat through the verified recipe; a seated
   // actor is guarded by the p1 dummy through the real held-input path.
   const dummyGuards = outcome === 'block' && actorLeads;
@@ -115,7 +130,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     setup(): Fight {
       const fight = previewFight(character, matchup, source);
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
-      placePair(fight, matchup.actorSeat, distance);
+      if (miss) placeAcrossArena(fight, matchup.actorSeat);
+      else placePair(fight, matchup.actorSeat, distance);
       // The demonstrated hand is the seat's own alternation state; the action itself rides the trusted channel.
       if (meta.hand) seatRuntime(fight, matchup.actorSeat).heavyHand = meta.hand;
       return fight;

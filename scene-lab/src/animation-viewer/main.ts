@@ -398,6 +398,10 @@ function updateReadouts(): void {
   canvas.dataset.spriteNew = String(player.isSpriteNew());
   canvas.dataset.rootX = String(info.rootDx);
   canvas.dataset.rootY = String(info.rootY);
+  const target = player.actorSlot === 'player' ? player.state.worker : player.state.player;
+  canvas.dataset.targetHp = String(target.hp);
+  canvas.dataset.targetMaxHp = String(target.maxHp);
+  canvas.dataset.targetGuard = String(Math.round(target.guard));
   canvas.dataset.playing = String(player.playing);
   canvas.dataset.scene = view.char + ':' + view.sceneId + (supportsOutcome(characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!) ? ':' + view.outcome : '');
   canvas.dataset.side = String(view.side);

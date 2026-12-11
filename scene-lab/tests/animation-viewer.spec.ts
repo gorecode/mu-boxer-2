@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function waitLoaded(page: Page): Promise<void> {
   await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-loaded', 'true', { timeout: 20000 });
@@ -418,6 +418,53 @@ test('zoom offers a clear way back to the full frame, on desktop and behind mobi
   await expect(frame).toHaveAttribute('data-zoom', '2');
   await fit.click();
   await expect(frame).toHaveAttribute('data-zoom', '1');
+});
+
+/** Samples the whole scene at even steps; the selector must leave the displayed target untouched on every sample. */
+async function scanTarget(page: Page, frame: Locator): Promise<{ minHp: number; hp: number; maxHp: number; minGuard: number }> {
+  const total = Number(await frame.getAttribute('data-total'));
+  const samples = [...new Set([0, total, ...Array.from({ length: 23 }, (_, index) => Math.round(total * (index + 1) / 24))])];
+  const scan = { minHp: Infinity, hp: Infinity, maxHp: 0, minGuard: Infinity };
+  for (const step of samples) {
+    await page.locator('#viewer-range').fill(String(step));
+    scan.hp = Number(await frame.getAttribute('data-target-hp'));
+    scan.maxHp = Number(await frame.getAttribute('data-target-max-hp'));
+    scan.minHp = Math.min(scan.minHp, scan.hp);
+    scan.minGuard = Math.min(scan.minGuard, Number(await frame.getAttribute('data-target-guard')));
+  }
+  return scan;
+}
+
+test('offered whiffs of the spin and dirt file miss through the whole scene, while hit and block still land (#554)', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  await page.goto('./animations.html?char=worker&id=spin&out=whiff');
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'worker:spin:whiff');
+  const deepLink = await scanTarget(page, frame);
+  expect(deepLink.minHp, 'the deep-linked spin whiff never damages').toBe(deepLink.maxHp);
+  expect(deepLink.minGuard, 'the deep-linked spin whiff never touches guard').toBe(100);
+
+  await page.goto('./animations.html');
+  await waitLoaded(page);
+  await page.locator('#viewer-char').selectOption('worker');
+  for (const sceneId of ['spin', 'dirtFlick'] as const) {
+    await page.locator('#viewer-scene').selectOption(sceneId);
+    for (const outcome of ['whiff', 'hit', 'block'] as const) {
+      await page.locator('#viewer-outcome').selectOption(outcome);
+      const where = `worker:${sceneId}:${outcome}`;
+      await expect(frame).toHaveAttribute('data-scene', where);
+      const scan = await scanTarget(page, frame);
+      if (outcome === 'whiff') {
+        expect(scan.minHp, `${where}: the whole lifetime deals no damage`).toBe(scan.maxHp);
+        expect(scan.minGuard, `${where}: no block or guard-break contact`).toBe(100);
+      } else if (outcome === 'hit') {
+        expect(scan.minHp, `${where}: still demonstrates damage`).toBeLessThan(scan.maxHp);
+      } else {
+        expect(scan.minHp, `${where}: a held block never takes health`).toBe(scan.maxHp);
+        expect(scan.minGuard, `${where}: still demonstrates the block`).toBeLessThan(100);
+      }
+    }
+  }
 });
 
 test('keyboard pauses, steps and resumes while the frame stays on screen', async ({ page }) => {
