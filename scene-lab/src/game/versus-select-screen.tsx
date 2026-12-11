@@ -55,6 +55,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   const [lost, setLost] = useState<Record<Seat, boolean>>({ p1: false, p2: false });
   const tokens = useRef<Record<Seat, number | null>>({ p1: null, p2: null });
   const launchSeen = useRef<number | null>(null);
+  const rosterRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef(state);
   const takeRef = useRef<() => void>(() => {});
   const stepBackRef = useRef<() => void>(() => {});
@@ -274,6 +275,34 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
     document.getElementById(wanted === 'cpu' ? 'versus-mode-cpu' : 'versus-mode-two')
       ?.focus({ preventScroll: true });
   }, [state.mode]);
+
+  // A keyboard or pad move answers without a pointer over the strip: scroll the
+  // roster's own area just far enough to reveal the answered card whole — art,
+  // name and seat marks included (#541). Only the seat that just answered is
+  // revealed: one narrow strip cannot hold both cursors at once, and the idle
+  // seat's card must not steal the scroll back. The scroll touches the strip
+  // alone, so the page stays put, the answering control keeps the focus and a
+  // finger or a wheel keeps scrolling the strip by hand.
+  const revealed = useRef<Record<Seat, number>>({ p1: state.seats.p1.index, p2: state.seats.p2.index });
+  useEffect(() => {
+    const strip = rosterRef.current;
+    if (!strip) return;
+    const indexes: Record<Seat, number> = { p1: state.seats.p1.index, p2: state.seats.p2.index };
+    const answered = VERSUS_SEATS.filter(seat => revealed.current[seat] !== indexes[seat]);
+    revealed.current = indexes;
+    const reveal = (index: number): void => {
+      const card = strip.children[index];
+      if (!(card instanceof HTMLElement)) return;
+      const stripRect = strip.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const pad = 4;
+      let next = strip.scrollLeft;
+      if (cardRect.left < stripRect.left + pad) next = strip.scrollLeft + cardRect.left - stripRect.left - pad;
+      else if (cardRect.right > stripRect.right - pad) next = strip.scrollLeft + cardRect.right - stripRect.right + pad;
+      strip.scrollLeft = Math.max(0, Math.min(next, strip.scrollWidth - strip.clientWidth));
+    };
+    for (const seat of answered) reveal(indexes[seat]);
+  }, [state.seats.p1.index, state.seats.p2.index]);
 
   const exit = useCallback((): void => {
     dispatch({ type: 'exit' });
@@ -498,7 +527,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
             </section>
           );
         })}
-        <div className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
+        <div ref={rosterRef} className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
           {VERSUS_ROSTER.map((character, index) => {
             const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
             // In the CPU visit the device-free seat's cursor is the CPU pick.
