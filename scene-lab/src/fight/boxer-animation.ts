@@ -72,6 +72,25 @@ export function idleFallbackPose(character: CharacterId, f: Fighter, time: numbe
   return idleFallbackWalkDraw(character, f, fighters) ?? fighterIdlePose(character, time, fighters);
 }
 
+/** One idle-fallback diagnostic sample: the declared idle cel or the live walk position, and the drawn pose. */
+export interface IdleFallbackDraw { idleCel: number | null; walkCel: number | null; pose: number }
+
+/**
+ * The diagnostic sample every fight host writes for an idle-fallback seat: the
+ * declared idle cel while standing, the declared walk position while a cycle is
+ * live and the drawing in use. Non-idle-fallback fighters return `null`; their
+ * ordinary move cels already report through the action diagnostics.
+ */
+export function idleFallbackDrawData(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS): IdleFallbackDraw | null {
+  if (fighters.descriptor(character).art.reactions !== 'idle') return null;
+  const walk = idleFallbackWalkPosition(character, f, fighters);
+  return {
+    idleCel: walk === null ? fighterIdlePose(character, time, fighters) : null,
+    walkCel: walk,
+    pose: idleFallbackPose(character, f, time, fighters),
+  };
+}
+
 /** The Officer's walk cel while the combat model keeps a cycle, otherwise null. */
 export function officerWalkFrame(f: Fighter): number | null {
   return f.walk !== null && canWalk(f) ? officerWalkPose(f.walk) : null;
