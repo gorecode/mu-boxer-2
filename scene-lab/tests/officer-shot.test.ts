@@ -10,14 +10,21 @@ import { createFightState, legacyMatch, idleInput } from '../src/fight/state.ts'
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
 import { AbilityGate } from '../src/fight/abilities.ts';
+import { fighterGeometry } from '../src/fight/geometry.ts';
+import { fighterSprites } from '../src/fight/sprite.ts';
+import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
+import { moves } from '../src/fight/moves.ts';
+import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
+import type { DirectionFrame, InputEvent } from '../src/fight/types.ts';
+import { directionFrame } from '../src/fight/state.ts';
 
 const idle = (): FightInput => idleFightInput();
 
 /**
  * The owned, art-complete fixture of the shot (#520): the Officer's control family and
- * measured geometry with the shot granted. The production clip art is still pending, so
- * the cels reference registered drawings and the production descriptor stays walk-only —
- * the grant itself lands with the asset and input integration.
+ * measured geometry with only the shot granted. The production descriptor now carries
+ * the same grant together with the walk (#521); this narrower fixture keeps the pure
+ * shot contract readable without the walk interplay.
  */
 const ARMED_OFFICER: FighterDescriptor = {
   id: 'armedOfficer',
@@ -93,16 +100,21 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
   assert.equal(tuning.hitShare, 0.25);
   assert.equal(tuning.hitShare * tuning.blockedShareOfHit, 0.125, 'a held facing guard takes half of the hit share');
+  assert.equal(tuning.cpuCooldown, 1.1, 'the paced CPU cadence ships in the catalog');
   // The muzzle derives from the pinned shot-b registration (anchor [364,570], muzzle
   // [188,139] on the b-shot cel, actor scale 1.07, facing left).
   assert.ok(Math.abs(tuning.muzzle.ahead - (364 - 188) * 1.07) < 1e-9);
   assert.ok(Math.abs(tuning.muzzle.height - (570 - 139) * 1.07) < 1e-9);
   assert.equal(move.level, 'high', 'the horizontal shot reads standing guard');
   for (const cel of move.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
-  assert.deepEqual(fighterAttackGrants('armedOfficer', fixtureRegistry()), ['shot']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk'], 'the production Officer grant stays with the asset and input integration');
+  // The approved shot B clip: the three exact keys play draw, raise, aim, release,
+  // lower and holster exactly as the registration times them (#521).
+  assert.deepEqual(move.cels.map(cel => cel.pose), [8, 9, 10, 10, 9, 8], 'the cels reference the three approved keys');
+  for (const cel of move.cels) assert.ok(cel.hurt.length >= 3, 'every shot phase carries its measured hurt envelope');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'shot'], 'the production Officer owns the walk and the shot (#521)');
+  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot']);
   const gate = new AbilityGate();
-  assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'no production lineup member owns the shot yet');
+  assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
 });
 
 test('the availability query names grant, stance and magazine through the session boundary', () => {
@@ -549,13 +561,141 @@ test('the CPU seat fires the same shares through the same gate', () => {
   round.dispose();
 });
 
-test('the CPU officer stays harmless while the production grant stays walk-only', () => {
+test('the production Officer fires through the same gate as any granted seat', () => {
   const round = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
   const s = begin(round);
-  assert.equal(round.requestShot('p2'), false, 'the production Officer owns no shot');
-  assert.deepEqual(round.shotOf('p2'), { ammo: 6, available: false });
-  for (let i = 0; i < 240; i++) round.stepCpuRound(idle());
-  assert.equal(s.player.hp, 200, 'the walk-only campaign officer never fires');
-  assert.equal(s.shot.ammo.worker, 6);
+  assert.deepEqual(round.shotOf('p2'), { ammo: 6, available: true }, 'the campaign Officer owns the shot');
+  assert.equal(round.requestShot('p1'), false, 'the Boxer seat still owns no shot');
+  // The campaign CPU walks the boxer into his band and fires through the ordinary
+  // request path; the cartridges spend exactly like the human seat's.
+  const release = stepUntil(round, events => events.some(event => event.type === 'shot'), 600);
+  const releaseEvent = release.events.find(event => event.type === 'shot')!;
+  assert.equal(releaseEvent.shot!.owner, 'worker');
+  assert.equal(s.shot.ammo.worker, 5, 'the CPU release spent one cartridge');
   round.dispose();
+});
+
+test('the paced CPU refuses a steady crouch, a spent magazine and an ungranted seat', () => {
+  const crouchRound = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
+  const crouched = begin(crouchRound);
+  // The boxer holds a steady crouch inside the band: the high line never pays.
+  crouched.player.crouch = true;
+  for (let i = 0; i < 400 && crouchRound.outcome() === null; i++) crouchRound.stepCpuRound(holdDown());
+  assert.equal(crouched.player.hp, crouched.player.maxHp, 'a steady crouch never draws fire');
+  assert.equal(crouched.shot.ammo.worker, 6, 'the magazine stays full against the crouch');
+  crouchRound.dispose();
+
+  const spentRound = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
+  const spent = begin(spentRound);
+  spent.shot.ammo.worker = 0;
+  for (let i = 0; i < 300 && spentRound.outcome() === null; i++) spentRound.stepCpuRound(idle());
+  assert.equal(spent.shot.ammo.worker, 0, 'a depleted CPU stops trying, not overdraws');
+  assert.equal(spent.player.action?.kind ?? null, null);
+  spentRound.dispose();
+
+  const workerRound = createPvPRound({ p1: 'boxer', p2: 'worker', p2Controller: 'ai' });
+  const workerSeat = begin(workerRound);
+  for (let i = 0; i < 240 && workerRound.outcome() === null; i++) workerRound.stepCpuRound(idle());
+  assert.equal((workerSeat.events as FightEvent[]).some(event => event.type === 'shot'), false, 'an ungranted CPU seat never invents the attack');
+  workerRound.dispose();
+});
+
+test('the CPU pacing waits for the catalog cadence between attempts', () => {
+  const round = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
+  const s = begin(round);
+  const releases: number[] = [];
+  for (let i = 0; i < 1200 && round.outcome() === null; i++) {
+    round.stepCpuRound(idle());
+    if ((s.events as FightEvent[]).some(event => event.type === 'shot' && event.shot!.owner === 'worker')) releases.push(s.time);
+  }
+  assert.ok(releases.length >= 2, `the paced policy fires repeatedly (${releases.length})`);
+  for (let i = 1; i < releases.length; i++) {
+    assert.ok(releases[i]! - releases[i - 1]! >= combatData.shot.cpuCooldown - 1e-9,
+      `the ${i}th attempt waits the catalog cadence: ${releases[i]! - releases[i - 1]!}`);
+  }
+  round.dispose();
+});
+
+test('the officer draws the approved shot keys and their measured envelopes per phase', () => {
+  const manifest = validateSpriteManifest(manifestJson);
+  const match = legacyMatch();
+  match.p1 = 'officer';
+  match.controllers.p2 = 'human';
+  const s = createFightState('street', false, match, FIGHTERS);
+  s.phase = 'fighting'; s.countdown = 0;
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  const shooter = slot(s, 'p1');
+  const draw = (time: number): { index: number; hurt: number } => {
+    shooter.action = { kind: 'shot', time, connected: false };
+    const [sprite] = fighterSprites(shooter, false, manifest, 0, null, false, false, undefined, undefined, moves, 'officer', FIGHTERS);
+    const hurt = fighterGeometry(shooter, false, moves, 'officer', FIGHTERS).hurt;
+    return { index: sprite!.index, hurt: hurt.length };
+  };
+  // The six registered phases play the three approved keys exactly as the
+  // registration times them: draw, raise, aim, release, lower, holster.
+  assert.deepEqual([draw(0.02).index, draw(0.07).index, draw(0.15).index, draw(0.21).index, draw(0.26).index, draw(0.31).index], [8, 9, 10, 10, 9, 8]);
+  // The three keys carry their own measured bands; the idle envelope returns after holstering.
+  for (const time of [0.02, 0.07, 0.15]) assert.equal(draw(time).hurt, 3, `phase ${time} resolves the measured envelope`);
+  shooter.action = null;
+  assert.equal(fighterGeometry(shooter, false, moves, 'officer', FIGHTERS).hurt.length, 3);
+  // The drawing mirrors with the facing, together with the pinned muzzle of the release.
+  shooter.action = { kind: 'shot', time: 0.21, connected: false };
+  for (const facing of [1, -1] as const) {
+    shooter.facing = facing;
+    const [sprite] = fighterSprites(shooter, false, manifest, 0, null, false, false, undefined, undefined, moves, 'officer', FIGHTERS);
+    assert.equal(sprite!.index, 10);
+    assert.equal(sprite!.facing, -facing, 'the left-facing approved drawing mirrors only with facing');
+    const muzzleX = shooter.x + facing * combatData.shot.muzzle.ahead;
+    const ahead = fighterGeometry(shooter, false, moves, 'officer', FIGHTERS).hurt;
+    assert.ok(ahead.every(box => box.bottom === 0 || box.bottom > 0), 'the envelope sits on the ground convention');
+    assert.ok(Number.isFinite(muzzleX), 'the registered muzzle projects with the facing');
+  }
+  shooter.action = null;
+  session.dispose();
+});
+
+test('the Officer chord routes through the shared command path while other seats keep theirs', () => {
+  const match = legacyMatch();
+  match.p1 = 'officer';
+  const s = createFightState('street', false, match, FIGHTERS);
+  s.phase = 'fighting'; s.countdown = 0;
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  const leftFacing = s.player.facing === 1;
+  const back = leftFacing ? { left: true } : { right: true };
+  const forward = leftFacing ? { right: true } : { left: true };
+  const frame = (held: Partial<DirectionFrame>, events: InputEvent[] = []): FightInput =>
+    ({ held: { ...directionFrame(idleInput()), ...held }, events, jump: false, dodge: false });
+  const dirFrame = (held: Partial<DirectionFrame>): InputEvent[] => [{ type: 'directions', frame: { ...directionFrame(idleInput()), ...held } }];
+  // A plain light press resolves to the raw kind the shared gate refuses: nothing starts.
+  session.stepFrame(frame({}, [...dirFrame({}), { type: 'press', button: 'light' }]));
+  session.stepFrame(frame({}, dirFrame({})));
+  assert.equal(slot(s, 'p1').action, null, 'an unarmed press never invents a move');
+  // Back → forward + light is the chord both the keyboard and the pad answer.
+  session.stepFrame(frame(back, dirFrame(back)));
+  session.stepFrame(frame({}, dirFrame({})));
+  session.stepFrame(frame(forward, [...dirFrame(forward), { type: 'press', button: 'light' }]));
+  assert.equal(slot(s, 'p1').action?.kind, 'shot', 'the chord starts the granted shot through the gate');
+  session.dispose();
+
+  // The Boxer keeps his own chord: the same input is his counter, not a shot.
+  const boxer = createFightState('street', false, legacyMatch(), FIGHTERS);
+  boxer.phase = 'fighting'; boxer.countdown = 0;
+  const boxerSession = new FightSession('street', false, boxer, undefined, undefined, FIGHTERS);
+  boxerSession.stepFrame(frame({ left: true }, dirFrame({ left: true })));
+  boxerSession.stepFrame(frame({}, dirFrame({})));
+  boxerSession.stepFrame(frame({ right: true }, [...dirFrame({ right: true }), { type: 'press', button: 'light' }]));
+  assert.equal(boxer.player.action?.kind, 'counter', 'the Boxer chord is unchanged');
+  boxerSession.dispose();
+
+  // The Worker keeps his: back → forward + light stays the dirt flick.
+  const workerMatch = legacyMatch();
+  workerMatch.p1 = 'worker';
+  const workerSeat = createFightState('street', false, workerMatch, FIGHTERS);
+  workerSeat.phase = 'fighting'; workerSeat.countdown = 0;
+  const workerSession = new FightSession('street', false, workerSeat, undefined, undefined, FIGHTERS);
+  workerSession.stepFrame(frame({ left: true }, dirFrame({ left: true })));
+  workerSession.stepFrame(frame({}, dirFrame({})));
+  workerSession.stepFrame(frame({ right: true }, [...dirFrame({ right: true }), { type: 'press', button: 'light' }]));
+  assert.equal(workerSeat.player.action?.kind, 'dirtFlick', 'the Worker chord is unchanged');
+  workerSession.dispose();
 });

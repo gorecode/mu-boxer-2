@@ -65,6 +65,9 @@ async function reachOfficerFight(page: Page): Promise<void> {
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  // The guard rises before the first live second: the CPU's opening band shot
+  // must meet a held facing guard, not an unguarded Boxer (#521).
+  await page.keyboard.down('KeyL');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
@@ -80,8 +83,47 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
     workerFacing: await number(page, 'worker-facing'), idleCel: await arena(page).getAttribute('data-worker-idle-cel'),
     walkCel: await walkCel(page), pose: await arena(page).getAttribute('data-worker-pose'),
     cameraScale: await arena(page).getAttribute('data-camera-scale'),
+    ammo: await arena(page).getAttribute('data-worker-ammo'),
     time: await number(page, 'time'), phase: await phase(page),
   }, null, 1));
+}
+
+/**
+ * The campaign CPU opens the encounter inside his shot band, so the Boxer parks in
+ * a held facing guard and burns the magazine through blocked chips (#521): every
+ * release spends one cartridge, the sightings and the muzzle flash play on the
+ * approved clip, and the holster returns him to his walk. The parked guard keeps
+ * the chips survivable, so the choreography afterwards runs on a walk-only CPU.
+ */
+async function burnCpuMagazine(page: Page, info: TestInfo | null): Promise<number> {
+  const startAmmo = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
+  await page.keyboard.down('KeyL');
+  let released = 0;
+  let captured = false;
+  let ammo = startAmmo;
+  for (let i = 0; i < 500 && ammo > 0; i++) {
+    await page.clock.runFor(40);
+    const next = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
+    if (next < ammo) {
+      released++;
+      if (!captured && info) {
+        // The release frame: the muzzle flash is still alive inside its first ~0.2 s.
+        await capture(page, info, 'officer-shot-story-release');
+        captured = true;
+      }
+      ammo = next;
+      // The meter only regens unguarded: a short release window between the paced
+      // releases keeps the guard from breaking before the magazine runs dry.
+      await page.keyboard.up('KeyL');
+      await page.clock.runFor(480);
+      await page.keyboard.down('KeyL');
+    }
+  }
+  await page.keyboard.up('KeyL');
+  expect(released, 'the paced CPU empties the rest of its magazine into the guard').toBe(startAmmo);
+  expect(ammo).toBe(0);
+  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
+  return Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
 }
 
 test('the campaign Officer walks in, backs off with the guard facing the Boxer, idles and takes a punch', async ({ page }, info) => {
@@ -95,32 +137,65 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
   await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await expect(page.locator('#arena')).toHaveAttribute('aria-label', 'Бой: Боксёр против Участкового.');
+  // The officer seat shows the authoritative magazine (#521); the Boxer seat shows none.
+  await expect(page.locator('#worker-ammo')).toBeVisible();
+  await expect(page.locator('#player-ammo')).toBeHidden();
+  await expect(page.locator('#worker-ammo-value')).toHaveText(/[0-6]/);
 
-  // Approach: the Officer already walks in on the live clock; the Boxer backing off
-  // re-opens the distance so the forward cycle can be captured in full.
-  await expect.poll(() => walkCel(page)).not.toBe('');
-  await page.keyboard.down('KeyA');
-  await page.clock.runFor(700);
-  await page.keyboard.up('KeyA');
-  await expect.poll(() => walkCel(page), { timeout: 5000 }).not.toBe('');
-  const approachStart = await number(page, 'worker-x');
+  // The Boxer parks in a facing guard and burns the CPU magazine through blocked
+  // chips; the sighting, the release and the fast holster play on the approved clip.
+  const hpAfterMagazine = await burnCpuMagazine(page, info);
+  // The meter math is deterministic: three blocked chips (25.5 meter each), the
+  // guard breaks on the fourth, and the last three land clean — the Boxer keeps
+  // half of his health and the fight stays winnable through the spent magazine.
+  expect(hpAfterMagazine).toBeGreaterThan(0);
+  expect(hpAfterMagazine).toBeLessThan(200);
+  // The holster is fast: the officer is back on his idle cel right after the last one.
+  await page.clock.runFor(400);
+  expect(await walkCel(page)).toBe('');
+  await capture(page, info, 'officer-shot-story-holstered');
+
+  // The walk choreography needs his approach with room behind the Boxer: press
+  // him across the arena into his own wall first (he backs off along his cels).
+  await page.keyboard.down('KeyD');
+  for (let i = 0; i < 240 && (await number(page, 'worker-x')) < 1300; i++) await page.clock.runFor(80);
+  await page.keyboard.up('KeyD');
+
+  // Approach: the Boxer backs away past the hold band and the spent CPU follows on
+  // the approved forward cycle — observed while the retreat keeps opening the gap.
+  let approachStart: number | null = null;
   const approachCels: string[] = [];
   let approachCaptured = false;
-  for (let i = 0; i < 40; i++) {
-    await page.clock.runFor(40);
+  let walkedAtAll = '';
+  await page.keyboard.down('KeyA');
+  for (let i = 0; i < 400; i++) {
+    await page.clock.runFor(60);
     const cel = await walkCel(page);
-    if (cel !== '' && approachCels[approachCels.length - 1] !== cel) approachCels.push(cel);
-    if (!approachCaptured && approachStart - (await number(page, 'worker-x')) > 120) {
-      await capture(page, info, 'officer-walk-approach');
-      approachCaptured = true;
+    if (cel !== '') {
+      walkedAtAll = cel;
+      // The cycle restarts from its first position after the hold-to-approach
+      // transition; collect only the fresh forward run.
+      if (cel === '0' || (approachCels.length > 0 && approachCels[approachCels.length - 1] !== cel)) {
+        if (cel === '0') approachCels.length = 0;
+        if (approachCels[approachCels.length - 1] !== cel) approachCels.push(cel);
+        if (approachStart === null) approachStart = await number(page, 'worker-x');
+        if (!approachCaptured && approachStart !== null && approachStart - (await number(page, 'worker-x')) > 120) {
+          await capture(page, info, 'officer-walk-approach');
+          approachCaptured = true;
+        }
+        if (approachStart !== null && approachStart - (await number(page, 'worker-x')) > 200) break;
+      }
     }
-    if (cel === '' || approachStart - (await number(page, 'worker-x')) > 200) break;
+    if (await gap(page) > 780) break;
   }
+  await page.keyboard.up('KeyA');
+  expect(walkedAtAll, 'the officer follows the reopened distance on his walk cels').not.toBe('');
   expect(approachCaptured, 'the approach frame is captured while the walk C cels play').toBe(true);
   expect(approachCels.length).toBeGreaterThan(1);
   expect(approachCels.every((cel, index) => index === 0 || Number(cel) === (Number(approachCels[index - 1]) + 1) % 6), approachCels.join(',')).toBe(true);
-  expect(await number(page, 'worker-x')).toBeLessThan(approachStart);
   expect(await number(page, 'worker-facing')).toBe(-1);
+  // The officer closes the reopened distance and settles in his hold band.
+  for (let i = 0; i < 200 && (await walkCel(page)) !== ''; i++) await page.clock.runFor(100);
 
   // Hold: the middle band stops him on the approved idle cel.
   await expect.poll(() => walkCel(page), { timeout: 5000 }).toBe('');
@@ -167,7 +242,12 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   await page.keyboard.up('KeyA');
 
   // Both drawn sides: the side-change dash carries the Boxer past the Officer, who keeps
-  // facing him and backs off with the mirrored approved cels.
+  // facing him and backs off with the mirrored approved cels. The officer is lured off
+  // any wall first: he follows the backing-out Boxer into the open, where the dash has
+  // its landing room.
+  await page.keyboard.down('KeyA');
+  for (let i = 0; i < 200 && (await gap(page)) < 560; i++) await page.clock.runFor(100);
+  await page.keyboard.up('KeyA');
   await page.keyboard.down('KeyD');
   for (let i = 0; i < 80 && (await gap(page)) > 320; i++) await page.clock.runFor(60);
   expect(await gap(page)).toBeLessThanOrEqual(330);
@@ -196,11 +276,14 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
   // The standard victory path, its result copy and the Animator chapter stay intact.
+  // The spent CPU magazine keeps him walk-only: no further shots threaten the chase.
   await winFightWithKeys(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await expect(page.locator('#result-copy')).toHaveText('Участковый больше не возражал.');
-  expect(await page.locator('#player-hp').textContent()).toBe('200 / 200');
+  const boxerHp = Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
+  expect(boxerHp, 'the blocked chips are the only damage the Boxer took').toBe(hpAfterMagazine);
+  expect(boxerHp).toBeGreaterThan(0);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-result.png') });
   await page.screenshot({ path: info.outputPath('officer-result-full.png') });
   await page.locator('#fight-continue').click();
@@ -236,9 +319,23 @@ test('an Officer art failure keeps the recovery card and the normal retry loads 
 
   await page.locator('#retry').click();
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  // The guard rises before the first live second, exactly like the story route.
+  await page.keyboard.down('KeyL');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
-  await expect.poll(() => walkCel(page), { timeout: 5000 }).not.toBe('');
+  // The retried fight reloads the same armed encounter: the CPU magazine burns
+  // out through the held guard before the walk-only behavior is observable.
+  await burnCpuMagazine(page, null);
+  // The spent CPU holds his band; pressing in without body contact makes him
+  // back off along his walk cels.
+  await page.keyboard.down('KeyD');
+  let retreat = '';
+  for (let i = 0; i < 60 && retreat === ''; i++) {
+    await page.clock.runFor(60);
+    retreat = await walkCel(page);
+  }
+  await page.keyboard.up('KeyD');
+  expect(retreat, 'the pressed-into CPU retreats along his walk cels').not.toBe('');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-recovery.png') });
 });

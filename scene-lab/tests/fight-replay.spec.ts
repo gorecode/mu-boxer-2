@@ -1,4 +1,5 @@
 import { writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { localReplayFixture, officerReplayFixture } from './replay-fixture.ts';
@@ -215,7 +216,9 @@ test('the replay importer opens an Officer recording: identity, playback, seek a
   const data = JSON.parse(fixture.buffer.toString('utf8'));
   expect(data.config.match).toEqual({ p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } });
   expect(data.final.worker.maxHp).toBe(240);
-  expect(data.commands.filter((command: { actor: string }) => command.actor === 'worker')).toEqual([]);
+  const officerCommands = data.commands.filter((command: { actor: string }) => command.actor === 'worker');
+  assert(officerCommands.length > 0, 'the campaign CPU fired inside the recorded window');
+  expect(officerCommands.every((command: { kind: string }) => command.kind === 'shot'), 'the officer records only his shot activations').toBe(true);
 
   await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
   await page.goto('./replay.html');

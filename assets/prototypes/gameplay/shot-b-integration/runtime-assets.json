@@ -1,0 +1,59 @@
+[
+ {
+  "key": "officer",
+  "index": 8,
+  "id": "shot-b-draw",
+  "source": "handoff/precinct-graphics/shot-b/frames/draw.png",
+  "source_revision": "16852329841dc6678703e5389121596c14c197ad",
+  "source_sha256": "261c425225eb70eb0fd5631dfe5a48e73eb99c852290e048a277bda10f3b707c",
+  "runtime": "public/art/fight/officer-8.webp",
+  "runtime_sha256": "38bd2395bb07fe9bc89360100cf5a54ecaf91f77ee870e1400da413c5784d4c1",
+  "registration": {
+   "width": 590,
+   "height": 590,
+   "anchorX": 364,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 9,
+  "id": "shot-b-ready",
+  "source": "handoff/precinct-graphics/shot-b/frames/b-ready.png",
+  "source_revision": "16852329841dc6678703e5389121596c14c197ad",
+  "source_sha256": "cbdddcc897baa8ce81b21b1944985d0b504f5b3255a6733df9bfb7c058574e40",
+  "runtime": "public/art/fight/officer-9.webp",
+  "runtime_sha256": "1faddeea16159348a3c57e0ed78108eec0eceba529f38484f509d143af23b6eb",
+  "registration": {
+   "width": 590,
+   "height": 590,
+   "anchorX": 364,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 10,
+  "id": "shot-b-shot",
+  "source": "handoff/precinct-graphics/shot-b/frames/b-shot.png",
+  "source_revision": "16852329841dc6678703e5389121596c14c197ad",
+  "source_sha256": "2d339693916763c6ce0bdfe6566ca8c58fad5d01df8c414127807480eeb622ee",
+  "runtime": "public/art/fight/officer-10.webp",
+  "runtime_sha256": "55d8bbae6796a84adb5309232d840e1aa8ac1eccde8330f19349e05583b45ac7",
+  "registration": {
+   "width": 590,
+   "height": 590,
+   "anchorX": 364,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ }
+]

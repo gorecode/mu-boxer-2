@@ -112,3 +112,22 @@ export function workerCommand(state: CommandState, input: Input, facing: number,
   }
   return button === 'leadKick' ? 'sweep' : 'overhead';
 }
+
+/**
+ * Campaign Officer profile on the shared chord grammar (#521): back → forward with
+ * any attack button asks for his one granted attack, the shot; the plain buttons
+ * resolve to their own raw kinds, which the shared gate refuses for a fighter that
+ * declares nothing behind them. The grammar mirrors the Worker's special moves, so
+ * the pad reaches the shot through the same semantic buttons and the touch panel
+ * keeps its dedicated direct button. No existing mapping changes: the chord is
+ * answered only by a seat whose character declares the shot.
+ */
+export function officerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack | 'light' {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  const backForward = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
+  if (grounded && backForward) {
+    state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
+    return 'shot';
+  }
+  return button === 'light' ? 'light' : button === 'heavy' ? 'heavy' : button === 'leadKick' ? 'leadKick' : 'rearKick';
+}

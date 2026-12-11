@@ -1,6 +1,6 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move } from './moves.ts';
-import { officerWalkCount, poseLimit, spriteSets } from './sprite-sets.ts';
+import { officerShotCount, officerWalkCount, poseLimit, spriteSets } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
@@ -49,10 +49,12 @@ export interface CombatData {
    * Hitscan tuning of the limited-ammo Officer shot (#520); the `shot` action in `moves`
    * carries the clip, and `release` must equal that clip's windup boundary. Damage shares
    * are exact fractions of the defender's max health; supported vitals keep them integral.
+   * `cpuCooldown` is the paced firing cadence of the Officer's own CPU policy (#521),
+   * not a gate rule.
    */
   shot: ShotTuning;
-  /** One measured envelope for the idle cels and one per approved walk C cel, at the shared registered anchor and scale. */
-  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerWalk: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
+  /** One measured envelope for the idle cels, one per approved walk C cel and one per approved shot B cel, at the shared registered anchor and scale. */
+  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerWalk: Box[][]; officerShot: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
 }
 /** Ballistic and outcome parameters of one projectile; all values are validated catalog data, not code constants. */
@@ -72,6 +74,8 @@ export interface ShotTuning {
   release: number; range: number; magazine: number;
   /** Max-health share of a clean hit; blocked chip is `hitShare * blockedShareOfHit`. */
   hitShare: number; blockedShareOfHit: number;
+  /** Fight-clock seconds the Officer CPU waits between two shot attempts (#521). */
+  cpuCooldown: number;
   muzzle: { ahead: number; height: number };
 }
 /** Small semantic face zones keyed exactly like the hurt geometry they refine; an unlisted pose has no face. */
@@ -241,7 +245,7 @@ export function validateCombatData(value: unknown): CombatData {
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap
     || difficulties.warmup.thrust.maxGap !== difficulties.street.thrust.maxGap) return fail('thrust reach');
-  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'officer', 'officerWalk', 'jab', 'cross', 'walk', 'face'], 'geometry');
+  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'officer', 'officerWalk', 'officerShot', 'jab', 'cross', 'walk', 'face'], 'geometry');
   const boxes = (value: unknown): Box[] => {
     if (!Array.isArray(value) || !value.length || value.length > 32) return fail('hurt boxes');
     return value.map(box);
@@ -262,6 +266,7 @@ export function validateCombatData(value: unknown): CombatData {
   };
   const geometry = { standing: boxes(geometryRaw.standing), crouching: boxes(geometryRaw.crouching),
     boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)), officer: boxes(geometryRaw.officer), officerWalk: frames(geometryRaw.officerWalk, officerWalkCount),
+    officerShot: frames(geometryRaw.officerShot, officerShotCount),
     jab: frames(geometryRaw.jab, spriteSets.jab.count), cross: boxes(geometryRaw.cross), walk: frames(geometryRaw.walk, spriteSets.walk.count), face };
   const projectileRaw = object(v.projectile, ['dirtFlick'], 'projectile');
   const dirtRaw = object(projectileRaw.dirtFlick, ['radius', 'forwardSpeed', 'upSpeed', 'gravity', 'launchAhead', 'launchHeight', 'startup', 'ttl', 'damage', 'faceStun', 'level', 'maxActivePerOwner'], 'dirtFlick');
@@ -310,7 +315,7 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'blockedShareOfHit', 'magazine', 'muzzle'], 'shot');
+  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'blockedShareOfHit', 'magazine', 'cpuCooldown', 'muzzle'], 'shot');
   const muzzleRaw = object(shotRaw.muzzle, ['ahead', 'height'], 'shot.muzzle');
   const shot = {
     release: num(shotRaw.release, 'shot.release', 1 / simulationHz, 10),
@@ -318,6 +323,7 @@ export function validateCombatData(value: unknown): CombatData {
     hitShare: num(shotRaw.hitShare, 'shot.hitShare', 0, 1),
     blockedShareOfHit: num(shotRaw.blockedShareOfHit, 'shot.blockedShareOfHit', 0, 1),
     magazine: integer(shotRaw.magazine, 'shot.magazine', 1, 99),
+    cpuCooldown: num(shotRaw.cpuCooldown, 'shot.cpuCooldown', 1 / simulationHz, 30),
     muzzle: { ahead: num(muzzleRaw.ahead, 'shot.muzzle.ahead', 0, 2000), height: num(muzzleRaw.height, 'shot.muzzle.height', 0, 2000) },
   };
   // The clip and the clock name one release boundary: the shot's windup must be exactly it.

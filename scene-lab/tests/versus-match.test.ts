@@ -9,17 +9,18 @@ import {
   type VersusMatchIntent,
   type VersusMatchState,
 } from '../src/game/versus-match.ts';
+import { defineFighterRegistry, type FighterRegistry } from '../src/fight/fighters.ts';
 
 const lineup = { p1: 'boxer' as const, p2: 'worker' as const };
 
-function run(events: VersusMatchEvent[], start = createVersusMatch({ lineup, devices: { p1: 'keys', p2: 'pad-a' } })): {
+function run(events: VersusMatchEvent[], start = createVersusMatch({ lineup, devices: { p1: 'keys', p2: 'pad-a' } }), fighters?: FighterRegistry): {
   state: VersusMatchState;
   intents: VersusMatchIntent[];
 } {
   const intents: VersusMatchIntent[] = [];
   let state = start;
   for (const event of events) {
-    const step = reduceVersusMatch(state, event);
+    const step = reduceVersusMatch(state, event, fighters);
     state = step.state;
     if (step.intent) intents.push(step.intent);
   }
@@ -29,6 +30,26 @@ function run(events: VersusMatchEvent[], start = createVersusMatch({ lineup, dev
 function presented(launchId: number, outcome: RoundOutcome, stage: 'fall' | 'ko' | 'fade' = 'fade') {
   return { type: 'presented' as const, launchId, stage, outcome };
 }
+
+/**
+ * A scoreless fixture pair: after the Officer's shot integration (#521) no
+ * production lineup is scoreless, so the tie rule tests stage their own
+ * registered pair without any granted attack.
+ */
+const SCORELESS = defineFighterRegistry([{
+  id: 'spectator',
+  vitals: 'worker',
+  control: 'worker',
+  geometry: 'officer',
+  art: { spriteSet: 'officer', idle: { poses: [0, 1], durationsMs: [400, 600] }, walk: null, reactions: 'idle' },
+  commands: [],
+  grants: [],
+  getup: 'natural',
+  roster: false,
+  name: { key: 'officer' },
+  portrait: 'art/fight/officer-0.webp',
+}]);
+const scorelessLineup = { p1: 'spectator' as const, p2: 'spectator' as const };
 
 function finish(launchId: number, winner: RoundOutcome['winner'], reason: RoundOutcome['reason'] = 'ko') {
   return [
@@ -94,18 +115,18 @@ describe('versus match', () => {
   });
 
   it('a tied round ends the match without a point only for a pair that cannot score', () => {
-    // Officer vs officer owns no attack: the tied round goes to the result board.
+    // The scoreless fixture pair owns no attack: the tied round goes to the result board.
     const idle = run([
       { type: 'start' },
       ...finish(1, null, 'time'),
-    ], createVersusMatch({ lineup: { p1: 'officer', p2: 'officer' } }));
+    ], createVersusMatch({ lineup: scorelessLineup, fighters: SCORELESS }), SCORELESS);
     assert.equal(idle.state.phase, 'result');
     assert.deepEqual(idle.state.score, { p1: 0, p2: 0 });
     assert.equal(idle.state.launchId, null);
     assert.deepEqual(idle.intents.map(intent => intent.type), ['launch']);
 
     // The result board answers: a rematch restarts the same idle mirror at 0:0.
-    const retry = run([{ type: 'rematch' }], idle.state);
+    const retry = run([{ type: 'rematch' }], idle.state, SCORELESS);
     assert.equal(retry.state.phase, 'round');
     assert.equal(retry.state.launchId, 2);
 
@@ -118,6 +139,14 @@ describe('versus match', () => {
     assert.equal(capable.state.phase, 'round');
     assert.deepEqual(capable.state.score, { p1: 0, p2: 0 });
     assert.equal(capable.intents.filter(intent => intent.type === 'launch').length, 3);
+
+    // Capability, not id: the Officer mirror scores through its shot now, so its draws repeat too.
+    const mirror = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+    ], createVersusMatch({ lineup: { p1: 'officer', p2: 'officer' } }));
+    assert.equal(mirror.state.phase, 'round');
+    assert.equal(mirror.intents.filter(intent => intent.type === 'launch').length, 2);
 
     // Capability, not id: a mixed lineup with one scorer repeats its draws too.
     const mixed = run([

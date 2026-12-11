@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -125,7 +125,12 @@ export class PlayerCommandSource {
   }
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
     const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
-    if (!this.boxer(s)) return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+    if (!this.boxer(s)) {
+      // A shot-declaring worker-family seat answers the Officer chord; every other
+      // seat keeps the Worker profile untouched (#521).
+      if (this.declares(s, 'shot')) return officerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+      return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+    }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
     if (button === 'heavy') {
       return heavyCommand(rt.commands, { ...held, down: held.down && grounded }, p.facing, s.time, grounded);
@@ -292,7 +297,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);

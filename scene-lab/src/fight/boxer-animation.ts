@@ -64,11 +64,13 @@ export function idleFallbackWalkPosition(character: CharacterId, f: Fighter, fig
 
 /**
  * The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the
- * declared walk cel while a cycle is live, otherwise the declared idle cel of
- * the fight clock. For the Officer this is exactly `officerPose`; any other
- * idle-fallback descriptor resolves through its own clip data alone.
+ * declared walk cel while a cycle is live, the declared idle cel of the fight
+ * clock otherwise, and the live shot clip's cel while a shot action runs
+ * (#521) — draw, b-ready and b-shot play exactly as the approved registration
+ * times them, mirrored with the fighter like every other drawing.
  */
 export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS): number {
+  if (f.action?.kind === 'shot') return celAt('shot', f.action.time, baselineMoves).cel.pose;
   return idleFallbackWalkDraw(character, f, fighters) ?? fighterIdlePose(character, time, fighters);
 }
 

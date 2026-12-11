@@ -139,44 +139,37 @@ test('an idle-only seat keeps its own art and receives hits without answering', 
   await expect(page.locator('#worker-hp')).not.toHaveText('240 / 240');
 });
 
-test('the neutral mirror ties at the clock and answers the draw result', async ({ page }, info) => {
+test('the officer mirror repeats its clock tie without a point and answers the rematch', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports and keyboard seats are set explicitly');
   test.setTimeout(300_000);
   mkdirSync(shots, { recursive: true });
-  await launch(page, { locale: 'ru', mode: 'cpu', p1: 'officer', p2: 'officer' });
+  await launch(page, { locale: 'ru', mode: 'two', p1: 'officer', p2: 'officer' });
   await toFighting(page);
   const arena = page.locator('#arena');
 
-  // Nobody can score: the round runs into its clock and fades on the tie.
+  // Both seats own the shot now (#521), so the mirror is a capable pair: an
+  // untouched two-human round runs into its clock and fades on the tie, and the
+  // match relaunches the same mirror at 0:0 instead of ending.
   for (let i = 0; i < 600 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(250);
   await expect(arena).toHaveAttribute('data-phase', 'ending');
   for (let i = 0; i < 40 && (await arena.getAttribute('data-ending')) === 'fall'; i++) await page.clock.runFor(50);
   await expect(page.locator('#ko-callout')).toHaveText('ВРЕМЯ!');
-  await toResult(page);
-  // The draw stamps the board and awards no point.
-  await expect(page.locator('#versus-result-title')).toHaveText('Ничья');
-  await expect(page.locator('#versus-result-name')).toHaveText('Ничья матча');
-  await expect(page.locator('#versus-result-score')).toHaveText('0 : 0');
-  await expect(page.locator('#versus-score')).toHaveText('0–0');
-  await expect(page.locator('#versus-pips-p1 i').first()).toHaveAttribute('data-won', 'false');
-  await expect(page.locator('#versus-pips-p2 i').first()).toHaveAttribute('data-won', 'false');
-  await page.screenshot({ path: path.join(shots, 'fight-officer-mirror-result-1280x670-ru.png') });
-
-  // Retry restarts the same idle mirror at 0:0, device-free CPU seat included.
-  await page.locator('#versus-rematch').click();
   await waitNextLaunch(page, '2');
   await expect(page.locator('#versus-score')).toHaveText('0–0');
-  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-device', '');
+  await page.screenshot({ path: path.join(shots, 'fight-officer-mirror-repeat-1280x670-ru.png') });
+
+  // The relaunched mirror runs again with the device-free CPU seat included.
   await toFighting(page);
   for (let i = 0; i < 600 && (await arena.getAttribute('data-phase')) === 'fighting'; i++) await page.clock.runFor(250);
-  await toResult(page);
-  await expect(page.locator('#versus-result-score')).toHaveText('0 : 0');
+  await waitNextLaunch(page, '3');
+  await expect(page.locator('#versus-score')).toHaveText('0–0');
 
-  // Reselect returns to the door with the mode row unanswered.
-  await page.locator('#versus-reselect').click();
-  await expect(page.locator('#versus-select')).toBeVisible();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', '');
-  await expect(page.locator('#versus-modes')).toBeVisible();
+  // Reselect's board never shows in the repeat flow; the pause card's own
+  // main-menu exit closes the visit.
+  await page.keyboard.press('Escape');
+  await page.locator('#versus-quit').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#versus')).toBeFocused();
 });
 
 test('ordinary scoring keeps its points and the result exit returns to the menu', async ({ page }, info) => {

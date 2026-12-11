@@ -194,9 +194,14 @@ test('the touch technique panel is owned per fighter so practice follows the dri
   for (const input of ['lowHigh', 'thrust', 'spin', 'dirtFlick']) {
     assert.equal(byInput.get(input), 'worker', `${input} belongs to the Worker panel`);
   }
+  assert.equal(byInput.get('shot'), 'officer', 'the shot belongs to the Officer panel');
   // The per-fighter sets cover the whole markup: no orphan button, no missing arsenal.
-  const boxer = fighterTouchInputs('boxer'), worker = fighterTouchInputs('worker');
-  assert.deepEqual([...byInput.keys()].sort(), [...new Set([...boxer, ...worker])].sort());
+  const boxer = fighterTouchInputs('boxer'), worker = fighterTouchInputs('worker'), officer = fighterTouchInputs('officer');
+  assert.deepEqual([...byInput.keys()].sort(), [...new Set([...boxer, ...worker, ...officer])].sort());
+  assert.deepEqual([...officer], ['left', 'right', 'shot'], 'the Officer panel owns walking and the shot alone');
+  for (const input of ['block', 'light', 'heavy', 'leadKick', 'rearKick', 'dodge', 'up']) {
+    assert.ok(!officer.includes(input), `the Officer panel drops the ungranted ${input}`);
+  }
   for (const set of [boxer, worker]) {
     for (const input of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'dodge']) {
       assert.ok(set.includes(input), `the shared ${input} stays in every panel`);
@@ -214,6 +219,7 @@ test('the touch technique panel is owned per fighter so practice follows the dri
     for (const key of ['workerSweep', 'workerOverhead', 'workerLowHigh', 'workerThrust', 'workerSpin', 'workerDirtFlick']) {
       assert.ok(labels[key as keyof typeof labels], `${locale} labels the Worker touch macro ${key}`);
     }
+    assert.ok(labels.officerShot?.includes('{{light}}'), `${locale} labels the Officer shot with the chord keycap`);
   }
 });
 
@@ -224,7 +230,7 @@ test('touch keycap hints resolve through the live profile placeholders (#305)', 
     leadKick: 'leadKick', rearKick: 'rearKick', crouchKick: 'leadKick', crouchSweep: 'leadKick',
     doublePiston: 'leadKick', heelSlide: 'leadKick', ram: 'light', counter: 'light',
     workerSweep: 'leadKick', workerOverhead: 'rearKick', workerLowHigh: 'heavy',
-    workerThrust: 'light', workerSpin: 'heavy', workerDirtFlick: 'light',
+    workerThrust: 'light', workerSpin: 'heavy', workerDirtFlick: 'light', officerShot: 'light',
   };
   const plain = ['dodge', 'block', 'light', 'heavy', 'long', 'overhand', 'backfist', 'moreMoves'];
   for (const [locale, labels] of [['ru', hudRu.touch], ['en', hudEn.touch]] as const) {

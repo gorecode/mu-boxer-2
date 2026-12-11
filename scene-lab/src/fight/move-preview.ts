@@ -1,4 +1,4 @@
-import { createFight, idleInput, type Fight } from './model.ts';
+import { createFight, idleInput, sessionOf, type Fight } from './model.ts';
 import { moves, type Attack } from './moves.ts';
 import { combatData } from './combat-data.ts';
 import { dashTravelSeconds } from './dash.ts';
@@ -46,6 +46,29 @@ function blockScene(): PreviewScene {
   };
 }
 
+/**
+ * The Officer shot scene (#521): the granted shooter stages the real release
+ * through the session's own request boundary, so the preview shows the approved
+ * clip, the muzzle flash and the resolved contact outcome like the game does.
+ */
+function shotScene(): PreviewScene {
+  const kind = moves.shot;
+  const distance = combatData.shot.muzzle.ahead + combatData.shot.range * .7;
+  return {
+    steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
+      if (!sessionOf(fight).requestShot('p1')) throw new Error('The shot preview could not stage the granted Officer shot');
+      return fight;
+    },
+  };
+}
+
 /** The dash scene (#441): one press of «dodge» toward a close opponent, then the whole three-phase dash. */
 function dashScene(): PreviewScene {
   const tuning = combatData.dash;
@@ -64,10 +87,11 @@ function dashScene(): PreviewScene {
   };
 }
 
-/** A move preview, the standing-block preview or the dash preview; the series card previews a jab. */
+/** A move preview, the standing-block preview, the dash preview or the Officer shot scene; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
+  if (id === 'shot') return shotScene();
   return attackScene(id === 'series' ? 'jab' : id as Attack);
 }
 

@@ -37,10 +37,11 @@ test('the story route selects the Worker then the Officer, and the precinct stub
   assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
 });
 
-test('the Officer walks, takes hits and is knocked out without ever starting another voluntary action', () => {
+test('the Officer walks, takes hits and only ever answers with his granted shot', () => {
   const s = officerFight();
   const session = new FightSession('street', false, s);
   s.player.x = 400; s.worker.x = 1200;
+  s.shot.ammo.worker = 0; // The walk contract runs on a spent magazine; the shot has its own coverage.
   session.start();
   // Out of range he closes the distance on his approved walk and keeps full HP.
   const startX = s.worker.x;
@@ -63,10 +64,11 @@ test('the Officer walks, takes hits and is knocked out without ever starting ano
   session.step(hit, dt);
   for (let i = 0; i < 30; i++) session.step(idleInput(), dt);
   assert.ok(s.worker.hp < s.worker.maxHp, 'the jab connects with the walk hurt geometry');
-  assert.ok(s.player.hp === s.player.maxHp, 'the Officer never strikes back');
+  assert.ok(s.player.hp === s.player.maxHp, 'a spent magazine keeps the Officer from striking back');
   assert.equal(s.worker.action, null);
 
-  // The Officer never starts a move, guard, dash or attack, and the round still finishes.
+  // The Officer still starts no move, guard, dash or attack without cartridges,
+  // and the round still finishes.
   for (let i = 0; i < 2400 && s.phase === 'fighting'; i++) {
     if (i % 45 === 0) { s.player.x = 760; s.worker.x = 960; s.worker.knockback = 0; s.player.facing = 1; s.worker.facing = -1; }
     session.step(i % 45 === 0 ? hit : idleInput(), dt);
