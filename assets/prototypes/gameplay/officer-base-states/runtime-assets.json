@@ -1,0 +1,77 @@
+[
+ {
+  "key": "officer",
+  "index": 11,
+  "id": "officer-crouch",
+  "source": "handoff/precinct-graphics/base-states/frames/crouch.png",
+  "source_revision": "6aab536fc014e29ba35792f5223b508910988889",
+  "source_sha256": "863bd920df1e5a8ed644fca842efdd8481d128fa6e411754fe78173383e51680",
+  "runtime": "public/art/fight/officer-11.webp",
+  "runtime_sha256": "1290fe85f2223bb4e030183748887f931eed4a16fa54f2b9f580c025e0fdc9a3",
+  "registration": {
+   "width": 452,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   174,
+   374,
+   570
+  ],
+  "approvedVariant": "A"
+ },
+ {
+  "key": "officer",
+  "index": 12,
+  "id": "officer-block-high",
+  "source": "handoff/precinct-graphics/base-states/frames/block-high.png",
+  "source_revision": "6aab536fc014e29ba35792f5223b508910988889",
+  "source_sha256": "8a197a75ac24fdc18bd8348687ed8dd185379d111b562270e33a8ba4e5aa3437",
+  "runtime": "public/art/fight/officer-12.webp",
+  "runtime_sha256": "3cd447170dfcaedc2a825b3d279f4ec8e71ff9dbbfb103e8c5c039c99175ca8c",
+  "registration": {
+   "width": 452,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   51,
+   389,
+   570
+  ],
+  "approvedVariant": "B"
+ },
+ {
+  "key": "officer",
+  "index": 13,
+  "id": "officer-block-low",
+  "source": "handoff/precinct-graphics/base-states/frames/block-low.png",
+  "source_revision": "6aab536fc014e29ba35792f5223b508910988889",
+  "source_sha256": "07ff12d251dd7d962bcaa09b9db121bb933e432cb762c9db5146720020a49501",
+  "runtime": "public/art/fight/officer-13.webp",
+  "runtime_sha256": "634dd0cb9850234f7332a6b9ddae6ee8d7e93ce7a5cb4613f763b7c537a4c66f",
+  "registration": {
+   "width": 452,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   169,
+   374,
+   570
+  ],
+  "approvedVariant": "A, deeper and color checked"
+ }
+]

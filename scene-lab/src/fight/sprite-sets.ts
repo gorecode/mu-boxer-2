@@ -1,12 +1,15 @@
-/** The two approved Officer idle cels, then the six approved walk C cels, then the three approved shot B cels, then the two summon cels. */
+/** The two approved Officer idle cels, then the six approved walk C cels, then the three approved shot B cels, then the three state cels, then the two summon cels. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
 /** The approved shot B clip (#521): draw, b-ready and b-shot after the walk cels. */
 export const officerShotBase = officerIdleCount + officerWalkCount;
 export const officerShotCount = 3;
-/** The approved dog-summon call cels (#569): turn to camera and fingers-to-lips whistle after the shot cels. */
-export const officerSummonBase = officerShotBase + officerShotCount;
+/** The approved base state poses (#599): crouch A, high guard B, the revised low guard A after the shot cels. */
+export const officerStateBase = officerShotBase + officerShotCount;
+export const officerStateCount = 3;
+/** The approved dog-summon call cels (#569): turn to camera and fingers-to-lips whistle after the state cels. */
+export const officerSummonBase = officerStateBase + officerStateCount;
 export const officerSummonCount = 2;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
@@ -21,15 +24,17 @@ export const dogTugCount = 5;
  * and manifest metadata check all read this registry. Resource paths and browser images
  * stay in the loader adapter (`render.ts`). The `boxer` and `worker` sets own the pose
  * indices of their move catalogs; `officer` owns the two approved campaign idle cels,
- * the six approved walk C cels and the three approved shot B cels, and the remaining
- * sets are extra fighter drawings or standalone VFX sprites that no pose geometry
- * follows. Worker poses 21..26 are the approved walk A «Ровный шаг» cycle; Officer
- * poses 2..7 are walk C and poses 8..10 are shot B.
+ * the six approved walk C cels, the three approved shot B cels, the three state
+ * cels and the two summon cels, and the remaining sets are extra fighter drawings
+ * or standalone VFX sprites that no pose geometry follows. Worker poses 21..26 are
+ * the approved walk A «Ровный шаг» cycle; Officer poses 2..7 are walk C, 8..10 are
+ * shot B, 11..13 are the approved crouch and both guards, and 14..15 are the summon
+ * call cels.
  */
 export const spriteSets = {
   boxer: { count: 28 },
   worker: { count: 27 },
-  officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerSummonCount },
+  officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   dog: { count: dogRunCount + 2 + dogTugCount },
   jab: { count: 2 },

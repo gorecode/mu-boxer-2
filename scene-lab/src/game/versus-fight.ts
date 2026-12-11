@@ -500,10 +500,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       if (draw) {
         canvas.dataset[`${prefix}IdleCel`] = draw.idleCel === null ? '' : String(draw.idleCel);
         canvas.dataset[`${prefix}WalkCel`] = draw.walkCel === null ? '' : String(draw.walkCel);
+        canvas.dataset[`${prefix}StateCel`] = draw.stateCel === null ? '' : String(draw.stateCel);
         canvas.dataset[`${prefix}Pose`] = String(draw.pose);
       } else {
         delete canvas.dataset[`${prefix}IdleCel`];
         delete canvas.dataset[`${prefix}WalkCel`];
+        delete canvas.dataset[`${prefix}StateCel`];
         delete canvas.dataset[`${prefix}Pose`];
       }
     }

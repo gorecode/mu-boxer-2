@@ -3,10 +3,10 @@
  "officer": [
   {
    "key": "officer",
-   "index": 11,
+   "index": 14,
    "id": "summon-turn",
    "source": "handoff/precinct-graphics/dog-summon/officer/turn.png",
-   "runtime": "public/art/fight/officer-11.webp",
+   "runtime": "public/art/fight/officer-14.webp",
    "registration": {
     "width": 452,
     "height": 590,
@@ -17,10 +17,10 @@
   },
   {
    "key": "officer",
-   "index": 12,
+   "index": 15,
    "id": "summon-whistle",
    "source": "handoff/precinct-graphics/dog-summon/officer/whistle.png",
-   "runtime": "public/art/fight/officer-12.webp",
+   "runtime": "public/art/fight/officer-15.webp",
    "registration": {
     "width": 452,
     "height": 590,

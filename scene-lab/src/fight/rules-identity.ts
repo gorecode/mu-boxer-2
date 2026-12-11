@@ -93,11 +93,15 @@ import { ruleBearingFighterData } from './fighters.ts';
  * carries its own hurt geometry, so a moment recorded before the change replays with
  * another phase and other contacts. Idle clip, roster flag, name key and portrait stay
  * presentation-only.
- * Version 29 is that bump for the production dog call (#569): the Officer owns the
+ * Version 29 is that bump for the Officer's crouch and guards (#599): he is granted the
+ * shared crouch and block declarations, so held down and guard now change his stance,
+ * defense and what hits him, and a moment recorded before the guards replays under
+ * other rules and stays rejected.
+ * Version 30 is that bump for the production dog call (#569): the Officer owns the
  * summon grant and answers its heavy-button chord, so the human and CPU request paths
  * reach a capability the earlier rules did not hand out.
  */
-export const RULES_IDENTITY_VERSION = 29;
+export const RULES_IDENTITY_VERSION = 30;
 
 export interface RulesIdentity { version: number; digest: string }
 

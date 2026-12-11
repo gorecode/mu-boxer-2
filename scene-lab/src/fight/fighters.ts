@@ -38,6 +38,22 @@ export interface IdleClip { readonly poses: readonly number[]; readonly duration
  * grant and the registered scale stay intact.
  */
 export interface WalkClip { readonly set?: SpriteCategory; readonly poses: readonly number[]; readonly stride: number }
+/**
+ * The approved single-frame state poses, declared as drawing indices of the
+ * fighter's base set (#599). Every key is optional: a state the fighter has no
+ * approved art for stays undeclared and keeps the fighter's own fallback, so
+ * an art set that is still incomplete never borrows another fighter's
+ * drawings. `hurt`, `falling` and `down` are the follow-up handoff's states
+ * (#600) and ride the same declaration.
+ */
+export interface StatePoses {
+  readonly crouch?: number;
+  readonly blockHigh?: number;
+  readonly blockLow?: number;
+  readonly hurt?: number;
+  readonly falling?: number;
+  readonly down?: number;
+}
 
 /**
  * One fighter of the roster. Every field is either a reference into existing
@@ -55,7 +71,7 @@ export interface FighterDescriptor {
   readonly control: 'boxer' | 'worker';
   /** The pose-indexed hurt/face geometry family in `combatData.geometry`. */
   readonly geometry: 'boxer' | 'worker' | 'officer';
-  /** Approved art references: base set, idle clip, optional walk clip and the reaction fallback. */
+  /** Approved art references: base set, idle clip, optional walk clip, optional state poses and the reaction fallback. */
   readonly art: {
     /** The base sprite set that owns pose indices and pose hurt geometry. */
     readonly spriteSet: SpriteCategory;
@@ -63,6 +79,8 @@ export interface FighterDescriptor {
     readonly walk: WalkClip | null;
     /** `poses` plays the ordinary pose selection; `idle` keeps the idle cels under every reaction and the ending. */
     readonly reactions: 'poses' | 'idle';
+    /** Approved state poses by live stance; absent or partial maps keep the fighter's own fallback per state. */
+    readonly states?: StatePoses;
   };
   /** Buttons the seat's human command recognizer answers; empty is a complete idle-only fighter. */
   readonly commands: readonly PressButton[];
@@ -93,6 +111,7 @@ const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILIT
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
+const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'falling', 'down'];
 
 const fail = (id: string, field: string, why: string): never => {
   throw new FighterDescriptorError(`Invalid fighter descriptor ${JSON.stringify(id)}: ${field} — ${why}`);
@@ -151,6 +170,18 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
         ? fail(id, 'art.walk.stride', 'must be a finite positive px value') : raw.stride as number });
   }
   strings(id, 'art.reactions', art.reactions, ['poses', 'idle']);
+  let states: StatePoses | undefined;
+  if (art.states !== undefined && art.states !== null) {
+    const raw = art.states as unknown as Record<string, unknown>;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(id, 'art.states', 'must be a state-to-drawing map');
+    for (const [key, value] of Object.entries(raw)) {
+      if (!STATE_POSE_KEYS.includes(key)) return fail(id, 'art.states', `names an unknown state ${JSON.stringify(key)}`);
+      if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > poseLimit) {
+        return fail(id, `art.states.${key}`, `drawing index must be an integer of 0..${poseLimit}`);
+      }
+    }
+    states = freeze({ ...raw }) as StatePoses;
+  }
   if (!Array.isArray(d.commands) || d.commands.some(entry => !COMMAND_BUTTONS.includes(entry as PressButton))) {
     return fail(id, 'commands', `must list the answered buttons of ${COMMAND_BUTTONS.join(', ')}`);
   }
@@ -179,7 +210,7 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
   // The registry entry carries the validated, normalized art references, not the raw input.
   return freeze({
     ...(value as FighterDescriptor),
-    art: { spriteSet: set as SpriteCategory, idle, walk, reactions: art.reactions as 'poses' | 'idle' },
+    art: { spriteSet: set as SpriteCategory, idle, walk, reactions: art.reactions as 'poses' | 'idle', states },
     poseLimit,
   });
 }
@@ -259,14 +290,18 @@ const WORKER: FighterDescriptor = {
   portrait: 'art/fight/worker-0.webp',
 };
 /**
- * The campaign Officer: walking with the approved shot (#504, #521) and the
- * shepherd call (#569). His approved idle, walk C, shot B and summon cels carry
- * his whole art; the shot and the dog call ride the shared gate with the per-seat
- * magazine and calls, so every other request resolves to idle in either seat. The
- * campaign fight keeps his own named policy; every other policy-less descriptor
- * takes the generic neutral default. His walk C is the declared clip: the signed
- * cycle, its availability through the walk grant and the registered scale stay
- * intact. The heavy button is the dog chord's press: down + heavy on every device.
+ * The campaign Officer: walking with the approved shot (#504, #521), crouching
+ * and guarding with the approved base state poses (#599) and calling the
+ * shepherd (#569). His approved idle, walk C, shot B, state and summon cels carry
+ * his whole art; the shot rides the shared gate and the per-seat magazine, the
+ * crouch and guard ride the shared inputs, rules and declarations, and the dog
+ * call rides the shared gate with the per-seat calls — every other request
+ * resolves to idle in either seat. His hurt, falling and down art is still the
+ * follow-up handoff (#600), so those states keep the idle fallback. The campaign
+ * fight keeps his own named policy; every other policy-less descriptor takes the
+ * generic neutral default. His walk C is the declared clip: the signed cycle, its
+ * availability through the walk grant and the registered scale stay intact. The
+ * heavy button is the dog chord's press: down + heavy on every device.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -278,9 +313,10 @@ const OFFICER: FighterDescriptor = {
     idle: { poses: [0, 1], durationsMs: [730, 590] },
     walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 },
     reactions: 'idle',
+    states: { crouch: 11, blockHigh: 12, blockLow: 13 },
   },
   commands: ['heavy'],
-  grants: ['walk', 'shot', 'dogSummon'],
+  grants: ['walk', 'crouch', 'block', 'shot', 'dogSummon'],
   policy: 'officer',
   getup: 'natural',
   roster: false,

@@ -587,10 +587,10 @@ test('every versus-only fighter walks by its profile and keeps idle-only request
       const at = me.x;
       run(r, .2, seat === 'p1' ? { right: true } : {}, seat === 'p2' ? { right: true } : {});
       assert.ok(Math.abs(me.x - at - .2 * profile.walkSpeed) < 1e-6, `${character} at ${seat}: walks at the declared speed`);
-      // No block grant, no guard: the hold resolves to nothing.
-      assert.equal(profile.block, false, `${character}: the block grant stays undeclared`);
+      // The block hold follows the declaration: a fighter without the grant
+      // resolves it to idle, the Officer's approved guard holds (#599).
       run(r, .1, seat === 'p1' ? { block: true } : {}, seat === 'p2' ? { block: true } : {});
-      assert.equal(me.blocking, false, `${character} at ${seat}: the block hold is safely idle`);
+      assert.equal(me.blocking, profile.block, `${character} at ${seat}: the block hold answers the declaration`);
       // Every command button resolves to idle, never to a borrowed action.
       for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
         r.stepFrame({

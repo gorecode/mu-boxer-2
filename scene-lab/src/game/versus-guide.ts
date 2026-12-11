@@ -44,7 +44,7 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'overhead', group: 'punches', move: 'overhead', steps: [{ button: 'rearKick' }], copy: blank('overhead') },
   guideEntryById('shot')!,
   guideEntryById('dogSummon')!,
-  { id: 'block', group: 'defense', steps: [{ button: 'block' }], copy: sharedCopy('block') },
+  { id: 'block', group: 'defense', alternatives: true, steps: [{ button: 'block' }, { hold: ['down'], button: 'block' }], copy: sharedCopy('block') },
   { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: sharedCopy('dash') },
 ];
 
