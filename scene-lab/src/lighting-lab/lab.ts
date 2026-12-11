@@ -7,7 +7,7 @@ import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { LitRenderer, spriteKey, type DebugView, type GlStats, type LitFrame, type NormalMaps, type ShaderSources } from './gl.ts';
 import { ContactLight, lightPresets, movingPoint, resolveLights, withLightChange, type LightPreset, type LightSettings } from './lights.ts';
 import { normalMap } from './normal-map.ts';
-import { appliesAt, createScenarioFight, DEFAULT_LINEUP, durationTicks, missingRequirements, STEP, scriptedInput, type LabLineup } from '../lab-common/scenario-script.ts';
+import { appliesAt, createScenarioFight, DEFAULT_LINEUP, durationTicks, missingRequirements, STEP, scriptedInput, type LabLineup, type MissingRequirement } from '../lab-common/scenario-script.ts';
 import { abilityLabel } from '../lab-common/ability-labels.ts';
 import { fighterName } from '../fight/presentation.ts';
 import { neutralScenario, scenarios, type LightingScenario } from './scenarios.ts';
@@ -142,6 +142,14 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   let scenario: LightingScenario = scenarios.find(s => s.id === (options.scenario ?? params.get('scenario'))) ?? scenarios[0];
   const registry: FighterRegistry = options.fighters ?? FIGHTERS;
   let lineup: LabLineup = options.lineup ?? DEFAULT_LINEUP;
+  /** Why the active scenario is a neutral fallback, or null while the authored scenario runs (#515). */
+  let lineupGap: string | null = null;
+  // Startup resolves through the same requirement resolver as activation (#552):
+  // a direct link into an incompatible scenario stages the neutral fallback with
+  // its explanation, and seek and restart carry that resolved preset.
+  const startup = scenario;
+  const startupGap = missingRequirements(lineup, startup.requires, registry)[0];
+  if (startupGap) { lineupGap = gapExplanation(startupGap, startup); scenario = neutralScenario(); }
   let fight = createScenarioFight(scenario, lineup, registry);
   const presetId = options.light?.preset ?? params.get('light');
   const preset: LightPreset = presetId === 'strong' || presetId === 'moderate' || presetId === 'off' ? presetId : 'moderate';
@@ -159,8 +167,6 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   let normalMapsMs = 0, loadMs = 0;
   let measuring = false;
   let measureStamps: number[] = [];
-  /** Why the active scenario is a neutral fallback, or null while the authored scenario runs (#515). */
-  let lineupGap: string | null = null;
   const contact = new ContactLight();
   const scratch = document.createElement('canvas');
   scratch.width = ARENA.width; scratch.height = ARENA.height;
@@ -235,6 +241,10 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     baseline?.clear(); overlay?.clear();
     dirty = true;
   }
+  /** The named fallback explanation: the seat's fighter resolves through the lab's own registry (#552). */
+  function gapExplanation(gap: MissingRequirement, requested: LightingScenario): string {
+    return `${fighterName(lineup[gap.seat], registry)} не владеет: ${abilityLabel(gap.ability)} — «${requested.label}» заменён нейтральным прогоном`;
+  }
   /** Activation with the compatibility resolution (#515): the requested scenario runs only when the lineup can stage it. */
   function activate(next: LightingScenario): void {
     const gap = missingRequirements(lineup, next.requires, registry)[0];
@@ -243,7 +253,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
       reset(next, true);
       return;
     }
-    lineupGap = `${fighterName(lineup[gap.seat])} не владеет: ${abilityLabel(gap.ability)} — «${next.label}» заменён нейтральным прогоном`;
+    lineupGap = gapExplanation(gap, next);
     reset(neutralScenario(), true);
   }
   function advance(dt: number): void {
