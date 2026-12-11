@@ -1,18 +1,19 @@
 import type { PairDeviceId } from '../input/pair-seats.ts';
 import { i18n } from '../i18n/index.ts';
-import { FIGHTERS } from '../fight/fighters.ts';
+import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import {
   guideCopy,
   guideEntries,
   guideEntryById,
   keyboardLabels,
   padLabels,
+  seriesRecipeMoves,
   type GuideButton,
   type GuideEntry,
   type GuideStep,
   type RecipeLabels,
 } from '../fight/move-guide.ts';
-import { TOUCH_BUTTON_KEYS, touchButtonKeys } from '../fight/shell.ts';
+import { TOUCH_BUTTON_KEYS } from '../fight/shell.ts';
 import { keyboardButtonLabels, padButtonLabels } from './controls.ts';
 import { settings } from './settings-store.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
@@ -46,16 +47,23 @@ const workerEntries: readonly GuideEntry[] = [
  * Pause reference for the fighter on that seat, derived from capabilities
  * (#512): the recipe book follows the seat's declared control path, and the
  * fighter's grants keep exactly the rows they own. A fighter with no attack
- * grants keeps no move rows — an idle-only fighter shows no borrowed entries.
+ * grants keeps no move rows and no series cards — an idle-only fighter shows
+ * a valid empty repertoire, no borrowed entries (#580). The seat resolves
+ * through the registry the host supplies: a host with its own registration
+ * answers for its fighters, the shared default keeps the built-ins, and an id
+ * the registry does not declare stays the named error.
  */
-export function versusGuideEntries(character: CharacterId): readonly GuideEntry[] {
-  const fighter = FIGHTERS.descriptor(character);
+export function versusGuideEntries(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly GuideEntry[] {
+  const fighter = source.descriptor(character);
   const grants = new Set<string>(fighter.grants);
   return (fighter.control === 'worker' ? workerEntries : guideEntries).filter(entry => {
     if (entry.move) return grants.has(entry.move);
     if (entry.id === 'block') return grants.has('block');
     if (entry.id === 'dash') return grants.has('dash');
-    return true;
+    // A series card teaches a boxer combination: it stays only while the
+    // fighter grants every attack the recipe executes (#580).
+    const recipe = seriesRecipeMoves[entry.id];
+    return !!recipe && recipe.every(move => grants.has(move));
   });
 }
 
@@ -69,9 +77,21 @@ type TouchButtonKey = typeof TOUCH_BUTTON_KEYS[keyof typeof TOUCH_BUTTON_KEYS][G
  */
 const panelButtonName = (key: TouchButtonKey): string => i18n.t(key).split(' · ')[0]!;
 
+/**
+ * Label-key row of one fighter: the shared vocabulary names the shipping ids;
+ * a registered fighter without its own row prints the labels of its declared
+ * control path (#580), and the shared Boxer core stays the last resort.
+ */
+const touchKeys = (character: CharacterId, source: FighterRegistry): typeof TOUCH_BUTTON_KEYS[keyof typeof TOUCH_BUTTON_KEYS] => {
+  const own = TOUCH_BUTTON_KEYS[character as keyof typeof TOUCH_BUTTON_KEYS];
+  if (own) return own;
+  const control = source.has(character) ? source.descriptor(character).control : 'boxer';
+  return TOUCH_BUTTON_KEYS[control];
+};
+
 /** Touch button names of one fighter: the active panel's own labels (#463). */
-const touchLabels = (character: CharacterId, facing: 1 | -1): RecipeLabels => {
-  const keys = touchButtonKeys(character);
+const touchLabels = (character: CharacterId, facing: 1 | -1, source: FighterRegistry): RecipeLabels => {
+  const keys = touchKeys(character, source);
   return {
     directions: keyboardLabels(facing).directions,
     buttons: {
@@ -91,11 +111,12 @@ const touchLabels = (character: CharacterId, facing: 1 | -1): RecipeLabels => {
  * the fighter sitting in the seat, and a keyboard seat prints its saved
  * profile's primary keycaps (the empty seat shows its keyboard group). Every
  * call reads the live settings snapshot, so a rebind reaches the pause
- * reference at the next render.
+ * reference at the next render. The seated fighter resolves through the
+ * registry the host supplies (#580).
  */
-export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId): RecipeLabels {
+export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry = FIGHTERS): RecipeLabels {
   if (device?.kind === 'pad') return padLabels(facing, padButtonLabels(settings().controls.gamepad[seat]));
-  if (device?.kind === 'touch') return touchLabels(character, facing);
+  if (device?.kind === 'touch') return touchLabels(character, facing, source);
   const profile = settings().controls.keyboard[seat];
   return keyboardLabels(facing, keyboardButtonLabels(profile));
 }
@@ -108,8 +129,8 @@ function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string
   return parts.join(' + ');
 }
 
-export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId): string {
-  const labels = versusRecipeLabels(device, seat, facing, character);
+export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry = FIGHTERS): string {
+  const labels = versusRecipeLabels(device, seat, facing, character, source);
   return entry.steps.map(step => stepText(step, labels, facing)).join(entry.alternatives ? ' / ' : ' → ');
 }
 

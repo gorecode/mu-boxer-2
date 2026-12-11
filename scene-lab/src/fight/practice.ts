@@ -478,7 +478,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     const token = `${driven}|${i18n.language}|${device}|${facing}`;
     if (!open || token === freeGuideToken) return;
     freeGuideToken = token;
-    const entries = versusGuideEntries(driven);
+    const entries = versusGuideEntries(driven, fighters);
     // An ability-less fighter owns no borrowed rows: the honest note explains
     // the empty catalog instead of a silent box (#513).
     if (!entries.length) {
