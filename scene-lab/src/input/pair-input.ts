@@ -438,6 +438,18 @@ export class PairInputAdapter {
     return this.binding(code) !== null;
   }
 
+  /**
+   * True when the key's group has no seat only because its fixed seat is the
+   * host-marked CPU seat: the capture wiring lets such a key reach the focused
+   * control instead of swallowing it (#539). A group kept out by a live device
+   * stays swallowed — its press must not reach another seat's handler.
+   */
+  declinedByCpuSeat(code: string): boolean {
+    const binding = this.binding(code);
+    if (!binding || this.seatOf({ kind: 'keys', group: binding.group })) return false;
+    return this.cpuSeat === (binding.group === 'keys-p1' ? 'p1' : 'p2');
+  }
+
   private emit(event: PairEvent): void {
     this.events.push(event);
   }
@@ -790,12 +802,16 @@ export function createPairInput(options: PairInputOptions = {}): PairInputAdapte
 /**
  * Document wiring for the pair adapter: the same typing and focused-control
  * guards as the single-seat input; page scrolling is suppressed only while the
- * adapter accepts the key. The signal ends both listeners with the host.
+ * adapter accepts the key. The CPU mark keeps its seat's group seatless, so
+ * those keys are not accepted: they stay with the page and the focused control
+ * answers — the CPU pick's arrows ride the human's own seat (#539). The signal
+ * ends both listeners with the host.
  */
 export function attachPairKeyboard(target: Document, adapter: PairInputAdapter, signal: AbortSignal): void {
   target.addEventListener('keydown', event => {
     if (typingTarget(event.target) || spaceOnControl(event)) return;
     if (!adapter.handles(event.code) || !adapter.wantsKeyboard()) return;
+    if (adapter.declinedByCpuSeat(event.code)) return;
     event.preventDefault();
     event.stopPropagation();
     adapter.keyDown(event.code, event.repeat);
