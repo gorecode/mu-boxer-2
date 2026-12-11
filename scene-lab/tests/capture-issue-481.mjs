@@ -19,6 +19,7 @@ import { chromium } from '@playwright/test';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildCaptureSummary, DASH_ARENA, dashGain, validateRoute } from './dash-evidence.ts';
+import { planSteering } from './dash-steer.ts';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4291/';
 const out = process.argv[3] ?? '/tmp/opencode/issue-481/shots';
@@ -91,8 +92,6 @@ async function drive(page, label, outDir, deadlineMs) {
     if (down) await page.keyboard.down(code); else await page.keyboard.up(code);
   };
   const releaseAll = async () => { await key('KeyA', false); await key('KeyD', false); await key('KeyL', false); };
-  const toward = dir => (dir > 0 ? 'KeyA' : 'KeyD');
-  const away = dir => (dir > 0 ? 'KeyD' : 'KeyA');
   const shot = async name => {
     await page.screenshot({ path: resolve(outDir, `${label}-${name}.png`) });
     return `${label}-${name}.png`;
@@ -105,11 +104,21 @@ async function drive(page, label, outDir, deadlineMs) {
     await sleep(40);
     const s = await sample(page);
     if (s.phase !== 'fighting') { if (s.phase === 'win' || s.phase === 'loss' || s.phase === 'draw') break; continue; }
+    // Steering: bait from 292–318 px. That band sits below the Worker's sliding thrust
+    // range (it answers recoveries only from 320 px out) and below its approach trigger,
+    // so a tap there is a clean contactless execution the brain can watch while the
+    // shared reach (340 px) still covers the crossing; the brain judges its own gain per
+    // poll. A tap every half second keeps the Worker's approach frozen into a guard most
+    // of the time, which keeps its leaning hurt zones away from the kicks. A wall behind
+    // the Boxer kills the landing: escaping it outranks all, so the plan walks inward and
+    // taps nothing until the landing has room again (#524).
+    const plan = s.wDash ? null : planSteering({
+      px: s.px, wx: s.wx, free: !s.pAct && !s.pReact, tapDue: Date.now() - state.lastHeavy > 450,
+    });
     if (Date.now() - lastTrace > 2000) {
       lastTrace = Date.now();
-      console.log(`${label}: t=${Math.round((Date.now() - start) / 1000)}s gap=${Math.round(s.gap)} sum=${Math.round(s.px + s.wx)} px=${Math.round(s.px)} wx=${Math.round(s.wx)} pAct=${s.pAct || '-'} wAct=${s.wAct || '-'} pReact=${s.pReact || '-'} wReact=${s.wReact || '-'} cd=${s.wDashCd.toFixed(1)}`);
+      console.log(`${label}: t=${Math.round((Date.now() - start) / 1000)}s gap=${Math.round(s.gap)} sum=${Math.round(s.px + s.wx)} px=${Math.round(s.px)} wx=${Math.round(s.wx)} pAct=${s.pAct || '-'} wAct=${s.wAct || '-'} pReact=${s.pReact || '-'} wReact=${s.wReact || '-'} cd=${s.wDashCd.toFixed(1)} steer=${plan?.reason ?? 'dash'}`);
     }
-    const dir = Math.sign(s.px - s.wx) || 1;
     // A dash that just left: pick the answer to this attempt and try to catch the moment.
     // The first gain-positive crossing from inside the medium band rides unimpeded — that
     // is the successful side change the issue asks to see; every other dash, close band
@@ -173,42 +182,14 @@ async function drive(page, label, outDir, deadlineMs) {
     // fresh jab catches the dash recovery — the after-swap case the summary must keep.
     if (state.current && !state.current.watched && s.wDash && lastSample.wDash
       && !s.pAct && !s.pReact) await page.keyboard.press('KeyJ', { delay: 40 });
-    // Steering: bait from 292–318 px. That band sits below the Worker's sliding thrust
-    // range (it answers recoveries only from 320 px out) and below its approach trigger,
-    // so a tap there is a clean contactless execution the brain can watch while the
-    // shared reach (340 px) still covers the crossing; the brain judges its own gain per
-    // poll. A tap every half second keeps the Worker's approach frozen into a guard most
-    // of the time, which keeps its leaning hurt zones away from the kicks. A wall behind
-    // the Boxer kills the landing: escaping it outranks all.
-    if (!s.wDash) {
-      const inBand = s.gap >= 292 && s.gap <= 318;
-      const sum = s.px + s.wx;
-      const wantHigh = dir < 0; // dir < 0: gain needs sum > 1750; dir > 0: sum < 1450
-      const marginOk = wantHigh ? sum > 1745 : sum < 1400;
-      const wallHazard = dir > 0 ? s.px > ARENA.maxX - ARENA.clearance - 20 : s.px < ARENA.minX + ARENA.clearance + 20;
-      if (inBand && Date.now() - state.lastHeavy > 450 && !s.pAct && !s.pReact) {
+    // Apply the plan: a tap first, then the walk keys it asks for.
+    if (plan) {
+      if (plan.bait) {
         state.lastHeavy = Date.now();
         await page.keyboard.press('KeyN', { delay: 40 });
       }
-      if (wallHazard) {
-        await key(away(dir), true); await key(toward(dir), false);
-      } else if (!marginOk) {
-        // Build the margin with a pure walk toward the Worker: the player's own walk is
-        // faster than the Worker's chase, so the pair as a whole drifts into the half the
-        // crossing gains, at +185 px of sum per second — without ever stopping the walk.
-        // Kicks here would halt the walk for their whole animation and give the approach
-        // back to the Worker, so this phase never taps. Below 260 px the Worker's arms
-        // wake up, so the walk out of that zone outranks the build.
-        if (s.gap < 260) { await key(away(dir), true); await key(toward(dir), false); }
-        else { await key(toward(dir), true); await key(away(dir), false); }
-        if (!wantHigh && s.gap < 230) await releaseAll();
-      } else if (s.gap < 292) {
-        await key(away(dir), true); await key(toward(dir), false);
-      } else if (s.gap > 318) {
-        await releaseAll();
-      } else {
-        await releaseAll();
-      }
+      await key('KeyA', plan.left);
+      await key('KeyD', plan.right);
     }
     lastSample = s;
   }
