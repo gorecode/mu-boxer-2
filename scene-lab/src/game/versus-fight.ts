@@ -7,6 +7,7 @@ import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type P
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import { FightCamera } from '../fight/camera.ts';
+import { idleFallbackDrawData } from '../fight/boxer-animation.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { FightAudio } from '../fight/fight-audio.ts';
 import { dashPhase } from '../fight/dash.ts';
@@ -412,9 +413,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const marks = lineup.p1 === lineup.p2
         ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
         : undefined;
-      applyHudFighters(page, lineup.p1, lineup.p2, marks);
+      applyHudFighters(page, lineup.p1, lineup.p2, marks, fighters);
       // The canvas announces the same lineup through the same repaint (#417).
-      applyArenaCanvasName(page, lineup.p1, lineup.p2, marks);
+      applyArenaCanvasName(page, lineup.p1, lineup.p2, marks, fighters);
     }
     paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
     paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
@@ -487,6 +488,22 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (guideOpen) renderGuide();
     if (!view) return;
     canvas.dataset.phase = view.phase;
+    // The seated identity and its owned idle-fallback drawing: the same
+    // diagnostic contract the standalone host keeps (#560). A non-fallback
+    // fighter clears the fields so a reselect never leaves the last art behind.
+    for (const [prefix, character, fighter] of [['player', lineup.p1, view.player], ['worker', lineup.p2, view.worker]] as const) {
+      canvas.dataset[`${prefix}Character`] = character;
+      const draw = idleFallbackDrawData(character, fighter, view.time, fighters);
+      if (draw) {
+        canvas.dataset[`${prefix}IdleCel`] = draw.idleCel === null ? '' : String(draw.idleCel);
+        canvas.dataset[`${prefix}WalkCel`] = draw.walkCel === null ? '' : String(draw.walkCel);
+        canvas.dataset[`${prefix}Pose`] = String(draw.pose);
+      } else {
+        delete canvas.dataset[`${prefix}IdleCel`];
+        delete canvas.dataset[`${prefix}WalkCel`];
+        delete canvas.dataset[`${prefix}Pose`];
+      }
+    }
     canvas.dataset.ending = view.ending?.stage ?? '';
     // The round's simulation clock, the same observable the solo host keeps (#489).
     // Dash evidence times the gap, the crossing and the catch from this value.

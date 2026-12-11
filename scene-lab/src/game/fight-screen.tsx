@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { createFightApp, type FightApp } from '../fight/app.ts';
 import { fightHost, fightShell } from '../fight/shell.ts';
 import type { Difficulty } from '../fight/difficulty.ts';
-import { fightCharacter } from './route.ts';
+import type { FighterRegistry } from '../fight/fighters.ts';
+import { fightOpponent, stageById, type Stage } from './route.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
 import '../fight/style.css';
 
@@ -33,6 +34,10 @@ export interface FightScreenProps {
   difficulty: Difficulty;
   /** Test opt-in for a smaller arena backing store; undefined keeps the full raster. */
   renderScale?: number;
+  /** The authored stage definition the screen resolves; defaults to the shipped route table. */
+  stage?: Stage;
+  /** The descriptor registry both seats resolve by; defaults to the built-in one. */
+  fighters?: FighterRegistry;
   dispatch: (action: FlowAction) => void;
 }
 
@@ -43,12 +48,12 @@ export interface FightScreenProps {
  * becomes a result: the flow keeps the screen at `error` and offers retry or
  * the menu, so the adapter's page-only reload button stays unreachable.
  */
-export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, difficulty, renderScale, dispatch }: FightScreenProps) {
+export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled, difficulty, renderScale, stage, fighters, dispatch }: FightScreenProps) {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const fight = useRef<FightApp | undefined>(undefined);
   const token = screen.token;
-  const opponent = fightCharacter(screen.stage);
+  const opponent = fightOpponent(stage ?? stageById(screen.stage));
   const dispatchRef = useRef(dispatch);
   const soundAtLaunch = useRef(soundEnabled);
   const hitboxesAtLaunch = useRef(showHitboxes);
@@ -70,6 +75,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
     const app = createFightApp({
       root,
       opponent,
+      fighters,
       difficulty: difficultyAtLaunch.current,
       soundEnabled: soundAtLaunch.current,
       showHitboxes: hitboxesAtLaunch.current,
@@ -92,7 +98,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
       fight.current = undefined;
       app.close();
     };
-  }, [token, opponent]);
+  }, [token, opponent, fighters]);
 
   useEffect(() => {
     fight.current?.setSound(soundEnabled);

@@ -14,6 +14,10 @@ const hostUrl = harness.devUrl('/tests/fixtures/proof-host.html');
 const practiceUrl = harness.devUrl('/tests/fixtures/proof-practice.html');
 const viewerUrl = harness.devUrl('/tests/fixtures/proof-viewer.html');
 const lightingUrl = harness.devUrl('/tests/fixtures/proof-lighting.html');
+const storyUrl = harness.devUrl('/tests/fixtures/proof-story.html');
+const versusUrl = harness.devUrl('/tests/fixtures/proof-versus.html');
+const cameraUrl = harness.devUrl('/tests/fixtures/proof-camera.html');
+const getupUrl = harness.devUrl('/tests/fixtures/proof-getup.html');
 const shots = path.resolve(process.cwd(), '../docs/design/issue-517');
 test.use({ video: 'off' });
 
@@ -170,4 +174,174 @@ test('the lighting lab stages the fixture lineup through its real factory', asyn
   await expect(page.locator('#lit')).toHaveAttribute('data-lineup-p1', 'scout');
   await page.screenshot({ path: path.join(shots, 'proof-lighting-scout-lineup-1366x768-ru.png') });
   expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
+/** Waits for the versus host countdown to reach the live phase. */
+async function waitVersus(page: Page): Promise<void> {
+  const arena = page.locator('#arena');
+  await expect(arena).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => arena.getAttribute('data-phase'), { timeout: 30_000 }).toBe('fighting');
+}
+
+test('the authored story matchup routes the scout through the real fight screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop story route');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`${storyUrl}?renderScale=0.25`);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect.poll(async () => arena.getAttribute('data-phase'), { timeout: 30_000 }).toBe('fighting');
+
+  // The fixture stage is plain story data: the real screen resolves its fight
+  // encounter, seats the scout on p2 and draws the scout's own idle cel.
+  expect(await page.evaluate(() => (window as unknown as { proofStory: { stage(): { id: string; character: string | null } } }).proofStory.stage()))
+    .toEqual({ id: 'precinct', character: 'scout' });
+  await expect(arena).toHaveAttribute('data-player-character', 'boxer');
+  await expect(arena).toHaveAttribute('data-opponent-character', 'scout');
+  expect(await page.evaluate(() => (window as unknown as { proofStory: { hudName(seat: string): string } }).proofStory.hudName('right')))
+    .toContain('РАЗВЕДЧИК');
+  expect(await arena.getAttribute('data-worker-idle-cel'), 'the scout owns the second Officer cel').toBe('1');
+  expect(await arena.getAttribute('data-worker-pose'), 'the drawn pose is the scout idle cel').toBe('1');
+  await page.screenshot({ path: info.outputPath('proof-story-scout-1366x768-ru.png') });
+  expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
+/** The first key of a seat joins its keyboard device; the next press is the combat input. */
+async function claimSeat(page: Page, code: string, seat: 'p1' | 'p2'): Promise<void> {
+  await page.keyboard.press(code);
+  await expect.poll(() => page.evaluate(seat =>
+    document.querySelector('main.fight-page')?.getAttribute(`data-${seat}-device`) ?? '', seat), { timeout: 5_000 }).not.toBe('');
+}
+
+test('both versus human seats run the scout with its own identity, name and walk cel', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  // p1 human: the scout in the left seat walks its declared clip on D.
+  await page.goto(`${versusUrl}?p1=scout&p2=boxer&walk=1&renderScale=0.25`);
+  await waitVersus(page);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-player-character', 'scout');
+  await expect(arena).toHaveAttribute('data-worker-character', 'boxer');
+  expect(await page.evaluate(() => (window as unknown as { proofVersus: { hudName(seat: string): string } }).proofVersus.hudName('left')))
+    .toContain('Разведчик');
+  await claimSeat(page, 'KeyD', 'p1');
+  await page.keyboard.down('KeyD');
+  await expect.poll(() => arena.getAttribute('data-player-walk-cel'), { timeout: 5_000 }).not.toBe('');
+  await page.keyboard.up('KeyD');
+  const p1Walk = Number(await arena.getAttribute('data-player-walk-cel'));
+  expect(p1Walk).toBeGreaterThanOrEqual(0);
+  expect(p1Walk).toBeLessThanOrEqual(5);
+  await page.screenshot({ path: info.outputPath('proof-versus-p1-human-scout-1366x768-ru.png') });
+
+  // p2 human: the same host seats the scout on the right and its own keys drive it.
+  await page.goto(`${versusUrl}?p1=boxer&p2=scout&walk=1&renderScale=0.25`);
+  await waitVersus(page);
+  await expect(arena).toHaveAttribute('data-player-character', 'boxer');
+  await expect(arena).toHaveAttribute('data-worker-character', 'scout');
+  expect(await page.evaluate(() => (window as unknown as { proofVersus: { hudName(seat: string): string } }).proofVersus.hudName('right')))
+    .toContain('Разведчик');
+  await claimSeat(page, 'ArrowRight', 'p2');
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(() => arena.getAttribute('data-worker-walk-cel'), { timeout: 5_000 }).not.toBe('');
+  await page.keyboard.up('ArrowRight');
+  const p2Walk = Number(await arena.getAttribute('data-worker-walk-cel'));
+  expect(p2Walk).toBeGreaterThanOrEqual(0);
+  expect(p2Walk).toBeLessThanOrEqual(5);
+  await page.screenshot({ path: info.outputPath('proof-versus-p2-human-scout-1366x768-ru.png') });
+  expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
+test('the versus CPU seat runs the scout through the generic neutral policy', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop versus route');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`${versusUrl}?p1=boxer&p2=scout&cpu=1&renderScale=0.25`);
+  await waitVersus(page);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-worker-character', 'scout');
+  await expect(arena).toHaveAttribute('data-player-character', 'boxer');
+  expect(await page.evaluate(() => (window as unknown as { proofVersus: { p2Controller(): string } }).proofVersus.p2Controller())).toBe('ai');
+  expect(await arena.getAttribute('data-worker-idle-cel'), 'the idle-only scout holds its declared idle cel').toBe('1');
+  expect(await arena.getAttribute('data-worker-pose')).toBe('1');
+  expect(await arena.getAttribute('data-worker-action'), 'the neutral default answers no command').toBe('');
+  await page.screenshot({ path: info.outputPath('proof-versus-cpu-scout-1366x768-ru.png') });
+  expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
+test('the camera lab host stages and draws the scout through its real factory', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop canvas route');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`${cameraUrl}?walk=1`);
+  await expect(page.locator('html')).toHaveAttribute('data-proof-mounted', 'true');
+  await expect(page.locator('#baseline')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+
+  expect(await page.evaluate(() => (window as unknown as { proofCamera: { lineup(): { p1: string; p2: string } } }).proofCamera.lineup()))
+    .toEqual({ p1: 'scout', p2: 'boxer' });
+  expect(await page.evaluate(() => (window as unknown as { proofCamera: { scenario(): string } }).proofCamera.scenario()))
+    .toBe('approach');
+  await expect(page.locator('#baseline')).toHaveAttribute('data-lineup-p1', 'scout');
+  await expect(page.locator('#camera')).toHaveAttribute('data-lineup-p1', 'scout');
+  expect(await page.evaluate(() => (window as unknown as { proofCamera: { hudName(): string } }).proofCamera.hudName())).toContain('РАЗВЕДЧИК');
+
+  // Seek into the forward walk: both panes draw the scout's own declared cel.
+  await page.evaluate(() => (window as unknown as { proofCamera: { seek(seconds: number): void } }).proofCamera.seek(.8));
+  const seat = await page.evaluate(() => (window as unknown as { proofCamera: { seatData(prefix: string): Record<string, string> } }).proofCamera.seatData('player'));
+  expect(seat.character).toBe('scout');
+  expect(Number(seat.walkCel), `the walk cel comes from the owned clip (got ${seat.walkCel})`).toBeGreaterThanOrEqual(0);
+  expect(Number(seat.walkCel)).toBeLessThanOrEqual(5);
+  expect(Number(seat.pose)).toBeGreaterThanOrEqual(2);
+  expect(Number(seat.pose)).toBeLessThanOrEqual(7);
+  await page.screenshot({ path: info.outputPath('proof-camera-scout-1366x768-ru.png') });
+  expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
+test('the get-up lab host stages and draws the scout through its real factory', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop canvas route');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`${getupUrl}?walk=1`);
+  await expect(page.locator('html')).toHaveAttribute('data-proof-mounted', 'true');
+  await expect(page.locator('#experiment')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+
+  expect(await page.evaluate(() => (window as unknown as { proofGetup: { scenario(): string } }).proofGetup.scenario())).toBe('preview');
+  expect(await page.evaluate(() => (window as unknown as { proofGetup: { note(): string } }).proofGetup.note()))
+    .toContain('РАЗВЕДЧИК');
+  await expect(page.locator('#baseline')).toHaveAttribute('data-lineup-p1', 'scout');
+  await expect(page.locator('#experiment')).toHaveAttribute('data-lineup-p1', 'scout');
+  expect(await page.evaluate(() => (window as unknown as { proofGetup: { hudName(): string } }).proofGetup.hudName())).toContain('РАЗВЕДЧИК');
+
+  await page.evaluate(() => (window as unknown as { proofGetup: { seek(seconds: number): void } }).proofGetup.seek(.8));
+  for (const id of ['baseline', 'experiment'] as const) {
+    const seat = await page.evaluate(id => (window as unknown as { proofGetup: { seatData(id: string, prefix: string): Record<string, string> } }).proofGetup.seatData(id, 'player'), id);
+    expect(seat.character, `${id} keeps the selected seat`).toBe('scout');
+    expect(Number(seat.walkCel), `${id} walks its owned clip (got ${seat.walkCel})`).toBeGreaterThanOrEqual(0);
+    expect(Number(seat.walkCel)).toBeLessThanOrEqual(5);
+    expect(Number(seat.pose)).toBeGreaterThanOrEqual(2);
+    expect(Number(seat.pose)).toBeLessThanOrEqual(7);
+  }
+  await page.screenshot({ path: info.outputPath('proof-getup-scout-1366x768-ru.png') });
+  expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
+test('the packaged dist serves no scout content or fixture route', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop package route');
+  // The preview server serves the same dist the Pages packager stages, so this
+  // is the artifact contract rather than the dev-server fixture graph (#560).
+  await page.goto(harness.previewUrl('/game.html'));
+  const body = await page.evaluate(() => document.body.innerHTML);
+  expect(body).not.toContain('Разведчик');
+  expect(await page.evaluate(() => 'proofStory' in window || 'proofVersus' in window || 'proofCamera' in window)).toBe(false);
+  const fixture = await page.request.get(harness.previewUrl('/tests/fixtures/proof-story.html'));
+  const fixtureBody = await fixture.text();
+  expect(fixtureBody).not.toContain('proofStory');
+  expect(fixtureBody).not.toContain('Разведчик');
+  expect(fixtureBody).not.toContain('Proof story fight');
 });

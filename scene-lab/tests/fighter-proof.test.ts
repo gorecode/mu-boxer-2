@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+import react from '@vitejs/plugin-react';
+import { build } from 'vite';
 import { createVersusMatch, reduceVersusMatch, type VersusMatchEvent } from '../src/game/versus-match.ts';
 import { createVersusSelectState, reduceVersusSelect, versusCharacter } from '../src/game/versus-select.ts';
 import { createScenarioFight, missingRequirements } from '../src/lab-common/scenario-script.ts';
@@ -20,7 +25,7 @@ import type { DirectionFrame, InputEvent } from '../src/fight/types.ts';
 import { characterById, viewerCharacters } from '../src/animation-viewer/catalog.ts';
 import { parseView } from '../src/animation-viewer/url.ts';
 import { resolveScene } from '../src/animation-viewer/scenarios.ts';
-import { stages, stageById } from '../src/game/route.ts';
+import { fightOpponent, stages, stageById, type Stage } from '../src/game/route.ts';
 import { proofRegistry, SCOUT_ID, SCOUT_WALK_STRIDE } from './fixtures/proof-fighters.ts';
 
 const dt = 1 / 120;
@@ -285,10 +290,20 @@ test('story stays authored: the route data references registered ids and the sam
   }
   const precinct = stageById('precinct');
   assert.equal(precinct.encounter?.kind === 'fight' ? precinct.encounter.character : null, 'officer');
+  // The same story-data resolver reads an authored fixture stage: the scout id
+  // is plain encounter data, not an engine branch.
+  const fixtureStage: Stage = {
+    id: 'precinct',
+    scene: 'precinct',
+    encounter: { kind: 'fight', opponent: 'Разведчик', character: SCOUT_ID },
+    next: null,
+  };
+  assert.equal(fightOpponent(precinct), 'officer', 'the shipped chapter keeps its authored opponent');
+  assert.equal(fightOpponent(fixtureStage), SCOUT_ID, 'an authored stage routes the registered fixture id');
   // A fixture stage is plain data: the same encounter shape resolves through
   // the same host construction without any engine change.
   const session = new FightSession('street', false, createFightState('street', false, {
-    p1: 'boxer', p2: SCOUT_ID, controllers: { p1: 'human', p2: 'ai' },
+    p1: 'boxer', p2: fightOpponent(fixtureStage), controllers: { p1: 'human', p2: 'ai' },
   }, idleRegistry), undefined, undefined, idleRegistry);
   assert.equal(session.state.match.p2, 'scout', 'a stage referencing a registered id reaches the session by data alone');
   session.dispose();
@@ -297,4 +312,55 @@ test('story stays authored: the route data references registered ids and the sam
 test('the fixture stays out of every built-in membership list', () => {
   assert.deepEqual(fighterIds(), ['boxer', 'worker', 'officer']);
   assert.deepEqual(fighterRoster(), ['boxer', 'worker']);
+});
+
+/**
+ * The production entry map, exactly the pages the release packages (#560).
+ * The fixture page is built beside them as the positive control: its graph
+ * carries the scout, and no production page may reference that graph.
+ */
+test('the test-only fighter and fixture routes stay out of every production page chunk', async () => {
+  const outDir = mkdtempSync(path.join(tmpdir(), 'mu-boxer-proof-exclusion-'));
+  const sceneRoot = path.join(import.meta.dirname, '..');
+  try {
+    await build({
+      root: sceneRoot,
+      base: './',
+      publicDir: false,
+      plugins: [react()],
+      logLevel: 'silent',
+      build: {
+        outDir,
+        emptyOutDir: true,
+        rolldownOptions: {
+          input: {
+            index: 'index.html', game: 'game.html', scenes: 'scenes.html', fight: 'fight.html',
+            practice: 'practice.html', replay: 'replay.html', animations: 'animations.html',
+            camera: 'camera-lab.html', lighting: 'lighting-lab.html', getup: 'getup-lab.html',
+            proof: 'tests/fixtures/proof-story.html',
+          },
+        },
+      },
+    });
+    const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry =>
+      entry.isDirectory() ? walk(path.join(directory, entry.name)).map(child => path.join(entry.name, child)) : [entry.name]);
+    const pages = walk(outDir).filter(file => file.endsWith('.html'));
+    const chunksOf = (file: string): Set<string> =>
+      new Set([...readFileSync(path.join(outDir, file), 'utf8').matchAll(/assets\/[^"']+/g)].map(match => match[0]));
+    const assets = path.join(outDir, 'assets');
+    const marked = new Set(readdirSync(assets)
+      .filter(file => file.endsWith('.js') && readFileSync(path.join(assets, file), 'utf8').includes('Разведчик'))
+      .map(file => `assets/${file}`));
+    assert.ok(marked.size > 0, 'the fixture page carries the scout name into its graph');
+
+    const proof = pages.filter(file => readFileSync(path.join(outDir, file), 'utf8').includes('Proof story fight'));
+    assert.equal(proof.length, 1, 'the fixture page is built as the positive control');
+    assert.ok([...chunksOf(proof[0]!)].some(chunk => marked.has(chunk)), 'the fixture page loads the scout chunk');
+    for (const page of pages.filter(file => file !== proof[0])) {
+      const leaked = [...chunksOf(page)].filter(chunk => marked.has(chunk));
+      assert.deepEqual(leaked, [], `${page} must not load the scout fixture chunk`);
+    }
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
 });

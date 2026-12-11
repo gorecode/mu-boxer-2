@@ -34,7 +34,7 @@ export interface Scenario {
   duration: number;
   /** The hero (p1) and opponent (p2) capabilities the script relies on, resolved against the lineup (#515). */
   requires: ScenarioRequirements;
-  run(variant: Variant, policy: GetupPolicy, lineup?: LabLineup): LabFight;
+  run(variant: Variant, policy: GetupPolicy, lineup?: LabLineup, fighters?: FighterRegistry): LabFight;
 }
 
 export type Stage = 'wait' | 'down' | 'rising' | 'ready' | 'answered';
@@ -114,9 +114,9 @@ const wake: Scenario = {
   note: 'Рабочий подсекает и тычет сразу после возврата подсечки, затем ещё раз. Обычный подъём попадает под первый тычок: успевает только заранее готовый блок. Задержка лежит под первым тычком, встаёт под второй и блокирует его.',
   requires: { p1: ['block', 'jab'], p2: ['sweep', 'poke'] },
   duration: 3.6,
-  run(variant, policy, lineup = DEFAULT_LINEUP) {
+  run(variant, policy, lineup = DEFAULT_LINEUP, fighters = FIGHTERS) {
     // 230 px: after the sweep's knockback the hero stays inside the poke's 320 px reach.
-    const fight = arena(variant, policy, lineup, 670, 900), director = new Director(fight);
+    const fight = arena(variant, policy, lineup, 670, 900, false, fighters), director = new Director(fight);
     const hero = pressureHero(variant, fight, () => director.first('poke1 done', fight.time >= 2 && fight.worker.action === null), () => 3.1, 'light');
     return {
       fight,
@@ -138,8 +138,8 @@ const meaty: Scenario = {
   note: 'Тот же разгон, но Рабочий бьёт сверху по предсказуемой задержке: удар активен ровно тогда, когда Боксёр встаёт. Обычный подъём блокирует удар; отложенный попадает под него без управления.',
   requires: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'] },
   duration: 3.6,
-  run(variant, policy, lineup = DEFAULT_LINEUP) {
-    const fight = arena(variant, policy, lineup, 670, 900), director = new Director(fight);
+  run(variant, policy, lineup = DEFAULT_LINEUP, fighters = FIGHTERS) {
+    const fight = arena(variant, policy, lineup, 670, 900, false, fighters), director = new Director(fight);
     const hero = pressureHero(variant, fight, () => director.first('release', fight.time >= 1.9), () => 3.2, 'rearKick');
     return {
       fight,
@@ -160,8 +160,8 @@ const forced: Scenario = {
   note: 'Боксёр держит вниз до принудительного подъёма. Предел известен противнику: удар сверху активен в момент вынужденного вставания. Обычный подъём блокирует тот же удар.',
   requires: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'] },
   duration: 3.8,
-  run(variant, policy, lineup = DEFAULT_LINEUP) {
-    const fight = arena(variant, policy, lineup, 670, 900), director = new Director(fight);
+  run(variant, policy, lineup = DEFAULT_LINEUP, fighters = FIGHTERS) {
+    const fight = arena(variant, policy, lineup, 670, 900, false, fighters), director = new Director(fight);
     const hero = pressureHero(variant, fight, () => false, () => 3.4, 'rearKick');
     return {
       fight,
@@ -182,8 +182,8 @@ const ai: Scenario = {
   note: 'AI без правок: долгий присед рядом провоцирует подсечку, дальше Рабочий решает сам. Оба Боксёра блокируют первую атаку Рабочего после подсечки и отвечают; обычный подъём встаёт сразу, задержка лежит до начала этой атаки и встаёт под её замах. Успевает ли, видно по счётчикам.',
   requires: { p1: ['block', 'rearKick'] },
   duration: 6,
-  run(variant, policy, lineup = DEFAULT_LINEUP) {
-    const fight = arena(variant, policy, lineup, 600, 900, true);
+  run(variant, policy, lineup = DEFAULT_LINEUP, fighters = FIGHTERS) {
+    const fight = arena(variant, policy, lineup, 600, 900, true, fighters);
     const memory: { stage: Stage; sweep: Fight['worker']['action']; followup: boolean } = { stage: 'wait', sweep: null, followup: false };
     const followup = (w: Fight['worker']): boolean => w.action !== null && w.action !== memory.sweep;
     const lowThreat = (w: Fight['worker']): boolean => w.action !== null &&
@@ -225,8 +225,8 @@ const wall: Scenario = {
   note: 'Боксёр проходит подкатом пяткой и оказывается справа, лицом влево; Рабочий встаёт и подсекает у стены. Вниз остаётся экранным: та же клавиша задерживает подъём зеркального Боксёра.',
   requires: { p1: ['block', 'rearKick', 'heelSlide'], p2: ['sweep', 'poke'] },
   duration: 5.6,
-  run(variant, policy, lineup = DEFAULT_LINEUP) {
-    const fight = arena(variant, policy, lineup, 1000, 1240), director = new Director(fight);
+  run(variant, policy, lineup = DEFAULT_LINEUP, fighters = FIGHTERS) {
+    const fight = arena(variant, policy, lineup, 1000, 1240, false, fighters), director = new Director(fight);
     const memory: { phase: 'command' | 'pressure'; slide: boolean; sweepAt: number; poke1: boolean } = { phase: 'command', slide: false, sweepAt: 0, poke1: false };
     const hero = pressureHero(variant, fight, () => memory.poke1 && fight.worker.action === null, () => memory.sweepAt + 2.75, 'rearKick');
     return {
@@ -260,8 +260,8 @@ const preview: Scenario = {
   note: 'Стойка и ходьба выбранной пары без нокдаунов и сценариев давления: лаборатория показывает настоящих бойцов, когда авторский сценарий им недоступен.',
   requires: {},
   duration: 4.2,
-  run(variant, policy, lineup = DEFAULT_LINEUP) {
-    const fight = arena(variant, policy, lineup, 600, 900);
+  run(variant, policy, lineup = DEFAULT_LINEUP, fighters = FIGHTERS) {
+    const fight = arena(variant, policy, lineup, 600, 900, false, fighters);
     return {
       fight,
       tick(): Input {
@@ -293,8 +293,8 @@ export interface Observation {
   answer: 'hit' | 'block' | 'none';
 }
 /** Runs one scenario variant to its end and measures what the hero could and could not do. */
-export function observe(scenario: Scenario, variant: Variant, policy: GetupPolicy, ticks = Math.round(scenario.duration / STEP), lineup: LabLineup = DEFAULT_LINEUP): Observation {
-  const lab = scenario.run(variant, policy, lineup), fight = lab.fight;
+export function observe(scenario: Scenario, variant: Variant, policy: GetupPolicy, ticks = Math.round(scenario.duration / STEP), lineup: LabLineup = DEFAULT_LINEUP, fighters: FighterRegistry = FIGHTERS): Observation {
+  const lab = scenario.run(variant, policy, lineup, fighters), fight = lab.fight;
   const result: Observation = { scenario: scenario.id, variant, knockdownAt: null, riseAt: null, readyAt: null, forced: false, hits: 0, damage: 0, hitAt: [], blocks: 0, whiffs: 0, answer: 'none' };
   for (let tick = 0; tick < ticks; tick++) {
     const before = fight.getup.state?.phase, lying = fight.player.reaction === 'down', input = lab.tick();
@@ -311,5 +311,5 @@ export function observe(scenario: Scenario, variant: Variant, policy: GetupPolic
   }
   return result;
 }
-export const observeAll = (scenario: Scenario, policy: GetupPolicy): Observation[] =>
-  (['approved', 'normal', 'delayed'] as const).map(variant => observe(scenario, variant, policy));
+export const observeAll = (scenario: Scenario, policy: GetupPolicy, lineup: LabLineup = DEFAULT_LINEUP, fighters: FighterRegistry = FIGHTERS): Observation[] =>
+  (['approved', 'normal', 'delayed'] as const).map(variant => observe(scenario, variant, policy, undefined, lineup, fighters));

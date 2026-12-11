@@ -79,9 +79,14 @@ export function stubMessage(id: StageId): string {
   return encounter.message;
 }
 
+/** Character identity of a real story fight in an authored stage definition; a stub or a pure scene has none. */
+export function fightOpponent(stage: Stage): CharacterId {
+  const encounter = stage.encounter;
+  if (encounter?.kind !== 'fight') throw new Error(`Stage ${stage.id} has no real fight`);
+  return encounter.character;
+}
+
 /** Character identity of a real story fight; a stub or a pure scene has none. */
 export function fightCharacter(id: StageId): CharacterId {
-  const encounter = stageById(id).encounter;
-  if (encounter?.kind !== 'fight') throw new Error(`Stage ${id} has no real fight`);
-  return encounter.character;
+  return fightOpponent(stageById(id));
 }
