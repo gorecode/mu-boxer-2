@@ -190,6 +190,8 @@ const proofLightingProbe = (page: Page): Promise<{ missing: string | null; scena
 
 test('the lighting lab resolves an incompatible direct link onto the neutral fallback (#552)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop WebGL route');
+  // Two full lab loads (every registered sprite set, WebGL textures and normal maps) need more than the default 30 s on a CI runner.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });

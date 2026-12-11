@@ -113,6 +113,12 @@ export function workerCommand(state: CommandState, input: Input, facing: number,
   return button === 'leadKick' ? 'sweep' : 'overhead';
 }
 
+/** The back → forward window of the Officer chord, read without consuming its stamps. */
+export function officerChord(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  return grounded && !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
+}
+
 /**
  * Campaign Officer profile on the shared chord grammar (#521): back → forward with
  * any attack button asks for his one granted attack, the shot; the plain buttons
@@ -123,9 +129,7 @@ export function workerCommand(state: CommandState, input: Input, facing: number,
  * answered only by a seat whose character declares the shot.
  */
 export function officerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack | 'light' {
-  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
-  const backForward = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
-  if (grounded && backForward) {
+  if (officerChord(state, input, facing, now, grounded)) {
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
     return 'shot';
   }
