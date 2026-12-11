@@ -97,6 +97,9 @@ export class FightAudio {
   }
 
   event(event: FightEvent, cast?: SoundCast): void {
+    // The shepherd summon's own sound ships with its art and sound integration (#569);
+    // its lifecycle events are model facts, not an impact voice.
+    if (event.type === 'dog') return;
     const context = this.context;
     if (this.disposed || !this.requested || !context || context.state !== 'running') return;
     try {
