@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GETUP_DEFAULTS, STEP, arena, observe, observeAll, scenarios, type Observation } from '../src/getup-lab/scenarios.ts';
 import { missingRequirements, type LabLineup } from '../src/lab-common/scenario-script.ts';
+import { defineFighterRegistry, FIGHTERS, type FighterDescriptor } from '../src/fight/fighters.ts';
 import { fighterSprites } from '../src/fight/sprite.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { moves } from '../src/fight/moves.ts';
@@ -57,19 +58,66 @@ test('the neutral preview stages nothing: any lineup walks, the counters stay qu
 });
 
 test('every pressure scenario declares the capabilities its script relies on', () => {
-  const expected: Record<string, { p1: string[]; p2: string[] }> = {
-    wake: { p1: ['block', 'jab'], p2: ['sweep', 'poke'] },
-    meaty: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'] },
-    forced: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'] },
-    ai: { p1: ['block', 'rearKick'], p2: [] },
-    wall: { p1: ['block', 'rearKick', 'heelSlide'], p2: ['sweep', 'poke'] },
+  const expected: Record<string, { p1: string[]; p2: string[]; brain: boolean }> = {
+    wake: { p1: ['block', 'jab'], p2: ['sweep', 'poke'], brain: false },
+    meaty: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'], brain: false },
+    forced: { p1: ['block', 'rearKick'], p2: ['sweep', 'overhead'], brain: false },
+    ai: { p1: ['block', 'rearKick'], p2: ['sweep'], brain: true },
+    wall: { p1: ['block', 'rearKick', 'heelSlide'], p2: ['sweep', 'poke'], brain: false },
   };
   for (const scenario of scenarios.filter(s => s.id !== 'preview')) {
-    assert.deepEqual({ p1: scenario.requires.p1 ?? [], p2: scenario.requires.p2 ?? [] }, expected[scenario.id]!, scenario.id);
-    assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'worker' }, scenario.requires), [], 'the shipped lineup stages the authored script');
-    assert.ok(missingRequirements({ p1: 'officer', p2: 'worker' }, scenario.requires).length > 0, `${scenario.id} is declared unavailable for the idle-only hero`);
+    const declared = scenario.requires;
+    assert.deepEqual({ p1: declared.p1 ?? [], p2: declared.p2 ?? [], brain: declared.workerBrain ?? false }, expected[scenario.id]!, scenario.id);
+    assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'worker' }, declared), [], 'the shipped lineup stages the authored script');
+    assert.ok(missingRequirements({ p1: 'officer', p2: 'worker' }, declared).length > 0, `${scenario.id} is declared unavailable for the idle-only hero`);
   }
 });
+
+test('the ai scenario refuses an opponent that cannot run the Worker brain or the sweep (#551)', () => {
+  const ai = scenarios.find(s => s.id === 'ai')!;
+  // Neither shipped opponent owns the sweep nor the Worker brain: both gaps are named in declaration order.
+  assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'officer' }, ai.requires),
+    [{ seat: 'p2', ability: 'sweep' }, { seat: 'p2', ability: 'workerBrain' }]);
+  assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'boxer' }, ai.requires),
+    [{ seat: 'p2', ability: 'sweep' }, { seat: 'p2', ability: 'workerBrain' }]);
+  // A sweep owner without the Worker brain still cannot stage the provocation: the brain gap is named on its own.
+  const quiet = defineFighterRegistry([FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'),
+    fixtureFighter('sweeper', { grants: ['walk', 'sweep'] })]);
+  assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'sweeper' }, ai.requires, quiet), [{ seat: 'p2', ability: 'workerBrain' }]);
+  // The brain alone is not enough either: the knockdown needs the granted sweep.
+  const harmless = defineFighterRegistry([FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'),
+    fixtureFighter('tame', { vitals: 'worker', control: 'worker', grants: ['walk', 'block'], policy: 'worker' })]);
+  assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'tame' }, ai.requires, harmless), [{ seat: 'p2', ability: 'sweep' }]);
+  // The declared gap is real: without the brain the opponent never provokes the sweep, no variant is knocked down.
+  for (const variant of ['approved', 'normal', 'delayed'] as const) {
+    const row = observe(ai, variant, GETUP_DEFAULTS, undefined, { p1: 'boxer', p2: 'officer' });
+    assert.equal(row.knockdownAt, null, `${variant}: no provoked sweep means no knockdown`);
+    assert.equal(row.hits, 0, `${variant}: the brainless opponent never touches the hero`);
+    assert.equal(row.answer, 'none', `${variant}: no knockdown leaves nothing to answer`);
+  }
+  // The default Boxer–Worker preset keeps its knockdown and follow-up.
+  for (const row of observeAll(ai, GETUP_DEFAULTS)) {
+    assert.ok(row.knockdownAt !== null && row.answer === 'hit', `${row.variant}: the Worker brain runs the authored script`);
+  }
+});
+
+/** A minimal fourth-fighter descriptor like the registration proof's scout (#517). */
+function fixtureFighter(id: string, over: Partial<FighterDescriptor> = {}): FighterDescriptor {
+  return {
+    id,
+    vitals: 'player',
+    control: 'boxer',
+    geometry: 'officer',
+    art: { spriteSet: 'officer', idle: { poses: [1], durationsMs: [1000] }, walk: null, reactions: 'idle' },
+    commands: [],
+    grants: [],
+    getup: 'natural',
+    roster: true,
+    name: { key: id },
+    portrait: 'art/fight/officer-0.webp',
+    ...over,
+  };
+}
 
 test('sweep → poke → poke: the normal wake-up guards both pokes, the delay turns the first into a whiff', () => {
   const rows = observeAll(scenarios[0]!, GETUP_DEFAULTS);
