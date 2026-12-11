@@ -356,11 +356,22 @@ function buildStateScene(character: CharacterId, meta: SceneMeta, matchup: Scene
   };
 }
 
+/**
+ * The outcome a scene can actually demonstrate: states have no outcome controls,
+ * and an absent or unsupported attack outcome falls back to the first supported
+ * one instead of producing a session outside the catalog contract (#553).
+ */
+function sceneOutcome(meta: SceneMeta, outcome: OutcomeId | null): OutcomeId | null {
+  if (meta.kind !== 'attack') return null;
+  return outcome !== null && meta.outcomes.includes(outcome) ? outcome : meta.outcomes[0]!;
+}
+
 /** The scene of one catalog entry; the outcome only applies to attack scenes with a supported outcome. */
 export function buildScene(characterId: string, meta: SceneMeta, outcome: OutcomeId | null, source: FighterRegistry = FIGHTERS): Scene {
   const catalog = characterById(characterId, source);
   const character = catalog.id;
-  if (meta.kind === 'attack' && meta.move && outcome) return attackScene(character, meta, outcome, catalog.matchup, source);
+  const resolved = sceneOutcome(meta, outcome);
+  if (meta.kind === 'attack' && meta.move && resolved) return attackScene(character, meta, resolved, catalog.matchup, source);
   const family = fighterControlFamily(character, source);
   const spec = stateSpec(character, meta.id, family, catalog.matchup);
   if (!spec) throw new Error(`Нет сценария состояния: ${character}/${meta.id}`);
@@ -370,10 +381,7 @@ export function buildScene(characterId: string, meta: SceneMeta, outcome: Outcom
 /** Сцена по идентификаторам из адреса страницы; невалидные значения дают первый доступный предпросмотр. */
 export function resolveScene(characterId: string, sceneId: string, outcome: OutcomeId | null, source: FighterRegistry = FIGHTERS): Scene {
   const character = characterById(characterId, source);
-  const meta = sceneById(character, sceneId);
-  const supported = meta.kind === 'attack' && meta.outcomes.includes(outcome ?? 'hit');
-  const resolved: OutcomeId | null = meta.kind === 'attack' ? (supported ? outcome! : meta.outcomes[0]!) : null;
-  return buildScene(character.id, meta, resolved, source);
+  return buildScene(character.id, sceneById(character, sceneId), outcome, source);
 }
 
 export interface Mark { step: number; kind: 'cel' | 'sprite' | 'strike' | 'strikeEnd'; label: string }

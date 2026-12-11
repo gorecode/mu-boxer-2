@@ -324,6 +324,28 @@ test('a missing scene of a valid character resolves to that character, not anoth
   assert.equal(scene.character, 'officer');
 });
 
+test('an absent attack outcome resolves to the first supported preview (#553)', () => {
+  const scene = resolveScene('boxer', 'jab', null);
+  assert.equal(scene.meta.id, 'jab');
+  assert.equal(scene.outcome, 'hit', 'a null outcome opens the first supported attack preview');
+  const player = new PreviewPlayer(scene);
+  assert.ok(player.totalSteps > 0, 'the resolved null-outcome preview plays');
+  // A state scene has no outcome controls: the selection is dropped, not kept as a fake branch.
+  const idle = resolveScene('boxer', 'idle', 'whiff');
+  assert.equal(idle.meta.id, 'idle');
+  assert.equal(idle.outcome, null);
+});
+
+test('the address serializer keeps a valid outcome and never writes an undefined one (#553)', () => {
+  const view = parseView(new URLSearchParams('?char=boxer&id=idle&out=whiff'));
+  assert.equal(view.outcome, 'whiff', 'parse keeps the selected outcome through a state scene');
+  assert.equal(new URLSearchParams(serializeView(view).slice(1)).get('out'), 'whiff');
+  const invalid = { ...view, outcome: undefined as unknown as OutcomeId };
+  const serialized = serializeView(invalid);
+  assert.doesNotMatch(serialized, /undefined/, 'an invalid runtime outcome is never serialized');
+  assert.equal(parseView(new URLSearchParams(serialized.slice(1))).outcome, 'hit');
+});
+
 test('address round-trip keeps the selection', () => {
   const view = parseView(new URLSearchParams('?char=worker&id=sweep&out=block&side=-1&speed=0.5&zoom=2&t=1.25'));
   const back = parseView(new URLSearchParams(serializeView(view).slice(1)));

@@ -18,7 +18,10 @@ export const zooms = [1, 1.5, 2, 3] as const;
 /** Registry lookup instead of a binary check: an unknown name resolves to the first registered fighter (#514). */
 const asCharacter = (value: string | null, fighters: FighterRegistry): CharacterId =>
   value !== null && fighters.has(value) ? value : fighters.ids[0]!;
-const asOutcome = (value: string | null): OutcomeId => value === 'block' || value === 'whiff' ? value : 'hit';
+const outcomeIds: readonly OutcomeId[] = ['hit', 'block', 'whiff'];
+const isOutcome = (value: unknown): value is OutcomeId =>
+  outcomeIds.includes(value as OutcomeId);
+const asOutcome = (value: string | null): OutcomeId => isOutcome(value) ? value : 'hit';
 const asSide = (value: string | null): 1 | -1 => value === '-1' ? -1 : 1;
 const asChoice = <T extends number>(value: string | null, choices: readonly T[], fallback: T): T =>
   choices.includes(Number(value) as T) ? Number(value) as T : fallback;
@@ -43,11 +46,13 @@ export function parseView(params: URLSearchParams, fighters: FighterRegistry = F
   };
 }
 
+/** Serializes only a valid outcome; a missing one stays absent instead of becoming `out=undefined`. */
 export function serializeView(state: ViewState): string {
   const params = new URLSearchParams({
-    char: state.char, id: state.sceneId, out: state.outcome,
+    char: state.char, id: state.sceneId,
     side: String(state.side), speed: String(state.speed), zoom: String(state.zoom),
   });
+  if (isOutcome(state.outcome)) params.set('out', state.outcome);
   if (state.t > 0) params.set('t', (Math.round(state.t * 1000) / 1000).toString());
   return `?${params.toString()}`;
 }
