@@ -73,5 +73,80 @@
    570
   ],
   "approvedVariant": "A, deeper and color checked"
+ },
+ {
+  "key": "officer",
+  "index": 14,
+  "id": "officer-hurt",
+  "source": "handoff/precinct-graphics/base-states/frames/hurt.png",
+  "source_revision": "6aab536fc014e29ba35792f5223b508910988889",
+  "source_sha256": "0b2da77fa8a51ef0ccfc245917c7562f4f174f73f6d7c18249e6fc1aa8725e95",
+  "runtime": "public/art/fight/officer-14.webp",
+  "runtime_sha256": "ed3ad6a02f3ea1e61df03009ca621533dbbfc88e98fca7184b1397baf2db2576",
+  "registration": {
+   "width": 452,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   55,
+   389,
+   570
+  ],
+  "approvedVariant": "B, color checked"
+ },
+ {
+  "key": "officer",
+  "index": 15,
+  "id": "officer-falling",
+  "source": "handoff/precinct-graphics/base-states/frames/falling.png",
+  "source_revision": "6aab536fc014e29ba35792f5223b508910988889",
+  "source_sha256": "8aff1a8e163a9e89a0688fecc344d090571e2545d0ff68ff5de08eb1149b348c",
+  "runtime": "public/art/fight/officer-15.webp",
+  "runtime_sha256": "55ff3547eb0115178070aa089bcfd4a78809a6d847d42194cb4203d711154f07",
+  "registration": {
+   "width": 640,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   71,
+   155,
+   462,
+   570
+  ],
+  "approvedVariant": "A, color checked"
+ },
+ {
+  "key": "officer",
+  "index": 16,
+  "id": "officer-down",
+  "source": "handoff/precinct-graphics/base-states/frames/down.png",
+  "source_revision": "6aab536fc014e29ba35792f5223b508910988889",
+  "source_sha256": "839d3ed69059028e6c3bfa88bc8742d59ec5363f670cd042186a68333a489949",
+  "runtime": "public/art/fight/officer-16.webp",
+  "runtime_sha256": "2b642060b95bc568bfcc8107233e6fb4836ad18a4ce591c0bc3ea7f5cec4d811",
+  "registration": {
+   "width": 640,
+   "height": 590,
+   "anchorX": 226,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   72,
+   421,
+   571,
+   568
+  ],
+  "approvedVariant": "A, color checked"
  }
 ]

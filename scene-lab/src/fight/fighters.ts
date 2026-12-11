@@ -290,17 +290,17 @@ const WORKER: FighterDescriptor = {
   portrait: 'art/fight/worker-0.webp',
 };
 /**
- * The campaign Officer: walking with the approved shot (#504, #521) and crouching
- * and guarding with the approved base state poses (#599). His approved two idle
- * cels, six walk C cels, three shot B cels and three state poses carry his whole
- * art; the shot rides the shared gate and the per-seat magazine, and the crouch
- * and guard ride the shared inputs, rules and declarations, so every other
- * request resolves to idle in either seat — his hurt, falling and down art is
- * still the follow-up handoff (#600), so those states keep the idle fallback.
- * The campaign fight keeps his own named policy; every other policy-less
- * descriptor takes the generic neutral default. His walk C is the declared
- * clip: the signed cycle, its availability through the walk grant and the
- * registered scale stay intact.
+ * The campaign Officer: walking with the approved shot (#504, #521), crouching
+ * and guarding with the approved base state poses (#599), and reacting with
+ * the approved hit, fall and ground poses (#600). His approved two idle cels,
+ * six walk C cels, three shot B cels and six state poses carry his whole art;
+ * the shot rides the shared gate and the per-seat magazine, the crouch and
+ * guard ride the shared inputs, rules and declarations, and the hit, fall and
+ * ground poses ride the shared reaction windows and round flow, so every
+ * other request resolves to idle in either seat. The campaign fight keeps his
+ * own named policy; every other policy-less descriptor takes the generic
+ * neutral default. His walk C is the declared clip: the signed cycle, its
+ * availability through the walk grant and the registered scale stay intact.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -312,7 +312,7 @@ const OFFICER: FighterDescriptor = {
     idle: { poses: [0, 1], durationsMs: [730, 590] },
     walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 },
     reactions: 'idle',
-    states: { crouch: 11, blockHigh: 12, blockLow: 13 },
+    states: { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 },
   },
   commands: [],
   grants: ['walk', 'crouch', 'block', 'shot'],

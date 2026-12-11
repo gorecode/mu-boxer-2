@@ -75,15 +75,19 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   const facing = family ? -f.facing : f.facing, hurt = f.hurt > .2;
   const key: SpriteCategory = family ? 'worker' : 'boxer';
   // An idle-fallback fighter (the campaign Officer, or any descriptor declared
-  // `art.reactions: 'idle'`) owns his approved idle cels and his declared walk
-  // clip, and no reaction art. A live walk cycle picks the clip's cel; every
-  // passive reaction and the ending fall back to the idle cel, while position,
-  // hurt flash and the ordinary KO/result paths keep running: a deliberately
-  // simple fallback, not substitute drawings borrowed from another fighter.
+  // `art.reactions: 'idle'`) owns his approved idle cels, his declared walk
+  // clip and his declared state poses. A live walk cycle picks the clip's cel;
+  // the declared stance and reaction poses follow the live state (#599, #600),
+  // while position, hurt flash and the ordinary KO/result paths keep running.
+  // A downed body keeps the composition band the renderer holds every fallen
+  // fighter inside, and the approved falling and grounded canvases keep their
+  // full width around the shared anchor, so the drawn fall-back stays whole.
   if (fighters.descriptor(character).art.reactions === 'idle') {
     const set = fighters.descriptor(character).art.spriteSet;
     const index = idleFallbackPose(character, f, time, fighters, catalog);
-    return [{ ...base(worker, set, index, 0, manifest[set][index], f.x, combatData.arena.ground - f.y, facing, hurt) }];
+    const downed = f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup';
+    const x = downed ? fighterAnchor(f, ending, flight).x : f.x;
+    return [{ ...base(worker, set, index, 0, manifest[set][index], x, combatData.arena.ground - f.y, facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
     if (f.reaction === 'getup') return risingSprites(f, family, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
