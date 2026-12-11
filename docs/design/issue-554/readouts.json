@@ -1,0 +1,145 @@
+[
+  {
+    "scene": "spin:whiff",
+    "viewport": "1366x768",
+    "shot": "contact",
+    "second": 0.9,
+    "step": "108",
+    "total": "350",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Контакт · движение корня"
+  },
+  {
+    "scene": "spin:whiff",
+    "viewport": "1366x768",
+    "shot": "second-window",
+    "second": 1.5,
+    "step": "180",
+    "total": "350",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Контакт · движение корня"
+  },
+  {
+    "scene": "spin:whiff",
+    "viewport": "1366x768",
+    "shot": "end",
+    "second": 2.9,
+    "step": "348",
+    "total": "350",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "dirtFlick:whiff",
+    "viewport": "1366x768",
+    "shot": "in-flight",
+    "second": 0.8,
+    "step": "96",
+    "total": "271",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "dirtFlick:whiff",
+    "viewport": "1366x768",
+    "shot": "landed",
+    "second": 1.5,
+    "step": "180",
+    "total": "271",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "dirtFlick:whiff",
+    "viewport": "1366x768",
+    "shot": "end",
+    "second": 2.2,
+    "step": "264",
+    "total": "271",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "spin:whiff",
+    "viewport": "390x844",
+    "shot": "contact",
+    "second": 0.9,
+    "step": "108",
+    "total": "350",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Контакт · движение корня"
+  },
+  {
+    "scene": "spin:whiff",
+    "viewport": "390x844",
+    "shot": "second-window",
+    "second": 1.5,
+    "step": "180",
+    "total": "350",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Контакт · движение корня"
+  },
+  {
+    "scene": "spin:whiff",
+    "viewport": "390x844",
+    "shot": "end",
+    "second": 2.9,
+    "step": "348",
+    "total": "350",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "dirtFlick:whiff",
+    "viewport": "390x844",
+    "shot": "in-flight",
+    "second": 0.8,
+    "step": "96",
+    "total": "271",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "dirtFlick:whiff",
+    "viewport": "390x844",
+    "shot": "landed",
+    "second": 1.5,
+    "step": "180",
+    "total": "271",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "dirtFlick:whiff",
+    "viewport": "390x844",
+    "shot": "end",
+    "second": 2.2,
+    "step": "264",
+    "total": "271",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Стойка"
+  },
+  {
+    "scene": "spin:whiff via selector",
+    "viewport": "1366x768",
+    "shot": "selector",
+    "second": 0.9,
+    "step": "108",
+    "total": "350",
+    "hp": "200",
+    "guard": "100",
+    "phase": "Контакт · движение корня"
+  }
+]
