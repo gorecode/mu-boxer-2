@@ -70,6 +70,31 @@ function shotScene(): PreviewScene {
 }
 
 /**
+ * The Officer downward-shot scene (#522): the granted shooter stages the real
+ * release at the preview-like spacing against a crouching target, so the guide
+ * shows the approved down-aim cel, the descending muzzle flash and the resolved
+ * contact exactly like the game resolves them.
+ */
+function shotDownScene(): PreviewScene {
+  const kind = moves.shotDown;
+  const distance = 415;
+  return {
+    steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
+      fight.worker.crouch = true;
+      if (!sessionOf(fight).requestShotDown('p1')) throw new Error('The down-shot preview could not stage the granted Officer aim');
+      return fight;
+    },
+  };
+}
+
+/**
  * The shepherd call scene (#569): the granted Officer stages the real call and
  * the whole run, contact, hold and leave through the session boundary, so the
  * pause guide shows the pinned turn/whistle cels and the approved dog.
@@ -108,11 +133,12 @@ function dashScene(): PreviewScene {
   };
 }
 
-/** A move preview, the standing-block preview, the dash preview or the Officer shot scene; the series card previews a jab. */
+/** A move preview, the standing-block preview, the dash preview or an Officer shot scene; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
   if (id === 'shot') return shotScene();
+  if (id === 'shotDown') return shotDownScene();
   if (id === 'dogSummon') return dogSummonScene();
   return attackScene(id === 'series' ? 'jab' : id as Attack);
 }

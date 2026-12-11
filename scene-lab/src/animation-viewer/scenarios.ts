@@ -119,7 +119,9 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const move = meta.move!, kind = moves[move];
   const actorLeads = matchup.actorSeat === 'p1';
   const miss = outcome === 'whiff';
-  const distance = miss ? ARENA_SPAN : contactDistance(move);
+  // The descending shot (#522) demonstrates at the preview-like spacing its query
+  // was authored for; every other move keeps its own contact distance.
+  const distance = miss ? ARENA_SPAN : move === 'shotDown' ? 415 : contactDistance(move);
   // A leading actor guards the dummy seat through the verified recipe; a seated
   // actor is guarded by the p1 dummy through the real held-input path.
   const dummyGuards = outcome === 'block' && actorLeads;

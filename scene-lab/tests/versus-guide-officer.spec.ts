@@ -9,7 +9,8 @@ import { harness } from '../browser-harness.ts';
  * panel itself names it.
  */
 const origin = harness.previewBase;
-const shotRow = (list: ReturnType<Page['locator']>) => list.locator('li').filter({ hasText: 'ВЫСТРЕЛ' });
+const straightRow = (list: ReturnType<Page['locator']>) => list.locator('li').filter({ hasText: 'ВЫСТРЕЛ' }).filter({ hasNotText: 'ВНИЗ' });
+const downRow = (list: ReturnType<Page['locator']>) => list.locator('li').filter({ hasText: 'ВЫСТРЕЛ ВНИЗ' });
 const panel = (action: string) => `.versus-fight .touch-controls [data-input="${action}"]`;
 
 /** Launches the two-human versus (p1, p2), claims both keyboard seats and waits for the fight. */
@@ -34,21 +35,23 @@ async function openVersus(page: Page, p1: string, p2: string): Promise<void> {
   await page.locator('#arena').focus();
 }
 
-test('the Officer mirror guide shows the shot for both seats with their bindings', async ({ page }) => {
+test('the Officer mirror guide shows both shots for both seats with their bindings', async ({ page }) => {
   test.setTimeout(180_000);
   await openVersus(page, 'officer', 'officer');
   await page.keyboard.press('Escape');
   await page.locator('#pause-guide').click();
 
-  // P1: the granted shot is the guide's one row, the chord in the seat's own keys.
+  // P1: the granted aims are the guide's shot rows, the chords in the seat's own keys.
   await page.locator('#versus-guide-p1').click();
   const p1List = page.locator('#versus-guide-list');
-  await expect(shotRow(p1List)).toHaveText(/← › → \+ J$/);
+  await expect(straightRow(p1List)).toHaveText(/← › → \+ J$/);
+  await expect(downRow(p1List)).toHaveText(/→ › ← \+ J$/);
 
-  // P2: the same row, mirrored by the facing and the seat's own keys.
+  // P2: the same rows, mirrored by the facing and the seat's own keys.
   await page.locator('#versus-guide-p2').click();
   const p2List = page.locator('#versus-guide-list');
-  await expect(shotRow(p2List)).toHaveText(/→ › ← \+ Num 7$/);
+  await expect(straightRow(p2List)).toHaveText(/→ › ← \+ Num 7$/);
+  await expect(downRow(p2List)).toHaveText(/← › → \+ Num 7$/);
 });
 
 test.describe('touch-only versus guide', () => {
@@ -85,9 +88,9 @@ test.describe('touch-only versus guide', () => {
     await page.locator('#pause-guide').tap();
     await page.locator('#versus-guide-p1').click();
     const commands = await page.locator('#versus-guide-list li > span:last-child').allTextContents();
-    // The granted shot and the granted shepherd call each print their direct
-    // panel button on touch, not the keyboard chord (#573, #569); the guards
-    // print their standing and low alternatives (#599).
-    expect(commands, 'the direct buttons print, not the chords').toEqual(['ВЫСТРЕЛ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
+    // The granted aims and the granted shepherd call each print their direct
+    // panel button on touch, not the keyboard chord (#573, #569, #522); the
+    // guards print their standing and low alternatives (#599).
+    expect(commands, 'the direct buttons print, not the chords').toEqual(['ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
   });
 });

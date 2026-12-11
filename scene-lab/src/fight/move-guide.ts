@@ -216,6 +216,13 @@ const entries: GuideEntry[] = [
     },
   },
   {
+    id: 'shotDown', group: 'shot', move: 'shotDown', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'light' }],
+    copy: {
+      ru: { label: 'Выстрел вниз участкового', use: 'Диагональный выстрел вниз: та же четверть здоровья цели и тот же магазин на шесть патронов, что у горизонтального. Достаёт присевшего, которого высокая линия проходит поверх. На сенсоре — кнопка «Выстрел вниз».', limit: 'Только стоя и с патроном: стоящая цель вне низкой линии остаётся не задета, присевший низкий блок получает половину. Выстрел стелется по земле и не летит дальше края арены.' },
+      en: { label: 'Officer downward shot', use: 'A diagonal downward shot: the same quarter of the target\'s health and the same six-cartridge magazine as the horizontal one. It reaches a crouching target the high line passes over. On touch it owns the dedicated Down shot button.', limit: 'Standing and loaded only: a standing target off the descending line stays untouched, a held low guard takes half. The shot rides the ground and stops at the arena edge.' },
+    },
+  },
+  {
     id: 'dogSummon', group: 'dog', steps: [{ hold: ['up'], button: 'heavy' }],
     copy: {
       ru: { label: 'Вызов овчарки', use: 'Один раз за раунд участковый свистит через два пальца, и овчарка вбегает из-за края экрана. Стоящую цель без блока она хватает за голень и держит; блок получает короткий щелчок и пробег мимо, лежащая или подброшенная цель остаётся нетронутой. На сенсоре — отдельная кнопка «Собака», на клавиатуре и геймпаде — ↑ + тяжёлый удар.', limit: 'Только стоя, из покоя и без своей собаки; вызов тратится на свистке, даже если участкового сбили сразу после него. Новый раунд и сброс практики возвращают вызов.' },

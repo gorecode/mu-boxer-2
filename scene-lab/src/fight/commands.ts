@@ -21,8 +21,8 @@ export function startsRecipe(prefix: readonly Attack[]): boolean {
 export function comboDamage(kind: Attack): number | undefined { return combatData.commands.combo.damage[kind]; }
 /** Startup of a continuation link before its first active cel; `undefined` keeps the ordinary windup. */
 export function comboWindup(kind: Attack): number | undefined { return combatData.commands.combo.windup[kind]; }
-export interface CommandState { forward: boolean; back: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
-export const commandState = (): CommandState => ({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
+export interface CommandState { forward: boolean; back: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; forwardBack: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
+export const commandState = (): CommandState => ({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
 /** Re-anchors held directions when the side changes; returns true when a previous facing was replaced. */
 export function rebaseDirections(state: CommandState, input: Input, facing: number): boolean {
   if (state.facing === facing) return false;
@@ -42,14 +42,16 @@ export function observeDirections(state: CommandState, input: Input, facing: num
     state.backForward = now - state.backTap <= combatData.commands.directionWindow ? now : -Infinity;
     state.forwardTap = now;
     state.backTap = -Infinity;
+    state.forwardBack = -Infinity;
   }
   state.forward = forward;
   if (back && !state.back) {
+    state.forwardBack = now - state.forwardTap <= combatData.commands.directionWindow ? now : -Infinity;
     state.backTap = now;
     state.forwardTap = state.forwardDouble = state.backForward = -Infinity;
   }
   state.back = back;
-  if (input.block || input.up || input.down || input.left && input.right) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity; }
+  if (input.block || input.up || input.down || input.left && input.right) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity; }
   const modifier = input.down ? 'upper' : input.up ? 'overhand' : back ? 'backfist' : null;
   if (input.block || forward) { state.modifier = null; state.modifierUntil = -Infinity; }
   else if (modifier || state.heldModifier) { state.modifier = modifier ?? state.heldModifier; state.modifierUntil = now + combatData.commands.modifierWindow; }
@@ -114,20 +116,23 @@ export function workerCommand(state: CommandState, input: Input, facing: number,
 }
 
 /**
- * Campaign Officer profile on the shared chord grammar (#521): back → forward with
- * any attack button asks for his one granted attack, the shot; the plain buttons
- * resolve to their own raw kinds, which the shared gate refuses for a fighter that
- * declares nothing behind them. The grammar mirrors the Worker's special moves, so
- * the pad reaches the shot through the same semantic buttons and the touch panel
- * keeps its dedicated direct button. No existing mapping changes: the chord is
- * answered only by a seat whose character declares the shot.
+ * Campaign Officer profile on the shared chord grammar (#521, #522): back → forward with
+ * any attack button asks for his horizontal shot, the mirrored forward → back chord asks
+ * for the downward aim; the plain buttons resolve to their own raw kinds, which the
+ * shared gate refuses for a fighter that declares nothing behind them. The grammar
+ * mirrors the Worker's special moves, so the pad reaches both shots through the same
+ * semantic buttons and the touch panel keeps its dedicated direct buttons. No existing
+ * mapping changes: a chord is answered only by a seat whose character declares that aim.
  */
 export function officerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack | 'light' {
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   const backForward = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
-  if (grounded && backForward) {
-    state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
-    return 'shot';
+  const forwardBack = !forward && now - state.forwardBack <= combatData.commands.specialWindow && state.forwardBack >= state.backForward;
+  if (grounded && (forwardBack || backForward)) {
+    const down = forwardBack && state.forwardBack >= state.backForward;
+    state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+    return down ? 'shotDown' : 'shot';
   }
   return button === 'light' ? 'light' : button === 'heavy' ? 'heavy' : button === 'leadKick' ? 'leadKick' : 'rearKick';
 }

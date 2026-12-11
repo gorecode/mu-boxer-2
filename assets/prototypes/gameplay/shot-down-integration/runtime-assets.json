@@ -1,0 +1,21 @@
+[
+ {
+  "key": "officer",
+  "index": 19,
+  "id": "shot-down-aim",
+  "source": "handoff/precinct-graphics/shot-down/frames/down-aim.png",
+  "source_revision": "92a7bb52a43b924f45086755fb51a3166d268d18",
+  "source_sha256": "2bffe82c76ed10997416d8921bd255896bb55fd6ef50e6f2fde625732328ac36",
+  "runtime": "public/art/fight/officer-19.webp",
+  "runtime_sha256": "4b7838d29f0ab3151cbad8bcfc21c91bea6d1d4444439da3ccda052427188343",
+  "registration": {
+   "width": 590,
+   "height": 590,
+   "anchorX": 364,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ }
+]

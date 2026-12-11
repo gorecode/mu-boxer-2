@@ -1,6 +1,6 @@
 import { combatData, freeze, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { officerShotBase, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -77,10 +77,17 @@ export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): num
 export const boxerHurtByPose = combatData.geometry.boxer;
 const workerHurtByPose = combatData.geometry.worker;
 function hurtForPose(kind: string, pose: number): readonly Box[] {
-  // The shot's drawing keys are the Officer's approved clip (#521): its pose-derived
-  // hurt is the measured per-key envelope, so profile edits and snapshot restores
-  // keep the same geometry the live resolver reads.
+  // The shots' drawing keys are the Officer's approved clips (#521, #522): their
+  // pose-derived hurt is the measured per-key envelope, so profile edits and
+  // snapshot restores keep the same geometry the live resolver reads.
   if (kind === 'shot') return combatData.geometry.officerShot[pose - officerShotBase] ?? standing;
+  // The down clip reuses B's draw and holster keys around its own aim key (#522),
+  // so its pose-derived hurt resolves the same way: the down-aim envelope for the
+  // aim key, B's measured envelopes for the shared keys.
+  if (kind === 'shotDown') {
+    return combatData.geometry.officerShotDown[pose - officerShotDownBase]
+      ?? combatData.geometry.officerShot[pose - officerShotBase] ?? standing;
+  }
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }
@@ -109,6 +116,7 @@ export function strikeMove(kind: Attack, strike: number, catalog: MoveCatalog = 
 export function strikeStarts(kind: Attack, cels: readonly DeepReadonly<Cel>[]): number[] {
   const start = (index: number): number => cels.slice(0, index).reduce((sum, cel) => sum + cel.duration, 0);
   if (kind === 'shot') return [combatData.shot.release];
+  if (kind === 'shotDown') return [combatData.shot.down.release];
   const active = cels.flatMap((cel, index) => cel.phase === 'active' ? [index] : []);
   if (!active.length) return [];
   const windup = start(active[0]!), span = start(active.at(-1)! + 1) - windup;

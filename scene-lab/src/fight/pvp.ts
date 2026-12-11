@@ -86,6 +86,8 @@ export class PvPRound {
   shotOf(seat: Seat): { ammo: number; available: boolean } { return this.session.shotOf(seat); }
   /** The seat's voluntary shot request: one shared-gate revalidation, then the action (#520). */
   requestShot(seat: Seat): boolean { return this.session.requestShot(seat); }
+  /** The seat's voluntary downward-shot request: the same gate, the descending aim (#522). */
+  requestShotDown(seat: Seat): boolean { return this.session.requestShotDown(seat); }
   /** The live dog-call contract of one seat: calls left and whether the shared gate would start it (#568). */
   dogOf(seat: Seat): { calls: number; available: boolean } { return this.session.dogOf(seat); }
   /** The seat's voluntary dog-call request: one shared-gate revalidation, then the call sequence (#568). */

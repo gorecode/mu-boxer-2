@@ -43,6 +43,7 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'sweep', group: 'punches', move: 'sweep', steps: [{ button: 'leadKick' }], copy: blank('sweep') },
   { id: 'overhead', group: 'punches', move: 'overhead', steps: [{ button: 'rearKick' }], copy: blank('overhead') },
   guideEntryById('shot')!,
+  guideEntryById('shotDown')!,
   guideEntryById('dogSummon')!,
   { id: 'block', group: 'defense', alternatives: true, steps: [{ button: 'block' }, { hold: ['down'], button: 'block' }], copy: sharedCopy('block') },
   { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: sharedCopy('dash') },
@@ -138,16 +139,17 @@ function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string
 }
 
 /**
- * The direct Shot button of the panel that owns one (#573): the name part of
- * the panel label, the way the leg buttons print in a guide command.
+ * The direct button name of the panel row that owns one (#573, #522): the name
+ * part of the panel label, the way the leg buttons print in a guide command.
  */
-const shotButtonName = (): string => i18n.t('hud:touch.officerShot').split(' · ')[0]!;
+const shotButtonName = (key: 'hud:touch.officerShot' | 'hud:touch.officerShotDown'): string => i18n.t(key).split(' · ')[0]!;
 
 export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry = FIGHTERS): string {
-  // A touch panel with the direct Shot button (#573) fires the granted shot
-  // on that tap alone: the guide quotes the button, not the keyboard chord.
-  if (device?.kind === 'touch' && entry.move === 'shot' && fighterTouchInputs(character, source).includes('shot')) {
-    return shotButtonName();
+  // A touch panel with the direct Shot buttons (#573, #522) fires each granted
+  // aim on that tap alone: the guide quotes the button, not the keyboard chord.
+  if (device?.kind === 'touch' && (entry.move === 'shot' || entry.move === 'shotDown') &&
+    fighterTouchInputs(character, source).includes(entry.move)) {
+    return shotButtonName(entry.move === 'shot' ? 'hud:touch.officerShot' : 'hud:touch.officerShotDown');
   }
   // The touch panel's direct dog button (#569) sends the call on that tap alone.
   if (device?.kind === 'touch' && entry.id === 'dogSummon' && fighterTouchInputs(character, source).includes('dogSummon')) {

@@ -37,11 +37,12 @@ test('worker cards select the existing worker move, not the boxer scene with the
   assert.ok(target!.use.length > 0 && target!.limit.length > 0, 'worker card keeps threat and answer copy');
 });
 
-test(`the officer's one owned move yields exactly its card`, () => {
+test(`the officer's owned moves yield exactly their cards`, () => {
   const officer = referenceEntries(characterById('officer'));
-  assert.equal(officer.length, 1);
-  assert.equal(officer[0]!.scene.move, 'shot');
+  assert.equal(officer.length, 2);
+  assert.deepEqual(officer.map(entry => entry.scene.move), ['shot', 'shotDown']);
   assert.equal(referenceTarget('officer', 'shot')?.scene.move, 'shot');
+  assert.equal(referenceTarget('officer', 'shotDown')?.scene.move, 'shotDown');
   assert.equal(referenceTarget('officer', 'idle'), null, 'state scenes are not cards');
 });
 

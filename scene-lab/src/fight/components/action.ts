@@ -24,7 +24,7 @@ export class ActionComponent {
     // The ranged launch rides the action: the window opens with the move, so a clod never spawns from a bare pose change.
     if (kind === 'dirtFlick') this.armDirt(options.time ?? 0);
     // The shot rides the action the same way: its release window belongs to this execution (#520, #575).
-    if (kind === 'shot') this.armShot(options.time ?? 0, exec);
+    if (kind === 'shot' || kind === 'shotDown') this.armShot(options.time ?? 0, exec);
   }
   advance(dt: number, emit: (type: FightEvent['type']) => void): void {
     const f = this.state;

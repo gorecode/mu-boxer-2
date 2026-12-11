@@ -100,8 +100,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * Version 30 is that bump for the production dog call (#569): the Officer owns the
  * summon grant and answers its heavy-button chord, so the human and CPU request paths
  * reach a capability the earlier rules did not hand out.
+ * Version 31 is that bump for the Officer's downward shot (#522): the production
+ * Officer declares the shotDown grant, the catalog gains its clip, measured hurt
+ * envelope, authored muzzle and data-defined descending query on the shared magazine,
+ * and the facing-guard rule covers the descending line with a crouching guard — so a
+ * moment recorded before the aim replays under other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 30;
+export const RULES_IDENTITY_VERSION = 31;
 
 export interface RulesIdentity { version: number; digest: string }
 

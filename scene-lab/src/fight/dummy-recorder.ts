@@ -131,6 +131,8 @@ const DOUBLE_FORWARD: readonly SemanticEvent[] =
   [relDir(REL), relDir(REL_FORWARD), relDir(REL), relDir(REL_FORWARD)];
 /** Back→forward: the release clears a held back so both edges land inside the direction window. */
 const BACK_FORWARD: readonly SemanticEvent[] = [relDir(REL), relDir(REL_BACK), relDir(REL_FORWARD)];
+/** Forward→back: the release clears a held forward so both edges land inside the direction window (#522). */
+const FORWARD_BACK: readonly SemanticEvent[] = [relDir(REL), relDir(REL_FORWARD), relDir(REL_BACK)];
 /**
  * The semantic command of every attack injection: the directions and presses the model's own
  * command recognizer resolves back to the injected move kind. One exhaustive entry per kind,
@@ -157,6 +159,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   spin: [...DOUBLE_FORWARD, relPress('heavy')],
   dirtFlick: [...BACK_FORWARD, relPress('light')],
   shot: [...BACK_FORWARD, relPress('light')],
+  shotDown: [...FORWARD_BACK, relPress('light')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */
