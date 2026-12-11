@@ -428,6 +428,7 @@ export const hud = {
     shove: 'ОТБОЙ ДРЕВКОМ',
     lowHigh: 'ПОДСЕЧКА → СВЕРХУ',
     dirtFlick: 'ПОДБРОС ЗЕМЛИ',
+    shot: 'ВЫСТРЕЛ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

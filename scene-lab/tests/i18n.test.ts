@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { createInstance } from 'i18next';
+import { ATTACK_IDS } from '../src/fight/combat-data.ts';
 import { common as commonRu, game as gameRu, hud as hudRu } from '../src/i18n/resources.ts';
 import { common as commonEn, game as gameEn, hud as hudEn } from '../src/i18n/resources.en.ts';
 import { changeLocale, i18n, onLocaleChange, readStoredLocale, storeLocale } from '../src/i18n/index.ts';
@@ -51,6 +52,19 @@ function resolvedKeys(catalog: Record<string, unknown>, language: string): Set<s
 describe('i18n catalogs', () => {
   it('ru and en expose the same base keys in every namespace', () => {
     assert.deepEqual([...resolvedKeys(catalogs.en, 'en')].sort(), [...resolvedKeys(catalogs.ru, 'ru')].sort());
+  });
+
+  it('every combat-catalog attack resolves a live-callout label in both languages', () => {
+    // The live fight and Versus callouts render `hud:moves.<kind>` while an
+    // action runs; a missing key would print the raw key to the player.
+    const ru = i18n.getFixedT('ru', 'hud');
+    const en = i18n.getFixedT('en', 'hud');
+    for (const kind of ATTACK_IDS) {
+      assert.ok(ru(`moves.${kind}`) !== `moves.${kind}`, `missing ru callout label: hud:moves.${kind}`);
+      assert.ok(en(`moves.${kind}`) !== `moves.${kind}`, `missing en callout label: hud:moves.${kind}`);
+    }
+    assert.equal(ru('moves.shot'), 'ВЫСТРЕЛ');
+    assert.equal(en('moves.shot'), 'SHOT');
   });
 
   it('combo message renders correct plural forms in both languages', () => {
