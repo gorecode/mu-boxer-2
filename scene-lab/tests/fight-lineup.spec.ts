@@ -71,6 +71,52 @@ test('the intro selector launches the Officer in seat two with his real labels, 
   expect(errors).toEqual([]);
 });
 
+test('the lineup option labels re-translate when the language flips in both directions', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page);
+
+  // Different fighters in the two seats before any switch.
+  await page.locator('#lineup-p1').selectOption('officer');
+  await page.locator('#lineup-p2').selectOption('worker');
+  const p1 = page.locator('#lineup-p1');
+  const p2 = page.locator('#lineup-p2');
+  await expect(p1.locator('option[value="boxer"]')).toHaveText('БОКСЁР');
+  await expect(p2.locator('option[value="officer"]')).toHaveText('УЧАСТКОВЫЙ');
+
+  // RU → EN: every option label re-resolves in both selectors, the seats stay.
+  await page.locator('#fight-lang-en').click();
+  for (const seat of [p1, p2]) {
+    await expect(seat.locator('option[value="boxer"]')).toHaveText('BOXER');
+    await expect(seat.locator('option[value="worker"]')).toHaveText('WORKER');
+    await expect(seat.locator('option[value="officer"]')).toHaveText('OFFICER');
+  }
+  await expect(p1).toHaveValue('officer');
+  await expect(p2).toHaveValue('worker');
+
+  // The launch keeps the intended fighters.
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-player-character', 'officer');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
+
+  // EN → RU without reloading: labels flip back, the seats and restart keep the same pair.
+  await page.locator('#fight-lang-ru').click();
+  await expect(p1.locator('option[value="boxer"]')).toHaveText('БОКСЁР');
+  await expect(p1.locator('option[value="worker"]')).toHaveText('РАБОЧИЙ');
+  await expect(p1.locator('option[value="officer"]')).toHaveText('УЧАСТКОВЫЙ');
+  await expect(p2.locator('option[value="worker"]')).toHaveText('РАБОЧИЙ');
+  await expect(p1).toHaveValue('officer');
+  await expect(p2).toHaveValue('worker');
+  await page.keyboard.press('r');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
+  await expect(arena(page)).toHaveAttribute('data-player-character', 'officer');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
+  expect(errors).toEqual([]);
+});
+
 test('a mirror lineup launches both seats of one fighter with seat-marked labels', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
