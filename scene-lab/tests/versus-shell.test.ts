@@ -59,10 +59,10 @@ test('the worker pause guide does not promise boxer kicks', () => {
   assert.ok(boxer.includes('heelSlide'));
 });
 
-test('the Officer pause guide shows the granted shot on both seats (#573)', () => {
+test('the Officer pause guide shows the granted shot and the guards on both seats (#573, #599)', () => {
   const entries = versusGuideEntries('officer');
-  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['shot'], 'the shot is the Officer guide’s one row');
-  // The row is the shared catalog's card, not a parallel copy.
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['shot', 'block'], 'the shot and the guards are the Officer guide’s rows');
+  // The rows are the shared catalog's cards, not parallel copies.
   assert.equal(entries[0], guideEntryById('shot'));
   i18n.changeLanguage('ru');
   assert.equal(versusEntryName(entries[0], 'ru'), 'ВЫСТРЕЛ');

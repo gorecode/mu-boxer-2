@@ -349,8 +349,8 @@ test('a knockdown and the round result keep the idle fallback over the walk', ()
 
 test('the walk C assets are certified: six sources, lossless WebP, registration and character lookup', () => {
   assert.equal(FIGHTERS.descriptor('officer').art.spriteSet, 'officer');
-  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 10);
-  assert.equal(spriteSets.officer.count, 11);
+  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 13);
+  assert.equal(spriteSets.officer.count, 14);
   assert.equal(characterWalkSpeed('officer'), 320);
   assert.equal(records.length, 6);
   const sums = new Map(readFileSync(new URL('../../handoff/precinct-graphics/walk-c/SHA256SUMS', import.meta.url), 'utf8')
