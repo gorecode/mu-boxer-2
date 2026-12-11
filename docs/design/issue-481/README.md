@@ -25,7 +25,9 @@ when both are present and exits nonzero otherwise.
   space gain, and a `finished` outcome that kept `sidesSwapped: true`. A dash
   with a punish input can never stand in for this example, whatever its gap or
   outcome. The gain verdict and the gap come from the frame log, not from the
-  drive's tick.
+  drive's tick. The band compares the distance measured from the dash-start
+  frame coordinates (`rawGap`, strictly above 260 px and at most 340 px); the
+  record's `gap` is that distance rounded for display (#525).
 * **Interrupted attempt:** a different dash with `response: "punish"` whose
   outcome is `caught` with a real `workerReaction`. Its `catchTiming` records
   whether the observed catch happened `before-swap` or `after-swap`, and

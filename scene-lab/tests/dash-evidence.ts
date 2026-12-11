@@ -8,6 +8,8 @@
  * The classification is pure and frame-derived: dash boundaries, gaps, gain, sides and
  * outcomes come from the sampled `data-*` frames. The drive only supplies the response
  * it gave each dash (watch or punish), so the summary and the frame records cannot drift.
+ * The medium band compares the distance measured from the dash-start frame coordinates;
+ * rounding to whole pixels happens for display only, after the classification (#525).
  */
 import { checkFightClock, type ClockCheck } from './dash-clock.ts';
 
@@ -51,7 +53,10 @@ export interface DashRecord {
   readonly n: number;
   readonly startTime: number | null;
   readonly endTime: number | null;
+  /** The start distance rounded for display; the band check reads `rawGap` instead. */
   readonly gap: number;
+  /** The start distance measured from the dash-start frame coordinates; the band check compares this. */
+  readonly rawGap: number;
   readonly px: number;
   readonly wx: number;
   readonly gainPositive: boolean;
@@ -105,6 +110,8 @@ const number = (value: unknown): number | null => typeof value === 'number' && N
 const time = (frame: DashFrame): number | null => number(frame.t);
 const text = (value: unknown): string => typeof value === 'string' ? value : '';
 const dashing = (frame: DashFrame): boolean => text(frame.wDash).length > 0;
+/** A measured distance as the report shows it: float noise trimmed, never rounded into the band. */
+const measured = (value: number): string => String(Number(value.toFixed(6)));
 
 interface OpenDash {
   readonly start: DashFrame;
@@ -130,6 +137,7 @@ function finishDash(n: number, open: OpenDash, end: DashFrame | null): DashRecor
     startTime,
     endTime,
     gap: Math.round(Math.abs(open.px - open.wx)),
+    rawGap: Math.abs(open.px - open.wx),
     px: Math.round(open.px),
     wx: Math.round(open.wx),
     gainPositive: gain.gain,
@@ -206,8 +214,8 @@ export function classifyDashes(
 function watchedReason(dash: DashRecord): string[] {
   const reasons: string[] = [];
   if (dash.response === null) reasons.push('its response was not recorded');
-  if (dash.gap <= DASH_ARENA.closeGap) reasons.push(`gap ${dash.gap} is inside the ${DASH_ARENA.closeGap} px close band`);
-  else if (dash.gap > DASH_ARENA.maxGap) reasons.push(`gap ${dash.gap} is beyond the ${DASH_ARENA.maxGap} px reach`);
+  if (dash.rawGap <= DASH_ARENA.closeGap) reasons.push(`gap ${measured(dash.rawGap)} is inside the ${DASH_ARENA.closeGap} px close band`);
+  else if (dash.rawGap > DASH_ARENA.maxGap) reasons.push(`gap ${measured(dash.rawGap)} is beyond the ${DASH_ARENA.maxGap} px reach`);
   if (!dash.gainPositive) reasons.push('the crossing is not gain-positive');
   if (dash.outcome === 'caught') reasons.push(`the Worker was caught ${dash.catchTiming ?? ''}`.trim());
   else if (dash.outcome === 'unfinished') reasons.push('the outcome was never observed');
@@ -238,8 +246,8 @@ export function validateRoute(frames: readonly DashFrame[], responses: readonly 
     dash.outcome === 'finished'
     && dash.sidesSwapped
     && dash.gainPositive
-    && dash.gap > DASH_ARENA.closeGap
-    && dash.gap <= DASH_ARENA.maxGap
+    && dash.rawGap > DASH_ARENA.closeGap
+    && dash.rawGap <= DASH_ARENA.maxGap
     && dash.startTime !== null
     && dash.endTime !== null) ?? null;
   if (!crossing) {
