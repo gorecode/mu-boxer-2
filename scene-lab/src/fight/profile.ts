@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 import {
   deriveHurt, durationValid, moves, poseValid, boxValid, snapshotCels,
   type Attack, type Box, type Cel, type CelPhase, type CelsSnapshot,
@@ -76,6 +77,29 @@ function parseBox(value: unknown, where: string): Box {
   if (!boxValid(box)) throw new ProfileError(`${where}: контакт выходит за допустимые пределы.`);
   return box;
 }
+const ms = (seconds: number): number => Math.round(seconds * 1000);
+/**
+ * The Officer shot is one approved clip tied to one fixed release boundary (#577):
+ * the profile may carry the registered keys unchanged but never redefine them.
+ * The expected pose, duration, contacts and the release clock come from the same
+ * catalog definition and `shot` tuning the live renderer and release read, so a
+ * conflicting import is refused before the active profile or a saved moment changes.
+ */
+function assertApprovedShotCel(index: number, cel: Cel): void {
+  const approved = moves.shot.cels[index];
+  const same = approved !== undefined && cel.duration === approved.duration && cel.pose === approved.pose &&
+    cel.hit.length === approved.hit.length && cel.hit.every((box, i) => box.left === approved.hit[i]!.left &&
+      box.bottom === approved.hit[i]!.bottom && box.right === approved.hit[i]!.right && box.top === approved.hit[i]!.top);
+  if (same) return;
+  const release = ms(combatData.shot.release);
+  const total = ms(moves.shot.cels.reduce((sum, entry) => sum + entry.duration, 0));
+  if (approved === undefined) {
+    throw new ProfileError(`Приём shot, фаза ${index + 1}: выстрел Участкового закреплён за утверждённым клипом (выпуск на ${release} мс, весь приём ${total} мс).`);
+  }
+  throw new ProfileError(`Приём shot, фаза ${index + 1}: выстрел Участкового закреплён за утверждённым клипом и не редактируется ` +
+    `(выпуск на ${release} мс, весь приём ${total} мс); ожидались поза ${approved.pose} и ${ms(approved.duration)} мс, ` +
+    `а профиль задаёт позу ${cel.pose} и ${ms(cel.duration)} мс.`);
+}
 function parseMove(kind: Attack, entry: unknown, legacy: boolean): Cel[] {
   const current = moves[kind], where = `Приём ${kind}`;
   let celsRaw: unknown;
@@ -107,7 +131,9 @@ function parseMove(kind: Attack, entry: unknown, legacy: boolean): Cel[] {
     if (raw.hit.length !== current.cels[index].hit.length) throw new ProfileError(`${celWhere}: число контактов не совпадает.`);
     if (raw.hit.length && current.cels[index].phase !== 'active') throw new ProfileError(`${celWhere}: контакт допустим только в активной фазе.`);
     const hit = raw.hit.map((box, boxIndex) => parseBox(box, `${celWhere}, контакт ${boxIndex + 1}`));
-    return { phase: current.cels[index].phase, duration: raw.duration, pose: raw.pose, hurt: deriveHurt(kind, raw.pose), hit };
+    const cel: Cel = { phase: current.cels[index].phase, duration: raw.duration, pose: raw.pose, hurt: deriveHurt(kind, raw.pose), hit };
+    if (kind === 'shot') assertApprovedShotCel(index, cel);
+    return cel;
   });
 }
 export function parseMovesProfile(text: string): CelsSnapshot {

@@ -293,6 +293,10 @@ test('the file validator rejects unsupported versions, builds, order, sizes and 
   assert.throws(() => parseFightReplay(mutate(replay, copy => {
     (copy.profile as { moves: { jab: { cels: { duration: number }[] } } }).moves.jab.cels[0]!.duration = 0;
   })), /профиль несовместим/);
+  assert.throws(() => parseFightReplay(mutate(replay, copy => {
+    const shot = (copy.profile as { moves: { shot: { cels: { pose: number; duration: number }[] } } }).moves.shot.cels[0]!;
+    shot.pose = 10; shot.duration = .4;
+  })), /выстрел Участкового.*190 мс/);
   assert.throws(() => parseFightReplay('x'.repeat(MAX_REPLAY_BYTES + 1)), /больше 8 МБ/);
   assert.throws(() => parseFightReplay('{'), /корректный JSON/);
 

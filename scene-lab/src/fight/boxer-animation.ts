@@ -69,8 +69,8 @@ export function idleFallbackWalkPosition(character: CharacterId, f: Fighter, fig
  * (#521) — draw, b-ready and b-shot play exactly as the approved registration
  * times them, mirrored with the fighter like every other drawing.
  */
-export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS): number {
-  if (f.action?.kind === 'shot') return celAt('shot', f.action.time, baselineMoves).cel.pose;
+export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): number {
+  if (f.action?.kind === 'shot') return celAt('shot', f.action.time, catalog).cel.pose;
   return idleFallbackWalkDraw(character, f, fighters) ?? fighterIdlePose(character, time, fighters);
 }
 
@@ -83,13 +83,13 @@ export interface IdleFallbackDraw { idleCel: number | null; walkCel: number | nu
  * live and the drawing in use. Non-idle-fallback fighters return `null`; their
  * ordinary move cels already report through the action diagnostics.
  */
-export function idleFallbackDrawData(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS): IdleFallbackDraw | null {
+export function idleFallbackDrawData(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): IdleFallbackDraw | null {
   if (fighters.descriptor(character).art.reactions !== 'idle') return null;
   const walk = idleFallbackWalkPosition(character, f, fighters);
   return {
     idleCel: walk === null ? fighterIdlePose(character, time, fighters) : null,
     walkCel: walk,
-    pose: idleFallbackPose(character, f, time, fighters),
+    pose: idleFallbackPose(character, f, time, fighters, catalog),
   };
 }
 
@@ -271,7 +271,7 @@ export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId
   const id = character ?? (worker ? 'worker' : 'boxer');
   const descriptor = fighters.descriptor(id);
   if (descriptor.art.reactions === 'idle') {
-    return { category: descriptor.art.spriteSet, index: idleFallbackPose(id, f, time, fighters) };
+    return { category: descriptor.art.spriteSet, index: idleFallbackPose(id, f, time, fighters, catalog) };
   }
   return spriteSelection(f, worker, false, catalog);
 }

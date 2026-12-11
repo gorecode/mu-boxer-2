@@ -51,6 +51,13 @@ test('move profile import, undo/redo, invalid file and drag each keep one honest
   await pick(page, invalidPath);
   await expect(page.locator('#training-status')).toContainText('недопустимая длительность');
   await expect(page.locator('#edit-duration')).toHaveValue('200');
+  const shotPath = info.outputPath('invalid-shot-profile.json'), shotEdited = JSON.parse(text);
+  shotEdited.moves.shot.cels[0].pose = 10; shotEdited.moves.shot.cels[0].duration = .4;
+  await writeFile(shotPath, JSON.stringify(shotEdited));
+  await pick(page, shotPath);
+  await expect(page.locator('#training-status')).toContainText('выстрел Участкового');
+  await expect(page.locator('#training-status')).toContainText('190 мс');
+  await expect(page.locator('#edit-duration')).toHaveValue('200');
   await page.locator('#edit-undo').click(); await expect(page.locator('#edit-duration')).toHaveValue('80');
   await page.locator('#edit-redo').click(); await expect(page.locator('#edit-duration')).toHaveValue('200');
 

@@ -773,7 +773,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const walk = idleFallbackWalkPosition(character, fighter, fighters);
       hud.dataset(`${name}IdleCel`, walk === null ? String(fighterIdlePose(character, fight.time, fighters)) : '');
       hud.dataset(`${name}WalkCel`, walk === null ? '' : String(walk));
-      hud.dataset(`${name}Pose`, String(idleFallbackPose(character, fighter, fight.time, fighters)));
+      hud.dataset(`${name}Pose`, String(idleFallbackPose(character, fighter, fight.time, fighters, session.moves)));
     }
     hud.dataset('training', String(fight.training.enabled)); hud.dataset('frozen', String(training.frozen()));
     hud.dataset('time', String(fight.time)); hud.dataset('aiIntent', fight.brain.intent); hud.dataset('gap', String(fight.training.gap));

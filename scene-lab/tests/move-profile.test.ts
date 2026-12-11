@@ -41,6 +41,35 @@ test('move profile roundtrip restores duration, pose, contact and derived hurt',
   } finally { resetCels(moves); }
 });
 
+test('the Officer shot clip is fixed by its registration and conflicting profiles are refused', () => {
+  const approvedText = serializeMovesProfile();
+  assert.doesNotThrow(() => parseMovesProfile(approvedText));
+  const cases: Array<(data: ProfileData) => void> = [
+    data => { data.moves.shot.cels[0]!.pose = 10; },
+    data => { data.moves.shot.cels[0]!.duration = .4; },
+    data => { data.moves.shot.cels[2]!.pose = 8; },
+  ];
+  for (const mutate of cases) {
+    const data = JSON.parse(approvedText) as ProfileData, before = JSON.stringify(data.moves.shot);
+    mutate(data);
+    assert.notEqual(JSON.stringify(data.moves.shot), before);
+    assert.throws(() => parseMovesProfile(JSON.stringify(data)), (error: unknown) => {
+      assert.ok(error instanceof ProfileError);
+      assert.match(error.message, /shot/);
+      assert.match(error.message, /190 мс/);
+      assert.match(error.message, /330 мс/);
+      return true;
+    });
+  }
+  // The same registration binds the legacy v1 export.
+  const legacy = { version: 1, moves: snapshotCels() };
+  legacy.moves.shot[0] = { ...legacy.moves.shot[0]!, duration: .4 };
+  assert.throws(() => parseMovesProfile(JSON.stringify(legacy)), /shot/);
+  // The approved clip itself is accepted and round-trips unchanged.
+  const parsed = parseMovesProfile(approvedText);
+  assert.deepEqual(parsed.shot, snapshotCels().shot);
+});
+
 test('legacy version 1 export is accepted when topology matches and hurt is re-derived', () => {
   try {
     const snapshot = snapshotCels(moves), jab = snapshot.jab as unknown as Cel[];
