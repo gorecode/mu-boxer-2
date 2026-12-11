@@ -234,7 +234,10 @@ anyway is a named error.
 **Media validation** — the validator checks declared indices against the
 registered drawing counts (`sprite-sets.ts`) at registration: an idle or walk
 cel past the set's count, a duration that is not a positive finite ms value,
-or a repeated idle index is an authoring error before any consumer runs. The
+or a repeated idle index is an authoring error before any consumer runs. A
+granted attack whose baseline cels reach past the fighter's drawings is the
+same named error, naming the fighter, the move and the unavailable drawing,
+while the gate keeps its own art check for an edited session catalog. The
 asset loader still loads every registered set; a descriptor with valid owned
 assets needs no load branch anywhere.
 
