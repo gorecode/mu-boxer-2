@@ -115,6 +115,18 @@ export function workerCommand(state: CommandState, input: Input, facing: number,
   return button === 'leadKick' ? 'sweep' : 'overhead';
 }
 
+/** The back → forward window of the Officer chord, read without consuming its stamps. */
+export function officerChord(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  return grounded && !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
+}
+
+/** The mirrored forward → back window of the downward aim, read without consuming its stamps (#522). */
+export function officerChordDown(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  return grounded && !forward && now - state.forwardBack <= combatData.commands.specialWindow && state.forwardBack >= state.backForward;
+}
+
 /**
  * Campaign Officer profile on the shared chord grammar (#521, #522): back → forward with
  * any attack button asks for his horizontal shot, the mirrored forward → back chord asks
@@ -125,12 +137,8 @@ export function workerCommand(state: CommandState, input: Input, facing: number,
  * mapping changes: a chord is answered only by a seat whose character declares that aim.
  */
 export function officerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack | 'light' {
-  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
-  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
-  const backForward = !back && now - state.backForward <= combatData.commands.specialWindow && state.backForward >= state.forwardDouble;
-  const forwardBack = !forward && now - state.forwardBack <= combatData.commands.specialWindow && state.forwardBack >= state.backForward;
-  if (grounded && (forwardBack || backForward)) {
-    const down = forwardBack && state.forwardBack >= state.backForward;
+  if (officerChordDown(state, input, facing, now, grounded) || officerChord(state, input, facing, now, grounded)) {
+    const down = state.forwardBack >= state.backForward;
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
     return down ? 'shotDown' : 'shot';
   }

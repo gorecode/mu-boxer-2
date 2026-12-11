@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, officerChord, officerChordDown, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -142,6 +142,22 @@ export class PlayerCommandSource {
     return { ...idleInput(), ...frame };
   }
   /**
+   * Whether the seat's character answers an ordinary press of this button (#529).
+   * The declared `commands` of the descriptor are the contract: an undeclared
+   * button is refused before it is recognized or buffered, so it leaves the action
+   * sequence and the pending input untouched. The mappings answered without a
+   * declared button are the Officer chords of #521 and #522: a non-boxer seat that
+   * declares the shots completes back → forward or the mirrored forward → back
+   * with any attack button.
+   */
+  private answers(s: Fight, button: PressButton, held: Input): boolean {
+    if (this.context.fighters.descriptor(s.match[this.seat]).commands.includes(button)) return true;
+    const p = this.me(s);
+    return !this.boxer(s) && this.declares(s, 'shot') &&
+      (officerChord(this.rt(s).commands, held, p.facing, s.time, p.y === 0) ||
+        officerChordDown(this.rt(s).commands, held, p.facing, s.time, p.y === 0));
+  }
+  /**
    * The Officer's distinct dog command (#569): a heavy press while up is held,
    * answered only by a seat that declares the call. Up is inert for the Officer
    * (no jump), so the chord never fights the crouch and guard grants (#599);
@@ -174,6 +190,10 @@ export class PlayerCommandSource {
       const strike = event.context ?? frame;
       if (strike.block) {
         if (event.trace !== undefined) this.trace.blocked.push(event.trace);
+        continue;
+      }
+      if (event.type === 'press' && !this.answers(s, event.button, this.frameInput(strike))) {
+        this.dropTrace(event.trace ?? null, 'undeclared-button');
         continue;
       }
       // The dog chord is a voluntary request, not a catalog action: it sets the
@@ -255,7 +275,7 @@ export class PlayerCommandSource {
       observeDirections(this.rt(s).commands, input, this.me(s).facing, s.time);
       const dash = !!input.dodge && !this.rt(s).held.dodge && this.toward(s, input);
       if (dash) this.rt(s).dashRequested = true;
-      for (const kind of legacyRequests(s, input, button => this.commandFor(s, button, input))) {
+      for (const kind of legacyRequests(s, input, button => this.answers(s, button, input) ? this.commandFor(s, button, input) : null)) {
         // A dodge press toward the opponent is the dash; the back dodge belongs to the Boxer alone.
         if (kind === 'dodge' && (dash || !this.boxer(s))) continue;
         // The legacy DTO API is the scenario/diagnostic path, not a voluntary device request.
