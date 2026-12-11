@@ -5,7 +5,7 @@ import { FIGHTERS, UnknownFighterError, defineFighterRegistry, type FighterDescr
 import { versusCommand, versusGuideEntries, versusRecipeLabels } from '../src/game/versus-guide.ts';
 
 /** Command of one move card as a touch seat driving that fighter reads it. */
-const touchCommand = (character: 'boxer' | 'worker', move: string, facing: 1 | -1 = 1): string => {
+const touchCommand = (character: 'boxer' | 'worker' | 'officer', move: string, facing: 1 | -1 = 1): string => {
   const entry = versusGuideEntries(character).find(candidate => candidate.id === move);
   assert.ok(entry, `${character} guide has a ${move} card`);
   return versusCommand(entry, { kind: 'touch' }, 'p1', facing, character);
@@ -51,6 +51,19 @@ test('the touch guide quotes the panel names in English for both fighters (#463)
 test('the touch guide arrows keep following the facing (#463)', () => {
   assert.equal(touchCommand('worker', 'dash', -1), '← + ОТСКОК');
   assert.equal(touchCommand('boxer', 'heelSlide', -1), '→ › ← + ПЕРЕДНЯЯ НОГА');
+});
+
+test('the touch guide quotes the direct Shot button for the Officer (#573)', async () => {
+  // The Officer panel fires the shot with its own button: the guide quotes it.
+  assert.equal(touchCommand('officer', 'shot'), 'ВЫСТРЕЛ');
+  await changeLocale('en');
+  try {
+    assert.equal(touchCommand('officer', 'shot'), 'SHOT');
+  } finally {
+    await changeLocale('ru');
+  }
+  // A panel without the direct button keeps the chord and its light label.
+  assert.equal(touchCommand('worker', 'dirtFlick'), '← › → + УДАР');
 });
 
 /** A minimal fourth-fighter descriptor like the registration proof's scout (#517). */

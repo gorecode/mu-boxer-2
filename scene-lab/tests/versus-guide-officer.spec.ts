@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
+
+/**
+ * Browser acceptance of #573: the Versus pause guide shows the Officer's
+ * granted shot instead of an empty list — both seats of a human Officer
+ * mirror quote the chord with their own keyboard bindings, and a touch seat
+ * driving the Officer reads the direct Shot button's label, the way the
+ * panel itself names it.
+ */
+const origin = harness.previewBase;
+const shotRow = (list: ReturnType<Page['locator']>) => list.locator('li').filter({ hasText: 'ВЫСТРЕЛ' });
+const panel = (action: string) => `.versus-fight .touch-controls [data-input="${action}"]`;
+
+/** Launches the two-human versus (p1, p2), claims both keyboard seats and waits for the fight. */
+async function openVersus(page: Page, p1: string, p2: string): Promise<void> {
+  await page.clock.install({ time: new Date('2026-12-08T09:00:00Z') });
+  await page.goto(`${origin}/game.html?renderScale=0.25`);
+  await page.clock.pauseAt(new Date('2026-12-08T10:00:00Z'));
+  await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator(`#versus-card-${p1}`).click();
+  await page.locator('#versus-seat-p2').click();
+  await page.locator(`#versus-card-${p2}`).click();
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  await page.clock.runFor(3600);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
+  await page.keyboard.press('KeyA');
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('#arena').focus();
+}
+
+test('the Officer mirror guide shows the shot for both seats with their bindings', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openVersus(page, 'officer', 'officer');
+  await page.keyboard.press('Escape');
+  await page.locator('#pause-guide').click();
+
+  // P1: the granted shot is the guide's one row, the chord in the seat's own keys.
+  await page.locator('#versus-guide-p1').click();
+  const p1List = page.locator('#versus-guide-list');
+  await expect(shotRow(p1List)).toHaveText(/← › → \+ J$/);
+
+  // P2: the same row, mirrored by the facing and the seat's own keys.
+  await page.locator('#versus-guide-p2').click();
+  const p2List = page.locator('#versus-guide-list');
+  await expect(shotRow(p2List)).toHaveText(/→ › ← \+ Num 7$/);
+});
+
+test.describe('touch-only versus guide', () => {
+  test.use({ hasTouch: true });
+
+  test('the touch Officer guide quotes the direct Shot button', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), JSON.stringify({
+      version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false },
+    }));
+    await page.clock.install({ time: new Date('2026-12-06T09:00:00Z') });
+    await page.goto(`${origin}/game.html?renderScale=0.25`);
+    await page.clock.pauseAt(new Date('2026-12-06T10:00:00Z'));
+    await expect(page.locator('#versus')).toBeVisible();
+    await page.locator('#versus').tap();
+    await expect(page.locator('#versus-select')).toBeVisible();
+    await page.locator('#versus-mode-cpu').tap();
+    await page.locator('#versus-seat-p1').tap();
+    await page.locator('#versus-card-officer').tap();
+    await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p1', 'cursor');
+    await page.locator('#versus-ready-p1').tap();
+    // The CPU seat keeps its default Boxer, the issue's touch pairing.
+    await page.locator('#versus-ready-p2').tap();
+    const arena = page.locator('#arena');
+    for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+    await page.clock.runFor(3600);
+    await expect(arena).toHaveAttribute('data-phase', 'fighting');
+
+    // The Officer panel owns the direct Shot button, and the guide quotes it.
+    await expect(page.locator(panel('shot'))).toBeVisible();
+    await page.locator('#pause').tap();
+    await page.locator('#pause-guide').tap();
+    await page.locator('#versus-guide-p1').click();
+    const commands = await page.locator('#versus-guide-list li > span:last-child').allTextContents();
+    expect(commands, 'the shot row prints the button, not the chord').toEqual(['ВЫСТРЕЛ']);
+  });
+});
