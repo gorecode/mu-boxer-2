@@ -5,9 +5,10 @@ capability discovery for every fighter. A character built from existing
 mechanics registers exactly once, in
 [`scene-lab/src/fight/fighters.ts`](../scene-lab/src/fight/fighters.ts), and
 every consumer derives its view from the same descriptor. The declarations are
-data: they import only the combat catalog and the art counts, so the boundary
-between declarations and implementations stays acyclic — abilities, brains,
-controllers and presentation read descriptors, never the reverse.
+data: they import only the combat catalog, the art counts and the shared CPU
+policy key list, so the boundary between declarations and implementations stays
+acyclic — abilities, brains, controllers and presentation read descriptors,
+never the reverse.
 
 ## Registry entry points (`src/fight/fighters.ts`)
 
@@ -100,12 +101,16 @@ fighter is a complete contract with empty commands and grants.
 
 `CpuPolicy` is the narrow AI contract; `createCpuPolicy(key, context)` builds
 the named brain (`worker`, `officer`) and throws `UnknownCpuPolicyError` for
-an unknown key. `NeutralCpuPolicy` is the safe default for every descriptor
-without its own policy: it starts nothing and reads its available set while
-passive components keep processing damage, hitstop, displacement, HP and the
-round result. A CPU seat therefore works for every registered fighter — the
-practice and versus hosts never gate the CPU mode on a named policy (#512,
-#513); the practice UI only notes when the neutral default answers.
+every key the table does not declare, including inherited names like
+`constructor` or `__proto__` (the table is an own-key `Map`). The declared keys
+live in `src/fight/cpu-policy-keys.ts`, the one list the registry validates a
+descriptor's `policy` against and the table is typed by. `NeutralCpuPolicy` is
+the safe default for every descriptor without its own policy: it starts nothing
+and reads its available set while passive components keep processing damage,
+hitstop, displacement, HP and the round result. A CPU seat therefore works for
+every registered fighter — the practice and versus hosts never gate the CPU
+mode on a named policy (#512, #513); the practice UI only notes when the
+neutral default answers.
 
 ## Practice seats and dummy recipes (#513)
 
@@ -146,11 +151,14 @@ practice and versus hosts never gate the CPU mode on a named policy (#512,
 
 `currentRulesIdentity()` (`fight/rules-identity.ts`) digests the combat
 catalog plus `ruleBearingFighterData()` — vitals slot, control and geometry
-families, base art set, answered commands, grants, named policy and wake-up
-mode. Presentation-only data (roster flag, name key, portrait, clip timing)
-stays out. A descriptor change that moves simulation behavior therefore
-refuses old moment files like any other mechanics change; bump
-`RULES_IDENTITY_VERSION` in the same change as any such edit.
+families, base art set, walk clip (sprite set, drawing indices, stride),
+answered commands, grants, named policy and wake-up mode. The walk clip is
+rule-bearing because its stride bounds the seat's walk phase and the drawing
+that phase resolves carries its own contact geometry (#533).
+Presentation-only data (roster flag, name key, portrait, idle clip) stays
+out. A descriptor change that moves simulation behavior therefore refuses old
+moment files like any other mechanics change; bump `RULES_IDENTITY_VERSION` in
+the same change as any such edit.
 
 ## Input gating contract
 
@@ -216,9 +224,9 @@ data is a named `FighterDescriptorError`, never a fallback:
   stride bookkeeping and no owned cycle; a declared clip plays its own cels,
   forward and rewound on retreat. Re-declaring an existing clip (poses and
   stride of another fighter) is data and needs no engine change.
-- `policy` — the named CPU brain (`createCpuPolicy`); absent means the generic
-  neutral policy, so a CPU seat works for every registered fighter without a
-  brain of its own.
+- `policy` — the named CPU brain (`createCpuPolicy`), validated against the
+  shared key list at registration; absent means the generic neutral policy, so a
+  CPU seat works for every registered fighter without a brain of its own.
 - Additional grants beyond movement and defense make the fighter able to score
   (`fighterCanScore`), which the versus draw rule and the lesson requirements
   read.
@@ -242,9 +250,10 @@ asset loader still loads every registered set; a descriptor with valid owned
 assets needs no load branch anywhere.
 
 **Adding a specialized AI** — implement the brain behind a new `policy` key in
-`cpu-policy.ts` (`createCpuPolicy` builds it; an unknown key is a named error)
-and name the key on the descriptor. Until then the neutral default answers the
-CPU seat safely.
+`cpu-policy.ts` (`createCpuPolicy` builds it; an unknown key is a named error),
+add the key to `cpu-policy-keys.ts` (the table is typed by that list) and name
+the key on the descriptor. Until then the neutral default answers the CPU seat
+safely.
 
 **Adding a move** — the move lives in the combat catalog (`combat-data.json`
 and the move catalog); the fighter gains it by listing the ability in `grants`.

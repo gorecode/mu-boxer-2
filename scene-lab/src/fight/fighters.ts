@@ -1,4 +1,5 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
+import { CPU_POLICY_KEYS, isCpuPolicyKey } from './cpu-policy-keys.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
 import type { CharacterId, GetupPolicy, MatchConfig, PressButton, Seat } from './types.ts';
 
@@ -10,9 +11,9 @@ import type { CharacterId, GetupPolicy, MatchConfig, PressButton, Seat } from '.
  * resolves by character identity, the gate reads the declared grants, the
  * session picks the declared CPU policy, the presentation resolves art, idle
  * clip timing, name key and portrait. The declarations import nothing but the
- * catalog data and the art counts, so the boundary stays acyclic: descriptors
- * (this file) are data, implementations (abilities, brains, controllers) read
- * them, never the other way around.
+ * catalog data, the art counts and the shared CPU policy key list, so the
+ * boundary stays acyclic: descriptors (this file) are data, implementations
+ * (abilities, brains, controllers) read them, never the other way around.
  */
 export type VoluntaryAbility =
   | 'walk' | 'crouch' | 'block' | 'jump' | 'dodge' | 'dash'
@@ -85,7 +86,7 @@ export interface FighterDescriptor {
   readonly commands: readonly PressButton[];
   /** Voluntary abilities the character owns; an empty list keeps every request safely idle. */
   readonly grants: readonly VoluntaryAbility[];
-  /** Named CPU policy; absent means the generic neutral policy, a safe always-idle default. */
+  /** Named CPU policy, validated against the shared policy key list; absent means the generic neutral policy, a safe always-idle default. */
   readonly policy?: string;
   /** Knockdown wake-up: `delay` reads the catalog hold-to-get-up policy, `natural` rises at once. */
   readonly getup: 'delay' | 'natural';
@@ -198,8 +199,8 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
       return fail(id, 'grants', `move ${JSON.stringify(ability)} references drawing index ${unavailable.pose} beyond the registered art 0..${poseLimit}`);
     }
   }
-  if (d.policy !== undefined && (typeof d.policy !== 'string' || !d.policy.length || d.policy.length > 64)) {
-    return fail(id, 'policy', 'must name a registered CPU policy or stay absent');
+  if (d.policy !== undefined && !isCpuPolicyKey(d.policy)) {
+    return fail(id, 'policy', `must name a registered CPU policy (${CPU_POLICY_KEYS.join(', ')}) or stay absent`);
   }
   strings(id, 'getup', d.getup, ['delay', 'natural']);
   if (typeof d.roster !== 'boolean') return fail(id, 'roster', 'must state the roster selection explicitly');
@@ -430,8 +431,10 @@ export function fighterIdlePose(id: CharacterId, time: number, source: FighterRe
 
 /**
  * The rule-bearing slice of the registry for the rules identity: capabilities,
- * vitals and geometry references and the policy keys. Presentation-only data
- * (roster flag, name key, portrait, idle and walk clip timing) stays out.
+ * vitals and geometry references, the policy keys and the declared walk clip
+ * (#533) — its stride bounds the seat's walk phase and its drawings carry the
+ * pose-bound contact geometry of that phase. Presentation-only data (roster
+ * flag, name key, portrait, idle clip) stays out.
  */
 export function ruleBearingFighterData(source: FighterRegistry = FIGHTERS): Record<string, unknown> {
   return Object.fromEntries(source.ids.map(id => {
@@ -441,6 +444,7 @@ export function ruleBearingFighterData(source: FighterRegistry = FIGHTERS): Reco
       control: d.control,
       geometry: d.geometry,
       spriteSet: d.art.spriteSet,
+      walk: d.art.walk ? { set: d.art.walk.set, poses: d.art.walk.poses, stride: d.art.walk.stride } : null,
       commands: d.commands,
       grants: d.grants,
       policy: d.policy ?? null,

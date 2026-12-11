@@ -87,12 +87,18 @@ import { ruleBearingFighterData } from './fighters.ts';
  * standing call, its whistle boundary, the dog's entry and run, the three outcomes and
  * the tug hold join the step order and the state, so a moment recorded before the dog
  * replays under other rules and stays rejected.
- * Version 28 is that bump for the Officer's crouch and guards (#599): he is granted the
+ * Version 28 is that bump for the walk data the simulation reads (#533): each descriptor's
+ * walk clip — its sprite set, drawing indices and stride — joins the rule-bearing slice,
+ * because the stride bounds the seat's walk phase and the drawing that phase resolves
+ * carries its own hurt geometry, so a moment recorded before the change replays with
+ * another phase and other contacts. Idle clip, roster flag, name key and portrait stay
+ * presentation-only.
+ * Version 29 is that bump for the Officer's crouch and guards (#599): he is granted the
  * shared crouch and block declarations, so held down and guard now change his stance,
  * defense and what hits him, and a moment recorded before the guards replays under
  * other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 28;
+export const RULES_IDENTITY_VERSION = 29;
 
 export interface RulesIdentity { version: number; digest: string }
 
