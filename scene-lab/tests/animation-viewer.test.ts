@@ -59,11 +59,12 @@ test('every registered fighter has a viewer entry with a live idle scene (#514)'
   }
 });
 
-test('a valid idle-fallback fighter shows idle plus its declared walk, its owned shot and its approved guards', () => {
+test('a valid idle-fallback fighter shows idle plus its declared walk, its owned shot and its approved states', () => {
   const officer = characterById('officer');
   const stateIds = officer.scenes.filter(scene => scene.kind === 'state').map(scene => scene.id);
-  assert.deepEqual(stateIds, ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch'],
-    'the walk-and-shot fighter offers exactly the idle, the declared walk and the approved guard states (#599)');
+  assert.deepEqual(stateIds,
+    ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    'the walk-and-shot fighter offers the idle, the declared walk, the approved guard states and the declared reaction art (#599, #600)');
   assert.deepEqual(officer.scenes.filter(scene => scene.kind === 'attack').map(scene => scene.move), ['shot'],
     'the granted shot is the one move group entry');
   const fwd = new PreviewPlayer(resolveScene('officer', 'walkFwd', null));
@@ -83,7 +84,7 @@ test('viewer discovery derives from a custom registry without viewer changes', (
   const added: FighterDescriptor = {
     ...(base as FighterDescriptor),
     id: 'cadet',
-    art: { ...base.art, idle: { poses: [0, 1], durationsMs: [500, 500] }, walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 } },
+    art: { ...base.art, idle: { poses: [0, 1], durationsMs: [500, 500] }, walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 }, states: undefined },
     grants: ['walk'],
     roster: true,
   };
