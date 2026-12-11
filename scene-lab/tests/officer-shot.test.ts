@@ -399,6 +399,96 @@ test('an interrupted windup cancels the window and spends nothing', () => {
   round.dispose();
 });
 
+/** Training with the armed Officer on the AI dummy seat: the reported #575 scenario. */
+const armedOfficerDummyTraining = (): { session: FightSession; s: Fight } => {
+  const match = legacyMatch();
+  match.p1 = 'boxer';
+  match.p2 = 'armedOfficer';
+  const registry = fixtureRegistry();
+  const session = new FightSession('street', true, createFightState('street', true, match, registry), undefined, undefined, registry);
+  session.start();
+  const s = session.state as unknown as Fight;
+  for (let i = 0; i < 200 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
+  assert.equal(s.phase, 'fighting');
+  return { session, s };
+};
+
+test('a training dummy change disarms the pending shot of the cleared execution', () => {
+  const { session, s } = armedOfficerDummyTraining();
+  assert.equal(session.requestShot('p2'), true);
+  for (let i = 1; i <= 10; i++) session.stepFrame(idle());
+  const pending = s.shot.pending.worker;
+  assert.ok(pending, 'the window is armed mid-aim');
+  assert.equal(pending.exec, s.worker.action?.exec, 'the window names the aiming execution');
+  session.training.setDummy('idle');
+  assert.equal(s.worker.action, null, 'the standing dummy drops the aim pose');
+  let releases = 0;
+  for (let i = 1; i <= 45; i++) {
+    session.stepFrame(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+  }
+  assert.equal(releases, 0, 'the cleared pose never releases');
+  assert.equal(s.shot.ammo.worker, 6, 'the cleared aim spends no cartridge');
+  assert.equal(s.player.hp, 200, 'the boxer takes no delayed damage');
+  assert.equal(s.shot.pending.worker, null, 'the stale window is gone');
+  session.dispose();
+});
+
+test('switching after a release keeps the spent round and the completed damage', () => {
+  const { session, s } = armedOfficerDummyTraining();
+  assert.equal(session.requestShot('p2'), true);
+  const release = stepUntil(sessionRound(session), events => events.some(event => event.type === 'shot'));
+  assert.equal(release.events.find(event => event.type === 'shot')!.shot!.ammo, 5);
+  assert.equal(s.player.hp, 150, 'the release landed its authored share');
+  session.training.setDummy('idle');
+  assert.equal(s.worker.action, null);
+  let releases = 0;
+  for (let i = 1; i <= 45; i++) {
+    session.stepFrame(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+  }
+  assert.equal(releases, 0, 'the dummy change adds no second release');
+  assert.equal(s.shot.ammo.worker, 5, 'the spent cartridge stays spent');
+  assert.equal(s.player.hp, 150, 'the landed damage stays');
+  session.dispose();
+});
+
+test('replacing the arming execution disarms its window before the boundary', () => {
+  const { session, s } = armedOfficerDummyTraining();
+  assert.equal(session.requestShot('p2'), true);
+  for (let i = 1; i <= 10; i++) session.stepFrame(idle());
+  assert.ok(s.shot.pending.worker);
+  // A different execution takes the seat over: the old window must not fire for it.
+  s.worker.action = { kind: 'shot', time: 0.05, connected: false, exec: 9999 };
+  for (let i = 1; i <= 45; i++) session.stepFrame(idle());
+  assert.equal(s.shot.ammo.worker, 6, 'the replaced execution spends nothing');
+  assert.equal(s.player.hp, 200);
+  assert.equal(s.shot.pending.worker, null);
+  session.dispose();
+});
+
+test('pause suspends an intact windup and resume produces exactly one release', () => {
+  const { session, s } = fixtureTraining();
+  assert.equal(session.requestShot('p1'), true);
+  for (let i = 1; i <= 10; i++) session.stepFrame(idle());
+  const action = s.player.action, pending = s.shot.pending.player;
+  assert.ok(action && pending, 'the windup is intact and armed');
+  session.pause();
+  for (let i = 1; i <= 40; i++) session.stepFrame(idle());
+  assert.equal(s.shot.ammo.player, 6, 'a paused windup never spends');
+  assert.equal(s.player.action, action, 'pause keeps the same execution');
+  session.resume();
+  let releases = 0;
+  for (let i = 1; i <= 40; i++) {
+    session.stepFrame(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+  }
+  assert.equal(releases, 1, 'the resumed execution releases exactly once');
+  assert.equal(s.shot.ammo.player, 5);
+  assert.equal(s.worker.hp, 150);
+  session.dispose();
+});
+
 test('the sixth shot fires and the seventh is refused through the gate', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
   const s = begin(round);
