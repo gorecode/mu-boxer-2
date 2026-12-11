@@ -62,6 +62,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
   const pointerKind = useRef('');
   /** The mode row hands the focus back to the button that answered last. */
   const returnMode = useRef<VersusMode | null>(null);
+  /** A Back from the CPU pick hands the keyboard to the human's own confirm. */
+  const returnPick = useRef(false);
   useEffect(() => {
     stateRef.current = state;
   });
@@ -275,20 +277,40 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
       ?.focus({ preventScroll: true });
   }, [state.mode]);
 
+  // A Back from the CPU pick closes only that level, so the human's joined
+  // fighter gets the focus back on its own confirm.
+  useEffect(() => {
+    if (state.cpuPick || !returnPick.current) return;
+    returnPick.current = false;
+    document.getElementById('versus-ready-p1')?.focus({ preventScroll: true });
+  }, [state.cpuPick]);
+
   const exit = useCallback((): void => {
     dispatch({ type: 'exit' });
     onExit?.();
   }, [onExit]);
 
-  /** One Back closes one level: the seats answer re-opens the mode row —
-   * joined, ready or empty — and the mode row itself exits like the «Меню»
-   * button. An armed launch is not ours to cancel. */
+  /** One Back closes one level: the CPU pick returns to the human's joined
+   * fighter with its ready lock dropped, the seats answer re-opens the mode
+   * row — joined, ready or empty — and the mode row itself exits like the
+   * «Меню» button. An armed launch is not ours to cancel. */
   const stepBack = useCallback((): void => {
     const current = stateRef.current;
     if (current.launch) return;
     if (current.mode === null) {
       exit();
       return;
+    }
+    // The CPU opponent is a level of its own: Cancel, Escape and East/B all
+    // keep the joined device and the chosen fighter, drop the ready lock and
+    // close the pick.
+    if (current.cpuPick && current.seats.p1.ready) {
+      const token = tokens.current.p1;
+      if (token !== null) {
+        returnPick.current = true;
+        dispatch({ type: 'cancel', seat: 'p1', token });
+        return;
+      }
     }
     returnMode.current = current.mode;
     for (const seat of VERSUS_SEATS) {
@@ -308,9 +330,10 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
 
   useEffect(() => {
     // Escape is the keyboard form of Back and follows the screen levels: the
-    // seats answer closes into the mode row whatever is joined or ready, and
-    // the mode row exits like the «Меню» button. A held key acts once and so
-    // closes one level, and Escape never confirms a seat or starts the match.
+    // CPU pick closes into the joined fighter, the seats answer closes into the
+    // mode row whatever is joined or ready, and the mode row exits like the
+    // «Меню» button. A held key acts once and so closes one level, and Escape
+    // never confirms a seat or starts the match.
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || typingTarget(event.target)) return;
       event.preventDefault();
@@ -478,9 +501,16 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter }: VersusSelectSc
                   disabled={modeOpen || state.exited || state.launch !== null || (cpu ? !pick : !cursor.joined)}
                   onClick={() => {
                     if (cpu) {
-                      // One level back: the pick belongs to the human's own answer.
-                      if (!pick || cpuToken === null) return;
-                      dispatch({ type: 'cancel', seat: 'p1', token: cpuToken });
+                      // The shared Back of the CPU pick level keeps the human's
+                      // joined device and fighter, dropping only the readiness.
+                      if (!pick) return;
+                      stepBack();
+                      return;
+                    }
+                    // The human's own Cancel at the CPU pick level is that same
+                    // Back, not the per-seat cancel of a two-human answer.
+                    if (cpuVisit && state.cpuPick) {
+                      stepBack();
                       return;
                     }
                     const token = tokens.current[seat];
