@@ -74,14 +74,15 @@ test('the Officer trains as the walk-only trainee: real canvas identity, real hi
   expect(hpValue(await page.locator('#player-hp').textContent()), 'the CPU dummy lands a real hit on the Officer').toBeLessThan(hp0);
   await page.screenshot({ path: info.outputPath('free-roster-officer-hit-1366x768-ru.png') });
 
-  // The ability-less trainee's guide explains the empty catalog honestly
-  // instead of showing a silent box (#513).
+  // The trainee's guide names his one granted attack (#573): the shot row with
+  // its chord replaces the old empty note — the Officer owns a real attack.
   await pick(page, 'player', 'boxer');
   await pick(page, 'player', 'officer');
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-guide').click();
   await expect(page.locator('#practice-free-guide-list')).toBeVisible();
-  await expect(page.locator('#practice-free-guide-list')).toContainText('нет приёмов');
+  await expect(page.locator('#practice-free-guide-list')).toContainText('ВЫСТРЕЛ');
+  await expect(page.locator('#practice-free-guide-list')).toContainText('← › → + J');
   await page.locator('#practice-free-guide').click();
   await page.locator('#resume').click();
 

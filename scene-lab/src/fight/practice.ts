@@ -20,7 +20,7 @@ import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './m
 import { applyHudFighters, applyTouchFighter, fighterTouchInputs } from './shell.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
-import { versusEntryName, versusGuideEntries } from '../game/versus-guide.ts';
+import { versusCommand, versusEntryName, versusGuideEntries } from '../game/versus-guide.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
 import { FIGHTERS, fighterIds, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId } from './types.ts';
@@ -494,7 +494,12 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
       const move = document.createElement('span');
       move.textContent = versusEntryName(entry, i18n.language);
       const command = document.createElement('span');
-      command.textContent = commandText(entry, device, facing);
+      // The granted shot quotes the versus guide's device command (#573): a
+      // touch panel that owns the direct Shot button prints its name, every
+      // other device prints the chord with the solo seat's own labels.
+      command.textContent = entry.move === 'shot'
+        ? versusCommand(entry, device === 'pad' ? { kind: 'pad', uid: 0 } : device === 'touch' ? { kind: 'touch' } : { kind: 'keys', group: 'keys-p1' }, 'p1', facing, driven, fighters)
+        : commandText(entry, device, facing);
       item.append(move, command);
       return item;
     }));
