@@ -86,7 +86,11 @@ export interface SnapshotState {
   p2?: SnapshotSeatRuntime;
   /** Flying dirt clods and the confirmed face stun (#259); a file written before #259 carries no field and loads them empty. */
   dirtFlick: DirtFlickState;
-  /** Per-seat shot magazine and armed release windows (#520); a file written before the shot loads full and unarmed. */
+  /**
+   * Per-seat shot magazine, armed release windows (#520) and the CPU cadence deadlines
+   * (#576); a file written before the shot loads full and unarmed, one before the
+   * cadence field loads with both deadlines disarmed.
+   */
   shot: ShotState;
 }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
@@ -553,17 +557,20 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
 }
 /**
  * The per-seat shot state (#520): the cartridges left in each magazine and the armed
- * release windows. Files written before the shot carry no field and load full and
- * unarmed, so a pre-shot moment stays compatible through the established optional-field
- * path. A moment taken before its release restores the armed window, so the boundary
+ * release windows, plus the pending CPU cadence deadlines (#576). Files written before
+ * the shot carry no field and load full and unarmed, so a pre-shot moment stays
+ * compatible through the established optional-field path; files before #576 carry no
+ * deadlines and load with the cadence disarmed, keeping the restore they were recorded
+ * with. A moment taken before its release restores the armed window, so the boundary
  * fires exactly once — never refunded, never duplicated; a moment taken after it
- * restores the already spent magazine. Wrong volumes, owners or remaining times
- * reject the whole file.
+ * restores the already spent magazine. A pending deadline restores as it stood, so the
+ * restored session waits out the same remaining cadence as the uninterrupted one (#576).
+ * Wrong volumes, owners, remaining times or deadlines reject the whole file.
  */
 function parseShot(raw: unknown): ShotState {
-  if (raw === undefined) return { ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine }, pending: { player: null, worker: null } };
+  if (raw === undefined) return { ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine }, pending: { player: null, worker: null }, nextShotAt: { player: 0, worker: 0 } };
   const s = scope('Снимок: выстрел'), d = s.object(raw, 'shot');
-  s.keys(d, ['ammo', 'pending']);
+  s.keys(d, ['ammo', 'pending', 'nextShotAt']);
   const ammoRaw = s.object(d.ammo, 'ammo'), ammoScope = scope('Снимок: выстрел: магазин');
   ammoScope.keys(ammoRaw, ['player', 'worker']);
   const ammo = {
@@ -580,7 +587,15 @@ function parseShot(raw: unknown): ShotState {
     if (named !== owner) inner.bad('owner');
     return { owner: named, remaining: inner.num(p.remaining, 0, combatData.shot.release, 'remaining') };
   };
-  return { ammo, pending: { player: window(pendingRaw.player, 'player'), worker: window(pendingRaw.worker, 'worker') } };
+  // The pending cadence deadline (#576): a fight-clock second, so it may already lie in
+  // the past when the moment was taken after the wait ran out; a file without the field
+  // keeps the old disarmed restore.
+  const nextRaw = d.nextShotAt === undefined ? { player: 0, worker: 0 } : s.object(d.nextShotAt, 'nextShotAt'), nextScope = scope('Снимок: выстрел: каденция');
+  nextScope.keys(nextRaw, ['player', 'worker']);
+  return {
+    ammo, pending: { player: window(pendingRaw.player, 'player'), worker: window(pendingRaw.worker, 'worker') },
+    nextShotAt: { player: nextScope.num(nextRaw.player, 0, 1e8, 'player'), worker: nextScope.num(nextRaw.worker, 0, 1e8, 'worker') },
+  };
 }
 const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
   pending: {
@@ -615,6 +630,7 @@ const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.
 const copyShot = (shot: ShotState): ShotState => ({
   ammo: { ...shot.ammo },
   pending: { player: shot.pending.player ? { ...shot.pending.player } : null, worker: shot.pending.worker ? { ...shot.pending.worker } : null },
+  nextShotAt: { ...shot.nextShotAt },
 });
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
 export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
