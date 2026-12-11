@@ -97,8 +97,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * shared crouch and block declarations, so held down and guard now change his stance,
  * defense and what hits him, and a moment recorded before the guards replays under
  * other rules and stays rejected.
+ * Version 30 is that bump for answering only the declared buttons (#529): an ordinary
+ * press of a button the seated fighter does not list in `commands` is refused before it
+ * is recognized or buffered, so a moment recorded before the change replays with
+ * another command history.
  */
-export const RULES_IDENTITY_VERSION = 29;
+export const RULES_IDENTITY_VERSION = 30;
 
 export interface RulesIdentity { version: number; digest: string }
 
