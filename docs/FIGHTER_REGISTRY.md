@@ -146,11 +146,14 @@ practice and versus hosts never gate the CPU mode on a named policy (#512,
 
 `currentRulesIdentity()` (`fight/rules-identity.ts`) digests the combat
 catalog plus `ruleBearingFighterData()` — vitals slot, control and geometry
-families, base art set, answered commands, grants, named policy and wake-up
-mode. Presentation-only data (roster flag, name key, portrait, clip timing)
-stays out. A descriptor change that moves simulation behavior therefore
-refuses old moment files like any other mechanics change; bump
-`RULES_IDENTITY_VERSION` in the same change as any such edit.
+families, base art set, walk clip (sprite set, drawing indices, stride),
+answered commands, grants, named policy and wake-up mode. The walk clip is
+rule-bearing because its stride bounds the seat's walk phase and the drawing
+that phase resolves carries its own contact geometry (#533).
+Presentation-only data (roster flag, name key, portrait, idle clip) stays
+out. A descriptor change that moves simulation behavior therefore refuses old
+moment files like any other mechanics change; bump `RULES_IDENTITY_VERSION` in
+the same change as any such edit.
 
 ## Input gating contract
 

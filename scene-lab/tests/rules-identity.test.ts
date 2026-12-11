@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatData, type CombatData } from '../src/fight/combat-data.ts';
+import { idleFightInput } from '../src/fight/control-input.ts';
+import { FIGHTERS, defineFighterRegistry, ruleBearingFighterData, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
+import { fighterGeometry } from '../src/fight/geometry.ts';
+import type { Fight } from '../src/fight/model.ts';
 import { RULES_IDENTITY_VERSION, canonicalRulesText, currentRulesData, currentRulesIdentity, rulesDigest } from '../src/fight/rules-identity.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { createFightState } from '../src/fight/state.ts';
 
 /** A plain copy the mutations can be written into. */
 const cloneData = (): Record<string, unknown> => JSON.parse(JSON.stringify(combatData)) as Record<string, unknown>;
@@ -48,6 +54,7 @@ test('every covered rule section changes the digest while the same values keep i
     ['fighter grants', data => { (data.fighters.officer!.grants as unknown as string[]).splice(0, 0, 'poke'); }],
     ['fighter commands', data => { (data.fighters.worker!.commands as unknown as string[]).length = 0; }],
     ['fighter geometry family', data => { data.fighters.worker!.geometry = 'boxer'; }],
+    ['fighter walk stride', data => { (data.fighters.worker!.walk as { stride: number }).stride = 60; }],
     ['fighter policy', data => { data.fighters.worker!.policy = null; }],
   ];
   for (const [name, mutate] of sections) {
@@ -61,8 +68,73 @@ test('presentation-only descriptor data stays outside the rules identity', () =>
   const current = currentRulesIdentity().digest;
   const data = JSON.parse(JSON.stringify(currentRulesData())) as Record<string, unknown>;
   assert.equal(rulesDigest(data), current);
-  // The descriptor slice itself carries no portrait, name or clip timing to mutate:
+  // The descriptor slice itself carries no portrait, name or idle clip to mutate:
   // the rule-bearing projection only names what moves the simulation.
   const fighter = (data.fighters as Record<string, Record<string, unknown>>).officer!;
-  assert.deepEqual(Object.keys(fighter).sort(), ['commands', 'control', 'geometry', 'getup', 'grants', 'policy', 'spriteSet', 'vitals']);
+  assert.deepEqual(Object.keys(fighter).sort(), ['commands', 'control', 'geometry', 'getup', 'grants', 'policy', 'spriteSet', 'vitals', 'walk']);
+});
+
+/** The identity payload of a registry: the catalog plus that registry's rule-bearing descriptor slice. */
+const payloadOf = (registry: FighterRegistry): Record<string, unknown> => ({ catalog: combatData, fighters: ruleBearingFighterData(registry) });
+/** The shipping declarations with one fighter's descriptor patched; every other declaration stays the shipped one. */
+function registryWith(id: string, patch: Partial<FighterDescriptor>): FighterRegistry {
+  return defineFighterRegistry(FIGHTERS.ids.map(entry =>
+    entry === id ? { ...FIGHTERS.descriptor(entry), ...patch } as FighterDescriptor : FIGHTERS.descriptor(entry)));
+}
+
+test('the walk data that phases a cycle and carries pose geometry joins the rules identity (#533)', () => {
+  const current = currentRulesIdentity().digest;
+  assert.equal(rulesDigest(payloadOf(FIGHTERS)), current);
+  const worker = FIGHTERS.descriptor('worker');
+  const clips: Array<[string, FighterDescriptor['art']['walk']]> = [
+    ['stride', { poses: [21, 22, 23, 24, 25, 26], stride: 60 }],
+    ['drawing indices', { poses: [21, 22, 23, 24, 25], stride: 376 }],
+    ['sprite set', { set: 'officer', poses: [0, 1], stride: 376 }],
+    ['no clip', null],
+  ];
+  for (const [name, walk] of clips) {
+    assert.notEqual(rulesDigest(payloadOf(registryWith('worker', { art: { ...worker.art, walk } }))), current, name);
+  }
+});
+
+test('portrait, localized name, roster flag and idle clip stay outside the rules identity (#533)', () => {
+  const current = currentRulesIdentity().digest;
+  const cosmetic = defineFighterRegistry(FIGHTERS.ids.map(id => {
+    const d = FIGHTERS.descriptor(id);
+    return {
+      ...d,
+      roster: !d.roster,
+      name: { key: `renamed-${d.name.key}` },
+      portrait: `art/fight/renamed-${d.id}.webp`,
+      art: { ...d.art, idle: { poses: d.art.idle.poses.map(pose => pose + 1), durationsMs: d.art.idle.durationsMs.map(() => 500) } },
+    } as FighterDescriptor;
+  }));
+  assert.equal(rulesDigest(payloadOf(cosmetic)), current);
+});
+
+test('a walk stride change that moves the resolved walk geometry changes the rules identity (#533)', () => {
+  /** Walks a human Worker seat 60 identical steps under one stride and reads the phase, the hurt boxes and the identity. */
+  const walked = (stride: number): { phase: number; hurt: unknown; digest: string } => {
+    const worker = FIGHTERS.descriptor('worker');
+    const registry = registryWith('worker', { art: { ...worker.art, walk: { ...worker.art.walk!, stride } } });
+    const session = new FightSession('street', false, createFightState('street', false, {
+      p1: 'worker', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' },
+    }, registry), undefined, undefined, registry);
+    session.start();
+    for (let i = 0; i < 400 && session.state.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
+    assert.equal(session.state.phase, 'fighting');
+    const right = { ...idleFightInput(), held: { left: false, right: true, down: false, up: false, block: false } };
+    for (let i = 0; i < 60; i++) session.stepFrame(right);
+    const s = session.state as unknown as Fight;
+    const hurt = fighterGeometry(s.player, true, undefined, 'worker', registry).hurt;
+    const phase = s.player.walk;
+    session.dispose();
+    return { phase: phase ?? -1, hurt, digest: rulesDigest(payloadOf(registry)) };
+  };
+  const wide = walked(376), narrow = walked(60);
+  assert.ok(Math.abs(wide.phase - 160) < 1e-6, `the 376 px stride keeps the walked 160 px (got ${wide.phase})`);
+  assert.ok(Math.abs(narrow.phase - 40) < 1e-6, `the 60 px stride wraps the same ground to 40 px (got ${narrow.phase})`);
+  assert.notDeepEqual(wide.hurt, narrow.hurt, 'the same movement resolves another walk drawing and its own hurt boxes');
+  assert.notEqual(wide.digest, narrow.digest, 'the two rule sets carry different identities');
+  assert.equal(wide.digest, currentRulesIdentity().digest, 'the shipped stride keeps the shipped identity');
 });
