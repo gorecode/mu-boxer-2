@@ -11,6 +11,9 @@ import { harness } from '../browser-harness.ts';
  * Issue #394: the shared confirm+Back fronts rise in one browser call, so one
  * pad read sees them together — the test tracks that read; a confirm on its
  * own poll still launches the match.
+ * Issue #540: the CPU opponent pick is one level of its own. Cancel, Escape
+ * and East/B return to the joined human fighter with its readiness cleared,
+ * and a fresh Back then opens the mode row.
  */
 const origin = harness.previewBase;
 
@@ -232,6 +235,40 @@ const onePad = async (page: Page): Promise<void> => {
   });
 };
 
+/** `oneTrackedPad` also exposes the pad reads that saw its slot-0 South and East held together (#394). */
+const oneTrackedPad = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    const make = (id: string, index: number) => ({
+      id,
+      index,
+      connected: true,
+      mapping: 'standard',
+      timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    });
+    const pads = [make('Xbox Wireless Controller', 0)];
+    let shared = 0;
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => {
+        const south = pads[0]!.buttons[0]!;
+        const east = pads[0]!.buttons[1]!;
+        if (south.pressed && east.pressed) shared += 1;
+        return pads.filter(pad => pad.connected);
+      },
+    });
+    (window as unknown as TrackedPadsWindow).__pads = {
+      setButton(slot, index, pressed) {
+        const state = pads[slot]!.buttons[index]!;
+        state.pressed = pressed;
+        state.value = pressed ? 1 : 0;
+      },
+      sharedReads: () => shared,
+    };
+  });
+};
+
 const twoPads = async (page: Page): Promise<void> => {
   await page.addInitScript(() => {
     const make = (id: string, index: number) => ({
@@ -405,4 +442,121 @@ test('a confirm on its own poll still starts the match: only the shared front is
   // the match starts: the arena replaces the select.
   await press(page, 1, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+});
+
+/** Back from the pick keeps the joined worker and drops only the ready lock (#540). */
+async function expectJoinedPick(page: Page): Promise<void> {
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'worker');
+  await expect(page.locator('#versus-seat-p1')).not.toHaveAttribute('data-source', '');
+  await expect(page.locator('#versus-ready-p1')).toBeFocused();
+  await expect(page.locator('#versus-ready-p1')).toBeEnabled();
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+}
+
+test('Escape closes the CPU opponent pick into the joined fighter, the next Back opens the modes (#540)', async ({ page }) => {
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-worker').click();
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-ready-p2')).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expectJoinedPick(page);
+
+  // One more Back closes the seats level into the mode row.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', '');
+  await expect(page.locator('#versus-modes')).toBeVisible();
+  await expect(page.locator('#versus-mode-cpu')).toBeFocused();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'false');
+});
+
+test('the CPU pick Cancel button is the same level as Escape (#540)', async ({ page }) => {
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-worker').click();
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+
+  await page.locator('#versus-cancel-p2').click();
+  await expectJoinedPick(page);
+});
+
+test('East/B closes the CPU pick level once, and reopening it never launches (#540)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pad on the desktop project');
+  await onePad(page);
+  await openSelect(page);
+  await frames(page);
+
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+
+  // East/B answers the pick level like Escape: the joined device and fighter stay.
+  await press(page, 0, 1);
+  await expectJoinedPick(page);
+
+  // Reopening the pick is one confirm and never arms the match on its own.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+
+  // A held East/B acts once: the pick closes and the mode row stays shut.
+  await setButton(page, 0, 1, true);
+  await page.waitForTimeout(650);
+  await setButton(page, 0, 1, false);
+  await frames(page);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expectJoinedPick(page);
+
+  // The next fresh Back closes the seats level.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', '');
+  await expect(page.locator('#versus-modes')).toBeVisible();
+  await expect(page.locator('#versus-mode-cpu')).toBeFocused();
+});
+
+test('confirm and cancel sharing one pad read close the CPU pick without a launch (#540)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pad on the desktop project');
+  await oneTrackedPad(page);
+  await openSelect(page);
+  await frames(page);
+
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await page.locator('#versus-mode-cpu').click();
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+
+  // South and East land in one poll: Back wins, the pick closes, and the stale
+  // confirm cannot arm the CPU match.
+  await setButtons(page, [
+    { slot: 0, index: 0, pressed: true },
+    { slot: 0, index: 1, pressed: true },
+  ]);
+  await frames(page);
+  expect(await sharedReads(page)).toBeGreaterThan(0);
+  await setButtons(page, [
+    { slot: 0, index: 0, pressed: false },
+    { slot: 0, index: 1, pressed: false },
+  ]);
+  await frames(page);
+  await expectJoinedPick(page);
 });
