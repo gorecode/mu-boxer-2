@@ -1,4 +1,5 @@
-import { FIGHTERS, seatCanScore, type FighterRegistry } from '../fight/fighters.ts';
+import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
+import { seatCanScore } from '../fight/cpu-policy.ts';
 import type { RoundOutcome } from '../fight/pvp.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 
@@ -168,11 +169,12 @@ function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent
     // every round forever, so its tied round ends the match on the result
     // board — the same retry, reselect and exit the score draw offers (#512).
     // Capability is read per seat under its controller (#537): the human p1
-    // answers its granted attacks, while a CPU seat scores only through its
-    // named policy; the neutral default starts nothing. Capable pairs keep the
-    // ordinary repeat: they can still settle it.
-    const p1CanScore = seatCanScore(state.lineup.p1, 'human', fighters);
-    const p2CanScore = seatCanScore(state.lineup.p2, state.p2Controller, fighters);
+    // answers its granted attacks, while a CPU seat scores only through an
+    // ability its active policy can request for that seat (#626); the neutral
+    // default requests nothing. Capable pairs keep the ordinary repeat: they
+    // can still settle it.
+    const p1CanScore = seatCanScore(state.lineup.p1, 'p1', 'human', fighters);
+    const p2CanScore = seatCanScore(state.lineup.p2, 'p2', state.p2Controller, fighters);
     if (!p1CanScore && !p2CanScore) {
       return { state: { ...state, phase: 'result', launchId: null }, intent: null };
     }

@@ -34,9 +34,11 @@ function presented(launchId: number, outcome: RoundOutcome, stage: 'fall' | 'ko'
 /**
  * Fixtures for the tie rule. The scoreless spectator owns no attack; the
  * puncher owns a jab but no named policy, so its CPU seat runs the neutral
- * default; the presser owns the Officer shot behind a named policy (#537).
- * After the Officer's shot integration (#521) no production lineup is
- * scoreless, so these rules stage their own registered fighters.
+ * default; the jabber owns only a jab behind the Officer policy, whose paths
+ * never request it (#626); the presser owns the Officer shot, which that policy
+ * can request (#537). After the Officer's shot integration (#521) no
+ * production lineup is scoreless, so these rules stage their own registered
+ * fighters.
  */
 const SPECTATOR: FighterDescriptor = {
   id: 'spectator',
@@ -57,6 +59,13 @@ const PUNCHER: FighterDescriptor = {
   commands: ['light'],
   grants: ['walk', 'jab'],
 };
+const JABBER: FighterDescriptor = {
+  ...SPECTATOR,
+  id: 'jabber',
+  commands: ['light'],
+  grants: ['walk', 'jab'],
+  policy: 'officer',
+};
 const PRESSER: FighterDescriptor = {
   ...SPECTATOR,
   id: 'presser',
@@ -64,7 +73,7 @@ const PRESSER: FighterDescriptor = {
   grants: ['walk', 'shot'],
   policy: 'officer',
 };
-const FIXTURES = defineFighterRegistry([SPECTATOR, PUNCHER, PRESSER]);
+const FIXTURES = defineFighterRegistry([SPECTATOR, PUNCHER, JABBER, PRESSER]);
 const scorelessLineup = { p1: 'spectator' as const, p2: 'spectator' as const };
 
 function finish(launchId: number, winner: RoundOutcome['winner'], reason: RoundOutcome['reason'] = 'ko') {
@@ -191,7 +200,19 @@ describe('versus match', () => {
     assert.equal(humanPuncher.state.phase, 'round');
     assert.equal(humanPuncher.intents.filter(intent => intent.type === 'launch').length, 2);
 
-    // A named CPU policy makes its scoring grant reachable in the CPU seat.
+    // A named policy only scores through an ability it can request (#626):
+    // the Officer policy has no jab path, so its jab-only CPU seat cannot
+    // settle a tie and the round goes to the 0:0 result board.
+    const unreachableCpu = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+    ], createVersusMatch({ lineup: { p1: 'spectator', p2: 'jabber' }, p2Controller: 'ai', fighters: FIXTURES }), FIXTURES);
+    assert.equal(unreachableCpu.state.phase, 'result');
+    assert.deepEqual(unreachableCpu.state.score, { p1: 0, p2: 0 });
+    assert.equal(unreachableCpu.intents.filter(intent => intent.type === 'launch').length, 1);
+
+    // A named CPU policy makes its scoring grant reachable in the CPU seat:
+    // the same Officer policy can request the shot, so the tie repeats.
     const namedCpu = run([
       { type: 'start' },
       ...finish(1, null, 'time'),
