@@ -187,7 +187,7 @@ test('passive separation and hit pushback move the body without starting or driv
   step(session, { right: true }, 90);
   assert.ok(s.worker.x > before, 'separation moved the idle body away from the Boxer');
   assert.equal(s.worker.walk, null, 'pushed ground never starts the cycle');
-  assert.ok(officerPose(s.worker, s.time) <= 1, 'the pushed Officer keeps the stance');
+  assert.equal(officerPose(s.worker, s.time), 14, 'the pushed Officer keeps his hit reaction cel');
 
   // A landed jab pushes the walking Officer: the reaction clears the cycle at once.
   const hit = { ...idleInput(), attackPressed: 'jab' as const };
@@ -200,7 +200,7 @@ test('passive separation and hit pushback move the body without starting or driv
   for (let i = 0; i < 20 && bout.s.worker.hurt <= 0 && bout.s.worker.reaction === null; i++) bout.session.step(idleInput(), dt);
   assert.ok(bout.s.worker.hurt > 0 || bout.s.worker.reaction !== null, 'the jab connected');
   assert.equal(bout.s.worker.walk, null, 'hit pushback does not drive the cycle');
-  assert.ok(officerPose(bout.s.worker, bout.s.time) <= 1, 'the approved idle cel covers the reaction');
+  assert.equal(officerPose(bout.s.worker, bout.s.time), 14, 'the approved hit cel covers the reaction');
   session.dispose(); bout.session.dispose();
 });
 
@@ -296,7 +296,7 @@ test('a temporary loss of walk eligibility clears the cycle and it restarts once
   assert.equal(gate.allows(s, 'p2', 'walk'), false, 'the shared gate refuses a hit Officer');
   step(session);
   assert.equal(s.worker.walk, null, 'an ineligible walk is not drawn');
-  assert.ok(officerPose(s.worker, s.time) <= 1);
+  assert.equal(officerPose(s.worker, s.time), 14, 'the hit reaction draws the approved hit cel over the ineligible window (#600)');
   for (let i = 0; i < 60 && (s.worker.stun > 0 || s.worker.reaction !== null); i++) step(session);
   assert.equal(s.worker.stun, 0);
   assert.equal(s.worker.reaction, null);
@@ -339,7 +339,7 @@ test('a knockdown and the round result keep the idle fallback over the walk', ()
   assert.equal(s.worker.walk, null, 'the fall clears the walk');
   const down = fighterSprites(s.worker, true, manifest, s.time, { result: 'win', reason: 'ko', stage: 'ko', elapsed: .2 }, false, false, undefined, undefined, moves, 'officer');
   assert.equal(down[0]!.category, 'officer');
-  assert.ok(down[0]!.index <= 1, 'the approved idle cel covers the defeat');
+  assert.equal(down[0]!.index, 15, 'the airborne defeat draws the approved falling cel (#600)');
   s.ending = { result: 'win', reason: 'ko', stage: 'fade', elapsed: 0 };
   s.phase = 'ending';
   step(session);
@@ -349,8 +349,8 @@ test('a knockdown and the round result keep the idle fallback over the walk', ()
 
 test('the walk C assets are certified: six sources, lossless WebP, registration and character lookup', () => {
   assert.equal(FIGHTERS.descriptor('officer').art.spriteSet, 'officer');
-  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 13);
-  assert.equal(spriteSets.officer.count, 14);
+  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 16);
+  assert.equal(spriteSets.officer.count, 17);
   assert.equal(characterWalkSpeed('officer'), 320);
   assert.equal(records.length, 6);
   const sums = new Map(readFileSync(new URL('../../handoff/precinct-graphics/walk-c/SHA256SUMS', import.meta.url), 'utf8')

@@ -128,7 +128,7 @@ test('both registered Officer cels draw at the supplied anchor and scale, facing
   s.worker.hp = 0; s.worker.reaction = 'down';
   const down = fighterSprites(s.worker, true, manifest, .8, { result: 'win', reason: 'ko', stage: 'ko', elapsed: .2 }, false, false, undefined, undefined, moves, 'officer');
   assert.equal(down[0].category, 'officer');
-  assert.equal(down[0].index, 1, 'the idle fallback keeps using his own approved cel');
+  assert.equal(down[0].index, 16, 'the defeat holds his own approved grounded cel (#600)');
 });
 
 test('the idle hurt geometry is the measured Officer silhouette at the registered scale and mirrors with facing', () => {

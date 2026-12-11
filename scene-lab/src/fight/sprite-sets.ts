@@ -5,9 +5,13 @@ export const officerWalkCount = 6;
 /** The approved shot B clip (#521): draw, b-ready and b-shot after the walk cels. */
 export const officerShotBase = officerIdleCount + officerWalkCount;
 export const officerShotCount = 3;
-/** The approved base state poses (#599): crouch A, high guard B, the revised low guard A after the shot cels. */
+/**
+ * The approved base state poses (#599) and reaction poses (#600) after the shot
+ * cels: crouch A, high guard B, the revised low guard A, then hit B and the
+ * fall/ground A pair.
+ */
 export const officerStateBase = officerShotBase + officerShotCount;
-export const officerStateCount = 3;
+export const officerStateCount = 6;
 
 /**
  * The approved art composition. Each set draws consecutive files from index 0,
@@ -18,8 +22,8 @@ export const officerStateCount = 3;
  * the six approved walk C cels and the three approved shot B cels, and the remaining
  * sets are extra fighter drawings or standalone VFX sprites that no pose geometry
  * follows. Worker poses 21..26 are the approved walk A «Ровный шаг» cycle; Officer
- * poses 2..7 are walk C, poses 8..10 are shot B and poses 11..13 are the approved
- * crouch and both guards.
+ * poses 2..7 are walk C, poses 8..10 are shot B and poses 11..16 are the approved
+ * crouch, both guards, hit, fall and ground poses.
  */
 export const spriteSets = {
   boxer: { count: 28 },

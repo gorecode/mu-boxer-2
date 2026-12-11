@@ -8,8 +8,7 @@ left) become lossless officer-11..13.webp: crouch, block-high, block-low. They
 share the idle canvas and the approved Officer scale 1.07, and every sole sits
 on the registered anchor, so the transitions keep the drawn feet. Re-running is
 idempotent: every assertion must hold again. The hurt, falling and down frames
-of the same handoff stay out of the runtime until their own integration
-declares them (#600).
+of the same handoff are owned by export_reactions.py (#600).
 """
 from pathlib import Path
 from PIL import Image
@@ -49,7 +48,7 @@ for name, _ in EXPORTS:
     assert sums[entry['file']] == digest, entry['file']
 
 manifest = json.loads(manifest_path.read_text())
-assert len(manifest['officer']) == BASE, 'the officer set must end at the shot cels before this export'
+assert len(manifest['officer']) >= BASE, 'the officer set must end at the shot cels before this export'
 existing = json.loads(json.dumps(manifest['officer']))
 
 records = []
@@ -78,11 +77,21 @@ for name, pose in EXPORTS:
                         registration=dict(FRAME), rgba_matches_source=True,
                         bbox=entry['bbox'], approvedVariant=entry['approvedVariant']))
 
-assert len(manifest['officer']) == BASE + len(EXPORTS)
+assert len(manifest['officer']) >= BASE + len(EXPORTS)
 # The idle, walk C and shot B registrations stay untouched.
-assert manifest['officer'][:BASE] == existing
+assert manifest['officer'][:BASE] == existing[:BASE]
 manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
 
-(root / 'runtime-assets.json').write_text(json.dumps(records, indent=1) + '\n')
+# The state records join the export ledger: this script's entries are
+# refreshed in place and the other exports are preserved.
+ledger_path = root / 'runtime-assets.json'
+try:
+    ledger = json.loads(ledger_path.read_text())
+except FileNotFoundError:
+    ledger = []
+owned = {pose for _, pose in EXPORTS}
+records.extend(record for record in ledger if record.get('index') not in owned)
+records.sort(key=lambda record: record['index'])
+ledger_path.write_text(json.dumps(records, indent=1) + '\n')
 print('Officer base states: three sources certified, lossless WebP pixel-exact,')
 print(f'bboxes match the registration, manifest entries {BASE}..{BASE + len(EXPORTS) - 1} appended')
