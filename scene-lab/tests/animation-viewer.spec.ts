@@ -238,6 +238,31 @@ test('character and scene switches rebuild playback; outcome select follows atta
   await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:whiff');
 });
 
+test('a state visit keeps the selected outcome for the next attack (#553)', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  await page.goto('./animations.html?char=boxer&id=jab&out=whiff');
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:whiff');
+
+  await page.locator('#viewer-scene').selectOption('idle');
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:idle');
+  await expect(page.locator('#viewer-outcome-box')).toBeHidden();
+  const idleUrl = new URL(page.url());
+  expect(idleUrl.searchParams.get('out'), 'the Idle address keeps the valid outcome').toBe('whiff');
+  expect(page.url(), 'the Idle address never serializes undefined').not.toContain('undefined');
+
+  await page.locator('#viewer-scene').selectOption('jab');
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:whiff');
+  await expect(page.locator('#viewer-outcome-box')).toBeVisible();
+  await expect(page.locator('#viewer-outcome')).toHaveValue('whiff');
+  expect(new URL(page.url()).searchParams.get('out')).toBe('whiff');
+
+  // An absent or unsupported outcome still opens a valid attack preview.
+  await page.goto('./animations.html?char=boxer&id=jab&out=sideways');
+  await waitLoaded(page);
+  await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:hit');
+});
+
 test('KO state replays the real ending stages with callout and fade', async ({ page }) => {
   await page.goto('./animations.html?char=worker&id=ko');
   await waitLoaded(page);

@@ -101,6 +101,9 @@ function fillOutcomes(): void {
     option.value = outcome; option.textContent = outcomeLabels[outcome];
     return option;
   }));
+  // A state scene has no outcome controls: keep the last valid choice so an
+  // attack selected afterwards still demonstrates it (#553).
+  if (!meta.outcomes.length) return;
   view.outcome = meta.outcomes.includes(view.outcome) ? view.outcome : meta.outcomes[0]!;
   outcomeSelect.value = view.outcome;
 }
