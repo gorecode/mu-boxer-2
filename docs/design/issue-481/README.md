@@ -15,6 +15,13 @@ incomplete, punished-medium and catch-after-swap cases without a browser.
 per-frame samples (round clock, both seats' positions, actions, reactions, dash
 phase and cooldown, brain intent/wait/response on the story route).
 
+The drive's steering plan is pure and lives in `scene-lab/tests/dash-steer.ts`;
+`dash-steer.test.ts` covers both walls without a browser (#524). A wall behind
+the Boxer leaves the crossing's landing outside the arena, so the drive taps no
+bait there and holds the key that walks the Boxer back inside the arena,
+releasing the key that points into the wall; ordinary bait steering returns as
+soon as the landing has room again.
+
 ## What counts as evidence
 
 Each route must carry two separate examples. The summary says `complete` only
