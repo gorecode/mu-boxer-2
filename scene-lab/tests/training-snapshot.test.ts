@@ -377,8 +377,10 @@ test('the stored rules identity matches the current build and rejects other rule
 });
 
 test('a moment recorded before the walk data joined the rules identity is refused (#533)', () => {
-  // The identity the previous build stored: mechanics version 27 over the descriptor slice without the walk clip.
-  const previous: RulesIdentity = { version: 27, digest: 'd1e592dfc3d31603' };
+  // The identity the previous build stored: mechanics version 27 over the descriptor
+  // slice without the walk clip. The simulated slice sits on the current grants, so
+  // #599's declaration change moves the simulated digest with the projection.
+  const previous: RulesIdentity = { version: 27, digest: '748f53f727ef0162' };
   const withoutWalk = Object.fromEntries(Object.entries(currentRulesData().fighters as Record<string, Record<string, unknown>>).map(([id, fighter]) => {
     const rest = { ...fighter };
     delete rest.walk;
