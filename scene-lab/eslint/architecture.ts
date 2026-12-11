@@ -23,6 +23,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/character.ts': 'core',
   'fight/fighters.ts': 'core',
   'fight/cpu-policy.ts': 'core',
+  'fight/cpu-policy-keys.ts': 'core',
   'fight/abilities.ts': 'core',
   'fight/officer-brain.ts': 'core',
   'fight/commands.ts': 'core',

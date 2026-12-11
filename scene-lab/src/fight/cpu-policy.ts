@@ -1,4 +1,5 @@
 import type { CombatContext } from './context.ts';
+import { CPU_POLICY_KEYS, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import { WorkerBrain } from './worker-brain.ts';
 import { OfficerBrain } from './officer-brain.ts';
 
@@ -33,17 +34,22 @@ export class NeutralCpuPolicy implements CpuPolicy {
   }
 }
 
-const POLICIES: Readonly<Record<string, (context: CombatContext) => CpuPolicy>> = {
+type CpuPolicyFactory = (context: CombatContext) => CpuPolicy;
+
+/** The named policy table, typed by the shared key list: a key without a factory fails the type. */
+const FACTORIES: Readonly<Record<CpuPolicyKey, CpuPolicyFactory>> = {
   worker: context => new WorkerBrain(context),
   officer: context => new OfficerBrain(context),
 };
+/** Own keys only: an inherited name (`constructor`, `toString`, `__proto__`) resolves to no policy. */
+const POLICIES = new Map<string, CpuPolicyFactory>(Object.entries(FACTORIES));
 
 /** The registered policy keys; descriptor authoring validates its `policy` reference against them. */
-export function cpuPolicyKeys(): readonly string[] { return Object.keys(POLICIES); }
+export function cpuPolicyKeys(): readonly string[] { return CPU_POLICY_KEYS; }
 
 /** Creates the named policy of a descriptor; an unknown key is a named error. */
 export function createCpuPolicy(key: string, context: CombatContext): CpuPolicy {
-  const create = POLICIES[key];
+  const create = POLICIES.get(key);
   if (!create) throw new UnknownCpuPolicyError(`Unknown CPU policy ${JSON.stringify(key)}: the policy table declares ${cpuPolicyKeys().join(', ')}`);
   return create(context);
 }
