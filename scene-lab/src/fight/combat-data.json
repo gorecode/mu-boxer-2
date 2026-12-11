@@ -219,6 +219,18 @@
     "cpuCooldown": 1.1,
     "muzzle": { "ahead": 188.32, "height": 461.17 }
   },
+  "dogSummon": {
+    "calls": 1,
+    "turn": 0.1,
+    "whistle": 0.16,
+    "return": 0.08,
+    "entry": 160,
+    "runSpeed": 960,
+    "reach": 130,
+    "snap": 0.16,
+    "hold": 0.6,
+    "hitShare": 0.15
+  },
   "moves": {
     "jab": {
       "damage": 9,

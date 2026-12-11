@@ -19,7 +19,8 @@ export type VoluntaryAbility =
   | 'jab' | 'cross' | 'heavy' | 'low' | 'upper'
   | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
   | 'overhand' | 'backfist' | 'ram' | 'counter'
-  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot';
+  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot'
+  | 'dogSummon';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -83,9 +84,11 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot'];
-/** Grants that never score: ground movement and defense. Everything else is an attack. */
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'dogSummon'];
+/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
+/** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
+const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
@@ -297,7 +300,7 @@ export function fighterVitals(id: CharacterId, source: FighterRegistry = FIGHTER
  * seat's occupant does not own.
  */
 export function fighterAttackGrants(id: CharacterId, source: FighterRegistry = FIGHTERS): readonly Attack[] {
-  return source.descriptor(id).grants.filter(grant => !NON_SCORING_ABILITIES.includes(grant)) as readonly Attack[];
+  return source.descriptor(id).grants.filter(grant => !NON_ATTACK_ABILITIES.includes(grant)) as readonly Attack[];
 }
 
 /**

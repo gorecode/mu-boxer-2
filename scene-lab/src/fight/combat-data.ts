@@ -53,6 +53,8 @@ export interface CombatData {
    * not a gate rule.
    */
   shot: ShotTuning;
+  /** Timing, run and outcome tuning of the Officer's once-per-round shepherd summon (#568). */
+  dogSummon: DogSummonTuning;
   /** One measured envelope for the idle cels, one per approved walk C cel and one per approved shot B cel, at the shared registered anchor and scale. */
   geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerWalk: Box[][]; officerShot: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
@@ -77,6 +79,18 @@ export interface ShotTuning {
   /** Fight-clock seconds the Officer CPU waits between two shot attempts (#521). */
   cpuCooldown: number;
   muzzle: { ahead: number; height: number };
+}
+/**
+ * Tuning of the Officer's shepherd summon (#568). `turn`, `whistle` and `return`
+ * are the approved preview's call phases in seconds: fingers reach the lips at
+ * `turn`, the dog enters after the `whistle`, and the Officer is back in stance
+ * `return` later. `hitShare` is the offender's max-health share of the first
+ * unblocked bite; `hold` the tug. `entry`, `runSpeed` and `reach` are the
+ * playtesting run into the arena; the camera never enters this contract.
+ */
+export interface DogSummonTuning {
+  calls: number; turn: number; whistle: number; return: number;
+  entry: number; runSpeed: number; reach: number; snap: number; hold: number; hitShare: number;
 }
 /** Small semantic face zones keyed exactly like the hurt geometry they refine; an unlisted pose has no face. */
 export interface FaceGeometry {
@@ -144,7 +158,7 @@ function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
     reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
 }
 export function validateCombatData(value: unknown): CombatData {
-  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'shot', 'moves'], 'root');
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'shot', 'dogSummon', 'moves'], 'root');
   if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
   const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
   if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
@@ -329,7 +343,20 @@ export function validateCombatData(value: unknown): CombatData {
   // The clip and the clock name one release boundary: the shot's windup must be exactly it.
   const windup = moves.shot.cels.slice(0, moves.shot.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
   if (Math.abs(windup - shot.release) > 1e-9) return fail('shot.release');
-  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, shot, moves };
+  const dogRaw = object(v.dogSummon, ['calls', 'turn', 'whistle', 'return', 'entry', 'runSpeed', 'reach', 'snap', 'hold', 'hitShare'], 'dogSummon');
+  const dogSummon: DogSummonTuning = {
+    calls: integer(dogRaw.calls, 'dogSummon.calls', 1, 9),
+    turn: num(dogRaw.turn, 'dogSummon.turn', 1 / simulationHz, 2),
+    whistle: num(dogRaw.whistle, 'dogSummon.whistle', 1 / simulationHz, 2),
+    return: num(dogRaw.return, 'dogSummon.return', 0, 2),
+    entry: num(dogRaw.entry, 'dogSummon.entry', 0, 1000),
+    runSpeed: num(dogRaw.runSpeed, 'dogSummon.runSpeed', 1, 5000),
+    reach: num(dogRaw.reach, 'dogSummon.reach', 1, 500),
+    snap: num(dogRaw.snap, 'dogSummon.snap', 0, 2),
+    hold: num(dogRaw.hold, 'dogSummon.hold', 0, 2),
+    hitShare: num(dogRaw.hitShare, 'dogSummon.hitShare', 0, 1),
+  };
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, shot, dogSummon, moves };
 }
 
 export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

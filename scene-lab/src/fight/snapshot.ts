@@ -2,14 +2,14 @@ import { FightSession, sessionOf } from './session.ts';
 import { createMoveCatalog, strikeStarts } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
-import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState } from './model.ts';
+import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type DogSummon, type DogSummonState } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
-import { createFightState, legacyMatch } from './state.ts';
+import { createFightState, initialDogSummonState, legacyMatch } from './state.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
 /**
@@ -92,6 +92,8 @@ export interface SnapshotState {
    * cadence field loads with both deadlines disarmed.
    */
   shot: ShotState;
+  /** Per-seat dog calls and live summons (#568); a file written before the dog loads full and idle. */
+  dogSummon: DogSummonState;
 }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
 export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
@@ -121,7 +123,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'actionSeq', 'dashResidual'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'dogSummon', 'actionSeq', 'dashResidual'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -412,6 +414,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     dirtFlick: parseDirtFlick(v.dirtFlick),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     shot: parseShot(v.shot),
+    // Files written before the dog (#568) carry no field: the calls load full and no dog is live.
+    dogSummon: parseDogSummon(v.dogSummon),
     actionSeq, dashResidual,
   };
 }
@@ -600,6 +604,64 @@ function parseShot(raw: unknown): ShotState {
     nextShotAt: { player: nextScope.num(nextRaw.player, 0, 1e8, 'player'), worker: nextScope.num(nextRaw.worker, 0, 1e8, 'worker') },
   };
 }
+const DOG_PHASES = ['call', 'run', 'snap', 'hold', 'leave'] as const;
+const DOG_OUTCOMES = ['guard', 'bite', 'cleared'] as const;
+/**
+ * The per-seat dog state (#568): the calls left and the live summon of each seat.
+ * Files written before the dog carry no field and load full and idle. A saved
+ * moment keeps the call phase, the committed spend, the dog's world position and
+ * the tug clock, so a restore never refunds a spent call nor starts a second dog.
+ * Impossible states — an owner/target mismatch, an uncommitted dog past the
+ * whistle, a phase without its outcome, or a live committed summon beside an
+ * unspent call — reject the whole file.
+ */
+function parseDogSummon(raw: unknown): DogSummonState {
+  if (raw === undefined) return initialDogSummonState();
+  const s = scope('Снимок: собака'), d = s.object(raw, 'dogSummon');
+  s.keys(d, ['calls', 'active']);
+  const callsRaw = s.object(d.calls, 'calls'), callsScope = scope('Снимок: собака: вызовы');
+  callsScope.keys(callsRaw, ['player', 'worker']);
+  const calls = {
+    player: callsScope.int(callsRaw.player, 0, combatData.dogSummon.calls, 'player'),
+    worker: callsScope.int(callsRaw.worker, 0, combatData.dogSummon.calls, 'worker'),
+  };
+  const activeRaw = s.object(d.active, 'active'), activeScope = scope('Снимок: собака: вызов');
+  activeScope.keys(activeRaw, ['player', 'worker']);
+  const parseOne = (value: unknown, owner: 'player' | 'worker'): DogSummon | null => {
+    if (value === null) return null;
+    const p = activeScope.object(value, owner), inner = scope(`Снимок: собака: вызов ${owner}`);
+    inner.keys(p, ['owner', 'target', 'phase', 'time', 'callTime', 'x', 'facing', 'committed', 'outcome']);
+    const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (named !== owner) inner.bad('owner');
+    const target = inner.oneOf(p.target, ['player', 'worker'] as const, 'target');
+    if (target === owner) inner.bad('target');
+    const phase = inner.oneOf(p.phase, DOG_PHASES, 'phase');
+    const committed = inner.bool(p.committed, 'committed');
+    const outcome = p.outcome === null ? null : inner.oneOf(p.outcome, DOG_OUTCOMES, 'outcome');
+    const callTime = inner.num(p.callTime, 0, combatData.dogSummon.turn + combatData.dogSummon.whistle + combatData.dogSummon.return, 'callTime');
+    const entered = phase !== 'call';
+    if (entered !== (callTime >= combatData.dogSummon.turn + combatData.dogSummon.whistle) || entered && !committed) inner.bad('phase');
+    const outcomeFits = phase === 'call' || phase === 'run' ? outcome === null
+      : phase === 'snap' ? outcome === 'guard'
+        : phase === 'hold' ? outcome === 'bite'
+          : outcome !== null;
+    if (!outcomeFits) inner.bad('outcome');
+    if (committed ? calls[owner] >= combatData.dogSummon.calls : calls[owner] < 1) inner.bad('committed');
+    return {
+      owner, target, phase, time: inner.num(p.time, 0, 10, 'time'), callTime,
+      x: inner.num(p.x, -combatData.dogSummon.entry, combatData.arena.width + combatData.dogSummon.entry, 'x'),
+      facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'), committed, outcome,
+    };
+  };
+  return { calls, active: { player: parseOne(activeRaw.player, 'player'), worker: parseOne(activeRaw.worker, 'worker') } };
+}
+const copyDogSummon = (dog: DogSummonState): DogSummonState => ({
+  calls: { ...dog.calls },
+  active: {
+    player: dog.active.player ? { ...dog.active.player } : null,
+    worker: dog.active.worker ? { ...dog.active.worker } : null,
+  },
+});
 const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
   pending: {
     player: d.pending.player ? { ...d.pending.player } : null,
@@ -645,7 +707,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), actionSeq: copy.actionSeq,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), dogSummon: copyDogSummon(copy.dogSummon), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
   };
   const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
@@ -692,6 +754,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot, fighters: Fi
     player: fighter(state.player), worker: fighter(state.worker),
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
     shot: copyShot(state.shot),
+    dogSummon: copyDogSummon(state.dogSummon),
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };

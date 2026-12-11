@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { continuesRecipe, maxChain } from './commands.ts';
 import { dashAvailable } from './dash.ts';
+import { dogSummonCalling } from './dog.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
 import { seatRuntime, seatSlot } from './state.ts';
 import { FIGHTERS, type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from './fighters.ts';
@@ -14,7 +15,7 @@ const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot',
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
-  ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash';
+  ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
 
 /**
  * A declaration is complete only while the character owns the real art for it.
@@ -79,12 +80,20 @@ export class AbilityGate {
     if (state.phase !== 'fighting' || state.ending || state.transfer?.victim === seatSlot[seat]) return false;
     const p: Fighter = state[seatSlot[seat]];
     if (p.hp <= 0 || p.stun > 0 || p.reaction || p.dash) return false;
+    // The call sequence owns the caller body: nothing else starts until he is back in stance.
+    if (dogSummonCalling(state, seat)) return false;
     if (ability === 'walk') return p.y === 0 && !p.action && !p.blocking && !p.crouch && p.dodge <= 0;
     if (ability === 'crouch') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'block') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'dash') return dashAvailable(state, seat);
     if (ability === 'jump') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'dodge') return p.y === 0 && !p.action && p.dodge <= 0 && p.dodgeCooldown <= 0;
+    // The call itself starts only from a standing stance with a remaining call and
+    // without a live dog of this seat; the dog's grant is what #569 enables for play.
+    if (ability === 'dogSummon') {
+      return p.y === 0 && !p.action && !p.blocking && !p.crouch && p.walk === null && p.dodge <= 0
+        && state.dogSummon.calls[seatSlot[seat]] > 0 && state.dogSummon.active[seatSlot[seat]] === null;
+    }
     return attackEligible(state, seat, ability, this.catalog());
   }
 

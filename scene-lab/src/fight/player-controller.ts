@@ -11,6 +11,7 @@ import { observeDirections, heavyCommand, lightCommand, kickCommand, workerComma
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
+import { dogSummonCalling } from './dog.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 const BUFFER_TIME = combatData.commands.buffer;
 
@@ -256,6 +257,13 @@ export class PlayerCommandSource {
   act(input: Input, dt: number): void {
     const s = this.context.state;
     const p = this.me(s), rt = this.rt(s), opponent = this.opponent(s);
+    // The dog call owns the caller for its whole sequence: he stands, whistles and
+    // returns to stance without walking, guarding, crouching or starting anything.
+    if (dogSummonCalling(s, this.seat)) {
+      rt.dashRequested = false; p.blocking = false; p.crouch = false;
+      this.entity().motion.move(0, dt);
+      return;
+    }
     // The dash request of this very step (#441): it starts now or never, and it owns the step.
     if (rt.dashRequested) {
       rt.dashRequested = false;

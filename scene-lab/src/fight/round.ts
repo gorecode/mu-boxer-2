@@ -24,6 +24,8 @@ export class RoundLifecycle {
     this.context.projectiles.clearForRound();
     // No further shot releases either; both magazines stay as the round spent them (#520).
     this.context.shots.clearForRound();
+    // The dog leaves at round end; the next round restores the call (#568).
+    this.context.dogs.clearForRound();
   }
   stepEnding(dt: number): void {
     const s = this.context.state;
