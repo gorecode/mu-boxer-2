@@ -194,6 +194,38 @@ test('a tampered checkpoint is reported as a mismatch, not as a successful repla
   expect(errors).toEqual([]);
 });
 
+test('an impossible action checkpoint is refused at import instead of adopted (#557)', async ({ page }, info) => {
+  const fixture = officerReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
+
+  // The reported forged Officer checkpoint: a jab past its duration with an impossible strike.
+  data.final.player.action = { kind: 'jab', time: 99, connected: false, contacts: [3] };
+  const outOfDuration = info.outputPath('forged-action-time.json');
+  await writeFile(outOfDuration, JSON.stringify(data));
+
+  await page.goto('./replay.html');
+  await page.locator('#replay-file').setInputFiles(outOfDuration);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#replay-status')).toContainText('недопустимое поле «time»');
+  await expect(page.locator('#replay-details')).toBeEmpty();
+  await expect(page.locator('#replay-play')).toBeDisabled();
+  await expect(page.locator('#replay-hud')).toBeHidden();
+
+  // A legal time with connection data the model cannot produce is refused by its own field.
+  data.final.player.action = { kind: 'jab', time: 0.1, connected: false, contacts: [0] };
+  const contradictory = info.outputPath('forged-action-connection.json');
+  await writeFile(contradictory, JSON.stringify(data));
+  await page.locator('#replay-file').setInputFiles(contradictory);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#replay-status')).toContainText('недопустимое поле «connected»');
+  await expect(page.locator('#replay-play')).toBeDisabled();
+
+  // The refused files leave no runner behind: the untouched recording is adopted and checked.
+  await page.locator('#replay-file').setInputFiles(fixture);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(page.locator('#replay-play')).toBeEnabled();
+});
+
 test('an incompatible build is refused before a session is created', async ({ page }, info) => {
   const fixture = localReplayFixture();
   const data = JSON.parse(fixture.buffer.toString('utf8'));

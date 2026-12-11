@@ -100,6 +100,23 @@ export function strikeAt(kind: Attack, time: number, catalog: MoveCatalog = move
 export function strikeMove(kind: Attack, strike: number, catalog: MoveCatalog = moves): MoveDefinition {
   return { ...catalog[kind], ...catalog[kind].strikes?.[strike] };
 }
+/**
+ * Action times at which each strike of the move can first connect under these cels:
+ * one per hit-bearing active cel for a multi-strike move, the two `spin` windows,
+ * the fixed shot release, or the first hit-bearing active cel of a single-strike move.
+ * A move whose active art carries no hit box has no strike index.
+ */
+export function strikeStarts(kind: Attack, cels: readonly DeepReadonly<Cel>[]): number[] {
+  const start = (index: number): number => cels.slice(0, index).reduce((sum, cel) => sum + cel.duration, 0);
+  if (kind === 'shot') return [combatData.shot.release];
+  const active = cels.flatMap((cel, index) => cel.phase === 'active' ? [index] : []);
+  if (!active.length) return [];
+  const windup = start(active[0]!), span = start(active.at(-1)! + 1) - windup;
+  if (kind === 'spin') return [windup + span * .15, windup + span * .65];
+  if (moves[kind].strikes) return active.map(start);
+  const first = active.find(index => cels[index]!.hit.length > 0);
+  return first === undefined ? [] : [start(first)];
+}
 export function celAt(kind: Attack, time: number, catalog: MoveCatalog = moves): { cel: DeepReadonly<Cel>; index: number; elapsed: number } {
   const cels = catalog[kind].cels;
   let elapsed = Math.max(0, time);

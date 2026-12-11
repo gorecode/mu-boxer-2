@@ -469,3 +469,106 @@ test('alien compositions and seat-impossible files are refused before a session 
   wrongVitals.final.worker.maxHp = fighterVitals('boxer').hp;
   assert.throws(() => parseFightReplay(JSON.stringify(wrongVitals)), /maxHp/);
 });
+
+/** A training-idle exchange whose recorded checkpoint is a landed jab still in progress. */
+function checkpointAtJabContact(): FightReplay {
+  const session = new FightSession('street', true);
+  session.training.setDummy('idle');
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training: true, dummy: 'idle', build: BUILD }, session.profile());
+  session.start(); recorder.transition('start');
+  const step = (input: FightInput): void => { session.stepFrame(input); recorder.record(session.state, input); };
+  for (let index = 0; index < 200; index++) step(frameInput());
+  session.training.stageExchange(120);
+  step(frameInput());
+  step(frameInput({}, [directions(), press('light')]));
+  for (let index = 0; index < 10; index++) step(frameInput());
+  session.pause(); recorder.transition('pause');
+  return parseFightReplay(serializeFightReplay(recorder.snapshot(session.state, session.profile())), { build: BUILD });
+}
+
+test('an imported checkpoint must fit the embedded move timing, strikes and connection data (#557)', () => {
+  const replay = checkpointAtJabContact();
+  assert.equal(replay.final.player.action?.kind, 'jab');
+  assert.deepEqual(replay.final.player.action?.contacts, [0]);
+  assert.equal(replay.final.player.action?.connected, true);
+  const forge = (action: Record<string, unknown>, actor: 'player' | 'worker' = 'player'): string => mutate(replay, copy => {
+    (copy.final as Record<'player' | 'worker', { action: unknown }>)[actor].action = action;
+  });
+  const rejected: Array<[string, Record<string, unknown>, RegExp]> = [
+    ['the reported out-of-duration checkpoint', { kind: 'jab', time: 99, connected: false, contacts: [3] }, /действие player: недопустимое поле «time»/],
+    ['a time at the move total', { kind: 'jab', time: 0.34, connected: false }, /«time»/],
+    ['an out-of-range strike', { kind: 'jab', time: 0.1, connected: false, contacts: [3] }, /«contacts»/],
+    ['a premature strike', { kind: 'jab', time: 0.02, connected: true, contacts: [0], result: 'hit' }, /«contacts»/],
+    ['a connection flag without contacts', { kind: 'jab', time: 0.1, connected: true }, /«connected»/],
+    ['contacts with a false connection flag', { kind: 'jab', time: 0.1, connected: false, contacts: [0] }, /«connected»/],
+    ['a connection without its result', { kind: 'jab', time: 0.1, connected: true, contacts: [0] }, /«result»/],
+    ['a result without a connection', { kind: 'jab', time: 0.1, connected: false, result: 'hit' }, /«result»/],
+    ['an opening outside ram and counter', { kind: 'jab', time: 0.1, connected: false, opening: 'hit' }, /«opening»/],
+    ['a ram opening without its first strike', { kind: 'ram', time: 0.5, connected: true, contacts: [1], result: 'hit', opening: 'hit' }, /«opening»/],
+    ['an explicit empty contact list', { kind: 'jab', time: 0.1, connected: false, contacts: [] }, /«contacts»/],
+  ];
+  for (const [name, action, expected] of rejected) {
+    assert.throws(() => parseFightReplay(forge(action), { build: BUILD }), expected, name);
+  }
+  // The worker's spin has two windows; only the later strike is premature below its own start.
+  assert.throws(() => parseFightReplay(forge({ kind: 'spin', time: 1, connected: true, contacts: [1], result: 'hit' }, 'worker'), { build: BUILD }),
+    /«contacts»/, 'a later spin window before it opens');
+  const accepted: Array<[Record<string, unknown>, 'player' | 'worker']> = [
+    [{ kind: 'jab', time: 0.1, connected: true, contacts: [0], result: 'hit' }, 'player'],
+    [{ kind: 'spin', time: 1.24, connected: true, contacts: [1], result: 'hit' }, 'worker'],
+    [{ kind: 'ram', time: 0.5, connected: true, contacts: [0, 1], result: 'block', opening: 'hit' }, 'player'],
+    [{ kind: 'doublePiston', time: 0.4, connected: true, contacts: [0, 1], result: 'hit' }, 'player'],
+  ];
+  for (const [action, actor] of accepted) {
+    const parsed = parseFightReplay(forge(action, actor), { build: BUILD });
+    assert.equal((actor === 'player' ? parsed.final.player.action : parsed.final.worker.action)?.kind, action.kind);
+  }
+});
+
+test('ranged checkpoints follow the shot release and refuse a projectile that cannot strike (#557)', () => {
+  const officer = exportReplay(startedMatch({ p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } }), true);
+  const shot = (action: Record<string, unknown>): string => mutate(officer, copy => {
+    (copy.final as { worker: { action: unknown } }).worker.action = action;
+  });
+  assert.doesNotThrow(() => parseFightReplay(shot({ kind: 'shot', time: 0.2, connected: true, contacts: [0], result: 'hit' }), { build: BUILD }));
+  assert.throws(() => parseFightReplay(shot({ kind: 'shot', time: 0.18, connected: true, contacts: [0], result: 'hit' }), { build: BUILD }), /«contacts»/);
+
+  const legacy = exportReplay(started(), true);
+  const clod = mutate(legacy, copy => {
+    (copy.final as { worker: { action: unknown } }).worker.action = { kind: 'dirtFlick', time: 0.3, connected: true, contacts: [0], result: 'hit' };
+  });
+  assert.throws(() => parseFightReplay(clod, { build: BUILD }), /«contacts»/);
+  const thrust = mutate(legacy, copy => {
+    (copy.final as { worker: { action: unknown } }).worker.action = { kind: 'thrust', time: 0.5, connected: true, contacts: [0], result: 'hit' };
+  });
+  assert.doesNotThrow(() => parseFightReplay(thrust, { build: BUILD }));
+});
+
+test('an imported checkpoint is judged against the embedded profile, including an edited one (#557)', () => {
+  const catalog = createMoveCatalog();
+  editCel('jab', 3, { duration: 0.5 }, catalog);
+  const session = new FightSession('street', true, undefined, createMoveCatalog(snapshotCels(catalog)));
+  session.training.setDummy('idle');
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training: true, dummy: 'idle', build: BUILD }, session.profile());
+  session.start(); recorder.transition('start');
+  const step = (input: FightInput): void => { session.stepFrame(input); recorder.record(session.state, input); };
+  for (let index = 0; index < 200; index++) step(frameInput());
+  for (let index = 0; index < 130; index++) step(frameInput({ right: true }));
+  step(frameInput());
+  step(frameInput({}, [directions(), press('light')]));
+  let peak = 0;
+  for (let index = 0; index < 80 && peak <= 0.4; index++) {
+    step(frameInput());
+    peak = Math.max(peak, session.state.player.action?.time ?? 0);
+  }
+  assert.ok(peak > 0.34, 'the edited recovery keeps the jab alive past the baseline total');
+  const replay = exportReplay({ session, recorder }, true);
+  assert.equal(replay.final.player.action?.kind, 'jab');
+  assert.ok(replay.final.player.action!.time > 0.34);
+  assert.deepEqual(checkFightReplay(replay, { build: BUILD }).mismatches, []);
+
+  // The same checkpoint is out of duration once the embedded profile shortens the move.
+  assert.throws(() => parseFightReplay(mutate(replay, copy => {
+    (copy.profile as { moves: { jab: { cels: { duration: number }[] } } }).moves.jab.cels[3]!.duration = 0.1;
+  }), { build: BUILD }), /«time»/);
+});
