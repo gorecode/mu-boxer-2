@@ -131,13 +131,18 @@ test('the campaign Officer keeps his own band and catalog speed', () => {
   const match: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
   const speed = characterWalkSpeed('officer');
   assert.equal(speed, 320, 'the campaign Officer keeps the Worker vitals slot');
-  const far = staged(match, FIGHTERS, 400, 400 + officerApproachAbove + 380);
-  far.s.shot.ammo.worker = 0; // the walk contract runs on a spent magazine
+  // The walk contract runs on a spent magazine and a reserved dog call, exactly as
+  // the campaign walk tests stage it: neither interruption touches the cycle.
+  const walker = (p2X: number): { session: FightSession; s: Fight } => {
+    const staged_ = staged(match, FIGHTERS, 400, p2X);
+    staged_.s.shot.ammo.worker = 0; staged_.s.dogSummon.calls.worker = 0;
+    return staged_;
+  };
+  const far = walker(400 + officerApproachAbove + 380);
   steps(far.session, 30);
   assert.ok(Math.abs((400 + officerApproachAbove + 380) - far.s.worker.x - speed * 30 * STEP_SECONDS) < 1e-6, 'he approaches at his own speed');
   far.session.dispose();
-  const middle = staged(match, FIGHTERS, 400, 400 + (officerApproachAbove + officerRetreatBelow) / 2);
-  middle.s.shot.ammo.worker = 0;
+  const middle = walker(400 + (officerApproachAbove + officerRetreatBelow) / 2);
   steps(middle.session, 30);
   assert.equal(middle.s.worker.x, 400 + (officerApproachAbove + officerRetreatBelow) / 2, 'the band still holds him');
   middle.session.dispose();
