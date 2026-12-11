@@ -226,6 +226,78 @@ test('an impossible action checkpoint is refused at import instead of adopted (#
   await expect(page.locator('#replay-play')).toBeEnabled();
 });
 
+test('a refused replacement file keeps the accepted replay, its position and the controls (#556)', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const accepted = localReplayFixture();
+  const officer = officerReplayFixture();
+  const officerData = JSON.parse(officer.buffer.toString('utf8'));
+
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
+  await page.goto('./replay.html');
+  await page.locator('#replay-file').setInputFiles(accepted);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+
+  const arena = page.locator('#replay-arena');
+  const seek = page.locator('#replay-seek');
+  const seekStep = page.locator('#replay-seek-step');
+  const play = page.locator('#replay-play');
+  const status = page.locator('#replay-status');
+  const mid = 200;
+  await seekStep.fill(String(mid));
+  await seekStep.press('Enter');
+  await expect(arena).toHaveAttribute('data-step', String(mid));
+  await expect(play).toHaveText('ИГРАТЬ');
+  // The paused accepted replay at a nonzero step is what every refusal must leave intact.
+  const before = await replayState(page);
+  const beforeArt = await canvasArt(page);
+
+  const unsupportedControllers = JSON.parse(accepted.buffer.toString('utf8'));
+  unsupportedControllers.config.match.controllers.p2 = 'human';
+  const unknownFighter = JSON.parse(accepted.buffer.toString('utf8'));
+  unknownFighter.config.match.p2 = 'bandit';
+  const wrongBuild = JSON.parse(accepted.buffer.toString('utf8'));
+  wrongBuild.build = '0000000000000000000000000000000000000000';
+  const refused = [
+    { name: 'unsupported-controller.json', data: unsupportedControllers, reason: 'человек против AI' },
+    { name: 'unknown-fighter.json', data: unknownFighter, reason: 'незарегистрированного бойца' },
+    { name: 'wrong-build.json', data: wrongBuild, reason: 'записан на сборке' },
+  ];
+  for (const entry of refused) {
+    const file = info.outputPath(entry.name);
+    await writeFile(file, JSON.stringify(entry.data));
+    await page.locator('#replay-file').setInputFiles(file);
+    await expect(status).toHaveAttribute('data-state', 'error');
+    await expect(status, `${entry.name} reports its own reason`).toContainText(entry.reason);
+    expect(await replayState(page), `${entry.name} leaves the accepted playback untouched`).toEqual(before);
+    await expect(play, `${entry.name} keeps playback available`).toBeEnabled();
+    await expect(page.locator('#replay-check')).toBeEnabled();
+    await expect(page.locator('#replay-restart')).toBeEnabled();
+  }
+  expect(await canvasArt(page), 'the accepted frame is not cleared by a refusal').toBe(beforeArt);
+
+  // The accepted replay continues from the preserved step instead of restarting.
+  await play.click();
+  await expect(arena).toHaveAttribute('data-playing', 'true');
+  await page.clock.runFor(100);
+  expect(Number(await arena.getAttribute('data-step'))).toBeGreaterThan(mid);
+  await play.click();
+
+  // A valid replacement is adopted whole: the new lineup, totals and playback from zero.
+  await page.locator('#replay-file').setInputFiles(officer);
+  await expect(status).toHaveAttribute('data-state', 'match');
+  await expect(arena).toHaveAttribute('data-step', '0');
+  await expect(arena).toHaveAttribute('data-total', String(officerData.steps));
+  await expect(seek).toHaveValue('0');
+  await expect(seekStep).toHaveValue('0');
+  await expect(page.locator('#replay-hud [data-seat="p2"] strong')).toHaveText('УЧАСТКОВЫЙ');
+  await expect(play).toBeEnabled();
+  await play.click();
+  await page.clock.runFor(100);
+  expect(Number(await arena.getAttribute('data-step'))).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
 test('an incompatible build is refused before a session is created', async ({ page }, info) => {
   const fixture = localReplayFixture();
   const data = JSON.parse(fixture.buffer.toString('utf8'));
