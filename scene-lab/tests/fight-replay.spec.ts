@@ -112,12 +112,45 @@ test('the DEV replay page imports a valid technical recording and replays it ide
   await expect(page.locator('#replay-summary')).toContainText(`шагов ${data.steps}`);
   await expect(page.locator('#replay-arena')).toHaveAttribute('data-total', String(data.steps));
   await expect(page.locator('#replay-arena')).toHaveAttribute('data-ready', 'true');
+
+  // The read-only vitals strip labels the recorded legacy seats and shows their ceilings.
+  const hud = page.locator('#replay-hud');
+  await expect(hud).toBeVisible();
+  await expect(page.locator('#replay-arena')).toBeVisible();
+  const frame = await page.locator('.frame').boundingBox();
+  const hudBox = await hud.boundingBox();
+  expect(frame && hudBox).toBeTruthy();
+  expect(hudBox!.x).toBeGreaterThanOrEqual(frame!.x);
+  expect(hudBox!.y).toBeGreaterThanOrEqual(frame!.y);
+  expect(hudBox!.x + hudBox!.width).toBeLessThanOrEqual(frame!.x + frame!.width + 1);
+  await expect(hud.locator('[data-seat="p1"] .seat-mark')).toHaveText('P1');
+  await expect(hud.locator('[data-seat="p1"] strong')).toHaveText('БОКСЁР');
+  await expect(hud.locator('[data-seat="p1"] .seat-hp')).toHaveText('200 / 200');
+  await expect(hud.locator('[data-seat="p2"] .seat-mark')).toHaveText('P2');
+  await expect(hud.locator('[data-seat="p2"] strong')).toHaveText('РАБОЧИЙ');
+  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText('240 / 240');
+
   await page.locator('#replay-play').click();
   await page.clock.runFor(300);
   const step = Number(await page.locator('#replay-arena').getAttribute('data-step'));
   expect(step).toBeGreaterThan(0);
   await page.locator('#replay-play').click();
   await expect(page.locator('#replay-play')).toHaveText('ИГРАТЬ');
+
+  // Full playback ends on the recorded checkpoint; both bars agree with the runner state.
+  await page.locator('#replay-play').click();
+  await page.clock.runFor(6000);
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-done', 'true');
+  await expect(hud.locator('[data-seat="p1"] .seat-hp')).toHaveText(`${data.final.player.hp} / ${data.final.player.maxHp}`);
+  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText(`${data.final.worker.hp} / ${data.final.worker.maxHp}`);
+  await expect(hud.locator('[data-seat="p1"] [role="progressbar"]')).toHaveAttribute('aria-valuenow', String(data.final.player.hp));
+  await expect(hud.locator('[data-seat="p2"] [role="progressbar"]')).toHaveAttribute('aria-valuemax', String(data.final.worker.maxHp));
+
+  // A reset rebuilds the runner at step zero and restores both ceilings.
+  await page.locator('#replay-restart').click();
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-step', '0');
+  await expect(hud.locator('[data-seat="p1"] .seat-hp')).toHaveText('200 / 200');
+  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText('240 / 240');
   expect(errors).toEqual([]);
 });
 
@@ -150,6 +183,7 @@ test('an incompatible build is refused before a session is created', async ({ pa
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'error');
   await expect(page.locator('#replay-status')).toContainText('записан на сборке');
   await expect(page.locator('#replay-play')).toBeDisabled();
+  await expect(page.locator('#replay-hud')).toBeHidden();
 });
 
 test('the replay importer opens an Officer recording: identity, playback, seek and the same final state (#516)', async ({ page }) => {
@@ -171,6 +205,16 @@ test('the replay importer opens an Officer recording: identity, playback, seek a
   await expect(page.locator('#replay-arena')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#replay-arena')).toHaveAttribute('data-total', String(data.steps));
 
+  // Seat labels and ceilings resolve from the recorded Officer lineup, not the slot names.
+  const hud = page.locator('#replay-hud');
+  await expect(hud).toBeVisible();
+  await expect(hud.locator('[data-seat="p1"] .seat-mark')).toHaveText('P1');
+  await expect(hud.locator('[data-seat="p1"] strong')).toHaveText('БОКСЁР');
+  await expect(hud.locator('[data-seat="p1"] .seat-hp')).toHaveText('200 / 200');
+  await expect(hud.locator('[data-seat="p2"] .seat-mark')).toHaveText('P2');
+  await expect(hud.locator('[data-seat="p2"] strong')).toHaveText('УЧАСТКОВЫЙ');
+  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText('240 / 240');
+
   // Playback through the recorded lineup.
   await page.locator('#replay-play').click();
   await page.clock.runFor(600);
@@ -185,6 +229,16 @@ test('the replay importer opens an Officer recording: identity, playback, seek a
   await page.locator('#replay-check').click();
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
   await expect(page.locator('#replay-summary')).toContainText(`финал ${data.final.phase}`);
+
+  // Played to the end, the strip matches the recorded final vitals; a reset restores both ceilings.
+  await page.locator('#replay-play').click();
+  await page.clock.runFor(6000);
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-done', 'true');
+  await expect(hud.locator('[data-seat="p1"] .seat-hp')).toHaveText(`${data.final.player.hp} / ${data.final.player.maxHp}`);
+  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText(`${data.final.worker.hp} / ${data.final.worker.maxHp}`);
+  await page.locator('#replay-restart').click();
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-step', '0');
+  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText('240 / 240');
   expect(errors).toEqual([]);
 });
 
