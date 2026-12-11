@@ -97,8 +97,12 @@ export interface DirtFlickState {
 export type ShotOutcome = 'hit' | 'blocked' | 'miss';
 /** Readonly payload of the release event; `target` is the shooting seat's slot and `ammo` the magazine after the spend. */
 export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outcome: ShotOutcome; ammo: number }
-/** One armed release window: the boundary waits on the unfrozen fight clock, frozen by pause and hitstop. */
-export interface ShotPending { owner: 'player' | 'worker'; remaining: number }
+/**
+ * One armed release window: the boundary waits on the unfrozen fight clock, frozen by pause and hitstop.
+ * `exec` names the shot execution that armed it; clearing or replacing that action before the boundary
+ * disarms the window without spending a cartridge (#575).
+ */
+export interface ShotPending { owner: 'player' | 'worker'; exec: number; remaining: number }
 /** Session-owned shot state (#520): a per-seat magazine plus at most one armed release window per seat. */
 export interface ShotState {
   /** Remaining shots of each seat; refilled by a new round and the explicit practice reset. */

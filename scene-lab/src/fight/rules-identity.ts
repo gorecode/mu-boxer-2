@@ -80,8 +80,11 @@ import { ruleBearingFighterData } from './fighters.ts';
  * Officer declares the shot grant, his clip cels reference the three approved keys and carry
  * their measured hurt envelopes, and the catalog gains the CPU pacing cadence, so a moment
  * recorded before the grant replays under other rules and stays rejected.
+ * Version 26 is that bump for tying an armed shot release to the execution that started it
+ * (#575): a cleared or replaced shot action — a training dummy change included — now disarms
+ * the window before the boundary instead of spending a cartridge from a dead pose.
  */
-export const RULES_IDENTITY_VERSION = 25;
+export const RULES_IDENTITY_VERSION = 26;
 
 export interface RulesIdentity { version: number; digest: string }
 

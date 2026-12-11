@@ -9,11 +9,13 @@ import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './h
 /**
  * The limited-ammo Officer shot (#520): a standing, grounded, horizontal hitscan
  * resolved through the shared ability gate in either seat, under any controller.
- * A started `shot` action arms one release window per owner; the release fires
- * exactly once at the catalog boundary of unfrozen simulation time, spends one
- * cartridge of the seat's magazine (hit, block or miss alike) and resolves a
- * bounded forward query against the victim's current world-space hurt geometry.
- * Contacts gather before any damage applies, so simultaneous releases trade.
+ * A started `shot` action arms one release window per owner, keyed by that
+ * execution; the release fires exactly once at the catalog boundary of unfrozen
+ * simulation time, spends one cartridge of the seat's magazine (hit, block or
+ * miss alike) and resolves a bounded forward query against the victim's current
+ * world-space hurt geometry. A cleared or replaced execution disarms its window
+ * before the boundary. Contacts gather before any damage applies, so simultaneous
+ * releases trade.
  */
 export interface ShotContact {
   owner: FighterId; victim: FighterId; outcome: 'hit' | 'blocked';
@@ -104,24 +106,28 @@ export class Shots {
   private readonly context: CombatContext;
   private gathered: ShotContact[] = [];
   constructor(context: CombatContext) { this.context = context; }
-  /** Action hook (#520): a started `shot` action arms its window, offset by the time the action already spent. */
-  arm(owner: FighterId, startedAt: number): void {
+  /** Action hook (#520/#575): a started `shot` action arms its window under that execution's id, offset by the time the action already spent. */
+  arm(owner: FighterId, startedAt: number, exec: number): void {
     if (!OWNERS.includes(owner)) throw new RangeError(`Unknown shot owner: ${String(owner)}`);
     const remaining = Math.max(0, combatData.shot.release - Math.max(0, startedAt));
-    this.context.state.shot.pending[owner] = { owner, remaining };
+    this.context.state.shot.pending[owner] = { owner, exec, remaining };
   }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the world,
-   * so windows and releases never move on wall-clock time. An interrupted owner cancels
-   * its window before the boundary: only the release itself spends a cartridge.
+   * so windows and releases never move on wall-clock time. An interrupted owner, or an
+   * owner whose arming execution was cleared or replaced, loses its window before the
+   * boundary: only a release by the very execution that started the move spends a cartridge.
    */
   step(dt: number): void {
     const s = this.context.state;
     for (const owner of OWNERS) {
       const pending = s.shot.pending[owner];
       if (!pending) continue;
-      const f = s[owner];
-      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null) { s.shot.pending[owner] = null; continue; }
+      const f = s[owner], action = f.action;
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null
+        || action?.kind !== 'shot' || action.exec !== pending.exec) {
+        s.shot.pending[owner] = null; continue;
+      }
       pending.remaining -= dt;
       if (pending.remaining <= 0) {
         s.shot.pending[owner] = null;
