@@ -20,6 +20,28 @@ async function begin(page: Page): Promise<void> {
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
 }
 
+/** The drawn frame itself: the canvas bitmap is the art the model state produced. */
+async function canvasArt(page: Page): Promise<string> {
+  return page.locator('#replay-arena').evaluate(node => (node as HTMLCanvasElement).toDataURL());
+}
+
+/** The runner-driven replay state a checkpoint is compared with: position, vitals, clock and step. */
+async function replayState(page: Page): Promise<Record<string, string | number | null>> {
+  const arena = page.locator('#replay-arena');
+  const hud = page.locator('#replay-hud');
+  const [step, time, phase, done, playing, playerX, playerY, workerX, workerY, p1Hp, p2Hp, p1Max, progress] = await Promise.all([
+    arena.getAttribute('data-step'), arena.getAttribute('data-time'), arena.getAttribute('data-phase'),
+    arena.getAttribute('data-done'), arena.getAttribute('data-playing'),
+    arena.getAttribute('data-player-x'), arena.getAttribute('data-player-y'),
+    arena.getAttribute('data-worker-x'), arena.getAttribute('data-worker-y'),
+    hud.locator('[data-seat="p1"] .seat-hp').textContent(),
+    hud.locator('[data-seat="p2"] .seat-hp').textContent(),
+    hud.locator('[data-seat="p1"] [role="progressbar"]').getAttribute('aria-valuemax'),
+    page.locator('#replay-progress').textContent(),
+  ]);
+  return { step: Number(step), time, phase, done, playing, playerX, playerY, workerX, workerY, p1Hp, p2Hp, p1Max, progress };
+}
+
 test('the paused ordinary fight has no export action and keeps its remaining controls', async ({ page }) => {
   const errors: string[] = [];
   const downloads: string[] = [];
@@ -224,8 +246,11 @@ test('the replay importer opens an Officer recording: identity, playback, seek a
   await expect(page.locator('#replay-play')).toHaveText('ИГРАТЬ');
 
   // Seek back to zero and reset: the rebuilt runner reaches the same recorded final state.
-  await page.locator('#replay-restart').click();
+  await page.locator('#replay-seek').focus();
+  await page.keyboard.press('Home');
   await expect(page.locator('#replay-arena')).toHaveAttribute('data-step', '0');
+  await expect(page.locator('#replay-seek')).toHaveValue('0');
+  await expect(page.locator('#replay-seek-step')).toHaveValue('0');
   await page.locator('#replay-check').click();
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
   await expect(page.locator('#replay-summary')).toContainText(`финал ${data.final.phase}`);
@@ -239,6 +264,127 @@ test('the replay importer opens an Officer recording: identity, playback, seek a
   await page.locator('#replay-restart').click();
   await expect(page.locator('#replay-arena')).toHaveAttribute('data-step', '0');
   await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText('240 / 240');
+  expect(errors).toEqual([]);
+});
+
+test('seeking rebuilds recorded positions, vitals and art, and playback continues from the selected step (#558)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const fixture = officerReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
+  expect(data.steps).toBe(431);
+
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
+  await page.goto('./replay.html');
+  await page.locator('#replay-file').setInputFiles(fixture);
+  const arena = page.locator('#replay-arena');
+  const seek = page.locator('#replay-seek');
+  const seekStep = page.locator('#replay-seek-step');
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(arena).toHaveAttribute('data-ready', 'true');
+  await expect(arena).toHaveAttribute('data-total', String(data.steps));
+  await expect(seek).toBeEnabled();
+  await expect(seek).toHaveAttribute('max', String(data.steps));
+  await expect(seek).toHaveValue('0');
+  await expect(seekStep).toBeEnabled();
+  await expect(seekStep).toHaveAttribute('max', String(data.steps));
+  await expect(seekStep).toHaveValue('0');
+
+  const initial = await replayState(page);
+  expect(initial.step).toBe(0);
+  expect(initial.p1Hp).toBe(`${data.final.player.maxHp} / ${data.final.player.maxHp}`);
+  expect(initial.p2Hp).toBe(`${data.final.worker.maxHp} / ${data.final.worker.maxHp}`);
+  const initialArt = await canvasArt(page);
+
+  // Sequential playback is the reference for the recorded final checkpoint.
+  await page.locator('#replay-play').click();
+  await page.clock.runFor(6000);
+  await expect(arena).toHaveAttribute('data-done', 'true');
+  const sequentialFinal = await replayState(page);
+  const sequentialFinalArt = await canvasArt(page);
+  expect(sequentialFinal.step).toBe(data.steps);
+  expect(sequentialFinal.p1Hp).toBe(`${data.final.player.hp} / ${data.final.player.maxHp}`);
+  expect(sequentialFinal.p2Hp).toBe(`${data.final.worker.hp} / ${data.final.worker.maxHp}`);
+
+  // Restart returns to zero and both position controls follow.
+  await page.locator('#replay-restart').click();
+  await expect(arena).toHaveAttribute('data-step', '0');
+  await expect(seek).toHaveValue('0');
+  await expect(seekStep).toHaveValue('0');
+
+  // Sequential playback to an intermediate checkpoint the seek must reproduce.
+  await page.locator('#replay-play').click();
+  await page.clock.runFor(2600);
+  await page.locator('#replay-play').click();
+  await expect(page.locator('#replay-play')).toHaveText('ИГРАТЬ');
+  const sequentialMid = await replayState(page);
+  const mid = Number(sequentialMid.step);
+  expect(mid).toBeGreaterThan(280);
+  expect(mid).toBeLessThan(data.steps - 40);
+  expect(sequentialMid.phase).toBe('fighting');
+  const sequentialMidArt = await canvasArt(page);
+  expect(sequentialMidArt, 'the checkpoint draws a different frame than step zero').not.toBe(initialArt);
+
+  // Keyboard: Home rewinds to zero, one arrow moves exactly one recorded step.
+  await seek.focus();
+  await page.keyboard.press('Home');
+  await expect(arena).toHaveAttribute('data-step', '0');
+  await expect(seek).toHaveValue('0');
+  await expect(seekStep).toHaveValue('0');
+  expect(await replayState(page)).toEqual(initial);
+  expect(await canvasArt(page)).toBe(initialArt);
+  await page.keyboard.press('ArrowRight');
+  await expect(arena).toHaveAttribute('data-step', '1');
+  await expect(seekStep).toHaveValue('1');
+  await page.keyboard.press('Home');
+  await expect(arena).toHaveAttribute('data-step', '0');
+
+  // Keyboard: typing the checkpoint's step reconstructs the same state and the same pixels.
+  await seekStep.fill(String(mid));
+  await seekStep.press('Enter');
+  await expect(arena).toHaveAttribute('data-step', String(mid));
+  await expect(seek).toHaveValue(String(mid));
+  await expect(seekStep).toHaveValue(String(mid));
+  expect(await replayState(page)).toEqual(sequentialMid);
+  expect(await canvasArt(page)).toBe(sequentialMidArt);
+
+  // Pointer: a click on the track seeks to a proportional position and redraws it.
+  const box = await seek.boundingBox();
+  expect(box).toBeTruthy();
+  await seek.click({ position: { x: box!.width / 2, y: box!.height / 2 } });
+  const pointerStep = Number(await arena.getAttribute('data-step'));
+  expect(pointerStep).toBeGreaterThan(Math.floor(data.steps * 0.3));
+  expect(pointerStep).toBeLessThan(Math.ceil(data.steps * 0.7));
+  await expect(seek).toHaveValue(String(pointerStep));
+  await expect(seekStep).toHaveValue(String(pointerStep));
+
+  // Keyboard: End reconstructs the recorded final checkpoint, matching sequential playback.
+  await seek.focus();
+  await page.keyboard.press('End');
+  await expect(arena).toHaveAttribute('data-step', String(data.steps));
+  await expect(arena).toHaveAttribute('data-done', 'true');
+  expect(await replayState(page)).toEqual(sequentialFinal);
+  expect(await canvasArt(page)).toBe(sequentialFinalArt);
+
+  // Playback after a seek continues from the selected position to the same verified final state.
+  await page.locator('#replay-restart').click();
+  await expect(arena).toHaveAttribute('data-step', '0');
+  await seekStep.fill(String(mid));
+  await seekStep.press('Enter');
+  await expect(arena).toHaveAttribute('data-step', String(mid));
+  await page.locator('#replay-play').click();
+  await expect(arena).toHaveAttribute('data-playing', 'true');
+  await page.clock.runFor(100);
+  const resumed = Number(await arena.getAttribute('data-step'));
+  expect(resumed, 'playback starts from the selected step, not from zero').toBeGreaterThan(mid);
+  expect(resumed).toBeLessThan(data.steps);
+  await page.clock.runFor(6000);
+  await expect(arena).toHaveAttribute('data-done', 'true');
+  expect(await replayState(page)).toEqual(sequentialFinal);
+  expect(await canvasArt(page)).toBe(sequentialFinalArt);
+
+  await page.locator('#replay-restart').click();
+  await expect(arena).toHaveAttribute('data-step', '0');
   expect(errors).toEqual([]);
 });
 

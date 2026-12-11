@@ -601,6 +601,15 @@ export class FightReplayRunner {
     this.contacts.push(...eventRecords(fight, step));
   }
 
+  /**
+   * Reconstructs the recorded position: steps the file forward until `step` (or its end)
+   * and calls `onStep` after every executed model step, so a host can replay the same
+   * effect stream as sequential playback. A target behind the current index is a no-op.
+   */
+  runTo(step: number, onStep?: () => void): void {
+    while (this.index < step && this.step()) onStep?.();
+  }
+
   /** One fixed model step; false when the recording and its final transitions are exhausted. */
   step(): boolean {
     if (this.finished) return false;

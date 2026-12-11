@@ -31,6 +31,13 @@
     <button id="replay-play" type="button" disabled>ИГРАТЬ</button>
     <button id="replay-restart" type="button" disabled>С НАЧАЛА</button>
     <output id="replay-progress">0 / 0</output>
+    <div class="control seek">
+      <label for="replay-seek">Позиция записи</label>
+      <input id="replay-seek" type="range" min="0" max="0" step="1" value="0" disabled>
+    </div>
+    <label class="control seek-step" for="replay-seek-step">Шаг
+      <input id="replay-seek-step" type="number" min="0" max="0" step="1" inputmode="numeric" value="0" disabled>
+    </label>
   </section>
 
   <p id="replay-status" role="status" data-state="idle">Выберите файл боя.</p>

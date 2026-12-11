@@ -9,7 +9,7 @@ import { legacyMatch } from '../src/fight/state.ts';
 import { createMoveCatalog, editCel, snapshotCels } from '../src/fight/moves.ts';
 import type { MatchConfig } from '../src/fight/types.ts';
 import {
-  checkFightReplay, FightReplayRecorder, fightReplayFinal, MAX_REPLAY_BYTES, MAX_REPLAY_STEPS,
+  checkFightReplay, FightReplayRecorder, FightReplayRunner, fightReplayFinal, MAX_REPLAY_BYTES, MAX_REPLAY_STEPS,
   parseFightReplay, REPLAY_STEP, serializeFightReplay, type FightReplay,
 } from '../src/fight/replay.ts';
 
@@ -301,6 +301,37 @@ test('the file validator rejects unsupported versions, builds, order, sizes and 
   const localCheck = checkFightReplay(local, { build: 'local' });
   assert.equal(localCheck.localBuild, true);
   assert.equal(localCheck.ok, true);
+});
+
+test('a runner rebuilds a recorded step from the file and observes every reconstructed step (#558)', () => {
+  const recorded = started();
+  advance(recorded, 200);
+  for (let index = 0; index < 70; index++) advance(recorded, 1, frameInput({ right: true }));
+  advance(recorded, 1, frameInput({}, [directions(), press('light')]));
+  for (let index = 0; index < 120; index++) advance(recorded, 1);
+  const replay = exportReplay(recorded, true);
+
+  const target = 300;
+  const sequential = new FightReplayRunner(replay);
+  while (sequential.stepIndex < target && sequential.step()) { /* the playback path */ }
+  assert.equal(sequential.stepIndex, target);
+  const expected = fightReplayFinal(sequential.fight);
+
+  const rebuilt = new FightReplayRunner(replay);
+  const observed: number[] = [];
+  rebuilt.runTo(target, () => observed.push(rebuilt.stepIndex));
+  assert.deepEqual(observed, Array.from({ length: target }, (_, index) => index + 1), 'every step is observed once');
+  assert.equal(rebuilt.stepIndex, target);
+  assert.deepEqual(fightReplayFinal(rebuilt.fight), expected, 'a fresh runner reconstructs the same recorded state');
+
+  // A target behind the current position does not rewind, and one past the end stops on the checkpoint.
+  rebuilt.runTo(target - 120);
+  assert.equal(rebuilt.stepIndex, target);
+  rebuilt.runTo(replay.steps + 100);
+  assert.equal(rebuilt.stepIndex, replay.steps);
+  assert.equal(rebuilt.done, true);
+  assert.deepEqual(fightReplayFinal(rebuilt.fight), replay.final);
+  assert.equal(rebuilt.step(), false, 'the exhausted runner stays finished');
 });
 
 test('a tampered checkpoint reports a concrete mismatch instead of success', () => {
