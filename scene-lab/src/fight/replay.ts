@@ -1,4 +1,4 @@
-import { createMoveCatalog, moves, type Attack, type CelsSnapshot } from './moves.ts';
+import { createMoveCatalog, moves, strikeStarts, type Attack, type CelsSnapshot, type MoveCatalog } from './moves.ts';
 import { maxChain } from './commands.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FightSession } from './session.ts';
@@ -23,7 +23,8 @@ import type { DirectionFrame, FightEvent, FightView, InputEvent, MatchConfig, Ph
  * The initial fight state is rebuilt from `difficulty`/`training`/`dummy`, the
  * embedded move profile and the recorded seat composition; files of another
  * format version or another build are rejected as a whole before a session is
- * created.
+ * created. A recorded action checkpoint must fit the embedded profile's move
+ * duration, strike windows and the model's connection bookkeeping.
  *
  * The seat composition (#516) rides in `config.match`: the registered fighter in
  * each DTO slot and the controllers the fight ran with. Validation derives every
@@ -366,24 +367,47 @@ function parseInputEvent(raw: unknown, where: string, humanAttacks: readonly Att
   s.keys(v, ['type', 'kind']);
   return { type, kind: s.oneOf(v.kind, humanAttacks, 'kind') };
 }
-function parseAction(raw: unknown, actor: 'player' | 'worker', match: MatchConfig, fighters: FighterRegistry): ReplayActionState {
+function parseAction(raw: unknown, actor: 'player' | 'worker', match: MatchConfig, fighters: FighterRegistry, catalog: MoveCatalog): ReplayActionState {
   const s = scope(`Файл боя: действие ${actor}`), v = s.object(raw, 'action');
   s.keys(v, ACTION_FIELDS);
   const kind = attackOf(actor, match, v.kind, fighters);
-  const contacts = v.contacts === undefined ? undefined : (s.array(v.contacts, 'contacts', 8) as unknown[]).map(strike => s.int(strike, 0, 3, 'contacts'));
+  const move = catalog[kind], total = move.windup + move.active + move.recovery;
+  const time = s.num(v.time, 0, total, 'time');
+  // A live action ends on its total duration; a checkpoint at or past it cannot be observed.
+  if (time >= total) s.bad('time');
+  const starts = strikeStarts(kind, move.cels);
+  const contacts = v.contacts === undefined ? undefined : (s.array(v.contacts, 'contacts', 8) as unknown[]).map((strike): number => {
+    if (typeof strike !== 'number' || !Number.isInteger(strike) || strike < 0 || strike >= starts.length) return s.bad('contacts');
+    return strike;
+  });
   const chain = v.chain === undefined ? undefined : s.int(v.chain, 0, maxChain, 'chain');
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, ['left', 'right'] as const, 'hand');
   if (hand !== undefined && kind !== 'heavy') throw new ReplayError('Файл боя: рука указана у приёма без смены рук.');
+  const connected = s.bool(v.connected, 'connected');
+  const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'] as const, 'result');
+  const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'] as const, 'opening');
+  if (contacts) {
+    if (!contacts.length) s.bad('contacts');
+    for (const [index, strike] of contacts.entries()) {
+      if ((index > 0 && strike <= contacts[index - 1]!) || starts[strike]! > time + 1e-6) s.bad('contacts');
+    }
+  }
+  // The model records a contact and the connection together; an opening exists only
+  // when the first strike of a ram/counter landed.
+  if (connected !== !!contacts?.length) s.bad('connected');
+  if ((result !== undefined) !== connected) s.bad('result');
+  const opened = contacts?.includes(0) ?? false;
+  if ((kind === 'ram' || kind === 'counter') ? opened !== (opening !== undefined) : opening !== undefined) s.bad('opening');
   return {
-    kind, time: s.num(v.time, 0, 1e7, 'time'), connected: s.bool(v.connected, 'connected'),
+    kind, time, connected,
     ...(contacts ? { contacts } : {}),
-    ...(v.result === undefined ? {} : { result: s.oneOf(v.result, ['hit', 'block'] as const, 'result') }),
-    ...(v.opening === undefined ? {} : { opening: s.oneOf(v.opening, ['hit', 'block'] as const, 'opening') }),
+    ...(result === undefined ? {} : { result }),
+    ...(opening === undefined ? {} : { opening }),
     ...(chain === undefined ? {} : { chain }),
     ...(hand === undefined ? {} : { hand }),
   };
 }
-function parseFighter(raw: unknown, actor: 'player' | 'worker', match: MatchConfig, fighters: FighterRegistry): ReplayFighterState {
+function parseFighter(raw: unknown, actor: 'player' | 'worker', match: MatchConfig, fighters: FighterRegistry, catalog: MoveCatalog): ReplayFighterState {
   const maxHp = seatMaxHp(match, actor, fighters);
   const where = `Файл боя: ${actor === 'player' ? 'Боксёр' : 'Рабочий'}`, s = scope(where), v = s.object(raw, 'fighter');
   s.keys(v, FIGHTER_FIELDS);
@@ -394,10 +418,10 @@ function parseFighter(raw: unknown, actor: 'player' | 'worker', match: MatchConf
     crouch: s.bool(v.crouch, 'crouch'), blocking: s.bool(v.blocking, 'blocking'),
     stun: s.num(v.stun, 0, 10, 'stun'), stop: s.num(v.stop, 0, 10, 'stop'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
-    action: v.action === null ? null : parseAction(v.action, actor, match, fighters),
+    action: v.action === null ? null : parseAction(v.action, actor, match, fighters, catalog),
   };
 }
-function parseFinal(raw: unknown, match: MatchConfig, fighters: FighterRegistry): ReplayFinalState {
+function parseFinal(raw: unknown, match: MatchConfig, fighters: FighterRegistry, catalog: MoveCatalog): ReplayFinalState {
   const s = scope('Файл боя: итог'), v = s.object(raw, 'final');
   s.keys(v, ['phase', 'time', 'remaining', 'hitstop', 'combo', 'comboTime', 'hits', 'blocked', 'player', 'worker']);
   const model = createFightState('street');
@@ -406,8 +430,8 @@ function parseFinal(raw: unknown, match: MatchConfig, fighters: FighterRegistry)
     remaining: s.num(v.remaining, 0, model.remaining, 'remaining'), hitstop: s.num(v.hitstop, 0, 10, 'hitstop'),
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 2, 'comboTime'),
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
-    player: parseFighter(v.player, 'player', match, fighters),
-    worker: parseFighter(v.worker, 'worker', match, fighters),
+    player: parseFighter(v.player, 'player', match, fighters, catalog),
+    worker: parseFighter(v.worker, 'worker', match, fighters, catalog),
   };
 }
 function parseTransitions(raw: unknown, steps: number): ReplayTransition[] {
@@ -512,8 +536,9 @@ function validateReplay(raw: unknown, fighters: FighterRegistry): FightReplay {
     // and keeps the legacy default pair under the same version and build checks.
     match: c.match === undefined ? legacyMatch() : parseMatchField(c.match, configScope, fighters),
   };
+  let catalog: MoveCatalog;
   try {
-    validateMovesProfile(v.profile);
+    catalog = createMoveCatalog(validateMovesProfile(v.profile));
   } catch (error) {
     throw new ReplayError(`Файл боя: профиль несовместим (${error instanceof Error ? error.message : String(error)}).`);
   }
@@ -524,7 +549,7 @@ function validateReplay(raw: unknown, fighters: FighterRegistry): FightReplay {
     inputs: parseInputs(v.inputs, steps, config.match, fighters),
     commands: parseCommands(v.commands, steps, config.match, fighters),
     contacts: parseContacts(v.contacts, steps),
-    final: parseFinal(v.final, config.match, fighters),
+    final: parseFinal(v.final, config.match, fighters, catalog),
   };
 }
 

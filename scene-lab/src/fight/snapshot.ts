@@ -1,5 +1,5 @@
 import { FightSession, sessionOf } from './session.ts';
-import { createMoveCatalog } from './moves.ts';
+import { createMoveCatalog, strikeStarts } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
 import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState } from './model.ts';
@@ -179,13 +179,6 @@ function scope(where: string) {
 function parseAttack(s: Scope, value: unknown, allowed: readonly Attack[]): Attack {
   if (typeof value !== 'string' || !allowed.includes(value as Attack)) throw new SnapshotError('Снимок: неизвестный или чужой приём в состоянии.');
   return value as Attack;
-}
-/** Action times at which each strike of the move starts under the snapshot profile; the index is the strike number. */
-function strikeStarts(kind: Attack, cels: CelsSnapshot[Attack]): number[] {
-  const start = (index: number) => cels.slice(0, index).reduce((sum, cel) => sum + cel.duration, 0);
-  const active = cels.flatMap((cel, index) => cel.phase === 'active' ? [index] : []);
-  const windup = start(active[0]!), duration = start(active.at(-1)! + 1) - windup;
-  return moves[kind].strikes ? active.map(start) : kind === 'spin' ? [windup + duration * .15, windup + duration * .65] : [windup];
 }
 function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: CelsSnapshot): SnapshotAction {
   s.keys(v, ACTION_FIELDS);
