@@ -266,6 +266,71 @@ test('a finished episode must carry a terminal record matching its outcome (#502
   }
 });
 
+test('a finished episode must carry a finite non-negative terminal time (#527)', () => {
+  const meta: Omit<BalanceMeta, 'complete'> = {
+    command: 'node tests/bots/sparring-balance-cli.ts', commit: '9c612ee',
+    rules: { kind: 'mu-boxer-combat', version: 1, playerMaxHp: 200, workerMaxHp: 240 },
+    observation: { delayMs: 150, decisionIntervalMs: 100 },
+    plan: { policies: ['mixed'], difficulties: ['street'], facings: [1], seeds: [11], timeoutSeconds: 100, requested: 1, episodes: 1 },
+    diagnostic: false,
+  };
+  for (const outcome of ['win', 'loss', 'draw'] as const) {
+    // Штатное время финала агрегируется; ноль — тоже неотрицательное число.
+    for (const at of [0, 20]) {
+      const valid = [episode({ id: `a-${outcome}`, outcome, terminal: { phase: outcome, reason: 'ko', at } })];
+      assert.doesNotThrow(() => validateEpisodes(valid));
+      assert.equal(buildBalanceReport(valid, meta).meta.complete, true);
+    }
+
+    const damaged = (mutate: (terminal: Record<string, unknown>) => void): SparringEpisode[] => {
+      const rows = [episode({ id: `a-${outcome}`, outcome, terminal: { phase: outcome, reason: 'ko', at: 20 } })];
+      mutate(rows[0]!.terminal as unknown as Record<string, unknown>);
+      return rows;
+    };
+    const rejected = (rows: SparringEpisode[], shown: string): void => {
+      const message = new RegExp(`episode a-${outcome}: terminal\\.at ${shown} is not a non-negative number for the finished outcome "${outcome}"`);
+      // Отказ до агрегации и форматирования: ни сводка, ни Markdown не получают значение.
+      assert.throws(() => validateEpisodes(rows), message);
+      assert.throws(() => summarizeEpisodes(rows), message);
+      assert.throws(() => buildBalanceReport(rows, meta), message);
+    };
+
+    rejected(damaged(terminal => { delete terminal.at; }), 'undefined');
+    rejected(damaged(terminal => { terminal.at = '34'; }), '"34"');
+    rejected(damaged(terminal => { terminal.at = -1; }), '-1');
+    rejected(damaged(terminal => { terminal.at = Number.NaN; }), 'NaN');
+    rejected(damaged(terminal => { terminal.at = Number.POSITIVE_INFINITY; }), 'Infinity');
+
+    // Разобранный JSON: удалённое, строковое и отрицательное значения сохраняются,
+    // а 1e999 разбирается в Infinity.
+    const removed = damaged(terminal => { delete terminal.at; });
+    assert.throws(() => parseEpisodes(JSON.parse(JSON.stringify(removed))),
+      new RegExp(`episode a-${outcome}: terminal\\.at undefined is not a non-negative number for the finished outcome "${outcome}"`));
+    const stringy = damaged(terminal => { terminal.at = '34'; });
+    assert.throws(() => parseEpisodes(JSON.parse(JSON.stringify(stringy))),
+      new RegExp(`episode a-${outcome}: terminal\\.at "34" is not a non-negative number for the finished outcome "${outcome}"`));
+    const negative = damaged(terminal => { terminal.at = -1; });
+    assert.throws(() => parseEpisodes(JSON.parse(JSON.stringify(negative))),
+      new RegExp(`episode a-${outcome}: terminal\\.at -1 is not a non-negative number for the finished outcome "${outcome}"`));
+    const overflow = JSON.stringify(damaged(() => {})).replace('"at":20', '"at":1e999');
+    assert.notEqual(overflow, JSON.stringify(damaged(() => {})), 'the terminal time must be present in the report text');
+    assert.throws(() => parseEpisodes(JSON.parse(overflow)),
+      new RegExp(`episode a-${outcome}: terminal\\.at Infinity is not a non-negative number for the finished outcome "${outcome}"`));
+  }
+
+  // Диагностические timeout/invalid по-прежнему принимают явный terminal: null.
+  for (const outcome of ['timeout', 'invalid'] as const) {
+    const incomplete = [episode({
+      id: `a-${outcome}`, outcome, outcomeReason: outcome === 'timeout' ? 'budget' : 'load-error',
+      terminal: null, activeFightingSeconds: null, countdownSeconds: null, hp: null, metrics: null,
+      violations: [{ code: outcome, message: 'incomplete' }],
+    })];
+    assert.doesNotThrow(() => validateEpisodes(incomplete));
+    assert.doesNotThrow(() => parseEpisodes(JSON.parse(JSON.stringify(incomplete))));
+    assert.equal(buildBalanceReport(incomplete, meta).meta.complete, false);
+  }
+});
+
 test('plan parsing is explicit about unknown, duplicate and invalid facets', () => {
   assert.deepEqual(parsePolicies('mixed,guard'), ['mixed', 'guard']);
   assert.deepEqual(parseDifficulties('warmup'), ['warmup']);
@@ -734,5 +799,125 @@ test('CLI rejects malformed active durations on timeout and invalid rows in both
         assert.equal(damagedRun.stdout.trim(), '', 'a rejected report must not print a summary');
       }
     }
+  }
+});
+
+test('CLI rejects a finished episode whose terminal time is damaged (#527)', () => {
+  const sceneRoot = join(import.meta.dirname, '..');
+  const cli = join(sceneRoot, 'tests', 'bots', 'sparring-balance-cli.ts');
+  const artifactDir = join(import.meta.dirname, '../test-results/combat-bots');
+  mkdirSync(artifactDir, { recursive: true });
+  interface CliRun { status: number | null; stdout: string; stderr: string }
+  const run = (cliArgs: string[]): CliRun => {
+    const result = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: sceneRoot, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout?.toString() ?? '', stderr: result.stderr?.toString() ?? '' };
+  };
+
+  const reportPath = join(artifactDir, 'sparring-balance-smoke527.json');
+  const collectRun = run([
+    '--policies', 'jab-pressure', '--difficulties', 'street', '--facings', '1', '--seeds', '11',
+    '--out', reportPath,
+  ]);
+  assert.equal(collectRun.status, 0, collectRun.stderr);
+
+  // Подлинный отчёт агрегируется как полный и сохраняет время финала.
+  const controlRun = run(['--aggregate', reportPath, '--format', 'json']);
+  assert.equal(controlRun.status, 0, controlRun.stderr);
+  const control = JSON.parse(controlRun.stdout) as {
+    meta: BalanceMeta;
+    episodes: Array<{ id: string; outcome: string; terminal: { phase: string; at: number } | null }>;
+  };
+  assert.equal(control.meta.complete, true);
+  assert.equal(control.episodes[0]!.id, 'bal-jab-pressure-street-fr-s11');
+  assert.equal(control.episodes[0]!.outcome, 'win');
+  assert.ok(control.episodes[0]!.terminal!.at >= 0);
+
+  interface Smoke527 {
+    meta: { diagnostic: boolean };
+    episodes: Array<{
+      id: string; outcome: string; outcomeReason: string | null;
+      terminal: { phase: string; reason?: string; at: number } | null;
+      activeFightingSeconds: number | null;
+      countdownSeconds: unknown; hp: unknown; metrics: unknown;
+      violations: Array<{ code: string; message: string }>;
+    }>;
+    summary?: unknown;
+  }
+  const readReport = (): Smoke527 => JSON.parse(readFileSync(reportPath, 'utf8')) as Smoke527;
+  const aggregateMutated = (name: string, report: Smoke527, format: string, rewrite?: (text: string) => string): CliRun => {
+    delete report.summary;
+    const text = JSON.stringify(report, null, 1);
+    const path = join(artifactDir, `sparring-balance-smoke527-${name}.json`);
+    writeFileSync(path, rewrite ? rewrite(text) : text);
+    return run(['--aggregate', path, '--format', format]);
+  };
+  const toInfinity = (text: string): string => {
+    const rewritten = text.replace(/"at": [\d.eE+-]+/, '"at": 1e999');
+    assert.notEqual(rewritten, text, 'the terminal time must be present in the report text');
+    return rewritten;
+  };
+  const expectRejected = (result: CliRun, outcome: string, shown: string): void => {
+    assert.equal(result.status, 2, result.stderr);
+    assert.ok(result.stderr.includes('bal-jab-pressure-street-fr-s11'), result.stderr);
+    assert.ok(result.stderr.includes(`terminal.at ${shown} is not a non-negative number for the finished outcome "${outcome}"`), result.stderr);
+    assert.equal(result.stdout.trim(), '', 'a rejected report must not print a summary');
+  };
+
+  for (const outcome of ['win', 'loss', 'draw'] as const) {
+    const prepare = (): Smoke527 => {
+      const report = readReport();
+      report.episodes[0]!.outcome = outcome;
+      report.episodes[0]!.terminal = { phase: outcome, reason: 'ko', at: 20 };
+      return report;
+    };
+
+    // Штатный финал с валидным временем агрегируется как полный отчёт.
+    const valid = aggregateMutated(`${outcome}-valid`, prepare(), 'markdown');
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.ok(valid.stdout.includes('## Группы'), valid.stdout);
+
+    // Наблюдение #527: удалённое и строковое время проходили с exit 0 в JSON и
+    // роняли toFixed в Markdown без указания эпизода; отрицательное печаталось
+    // как время финала; неконечное время доходит только через текст JSON.
+    for (const format of ['json', 'markdown'] as const) {
+      const removed = prepare();
+      delete (removed.episodes[0]!.terminal as unknown as Record<string, unknown>).at;
+      expectRejected(aggregateMutated(`${outcome}-removed-${format}`, removed, format), outcome, 'undefined');
+
+      const stringy = prepare();
+      (stringy.episodes[0]!.terminal as unknown as Record<string, unknown>).at = '34';
+      expectRejected(aggregateMutated(`${outcome}-string-${format}`, stringy, format), outcome, '"34"');
+
+      const negative = prepare();
+      negative.episodes[0]!.terminal!.at = -1;
+      expectRejected(aggregateMutated(`${outcome}-negative-${format}`, negative, format), outcome, '-1');
+
+      expectRejected(aggregateMutated(`${outcome}-nonfinite-${format}`, prepare(), format, toInfinity), outcome, 'Infinity');
+    }
+  }
+
+  // Диагностические timeout/invalid по-прежнему принимают явный terminal: null:
+  // это неполный отчёт (exit 1), а с меткой --diagnostic — exit 0.
+  for (const outcome of ['timeout', 'invalid'] as const) {
+    const prepare = (): Smoke527 => {
+      const report = readReport();
+      const row = report.episodes[0]!;
+      row.outcome = outcome;
+      row.outcomeReason = outcome === 'timeout' ? 'no terminal result within the model budget' : 'load-error: bad fixture';
+      row.terminal = null;
+      row.activeFightingSeconds = null;
+      row.countdownSeconds = null;
+      row.hp = null;
+      row.metrics = null;
+      row.violations = [{ code: outcome === 'timeout' ? 'timeout' : 'load-error', message: 'incomplete' }];
+      return report;
+    };
+    const honest = aggregateMutated(`${outcome}-null`, prepare(), 'markdown');
+    assert.equal(honest.status, 1, honest.stderr);
+    assert.ok(honest.stdout.includes('НЕПОЛНАЯ'), honest.stdout);
+    const flagged = prepare();
+    flagged.meta.diagnostic = true;
+    const flaggedRun = aggregateMutated(`${outcome}-null-diagnostic`, flagged, 'markdown');
+    assert.equal(flaggedRun.status, 0, flaggedRun.stderr);
   }
 });
