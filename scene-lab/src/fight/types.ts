@@ -103,11 +103,21 @@ export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outco
  * disarms the window without spending a cartridge (#575).
  */
 export interface ShotPending { owner: 'player' | 'worker'; exec: number; remaining: number }
-/** Session-owned shot state (#520): a per-seat magazine plus at most one armed release window per seat. */
+/**
+ * Session-owned shot state (#520): a per-seat magazine plus at most one armed release
+ * window per seat. The pacing CPU's pending cadence deadline rides here too (#576), so a
+ * saved or restored moment keeps the Officer's next allowed attempt.
+ */
 export interface ShotState {
   /** Remaining shots of each seat; refilled by a new round and the explicit practice reset. */
   ammo: { player: number; worker: number };
   pending: { player: ShotPending | null; worker: ShotPending | null };
+  /**
+   * Fight-clock second of each seat's next allowed CPU shot attempt (#576). The paced
+   * Officer policy reads and advances its own seat's deadline; a fresh round and the
+   * explicit practice reset initialize it disarmed at 0.
+   */
+  nextShotAt: { player: number; worker: number };
 }
 /**
  * Dirt-flick policy state of the Worker brain (#260): the decision memory rides in the DTO
