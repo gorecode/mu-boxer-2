@@ -324,12 +324,17 @@ test('a missing scene of a valid character resolves to that character, not anoth
   assert.equal(scene.character, 'officer');
 });
 
-test('an absent attack outcome resolves to the first supported preview (#553)', () => {
+test('an absent or unsupported attack outcome resolves to the first supported preview (#553)', () => {
   const scene = resolveScene('boxer', 'jab', null);
   assert.equal(scene.meta.id, 'jab');
   assert.equal(scene.outcome, 'hit', 'a null outcome opens the first supported attack preview');
   const player = new PreviewPlayer(scene);
   assert.ok(player.totalSteps > 0, 'the resolved null-outcome preview plays');
+  // A partner without the block grant removes that outcome from the attack catalog.
+  const bare: FighterDescriptor = { ...(FIGHTERS.descriptor('worker') as FighterDescriptor), id: 'bare', grants: ['walk'], policy: undefined };
+  const source = defineFighterRegistry([FIGHTERS.descriptor('boxer') as FighterDescriptor, bare]);
+  const unsupported = resolveScene('boxer', 'jab', 'block', source);
+  assert.equal(unsupported.outcome, 'hit', 'an outcome the partner cannot declare falls back to the first supported one');
   // A state scene has no outcome controls: the selection is dropped, not kept as a fake branch.
   const idle = resolveScene('boxer', 'idle', 'whiff');
   assert.equal(idle.meta.id, 'idle');
