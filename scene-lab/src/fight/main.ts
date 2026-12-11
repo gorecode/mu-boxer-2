@@ -7,6 +7,7 @@ import { fighterName } from './presentation.ts';
 import type { CharacterId } from './types.ts';
 import { settings, updateSettings } from '../game/settings-store.ts';
 import { homeHref, practiceEntryHref } from '../game/navigation.ts';
+import { onLocaleChange } from '../i18n/index.ts';
 
 // Page chrome belongs to the standalone fight host; the game fight renders the
 // same shell without it.
@@ -150,4 +151,12 @@ const chosenLineup = (): { p1: CharacterId; p2: CharacterId } => ({ p1: p1Select
 for (const select of [p1Select, p2Select]) {
   select?.addEventListener('change', () => app.setLineup(chosenLineup()));
 }
+// Language flips re-resolve both selectors' labels through the presentation
+// API (#542); the chosen fighter ids and the stand state stay untouched.
+function syncLineupOptionLabels(): void {
+  for (const select of [p1Select, p2Select]) {
+    for (const option of select?.options ?? []) option.textContent = fighterName(option.value as CharacterId);
+  }
+}
+onLocaleChange(syncLineupOptionLabels);
 syncTouchPanel(chosenLineup());
