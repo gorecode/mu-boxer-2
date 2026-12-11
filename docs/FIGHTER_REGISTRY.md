@@ -171,11 +171,16 @@ Ordinary input — keyboard, pads and the touch panels (`fight/device-input.ts`,
 `input/pair-input.ts`), including direct `attack` macro events — gates at
 activation through `AbilityGate.request`, so unsupported input creates no
 action id, stance, displacement, resource use or success feedback, and a stale
-buffered request expires without activating. The legacy DTO channel
+buffered request expires without activating. An ordinary `press` is answered
+only for a button the seated fighter lists in `commands`: an undeclared button
+is refused before it is recognized or buffered, so it leaves the action sequence
+and the pending input untouched (#529). The Officer chord of #521 is the one
+mapping answered without a declared button. The legacy DTO channel
 (`FightSession.step` / `sampleLegacy`) is the trusted diagnostic path: its
-`attack` injections are fixture operations that bypass the gate on purpose.
-Held down and guard transitions honor the declared capabilities, including in
-reactions; the hold-to-get-up still reads the raw direction.
+button flags follow the same declaration, while its `attack` injections,
+`attackPressed` and direct move flags are fixture operations that bypass the
+gate on purpose. Held down and guard transitions honor the declared capabilities,
+including in reactions; the hold-to-get-up still reads the raw direction.
 
 ## Adding a fighter: the one-entry onboarding flow (#517)
 
@@ -207,7 +212,8 @@ data is a named `FighterDescriptorError`, never a fallback:
   the ending; `'idle'` (the idle-fallback contract) keeps the declared idle
   cels under every reaction and the ending, and answers the shared touch core
   alone.
-- `commands` — the answered buttons; `[]` is a complete idle-only fighter.
+- `commands` — the buttons the human command path answers; `[]` is a complete
+  idle-only fighter, and a button outside the list is refused before recognition.
 - `grants` — the owned voluntary abilities; `[]` keeps every request safely
   idle and names no attack kinds in the codecs.
 - `getup` — `'delay'` reads the catalog hold-to-get-up policy, `'natural'`
