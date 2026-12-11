@@ -9,7 +9,7 @@ import {
   type VersusMatchIntent,
   type VersusMatchState,
 } from '../src/game/versus-match.ts';
-import { defineFighterRegistry, type FighterRegistry } from '../src/fight/fighters.ts';
+import { defineFighterRegistry, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
 
 const lineup = { p1: 'boxer' as const, p2: 'worker' as const };
 
@@ -32,11 +32,13 @@ function presented(launchId: number, outcome: RoundOutcome, stage: 'fall' | 'ko'
 }
 
 /**
- * A scoreless fixture pair: after the Officer's shot integration (#521) no
- * production lineup is scoreless, so the tie rule tests stage their own
- * registered pair without any granted attack.
+ * Fixtures for the tie rule. The scoreless spectator owns no attack; the
+ * puncher owns a jab but no named policy, so its CPU seat runs the neutral
+ * default; the presser owns the Officer shot behind a named policy (#537).
+ * After the Officer's shot integration (#521) no production lineup is
+ * scoreless, so these rules stage their own registered fighters.
  */
-const SCORELESS = defineFighterRegistry([{
+const SPECTATOR: FighterDescriptor = {
   id: 'spectator',
   vitals: 'worker',
   control: 'worker',
@@ -48,7 +50,21 @@ const SCORELESS = defineFighterRegistry([{
   roster: false,
   name: { key: 'officer' },
   portrait: 'art/fight/officer-0.webp',
-}]);
+};
+const PUNCHER: FighterDescriptor = {
+  ...SPECTATOR,
+  id: 'puncher',
+  commands: ['light'],
+  grants: ['walk', 'jab'],
+};
+const PRESSER: FighterDescriptor = {
+  ...SPECTATOR,
+  id: 'presser',
+  commands: ['heavy'],
+  grants: ['walk', 'shot'],
+  policy: 'officer',
+};
+const FIXTURES = defineFighterRegistry([SPECTATOR, PUNCHER, PRESSER]);
 const scorelessLineup = { p1: 'spectator' as const, p2: 'spectator' as const };
 
 function finish(launchId: number, winner: RoundOutcome['winner'], reason: RoundOutcome['reason'] = 'ko') {
@@ -119,14 +135,14 @@ describe('versus match', () => {
     const idle = run([
       { type: 'start' },
       ...finish(1, null, 'time'),
-    ], createVersusMatch({ lineup: scorelessLineup, fighters: SCORELESS }), SCORELESS);
+    ], createVersusMatch({ lineup: scorelessLineup, fighters: FIXTURES }), FIXTURES);
     assert.equal(idle.state.phase, 'result');
     assert.deepEqual(idle.state.score, { p1: 0, p2: 0 });
     assert.equal(idle.state.launchId, null);
     assert.deepEqual(idle.intents.map(intent => intent.type), ['launch']);
 
     // The result board answers: a rematch restarts the same idle mirror at 0:0.
-    const retry = run([{ type: 'rematch' }], idle.state, SCORELESS);
+    const retry = run([{ type: 'rematch' }], idle.state, FIXTURES);
     assert.equal(retry.state.phase, 'round');
     assert.equal(retry.state.launchId, 2);
 
@@ -155,6 +171,33 @@ describe('versus match', () => {
     ], createVersusMatch({ lineup: { p1: 'officer', p2: 'worker' } }));
     assert.equal(mixed.state.phase, 'round');
     assert.equal(mixed.intents.filter(intent => intent.type === 'launch').length, 2);
+
+    // Capability is read under the seat's controller, not its grants alone
+    // (#537): the puncher owns a jab, but its neutral CPU seat starts nothing,
+    // so a scoreless human seat still ends the tie on the result board.
+    const neutralCpu = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+    ], createVersusMatch({ lineup: { p1: 'spectator', p2: 'puncher' }, p2Controller: 'ai', fighters: FIXTURES }), FIXTURES);
+    assert.equal(neutralCpu.state.phase, 'result');
+    assert.deepEqual(neutralCpu.state.score, { p1: 0, p2: 0 });
+    assert.equal(neutralCpu.intents.filter(intent => intent.type === 'launch').length, 1);
+
+    // The same puncher on the human seat answers its jab, so its tie repeats.
+    const humanPuncher = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+    ], createVersusMatch({ lineup: { p1: 'puncher', p2: 'spectator' }, fighters: FIXTURES }), FIXTURES);
+    assert.equal(humanPuncher.state.phase, 'round');
+    assert.equal(humanPuncher.intents.filter(intent => intent.type === 'launch').length, 2);
+
+    // A named CPU policy makes its scoring grant reachable in the CPU seat.
+    const namedCpu = run([
+      { type: 'start' },
+      ...finish(1, null, 'time'),
+    ], createVersusMatch({ lineup: { p1: 'spectator', p2: 'presser' }, p2Controller: 'ai', fighters: FIXTURES }), FIXTURES);
+    assert.equal(namedCpu.state.phase, 'round');
+    assert.equal(namedCpu.intents.filter(intent => intent.type === 'launch').length, 2);
   });
 
   it('ignores a raw KO, a duplicate fade, and a stale launch token', () => {
@@ -266,6 +309,18 @@ describe('versus match', () => {
         () => createVersusMatch({ lineup: { p1: 'boxer', p2: 'ghost' as 'boxer' }, p2Controller: 'ai' }),
         /Unknown versus lineup/,
       );
+    });
+
+    it('repeats a tied round when only the human seat can score', () => {
+      // The neutral CPU Boxer starts nothing; the human Boxer answers its
+      // scoring grants, so the pair can still settle the tie (#537).
+      const tied = run([
+        { type: 'start' },
+        ...finish(1, null, 'time'),
+      ], createVersusMatch({ lineup: { p1: 'boxer', p2: 'boxer' }, p2Controller: 'ai' }));
+      assert.equal(tied.state.phase, 'round');
+      assert.deepEqual(tied.state.score, { p1: 0, p2: 0 });
+      assert.equal(tied.intents.filter(intent => intent.type === 'launch').length, 2);
     });
 
     it('keeps the CPU through round wins, draws and the rematch', () => {

@@ -1,7 +1,7 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey } from './cpu-policy-keys.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
-import type { CharacterId, GetupPolicy, MatchConfig, PressButton, Seat } from './types.ts';
+import type { CharacterId, ControllerKind, GetupPolicy, MatchConfig, PressButton, Seat } from './types.ts';
 
 /**
  * The fighter declarations: one validated, immutable registry that drives
@@ -382,9 +382,15 @@ export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHT
   return source.descriptor(id).grants.some(grant => !NON_SCORING_ABILITIES.includes(grant));
 }
 
-/** Whether either seat of the matchup owns a way to score; the versus draw rule reads it (#512). */
-export function matchupCanScore(p1: CharacterId, p2: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
-  return fighterCanScore(p1, source) || fighterCanScore(p2, source);
+/**
+ * Whether a seat can still score under its active controller (#537): a human
+ * seat answers the character's granted attacks, while a CPU seat only scores
+ * through its own named policy — the generic neutral default starts nothing.
+ */
+export function seatCanScore(id: CharacterId, controller: ControllerKind, source: FighterRegistry = FIGHTERS): boolean {
+  const fighter = source.descriptor(id);
+  return fighter.grants.some(grant => !NON_SCORING_ABILITIES.includes(grant))
+    && (controller === 'human' || fighter.policy !== undefined);
 }
 
 /** The hurt/face geometry family of the character. */

@@ -233,8 +233,9 @@ data is a named `FighterDescriptorError`, never a fallback:
   shared key list at registration; absent means the generic neutral policy, so a
   CPU seat works for every registered fighter without a brain of its own.
 - Additional grants beyond movement and defense make the fighter able to score
-  (`fighterCanScore`), which the versus draw rule and the lesson requirements
-  read.
+  (`fighterCanScore`), which the lesson requirements read. The versus draw rule
+  reads `seatCanScore` per seat under its controller (#537): a human seat answers
+  its scoring grants, while a CPU seat only scores through its own named policy.
 
 **Legal fallback states** — what an incomplete-looking declaration still
 guarantees: an idle-only fighter is selectable and stageable everywhere, plays
