@@ -1,6 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
-import { idleFallbackPose, boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
+import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
@@ -84,13 +84,19 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   // fighter inside, and the approved falling and grounded canvases keep their
   // full width around the shared anchor, so the drawn fall-back stays whole.
   if (fighters.descriptor(character).art.reactions === 'idle') {
-    const set = fighters.descriptor(character).art.spriteSet;
-    // The registered summon call owns the Officer's drawing while it runs (#569):
-    // it is an idle-fallback cel of the same set, never borrowed reaction art.
-    const index = summonCel ?? idleFallbackPose(character, f, time, fighters, catalog);
+    // The live walk drawing resolves as a sprite set and index together (#543):
+    // the declared walk clip's set while a cycle is live, the declared base set
+    // for every stationary and passive drawing. The frame comes from the same
+    // set, so the Canvas op, the shared transforms and the preview crop follow
+    // the drawing actually resolved. The registered summon call (#569) is a
+    // base-set cel and owns the drawing while the call runs.
+    const summon = summonCel !== null
+      ? { category: fighters.descriptor(character).art.spriteSet, index: summonCel }
+      : null;
+    const { category, index } = summon ?? idleFallbackSprite(character, f, time, fighters, catalog);
     const downed = f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup';
     const x = downed ? fighterAnchor(f, ending, flight).x : f.x;
-    return [{ ...base(worker, set, index, 0, manifest[set][index], x, combatData.arena.ground - f.y, facing, hurt) }];
+    return [{ ...base(worker, category, index, 0, manifest[category][index], x, combatData.arena.ground - f.y, facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
     if (f.reaction === 'getup') return risingSprites(f, family, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);

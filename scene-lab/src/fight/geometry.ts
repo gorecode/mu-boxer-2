@@ -1,9 +1,8 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, deriveHurt, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
-import { boxerPose, jabFrame, crossFrame, officerWalkFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
+import { boxerPose, jabFrame, crossFrame, idleFallbackWalkDraw, walkFrame, workerWalkFrame } from './boxer-animation.ts';
 import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
-import { officerWalkBase } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
 export interface Geometry { hurt: Box[]; hit: Box[] }
@@ -54,11 +53,19 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // art, so his strike side stays empty. The family — declared in the descriptor
   // registry — selects this resolver.
   if (fighterGeometryFamily(character, fighters) === 'officer') {
-    const step = officerWalkFrame(f);
     const shot = f.action?.kind === 'shot'
       ? deriveHurt('shot', celAt('shot', f.action.time, catalog).cel.pose) : null;
-    const boxes = shot ?? (step === null ? combatData.geometry.officer : combatData.geometry.officerWalk[step - officerWalkBase] ?? combatData.geometry.officer);
-    return { hurt: boxes.map(world), hit: [] };
+    // The declared walk clip drives the drawing and its hurt boxes together
+    // (#543): the measured walk C boxes apply while the live drawing comes
+    // from the officer set's own walk cels, any other declared walk set keeps
+    // the idle envelope. The position inside the clip's pose list — the same
+    // registration the resolver drew — indexes the box table.
+    const art = fighters.descriptor(character).art;
+    const walk = idleFallbackWalkDraw(character, f, fighters);
+    const walkBoxes = walk !== null && art.walk && (art.walk.set ?? art.spriteSet) === 'officer'
+      ? combatData.geometry.officerWalk[art.walk.poses.indexOf(walk)] ?? combatData.geometry.officer
+      : combatData.geometry.officer;
+    return { hurt: (shot ?? walkBoxes).map(world), hit: [] };
   }
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
   const frame = family ? null : jabFrame(f, catalog);
