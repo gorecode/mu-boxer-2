@@ -377,8 +377,10 @@ test('the stored rules identity matches the current build and rejects other rule
 });
 
 test('a moment recorded before the walk data joined the rules identity is refused (#533)', () => {
-  // The identity the previous build stored: mechanics version 27 over the descriptor slice without the walk clip.
-  const previous: RulesIdentity = { version: 27, digest: 'd1e592dfc3d31603' };
+  // The identity the previous build stored: mechanics version 27 over the descriptor
+  // slice without the walk clip. The simulated slice sits on the current grants, so
+  // #599's declaration change moves the simulated digest with the projection.
+  const previous: RulesIdentity = { version: 27, digest: '748f53f727ef0162' };
   const withoutWalk = Object.fromEntries(Object.entries(currentRulesData().fighters as Record<string, Record<string, unknown>>).map(([id, fighter]) => {
     const rest = { ...fighter };
     delete rest.walk;
@@ -552,8 +554,6 @@ test('an Officer moment refuses active states the seat cannot produce while real
   type File = { state: { worker: Record<string, unknown> } };
   const source = (): File => JSON.parse(text) as File;
   const cases: Array<[string, (worker: Record<string, unknown>) => void, RegExp]> = [
-    ['block', worker => { worker.blocking = true; }, /нет способности «block»/],
-    ['crouch', worker => { worker.crouch = true; }, /нет способности «crouch»/],
     ['dodge', worker => { worker.dodge = .15; }, /нет способности «dodge»/],
     ['dash', worker => { worker.dash = { time: 0, travel: .1, direction: 1 }; }, /нет способности «dash»/],
   ];
@@ -563,6 +563,14 @@ test('an Officer moment refuses active states the seat cannot produce while real
     assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), expected, name);
     assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), /«officer»/, `${name} names the occupant`);
   }
+  // The granted crouch and guard are producible active states: a moment taken
+  // inside them round-trips like any other (#599).
+  const guarded = source();
+  guarded.state.worker.blocking = true;
+  guarded.state.worker.crouch = true;
+  const guardMoment = parseTrainingSnapshot(JSON.stringify(guarded));
+  assert.equal(guardMoment.state.worker.blocking, true, 'the guard is a legal Officer moment state');
+  assert.equal(guardMoment.state.worker.crouch, true, 'the crouch is a legal Officer moment state');
   const restored = roundtrip(s);
   assert.equal(restored.match.p2, 'officer');
   assert.equal(restored.worker.reaction, 'light');

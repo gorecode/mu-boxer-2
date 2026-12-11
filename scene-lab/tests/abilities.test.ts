@@ -12,8 +12,8 @@ function fight(p2: MatchConfig['p2'] = 'worker'): Fight {
   return createFightState('street', false, { p1: 'boxer', p2, controllers: { p1: 'human', p2: 'ai' } });
 }
 
-test('grants are explicit per character: the Officer owns walking and the shot, and a defined catalog move grants nothing', () => {
-  assert.deepEqual(gate.granted('officer'), ['walk', 'shot']);
+test('grants are explicit per character: the Officer owns walking, the guards and the shot, and a defined catalog move grants nothing', () => {
+  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot']);
   assert.ok(gate.granted('boxer').includes('jab'));
   assert.ok(!gate.granted('boxer').includes('poke'));
   assert.ok(gate.granted('worker').includes('poke'));
@@ -27,9 +27,11 @@ test('grants are explicit per character: the Officer owns walking and the shot, 
   const officer = fight('officer');
   officer.phase = 'fighting';
   assert.equal(gate.allows(officer, 'p2', 'walk'), true, 'the approved walk C grants ground walking');
+  assert.equal(gate.allows(officer, 'p2', 'crouch'), true, 'the approved crouch grants the stance (#599)');
+  assert.equal(gate.allows(officer, 'p2', 'block'), true, 'the approved guards grant the hold (#599)');
   assert.equal(gate.allows(officer, 'p2', 'shot'), true, 'the default lineup stands inside the shot band');
   assert.equal(gate.allows(officer, 'p2', 'shot'), gate.allows(officer, 'p2', 'walk'), 'both grants read the same live state');
-  for (const ability of ['block', 'dash', 'poke', 'jab'] as const) {
+  for (const ability of ['dash', 'poke', 'jab'] as const) {
     assert.equal(gate.allows(officer, 'p2', ability), false, `${ability} is not granted to the campaign Officer`);
   }
 });
@@ -49,14 +51,14 @@ test('an incomplete move stays ungranted when its cels reach past the registered
   assert.ok(!absent.granted('boxer').includes('jab'), 'a missing move definition cannot be granted');
 });
 
-test('the Officer reads walking and the shot as his available set, and none while hit or down', () => {
+test('the Officer reads walking, the guards and the shot as his available set, and none while hit or down', () => {
   const s = fight('officer');
   s.phase = 'fighting';
   // Range is a policy read, not a gate rule: the shot stays available at every
   // gap and a spent band simply misses (the band itself belongs to the CPU file).
   for (const gap of [100, 320, 700, 1000]) {
     s.worker.x = s.player.x + gap;
-    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'shot'], `gap ${gap}`);
+    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'crouch', 'block', 'shot'], `gap ${gap}`);
     assert.equal(gate.allows(s, 'p2', 'poke'), false);
     assert.equal(gate.allows(s, 'p2', 'walk'), true);
   }
@@ -125,7 +127,7 @@ test('an empty available set is a valid outcome: no activation, no movement, no 
   s.worker.x = 700;
   const before = { x: s.worker.x, travel: s.worker.travel, dash: s.worker.dashCooldown, action: s.worker.action, seq: s.actionSeq };
   let activations = 0;
-  for (const ability of ['block', 'dash', 'poke', 'dirtFlick'] as const) {
+  for (const ability of ['dash', 'poke', 'dirtFlick'] as const) {
     assert.equal(gate.request(s, 'p2', ability, () => { activations++; }), false, ability);
   }
   assert.equal(activations, 0);

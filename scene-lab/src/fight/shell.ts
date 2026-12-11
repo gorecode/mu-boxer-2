@@ -216,13 +216,13 @@ const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
   'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist'];
 /** The Worker panel: the same semantic core plus its own recipe macros (#303) and the shared dash (#441). */
 const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
-/** The Officer panel (#521): ground walking and his one granted attack — every refused control stays off the panel. */
-const OFFICER_TOUCH_INPUTS = ['left', 'right', 'shot'];
+/** The Officer panel (#521, #599): ground walking, the crouch and guard stances and his one granted attack — every refused control stays off the panel. */
+const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'shot'];
 
 /** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. */
 export function fighterTouchInputs(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly string[] {
   const fighter = source.descriptor(character);
-  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'shot')) {
+  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot')) {
     return OFFICER_TOUCH_INPUTS;
   }
   if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block')) return SHARED_TOUCH_INPUTS;

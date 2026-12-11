@@ -1,0 +1,144 @@
+{
+  "anchor": [
+    226,
+    570
+  ],
+  "scale": 1.07,
+  "facing": "left",
+  "frames": {
+    "crouch": {
+      "canvas": [
+        452,
+        590
+      ],
+      "bbox": [
+        70,
+        174,
+        374,
+        570
+      ],
+      "sha256": "863bd920df1e5a8ed644fca842efdd8481d128fa6e411754fe78173383e51680",
+      "width": 452,
+      "height": 590,
+      "approvedVariant": "A",
+      "file": "frames/crouch.png"
+    },
+    "block-high": {
+      "sha256": "8a197a75ac24fdc18bd8348687ed8dd185379d111b562270e33a8ba4e5aa3437",
+      "bbox": [
+        70,
+        51,
+        389,
+        570
+      ],
+      "width": 452,
+      "height": 590,
+      "approvedVariant": "B",
+      "file": "frames/block-high.png"
+    },
+    "block-low": {
+      "sha256": "07ff12d251dd7d962bcaa09b9db121bb933e432cb762c9db5146720020a49501",
+      "bbox": [
+        70,
+        169,
+        374,
+        570
+      ],
+      "width": 452,
+      "height": 590,
+      "approvedVariant": "A, deeper and color checked",
+      "file": "frames/block-low.png"
+    },
+    "hurt": {
+      "sha256": "0b2da77fa8a51ef0ccfc245917c7562f4f174f73f6d7c18249e6fc1aa8725e95",
+      "bbox": [
+        70,
+        55,
+        389,
+        570
+      ],
+      "width": 452,
+      "height": 590,
+      "approvedVariant": "B, color checked",
+      "file": "frames/hurt.png"
+    },
+    "falling": {
+      "sha256": "8aff1a8e163a9e89a0688fecc344d090571e2545d0ff68ff5de08eb1149b348c",
+      "bbox": [
+        71,
+        155,
+        462,
+        570
+      ],
+      "width": 640,
+      "height": 590,
+      "approvedVariant": "A, color checked",
+      "file": "frames/falling.png"
+    },
+    "down": {
+      "sha256": "839d3ed69059028e6c3bfa88bc8742d59ec5363f670cd042186a68333a489949",
+      "bbox": [
+        72,
+        421,
+        571,
+        568
+      ],
+      "width": 640,
+      "height": 590,
+      "approvedVariant": "A, color checked",
+      "file": "frames/down.png"
+    }
+  },
+  "lowGuardEyeHeight": {
+    "unit": "game-pixels above floor",
+    "boxerPose25": 378.41999999999996,
+    "officerBefore": 370.22,
+    "officerAfter": 376.64000000000004
+  },
+  "previewMs": [
+    [
+      "idle",
+      440
+    ],
+    [
+      "block-high",
+      440
+    ],
+    [
+      "idle",
+      360
+    ],
+    [
+      "crouch",
+      280
+    ],
+    [
+      "block-low",
+      720
+    ],
+    [
+      "crouch",
+      280
+    ],
+    [
+      "idle",
+      440
+    ],
+    [
+      "hurt",
+      180
+    ],
+    [
+      "idle",
+      680
+    ],
+    [
+      "falling",
+      160
+    ],
+    [
+      "down",
+      940
+    ]
+  ]
+}

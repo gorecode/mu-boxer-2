@@ -345,12 +345,14 @@ test('the Officer trains in every practice role: walking trainee, quiet and CPU 
   assert.equal(q.fight.worker.action, null, 'the officer dummy starts no action');
   assert.equal(q.fight.worker.blocking, false);
   sessionOf(q.fight).dispose();
-  // Guard recipe against a block-less dummy: the execution resolves to idle.
+  // Guard recipe: the Officer dummy now owns the approved guards and holds his
+  // own guard, so the jab is defended instead of landing (#599).
   const g = free('boxer', 'officer', 'guard');
   walkIntoRange(g);
-  assert.equal(until(g, x => x.fight.events.some(e => e.type === 'hit' && e.target === 'worker'), { light: true }, 600), true,
-    'the unsupported guard recipe keeps the seat idle, so the jab lands');
-  assert.equal(g.fight.worker.blocking, false, 'the officer never holds a block he does not declare');
+  assert.equal(until(g, x => x.fight.events.some(e => e.type === 'block' && e.target === 'worker'), { light: true }, 600), true,
+    'the supported guard recipe holds the seat\'s own guard, so the jab is defended');
+  assert.equal(g.fight.worker.blocking, true, 'the officer dummy holds the block he declares');
+  assert.equal(g.fight.worker.action, null, 'the dummy recipe starts no action');
   assert.equal(g.fight.training.dummy, 'guard');
   sessionOf(g.fight).dispose();
 });

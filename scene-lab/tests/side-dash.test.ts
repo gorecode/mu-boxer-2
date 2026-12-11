@@ -438,7 +438,7 @@ test('a training moment keeps a dash in flight and the rules identity names the 
   const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
   const parsed = parseTrainingSnapshot(text);
   assert.equal(parsed.rules.version, RULES_IDENTITY_VERSION);
-  assert.equal(RULES_IDENTITY_VERSION, 28);
+  assert.equal(RULES_IDENTITY_VERSION, 29);
   assert.equal(parsed.rules.digest, currentRulesIdentity().digest);
   assert.notEqual(parsed.state.player.dash, null);
   const restored = restoreTrainingSnapshot(parsed);

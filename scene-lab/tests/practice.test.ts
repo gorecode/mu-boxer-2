@@ -389,9 +389,8 @@ test('exercises are offered only when the staged pair satisfies their declared a
   assert.deepEqual(lessonMissingCapabilities('heelSwap', { player: 'worker', dummy: 'worker' }), [
     { seat: 'player', ability: 'heelSlide' }, { seat: 'player', ability: 'ram' },
   ]);
-  assert.deepEqual(lessonMissingCapabilities('lowHigh', { player: 'officer', dummy: 'worker' }), [
-    { seat: 'player', ability: 'block' }, { seat: 'player', ability: 'crouch' },
-  ]);
+  assert.deepEqual(lessonMissingCapabilities('lowHigh', { player: 'officer', dummy: 'worker' }), [],
+    'the approved guards cover the declared defense, so the exercise stages for the Officer trainee too (#599)');
   // The recovery-window exercise needs any scoring strike and its scripted thrust.
   assert.deepEqual(lessonMissingCapabilities('punish', { player: 'worker', dummy: 'worker' }), []);
   assert.deepEqual(lessonMissingCapabilities('punish', { player: 'officer', dummy: 'worker' }), [],

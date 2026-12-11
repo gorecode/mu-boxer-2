@@ -237,10 +237,12 @@ export function createCameraLab(options: CameraLabOptions = {}): CameraLab {
       if (draw) {
         d[`${prefix}IdleCel`] = draw.idleCel === null ? '' : String(draw.idleCel);
         d[`${prefix}WalkCel`] = draw.walkCel === null ? '' : String(draw.walkCel);
+        d[`${prefix}StateCel`] = draw.stateCel === null ? '' : String(draw.stateCel);
         d[`${prefix}Pose`] = String(draw.pose);
       } else {
         delete d[`${prefix}IdleCel`];
         delete d[`${prefix}WalkCel`];
+        delete d[`${prefix}StateCel`];
         delete d[`${prefix}Pose`];
       }
     }

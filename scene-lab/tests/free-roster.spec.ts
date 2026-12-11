@@ -99,7 +99,7 @@ test('the Officer trains as the walk-only trainee: real canvas identity, real hi
   await page.close();
 });
 
-test('the Officer dummy stays quiet in idle, loses the unsupported guard and walks under CPU', async ({ page }, info) => {
+test('the Officer dummy stays quiet in idle, holds his own guard and walks under CPU', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -116,27 +116,28 @@ test('the Officer dummy stays quiet in idle, loses the unsupported guard and wal
   await expect(arena(page)).toHaveAttribute('data-worker-action', '');
   await page.screenshot({ path: info.outputPath('free-roster-officer-idle-dummy-1366x768-ru.png') });
 
-  // The guard recipe needs the block the Officer does not declare: the buttons
-  // refuse the choice and the note names the missing capability.
+  // The guard recipe rides the block the Officer now declares (#599): the
+  // buttons accept the choice and the dummy holds his own guard, and the
+  // choice survives a dummy swap because the Worker declares the block too.
   await page.keyboard.press('Escape');
   await expect(setup(page)).toBeVisible();
-  await expect(setup(page).locator('[data-mode=guard]')).toBeDisabled();
-  await expect(setup(page).locator('[data-mode=after-hit]')).toBeDisabled();
-  await expect(page.locator('#practice-free-mode-note')).toBeVisible();
-  await expect(page.locator('#practice-free-mode-note')).toContainText('УЧАСТКОВЫЙ');
-  await expect(page.locator('#practice-free-mode-note')).toContainText('БЛОК');
-  await page.screenshot({ path: info.outputPath('free-roster-officer-guard-refused-1366x768-ru.png') });
-  await page.locator('#resume').click();
-
-  // The explicit idle fallback: a held guard recipe steps down when the dummy
-  // changes to a fighter without the block.
-  await pick(page, 'dummy', 'worker');
-  await pick(page, 'mode', 'guard');
-  await pick(page, 'dummy', 'officer');
-  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'idle');
-  await page.keyboard.press('Escape');
-  await expect(setup(page).locator('[data-mode=guard]')).toHaveAttribute('aria-pressed', 'false');
-  await expect(setup(page).locator('[data-mode=idle]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(setup(page).locator('[data-mode=guard]')).toBeEnabled();
+  await expect(setup(page).locator('[data-mode=after-hit]')).toBeEnabled();
+  await expect(page.locator('#practice-free-mode-note')).toBeHidden();
+  await page.screenshot({ path: info.outputPath('free-roster-officer-guard-supported-1366x768-ru.png') });
+  await setup(page).locator('[data-mode=guard]').click();
+  await page.clock.runFor(100);
+  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'guard');
+  // Each staged change rebuilds the session and closes the pause: reopen for the next step.
+  await page.locator('#pause').click();
+  await expect(setup(page)).toBeVisible();
+  await setup(page).locator('[data-dummy=worker]').click();
+  await page.clock.runFor(100);
+  await expect(arena(page)).toHaveAttribute('data-free-dummy', 'worker');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'guard');
+  await page.locator('#pause').click();
+  await expect(setup(page)).toBeVisible();
+  await expect(setup(page).locator('[data-mode=guard]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#resume').click();
 
   // CPU: the Officer walks under his own campaign policy, the neutral Boxer stays.
@@ -167,17 +168,19 @@ test('exercises follow the staged pair: refused for the Officer, explained, with
   await page.setViewportSize({ width: 1366, height: 768 });
   await openFree(page);
 
-  // With the Officer trainee the granted shot stages the punish exercise, so the
-  // picker offers free and punish; the note names the pair and what still misses.
+  // With the Officer trainee the granted shot stages the punish exercise and the
+  // approved guards stage lowHigh (#599), so the picker offers free, punish and
+  // lowHigh; the note names the pair and what still misses.
   await pick(page, 'player', 'officer');
   await expect(page.locator('#practice-lesson')).toHaveValue('free');
-  expect(await page.locator('#practice-lesson option').count(), 'free stays reachable in the select').toBe(2);
+  expect(await page.locator('#practice-lesson option').count(), 'free stays reachable in the select').toBe(3);
   await page.keyboard.press('Escape');
-  for (const id of ['combo', 'mixed', 'ram', 'lowHigh', 'heelSwap']) {
+  for (const id of ['combo', 'mixed', 'ram', 'heelSwap']) {
     await expect(page.locator(`#practice-pause-picker button[data-practice-lesson=${id}]`)).toBeHidden();
   }
   await expect(page.locator('#practice-pause-picker button[data-practice-mode=free]')).toBeVisible();
   await expect(page.locator('#practice-pause-picker button[data-practice-lesson=punish]')).toBeVisible();
+  await expect(page.locator('#practice-pause-picker button[data-practice-lesson=lowHigh]')).toBeVisible();
   await expect(page.locator('#practice-lessons-note')).toBeVisible();
   await expect(page.locator('#practice-lessons-note')).toContainText('УЧАСТКОВЫЙ');
   await expect(page.locator('#practice-lessons-note')).toContainText('ДЖЕБ');

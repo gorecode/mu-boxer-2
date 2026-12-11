@@ -93,8 +93,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * carries its own hurt geometry, so a moment recorded before the change replays with
  * another phase and other contacts. Idle clip, roster flag, name key and portrait stay
  * presentation-only.
+ * Version 29 is that bump for the Officer's crouch and guards (#599): he is granted the
+ * shared crouch and block declarations, so held down and guard now change his stance,
+ * defense and what hits him, and a moment recorded before the guards replays under
+ * other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 28;
+export const RULES_IDENTITY_VERSION = 29;
 
 export interface RulesIdentity { version: number; digest: string }
 

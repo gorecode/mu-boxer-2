@@ -234,12 +234,13 @@ test('a registry lineup restages both panes: the officer hero falls back to the 
   await openPanel(page);
   await page.locator('#scenario').selectOption('wake');
   await expect(page.locator('#baseline')).toHaveAttribute('data-scenario', 'wake');
-  // The idle-only Officer cannot block or answer: activation resolves before the rebuild (#515).
+  // The Officer answers the wake block since #599, but he still owns no jab:
+  // the script restages with the first missing capability named (#515).
   await page.locator('#lineup-p1').selectOption('officer');
   await expect(page.locator('#scenario')).toHaveValue('preview');
   await expect(page.locator('#lineup-note')).toBeVisible();
   await expect(page.locator('#lineup-note')).toContainText('УЧАСТКОВЫЙ');
-  await expect(page.locator('#lineup-note')).toContainText('блок');
+  await expect(page.locator('#lineup-note')).toContainText('джеб');
   for (const pane of ['#baseline', '#experiment']) {
     await expect(page.locator(pane)).toHaveAttribute('data-lineup-p1', 'officer');
     await expect(page.locator(pane)).toHaveAttribute('data-lineup-p2', 'worker');
