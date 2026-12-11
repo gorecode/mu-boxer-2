@@ -142,12 +142,14 @@ export class PlayerCommandSource {
     return { ...idleInput(), ...frame };
   }
   /**
-   * The Officer's distinct dog command (#569): a heavy press while down is held,
-   * answered only by a seat that declares the call. Every device shares the chord;
-   * the touch panel's direct button also sends the one-shot request.
+   * The Officer's distinct dog command (#569): a heavy press while up is held,
+   * answered only by a seat that declares the call. Up is inert for the Officer
+   * (no jump), so the chord never fights the crouch and guard grants (#599);
+   * every device shares it, and the touch panel's direct button sends the
+   * one-shot request.
    */
   private dogChord(s: Fight, button: PressButton, strike: DirectionFrame): boolean {
-    return button === 'heavy' && strike.down && this.declares(s, 'dogSummon');
+    return button === 'heavy' && strike.up && this.declares(s, 'dogSummon');
   }
   /**
    * Reads one ordered event list. `trusted` marks the diagnostic DTO channel: its

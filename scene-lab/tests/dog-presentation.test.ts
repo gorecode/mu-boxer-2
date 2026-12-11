@@ -6,6 +6,8 @@ import {
 } from '../src/fight/dog-animation.ts';
 import { whistleVoice } from '../src/audio/synth.ts';
 import { createPvPRound } from '../src/fight/pvp.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { createFightState } from '../src/fight/state.ts';
 import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import { dogSprites, fighterSprites } from '../src/fight/sprite.ts';
 import { idleFightInput } from '../src/fight/control-input.ts';
@@ -106,11 +108,11 @@ test('the dog chord is a voluntary request on the gamepad and keyboard path, and
   const callsLeft = (): number => fight.dogSummon.calls.worker;
   const chord: FightInput = {
     ...idle(),
-    held: { left: false, right: false, down: true, up: false, block: false },
+    held: { left: false, right: false, down: false, up: true, block: false },
     events: [{ type: 'press', button: 'heavy' }],
   };
   round.stepFrame({ p1: idle(), p2: chord });
-  assert.equal(fight.dogSummon.active.worker?.phase, 'call', 'down + heavy starts the call');
+  assert.equal(fight.dogSummon.active.worker?.phase, 'call', 'up + heavy starts the call');
   round.stepFrame({ p1: idle(), p2: chord });
   assert.equal(callsLeft(), 1, 'a repeated chord during the call starts nothing and spends nothing');
   // The whistle boundary spends the call exactly once; the dog still comes.
@@ -146,6 +148,22 @@ test('the Officer CPU plants for a step and calls even after walking', () => {
   }
   assert.equal(calls, 1, 'the walk phase never blocks the once-per-round call forever');
   round.dispose();
+});
+
+test('the training dummy keeps its shot drill and never spends the call on the trainee', () => {
+  const state = createFightState('street', true, { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } });
+  const session = new FightSession('street', true, state);
+  session.start();
+  let calls = 0;
+  for (let i = 0; i < 600 && state.phase !== 'fighting'; i++) session.stepFrame(idle());
+  for (let i = 0; i < 600; i++) {
+    session.stepFrame(idle());
+    calls += (state.events as Array<{ type: string; dog?: { phase: string } }>)
+      .filter(event => event.type === 'dog' && event.dog?.phase === 'call').length;
+  }
+  assert.equal(calls, 0, 'the training dummy never calls the shepherd');
+  assert.equal(state.dogSummon.calls.worker, 1, 'the call stays ready for the human seat');
+  session.dispose();
 });
 
 test('the Officer CPU calls the shepherd against a grounded opponent but never a downed one', () => {

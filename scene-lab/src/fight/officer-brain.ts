@@ -53,7 +53,9 @@ export class OfficerBrain implements CpuPolicy {
     const dogReady = this.context.abilities.declares(s.match.p2, 'dogSummon') &&
       s.dogSummon.calls.worker > 0 && s.dogSummon.active.worker === null &&
       w.hp > 0 && w.y === 0 && !w.action && !w.blocking && !w.crouch && w.dodge <= 0 && w.stun <= 0 && !w.reaction && !w.dash;
-    if (dogReady && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0) {
+    // A training dummy keeps its authored shot drill: the once-per-round ace is
+    // not spent on the trainee (the human Officer can always call in practice).
+    if (!s.training.enabled && dogReady && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0) {
       if (startDogSummon(this.context, 'p2')) return;
       this.context.fighter('worker').motion.move(0, dt);
       return;

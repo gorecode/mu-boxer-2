@@ -47,14 +47,18 @@ the export asserts the standing withers against the Boxer's 180 cm reference
 
 ## Command, HUD and guide
 
-- Production grant: `walk + shot + dogSummon`. The chord is **down + heavy** on
-  keyboard (`S + K`), gamepad and the touch chord; the touch panel also owns a
-  direct «СОБАКА» button. The guide gains a «Собака» group, the row and its
+- Production grant: `walk + shot + dogSummon`. The chord is **up + heavy** on
+  keyboard (`W + K`), gamepad and the touch chord; up is inert for the Officer,
+  so the chord never fights the crouch and guard grants from #599. The touch
+  panel also owns a direct «СОБАКА» button. The guide gains a «Собака» group, the row and its
   preview; the versus guide filters the row by the seat's grant.
 - The HUD shows the remaining calls beside the magazine (`СОБАКА 1` → `0`, an
   empty-call style), in the solo and versus hosts.
 - The Officer CPU calls the shepherd against a grounded, neither-down nor
-  invulnerable opponent through the shared gate; a spent call refuses.
+  invulnerable opponent through the shared gate; a spent call refuses. The
+  training dummy keeps its authored shot drill and never spends the call on the
+  trainee, so shot lessons stay deterministic; the human Officer seat can always
+  call in practice.
 
 ## Sound
 
@@ -102,9 +106,11 @@ same scene at the solo pace.
 - The pinned 1.189 size multiplier is used as the runtime scale; the measured
   standing withers is 61.4 cm against the 180 cm Boxer reference (the approved
   lineup is 64 cm), within the 4–5% pose tolerance of the action cels.
-- The chord is `down + heavy`: it reuses the shared four buttons and therefore
+- The chord is `up + heavy` (up is inert for the Officer): it reuses the shared four buttons and therefore
   reaches keyboard, gamepad and touch without a new button profile; the direct
   touch button is the panel's own macro, like the Officer's shot button.
 - The versus HUD keeps the established hidden name-row spans (the ammo row
   follows the same rule); the call is visible in the solo/practice HUD and the
   versus guide, matching the shot's established contract.
+- The training CPU dummy does not call the shepherd: its drill stays the shot,
+  and the human Officer call is unaffected.

@@ -40,17 +40,20 @@ async function openSolo(page: Page, soundEnabled: boolean): Promise<void> {
   await page.goto(`${origin}/fight.html?renderScale=0.25`);
   await page.selectOption('#lineup-p1', 'officer');
   await page.selectOption('#lineup-p2', 'officer');
+  // The training dummy keeps the opposing seat quiet, so the human call is the
+  // only call and the drill never races the CPU's own shepherd.
+  await page.locator('#training-mode').check();
   await page.locator('#start').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   await page.locator('#arena').focus();
 }
 /** P1's dog chord: hold down, press the heavy button, release down. */
 async function callDog(page: Page): Promise<void> {
-  await page.keyboard.down('KeyS');
+  await page.keyboard.down('KeyW');
   await page.waitForTimeout(60);
   await page.keyboard.press('KeyK');
   await page.waitForTimeout(60);
-  await page.keyboard.up('KeyS');
+  await page.keyboard.up('KeyW');
 }
 const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
@@ -62,12 +65,12 @@ test('the Officer call sounds the one whistle, spends the HUD row and still bite
   await openSolo(page, true);
   await expect(page.locator('#player-dog')).toBeVisible();
   await expect(page.locator('#player-dog-value')).toHaveText('1');
-  // The opposing CPU Officer makes its own once-per-round call: two high tones.
-  await expect.poll(() => whistles(page), { timeout: 10_000 }).toBe(2);
+  // The training dummy makes no call; the human call adds the only whistle.
+  expect(await whistles(page)).toBe(0);
   await callDog(page);
   await expect(page.locator('#player-dog-value')).toHaveText('0');
-  // Each call plays one short whistle (two high tones); the human call adds its two.
-  await expect.poll(() => whistles(page)).toBe(4);
+  // One short whistle is two high tones.
+  await expect.poll(() => whistles(page)).toBe(2);
   const blown = await whistles(page);
   // The victim keeps its ordinary hit pose and a brief flash; the bite takes 15% of its max HP.
   await expect.poll(() => hp(page, 'worker')).toBe(240 - Math.round(240 * 0.15));
@@ -104,7 +107,7 @@ test('the pause guide lists the shepherd call with the seat chord', async ({ pag
   await page.locator('#guide-groups button').filter({ hasText: 'Собака' }).click();
   const dogRow = page.locator('#guide-list button').filter({ hasText: 'Вызов овчарки' });
   await expect(dogRow).toHaveCount(1);
-  await expect(dogRow).toContainText('↓ + K');
+  await expect(dogRow).toContainText('↑ + K');
   await page.screenshot({ path: info.outputPath('dog-guide.png') });
 });
 

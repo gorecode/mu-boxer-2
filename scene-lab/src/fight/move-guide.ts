@@ -216,10 +216,10 @@ const entries: GuideEntry[] = [
     },
   },
   {
-    id: 'dogSummon', group: 'dog', steps: [{ hold: ['down'], button: 'heavy' }],
+    id: 'dogSummon', group: 'dog', steps: [{ hold: ['up'], button: 'heavy' }],
     copy: {
-      ru: { label: 'Вызов овчарки', use: 'Один раз за раунд участковый свистит через два пальца, и овчарка вбегает из-за края экрана. Стоящую цель без блока она хватает за голень и держит; блок получает короткий щелчок и пробег мимо, лежащая или подброшенная цель остаётся нетронутой. На сенсоре — отдельная кнопка «Собака», на клавиатуре и геймпаде — ↓ + тяжёлый удар.', limit: 'Только стоя, из покоя и без своей собаки; вызов тратится на свистке, даже если участкового сбили сразу после него. Новый раунд и сброс практики возвращают вызов.' },
-      en: { label: 'Shepherd call', use: 'Once per round the Officer whistles through two fingers and the shepherd runs in from beyond the screen edge. A standing target without a guard is gripped by the shin and held; a guard gets a short snap and a run-through, a downed or launched target is left untouched. On touch it owns the direct Dog button; keyboard and gamepad use ↓ + heavy.', limit: 'Standing, idle and without a live dog only; the call is spent at the whistle even if the Officer is hit right after it. A new round and the practice reset restore it.' },
+      ru: { label: 'Вызов овчарки', use: 'Один раз за раунд участковый свистит через два пальца, и овчарка вбегает из-за края экрана. Стоящую цель без блока она хватает за голень и держит; блок получает короткий щелчок и пробег мимо, лежащая или подброшенная цель остаётся нетронутой. На сенсоре — отдельная кнопка «Собака», на клавиатуре и геймпаде — ↑ + тяжёлый удар.', limit: 'Только стоя, из покоя и без своей собаки; вызов тратится на свистке, даже если участкового сбили сразу после него. Новый раунд и сброс практики возвращают вызов.' },
+      en: { label: 'Shepherd call', use: 'Once per round the Officer whistles through two fingers and the shepherd runs in from beyond the screen edge. A standing target without a guard is gripped by the shin and held; a guard gets a short snap and a run-through, a downed or launched target is left untouched. On touch it owns the direct Dog button; keyboard and gamepad use ↑ + heavy.', limit: 'Standing, idle and without a live dog only; the call is spent at the whistle even if the Officer is hit right after it. A new round and the practice reset restore it.' },
     },
   },
   {

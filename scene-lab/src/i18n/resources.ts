@@ -488,7 +488,7 @@ export const hud = {
     workerSpin: 'ВЕРТУШКА · ВПЕРЁД ×2 + {{heavy}}',
     workerDirtFlick: 'ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + {{light}}',
     officerShot: 'ВЫСТРЕЛ · НАЗАД → ВПЕРЁД + {{light}}',
-    officerDog: 'СОБАКА · ↓ + {{heavy}}',
+    officerDog: 'СОБАКА · ↑ + {{heavy}}',
     moreMoves: 'ЕЩЁ ПРИЁМЫ',
   },
 };

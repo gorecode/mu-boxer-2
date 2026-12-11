@@ -73,7 +73,7 @@ test('the Officer pause guide shows the granted shot and the guards on both seat
   // The dog row prints the direct touch button and the down + heavy chord elsewhere.
   const dog = entries[1]!;
   assert.equal(versusEntryName(dog, 'ru'), 'Вызов овчарки');
-  assert.equal(versusCommand(dog, null, 'p1', 1, 'officer'), '↓ + J'.replace('J', 'K'));
+  assert.equal(versusCommand(dog, null, 'p1', 1, 'officer'), '↑ + K');
   for (const character of ['boxer', 'worker'] as const) {
     assert.ok(!versusGuideEntries(character).some(entry => entry.id === 'dogSummon'), `${character} keeps no dog row`);
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'shot'), `${character} keeps no shot row`);

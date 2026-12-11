@@ -485,7 +485,7 @@ export const hud = {
     workerSpin: 'SPIN · FORWARD ×2 + {{heavy}}',
     workerDirtFlick: 'DIRT FLICK · BACK → FORWARD + {{light}}',
     officerShot: 'SHOT · BACK → FORWARD + {{light}}',
-    officerDog: 'DOG · ↓ + {{heavy}}',
+    officerDog: 'DOG · ↑ + {{heavy}}',
     moreMoves: 'MORE MOVES',
   },
 };

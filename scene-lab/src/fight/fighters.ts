@@ -301,7 +301,7 @@ const WORKER: FighterDescriptor = {
  * fight keeps his own named policy; every other policy-less descriptor takes the
  * generic neutral default. His walk C is the declared clip: the signed cycle, its
  * availability through the walk grant and the registered scale stay intact. The
- * heavy button is the dog chord's press: down + heavy on every device.
+ * heavy button is the dog chord's press: up + heavy on every device.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
