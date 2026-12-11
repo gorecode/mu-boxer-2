@@ -398,6 +398,9 @@ function parseAction(raw: unknown, actor: 'player' | 'worker', match: MatchConfi
   if ((result !== undefined) !== connected) s.bad('result');
   const opened = contacts?.includes(0) ?? false;
   if ((kind === 'ram' || kind === 'counter') ? opened !== (opening !== undefined) : opening !== undefined) s.bad('opening');
+  // `opening` stores strike 0's outcome and `result` the latest contact's. When strike 0
+  // is the only contact both name the same contact, so the model records one outcome (#579).
+  if (opening !== undefined && contacts?.length === 1 && opening !== result) s.bad('opening');
   return {
     kind, time, connected,
     ...(contacts ? { contacts } : {}),
