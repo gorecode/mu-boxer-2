@@ -2,6 +2,7 @@ import { characterWalkSpeed } from './character.ts';
 import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
+import { startDogSummon } from './dog.ts';
 import { shotAmmo, shotInRange, startShot } from './shot.ts';
 import { opponentSeat, seatSlot } from './state.ts';
 import type { Seat } from './types.ts';
@@ -37,9 +38,11 @@ export function officerShotOpportunity(context: CombatContext, seat: Seat): bool
  * through the ordinary request path: he asks only while his magazine holds, the
  * standing opponent stands inside his forward band and the pacing cadence allows
  * another attempt, and a refused request never invents an ungranted attack. The
- * passive components still process damage, hitstop, displacement, HP and the round
- * result on the ordinary path. The policy runs in either seat (#544): body,
- * magazine, cadence and walk grant are all read by the seat it was built for.
+ * once-per-round shepherd call (#569) also rides the shared gate: a grounded
+ * opponent is the moment, and a spent call simply refuses. The passive components
+ * still process damage, hitstop, displacement, HP and the round result on the
+ * ordinary path. The policy runs in either seat (#544): body, magazine, cadence,
+ * call and walk grant are all read by the seat it was built for.
  */
 export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
@@ -47,6 +50,21 @@ export class OfficerBrain implements CpuPolicy {
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
+    // The one shepherd call (#569): the shared gate reads the standing stance, the
+    // remaining call and the live dog; this policy only chooses the moment, and a
+    // grounded opponent that is neither down nor invulnerable is the moment. A
+    // leftover walk phase from the previous step closes the gate: the Officer
+    // plants for one step and asks again, instead of never stopping to whistle.
+    const dogReady = this.context.abilities.declares(s.match[this.seat], 'dogSummon') &&
+      s.dogSummon.calls[slot] > 0 && s.dogSummon.active[slot] === null &&
+      me.hp > 0 && me.y === 0 && !me.action && !me.blocking && !me.crouch && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash;
+    // A training dummy keeps its authored shot drill: the once-per-round ace is
+    // not spent on the trainee (the human Officer can always call in practice).
+    if (!s.training.enabled && dogReady && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0) {
+      if (startDogSummon(this.context, this.seat)) return;
+      this.context.fighter(slot).motion.move(0, dt);
+      return;
+    }
     // The paced shot: requested only while the grant, the magazine, the live state,
     // the forward band and the cadence answer together, and never mid-recovery. The
     // deadline rides in the fight state (#576): a saved or restored moment keeps the

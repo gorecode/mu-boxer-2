@@ -51,8 +51,8 @@ test('the registry is the one declaration of identity, vitals, art and capabilit
   assert.equal(characterHp('officer'), combatData.fighters.worker.hp);
   assert.equal(characterWalkSpeed('officer'), combatData.fighters.worker.walk);
   assert.equal(characterWalkSpeed('boxer'), combatData.fighters.player.walk);
-  assert.equal(FIGHTERS.descriptor('officer').commands.length, 0, 'an idle-walk fighter answers no buttons');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot'], 'the approved walk C, shot B and base state poses stay declared (#504, #521, #599)');
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['heavy'], 'the dog chord presses the heavy button');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'dogSummon'], 'the approved walk C, stances, shot B and dog call stay declared (#504, #521, #569, #599)');
   assert.deepEqual(FIGHTERS.descriptor('officer').art.states, { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 }, 'the approved crouch, guards, hit, fall and ground poses stay declared (#599, #600)');
   const officerWalk = FIGHTERS.descriptor('officer').art.walk;
   assert.deepEqual(officerWalk && [...officerWalk.poses], [2, 3, 4, 5, 6, 7], 'the signed walk C cels stay declared');
@@ -78,7 +78,7 @@ test('the derived adapters agree with the declarations', () => {
   assert.equal(worker.control, 'worker');
   assert.equal(officer.control, 'worker');
   assert.deepEqual([...boxer.buttons], ['light', 'heavy', 'leadKick', 'rearKick']);
-  assert.deepEqual([...officer.buttons], [], 'an idle-only human seat is a complete contract');
+  assert.deepEqual([...officer.buttons], ['heavy'], 'the Officer answers the dog chord on the heavy button (#569)');
   assert.equal(officer.jump, false, 'no jump capability');
   assert.equal(officer.dodge, false, 'no dodge capability');
   assert.equal(boxer.jump, true, 'the Boxer keeps the jump capability');
@@ -92,7 +92,7 @@ test('authoring errors are named: duplicates, missing data, invalid numbers and 
   assert.throws(() => defineFighterRegistry([idleFighter('ghost', { geometry: 'phantom' as FighterDescriptor['geometry'] })]), FighterDescriptorError);
   assert.throws(() => defineFighterRegistry([idleFighter('vague', { vitals: 'nobody' as FighterDescriptor['vitals'] })]), FighterDescriptorError);
   assert.throws(() => defineFighterRegistry([idleFighter('clumsy', { grants: ['flap' as FighterDescriptor['grants'][number]] })]), FighterDescriptorError);
-  assert.throws(() => defineFighterRegistry([idleFighter('artist', { art: { spriteSet: 'officer', idle: { poses: [0, 17], durationsMs: [400, 600] }, walk: null, reactions: 'idle' } })]),
+  assert.throws(() => defineFighterRegistry([idleFighter('artist', { art: { spriteSet: 'officer', idle: { poses: [0, 19], durationsMs: [400, 600] }, walk: null, reactions: 'idle' } })]),
     /drawing index/, 'an idle cel past the registered drawings is an authoring error');
   assert.throws(() => defineFighterRegistry([idleFighter('slow', { art: { spriteSet: 'officer', idle: { poses: [0], durationsMs: [0] }, walk: null, reactions: 'idle' } })]),
     /duration/, 'invalid clip numbers are named errors');
@@ -108,7 +108,7 @@ test('a baseline move grant must own its drawings (#531)', () => {
     () => defineFighterRegistry([idleFighter('overreacher', { grants: ['walk', 'shove'] })]),
     (error: unknown) => error instanceof FighterDescriptorError &&
       error.message.includes('"overreacher"') && error.message.includes('"shove"') &&
-      error.message.includes('drawing index 19 beyond the registered art 0..16'),
+      error.message.includes('drawing index 19 beyond the registered art 0..18'),
     'the authoring error names the fighter, the move and the unavailable drawing');
   // The shipping declarations, an idle-only descriptor and a grant the art covers still register.
   const registry = defineFighterRegistry([
@@ -118,7 +118,7 @@ test('a baseline move grant must own its drawings (#531)', () => {
   assert.deepEqual(registry.ids, ['boxer', 'worker', 'officer', 'quiet', 'jabber']);
   // An edited session catalog keeps its own check at the gate: a profile the art
   // cannot draw never activates.
-  const edited = { ...moves, jab: { ...moves.jab, cels: moves.jab.cels.map(cel => ({ ...cel, pose: 20 })) } } as typeof moves;
+  const edited = { ...moves, jab: { ...moves.jab, cels: moves.jab.cels.map(cel => ({ ...cel, pose: 19 })) } } as typeof moves;
   const gate = new AbilityGate(() => edited, registry);
   assert.ok(!gate.granted('jabber').includes('jab'), 'the edited profile drops the move the art cannot draw');
   const state = createFightState('street', false, { p1: 'boxer', p2: 'jabber', controllers: { p1: 'human', p2: 'human' } }, registry);
@@ -333,7 +333,7 @@ test('the gate keeps the grant and live eligibility split for registry character
   const gate = new AbilityGate();
   const state = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
   state.phase = 'fighting';
-  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot'], 'the Officer owns walking, the guards and the shot');
+  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot', 'dogSummon'], 'the Officer owns walking, the guards, the shot and the dog call');
   assert.equal(gate.declares('officer', 'walk'), true, 'the declaration alone answers the walk');
   assert.equal(gate.declares('officer', 'crouch'), true, 'the declaration alone answers the crouch (#599)');
   assert.equal(gate.declares('officer', 'block'), true, 'the declaration alone answers the guard (#599)');
@@ -432,7 +432,7 @@ test('the rule-bearing descriptor slice feeds the rules identity projection', ()
   const data = ruleBearingFighterData();
   assert.deepEqual(Object.keys(data), FIGHTERS.ids);
   const officer = data.officer as Record<string, unknown>;
-  assert.deepEqual(officer.grants, ['walk', 'crouch', 'block', 'shot']);
+  assert.deepEqual(officer.grants, ['walk', 'crouch', 'block', 'shot', 'dogSummon']);
   assert.equal(officer.policy, 'officer');
   assert.equal('portrait' in officer, false, 'presentation-only data stays out of the identity');
   assert.equal('name' in officer, false);

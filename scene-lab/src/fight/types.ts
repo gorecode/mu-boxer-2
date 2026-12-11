@@ -36,6 +36,8 @@ export interface SeatRuntime {
   hits: number; blocked: number; getup: Getup;
   /** One live side-change dash request of this step (#441); it never survives into the next sample. */
   dashRequested: boolean;
+  /** One live dog-call request of this step (#569); it never survives into the next sample. */
+  dogRequested: boolean;
 }
 export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
 /**
@@ -50,7 +52,7 @@ export type InputEvent =
   | { type: 'directions'; frame: DirectionFrame }
   | { type: 'press'; button: PressButton; trace?: number; context?: DirectionFrame }
   | { type: 'attack'; kind: Attack; trace?: number; context?: DirectionFrame };
-export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; lowHigh?: boolean; thrust?: boolean; spin?: boolean; dirtFlick?: boolean; shot?: boolean; events?: InputEvent[]; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
+export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; lowHigh?: boolean; thrust?: boolean; spin?: boolean; dirtFlick?: boolean; shot?: boolean; dog?: boolean; events?: InputEvent[]; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
 export interface Fighter {
   x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
@@ -234,6 +236,8 @@ export interface Fight {
   comboQueue: Attack[]; commands: CommandState; lightHand: 'jab' | 'cross'; heavyHand: 'left' | 'right'; held: Input; buffered: { kind: Attack | 'jump' | 'dodge'; remaining: number } | null; comboActive: boolean;
   /** One live side-change dash request of this step (#441), mirroring `SeatRuntime.dashRequested` of seat p1. */
   dashRequested: boolean;
+  /** One live dog-call request of this step (#569), mirroring `SeatRuntime.dogRequested` of seat p1. */
+  dogRequested: boolean;
   /** Last move-execution id issued to an attacking action; the next execution always gets the next one (#410). Lives outside the brain: a memory reset must not reissue ids of in-flight actions. */
   actionSeq: number;
   /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */

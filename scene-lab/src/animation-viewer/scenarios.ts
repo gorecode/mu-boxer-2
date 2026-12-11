@@ -1,4 +1,4 @@
-import { FightSession, idleInput, directionFrame, type Fight, type Fighter, type Input } from '../fight/model.ts';
+import { FightSession, idleInput, directionFrame, sessionOf, type Fight, type Fighter, type Input } from '../fight/model.ts';
 import { createFightState, opponentSeat, seatRuntime, seatSlot } from '../fight/state.ts';
 import { celAt, moves, strikeAt, type Attack } from '../fight/moves.ts';
 import { combatData } from '../fight/combat-data.ts';
@@ -8,6 +8,7 @@ import {
   stepIsolatedScene, type IsolatedScene,
 } from '../fight/scene-preview.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
+import { officerSummonCel } from '../fight/dog-animation.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { characterById, foreignMoveFor, sceneById, type OutcomeId, type SceneMeta, type SceneMatchup } from './catalog.ts';
 import type { CharacterId, InputEvent, Seat } from '../fight/types.ts';
@@ -106,6 +107,13 @@ const dummyFrame = (input: Input, events: readonly InputEvent[] = []): FightInpu
   ({ held: directionFrame(input), events: [...events], jump: !!input.jump, dodge: !!input.dodge });
 
 const phaseNames = { windup: 'Замах', active: 'Контакт', settle: 'Выдержка', recovery: 'Возврат' } as const;
+
+/** The registered call cel of the viewed idle-fallback actor; other fighters keep their ordinary drawing. */
+function summonCelOf(fight: Fight, actor: Fighter, scene: Scene): number | null {
+  if (scene.source.descriptor(scene.character).art.spriteSet !== 'officer') return null;
+  if (actor.hp <= 0 || actor.stun > 0 || actor.reaction) return null;
+  return officerSummonCel(fight.dogSummon, scene.actorSeat === 'p1' ? 'player' : 'worker');
+}
 
 function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId, matchup: SceneMatchup, source: FighterRegistry): Scene {
   const move = meta.move!, kind = moves[move];
@@ -327,6 +335,36 @@ function stateSpec(character: CharacterId, stateId: string, family: 'boxer' | 'w
   return CURATED_STATES[character]?.[stateId] ?? genericStateSpec(stateId, family, matchup);
 }
 
+/**
+ * The approved shepherd call (#569): the granted Officer starts the real call in
+ * the setup, the p1 partner holds its ordinary hit stance, its guard or an
+ * invulnerable pose, and the whole run, contact, hold and leave play on the
+ * model clocks. The p2 brain sleeps through the dummy boundary, so only the
+ * staged call moves the dog.
+ */
+function summonScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId, matchup: SceneMatchup, source: FighterRegistry): Scene {
+  const distance = outcome === 'whiff' ? 600 : 520;
+  const notes: Record<OutcomeId, string> = {
+    hit: 'Стоящая цель без блока: хват за голень, обычная поза получения удара и вспышка, удержание до конца рывка.',
+    block: 'Удержанный блок: короткий щелчок у защиты и пробег мимо; здоровье не меняется.',
+    whiff: 'Цель неуязвима: овчарка пробегает мимо и уходит за край; вызов всё равно потрачен.',
+  };
+  return {
+    character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source,
+    steps: previewSteps(3.4),
+    note: notes[outcome],
+    setup(): Fight {
+      const fight = previewFight(character, matchup, source);
+      placePair(fight, matchup.actorSeat, distance);
+      if (outcome === 'whiff') fight.player.invulnerable = 4;
+      if (!sessionOf(fight)?.requestDogSummon(matchup.actorSeat)) throw new Error('The summon scene could not stage the granted Officer call');
+      return fight;
+    },
+    input: (): Input => outcome === 'block' ? { ...idleInput(), block: true } : idleInput(),
+    dummyInput: () => dummyFrame(idleInput()),
+  };
+}
+
 function buildStateScene(character: CharacterId, meta: SceneMeta, matchup: SceneMatchup, spec: StateSpec, source: FighterRegistry): Scene {
   const actorSeat = matchup.actorSeat;
   // A partner-seat injection rides the dummy playback channel; an actor-seat or
@@ -362,7 +400,7 @@ function buildStateScene(character: CharacterId, meta: SceneMeta, matchup: Scene
  * one instead of producing a session outside the catalog contract (#553).
  */
 function sceneOutcome(meta: SceneMeta, outcome: OutcomeId | null): OutcomeId | null {
-  if (meta.kind !== 'attack') return null;
+  if (meta.kind !== 'attack' && meta.kind !== 'summon') return null;
   return outcome !== null && meta.outcomes.includes(outcome) ? outcome : meta.outcomes[0]!;
 }
 
@@ -372,6 +410,7 @@ export function buildScene(characterId: string, meta: SceneMeta, outcome: Outcom
   const character = catalog.id;
   const resolved = sceneOutcome(meta, outcome);
   if (meta.kind === 'attack' && meta.move && resolved) return attackScene(character, meta, resolved, catalog.matchup, source);
+  if (meta.kind === 'summon' && resolved) return summonScene(character, meta, resolved, catalog.matchup, source);
   const family = fighterControlFamily(character, source);
   const spec = stateSpec(character, meta.id, family, catalog.matchup);
   if (!spec) throw new Error(`Нет сценария состояния: ${character}/${meta.id}`);
@@ -393,7 +432,7 @@ export function sceneMarks(scene: Scene): Mark[] {
   let previousSprite = '', previousPhase = '', previousStrike = false;
   for (let step = 0; step <= scene.steps; step++) {
     const actor = actorOf(fight, scene);
-    const selection = actorSprite(actor, scene.actorSeat === 'p2', scene.character, fight.time, scene.source);
+    const selection = actorSprite(actor, scene.actorSeat === 'p2', scene.character, fight.time, scene.source, undefined, summonCelOf(fight, actor, scene));
     const selectionText = `${selection.category}-${selection.index}`;
     if (selectionText !== previousSprite) marks.push({ step, kind: 'sprite', label: selectionText });
     const phase = describePhase(fight, actor);
@@ -416,7 +455,7 @@ export interface PlaybackInfo {
 
 export function describeInfo(scene: Scene, fight: Fight): PlaybackInfo {
   const actor = actorOf(fight, scene);
-  const selection = actorSprite(actor, scene.actorSeat === 'p2', scene.character, fight.time, scene.source);
+  const selection = actorSprite(actor, scene.actorSeat === 'p2', scene.character, fight.time, scene.source, undefined, summonCelOf(fight, actor, scene));
   return {
     phase: describePhase(fight, actor),
     sprite: `${selection.category}-${selection.index}`,

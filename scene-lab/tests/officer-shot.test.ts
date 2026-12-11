@@ -113,7 +113,7 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   // lower and holster exactly as the registration times them (#521).
   assert.deepEqual(move.cels.map(cel => cel.pose), [8, 9, 10, 10, 9, 8], 'the cels reference the three approved keys');
   for (const cel of move.cels) assert.ok(cel.hurt.length >= 3, 'every shot phase carries its measured hurt envelope');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot'], 'the production Officer owns the walk, the guards and the shot (#521, #599)');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'dogSummon'], 'the production Officer owns the walk, the guards, the shot and the dog call (#521, #569, #599)');
   assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot']);
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
@@ -670,6 +670,8 @@ test('the production Officer fires through the same gate as any granted seat', (
 test('the paced CPU refuses a steady crouch, a spent magazine and an ungranted seat', () => {
   const crouchRound = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
   const crouched = begin(crouchRound);
+  // Isolate the shot cadence: the once-per-round dog call has its own coverage (#569).
+  crouched.dogSummon.calls.worker = 0;
   // The boxer holds a steady crouch inside the band: the high line never pays.
   crouched.player.crouch = true;
   for (let i = 0; i < 400 && crouchRound.outcome() === null; i++) crouchRound.stepCpuRound(holdDown());

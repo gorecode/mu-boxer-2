@@ -249,6 +249,10 @@ export const hud = {
     label: 'ПАТРОНЫ',
     aria: 'Патроны: {{name}}',
   },
+  dog: {
+    label: 'СОБАКА',
+    aria: 'Вызовы собаки: {{count}}',
+  },
   roundNote: 'ОДИН БОЙ',
   aria: {
     shell: 'Арена боя',
@@ -332,6 +336,7 @@ export const hud = {
       punches: 'Руки',
       kicks: 'Ноги',
       shot: 'Выстрел',
+      dog: 'Собака',
       series: 'Серии',
       defense: 'Защита',
     },
@@ -483,6 +488,7 @@ export const hud = {
     workerSpin: 'ВЕРТУШКА · ВПЕРЁД ×2 + {{heavy}}',
     workerDirtFlick: 'ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + {{light}}',
     officerShot: 'ВЫСТРЕЛ · НАЗАД → ВПЕРЁД + {{light}}',
+    officerDog: 'СОБАКА · ↑ + {{heavy}}',
     moreMoves: 'ЕЩЁ ПРИЁМЫ',
   },
 };

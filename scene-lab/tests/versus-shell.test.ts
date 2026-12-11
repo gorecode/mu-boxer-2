@@ -61,7 +61,7 @@ test('the worker pause guide does not promise boxer kicks', () => {
 
 test('the Officer pause guide shows the granted shot and the guards on both seats (#573, #599)', () => {
   const entries = versusGuideEntries('officer');
-  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['shot', 'block'], 'the shot and the guards are the Officer guide’s rows');
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['shot', 'dogSummon', 'block'], 'the shot, the dog call and the guards are the Officer guide’s rows');
   // The rows are the shared catalog's cards, not parallel copies.
   assert.equal(entries[0], guideEntryById('shot'));
   i18n.changeLanguage('ru');
@@ -70,7 +70,12 @@ test('the Officer pause guide shows the granted shot and the guards on both seat
   assert.equal(versusCommand(entries[0], null, 'p1', 1, 'officer'), '← › → + J');
   assert.equal(versusCommand(entries[0], null, 'p2', -1, 'officer'), '→ › ← + Num 7');
   // The other fighters keep their own repertoire without a shot row.
+  // The dog row prints the direct touch button and the down + heavy chord elsewhere.
+  const dog = entries[1]!;
+  assert.equal(versusEntryName(dog, 'ru'), 'Вызов овчарки');
+  assert.equal(versusCommand(dog, null, 'p1', 1, 'officer'), '↑ + K');
   for (const character of ['boxer', 'worker'] as const) {
+    assert.ok(!versusGuideEntries(character).some(entry => entry.id === 'dogSummon'), `${character} keeps no dog row`);
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'shot'), `${character} keeps no shot row`);
   }
 });

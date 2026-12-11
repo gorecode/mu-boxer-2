@@ -11,7 +11,7 @@ import { observeDirections, heavyCommand, lightCommand, kickCommand, workerComma
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
-import { dogSummonCalling } from './dog.ts';
+import { dogSummonCalling, startDogSummon } from './dog.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 const BUFFER_TIME = combatData.commands.buffer;
 
@@ -142,6 +142,16 @@ export class PlayerCommandSource {
     return { ...idleInput(), ...frame };
   }
   /**
+   * The Officer's distinct dog command (#569): a heavy press while up is held,
+   * answered only by a seat that declares the call. Up is inert for the Officer
+   * (no jump), so the chord never fights the crouch and guard grants (#599);
+   * every device shares it, and the touch panel's direct button sends the
+   * one-shot request.
+   */
+  private dogChord(s: Fight, button: PressButton, strike: DirectionFrame): boolean {
+    return button === 'heavy' && strike.up && this.declares(s, 'dogSummon');
+  }
+  /**
    * Reads one ordered event list. `trusted` marks the diagnostic DTO channel: its
    * `attack` injections are fixture operations that bypass the ability gate. Every
    * ordinary path — the touch panels, the pads and the keyboard all emit direct
@@ -166,6 +176,13 @@ export class PlayerCommandSource {
         if (event.trace !== undefined) this.trace.blocked.push(event.trace);
         continue;
       }
+      // The dog chord is a voluntary request, not a catalog action: it sets the
+      // one-step flag and the shared gate revalidates it at the call itself.
+      if (event.type === 'press' && this.dogChord(s, event.button, strike)) {
+        this.rt(s).dogRequested = true;
+        accepted++;
+        continue;
+      }
       this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(strike)) : event.kind, event.trace ?? null, trusted && event.type === 'attack');
       accepted++;
     }
@@ -177,8 +194,8 @@ export class PlayerCommandSource {
   }
   private prepare(input: Input, dt: number): void {
     const s = this.context.state, p = this.me(s), rt = this.rt(s);
-    // A dash request lives for exactly one step: an attempt that could not start is dropped here.
-    rt.dashRequested = false;
+    // A dash or dog request lives for exactly one step: an attempt that could not start is dropped here.
+    rt.dashRequested = false; rt.dogRequested = false;
     rebaseDirections(rt.commands, input, p.facing);
     if (rt.buffered && p.stop <= 0) {
       rt.buffered.remaining -= dt;
@@ -213,6 +230,7 @@ export class PlayerCommandSource {
     return facing === 1 ? input.right && !input.left : input.left && !input.right;
   }
   private consume(s: Fight, frame: FightInput, input: Input, trusted: boolean): void {
+    if (frame.dog) this.rt(s).dogRequested = true;
     const accepted = this.readEvents(s, frame.events, input, trusted);
     if (frame.dodge) {
       // One command, one action: toward the opponent the press asks for the dash, anywhere else
@@ -263,6 +281,13 @@ export class PlayerCommandSource {
       rt.dashRequested = false; p.blocking = false; p.crouch = false;
       this.entity().motion.move(0, dt);
       return;
+    }
+    // The dog request of this very step (#569): the shared gate revalidates the
+    // grant, the standing stance, the remaining call and the absence of a live
+    // dog; a refusal falls through to the ordinary step without a hidden action.
+    if (rt.dogRequested) {
+      rt.dogRequested = false;
+      if (startDogSummon(this.context, this.seat)) { p.blocking = false; p.crouch = false; this.entity().motion.move(0, dt); return; }
     }
     // The dash request of this very step (#441): it starts now or never, and it owns the step.
     if (rt.dashRequested) {

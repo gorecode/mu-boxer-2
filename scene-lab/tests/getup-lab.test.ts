@@ -88,9 +88,12 @@ test('the ai scenario refuses an opponent that cannot run the Worker brain or th
   const harmless = defineFighterRegistry([FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'),
     fixtureFighter('tame', { vitals: 'worker', control: 'worker', grants: ['walk', 'block'], policy: 'worker' })]);
   assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'tame' }, ai.requires, harmless), [{ seat: 'p2', ability: 'sweep' }]);
-  // The declared gap is real: without the brain the opponent never provokes the sweep, no variant is knocked down.
+  // The declared gap is real: without the brain and the sweep the opponent never
+  // provokes the knockdown. An inert fourth fighter keeps every other attack out
+  // of the observation (the campaign Officer now owns its own shot and dog call).
+  const inert = defineFighterRegistry([FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'), fixtureFighter('inert')]);
   for (const variant of ['approved', 'normal', 'delayed'] as const) {
-    const row = observe(ai, variant, GETUP_DEFAULTS, undefined, { p1: 'boxer', p2: 'officer' });
+    const row = observe(ai, variant, GETUP_DEFAULTS, undefined, { p1: 'boxer', p2: 'inert' }, inert);
     assert.equal(row.knockdownAt, null, `${variant}: no provoked sweep means no knockdown`);
     assert.equal(row.hits, 0, `${variant}: the brainless opponent never touches the hero`);
     assert.equal(row.answer, 'none', `${variant}: no knockdown leaves nothing to answer`);
