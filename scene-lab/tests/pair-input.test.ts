@@ -351,6 +351,44 @@ test('marking a seat CPU releases a keyboard group that joined it early (#347)',
   adapter.keyUp('Digit1');
 });
 
+test('the CPU mark alone leaves a group seatless for the page, a live device keeps it swallowed (#539)', () => {
+  const pad = gamepad({ id: 'DualSense Wireless Controller', index: 1 });
+  const { adapter, poll, input } = fixture(pad);
+  adapter.setMenu(true);
+  adapter.claimKeyboard('p1');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p1']);
+  poll(); // the pad is seen holding nothing
+
+  // Without the mark the arrows still join and drive seat p2.
+  assert.equal(adapter.declinedByCpuSeat('ArrowLeft'), false);
+  adapter.keyDown('ArrowLeft');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p2'], 'the group joins its seat without the mark');
+  assert.equal(input('p2').held.left, false, 'the join key itself waits for a release');
+  adapter.keyUp('ArrowLeft');
+  adapter.keyDown('ArrowLeft');
+  assert.equal(input('p2').held.left, true, 'a seated press holds after the join');
+  adapter.keyUp('ArrowLeft');
+
+  adapter.setCpuSeat('p2');
+  for (const code of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+    assert.equal(adapter.declinedByCpuSeat(code), true, `${code} belongs to the seatless CPU group`);
+  }
+  assert.equal(adapter.declinedByCpuSeat('KeyD'), false, 'the human seated group stays adapter input');
+  assert.equal(adapter.declinedByCpuSeat('KeyZ'), false, 'an unbound key reports nothing');
+
+  // A group kept out by a live device is not the CPU case: the key stays swallowed.
+  adapter.setCpuSeat(null);
+  setButton(pad, 0, true);
+  assert.deepEqual(joins(poll()), ['p2'], 'the pad takes p2');
+  setButton(pad, 0, false);
+  poll();
+  assert.equal(adapter.declinedByCpuSeat('ArrowLeft'), false);
+  adapter.keyDown('ArrowLeft');
+  assert.deepEqual(adapter.drainEvents(), [{ type: 'declined', device: { kind: 'keys', group: 'keys-p2' }, reason: 'full' }]);
+  assert.equal(input('p1').held.left, false, 'the declined arrows never reach the other seat');
+  adapter.keyUp('ArrowLeft');
+});
+
 test('a pad that joined p2 before the CPU mark is freed, and its hold and loss stay silent (#347)', () => {
   const stray = gamepad({ id: 'DualSense Wireless Controller', index: 2 });
   const { adapter, set, poll } = fixture(stray);
