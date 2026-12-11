@@ -18,12 +18,14 @@ const holdBlock = (): FightInput => ({ ...idle(), held: { left: false, right: fa
 const jump = (): FightInput => ({ ...idle(), jump: true });
 
 /**
- * The model fixture of the summon (#568): the production Officer's own art and
- * control family with the call granted. The production descriptor stays walk plus
- * shot until the art and sound integration task enables the move for players.
+ * The model fixture of the summon (#568): the production Officer's own art,
+ * control family and grants under a private id, so the two-seat round can place
+ * the same character on either seat without a duplicate registry entry. The
+ * production descriptor itself owns the call since the presentation integration
+ * (#569).
  */
 const officer = FIGHTERS.descriptor('officer');
-const DOG_OFFICER: FighterDescriptor = { ...officer, id: 'dogOfficer', grants: [...officer.grants, 'dogSummon'] };
+const DOG_OFFICER: FighterDescriptor = { ...officer, id: 'dogOfficer' };
 const fixtureRegistry = (): FighterRegistry =>
   defineFighterRegistry([DOG_OFFICER, FIGHTERS.descriptor('boxer') as FighterDescriptor]);
 
@@ -81,10 +83,11 @@ test('the summon timing, the balance and the reserved production grant match the
   assert.ok(Math.abs(tuning.hitShare - .15) < 1e-9, '15% of max health on the first unblocked bite');
   assert.ok(Math.abs(tuning.hold - .6) < 1e-9, 'the tug holds for about 0.6 s');
   assert.ok(tuning.snap > 0 && tuning.snap < tuning.hold, 'the guard snap is shorter than the tug');
-  assert.equal(RULES_IDENTITY_VERSION, 30, 'the new mechanic bumps the rules identity');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot'], 'the production grants stay with their approved art integrations (#521, #599)');
+  assert.equal(RULES_IDENTITY_VERSION, 31, 'the production grant bumps the rules identity');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'dogSummon'], 'the production grants own the call alongside the approved state art (#521, #569, #599)');
   assert.deepEqual(fighterAttackGrants('officer'), ['shot'], 'the call is not a catalog action');
   const gate = new AbilityGate();
+  assert.equal(gate.allows(createFightState('street', false, { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } }), 'p2', 'dogSummon'), false, 'a fresh round still starts in countdown, not fighting');
   assert.equal(gate.allows(createFightState(), 'p1', 'dogSummon'), false, 'the default Boxer owns no call');
 });
 

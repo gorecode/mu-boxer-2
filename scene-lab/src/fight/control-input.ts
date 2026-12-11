@@ -8,6 +8,8 @@ export interface FightInput {
   readonly events: readonly DeepReadonly<InputEvent>[];
   readonly jump: boolean;
   readonly dodge: boolean;
+  /** One-shot voluntary dog-call request of the touch panel and direct macros (#569). */
+  readonly dog?: boolean;
 }
 
 export function heldInput(frame: FightInput): Input { return { ...idleInput(), ...frame.held }; }
@@ -27,8 +29,9 @@ export function copyFightInput(value: FightInput): FightInput {
     ['left', 'right', 'down', 'up', 'block'].every(key => typeof v[key] === 'boolean');
   const trace = (v: unknown): number | undefined | null => v === undefined ? undefined :
     typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
-  if (!record(value) || !keys(value, ['held', 'events', 'jump', 'dodge']) || !directions(value.held) ||
-    !Array.isArray(value.events) || typeof value.jump !== 'boolean' || typeof value.dodge !== 'boolean') throw new RangeError('Invalid fight input');
+  if (!record(value) || !keys(value, ['held', 'events', 'jump', 'dodge', 'dog']) || !directions(value.held) ||
+    !Array.isArray(value.events) || typeof value.jump !== 'boolean' || typeof value.dodge !== 'boolean' ||
+    value.dog !== undefined && typeof value.dog !== 'boolean') throw new RangeError('Invalid fight input');
   const events: InputEvent[] = value.events.map((event: unknown): InputEvent => {
     if (record(event)) {
       if (event.type === 'directions' && keys(event, ['type', 'frame']) && directions(event.frame)) return { type: 'directions', frame: { ...event.frame } };
@@ -52,5 +55,7 @@ export function copyFightInput(value: FightInput): FightInput {
     }
     throw new RangeError('Invalid fight input event');
   });
-  return { held: { ...value.held }, events, jump: value.jump, dodge: value.dodge };
+  // The one-shot dog request stays absent unless it was asked for, so frames keep their established shape.
+  const dog = value.dog === true ? { dog: true } : {};
+  return { held: { ...value.held }, events, jump: value.jump, dodge: value.dodge, ...dog };
 }

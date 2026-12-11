@@ -291,16 +291,17 @@ const WORKER: FighterDescriptor = {
 };
 /**
  * The campaign Officer: walking with the approved shot (#504, #521), crouching
- * and guarding with the approved base state poses (#599), and reacting with
- * the approved hit, fall and ground poses (#600). His approved two idle cels,
- * six walk C cels, three shot B cels and six state poses carry his whole art;
- * the shot rides the shared gate and the per-seat magazine, the crouch and
- * guard ride the shared inputs, rules and declarations, and the hit, fall and
- * ground poses ride the shared reaction windows and round flow, so every
- * other request resolves to idle in either seat. The campaign fight keeps his
- * own named policy; every other policy-less descriptor takes the generic
- * neutral default. His walk C is the declared clip: the signed cycle, its
- * availability through the walk grant and the registered scale stay intact.
+ * and guarding with the approved base state poses (#599), reacting with the
+ * approved hit, fall and ground poses (#600) and calling the shepherd (#569).
+ * His approved idle, walk C, shot B, state and summon cels carry his whole art;
+ * the shot rides the shared gate and the per-seat magazine, the crouch, guard
+ * and reaction poses ride the shared inputs, rules and round flow, and the dog
+ * call rides the shared gate with the per-seat calls — every other request
+ * resolves to idle in either seat. The campaign fight keeps his own named
+ * policy; every other policy-less descriptor takes the generic neutral default.
+ * His walk C is the declared clip: the signed cycle, its availability through
+ * the walk grant and the registered scale stay intact. The heavy button is the
+ * dog chord's press: up + heavy on every device.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -314,8 +315,8 @@ const OFFICER: FighterDescriptor = {
     reactions: 'idle',
     states: { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 },
   },
-  commands: [],
-  grants: ['walk', 'crouch', 'block', 'shot'],
+  commands: ['heavy'],
+  grants: ['walk', 'crouch', 'block', 'shot', 'dogSummon'],
   policy: 'officer',
   getup: 'natural',
   roster: false,

@@ -384,6 +384,12 @@ test('a moment recorded before the walk data joined the rules identity is refuse
   const withoutWalk = Object.fromEntries(Object.entries(currentRulesData().fighters as Record<string, Record<string, unknown>>).map(([id, fighter]) => {
     const rest = { ...fighter };
     delete rest.walk;
+    // The previous build also predates the production dog call (#569): its
+    // Officer answered no buttons and owned no call, so strip both additions.
+    if (id === 'officer') {
+      rest.commands = [];
+      if (Array.isArray(rest.grants)) rest.grants = (rest.grants as string[]).filter(grant => grant !== 'dogSummon');
+    }
     return [id, rest];
   }));
   assert.equal(rulesDigest({ catalog: combatData, fighters: withoutWalk }), previous.digest, 'the previous digest is this projection without the walk clip');

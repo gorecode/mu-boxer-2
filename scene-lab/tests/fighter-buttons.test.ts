@@ -146,23 +146,35 @@ test('the legacy DTO button flags honor the declaration; direct fixture requests
 });
 
 test('the campaign Officer answers his chord and no plain button', () => {
-  const match = legacyMatch();
-  match.p1 = 'officer';
-  const s = createFightState('street', false, match, FIGHTERS);
-  s.phase = 'fighting'; s.countdown = 0;
-  const session = new FightSession('street', false, s);
+  const officerRound = (): { session: FightSession; s: Fight } => {
+    const match = legacyMatch();
+    match.p1 = 'officer';
+    const s = createFightState('street', false, match, FIGHTERS);
+    s.phase = 'fighting'; s.countdown = 0;
+    s.aiWait = 999; s.brain.timer = 999; // the Worker CPU stays out of the exchange
+    return { session: new FightSession('street', false, s), s };
+  };
+  const declared = FIGHTERS.descriptor('officer').commands;
+
+  // A plain press starts nothing; a button the descriptor does not list is never buffered.
+  const quiet = officerRound();
+  for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
+    for (let i = 0; i < 20; i++) quiet.session.stepFrame(frame());
+    quiet.session.stepFrame(frame({}, [...dirs(), press(button)]));
+    assert.equal(kindOf(quiet.s.player), null, `a plain ${button} press starts nothing`);
+    if (!declared.includes(button)) assert.equal(quiet.s.buffered, null, `a plain ${button} press is never buffered`);
+  }
+  assert.equal(quiet.s.actionSeq, 0);
+  quiet.session.dispose();
+
+  // The chord of #521 still starts the granted shot with a button the descriptor does not list.
+  const { session, s } = officerRound();
   const left = s.player.facing === 1;
   const back = left ? { left: true } : { right: true }, forward = left ? { right: true } : { left: true };
-  for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
-    session.stepFrame(frame({}, [...dirs(), press(button)]));
-    assert.equal(s.player.action, null, `a plain ${button} press starts nothing`);
-    assert.equal(s.buffered, null, `a plain ${button} press is never buffered`);
-  }
-  assert.equal(s.actionSeq, 0);
   session.stepFrame(frame(back, dirs(back)));
   session.stepFrame(frame({}, dirs()));
   session.stepFrame(frame(forward, [...dirs(forward), press('light')]));
-  assert.equal(s.player.action?.kind, 'shot', 'the Officer chord of #521 still starts the granted shot');
+  assert.equal(kindOf(s.player), 'shot', 'the Officer chord of #521 still starts the granted shot');
   session.dispose();
 });
 

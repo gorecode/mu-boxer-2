@@ -64,6 +64,8 @@ export function createDeviceInput(
   const padInput = new PadFightInput(pad);
   let pendingJump = false;
   let pendingDodge = false;
+  /** The touch panel's direct dog button: one voluntary call request of the next step (#569). */
+  let pendingDog = false;
   let pendingEvents: InputEvent[] = [];
   let padHeld = new Set<PadFightButton>();
   let padDirections = neutralDirections();
@@ -94,10 +96,12 @@ export function createDeviceInput(
       if (fromPad[key]) current[key] = true;
     }
     current.up = !!current.up || padDirections.up;
+    const dog = pendingDog;
     current.jump = pendingJump; pendingJump = false;
     current.dodge = pendingDodge; pendingDodge = false;
+    pendingDog = false;
     current.events = pendingEvents; pendingEvents = [];
-    return { held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge };
+    return { held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge, dog };
   }
   function heldInput(): Input {
     const held = keyboardInput();
@@ -133,7 +137,8 @@ export function createDeviceInput(
   }
   /** Records the button; `false` reports an attack receipt the queue refused. */
   function noteBinding(action: Button, duplicate = false, trace?: number): boolean {
-    if (action === 'jump') { if (!duplicate) pendingJump = true; }
+    if ((action as string) === 'dogSummon') { if (!duplicate) pendingDog = true; }
+    else if (action === 'jump') { if (!duplicate) pendingJump = true; }
     else if (action === 'dodge') { if (!duplicate) pendingDodge = true; }
     else if (directionButtons.has(action)) noteDirections();
     else if (attackButtons.has(action)) return !duplicate && notePress(action as PressButton, trace);
@@ -225,6 +230,7 @@ export function createDeviceInput(
       releasePointers();
       pendingJump = false;
       pendingDodge = false;
+      pendingDog = false;
       pendingEvents = [];
       padHeld = new Set();
       padDirections = neutralDirections();

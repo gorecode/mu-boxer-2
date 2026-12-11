@@ -507,6 +507,20 @@
       "anchorX": 226,
       "anchorY": 570,
       "scale": 1.07
+    },
+    {
+      "width": 452,
+      "height": 590,
+      "anchorX": 226,
+      "anchorY": 570,
+      "scale": 1.07
+    },
+    {
+      "width": 452,
+      "height": 590,
+      "anchorX": 226,
+      "anchorY": 570,
+      "scale": 1.07
     }
   ],
   "jab": [
@@ -571,6 +585,127 @@
       "anchorX": 39,
       "anchorY": 33,
       "scale": 1.22
+    }
+  ],
+  "dog": [
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
+    },
+    {
+      "width": 542,
+      "height": 375,
+      "anchorX": 270,
+      "anchorY": 335,
+      "scale": 1.189
     }
   ]
 }

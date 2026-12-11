@@ -1,5 +1,5 @@
 import type { FightEvent } from './model.ts';
-import { baselinePreset, renderVoice, resolveEventSound, type SoundCast } from '../audio/synth.ts';
+import { baselinePreset, renderVoice, resolveEventSound, whistleVoice, type SoundCast } from '../audio/synth.ts';
 
 /**
  * Fight sound with an optional device. The user's sound choice is kept apart
@@ -97,9 +97,21 @@ export class FightAudio {
   }
 
   event(event: FightEvent, cast?: SoundCast): void {
-    // The shepherd summon's own sound ships with its art and sound integration (#569);
-    // its lifecycle events are model facts, not an impact voice.
-    if (event.type === 'dog') return;
+    // The summon's one whistle sounds at the fingers-to-lips boundary (#569). The
+    // model emits `whistle` once per call; a pause, a resume, an interrupted call
+    // or a restored moment emits no second one, so the sound never replays. The
+    // dog itself keeps coming with the sound switched off.
+    if (event.type === 'dog') {
+      if (event.dog?.phase !== 'whistle') return;
+      const whistleContext = this.context;
+      if (this.disposed || !this.requested || !whistleContext || whistleContext.state !== 'running') return;
+      try {
+        renderVoice(whistleContext, whistleContext.destination, whistleVoice, whistleContext.currentTime);
+      } catch {
+        /* A failed whistle must not break the fight frame. */
+      }
+      return;
+    }
     const context = this.context;
     if (this.disposed || !this.requested || !context || context.state !== 'running') return;
     try {

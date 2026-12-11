@@ -1,0 +1,281 @@
+{
+ "source_revision": "c453c0cd1a5d3c37375b396374261a5aa0c16290",
+ "officer": [
+  {
+   "key": "officer",
+   "index": 17,
+   "id": "summon-turn",
+   "source": "handoff/precinct-graphics/dog-summon/officer/turn.png",
+   "runtime": "public/art/fight/officer-17.webp",
+   "registration": {
+    "width": 452,
+    "height": 590,
+    "anchorX": 226,
+    "anchorY": 570,
+    "scale": 1.07
+   }
+  },
+  {
+   "key": "officer",
+   "index": 18,
+   "id": "summon-whistle",
+   "source": "handoff/precinct-graphics/dog-summon/officer/whistle.png",
+   "runtime": "public/art/fight/officer-18.webp",
+   "registration": {
+    "width": 452,
+    "height": 590,
+    "anchorX": 226,
+    "anchorY": 570,
+    "scale": 1.07
+   }
+  }
+ ],
+ "dog": [
+  {
+   "key": "dog",
+   "index": 0,
+   "id": "run-b-01",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-01.png",
+   "runtime": "public/art/fight/dog-0.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 1,
+   "id": "run-b-02",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-02.png",
+   "runtime": "public/art/fight/dog-1.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 2,
+   "id": "run-b-03",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-03.png",
+   "runtime": "public/art/fight/dog-2.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 3,
+   "id": "run-b-04",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-04.png",
+   "runtime": "public/art/fight/dog-3.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 4,
+   "id": "run-b-05",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-05.png",
+   "runtime": "public/art/fight/dog-4.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 5,
+   "id": "run-b-06",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-06.png",
+   "runtime": "public/art/fight/dog-5.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 6,
+   "id": "run-b-07",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-07.png",
+   "runtime": "public/art/fight/dog-6.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 7,
+   "id": "run-b-08",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-08.png",
+   "runtime": "public/art/fight/dog-7.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 8,
+   "id": "run-b-09",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-09.png",
+   "runtime": "public/art/fight/dog-8.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 9,
+   "id": "run-b-10",
+   "source": "handoff/precinct-graphics/dog-summon/dog/run/b-10.png",
+   "runtime": "public/art/fight/dog-9.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 10,
+   "id": "landing",
+   "source": "handoff/precinct-graphics/dog-summon/dog/landing.png",
+   "runtime": "public/art/fight/dog-10.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 11,
+   "id": "lunge",
+   "source": "handoff/precinct-graphics/dog-summon/dog/lunge.png",
+   "runtime": "public/art/fight/dog-11.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 12,
+   "id": "tug-grip-0",
+   "source": "handoff/precinct-graphics/dog-summon/dog/tug/grip-+0.png",
+   "runtime": "public/art/fight/dog-12.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 13,
+   "id": "tug-grip-plus3",
+   "source": "handoff/precinct-graphics/dog-summon/dog/tug/grip-+3.png",
+   "runtime": "public/art/fight/dog-13.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 14,
+   "id": "tug-grip-plus7",
+   "source": "handoff/precinct-graphics/dog-summon/dog/tug/grip-+7.png",
+   "runtime": "public/art/fight/dog-14.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 15,
+   "id": "tug-grip-minus12",
+   "source": "handoff/precinct-graphics/dog-summon/dog/tug/grip--12.png",
+   "runtime": "public/art/fight/dog-15.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  },
+  {
+   "key": "dog",
+   "index": 16,
+   "id": "tug-grip-minus6",
+   "source": "handoff/precinct-graphics/dog-summon/dog/tug/grip--6.png",
+   "runtime": "public/art/fight/dog-16.webp",
+   "registration": {
+    "width": 542,
+    "height": 375,
+    "anchorX": 270,
+    "anchorY": 335,
+    "scale": 1.189
+   }
+  }
+ ],
+ "withers": {
+  "source_px": 168,
+  "scale": 1.189,
+  "arena_px": 199.8,
+  "boxer_reference_cm": 180,
+  "boxer_arena_px": 585.5,
+  "centimetres": 61.4
+ }
+}

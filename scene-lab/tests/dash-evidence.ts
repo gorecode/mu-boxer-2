@@ -10,6 +10,9 @@
  * it gave each dash (watch or punish), so the summary and the frame records cannot drift.
  * The medium band compares the distance measured from the dash-start frame coordinates;
  * rounding to whole pixels happens for display only, after the classification (#525).
+ * The side change, the gap after the dash and the catch placement are read only from an
+ * outcome frame that carries both finite positions; any other outcome frame stays in the
+ * record unclassified and makes the route incomplete (#526).
  */
 import { checkFightClock, type ClockCheck } from './dash-clock.ts';
 
@@ -37,7 +40,8 @@ export interface DashFrame {
 
 /** What the drive did about a dash: leave it alone or answer it with a punish input. */
 export type DashResponse = 'watch' | 'punish';
-export type DashOutcome = 'caught' | 'finished' | 'unfinished';
+/** `unclassified`: the outcome frame carried no finite positions, so it supports neither example (#526). */
+export type DashOutcome = 'caught' | 'finished' | 'unfinished' | 'unclassified';
 export type CatchTiming = 'before-swap' | 'after-swap';
 
 /** The positional verdict the Worker's own space-gain check makes for a crossing. */
@@ -65,10 +69,12 @@ export interface DashRecord {
   readonly response: DashResponse | null;
   readonly outcome: DashOutcome;
   readonly workerReaction: string;
-  readonly sidesSwapped: boolean;
-  /** Where the observed catch fell relative to the side change, `null` when nothing was caught. */
+  /** The side state read from the outcome frame; `null` when that frame carried no finite positions. */
+  readonly sidesSwapped: boolean | null;
+  /** Where the observed catch fell relative to the side change, `null` when nothing was caught or the outcome frame had no positions. */
   readonly catchTiming: CatchTiming | null;
-  readonly gapAfter: number;
+  /** The distance between the fighters on the outcome frame; `null` when that frame carried no finite positions. */
+  readonly gapAfter: number | null;
   /** Player actions observed from the dash-start frame through the outcome frame, in order. */
   readonly playerActions: readonly string[];
   readonly shot?: { readonly start?: string; readonly outcome?: string };
@@ -81,6 +87,7 @@ export type RouteProblemCode =
   | 'response-count-mismatch'
   | 'missing-time'
   | 'missing-position'
+  | 'missing-end-position'
   | 'clock'
   | 'attempt-error';
 
@@ -112,6 +119,12 @@ const text = (value: unknown): string => typeof value === 'string' ? value : '';
 const dashing = (frame: DashFrame): boolean => text(frame.wDash).length > 0;
 /** A measured distance as the report shows it: float noise trimmed, never rounded into the band. */
 const measured = (value: number): string => String(Number(value.toFixed(6)));
+/** Position fields an outcome frame must carry before any placement can be read from it. */
+const END_POSITION_FIELDS = ['px', 'wx'] as const;
+/** The outcome frame's position fields that are absent or not finite, by name (#526). */
+function missingEndPositions(frame: DashFrame): string[] {
+  return END_POSITION_FIELDS.filter(field => number(frame[field]) === null);
+}
 
 interface OpenDash {
   readonly start: DashFrame;
@@ -123,14 +136,17 @@ interface OpenDash {
 
 function finishDash(n: number, open: OpenDash, end: DashFrame | null): DashRecord {
   const startTime = time(open.start);
-  const caught = end !== null && text(end.wReact).length > 0;
   const endTime = end === null ? null : time(end);
   const endPx = end === null ? null : number(end.px);
   const endWx = end === null ? null : number(end.wx);
-  const endDir = endPx !== null && endWx !== null ? Math.sign(endPx - endWx) : 0;
-  const sidesSwapped = endDir !== 0 && endDir !== open.dir;
-  const gapAfter = endPx !== null && endWx !== null ? Math.round(Math.abs(endPx - endWx)) : 0;
-  const outcome: DashOutcome = end === null ? 'unfinished' : caught ? 'caught' : 'finished';
+  // Both end coordinates decide the side change and the gap after the dash (#526): a
+  // frame without them supports no placement, so nothing is classified from it.
+  const positioned = endPx !== null && endWx !== null;
+  const endDir = positioned ? Math.sign(endPx - endWx) : 0;
+  const sidesSwapped = positioned && endDir !== 0 && endDir !== open.dir;
+  const gapAfter = positioned ? Math.round(Math.abs(endPx - endWx)) : null;
+  const caught = end !== null && text(end.wReact).length > 0;
+  const outcome: DashOutcome = end === null ? 'unfinished' : !positioned ? 'unclassified' : caught ? 'caught' : 'finished';
   const gain = dashGain(open.px, open.wx);
   return {
     n,
@@ -145,8 +161,8 @@ function finishDash(n: number, open: OpenDash, end: DashFrame | null): DashRecor
     response: null,
     outcome,
     workerReaction: end === null ? '' : text(end.wReact),
-    sidesSwapped,
-    catchTiming: caught ? sidesSwapped ? 'after-swap' : 'before-swap' : null,
+    sidesSwapped: positioned ? sidesSwapped : null,
+    catchTiming: outcome === 'caught' ? sidesSwapped ? 'after-swap' : 'before-swap' : null,
     gapAfter,
     playerActions: open.actions,
   };
@@ -170,6 +186,12 @@ export function classifyDashes(
     if (!open) return;
     if (end !== null && time(end) === null) {
       problems.push({ code: 'missing-time', detail: `dash #${dashes.length + 1} ended without a finite clock` });
+    }
+    // The outcome frame without both positions cannot be classified (#526): the record
+    // keeps the observed frame and the route is reported incomplete with the dash and field.
+    const missing = end === null ? [] : missingEndPositions(end);
+    if (missing.length) {
+      problems.push({ code: 'missing-end-position', detail: `dash #${dashes.length + 1} ended on a frame without a finite ${missing.join(' and ')}` });
     }
     const n = dashes.length + 1;
     const record: DashRecord = { ...finishDash(n, open, end), response: responses[n - 1] ?? null };
@@ -219,6 +241,7 @@ function watchedReason(dash: DashRecord): string[] {
   if (!dash.gainPositive) reasons.push('the crossing is not gain-positive');
   if (dash.outcome === 'caught') reasons.push(`the Worker was caught ${dash.catchTiming ?? ''}`.trim());
   else if (dash.outcome === 'unfinished') reasons.push('the outcome was never observed');
+  else if (dash.outcome === 'unclassified') reasons.push('the outcome frame carried no finite positions');
   if (dash.outcome === 'finished' && !dash.sidesSwapped) reasons.push('the pair did not swap sides');
   if (dash.startTime === null || dash.endTime === null) reasons.push('the dash clock is missing');
   return reasons;
