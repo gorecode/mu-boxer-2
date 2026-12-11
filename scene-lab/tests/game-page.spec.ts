@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, press, selectPad, winWithPad } from './gamepad-helpers.ts';
+import { installPad, press, selectPad, winWithPad, type PadWindow } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { stageById } from '../src/game/route.ts';
@@ -112,6 +112,29 @@ async function reachFight(page: Page, route: FightRoute = {}): Promise<void> {
     every clock phase the hold-based intro skip can hand to the fight. */
 async function winFight(page: Page): Promise<void> {
   await winWithPad(page);
+}
+
+/**
+ * The campaign CPU opens inside his shot band (#521): the pad Boxer parks in a
+ * held guard and burns the six-cartridge magazine through blocked chips, with
+ * short unguarded windows keeping the guard meter alive. The fight afterwards
+ * is walk-only and the ordinary pad win applies.
+ */
+async function drainOfficerMagazineByPad(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
+  let guardAmmo = Number(await arena(page).getAttribute('data-worker-ammo'));
+  for (let i = 0; i < 500 && guardAmmo > 0; i++) {
+    await page.clock.runFor(60);
+    const next = Number(await arena(page).getAttribute('data-worker-ammo'));
+    if (next < guardAmmo) {
+      guardAmmo = next;
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, false));
+      await page.clock.runFor(480);
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
+    }
+  }
+  await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, false));
+  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
 }
 
 /** Lets the idle Boxer lose the real fight. */
@@ -242,6 +265,7 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
   await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-fight.png') });
+  await drainOfficerMagazineByPad(page);
   await winFight(page);
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
@@ -315,6 +339,7 @@ test('an intermediate stub card exits to the menu by pad, Escape and the button;
     await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
     await page.clock.runFor(1800);
     await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await drainOfficerMagazineByPad(page);
     await winFight(page);
     await page.clock.runFor(3000);
     await expect(arena(page)).toHaveAttribute('data-phase', 'win');

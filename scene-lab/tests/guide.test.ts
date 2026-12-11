@@ -15,8 +15,9 @@ const frames = (s: ReturnType<typeof createFight>, input: Partial<Input>, count:
   for (let i = 0; i < count; i++) stepFight(s, { ...idleInput(), ...input }, dt);
 };
 
-function ready(facing: 1 | -1) {
+function ready(facing: 1 | -1, officer = false) {
   const s = createFight('street', true);
+  if (officer) s.match.p1 = 'officer';
   s.phase = 'fighting';
   s.player.x = 700; s.player.facing = facing;
   s.worker.x = facing === 1 ? 920 : 480; s.worker.facing = facing === 1 ? -1 : 1;
@@ -25,7 +26,9 @@ function ready(facing: 1 | -1) {
 
 /** One guide recipe executed through the ordinary input path; returns the last move it produced. */
 function execute(entry: GuideEntry, facing: 1 | -1): Attack | undefined {
-  const s = ready(facing);
+  // The shot rides the Officer's own recognizer: the same chord staged on the
+  // granting seat (#521).
+  const s = ready(facing, entry.move === 'shot');
   const raw = (dir: string): string => dir === 'forward' ? (facing === 1 ? 'right' : 'left')
     : dir === 'back' ? (facing === 1 ? 'left' : 'right') : dir;
   for (const step of entry.steps) {
@@ -57,11 +60,14 @@ function execute(entry: GuideEntry, facing: 1 | -1): Attack | undefined {
   return seen.at(-1);
 }
 
-test('the guide covers exactly the player command families and no worker attacks', () => {
+test('the guide covers exactly the player command families, the Officer shot, and no other worker attacks', () => {
   const playerMoves = (Object.keys(moves) as Attack[]).filter(move => !workerAttacks.includes(move)).sort();
   const covered = guideEntries.filter(entry => entry.move).map(entry => entry.move!).sort();
-  assert.deepEqual(covered, playerMoves);
-  for (const move of workerAttacks) assert.equal(guideEntryByMove(move), undefined, `worker move ${move} must not be a player command`);
+  assert.deepEqual(covered, [...playerMoves, 'shot' as Attack].sort(), 'the granted Officer shot joins the catalog (#521)');
+  for (const move of workerAttacks) {
+    if (move === 'shot') continue;
+    assert.equal(guideEntryByMove(move), undefined, `worker move ${move} must not be a player command`);
+  }
   assert.equal(guideEntryById('series')?.move, undefined);
   assert.equal(guideEntryById('block')?.move, undefined);
 });

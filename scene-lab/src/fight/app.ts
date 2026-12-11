@@ -23,7 +23,7 @@ import { SettingsScreen } from '../game/settings-screen.tsx';
 import type { FightInput } from './control-input.ts';
 import {
   FightSession, sessionOf, endingTiming,
-  type Difficulty, type Fight, type FightView, type MatchConfig, type Outcome, type Phase, type CharacterId,
+  type Difficulty, type Fight, type FightView, type MatchConfig, type Outcome, type Phase, type CharacterId, type Seat,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
 import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
@@ -703,6 +703,20 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.attr(`${name}-guard`, 'aria-valuetext', `${Math.round(fighter.guard)}%${fighter.guard < 30 ? i18n.t('hud:guardLowSuffix') : ''}`);
       hud.parentClass(`${name}-guard`, 'low-guard', fighter.guard < 30);
       hud.text(`${name}-guard-value`, `${Math.round(fighter.guard)}%`);
+      // The authoritative magazine of a shot-owning seat (#521): the seat's
+      // declared grant shows the row, zero and reset read the live state.
+      const seat: Seat = name === 'player' ? 'p1' : 'p2';
+      const ownsShot = fighters.descriptor(fight.match[seat]).grants.includes('shot');
+      hud.bool(`${name}-ammo`, 'hidden', !ownsShot);
+      if (ownsShot) {
+        const ammo = fight.shot.ammo[name];
+        hud.text(`${name}-ammo-value`, String(ammo));
+        hud.dataset(`${name}Ammo`, String(ammo));
+        hud.parentClass(`${name}-ammo`, 'empty-ammo', ammo <= 0);
+        hud.attr(`${name}-ammo`, 'aria-label', i18n.t('hud:ammo.aria', { name: fighterName(fight.match[seat], fighters) }));
+      } else {
+        hud.dataset(`${name}Ammo`, '');
+      }
       hud.dataset(`${name}X`, fighter.x.toFixed(1));
       hud.dataset(`${name}Y`, fighter.y.toFixed(1));
       hud.dataset(`${name}Action`, fighter.action?.kind ?? '');

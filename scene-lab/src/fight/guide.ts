@@ -41,7 +41,7 @@ export interface GuideOptions {
   onToggle?: () => void;
 }
 
-const GROUPS: readonly GuideGroup[] = ['punches', 'kicks', 'series', 'defense'];
+const GROUPS: readonly GuideGroup[] = ['punches', 'kicks', 'shot', 'series', 'defense'];
 const CLOSED: GuideHandle = { open: false, show: () => undefined, hide: () => undefined, refresh: () => undefined, tick: () => undefined };
 
 const deviceLabels = guideDeviceLabels;
@@ -348,7 +348,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
       - textHeight
       - 8; // keeps the risk line off the footer border
     if (!Number.isFinite(available)) return;
-    detailEl.style.setProperty('--guide-preview-height', `${Math.max(160, Math.round(available))}px`);
+    detailEl.style.setProperty('--guide-preview-height', `${Math.max(148, Math.round(available))}px`);
   }
 
   /**
