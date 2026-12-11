@@ -86,7 +86,8 @@ test.describe('touch-only versus guide', () => {
     await page.locator('#versus-guide-p1').click();
     const commands = await page.locator('#versus-guide-list li > span:last-child').allTextContents();
     // The granted shot and the granted shepherd call each print their direct
-    // panel button on touch, not the keyboard chord (#573, #569).
-    expect(commands, 'the direct buttons print, not the chords').toEqual(['ВЫСТРЕЛ', 'СОБАКА']);
+    // panel button on touch, not the keyboard chord (#573, #569); the guards
+    // print their standing and low alternatives (#599).
+    expect(commands, 'the direct buttons print, not the chords').toEqual(['ВЫСТРЕЛ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
   });
 });
