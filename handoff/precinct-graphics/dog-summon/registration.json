@@ -1,0 +1,138 @@
+{
+  "officer": {
+    "canvas": [
+      452,
+      590
+    ],
+    "anchor": [
+      226,
+      570
+    ],
+    "actorScale": 1.07,
+    "sourceFacing": "left",
+    "phases": [
+      {
+        "sprite": "officer/turn.png",
+        "durationMs": 100
+      },
+      {
+        "sprite": "officer/whistle.png",
+        "durationMs": 160
+      },
+      {
+        "sprite": "officer/turn.png",
+        "durationMs": 80
+      }
+    ],
+    "soundAtActionMs": 100,
+    "summonAtActionMs": 260,
+    "returnToIdleAtActionMs": 340
+  },
+  "dog": {
+    "canvas": [
+      542,
+      375
+    ],
+    "anchor": [
+      270,
+      335
+    ],
+    "sourceFacing": "left",
+    "sizeMultiplier": 1.189,
+    "referenceWithersCm": 64,
+    "runCycleMs": 310,
+    "runPhases": [
+      {
+        "sprite": "dog/run/b-01.png",
+        "label": "extended",
+        "startMs": 0,
+        "grounded": false
+      },
+      {
+        "sprite": "dog/run/b-02.png",
+        "label": "reach",
+        "startMs": 35,
+        "grounded": false
+      },
+      {
+        "sprite": "dog/run/b-03.png",
+        "label": "front-contact",
+        "startMs": 60,
+        "grounded": true
+      },
+      {
+        "sprite": "dog/run/b-04.png",
+        "label": "front-load",
+        "startMs": 110,
+        "grounded": true
+      },
+      {
+        "sprite": "dog/run/b-05.png",
+        "label": "fore-release",
+        "startMs": 137,
+        "grounded": false
+      },
+      {
+        "sprite": "dog/run/b-06.png",
+        "label": "gather",
+        "startMs": 160,
+        "grounded": false
+      },
+      {
+        "sprite": "dog/run/b-07.png",
+        "label": "hind-reach",
+        "startMs": 185,
+        "grounded": false
+      },
+      {
+        "sprite": "dog/run/b-08.png",
+        "label": "hind-contact",
+        "startMs": 211,
+        "grounded": true
+      },
+      {
+        "sprite": "dog/run/b-09.png",
+        "label": "push",
+        "startMs": 241,
+        "grounded": true
+      },
+      {
+        "sprite": "dog/run/b-10.png",
+        "label": "launch",
+        "startMs": 275,
+        "grounded": false
+      }
+    ],
+    "lungeMouth": [
+      116,
+      214
+    ],
+    "tugMouth": [
+      161,
+      227
+    ],
+    "tugFrameMs": 20,
+    "tugHeadAngles": [
+      0,
+      -6,
+      -12,
+      -6,
+      0,
+      7,
+      3,
+      0
+    ]
+  },
+  "boxerFallback": {
+    "art": "scene-lab/public/art/fight/boxer-6.webp",
+    "anchor": [
+      158,
+      482
+    ],
+    "grip": [
+      243,
+      370
+    ],
+    "flashMs": 60
+  }
+}

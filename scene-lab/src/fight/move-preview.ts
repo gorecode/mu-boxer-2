@@ -69,6 +69,27 @@ function shotScene(): PreviewScene {
   };
 }
 
+/**
+ * The shepherd call scene (#569): the granted Officer stages the real call and
+ * the whole run, contact, hold and leave through the session boundary, so the
+ * pause guide shows the pinned turn/whistle cels and the approved dog.
+ */
+function dogSummonScene(): PreviewScene {
+  return {
+    steps: previewSteps(3.2),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + 520); fight.worker.facing = -1;
+      if (!sessionOf(fight).requestDogSummon('p1')) throw new Error('The dog preview could not stage the granted Officer call');
+      return fight;
+    },
+  };
+}
+
 /** The dash scene (#441): one press of «dodge» toward a close opponent, then the whole three-phase dash. */
 function dashScene(): PreviewScene {
   const tuning = combatData.dash;
@@ -92,6 +113,7 @@ export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
   if (id === 'shot') return shotScene();
+  if (id === 'dogSummon') return dogSummonScene();
   return attackScene(id === 'series' ? 'jab' : id as Attack);
 }
 

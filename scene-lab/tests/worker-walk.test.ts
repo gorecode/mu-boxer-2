@@ -579,7 +579,7 @@ test('every versus-only fighter walks by its profile and keeps idle-only request
     const profile = humanProfile(character);
     // The walk stays real: the versus-only fighter moves at its declared speed.
     assert.ok(Number.isFinite(profile.walkSpeed) && profile.walkSpeed > 0, `${character}: positive finite walk speed`);
-    assert.ok(profile.buttons.length === 0, `${character}: an idle-only fighter answers no button`);
+    assert.deepEqual([...profile.buttons], ['heavy'], `${character}: the dog chord presses the heavy button (#569)`);
     for (const seat of ['p1', 'p2'] as const) {
       const matchup: RoundMatchup = seat === 'p1' ? { p1: character, p2: 'boxer' } : { p1: 'boxer', p2: character };
       const { round: r, s } = round(matchup);

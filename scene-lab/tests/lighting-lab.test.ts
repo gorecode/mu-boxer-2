@@ -18,6 +18,7 @@ const manifest: SpriteManifest = {
   jab: Array.from({ length: 2 }, () => ({ width: 500, height: 530, anchorX: 164, anchorY: 495, scale: 1.19 })),
   cross: [{ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 }],
   walk: Array.from({ length: 4 }, () => ({ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 })),
+  dog: Array.from({ length: 17 }, () => ({ width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 })),
   dirtClod: [{ width: 78, height: 66, anchorX: 39, anchorY: 33, scale: 1.22 }],
 };
 function standing(worker = false): Fight {

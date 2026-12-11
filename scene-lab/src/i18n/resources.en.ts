@@ -249,6 +249,10 @@ export const hud = {
     label: 'ROUNDS',
     aria: 'Rounds left: {{name}}',
   },
+  dog: {
+    label: 'DOG',
+    aria: 'Dog calls left: {{count}}',
+  },
   roundNote: 'ONE ROUND',
   aria: {
     shell: 'Fight arena',
@@ -332,6 +336,7 @@ export const hud = {
       punches: 'Punches',
       kicks: 'Kicks',
       shot: 'Shot',
+      dog: 'Dog',
       series: 'Series',
       defense: 'Defense',
     },
@@ -480,6 +485,7 @@ export const hud = {
     workerSpin: 'SPIN · FORWARD ×2 + {{heavy}}',
     workerDirtFlick: 'DIRT FLICK · BACK → FORWARD + {{light}}',
     officerShot: 'SHOT · BACK → FORWARD + {{light}}',
+    officerDog: 'DOG · ↑ + {{heavy}}',
     moreMoves: 'MORE MOVES',
   },
 };

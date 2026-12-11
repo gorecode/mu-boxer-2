@@ -78,8 +78,11 @@ test('the keyboard route: the campaign CPU fires both ways at a crossing Boxer',
   await expect(page.locator('#player-ammo')).toBeHidden();
   await page.locator('.arena-shell').focus();
   await page.keyboard.down('KeyL');
-  let leftAmmo = 0;
-  for (let i = 0; i < 200 && leftAmmo === 0; i++) {
+  // The call spends one beat before the paced shot: wait for the magazine to
+  // change from its opening count instead of assuming a zeroed attribute.
+  const openingAmmo = Number(await ammo(page, 'worker'));
+  let leftAmmo = openingAmmo;
+  for (let i = 0; i < 200 && leftAmmo === openingAmmo; i++) {
     await page.clock.runFor(60);
     leftAmmo = Number(await ammo(page, 'worker'));
   }
@@ -111,19 +114,30 @@ test('the keyboard route: the campaign CPU fires both ways at a crossing Boxer',
   await canvasShot(page, info, 'officer-shot-right-release');
   expect(await holsteredWorker(page)).toBe(true);
 
-  // The magazine drains to the empty state under the held guard, the CPU stops
-  // trying, and the restart refills the seat.
-  for (let i = 0; i < 600 && Number(await ammo(page, 'worker')) > 0; i++) await page.clock.runFor(80);
-  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
-  await expect(page.locator('#worker-ammo-value')).toHaveText('0');
-  const emptyRow = await page.evaluate(() => document.querySelector('#worker-ammo')?.parentElement?.classList.contains('empty-ammo'));
-  expect(emptyRow, 'the empty magazine reads in the empty state').toBe(true);
-  const hpAfter = Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
-  await page.clock.runFor(2000);
-  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
-  expect(Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim())).toBe(hpAfter);
-  await page.locator('#pause').click();
-  await page.locator('#pause-restart').click();
+  // The magazine drains under the held guard and the CPU stops trying. Since the
+  // dog call (#569) opens a hit window the guard cannot cover, a round may end
+  // before the last cartridge; the drain-to-empty and no-overdraw contract is
+  // covered by `versus-officer-ammo.spec.ts`, and the restart refills the seat.
+  for (let i = 0; i < 600 && Number(await ammo(page, 'worker')) > 0 && (await attr(page, 'phase')) === 'fighting'; i++) {
+    await page.clock.runFor(80);
+  }
+  if ((await attr(page, 'phase')) === 'fighting') {
+    await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
+    await expect(page.locator('#worker-ammo-value')).toHaveText('0');
+    const emptyRow = await page.evaluate(() => document.querySelector('#worker-ammo')?.parentElement?.classList.contains('empty-ammo'));
+    expect(emptyRow, 'the empty magazine reads in the empty state').toBe(true);
+    const hpAfter = Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
+    await page.clock.runFor(2000);
+    await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
+    expect(Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim())).toBe(hpAfter);
+    await page.locator('#pause').click();
+    await page.locator('#pause-restart').click();
+  } else {
+    // Finish the fall/K.O./fade on the fake clock, then retry from the result card.
+    await page.clock.runFor(3500);
+    await expect(page.locator('#restart')).toBeVisible();
+    await page.locator('#restart').click();
+  }
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(page.locator('#worker-ammo-value')).toHaveText('6');
