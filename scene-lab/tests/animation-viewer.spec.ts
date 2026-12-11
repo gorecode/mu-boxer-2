@@ -435,7 +435,7 @@ async function scanTarget(page: Page, frame: Locator): Promise<{ minHp: number; 
   return scan;
 }
 
-test('offered whiffs of the spin and dirt file miss through the whole scene, while hit and block still land (#554)', async ({ page }) => {
+test('offered whiffs of the spin and dirt flick miss through the whole scene, while hit and block still land (#554)', async ({ page }) => {
   const frame = page.locator('#viewer-canvas');
   await page.goto('./animations.html?char=worker&id=spin&out=whiff');
   await waitLoaded(page);
