@@ -47,12 +47,15 @@ export function lineupMatch(lineup: LabLineup): MatchConfig {
 export interface ScenarioRequirements {
   readonly p1?: readonly VoluntaryAbility[];
   readonly p2?: readonly VoluntaryAbility[];
+  /** The opponent seat (p2) runs the production Worker brain: a beat provokes its sweep response, any other policy cannot stage the knockdown (#551). */
+  readonly workerBrain?: boolean;
   /** At least one seat owns a way to score; a finishing scenario needs it. */
   readonly scoring?: boolean;
 }
 export type RequirementSeat = Extract<Seat, 'p1' | 'p2'>;
-/** One unmet condition: the seat that cannot stage it and the missing ability (or the scoring condition). */
-export interface MissingRequirement { seat: RequirementSeat; ability: VoluntaryAbility | 'scoring' }
+/** One unmet condition: the seat that cannot stage it and the missing ability, brain or the scoring condition. */
+export type ScenarioCondition = VoluntaryAbility | 'scoring' | 'workerBrain';
+export interface MissingRequirement { seat: RequirementSeat; ability: ScenarioCondition }
 
 /**
  * Resolves a scenario's declared requirements against the selected lineup:
@@ -65,6 +68,9 @@ export function missingRequirements(lineup: LabLineup, requires: ScenarioRequire
     for (const ability of requires[seat] ?? []) {
       if (!fighters.descriptor(lineup[seat]).grants.includes(ability)) missing.push({ seat, ability });
     }
+  }
+  if (requires.workerBrain && fighters.descriptor(lineup.p2).policy !== 'worker') {
+    missing.push({ seat: 'p2', ability: 'workerBrain' });
   }
   if (requires.scoring && !fighterCanScore(lineup.p1, fighters) && !fighterCanScore(lineup.p2, fighters)) {
     missing.push({ seat: 'p1', ability: 'scoring' });

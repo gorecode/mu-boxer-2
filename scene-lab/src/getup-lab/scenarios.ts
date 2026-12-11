@@ -180,7 +180,8 @@ const ai: Scenario = {
   id: 'ai',
   label: 'Настоящий Рабочий (AI)',
   note: 'AI без правок: долгий присед рядом провоцирует подсечку, дальше Рабочий решает сам. Оба Боксёра блокируют первую атаку Рабочего после подсечки и отвечают; обычный подъём встаёт сразу, задержка лежит до начала этой атаки и встаёт под её замах. Успевает ли, видно по счётчикам.',
-  requires: { p1: ['block', 'rearKick'] },
+  // The provocation is the Worker brain's own answer, and the knockdown is its sweep: without either the opponent sits out (#551).
+  requires: { p1: ['block', 'rearKick'], p2: ['sweep'], workerBrain: true },
   duration: 6,
   run(variant, policy, lineup = DEFAULT_LINEUP, fighters = FIGHTERS) {
     const fight = arena(variant, policy, lineup, 600, 900, true, fighters);

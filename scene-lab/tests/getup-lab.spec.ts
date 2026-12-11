@@ -230,8 +230,7 @@ test('a hidden page pauses without consuming the window; a failed load explains 
   await broken.close();
 });
 
-test('a registry lineup restages both panes: the officer hero falls back to the neutral preview with an explanation', async ({ page }) => {
-  const errors = await open(page);
+test('a registry lineup restages both panes: the officer hero falls back to the neutral preview with an explanation', async ({ page }) => {  const errors = await open(page);
   await openPanel(page);
   await page.locator('#scenario').selectOption('wake');
   await expect(page.locator('#baseline')).toHaveAttribute('data-scenario', 'wake');
@@ -277,5 +276,49 @@ test('a registry lineup restages both panes: the officer hero falls back to the 
   expect(Number(await attr(page, 'experiment', 'time'))).toBeGreaterThan(0);
   expect(Number(await attr(page, 'experiment', 'time'))).toBeLessThan(.35);
   expect(await attr(page, 'experiment', 'hits')).toBe('0');
+  expect(errors).toEqual([]);
+});
+
+test('the ai preset refuses an opponent that cannot run the Worker brain: the officer pair falls back to the preview (#551)', async ({ page }) => {
+  const errors = await open(page);
+  await openPanel(page);
+  await page.locator('#scenario').selectOption('ai');
+  await expect(page.locator('#baseline')).toHaveAttribute('data-scenario', 'ai');
+  // The default Boxer–Worker preset really knocks down: the provoked sweep lands in both panes.
+  await setRange(page, '#seek', 1000);
+  expect(await attr(page, 'experiment', 'hits')).toBe('1');
+  expect(await attr(page, 'baseline', 'hits')).toBe('1');
+  expect(Number(await attr(page, 'experiment', 'player-hp'))).toBeLessThan(200);
+  // The Officer owns neither the sweep nor the Worker brain: the preset resolves to the neutral preview.
+  await page.locator('#lineup-p2').selectOption('officer');
+  await expect(page.locator('#scenario')).toHaveValue('preview');
+  await expect(page.locator('#lineup-note')).toBeVisible();
+  await expect(page.locator('#lineup-note')).toContainText('УЧАСТКОВЫЙ');
+  await expect(page.locator('#lineup-note')).toContainText('подсечка');
+  for (const pane of ['#baseline', '#experiment']) {
+    await expect(page.locator(pane)).toHaveAttribute('data-scenario', 'preview');
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p1', 'boxer');
+    await expect(page.locator(pane)).toHaveAttribute('data-lineup-p2', 'officer');
+  }
+  expect(await attr(page, 'experiment', 'hits')).toBe('0');
+  expect(await attr(page, 'experiment', 'player-hp')).toBe('200');
+  // Seek and restart keep the neutral preview on the selected pair: no scripted pressure returns.
+  await setRange(page, '#seek', 600);
+  await page.clock.runFor(40);
+  await expect(page.locator('#experiment')).toHaveAttribute('data-scenario', 'preview');
+  expect(Number(await attr(page, 'experiment', 'time'))).toBeGreaterThan(0);
+  await page.locator('#restart').click();
+  await page.clock.runFor(300);
+  expect(Number(await attr(page, 'experiment', 'time'))).toBeGreaterThan(0);
+  expect(Number(await attr(page, 'experiment', 'time'))).toBeLessThan(.35);
+  expect(await attr(page, 'experiment', 'hits')).toBe('0');
+  expect(await attr(page, 'experiment', 'player-hp')).toBe('200');
+  // The Worker back in p2 stages the authored AI script again.
+  await page.locator('#lineup-p2').selectOption('worker');
+  await page.locator('#scenario').selectOption('ai');
+  await expect(page.locator('#scenario')).toHaveValue('ai');
+  await expect(page.locator('#lineup-note')).toBeHidden();
+  await setRange(page, '#seek', 1000);
+  expect(await attr(page, 'experiment', 'hits')).toBe('1');
   expect(errors).toEqual([]);
 });
