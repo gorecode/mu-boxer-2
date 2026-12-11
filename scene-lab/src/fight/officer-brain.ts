@@ -3,6 +3,8 @@ import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { shotAmmo, shotInRange, startShot } from './shot.ts';
+import { opponentSeat, seatSlot } from './state.ts';
+import type { Seat } from './types.ts';
 
 /**
  * Provisional distance band of the campaign Officer (#504). Above the outer edge he
@@ -19,10 +21,11 @@ export const officerRetreatBelow = 300;
  * standing opponent inside the authored band, neither crouching under the high
  * line nor down, invulnerable or already beaten. The gate revalidates grant,
  * stance and magazine at the request itself; this read only chooses the moment.
+ * The policy reads its own seat and the opposing one (#544).
  */
-export function officerShotOpportunity(context: CombatContext): boolean {
-  const s = context.state, p = s.player;
-  if (shotAmmo(s, 'p2') <= 0 || !shotInRange(s, 'p2')) return false;
+export function officerShotOpportunity(context: CombatContext, seat: Seat): boolean {
+  const s = context.state, p = s[seatSlot[opponentSeat(seat)]];
+  if (shotAmmo(s, seat) <= 0 || !shotInRange(s, seat)) return false;
   return p.hp > 0 && p.y === 0 && !p.crouch && p.reaction === null && p.invulnerable <= 0;
 }
 
@@ -35,28 +38,30 @@ export function officerShotOpportunity(context: CombatContext): boolean {
  * standing opponent stands inside his forward band and the pacing cadence allows
  * another attempt, and a refused request never invents an ungranted attack. The
  * passive components still process damage, hitstop, displacement, HP and the round
- * result on the ordinary path.
+ * result on the ordinary path. The policy runs in either seat (#544): body,
+ * magazine, cadence and walk grant are all read by the seat it was built for.
  */
 export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
-  constructor(context: CombatContext) { this.context = context; }
+  readonly seat: Seat;
+  constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
   step(dt: number): void {
-    const s = this.context.state, w = s.worker, p = s.player;
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
     // The paced shot: requested only while the grant, the magazine, the live state,
     // the forward band and the cadence answer together, and never mid-recovery. The
     // deadline rides in the fight state (#576): a saved or restored moment keeps the
     // same next allowed attempt the uninterrupted session had.
-    if (s.time >= s.shot.nextShotAt.worker && officerShotOpportunity(this.context) && startShot(this.context, 'p2')) {
-      s.shot.nextShotAt.worker = s.time + combatData.shot.cpuCooldown;
+    if (s.time >= s.shot.nextShotAt[slot] && officerShotOpportunity(this.context, this.seat) && startShot(this.context, this.seat)) {
+      s.shot.nextShotAt[slot] = s.time + combatData.shot.cpuCooldown;
       return;
     }
-    const gap = Math.abs(p.x - w.x), toward = Math.sign(p.x - w.x);
+    const gap = Math.abs(p.x - me.x), toward = Math.sign(p.x - me.x);
     const direction = gap > officerApproachAbove ? toward : gap < officerRetreatBelow ? -toward : 0;
-    const body = this.context.fighter('worker');
+    const body = this.context.fighter(slot);
     // The same narrow walk operation the human seats use: a refused request moves nothing,
     // so wall and body checks, hit reactions and the ending never become a hidden step.
-    const walk = direction * characterWalkSpeed(s.match.p2, this.context.fighters);
-    if (walk !== 0 && this.context.abilities.request(s, 'p2', 'walk', () => body.motion.move(walk, dt))) return;
+    const walk = direction * characterWalkSpeed(s.match[this.seat], this.context.fighters);
+    if (walk !== 0 && this.context.abilities.request(s, this.seat, 'walk', () => body.motion.move(walk, dt))) return;
     body.motion.move(0, dt);
   }
 }

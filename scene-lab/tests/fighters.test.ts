@@ -4,7 +4,7 @@ import { AbilityGate } from '../src/fight/abilities.ts';
 import { officerIdleIndex, officerWalkStride, workerWalkStride } from '../src/fight/boxer-animation.ts';
 import { CHARACTER_IDS, characterGetupPolicy, characterHp, characterWalkSpeed, hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { combatData } from '../src/fight/combat-data.ts';
-import { UnknownCpuPolicyError, createCpuPolicy } from '../src/fight/cpu-policy.ts';
+import { UnknownCpuPolicyError, UnsupportedCpuSeatError, createCpuPolicy } from '../src/fight/cpu-policy.ts';
 import {
   FIGHTERS, FighterDescriptorError, UnknownFighterError, defineFighterRegistry, fighterGetupPolicy,
   fighterIdlePose, fighterRoster, fighterWalkClip, ruleBearingFighterData,
@@ -128,14 +128,17 @@ test('a baseline move grant must own its drawings (#531)', () => {
   assert.equal(started, false, 'no activation without the drawings');
 });
 
-test('the policy factory builds both declared keys and names every other key', () => {
+test('the policy factory builds both declared keys for the seats they drive and names every other key', () => {
   const context = { abilities: { available: (): readonly string[] => [] } } as unknown as Parameters<typeof createCpuPolicy>[1];
-  assert.ok(createCpuPolicy('worker', context), 'the Worker brain resolves');
-  assert.ok(createCpuPolicy('officer', context), 'the Officer brain resolves');
+  assert.ok(createCpuPolicy('worker', context, 'p2'), 'the Worker brain resolves');
+  assert.ok(createCpuPolicy('officer', context, 'p2'), 'the Officer brain resolves');
+  assert.ok(createCpuPolicy('officer', context, 'p1'), 'the Officer policy drives either seat');
   // An inherited name resolves to no policy of its own: the table is an own-key lookup.
   for (const key of ['nonexistent', 'constructor', 'toString', '__proto__']) {
-    assert.throws(() => createCpuPolicy(key, context), UnknownCpuPolicyError, `${key} is not a declared policy`);
+    assert.throws(() => createCpuPolicy(key, context, 'p2'), UnknownCpuPolicyError, `${key} is not a declared policy`);
   }
+  // A brain that owns one seat refuses the other by name instead of steering it.
+  assert.throws(() => createCpuPolicy('worker', context, 'p1'), UnsupportedCpuSeatError);
 });
 
 test('registration rejects every policy key the policy table does not declare', () => {
@@ -155,7 +158,7 @@ test('registration rejects every policy key the policy table does not declare', 
 });
 
 test('fresh headless sessions accept the Officer in either seat and controller mode', () => {
-  for (const controllers of [{ p1: 'human', p2: 'ai' }, { p1: 'human', p2: 'human' }] as const) {
+  for (const controllers of [{ p1: 'human', p2: 'ai' }, { p1: 'human', p2: 'human' }, { p1: 'ai', p2: 'human' }] as const) {
     for (const match of [
       { p1: 'officer', p2: 'worker', controllers },
       { p1: 'boxer', p2: 'officer', controllers },
@@ -164,17 +167,12 @@ test('fresh headless sessions accept the Officer in either seat and controller m
       const state = createFightState('street', false, match);
       const session = new FightSession('street', false, state, undefined, undefined, FIGHTERS);
       state.phase = 'fighting'; state.countdown = 0;
+      // The seat acceptance here stages a spent magazine on both sides so no seat
+      // acts at all — the firing contract has its own file.
+      state.shot.ammo.player = 0; state.shot.ammo.worker = 0;
       assert.equal(state.match.p1, match.p1, 'the selected identity survives the boundary');
       assert.equal(state.match.p2, match.p2);
-      if (controllers.p2 === 'ai') {
-        // The CPU officer fires from his own magazine in the band; the seat
-        // acceptance here stages a spent magazine so no seat acts at all —
-        // the firing contract has its own file.
-        state.shot.ammo.worker = 0;
-        for (let i = 0; i < 30; i++) session.stepFrame(seatFrame());
-        assert.equal(state.player.action, null, `${match.p1} as AI-driven seat never acts`);
-        assert.equal(state.worker.action, null, `${match.p2} as AI-driven seat never acts`);
-      } else {
+      if (controllers.p1 === 'human' && controllers.p2 === 'human') {
         const events: InputEvent[] = [{ type: 'press', button: 'light' }, { type: 'attack', kind: 'poke' }, { type: 'attack', kind: 'long' }];
         for (let i = 0; i < 30; i++) session.stepRound({ p1: seatFrame({ block: true, down: true }, events), p2: seatFrame({ block: true, down: true }, events) });
         for (const id of ['player', 'worker'] as const) {
@@ -184,6 +182,10 @@ test('fresh headless sessions accept the Officer in either seat and controller m
           assert.equal(state[id].blocking, true, 'the granted guard answers the held input');
           assert.equal(state[id].crouch, true, 'the granted crouch answers held down');
         }
+      } else {
+        for (let i = 0; i < 30; i++) session.stepFrame(seatFrame());
+        assert.equal(state.player.action, null, `${match.p1} as AI-driven seat never acts`);
+        assert.equal(state.worker.action, null, `${match.p2} as AI-driven seat never acts`);
       }
       session.dispose();
     }
@@ -221,7 +223,7 @@ test('the Officer human seat answers unsupported attack input safely in both fac
 
 test('a test-only arbitrary id is valid in either seat and controller mode', () => {
   const registry = defineFighterRegistry([FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'), idleFighter('wanderer')]);
-  for (const controllers of [{ p1: 'human', p2: 'ai' }, { p1: 'human', p2: 'human' }] as const) {
+  for (const controllers of [{ p1: 'human', p2: 'ai' }, { p1: 'human', p2: 'human' }, { p1: 'ai', p2: 'human' }] as const) {
     for (const match of [
       { p1: 'wanderer', p2: 'boxer', controllers },
       { p1: 'boxer', p2: 'wanderer', controllers },
