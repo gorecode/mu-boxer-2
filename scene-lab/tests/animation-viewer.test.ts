@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moves, type Attack } from '../src/fight/moves.ts';
 import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescriptor } from '../src/fight/fighters.ts';
-import { viewerCharacters, characterById, copyFor, sceneById, supportsOutcome, type CharacterCatalog } from '../src/animation-viewer/catalog.ts';
+import { viewerCharacters, characterById, copyFor, sceneById, supportsOutcome, type CharacterCatalog, type OutcomeId, type SceneMeta } from '../src/animation-viewer/catalog.ts';
 import { buildScene, resolveScene, STEP } from '../src/animation-viewer/scenarios.ts';
 import { PreviewPlayer } from '../src/animation-viewer/player.ts';
 import { parseView, serializeView } from '../src/animation-viewer/url.ts';
+import { stepIsolatedScene } from '../src/fight/scene-preview.ts';
+import { opponentSeat, seatSlot } from '../src/fight/state.ts';
+import type { Fighter } from '../src/fight/types.ts';
 
 const boxer = characterById('boxer');
 const attackScenes = boxer.scenes.filter(scene => scene.kind === 'attack');
@@ -108,6 +111,80 @@ test('outcome options derive from the partner seat capabilities', () => {
   const source = defineFighterRegistry([FIGHTERS.descriptor('boxer') as FighterDescriptor, bare]);
   const jab = viewerCharacters(source).find(character => character.id === 'boxer')!.scenes.find(scene => scene.move === 'jab')!;
   assert.deepEqual(jab.outcomes, ['hit', 'whiff'], 'no block outcome when the guard seat cannot declare it');
+});
+
+interface SceneResult {
+  damage: number;
+  contacts: string[];
+  misses: number;
+  clodSpawned: number;
+  clodExpired: number;
+  clodActive: number;
+  target: Fighter;
+}
+
+/** Plays an isolated outcome scene to its end through the real stepping path, recording target contacts and the clod's lifetime. */
+function playOutcome(characterId: string, meta: SceneMeta, outcome: OutcomeId): SceneResult {
+  const scene = buildScene(characterId, meta, outcome);
+  const fight = scene.setup();
+  const targetSlot = seatSlot[opponentSeat(scene.actorSeat)];
+  const target = fight[targetSlot];
+  const maxHp = target.maxHp;
+  const contacts: string[] = [];
+  let misses = 0, clodSpawned = 0, clodExpired = 0;
+  for (let step = 0; step <= scene.steps; step++) {
+    for (const event of fight.events) {
+      if ((event.type === 'hit' || event.type === 'block' || event.type === 'break') && event.target === targetSlot) {
+        contacts.push(`${event.type}:${event.attack ?? '?'}`);
+      }
+      if (event.type === 'projectile' && event.projectile?.phase === 'contact') contacts.push(`clod:${event.projectile.outcome}`);
+      if (event.type === 'projectile' && event.projectile?.phase === 'spawn') clodSpawned++;
+      if (event.type === 'projectile' && event.projectile?.phase === 'expire') clodExpired++;
+      if (event.type === 'miss') misses++;
+    }
+    if (step < scene.steps) stepIsolatedScene(fight, scene, step);
+  }
+  return { damage: maxHp - target.hp, contacts, misses, clodSpawned, clodExpired, clodActive: fight.dirtFlick.active.length, target };
+}
+
+test('every offered whiff misses for the whole scene and deals no damage or contact (#554)', () => {
+  let offered = 0;
+  for (const character of viewerCharacters()) {
+    for (const meta of character.scenes.filter(scene => scene.kind === 'attack')) {
+      if (!meta.outcomes.includes('whiff')) continue;
+      offered++;
+      const where = `${character.id}/${meta.id}/whiff`;
+      const result = playOutcome(character.id, meta, 'whiff');
+      assert.deepEqual(result.contacts, [], `${where}: the advertised whiff produced a contact`);
+      assert.equal(result.damage, 0, `${where}: the advertised whiff dealt damage`);
+      assert.equal(result.target.hp, result.target.maxHp, `${where}: target HP changed`);
+      assert.equal(result.target.guard, 100, `${where}: target guard changed`);
+      assert.ok(result.misses > 0, `${where}: the move itself must still report a miss`);
+      assert.equal(result.clodActive, 0, `${where}: a clod was still flying at the end`);
+      if (meta.move === 'dirtFlick') {
+        assert.equal(result.clodSpawned, 1, `${where}: the clod must launch`);
+        assert.equal(result.clodExpired, 1, `${where}: the complete clod lifetime must fit the scene`);
+      }
+    }
+  }
+  assert.ok(offered >= 27, `every registered attack keeps its whiff option (offered ${offered})`);
+});
+
+test('hit and block still demonstrate their outcomes after the arena-miss staging (#554)', () => {
+  for (const character of viewerCharacters()) {
+    for (const meta of character.scenes.filter(scene => scene.kind === 'attack' && scene.outcomes.includes('block'))) {
+      const where = `${character.id}/${meta.id}`;
+      const hit = playOutcome(character.id, meta, 'hit');
+      assert.ok(hit.contacts.some(contact => contact.startsWith('hit:') || contact === 'clod:face' || contact === 'clod:body'),
+        `${where}/hit: no damaging contact`);
+      assert.ok(hit.damage > 0, `${where}/hit: no damage`);
+      const block = playOutcome(character.id, meta, 'block');
+      assert.ok(block.contacts.some(contact => contact.startsWith('block:') || contact === 'clod:blocked'),
+        `${where}/block: no block contact`);
+      assert.ok(block.contacts.every(contact => !contact.startsWith('hit:') && contact !== 'clod:face' && contact !== 'clod:body'),
+        `${where}/block: a clean hit landed`);
+    }
+  }
 });
 
 test('attack scenes cover the move duration, stay deterministic and split outcomes', () => {
