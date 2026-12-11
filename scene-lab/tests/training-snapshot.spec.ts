@@ -214,8 +214,6 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   await pick(page, humanFile);
   await expect(page.locator('#training-status')).toContainText('только состав');
   const impossible: Array<[string, (worker: Record<string, unknown>) => void, RegExp]> = [
-    ['block', worker => { worker.blocking = true; }, /нет способности «block»/],
-    ['crouch', worker => { worker.crouch = true; }, /нет способности «crouch»/],
     ['dodge', worker => { worker.dodge = .15; }, /нет способности «dodge»/],
   ];
   for (const [name, mutate, expected] of impossible) {
@@ -227,6 +225,14 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
     expect(await moment(page)).toEqual(saved);
     await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'officer');
   }
+  // The Officer's granted crouch and guard are producible active states (#599): a
+  // moment taken inside them restores like any other instead of being refused.
+  const guarded = await source(); guarded.state.worker.blocking = true; guarded.state.worker.crouch = true;
+  const guardedFile = info.outputPath('officer-guarded-moment.json'); await writeFile(guardedFile, JSON.stringify(guarded));
+  await pick(page, guardedFile);
+  await expect(page.locator('#training-status')).toHaveText('Момент восстановлен из файла. Выполните шаг или пустите бой.');
+  await expect(arena).toHaveAttribute('data-worker-block', 'true');
+  await expect(arena).toHaveAttribute('data-opponent-character', 'officer');
   await pick(page, path);
   await expect(page.locator('#training-status')).toHaveText('Момент восстановлен из файла. Выполните шаг или пустите бой.');
   expect(await moment(page)).toEqual(saved);
