@@ -135,7 +135,7 @@ test('the embedded guide is a viewport spread with every row, category and exit 
   expect(geometry.card!.height).toBeGreaterThan(geometry.arena.height * 1.03);
 
   expect(geometry.rowCount).toBe(11);
-  expect(geometry.tabCount).toBe(4);
+  expect(geometry.tabCount).toBe(5);
   for (const row of geometry.rows) {
     expect(row.top).toBeGreaterThanOrEqual(geometry.card!.y);
     expect(row.bottom).toBeLessThanOrEqual(geometry.card!.y + geometry.card!.height);

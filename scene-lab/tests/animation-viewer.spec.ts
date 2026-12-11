@@ -159,7 +159,7 @@ test('overlays draw hitboxes and the anchor marker, toggles change the picture',
   expect(await shot(page)).not.toBe(withBoxes);
 });
 
-test('the registered walk-only fighter previews live idle art through the selector and a direct URL (#514)', async ({ page }) => {
+test('the registered walk-and-shot fighter previews live idle art through the selector and a direct URL (#514)', async ({ page }) => {
   const frame = page.locator('#viewer-canvas');
   await page.goto('./animations.html?char=officer&id=idle');
   await waitLoaded(page);
@@ -182,7 +182,9 @@ test('the registered walk-only fighter previews live idle art through the select
   await page.goto('./animations.html');
   await waitLoaded(page);
   await page.locator('#viewer-char').selectOption('officer');
-  await expect(frame).toHaveAttribute('data-scene', 'officer:idle');
+  // A fresh character selection lands on the catalog's first scene, which is the
+  // granted shot now (#521); the idle art keeps its own direct scene above.
+  await expect(frame).toHaveAttribute('data-scene', 'officer:shot:hit');
   await expect(page.locator('#viewer-char')).toHaveValue('officer');
 
   await page.goto('./animations.html?char=officer&id=walkFwd');
@@ -209,7 +211,9 @@ test('a missing move of a registered fighter resolves to that fighter, not anoth
   const frame = page.locator('#viewer-canvas');
   await page.goto('./animations.html?char=officer&id=jab&out=block');
   await waitLoaded(page);
-  await expect(frame).toHaveAttribute('data-scene', 'officer:idle');
+  // The missing jab falls back to the fighter's first scene, which is his
+  // granted shot with the requested supported outcome (#521).
+  await expect(frame).toHaveAttribute('data-scene', 'officer:shot:block');
   await expect(page.locator('#viewer-char')).toHaveValue('officer');
   await expect(frame).toHaveAttribute('data-sprite', /officer-\d/);
 });
@@ -309,7 +313,7 @@ test('asset failure explains the error and retry recovers', async ({ page }) => 
   await expect(page.locator('#viewer-error')).toBeHidden();
 });
 
-test('reference sections follow the registry: canvas cards, threat cards and an understandable empty group', async ({ page }) => {
+test('reference sections follow the registry: canvas cards, threat cards and per-fighter sections', async ({ page }) => {
   await page.goto('./animations.html');
   await waitLoaded(page);
   const boxerCards = page.locator('#viewer-references [data-character="boxer"] .move-card');
@@ -323,8 +327,9 @@ test('reference sections follow the registry: canvas cards, threat cards and an 
     canvas.getContext('2d')!.getImageData(0, 0, 480, 270).data.some(channel => channel !== 0));
   expect(painted).toBe(true);
   const officerSection = page.locator('#viewer-references [data-character="officer"]');
-  await expect(officerSection.locator('.move-card')).toHaveCount(0);
-  await expect(officerSection.locator('.viewer-empty')).toContainText('Приёмов нет');
+  await expect(officerSection.locator('.move-card')).toHaveCount(1);
+  await expect(officerSection.locator('.move-card')).toContainText('Выстрел');
+  await expect(officerSection.locator('.viewer-empty')).toHaveCount(0);
 });
 
 test('workspace keeps frame, transport, seek and selection inside the viewport', async ({ page }) => {

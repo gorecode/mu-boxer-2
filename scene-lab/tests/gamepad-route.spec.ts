@@ -93,6 +93,23 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, t
       await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
       await page.clock.runFor(1800);
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+      // The campaign CPU opens inside his shot band (#521): the pad Boxer parks
+      // in a held guard (LB) and burns the magazine through blocked chips, with
+      // short unguarded windows keeping the guard meter alive.
+      await button(page, 4, true);
+      let guardAmmo = Number(await arena(page).getAttribute('data-worker-ammo'));
+      for (let i = 0; i < 500 && guardAmmo > 0; i++) {
+        await page.clock.runFor(60);
+        const next = Number(await arena(page).getAttribute('data-worker-ammo'));
+        if (next < guardAmmo) {
+          guardAmmo = next;
+          await button(page, 4, false);
+          await page.clock.runFor(480);
+          await button(page, 4, true);
+        }
+      }
+      await button(page, 4, false);
+      await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
       await winWithPad(page);
       await expect(arena(page)).toHaveAttribute('data-phase', 'win');
       await press(page, 0);
