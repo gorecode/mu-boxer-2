@@ -85,6 +85,7 @@ test('the Officer routes through each human seat and as the CPU opponent', async
   // Two human seats, both the Officer: real clicks pick him twice.
   await launch(page, { locale: 'ru', mode: 'two', p1: 'officer', p2: 'officer' });
   await toFighting(page);
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'human');
   await expectIdentity(page, 'Участковый', 'Участковый', 'Бой: P1 · Участковый против Участкового.');
   const canvasLabel = await page.locator('#arena').getAttribute('aria-label');
 
@@ -103,6 +104,7 @@ test('the Officer routes through each human seat and as the CPU opponent', async
   await launch(page, { locale: 'ru', mode: 'cpu', p1: 'officer', p2: 'officer' });
   await toFighting(page);
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-device', '');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
   await expect(page.locator('#versus-devices')).toHaveText('Клавиатура 1 · CPU');
   await expectIdentity(page, 'Участковый', 'Участковый', 'Бой: P1 · Участковый против Участкового.');
 
