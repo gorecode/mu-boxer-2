@@ -109,8 +109,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * envelope, authored muzzle and data-defined descending query on the shared magazine,
  * and the facing-guard rule covers the descending line with a crouching guard — so a
  * moment recorded before the aim replays under other rules and stays rejected.
+ * Version 33 is that bump for authorizing each Officer chord aim by its own grant
+ * (#627): the back → forward and forward → back windows answer a press only when the
+ * seated character declares the aim the open window resolves to, so a moment recorded
+ * before the change replays with another command history for a single-aim shooter.
  */
-export const RULES_IDENTITY_VERSION = 32;
+export const RULES_IDENTITY_VERSION = 33;
 
 export interface RulesIdentity { version: number; digest: string }
 

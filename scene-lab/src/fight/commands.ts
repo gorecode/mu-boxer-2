@@ -127,6 +127,12 @@ export function officerChordDown(state: CommandState, input: Input, facing: numb
   return grounded && !forward && now - state.forwardBack <= combatData.commands.specialWindow && state.forwardBack >= state.backForward;
 }
 
+/** Which aim the currently open chord window asks for; `null` when neither window is open (#627). */
+export function officerChordAim(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): 'shot' | 'shotDown' | null {
+  if (!officerChordDown(state, input, facing, now, grounded) && !officerChord(state, input, facing, now, grounded)) return null;
+  return state.forwardBack >= state.backForward ? 'shotDown' : 'shot';
+}
+
 /**
  * Campaign Officer profile on the shared chord grammar (#521, #522): back → forward with
  * any attack button asks for his horizontal shot, the mirrored forward → back chord asks
@@ -137,10 +143,10 @@ export function officerChordDown(state: CommandState, input: Input, facing: numb
  * mapping changes: a chord is answered only by a seat whose character declares that aim.
  */
 export function officerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack | 'light' {
-  if (officerChordDown(state, input, facing, now, grounded) || officerChord(state, input, facing, now, grounded)) {
-    const down = state.forwardBack >= state.backForward;
+  const aim = officerChordAim(state, input, facing, now, grounded);
+  if (aim) {
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
-    return down ? 'shotDown' : 'shot';
+    return aim;
   }
   return button === 'light' ? 'light' : button === 'heavy' ? 'heavy' : button === 'leadKick' ? 'leadKick' : 'rearKick';
 }

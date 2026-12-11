@@ -1,7 +1,7 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey } from './cpu-policy-keys.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
-import type { CharacterId, ControllerKind, GetupPolicy, MatchConfig, PressButton, Seat } from './types.ts';
+import type { CharacterId, GetupPolicy, MatchConfig, PressButton, Seat } from './types.ts';
 
 /**
  * The fighter declarations: one validated, immutable registry that drives
@@ -377,20 +377,14 @@ export function fighterControlFamily(id: CharacterId, source: FighterRegistry = 
   return source.descriptor(id).control;
 }
 
-/** Whether the character owns a way to score: at least one grant beyond movement and defense. */
-export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
-  return source.descriptor(id).grants.some(grant => !NON_SCORING_ABILITIES.includes(grant));
+/** The grants beyond movement and defense that can score, including the dog call. */
+export function fighterScoringGrants(id: CharacterId, source: FighterRegistry = FIGHTERS): readonly VoluntaryAbility[] {
+  return source.descriptor(id).grants.filter(grant => !NON_SCORING_ABILITIES.includes(grant));
 }
 
-/**
- * Whether a seat can still score under its active controller (#537): a human
- * seat answers the character's granted attacks, while a CPU seat only scores
- * through its own named policy — the generic neutral default starts nothing.
- */
-export function seatCanScore(id: CharacterId, controller: ControllerKind, source: FighterRegistry = FIGHTERS): boolean {
-  const fighter = source.descriptor(id);
-  return fighter.grants.some(grant => !NON_SCORING_ABILITIES.includes(grant))
-    && (controller === 'human' || fighter.policy !== undefined);
+/** Whether the character owns a way to score: at least one grant beyond movement and defense. */
+export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
+  return fighterScoringGrants(id, source).length > 0;
 }
 
 /** The hurt/face geometry family of the character. */
