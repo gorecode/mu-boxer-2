@@ -58,7 +58,8 @@ import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
  * refuses, before any live state changes: an unregistered id, a controller pair other
  * than the supported «human p1 against AI p2», and any seat state the named fighters
  * cannot produce — an active voluntary state (block, crouch, dodge, dash, walk phase)
- * or action outside that seat's grants included (#555). Passive reactions and
+ * or action outside that seat's grants included (#555), and a live dog summon whose
+ * owner seat does not grant the call (#602). Passive reactions and
  * hit-driven movement stay legal without a grant. Files already rejected by the rules
  * identity or the profile codec stay rejected — no archived fixture becomes compatible
  * through this field.
@@ -415,7 +416,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     shot: parseShot(v.shot),
     // Files written before the dog (#568) carry no field: the calls load full and no dog is live.
-    dogSummon: parseDogSummon(v.dogSummon),
+    dogSummon: parseDogSummon(v.dogSummon, { player: hero, worker: dummy }),
     actionSeq, dashResidual,
   };
 }
@@ -613,9 +614,11 @@ const DOG_OUTCOMES = ['guard', 'bite', 'cleared'] as const;
  * the tug clock, so a restore never refunds a spent call nor starts a second dog.
  * Impossible states — an owner/target mismatch, an uncommitted dog past the
  * whistle, a phase without its outcome, or a live committed summon beside an
- * unspent call — reject the whole file.
+ * unspent call — reject the whole file. A live summon also needs the call among
+ * its own seat's declared grants (#602): a fighter without `dogSummon` can never
+ * have a dog on the field, so such a file is refused before anything is adopted.
  */
-function parseDogSummon(raw: unknown): DogSummonState {
+function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): DogSummonState {
   if (raw === undefined) return initialDogSummonState();
   const s = scope('Снимок: собака'), d = s.object(raw, 'dogSummon');
   s.keys(d, ['calls', 'active']);
@@ -629,6 +632,10 @@ function parseDogSummon(raw: unknown): DogSummonState {
   activeScope.keys(activeRaw, ['player', 'worker']);
   const parseOne = (value: unknown, owner: 'player' | 'worker'): DogSummon | null => {
     if (value === null) return null;
+    const seat = seats[owner];
+    if (!seat.grants.includes('dogSummon')) {
+      throw new SnapshotError(`Снимок: собака: вызов ${owner}: у бойца «${seat.id}» нет способности «dogSummon», поэтому живой вызов невозможен.`);
+    }
     const p = activeScope.object(value, owner), inner = scope(`Снимок: собака: вызов ${owner}`);
     inner.keys(p, ['owner', 'target', 'phase', 'time', 'callTime', 'x', 'facing', 'committed', 'outcome']);
     const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');

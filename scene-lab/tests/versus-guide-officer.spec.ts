@@ -85,6 +85,7 @@ test.describe('touch-only versus guide', () => {
     await page.locator('#pause-guide').tap();
     await page.locator('#versus-guide-p1').click();
     const commands = await page.locator('#versus-guide-list li > span:last-child').allTextContents();
-    expect(commands, 'the shot row prints the button, not the chord').toEqual(['ВЫСТРЕЛ']);
+    // The granted guard joins the shot (#599): both rows print their touch buttons, never a chord.
+    expect(commands, 'the shot row prints the button, not the chord').toEqual(['ВЫСТРЕЛ', 'БЛОК / ↓ + БЛОК']);
   });
 });
