@@ -99,10 +99,15 @@ fighter is a complete contract with empty commands and grants.
 
 ## Policy resolver (`src/fight/cpu-policy.ts`)
 
-`CpuPolicy` is the narrow AI contract; `createCpuPolicy(key, context)` builds
-the named brain (`worker`, `officer`) and throws `UnknownCpuPolicyError` for
-every key the table does not declare, including inherited names like
-`constructor` or `__proto__` (the table is an own-key `Map`). The declared keys
+`CpuPolicy` is the narrow AI contract; `createCpuPolicy(key, context, seat)`
+builds the named brain (`worker`, `officer`) for one seat and throws
+`UnknownCpuPolicyError` for every key the table does not declare, including
+inherited names like `constructor` or `__proto__` (the table is an own-key
+`Map`). Each table entry declares the seats its brain drives: `officer` reads
+its own seat's body, magazine, cadence and walk grant and serves either seat,
+while `worker` owns the single AI brain block of the fight state and the p2
+hit-memory hooks, so it stays a p2 policy — asking it for another seat throws
+`UnsupportedCpuSeatError` instead of steering the wrong body. The declared keys
 live in `src/fight/cpu-policy-keys.ts`, the one list the registry validates a
 descriptor's `policy` against and the table is typed by. `NeutralCpuPolicy` is
 the safe default for every descriptor without its own policy: it starts nothing
@@ -250,10 +255,10 @@ asset loader still loads every registered set; a descriptor with valid owned
 assets needs no load branch anywhere.
 
 **Adding a specialized AI** — implement the brain behind a new `policy` key in
-`cpu-policy.ts` (`createCpuPolicy` builds it; an unknown key is a named error),
-add the key to `cpu-policy-keys.ts` (the table is typed by that list) and name
-the key on the descriptor. Until then the neutral default answers the CPU seat
-safely.
+`cpu-policy.ts` (`createCpuPolicy` builds it for a declared seat; an unknown key
+and a seat the entry does not declare are named errors), add the key to
+`cpu-policy-keys.ts` (the table is typed by that list) and name the key on the
+descriptor. Until then the neutral default answers the CPU seat safely.
 
 **Adding a move** — the move lives in the combat catalog (`combat-data.json`
 and the move catalog); the fighter gains it by listing the ability in `grants`.

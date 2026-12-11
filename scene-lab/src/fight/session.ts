@@ -36,15 +36,18 @@ export class FightSession {
   get moves(): MoveCatalog { return this.definitions; }
   private readonly player: FighterEntity;
   private readonly worker: FighterEntity;
-  private readonly commands: PlayerCommandSource;
-  /** The second human command path; null while the legacy AI drives seat p2. */
+  /** The human command path of seat p1; null while a CPU controller owns the seat. */
+  private readonly commands: PlayerCommandSource | null;
+  /** The human command path of seat p2; null while a CPU controller owns the seat. */
   private readonly commandsP2: PlayerCommandSource | null;
   /** The dummy seat's temporary command path (#292); created on first directed step, kept for the session. */
   private directedP2: PlayerCommandSource | null = null;
   private readonly abilities: AbilityGate;
   /** The descriptor registry this session resolves both seats by. */
   readonly fighters: FighterRegistry;
-  private readonly policy: CpuPolicy | null;
+  /** The CPU policy of each seat; null while that seat's human command path owns it. */
+  private readonly policyP1: CpuPolicy | null;
+  private readonly policyP2: CpuPolicy | null;
   private readonly contacts: ContactResolver;
   private readonly projectiles: Projectiles;
   private readonly shots: Shots;
@@ -57,7 +60,7 @@ export class FightSession {
     // Every seat resolves by character identity at the boundary: an unregistered
     // character is a named error before the world is touched.
     fighters.descriptor(this.mutable.match.p1);
-    const p2 = fighters.descriptor(this.mutable.match.p2);
+    fighters.descriptor(this.mutable.match.p2);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
     const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, dogsOf = () => this.dogs;
@@ -72,12 +75,20 @@ export class FightSession {
     this.context = context;
     this.player = new FighterEntity('player', this.mutable.player, context);
     this.worker = new FighterEntity('worker', this.mutable.worker, context);
-    this.commands = new PlayerCommandSource(context, 'p1');
-    this.commandsP2 = this.mutable.match.controllers.p2 === 'human' ? new PlayerCommandSource(context, 'p2') : null;
+    // Ownership is resolved per seat (#544): a human seat samples its own command
+    // path, a CPU seat runs a policy and never reads a human sample.
+    const controllers = this.mutable.match.controllers;
+    this.commands = controllers.p1 === 'human' ? new PlayerCommandSource(context, 'p1') : null;
+    this.commandsP2 = controllers.p2 === 'human' ? new PlayerCommandSource(context, 'p2') : null;
     // An AI seat runs its own character's policy. A descriptor names a specialized
     // policy; without one, the generic neutral policy keeps the seat safely idle.
-    this.policy = this.commandsP2 ? null
-      : p2.policy ? createCpuPolicy(p2.policy, context) : new NeutralCpuPolicy(context);
+    const policyOf = (seat: Seat): CpuPolicy | null => {
+      if (seat === 'p1' ? this.commands : this.commandsP2) return null;
+      const descriptor = fighters.descriptor(this.mutable.match[seat]);
+      return descriptor.policy ? createCpuPolicy(descriptor.policy, context, seat) : new NeutralCpuPolicy(context, seat);
+    };
+    this.policyP1 = policyOf('p1');
+    this.policyP2 = policyOf('p2');
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
     this.projectiles = new Projectiles(context);
     this.shots = new Shots(context);
@@ -94,7 +105,7 @@ export class FightSession {
    * dummy behavior stays separate from combat AI. Inside CPU mode and outside
    * training the seat's own declared policy (or the neutral default) answers.
    */
-  private stepCpu(dt: number): void {
+  private stepCpuP2(dt: number): void {
     const s = this.mutable;
     if (s.training.enabled && s.training.dummy !== 'cpu') {
       // The dummy seat stays still on its own: the velocity resets like the old
@@ -107,7 +118,11 @@ export class FightSession {
       applyTrainingDummyRecipe(s, this.abilities, this.moves);
       return;
     }
-    this.policy?.step(dt);
+    this.policyP2?.step(dt);
+  }
+  /** One CPU step of seat p1 (#544): the seat's own declared policy, or the neutral default. */
+  private stepCpuP1(dt: number): void {
+    this.policyP1?.step(dt);
   }
   private emit(type: FightEvent['type'], target: FighterId, power = 0): void {
     const f = this.mutable[target]; this.mutable.events.push({ type, target, x: f.x, y: f.y, power });
@@ -176,28 +191,33 @@ export class FightSession {
     return startDogSummon(this.context, seat);
   }
   /** Diagnostic: how the last consumed sample disposed every traced press; null before the first traced sample. */
-  get inputTrace(): InputTraceReport | null { return this.commands.lastTrace; }
+  get inputTrace(): InputTraceReport | null { return this.commands?.lastTrace ?? null; }
   /** The same report for a specific seat; null while an AI drives that seat. */
   inputTraceOf(seat: Seat): InputTraceReport | null {
     this.alive();
-    if (seat === 'p1') return this.commands.lastTrace;
-    return this.commandsP2 ? this.commandsP2.lastTrace : null;
+    const source = seat === 'p1' ? this.commands : this.commandsP2;
+    return source ? source.lastTrace : null;
   }
   dispose(): void { if (this.disposed) return; this.clearInput(); this.mutable.events = []; this.disposed = true; }
+  /**
+   * One step of a single-sample round. The frame is validated and copied, then
+   * reaches seat p1 only while a human owns it: a CPU seat never reads it (#544).
+   */
   stepFrame(frame: FightInput): void {
     this.alive();
     const input = copyFightInput(frame);
-    this.advance(heldInput(input), STEP_SECONDS, () => this.commands.sample(input, STEP_SECONDS));
+    this.advance(heldInput(input), STEP_SECONDS, () => this.commands?.sample(input, STEP_SECONDS));
   }
   /**
    * One step of a two-seat round. Both samples are validated and copied before the world
-   * changes: an invalid p2 sample never leaves p1's press executed. Requires a human p2.
+   * changes: an invalid p2 sample never leaves p1's press executed. Requires a human p2;
+   * a sample addressed to a CPU seat p1 is validated and dropped, never sampled.
    */
   stepRound(frames: { p1: FightInput; p2: FightInput }): void {
     this.alive();
     if (!this.commandsP2) throw new Error('stepRound requires a human seat p2');
     const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
-    this.advance(heldInput(i1), STEP_SECONDS, () => { this.commands.sample(i1, STEP_SECONDS); this.commandsP2!.sample(i2, STEP_SECONDS); }, heldInput(i2));
+    this.advance(heldInput(i1), STEP_SECONDS, () => { this.commands?.sample(i1, STEP_SECONDS); this.commandsP2!.sample(i2, STEP_SECONDS); }, heldInput(i2));
   }
   /** The seat p2 command path of the directed training steps; an honest human seat keeps using stepRound. */
   private dummyCommands(): PlayerCommandSource {
@@ -221,7 +241,7 @@ export class FightSession {
     const source = this.dummyGate();
     const idle = idleFightInput(), dummy = copyFightInput(frame);
     this.advance(idleInput(), STEP_SECONDS, () => {
-      this.commands.sample(idle, STEP_SECONDS);
+      this.commands?.sample(idle, STEP_SECONDS);
       source.sample(dummy, STEP_SECONDS);
     }, heldInput(dummy), (held, dt) => source.act(held, dt));
   }
@@ -234,12 +254,12 @@ export class FightSession {
     const source = this.dummyGate();
     const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
     this.advance(heldInput(i1), STEP_SECONDS, () => {
-      this.commands.sample(i1, STEP_SECONDS);
+      this.commands?.sample(i1, STEP_SECONDS);
       source.sample(i2, STEP_SECONDS);
     }, heldInput(i2), (held, dt) => source.act(held, dt));
   }
   step(input: Input, dt: number): void {
-    this.advance(input, dt, () => this.commands.sampleLegacy(input, dt));
+    this.advance(input, dt, () => this.commands?.sampleLegacy(input, dt));
   }
   private advance(held: Input, dt: number, sample: () => void, heldP2: Input = idleInput(),
     actP2: ((input: Input, dt: number) => void) | null = null): void {
@@ -280,16 +300,17 @@ export class FightSession {
     const acted = new Map<FighterId, { from: number; to: number }>();
     if (playerReady) {
       const from = s.player.x;
-      this.commands.act(held, dt);
+      if (this.commands) this.commands.act(held, dt);
+      // An AI-driven seat still runs its own character's getup policy: a downed
+      // boxer dummy rises naturally instead of lying forever (#285).
+      else if (!stepSeatGetup(s, 'p1', false, dt)) this.stepCpuP1(dt);
       acted.set('player', { from, to: s.player.x });
     }
     if (workerReady) {
       const from = s.worker.x;
       if (actP2) actP2(heldP2, dt);
       else if (this.commandsP2) this.commandsP2.act(heldP2, dt);
-      // An AI-driven seat still runs its own character's getup policy: a downed
-      // boxer dummy rises naturally instead of lying forever (#285).
-      else if (!stepSeatGetup(s, 'p2', false, dt)) this.stepCpu(dt);
+      else if (!stepSeatGetup(s, 'p2', false, dt)) this.stepCpuP2(dt);
       acted.set('worker', { from, to: s.worker.x });
     }
     this.contacts.separate(dt);
