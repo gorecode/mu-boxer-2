@@ -89,18 +89,26 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
 }
 
 /**
- * The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the
- * declared walk cel while a cycle is live, the declared idle cel of the fight
- * clock otherwise, the live shot clip's cel while a shot action runs
- * (#521), and the declared state pose of the live stance or reaction
- * (#599, #600) — draw, b-ready and b-shot play exactly as the approved
- * registration times them, mirrored with the fighter like every other drawing.
+ * The live drawing of an idle-fallback fighter, resolved as a sprite set and
+ * index together (#543): a walk cycle draws from the declared walk clip's own
+ * set, while the shot cels, the declared state poses, the idle cels and every
+ * stationary and passive reaction stay in the declared base set. The renderer,
+ * the shared transforms and the preview crop read this one resolution, so the
+ * drawn image, its frame registration and the silhouette agree.
  */
+export function idleFallbackSprite(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+  const art = fighters.descriptor(character).art;
+  if (f.action?.kind === 'shot') return { category: art.spriteSet, index: celAt('shot', f.action.time, catalog).cel.pose };
+  const state = idleFallbackStatePose(character, f, fighters);
+  if (state !== null) return { category: art.spriteSet, index: state };
+  const walk = idleFallbackWalkDraw(character, f, fighters);
+  if (walk !== null) return { category: art.walk!.set ?? art.spriteSet, index: walk };
+  return { category: art.spriteSet, index: fighterIdlePose(character, time, fighters) };
+}
+
+/** The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the declared walk cel while a cycle is live, the declared idle cel of the fight clock otherwise, the live shot clip's cel while a shot action runs (#521), and the declared state pose of the live stance or reaction (#599, #600) — draw, b-ready and b-shot play exactly as the approved registration times them, mirrored with the fighter like every other drawing. */
 export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): number {
-  if (f.action?.kind === 'shot') return celAt('shot', f.action.time, catalog).cel.pose;
-  return idleFallbackStatePose(character, f, fighters)
-    ?? idleFallbackWalkDraw(character, f, fighters)
-    ?? fighterIdlePose(character, time, fighters);
+  return idleFallbackSprite(character, f, time, fighters, catalog).index;
 }
 
 /** One idle-fallback diagnostic sample: the declared idle cel or the live walk position, and the drawn pose. */
@@ -303,7 +311,7 @@ export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId
   const id = character ?? (worker ? 'worker' : 'boxer');
   const descriptor = fighters.descriptor(id);
   if (descriptor.art.reactions === 'idle') {
-    return { category: descriptor.art.spriteSet, index: idleFallbackPose(id, f, time, fighters, catalog) };
+    return idleFallbackSprite(id, f, time, fighters, catalog);
   }
   return spriteSelection(f, worker, false, catalog);
 }
