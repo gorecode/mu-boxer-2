@@ -52,7 +52,8 @@ test('the registry is the one declaration of identity, vitals, art and capabilit
   assert.equal(characterWalkSpeed('officer'), combatData.fighters.worker.walk);
   assert.equal(characterWalkSpeed('boxer'), combatData.fighters.player.walk);
   assert.equal(FIGHTERS.descriptor('officer').commands.length, 0, 'an idle-walk fighter answers no buttons');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'shot'], 'the approved walk C and shot B stay declared (#504, #521)');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot'], 'the approved walk C, shot B and base state poses stay declared (#504, #521, #599)');
+  assert.deepEqual(FIGHTERS.descriptor('officer').art.states, { crouch: 11, blockHigh: 12, blockLow: 13 }, 'the approved crouch and both guards stay declared (#599)');
   const officerWalk = FIGHTERS.descriptor('officer').art.walk;
   assert.deepEqual(officerWalk && [...officerWalk.poses], [2, 3, 4, 5, 6, 7], 'the signed walk C cels stay declared');
   assert.equal(officerWalk && officerWalk.stride, 389);
@@ -91,7 +92,7 @@ test('authoring errors are named: duplicates, missing data, invalid numbers and 
   assert.throws(() => defineFighterRegistry([idleFighter('ghost', { geometry: 'phantom' as FighterDescriptor['geometry'] })]), FighterDescriptorError);
   assert.throws(() => defineFighterRegistry([idleFighter('vague', { vitals: 'nobody' as FighterDescriptor['vitals'] })]), FighterDescriptorError);
   assert.throws(() => defineFighterRegistry([idleFighter('clumsy', { grants: ['flap' as FighterDescriptor['grants'][number]] })]), FighterDescriptorError);
-  assert.throws(() => defineFighterRegistry([idleFighter('artist', { art: { spriteSet: 'officer', idle: { poses: [0, 11], durationsMs: [400, 600] }, walk: null, reactions: 'idle' } })]),
+  assert.throws(() => defineFighterRegistry([idleFighter('artist', { art: { spriteSet: 'officer', idle: { poses: [0, 14], durationsMs: [400, 600] }, walk: null, reactions: 'idle' } })]),
     /drawing index/, 'an idle cel past the registered drawings is an authoring error');
   assert.throws(() => defineFighterRegistry([idleFighter('slow', { art: { spriteSet: 'officer', idle: { poses: [0], durationsMs: [0] }, walk: null, reactions: 'idle' } })]),
     /duration/, 'invalid clip numbers are named errors');
@@ -104,10 +105,10 @@ test('authoring errors are named: duplicates, missing data, invalid numbers and 
 
 test('a baseline move grant must own its drawings (#531)', () => {
   assert.throws(
-    () => defineFighterRegistry([idleFighter('overreacher', { grants: ['walk', 'heavy'] })]),
+    () => defineFighterRegistry([idleFighter('overreacher', { grants: ['walk', 'shove'] })]),
     (error: unknown) => error instanceof FighterDescriptorError &&
-      error.message.includes('"overreacher"') && error.message.includes('"heavy"') &&
-      error.message.includes('drawing index 12 beyond the registered art 0..10'),
+      error.message.includes('"overreacher"') && error.message.includes('"shove"') &&
+      error.message.includes('drawing index 19 beyond the registered art 0..13'),
     'the authoring error names the fighter, the move and the unavailable drawing');
   // The shipping declarations, an idle-only descriptor and a grant the art covers still register.
   const registry = defineFighterRegistry([
@@ -117,7 +118,7 @@ test('a baseline move grant must own its drawings (#531)', () => {
   assert.deepEqual(registry.ids, ['boxer', 'worker', 'officer', 'quiet', 'jabber']);
   // An edited session catalog keeps its own check at the gate: a profile the art
   // cannot draw never activates.
-  const edited = { ...moves, jab: { ...moves.jab, cels: moves.jab.cels.map(cel => ({ ...cel, pose: 11 })) } } as typeof moves;
+  const edited = { ...moves, jab: { ...moves.jab, cels: moves.jab.cels.map(cel => ({ ...cel, pose: 14 })) } } as typeof moves;
   const gate = new AbilityGate(() => edited, registry);
   assert.ok(!gate.granted('jabber').includes('jab'), 'the edited profile drops the move the art cannot draw');
   const state = createFightState('street', false, { p1: 'boxer', p2: 'jabber', controllers: { p1: 'human', p2: 'human' } }, registry);
@@ -160,8 +161,8 @@ test('fresh headless sessions accept the Officer in either seat and controller m
           const seat = id === 'player' ? 'p1' : 'p2';
           if (state.match[seat] !== 'officer') continue;
           assert.equal(state[id].action, null, `the Officer seat ${seat} starts nothing`);
-          assert.equal(state[id].blocking, false, 'unsupported block creates no guard');
-          assert.equal(state[id].crouch, false, 'unsupported held down creates no stance');
+          assert.equal(state[id].blocking, true, 'the granted guard answers the held input');
+          assert.equal(state[id].crouch, true, 'the granted crouch answers held down');
         }
       }
       session.dispose();
@@ -169,7 +170,7 @@ test('fresh headless sessions accept the Officer in either seat and controller m
   }
 });
 
-test('the Officer human seat answers unsupported input safely in both facings and spends nothing', () => {
+test('the Officer human seat answers unsupported attack input safely in both facings and spends nothing', () => {
   const match: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'human' } };
   const state = createFightState('street', false, match);
   const session = new FightSession('street', false, state, undefined, undefined, FIGHTERS);
@@ -180,8 +181,8 @@ test('the Officer human seat answers unsupported input safely in both facings an
     const before = { x: state.worker.x, hp: state.worker.hp, seq: state.actionSeq, p2buffered: state.p2.buffered?.kind ?? null };
     for (let i = 0; i < 24; i++) session.stepRound({ p1: seatFrame(), p2: seatFrame({ down: true, block: true }, events) });
     assert.equal(state.worker.action, null, 'no action id, no execution');
-    assert.equal(state.worker.blocking, false, 'no guard without the block grant');
-    assert.equal(state.worker.crouch, false, 'no stance without the crouch grant');
+    assert.equal(state.worker.blocking, true, 'the granted guard holds under the unsupported attack input');
+    assert.equal(state.worker.crouch, true, 'the granted crouch holds under the unsupported attack input');
     assert.equal(state.worker.x, before.x, 'no displacement');
     assert.equal(state.worker.hp, before.hp, 'no resource use');
     assert.equal(state.actionSeq, before.seq, 'the forbidden input issues no execution id');
@@ -301,8 +302,10 @@ test('the gate keeps the grant and live eligibility split for registry character
   const gate = new AbilityGate();
   const state = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
   state.phase = 'fighting';
-  assert.deepEqual(gate.granted('officer'), ['walk', 'shot'], 'the Officer owns walking and the shot');
+  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot'], 'the Officer owns walking, the guards and the shot');
   assert.equal(gate.declares('officer', 'walk'), true, 'the declaration alone answers the walk');
+  assert.equal(gate.declares('officer', 'crouch'), true, 'the declaration alone answers the crouch (#599)');
+  assert.equal(gate.declares('officer', 'block'), true, 'the declaration alone answers the guard (#599)');
   assert.equal(gate.declares('officer', 'jab'), false);
   assert.equal(gate.declares('boxer', 'jab'), true);
   assert.equal(gate.allows(state, 'p2', 'poke'), true);
@@ -398,7 +401,7 @@ test('the rule-bearing descriptor slice feeds the rules identity projection', ()
   const data = ruleBearingFighterData();
   assert.deepEqual(Object.keys(data), FIGHTERS.ids);
   const officer = data.officer as Record<string, unknown>;
-  assert.deepEqual(officer.grants, ['walk', 'shot']);
+  assert.deepEqual(officer.grants, ['walk', 'crouch', 'block', 'shot']);
   assert.equal(officer.policy, 'officer');
   assert.equal('portrait' in officer, false, 'presentation-only data stays out of the identity');
   assert.equal('name' in officer, false);

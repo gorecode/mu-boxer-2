@@ -87,8 +87,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * standing call, its whistle boundary, the dog's entry and run, the three outcomes and
  * the tug hold join the step order and the state, so a moment recorded before the dog
  * replays under other rules and stays rejected.
+ * Version 28 is that bump for the Officer's crouch and guards (#599): he is granted the
+ * shared crouch and block declarations, so held down and guard now change his stance,
+ * defense and what hits him, and a moment recorded before the guards replays under
+ * other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 27;
+export const RULES_IDENTITY_VERSION = 28;
 
 export interface RulesIdentity { version: number; digest: string }
 
