@@ -30,6 +30,8 @@ a.back:hover, a.home-link:hover { color: #f5d4b7; }
 }
 @media (pointer: coarse) {
   a.wordmark, a.back, a.home-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .control.seek input[type="range"] { min-height: 44px; }
+  .control.seek-step input[type="number"] { min-height: 44px; }
 }
 .lead { padding: 14px 0 18px; border-bottom: 1px solid #453037; }
 .lead .eyebrow { font-size: 10px; letter-spacing: 3px; color: #d9a18b; margin: 0 0 4px; }
@@ -40,6 +42,11 @@ a.back:hover, a.home-link:hover { color: #f5d4b7; }
 .controls button { border: 1px solid #67484a; background: #241a22; color: #e8cbb7; font-size: 9px; letter-spacing: 1.4px; padding: 8px 11px; }
 .controls button:hover:not(:disabled) { border-color: #b77963; color: #ffe0c2; }
 #replay-progress { color: #e9c1a7; font-size: 10px; font-variant-numeric: tabular-nums; min-width: 110px; }
+.control.seek { flex: 1 1 260px; min-width: 0; }
+.control.seek input[type="range"] { flex: 1 1 160px; min-width: 110px; margin: 0; accent-color: #d39072; cursor: pointer; }
+.control.seek input[type="range"]:disabled { cursor: wait; opacity: .45; }
+.control.seek-step input[type="number"] { width: 88px; padding: 6px 7px; border: 1px solid #67484a; background: #241a22; color: #e9c1a7; font-size: 11px; font-variant-numeric: tabular-nums; }
+.control.seek-step input[type="number"]:disabled { cursor: wait; opacity: .45; }
 #replay-status { min-height: 20px; margin: 12px 0 4px; font-size: 11px; letter-spacing: .8px; color: #a88e87; }
 #replay-status[data-state="match"] { color: #a9d8a4; }
 #replay-status[data-state="mismatch"], #replay-status[data-state="error"] { color: #f09a86; }

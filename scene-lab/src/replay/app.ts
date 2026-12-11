@@ -22,6 +22,8 @@ const fileInput = must<HTMLInputElement>('replay-file');
 const checkButton = must<HTMLButtonElement>('replay-check');
 const playButton = must<HTMLButtonElement>('replay-play');
 const restartButton = must<HTMLButtonElement>('replay-restart');
+const seek = must<HTMLInputElement>('replay-seek');
+const seekStep = must<HTMLInputElement>('replay-seek-step');
 const status = must<HTMLParagraphElement>('replay-status');
 const summary = must<HTMLParagraphElement>('replay-summary');
 const details = must<HTMLUListElement>('replay-details');
@@ -51,6 +53,7 @@ let accumulator = 0;
 let last = 0;
 let raf = 0;
 let dirty = true;
+let dragging = false;
 
 function setStatus(state: string, text: string): void {
   status.dataset.state = state;
@@ -63,6 +66,22 @@ function stop(): void {
   last = 0;
   playButton.textContent = 'ИГРАТЬ';
   playButton.setAttribute('aria-pressed', 'false');
+}
+
+/**
+ * The position control follows the runner and stays writable while the user edits it:
+ * a value typed or dragged is never replaced by the current playback step mid-edit.
+ */
+function updateSeek(): void {
+  const total = replay?.steps ?? 0;
+  const current = runner ? runner.stepIndex : 0;
+  seek.max = String(total);
+  seekStep.max = String(total);
+  seek.disabled = !runner || total === 0;
+  seekStep.disabled = !runner || total === 0;
+  seek.setAttribute('aria-valuetext', `шаг ${current} из ${total}`);
+  if (!dragging && document.activeElement !== seek) seek.value = String(current);
+  if (document.activeElement !== seekStep) seekStep.value = String(current);
 }
 
 /**
@@ -96,6 +115,7 @@ function updateHud(): void {
 
 function draw(): void {
   updateHud();
+  updateSeek();
   if (!runner) {
     canvas.dataset.ready = String(!!renderer);
     canvas.dataset.step = '0';
@@ -115,6 +135,10 @@ function draw(): void {
   canvas.dataset.playing = String(playing);
   canvas.dataset.done = String(runner.done);
   canvas.dataset.time = fight.time.toFixed(3);
+  canvas.dataset.playerX = fight.player.x.toFixed(1);
+  canvas.dataset.playerY = fight.player.y.toFixed(1);
+  canvas.dataset.workerX = fight.worker.x.toFixed(1);
+  canvas.dataset.workerY = fight.worker.y.toFixed(1);
   progress.textContent = `шаг ${runner.stepIndex} / ${runner.totalSteps} · ${fight.time.toFixed(2)} с`;
 }
 
@@ -128,6 +152,31 @@ function resetRunner(play: boolean): void {
     playButton.textContent = 'ПАУЗА';
     playButton.setAttribute('aria-pressed', 'true');
   }
+  dirty = true;
+  draw();
+}
+
+/**
+ * Rebuilds the requested position from the recording itself: a fresh runner replays
+ * the file up to the selected step, and the renderer consumes the same per-step effect
+ * stream as sequential playback, so positions, vitals and art agree with it. Playback
+ * then continues from the selected step instead of restarting.
+ */
+function seekTo(target: number): void {
+  if (!replay) return;
+  const requested = Number.isFinite(target) ? Math.trunc(target) : 0;
+  const step = Math.max(0, Math.min(replay.steps, requested));
+  stop();
+  runner?.session.dispose();
+  const rebuilt = new FightReplayRunner(replay);
+  runner = rebuilt;
+  renderer?.clear();
+  rebuilt.runTo(step, () => {
+    renderer?.events(rebuilt.fight.events, rebuilt.fight);
+    renderer?.update(REPLAY_STEP);
+  });
+  seek.value = String(rebuilt.stepIndex);
+  seekStep.value = String(rebuilt.stepIndex);
   dirty = true;
   draw();
 }
@@ -201,6 +250,11 @@ playButton.addEventListener('click', () => {
   draw();
 });
 restartButton.addEventListener('click', () => { resetRunner(false); draw(); });
+seek.addEventListener('pointerdown', () => { dragging = true; });
+seek.addEventListener('pointerup', () => { dragging = false; });
+seek.addEventListener('pointercancel', () => { dragging = false; });
+seek.addEventListener('change', () => { dragging = false; seekTo(seek.valueAsNumber); });
+seekStep.addEventListener('change', () => { seekTo(seekStep.valueAsNumber); });
 window.addEventListener('blur', () => { if (playing) { stop(); dirty = true; draw(); } });
 
 function frame(now: number): void {
