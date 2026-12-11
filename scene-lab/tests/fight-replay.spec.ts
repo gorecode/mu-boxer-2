@@ -543,6 +543,75 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
   expect(errors).toEqual([]);
 });
 
+test('the focused replay slider follows playback and the first arrow pauses one step ahead (#578)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const fixture = officerReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
+
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
+  await page.goto('./replay.html');
+  await page.locator('#replay-file').setInputFiles(fixture);
+  const arena = page.locator('#replay-arena');
+  const seek = page.locator('#replay-seek');
+  const seekStep = page.locator('#replay-seek-step');
+  const progress = page.locator('#replay-progress');
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(arena).toHaveAttribute('data-ready', 'true');
+
+  // Playback advances while the range itself holds keyboard focus: its value,
+  // accessible text and the progress output all report the same current step.
+  await page.locator('#replay-play').click();
+  await expect(page.locator('#replay-play')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(seek).toBeFocused();
+  await page.clock.runFor(1200);
+  const frozen = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(frozen + 100));
+  const playing = Number(await arena.getAttribute('data-step'));
+  expect(await arena.getAttribute('data-playing')).toBe('true');
+  expect(playing).toBeGreaterThan(100);
+  await expect(seek).toHaveValue(String(playing));
+  await expect(seek).toHaveAttribute('aria-valuetext', `шаг ${playing} из ${data.steps}`);
+  await expect(progress).toContainText(`шаг ${playing} / ${data.steps}`);
+
+  // The first keyboard adjustment starts from the step that is shown, not from zero.
+  await page.keyboard.press('ArrowRight');
+  const next = playing + 1;
+  await expect(arena).toHaveAttribute('data-step', String(next));
+  await expect(arena).toHaveAttribute('data-playing', 'false');
+  await expect(seek).toHaveValue(String(next));
+  await expect(seekStep).toHaveValue(String(next));
+  await expect(seek).toHaveAttribute('aria-valuetext', `шаг ${next} из ${data.steps}`);
+
+  // Exact step entry, Home, End and Play from the selected position keep working.
+  await seekStep.fill('300');
+  await seekStep.press('Enter');
+  await expect(arena).toHaveAttribute('data-step', '300');
+  await expect(seek).toHaveValue('300');
+  await seek.focus();
+  await page.keyboard.press('Home');
+  await expect(arena).toHaveAttribute('data-step', '0');
+  await expect(seek).toHaveValue('0');
+  await page.keyboard.press('End');
+  await expect(arena).toHaveAttribute('data-step', String(data.steps));
+  await expect(arena).toHaveAttribute('data-done', 'true');
+  await expect(seek).toHaveValue(String(data.steps));
+  await page.keyboard.press('Home');
+  await seekStep.fill('200');
+  await seekStep.press('Enter');
+  await expect(arena).toHaveAttribute('data-step', '200');
+  await page.locator('#replay-play').click();
+  await expect(arena).toHaveAttribute('data-playing', 'true');
+  await page.clock.runFor(100);
+  const resumed = Number(await arena.getAttribute('data-step'));
+  expect(resumed, 'playback starts from the selected step').toBeGreaterThan(200);
+  await expect(seek).toHaveValue(String(resumed));
+  await page.locator('#replay-play').click();
+  expect(errors).toEqual([]);
+});
+
 test('a replay naming an unregistered fighter is refused before a session is created', async ({ page }, info) => {
   const fixture = localReplayFixture();
   const data = JSON.parse(fixture.buffer.toString('utf8'));
