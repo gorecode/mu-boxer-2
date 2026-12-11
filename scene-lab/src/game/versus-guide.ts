@@ -13,7 +13,7 @@ import {
   type GuideStep,
   type RecipeLabels,
 } from '../fight/move-guide.ts';
-import { TOUCH_BUTTON_KEYS } from '../fight/shell.ts';
+import { TOUCH_BUTTON_KEYS, fighterTouchInputs } from '../fight/shell.ts';
 import { keyboardButtonLabels, padButtonLabels } from './controls.ts';
 import { settings } from './settings-store.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
@@ -29,6 +29,9 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
 /**
  * Human Worker profile only: shovel and shaft, no Boxer kicks or specials.
  * Buttons are the shared four plus block; the label is the worker move.
+ * The granted shot rides the shared catalog's card (#573): the grant filter
+ * keeps it only for a seat that owns the move, so the Worker's own list
+ * prunes it and the Officer's keeps exactly that one row.
  */
 const workerEntries: readonly GuideEntry[] = [
   { id: 'poke', group: 'punches', move: 'poke', steps: [{ button: 'light' }], copy: blank('poke') },
@@ -39,6 +42,7 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'spin', group: 'punches', move: 'spin', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }], copy: blank('spin') },
   { id: 'sweep', group: 'punches', move: 'sweep', steps: [{ button: 'leadKick' }], copy: blank('sweep') },
   { id: 'overhead', group: 'punches', move: 'overhead', steps: [{ button: 'rearKick' }], copy: blank('overhead') },
+  guideEntryById('shot')!,
   { id: 'block', group: 'defense', steps: [{ button: 'block' }], copy: sharedCopy('block') },
   { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: sharedCopy('dash') },
 ];
@@ -48,7 +52,9 @@ const workerEntries: readonly GuideEntry[] = [
  * (#512): the recipe book follows the seat's declared control path, and the
  * fighter's grants keep exactly the rows they own. A fighter with no attack
  * grants keeps no move rows and no series cards — an idle-only fighter shows
- * a valid empty repertoire, no borrowed entries (#580). The seat resolves
+ * a valid empty repertoire, no borrowed entries (#580). The granted shot card
+ * is the worker catalog's own row: the Officer's seat keeps it, the Worker's
+ * prunes it (#573). The seat resolves
  * through the registry the host supplies: a host with its own registration
  * answers for its fighters, the shared default keeps the built-ins, and an id
  * the registry does not declare stays the named error.
@@ -129,7 +135,18 @@ function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string
   return parts.join(' + ');
 }
 
+/**
+ * The direct Shot button of the panel that owns one (#573): the name part of
+ * the panel label, the way the leg buttons print in a guide command.
+ */
+const shotButtonName = (): string => i18n.t('hud:touch.officerShot').split(' · ')[0]!;
+
 export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry = FIGHTERS): string {
+  // A touch panel with the direct Shot button (#573) fires the granted shot
+  // on that tap alone: the guide quotes the button, not the keyboard chord.
+  if (device?.kind === 'touch' && entry.move === 'shot' && fighterTouchInputs(character, source).includes('shot')) {
+    return shotButtonName();
+  }
   const labels = versusRecipeLabels(device, seat, facing, character, source);
   return entry.steps.map(step => stepText(step, labels, facing)).join(entry.alternatives ? ' / ' : ' → ');
 }

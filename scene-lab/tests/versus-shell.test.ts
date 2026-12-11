@@ -6,7 +6,7 @@ import { guideEntryById, type GuideEntry } from '../src/fight/move-guide.ts';
 import { legacyMatch } from '../src/fight/state.ts';
 import { i18n } from '../src/i18n/index.ts';
 import { createFlowState, reduceFlow } from '../src/game/flow.ts';
-import { versusEntryName, versusGuideEntries } from '../src/game/versus-guide.ts';
+import { versusCommand, versusEntryName, versusGuideEntries } from '../src/game/versus-guide.ts';
 import type { CharacterId, Getup } from '../src/fight/types.ts';
 
 const getup = (): Getup => ({ policy: null, state: null });
@@ -57,6 +57,22 @@ test('the worker pause guide does not promise boxer kicks', () => {
   const boxer = versusGuideEntries('boxer').map(entry => entry.move ?? entry.id);
   assert.ok(boxer.includes('leadKick'));
   assert.ok(boxer.includes('heelSlide'));
+});
+
+test('the Officer pause guide shows the granted shot on both seats (#573)', () => {
+  const entries = versusGuideEntries('officer');
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['shot'], 'the shot is the Officer guide’s one row');
+  // The row is the shared catalog's card, not a parallel copy.
+  assert.equal(entries[0], guideEntryById('shot'));
+  i18n.changeLanguage('ru');
+  assert.equal(versusEntryName(entries[0], 'ru'), 'ВЫСТРЕЛ');
+  // Each seat prints the chord with its own bindings, mirrored by its facing.
+  assert.equal(versusCommand(entries[0], null, 'p1', 1, 'officer'), '← › → + J');
+  assert.equal(versusCommand(entries[0], null, 'p2', -1, 'officer'), '→ › ← + Num 7');
+  // The other fighters keep their own repertoire without a shot row.
+  for (const character of ['boxer', 'worker'] as const) {
+    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'shot'), `${character} keeps no shot row`);
+  }
 });
 
 test('the pause guide names the dash row after the move, never the block label', () => {
