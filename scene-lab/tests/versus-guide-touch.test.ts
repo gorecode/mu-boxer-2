@@ -17,7 +17,7 @@ test('the touch guide quotes the Worker panel names in Russian (#463)', () => {
   assert.equal(touchCommand('worker', 'poke'), 'УДАР');
   assert.equal(touchCommand('worker', 'shove'), 'СИЛЬНЫЙ');
   assert.equal(touchCommand('worker', 'lowHigh'), '↓ + СИЛЬНЫЙ');
-  assert.equal(touchCommand('worker', 'block'), 'БЛОК');
+  assert.equal(touchCommand('worker', 'block'), 'БЛОК / ↓ + БЛОК');
   assert.equal(touchCommand('worker', 'dash'), '→ + ОТСКОК');
 });
 
@@ -37,7 +37,7 @@ test('the touch guide quotes the panel names in English for both fighters (#463)
     assert.equal(touchCommand('worker', 'poke'), 'STRIKE');
     assert.equal(touchCommand('worker', 'shove'), 'HEAVY');
     assert.equal(touchCommand('worker', 'lowHigh'), '↓ + HEAVY');
-    assert.equal(touchCommand('worker', 'block'), 'BLOCK');
+    assert.equal(touchCommand('worker', 'block'), 'BLOCK / ↓ + BLOCK');
     assert.equal(touchCommand('worker', 'dash'), '→ + DODGE');
     assert.equal(touchCommand('boxer', 'jab'), 'STRIKE');
     assert.equal(touchCommand('boxer', 'heavy'), 'HEAVY');

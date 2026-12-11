@@ -59,11 +59,11 @@ test('every registered fighter has a viewer entry with a live idle scene (#514)'
   }
 });
 
-test('a valid idle-fallback fighter shows idle plus its declared walk and its owned shot', () => {
+test('a valid idle-fallback fighter shows idle plus its declared walk, its owned shot and its approved guards', () => {
   const officer = characterById('officer');
   const stateIds = officer.scenes.filter(scene => scene.kind === 'state').map(scene => scene.id);
-  assert.deepEqual(stateIds, ['idle', 'walkFwd', 'walkBack'],
-    'the walk-and-shot fighter offers exactly the idle and the declared walk states');
+  assert.deepEqual(stateIds, ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch'],
+    'the walk-and-shot fighter offers exactly the idle, the declared walk and the approved guard states (#599)');
   assert.deepEqual(officer.scenes.filter(scene => scene.kind === 'attack').map(scene => scene.move), ['shot'],
     'the granted shot is the one move group entry');
   const fwd = new PreviewPlayer(resolveScene('officer', 'walkFwd', null));
