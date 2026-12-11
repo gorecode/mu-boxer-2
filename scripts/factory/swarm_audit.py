@@ -259,6 +259,14 @@ def pr_directory(state, batch):
     return state / 'prs' / f"{batch['pr']}-{batch['head']}"
 
 
+def pending_swarm_prs(state):
+    pending = state / 'pending.json'
+    if not pending.exists():
+        return set()
+    return {(pr['pr'], pr['head'])
+            for pr in json.loads(pending.read_text()).get('swarm_prs', [])}
+
+
 def deliver_pr(batch, report, directory):
     urls = deliver(report, batch, directory) if report['findings'] else []
     receipt = publish_receipt(batch, report, urls, directory)
@@ -267,7 +275,7 @@ def deliver_pr(batch, report, directory):
         print(f'  Task: {url}', flush=True)
 
 
-def run_swarm(state, lock, *, status):
+def run_swarm(state, lock, *, status, held=frozenset()):
     if not status and command(['gh', 'api', 'user', '--jq', '.login']) != OWNER:
         raise RuntimeError('Wrong GitHub audit author')
     candidates = swarm_candidates(state)
@@ -276,6 +284,9 @@ def run_swarm(state, lock, *, status):
     blocked = []
     for batch in candidates:
         number, head = batch['pr'], batch['head']
+        if (number, head) in held:
+            print(f'PR #{number} at {head} waits for the pending publication batch', flush=True)
+            continue
         if status:
             print(f'Pending PR #{number} at {head}')
             continue
@@ -368,9 +379,16 @@ def run(state, *, status=False, initialize=None, swarm=False):
             print('Audit already running')
             return
         if swarm:
+            failure = None
             if not status and (state / 'pending.json').exists():
-                run_published(state, lock)
-            run_swarm(state, lock, status=status)
+                try:
+                    run_published(state, lock)
+                except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+                    failure = error
+                    print(f'Pending publication audit incomplete: {error}', flush=True)
+            run_swarm(state, lock, status=status, held=pending_swarm_prs(state))
+            if failure is not None:
+                raise RuntimeError(f'Pending publication audit incomplete: {failure}')
         else:
             run_published(state, lock, status=status, initialize=initialize)
 
