@@ -20,7 +20,8 @@ export type VoluntaryAbility =
   | 'jab' | 'cross' | 'heavy' | 'low' | 'upper'
   | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
   | 'overhand' | 'backfist' | 'ram' | 'counter'
-  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot';
+  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot'
+  | 'dogSummon';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -84,9 +85,11 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot'];
-/** Grants that never score: ground movement and defense. Everything else is an attack. */
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'dogSummon'];
+/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
+/** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
+const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
@@ -156,6 +159,15 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
     return fail(id, 'grants', 'must list known voluntary abilities');
   }
   if (new Set(d.grants).size !== d.grants.length) return fail(id, 'grants', 'repeats an ability');
+  // A granted attack must own the baseline drawings it plays. The gate drops such a
+  // grant for an edited session catalog; an authoring declaration is a named error instead.
+  for (const ability of d.grants as readonly VoluntaryAbility[]) {
+    if (NON_ATTACK_ABILITIES.includes(ability)) continue;
+    const unavailable = combatData.moves[ability as Attack].cels.find(cel => cel.pose > poseLimit);
+    if (unavailable) {
+      return fail(id, 'grants', `move ${JSON.stringify(ability)} references drawing index ${unavailable.pose} beyond the registered art 0..${poseLimit}`);
+    }
+  }
   if (d.policy !== undefined && !isCpuPolicyKey(d.policy)) {
     return fail(id, 'policy', `must name a registered CPU policy (${CPU_POLICY_KEYS.join(', ')}) or stay absent`);
   }
@@ -298,7 +310,7 @@ export function fighterVitals(id: CharacterId, source: FighterRegistry = FIGHTER
  * seat's occupant does not own.
  */
 export function fighterAttackGrants(id: CharacterId, source: FighterRegistry = FIGHTERS): readonly Attack[] {
-  return source.descriptor(id).grants.filter(grant => !NON_SCORING_ABILITIES.includes(grant)) as readonly Attack[];
+  return source.descriptor(id).grants.filter(grant => !NON_ATTACK_ABILITIES.includes(grant)) as readonly Attack[];
 }
 
 /**

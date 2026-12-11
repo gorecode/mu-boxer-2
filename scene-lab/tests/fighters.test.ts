@@ -11,6 +11,7 @@ import {
   type FighterDescriptor, type FighterRegistry,
 } from '../src/fight/fighters.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
+import { moves } from '../src/fight/moves.ts';
 import { directionFrame, idleInput, sessionOf, stepFight } from '../src/fight/model.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 import type { DirectionFrame, InputEvent, MatchConfig } from '../src/fight/types.ts';
@@ -99,6 +100,31 @@ test('authoring errors are named: duplicates, missing data, invalid numbers and 
   assert.throws(() => defineFighterRegistry([{ ...idleFighter('anon'), name: undefined } as unknown as FighterDescriptor]), FighterDescriptorError);
   assert.throws(() => FIGHTERS.descriptor('nobody'), UnknownFighterError);
   assert.throws(() => characterHp('nobody'), UnknownFighterError);
+});
+
+test('a baseline move grant must own its drawings (#531)', () => {
+  assert.throws(
+    () => defineFighterRegistry([idleFighter('overreacher', { grants: ['walk', 'heavy'] })]),
+    (error: unknown) => error instanceof FighterDescriptorError &&
+      error.message.includes('"overreacher"') && error.message.includes('"heavy"') &&
+      error.message.includes('drawing index 12 beyond the registered art 0..10'),
+    'the authoring error names the fighter, the move and the unavailable drawing');
+  // The shipping declarations, an idle-only descriptor and a grant the art covers still register.
+  const registry = defineFighterRegistry([
+    FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'), FIGHTERS.descriptor('officer'),
+    idleFighter('quiet'), idleFighter('jabber', { grants: ['jab'] }),
+  ]);
+  assert.deepEqual(registry.ids, ['boxer', 'worker', 'officer', 'quiet', 'jabber']);
+  // An edited session catalog keeps its own check at the gate: a profile the art
+  // cannot draw never activates.
+  const edited = { ...moves, jab: { ...moves.jab, cels: moves.jab.cels.map(cel => ({ ...cel, pose: 11 })) } } as typeof moves;
+  const gate = new AbilityGate(() => edited, registry);
+  assert.ok(!gate.granted('jabber').includes('jab'), 'the edited profile drops the move the art cannot draw');
+  const state = createFightState('street', false, { p1: 'boxer', p2: 'jabber', controllers: { p1: 'human', p2: 'human' } }, registry);
+  state.phase = 'fighting';
+  let started = false;
+  assert.equal(gate.request(state, 'p2', 'jab', () => { started = true; }), false);
+  assert.equal(started, false, 'no activation without the drawings');
 });
 
 test('the policy factory builds both declared keys and names every other key', () => {

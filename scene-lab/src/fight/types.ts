@@ -67,12 +67,14 @@ export interface Fighter {
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
 }
 export interface FightEvent {
-  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot';
+  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog';
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
   /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
   projectile?: ProjectileEvent;
   /** Present only on `shot` events: the one release of a seat's magazine (#520). */
   shot?: ShotEvent;
+  /** Present only on `dog` events: one step of a seat's shepherd summon (#568). */
+  dog?: DogEvent;
 }
 export type DirtFlickOutcome = 'face' | 'body' | 'blocked';
 /** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
@@ -92,6 +94,46 @@ export interface DirtFlickState {
   pending: { player: DirtFlickPending | null; worker: DirtFlickPending | null };
   active: DirtFlick[];
   faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
+}
+/**
+ * Session-owned dog summon (#568): the calls left per seat and the live summon of
+ * each seat. A call is a timed Officer sequence, then the dog runs in from beyond
+ * the screen edge behind its caller toward the opposing seat and resolves one of
+ * three outcomes. At most one dog per seat is live; a call is spent when the
+ * whistle begins, not when the request starts.
+ */
+export type DogOutcome = 'guard' | 'bite' | 'cleared';
+/** `call` is the officer's turn/whistle/return; `run` the approach; `snap`, `hold` and `leave` the resolved outcome. */
+export type DogPhase = 'call' | 'run' | 'snap' | 'hold' | 'leave';
+/** Readonly lifecycle payload; `owner` is the calling slot, `calls` its remaining calls after the step. */
+export interface DogEvent {
+  phase: 'call' | 'whistle' | 'enter' | 'contact' | 'release' | 'leave' | 'cancel';
+  owner: 'player' | 'worker';
+  calls: number;
+  outcome?: DogOutcome;
+}
+/** One live summon: the caller, the opposing slot it runs at, the phase clock and the dog's world position. */
+export interface DogSummon {
+  owner: 'player' | 'worker';
+  target: 'player' | 'worker';
+  phase: DogPhase;
+  /** Seconds in the current phase, on the frozen fight clock. */
+  time: number;
+  /** Seconds of the officer's call sequence; it keeps advancing through the return until the call ends. */
+  callTime: number;
+  /** World x of the dog; off-screen at its entry until the whistle releases it. */
+  x: number;
+  facing: 1 | -1;
+  /** The whistle has begun: the call is spent and the dog comes even if the caller is hit. */
+  committed: boolean;
+  /** The resolved contact; null until the dog reaches the target. */
+  outcome: DogOutcome | null;
+}
+export interface DogSummonState {
+  /** Calls left per seat; a new round and the explicit practice reset restore the catalog count. */
+  calls: { player: number; worker: number };
+  /** The live summon of each seat; a seat owns at most one. */
+  active: { player: DogSummon | null; worker: DogSummon | null };
 }
 /** Outcome of one shot release as the bounded query resolved it (#520). */
 export type ShotOutcome = 'hit' | 'blocked' | 'miss';
@@ -163,6 +205,8 @@ export interface Fight {
   dirtFlick: DirtFlickState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
+  /** Per-seat dog calls and live shepherd summons (#568); full and idle until a seat owns the call. */
+  dogSummon: DogSummonState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';

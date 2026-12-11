@@ -1,0 +1,451 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
+import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
+import { AbilityGate } from '../src/fight/abilities.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
+import { createFightState, initialDogSummonState, legacyMatch } from '../src/fight/state.ts';
+import { SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
+import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
+import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import type { Fight, FightEvent } from '../src/fight/types.ts';
+
+const idle = (): FightInput => idleFightInput();
+const pressLight = (): FightInput => ({ ...idle(), events: [{ type: 'press', button: 'light' }] });
+const holdBlock = (): FightInput => ({ ...idle(), held: { left: false, right: false, down: false, up: false, block: true } });
+const jump = (): FightInput => ({ ...idle(), jump: true });
+
+/**
+ * The model fixture of the summon (#568): the production Officer's own art and
+ * control family with the call granted. The production descriptor stays walk plus
+ * shot until the art and sound integration task enables the move for players.
+ */
+const officer = FIGHTERS.descriptor('officer');
+const DOG_OFFICER: FighterDescriptor = { ...officer, id: 'dogOfficer', grants: [...officer.grants, 'dogSummon'] };
+const fixtureRegistry = (): FighterRegistry =>
+  defineFighterRegistry([DOG_OFFICER, FIGHTERS.descriptor('boxer') as FighterDescriptor]);
+
+/** Starts the round past its countdown; the returned state is the mutable test fixture. */
+function begin(round: PvPRound): Fight {
+  round.start();
+  const s = round.state as unknown as Fight;
+  for (let i = 0; i < 240 && s.phase !== 'fighting'; i++) round.stepFrame({ p1: idle(), p2: idle() });
+  assert.equal(s.phase, 'fighting');
+  return s;
+}
+/** Places the pair at the given world x's; the pair faces each other and the body gap stays clear. */
+function place(s: Fight, p1X: number, p2X: number): void {
+  s.player.x = p1X; s.worker.x = p2X;
+  s.player.facing = p2X >= p1X ? 1 : -1; s.worker.facing = p1X >= p2X ? 1 : -1;
+  s.player.knockback = 0; s.worker.knockback = 0; s.player.velocity = 0; s.worker.velocity = 0;
+}
+/** One two-human step with independent inputs per seat. */
+const step = (round: PvPRound, p1: FightInput = idle(), p2: FightInput = idle()): FightEvent[] => {
+  round.stepFrame({ p1, p2 });
+  return (round.state as unknown as Fight).events as FightEvent[];
+};
+/** Steps until the predicate sees a step's events; the accumulated events are returned too. */
+function stepUntil(round: PvPRound, want: (events: FightEvent[]) => boolean, max = 600,
+  frames: { p1?: FightInput; p2?: FightInput } = {}): { index: number; step: FightEvent[]; events: FightEvent[] } {
+  const events: FightEvent[] = [];
+  for (let index = 1; index <= max; index++) {
+    const current = step(round, frames.p1 ?? idle(), frames.p2 ?? idle());
+    events.push(...current);
+    if (want(current)) return { index, step: current, events };
+  }
+  return assert.fail('the expected dog step never came');
+}
+const dogSteps = (events: FightEvent[], phases: string[]): FightEvent[] =>
+  events.filter(event => event.type === 'dog' && event.dog && phases.includes(event.dog.phase));
+const dogContact = (events: FightEvent[]): FightEvent => events.find(event => event.type === 'dog' && event.dog?.phase === 'contact')!;
+/** The action kind of a seat; a helper keeps the assertion from narrowing the mutable state to null. */
+const actionKind = (f: Fight['player']): string | null => f.action?.kind ?? null;
+
+/** A two-human round with the dog Officer in the chosen seat and the pair placed as asked. */
+function summonRound(ownerSeat: 'p1' | 'p2', p1X = 600, p2X = 900): { round: PvPRound; s: Fight } {
+  const round = createPvPRound({ p1: ownerSeat === 'p1' ? 'dogOfficer' : 'boxer', p2: ownerSeat === 'p1' ? 'boxer' : 'dogOfficer' }, fixtureRegistry());
+  const s = begin(round);
+  place(s, p1X, p2X);
+  return { round, s };
+}
+test('the summon timing, the balance and the reserved production grant match the issue and the pinned preview', () => {
+  const tuning = combatData.dogSummon;
+  assert.equal(tuning.calls, 1, 'one call per round');
+  assert.ok(Math.abs(tuning.turn - .1) < 1e-9, 'fingers reach the lips at 100 ms');
+  assert.ok(Math.abs(tuning.whistle - .16) < 1e-9, 'the whistle lasts 160 ms');
+  assert.ok(Math.abs(tuning.return - .08) < 1e-9, 'the Officer returns to stance 80 ms later');
+  assert.ok(Math.abs(tuning.turn + tuning.whistle - .26) < 1e-9, 'the dog enters at 260 ms');
+  assert.ok(Math.abs(tuning.turn + tuning.whistle + tuning.return - .34) < 1e-9, 'the call ends at 340 ms');
+  assert.ok(Math.abs(tuning.hitShare - .15) < 1e-9, '15% of max health on the first unblocked bite');
+  assert.ok(Math.abs(tuning.hold - .6) < 1e-9, 'the tug holds for about 0.6 s');
+  assert.ok(tuning.snap > 0 && tuning.snap < tuning.hold, 'the guard snap is shorter than the tug');
+  assert.equal(RULES_IDENTITY_VERSION, 27, 'the new mechanic bumps the rules identity');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'shot'], 'the production grant stays with the art/sound integration task');
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot'], 'the call is not a catalog action');
+  const gate = new AbilityGate();
+  assert.equal(gate.allows(createFightState(), 'p1', 'dogSummon'), false, 'the default Boxer owns no call');
+});
+
+test('the call availability names the grant, the standing stance, the remaining call and the live dog', () => {
+  const { round, s } = summonRound('p1');
+  assert.deepEqual(round.dogOf('p1'), { calls: 1, available: true }, 'the granted seat may call from standing');
+  assert.deepEqual(round.dogOf('p2'), { calls: 1, available: false }, 'the Boxer owns no call');
+  s.player.crouch = true;
+  assert.equal(round.dogOf('p1').available, false, 'a crouching caller is refused');
+  s.player.crouch = false;
+  s.player.blocking = true;
+  assert.equal(round.dogOf('p1').available, false, 'a blocking caller is refused');
+  s.player.blocking = false;
+  s.player.y = 10;
+  assert.equal(round.dogOf('p1').available, false, 'an airborne caller is refused');
+  s.player.y = 0;
+  s.player.action = { kind: 'jab', time: .01, connected: false };
+  assert.equal(round.dogOf('p1').available, false, 'an acting caller is refused');
+  s.player.action = null;
+  s.player.walk = 10;
+  assert.equal(round.dogOf('p1').available, false, 'a walking caller is refused');
+  s.player.walk = null;
+  s.player.dodge = .1;
+  assert.equal(round.dogOf('p1').available, false, 'a dodging caller is refused');
+  s.player.dodge = 0;
+  s.player.stun = .2;
+  assert.equal(round.dogOf('p1').available, false, 'a stunned caller is refused');
+  s.player.stun = 0;
+  s.dogSummon.calls.player = 0;
+  assert.deepEqual(round.dogOf('p1'), { calls: 0, available: false }, 'a spent call is unavailable');
+  assert.equal(round.requestDogSummon('p1'), false, 'the refused request starts nothing');
+  assert.equal(s.dogSummon.active.player, null);
+  s.dogSummon.calls.player = 1;
+  assert.equal(round.requestDogSummon('p1'), true, 'the standing seat starts the call');
+  assert.deepEqual(round.dogOf('p1'), { calls: 1, available: false }, 'the live call refuses a second request');
+  assert.equal(round.requestDogSummon('p1'), false, 'one live dog per seat');
+  round.dispose();
+});
+
+test('the guard outcome snaps and runs past with no health loss, in both directions', () => {
+  for (const [name, p1X, p2X, side] of [['right', 600, 900, 'left'], ['left', 900, 600, 'right']] as const) {
+    const { round, s } = summonRound('p1', p1X, p2X);
+    const maxHp = s.worker.hp;
+    assert.equal(round.requestDogSummon('p1'), true, name);
+    const run = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 600,
+      { p2: holdBlock() });
+    const contact = dogContact(run.events);
+    assert.equal(contact.dog!.outcome, 'guard', name);
+    assert.equal(contact.dog!.owner, 'player');
+    assert.equal(contact.target, 'worker', 'the dog meets the opposing seat');
+    assert.equal(s.worker.hp, maxHp, 'a guard takes no health loss');
+    assert.equal(s.dogSummon.calls.player, 0, 'a block still spends the call');
+    assert.equal(s.worker.reaction, null);
+    const enter = dogSteps(run.events, ['enter'])[0]!;
+    if (side === 'left') assert.ok(enter.x < 0, `the dog enters beyond the screen edge behind the caller (${enter.x})`);
+    else assert.ok(enter.x > combatData.arena.width, `the dog enters beyond the screen edge behind the caller (${enter.x})`);
+    stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'leave'), 600);
+    assert.equal(s.dogSummon.active.player, null, 'the dog leaves after the snap');
+    assert.equal(s.dogSummon.active.worker, null, 'the other seat never owned this dog');
+    round.dispose();
+  }
+});
+
+test('the bite takes 15% once, holds the opponent until release, and leaves, in both directions', () => {
+  for (const [name, p1X, p2X] of [['right', 600, 900], ['left', 900, 600]] as const) {
+    const { round, s } = summonRound('p1', p1X, p2X);
+    const maxHp = s.worker.hp, expected = maxHp * .15;
+    const ownerHp = s.player.hp;
+    assert.equal(round.requestDogSummon('p1'), true, name);
+    const run = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 600);
+    const contact = dogContact(run.events);
+    assert.equal(contact.dog!.outcome, 'bite', name);
+    assert.equal(contact.dog!.owner, 'player');
+    assert.equal(contact.target, 'worker');
+    assert.equal(s.player.hp, ownerHp, 'the dog never hits its own side, whatever the camera shows');
+    assert.equal(s.worker.hp, maxHp - expected, 'the first unblocked bite takes exactly the catalog share');
+    assert.equal(run.step.filter(event => event.type === 'hit').length, 1, 'one damage application rides the bite');
+    assert.equal(s.dogSummon.active.player?.phase, 'hold');
+    assert.equal(s.dogSummon.calls.player, 0, 'the bite spends the call');
+    assert.ok(s.worker.stun > 0, 'the grabbed opponent is held');
+    // The hold ignores the victim's attack press until the release.
+    step(round, idle(), pressLight());
+    for (let i = 0; i < 30; i++) step(round);
+    assert.equal(s.worker.action, null, 'the opponent cannot act while held');
+    const release = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'release'), 120);
+    assert.equal(dogSteps(release.events, ['release'])[0]!.dog!.outcome, 'bite');
+    assert.ok(release.events.some(event => event.type === 'dog' && event.dog?.phase === 'release'));
+    for (let i = 0; i < 3; i++) step(round);
+    step(round, idle(), pressLight());
+    assert.equal(actionKind(s.worker), 'jab', 'the released opponent acts again');
+    stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'leave'), 300);
+    assert.equal(s.worker.hp, maxHp - expected, 'the tug never bites a second time');
+    assert.equal(s.dogSummon.active.player, null, 'the dog leaves after the hold');
+    round.dispose();
+  }
+});
+
+test('jumping over the dog clears the bite with no health loss, in both directions', () => {
+  for (const [name, p1X, p2X] of [['right', 600, 900], ['left', 900, 600]] as const) {
+    const { round, s } = summonRound('p1', p1X, p2X);
+    const maxHp = s.worker.hp;
+    assert.equal(round.requestDogSummon('p1'), true, name);
+    // Let the dog enter and close in, then jump over it: the contact sees an airborne body.
+    stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'enter'), 120);
+    while (Math.abs(s.dogSummon.active.player!.x - s.worker.x) > 430) step(round);
+    step(round, idle(), jump());
+    const run = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 120);
+    const contact = dogContact(run.events);
+    assert.equal(contact.dog!.outcome, 'cleared', name);
+    assert.equal(contact.target, 'worker');
+    assert.equal(s.worker.hp, maxHp, 'a cleared bite takes no health');
+    assert.equal(s.dogSummon.calls.player, 0, 'a miss still spends the call');
+    assert.equal(s.worker.stun, 0, 'a cleared bite never holds the opponent');
+    stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'leave'), 600);
+    assert.equal(s.dogSummon.active.player, null);
+    round.dispose();
+  }
+});
+
+test('the p2 seat owns the same call and the dog targets the opposing p1 slot', () => {
+  const { round, s } = summonRound('p2', 900, 600);
+  const maxHp = s.player.hp;
+  assert.deepEqual(round.dogOf('p2'), { calls: 1, available: true });
+  assert.equal(round.requestDogSummon('p2'), true);
+  const run = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 600);
+  const contact = dogContact(run.events);
+  assert.equal(contact.dog!.owner, 'worker');
+  assert.equal(contact.target, 'player', 'the dog meets the seat opposite its caller');
+  assert.equal(contact.dog!.outcome, 'bite');
+  assert.equal(s.player.hp, maxHp - maxHp * .15);
+  assert.equal(s.dogSummon.calls.worker, 0);
+  assert.equal(s.dogSummon.active.player, null, 'the caller seat never owns the other dog');
+  round.dispose();
+});
+
+test('a hit before the whistle cancels the call without spending it; after the whistle the dog still comes', () => {
+  // Before: the Boxer's jab lands at ~80 ms, before the 100 ms fingers-to-lips boundary.
+  {
+    const { round, s } = summonRound('p1', 600, 900);
+    const hp = s.player.hp;
+    assert.equal(round.requestDogSummon('p1'), true);
+    step(round, idle(), pressLight());
+    const hit = stepUntil(round, events => events.some(event => event.type === 'hit'), 30);
+    assert.ok(hit.index <= 12, `the jab lands before the whistle (step ${hit.index})`);
+    assert.ok(s.player.hp < hp, 'the caller really took the hit');
+    assert.equal(dogSteps(hit.events, ['cancel']).length, 1);
+    assert.equal(dogSteps(hit.events, ['whistle']).length, 0, 'the whistle never began');
+    assert.equal(s.dogSummon.calls.player, 1, 'an interrupted call is not spent');
+    assert.equal(s.dogSummon.active.player, null);
+    // The restored call is available again once the caller is back on his feet.
+    for (let i = 0; i < 120 && !round.dogOf('p1').available; i++) step(round);
+    assert.deepEqual(round.dogOf('p1'), { calls: 1, available: true });
+    assert.equal(round.requestDogSummon('p1'), true, 'the next call starts');
+    round.dispose();
+  }
+  // After: the jab lands after the whistle began; the dog is already on its way.
+  {
+    const { round, s } = summonRound('p1', 600, 900);
+    assert.equal(round.requestDogSummon('p1'), true);
+    const events: FightEvent[] = [];
+    for (let i = 0; i < 13; i++) events.push(...step(round));
+    assert.equal(s.dogSummon.active.player?.committed, true, 'the whistle has begun');
+    step(round, idle(), pressLight());
+    const hit = stepUntil(round, events => events.some(event => event.type === 'hit'), 30);
+    events.push(...hit.events);
+    assert.ok(hit.index >= 10, 'the hit lands after the whistle');
+    const run = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 600);
+    events.push(...run.events);
+    assert.equal(dogSteps(events, ['whistle']).length, 1, 'the whistle began');
+    assert.equal(dogSteps(events, ['cancel']).length, 0, 'a hit after the whistle cannot cancel the call');
+    assert.equal(dogSteps(events, ['enter']).length, 1, 'the dog entered');
+    assert.equal(dogContact(events).dog!.outcome, 'bite');
+    assert.equal(s.dogSummon.calls.player, 0, 'the dog was spent by the whistle');
+    round.dispose();
+  }
+});
+
+test('pause freezes the call and the run; the resumed call produces exactly one dog', () => {
+  // Pause inside the call, before the whistle.
+  {
+    const { round, s } = summonRound('p1');
+    assert.equal(round.requestDogSummon('p1'), true);
+    for (let i = 0; i < 6; i++) step(round);
+    const before = s.dogSummon.active.player!.callTime;
+    round.pause();
+    for (let i = 0; i < 80; i++) step(round);
+    assert.equal(s.dogSummon.active.player?.callTime, before, 'a paused call does not advance');
+    assert.equal(s.dogSummon.active.player?.committed, false);
+    assert.equal(s.dogSummon.calls.player, 1, 'a paused call spends nothing');
+    round.resume();
+    const run = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 600);
+    assert.equal(dogSteps(run.events, ['whistle']).length, 1, 'exactly one whistle');
+    assert.equal(dogSteps(run.events, ['enter']).length, 1, 'exactly one dog');
+    assert.equal(dogContact(run.events).dog!.outcome, 'bite');
+    assert.equal(s.dogSummon.calls.player, 0);
+    round.dispose();
+  }
+  // Pause mid-run: the dog keeps its progress and bites once.
+  {
+    const { round, s } = summonRound('p1');
+    assert.equal(round.requestDogSummon('p1'), true);
+    stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'enter'), 120);
+    for (let i = 0; i < 20; i++) step(round);
+    const dog = { ...s.dogSummon.active.player! };
+    round.pause();
+    for (let i = 0; i < 80; i++) step(round);
+    assert.deepEqual(s.dogSummon.active.player, dog, 'pause keeps the dog exactly where it was');
+    round.resume();
+    const run = stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 600);
+    assert.equal(dogContact(run.events).dog!.outcome, 'bite');
+    assert.equal(s.worker.hp, s.worker.maxHp * .85, 'one bite after the resume');
+    assert.equal(dogSteps(run.events, ['contact']).length, 1);
+    round.dispose();
+  }
+});
+
+test('a new round and the explicit practice reset restore the call; the spent round refuses it', () => {
+  const spent = summonRound('p1');
+  assert.equal(spent.round.requestDogSummon('p1'), true);
+  stepUntil(spent.round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'contact'), 600);
+  assert.equal(spent.s.dogSummon.calls.player, 0);
+  stepUntil(spent.round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'leave'), 600);
+  assert.equal(spent.round.dogOf('p1').available, false, 'the same round refuses a second call');
+  assert.equal(spent.round.requestDogSummon('p1'), false);
+  spent.round.dispose();
+  // The next round is a new world with one call again.
+  const next = summonRound('p1');
+  assert.deepEqual(next.round.dogOf('p1'), { calls: 1, available: true }, 'the next round restores the call');
+  assert.equal(next.round.requestDogSummon('p1'), true);
+  next.round.dispose();
+  // The explicit practice reset restores the call and removes a live dog.
+  const practice = (() => {
+    const match = legacyMatch(); match.p1 = 'dogOfficer'; match.p2 = 'boxer';
+    const registry = fixtureRegistry();
+    const session = new FightSession('street', true, createFightState('street', true, match, registry), undefined, undefined, registry);
+    session.start();
+    for (let i = 0; i < 240 && (session.state as unknown as Fight).phase !== 'fighting'; i++) session.stepFrame(idle());
+    return session;
+  })();
+  const s = practice.state as unknown as Fight;
+  assert.equal(practice.requestDogSummon('p1'), true);
+  for (let i = 0; i < 20; i++) practice.stepFrame(idle());
+  assert.equal(s.dogSummon.active.player !== null, true);
+  stageFreePracticeMarks(s, false);
+  assert.deepEqual(s.dogSummon, initialDogSummonState(), 'the practice reset restores the call and removes the dog');
+});
+
+/** The training fixture of the moment codec: the dog Officer drives p1, the idle dummy p2 is the target. */
+function summonTraining(): { session: FightSession; s: Fight } {
+  const match = legacyMatch(); match.p1 = 'dogOfficer'; match.p2 = 'boxer';
+  const registry = fixtureRegistry();
+  const session = new FightSession('street', true, createFightState('street', true, match, registry), undefined, undefined, registry);
+  session.start();
+  const s = session.state as unknown as Fight;
+  for (let i = 0; i < 240 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
+  assert.equal(s.phase, 'fighting');
+  s.player.x = 600; s.worker.x = 900; s.player.facing = 1; s.worker.facing = -1;
+  return { session, s };
+}
+const options = { speed: 1 as const, hitboxes: false };
+
+test('a moment saved inside the call restores the same call and never starts a second dog', () => {
+  const { session, s } = summonTraining();
+  const registry = fixtureRegistry();
+  assert.equal(session.requestDogSummon('p1'), true);
+  for (let i = 0; i < 6; i++) session.stepFrame(idle());
+  assert.equal(s.dogSummon.active.player?.phase, 'call');
+  const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(s, options), { fighters: registry });
+  assert.deepEqual(snapshot.state.dogSummon, s.dogSummon, 'the file carries the call phase and the unspent call');
+  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const rs = restored as unknown as Fight;
+  assert.deepEqual(rs.dogSummon, s.dogSummon);
+  assert.equal(sessionOf(restored).requestDogSummon('p1'), false, 'the live call refuses a second dog');
+  let originalBites = 0, restoredBites = 0;
+  for (let i = 0; i < 600; i++) {
+    session.stepFrame(idle()); sessionOf(restored).stepFrame(idle());
+    originalBites += s.events.filter(event => event.type === 'dog' && event.dog?.phase === 'contact' && event.dog.outcome === 'bite').length;
+    restoredBites += rs.events.filter(event => event.type === 'dog' && event.dog?.phase === 'contact' && event.dog.outcome === 'bite').length;
+    if (s.dogSummon.active.player === null && rs.dogSummon.active.player === null && originalBites && restoredBites) break;
+  }
+  assert.equal(originalBites, 1, 'the original call produces one dog');
+  assert.equal(restoredBites, 1, 'the restored call continues the same dog');
+  assert.equal(s.worker.hp, s.worker.maxHp - s.worker.maxHp * .15);
+  assert.equal(rs.worker.hp, s.worker.hp, 'the restored bite takes the same single share');
+  assert.equal(rs.dogSummon.calls.player, 0);
+  session.dispose();
+  sessionOf(restored).dispose();
+});
+
+test('a moment saved inside the tug restores the hold and releases once, without a second bite', () => {
+  const { session, s } = summonTraining();
+  const registry = fixtureRegistry();
+  assert.equal(session.requestDogSummon('p1'), true);
+  for (let i = 0; i < 600 && s.dogSummon.active.player?.phase !== 'hold'; i++) session.stepFrame(idle());
+  assert.equal(s.dogSummon.active.player?.phase, 'hold');
+  assert.equal(s.worker.hp, s.worker.maxHp - s.worker.maxHp * .15);
+  const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(s, options), { fighters: registry });
+  assert.deepEqual(snapshot.state.dogSummon, s.dogSummon);
+  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const rs = restored as unknown as Fight;
+  assert.equal(rs.dogSummon.active.player?.phase, 'hold', 'the tug clock and phase survive the file');
+  assert.equal(rs.worker.hp, s.worker.hp, 'the bite damage is not refunded');
+  assert.equal(sessionOf(restored).requestDogSummon('p1'), false, 'the held dog refuses a second call');
+  let originalBites = 0, restoredBites = 0;
+  for (let i = 0; i < 300; i++) {
+    session.stepFrame(idle()); sessionOf(restored).stepFrame(idle());
+    originalBites += s.events.filter(event => event.type === 'dog' && event.dog?.phase === 'contact' && event.dog.outcome === 'bite').length;
+    restoredBites += rs.events.filter(event => event.type === 'dog' && event.dog?.phase === 'contact' && event.dog.outcome === 'bite').length;
+    if (s.dogSummon.active.player === null && rs.dogSummon.active.player === null) break;
+  }
+  assert.equal(originalBites, 0, 'the hold never bites again in the original');
+  assert.equal(restoredBites, 0, 'the restored hold never bites again');
+  assert.equal(rs.worker.hp, s.worker.hp, 'the restored tug leaves the same health');
+  assert.equal(s.worker.hp, s.worker.maxHp - s.worker.maxHp * .15);
+  session.dispose();
+  sessionOf(restored).dispose();
+});
+
+test('a moment file written before the dog loads full and idle, and a bad section rejects the file', () => {
+  const { session, s } = summonTraining();
+  const registry = fixtureRegistry();
+  const text = serializeTrainingSnapshot(s, options);
+  const legacy = JSON.parse(text) as { state: Record<string, unknown> };
+  delete legacy.state.dogSummon;
+  const parsed = parseTrainingSnapshot(JSON.stringify(legacy), { fighters: registry });
+  assert.deepEqual(parsed.state.dogSummon, initialDogSummonState(), 'a pre-dog file loads full and idle');
+  const restored = restoreTrainingSnapshot(parsed, registry) as unknown as Fight;
+  assert.deepEqual(restored.dogSummon, initialDogSummonState());
+  type DogFileSummon = { owner: string; target: string; phase: string; time: number; callTime: number; x: number; facing: number; committed: boolean; outcome: string | null };
+  type DogFile = { calls: { player: number; worker: number }; active: { player: DogFileSummon | null; worker: DogFileSummon | null } };
+  type MomentFile = { state: { dogSummon: DogFile } };
+  const base = (): MomentFile => JSON.parse(serializeTrainingSnapshot(s, options)) as MomentFile;
+  const good = base();
+  good.state.dogSummon = {
+    calls: { player: 0, worker: 1 },
+    active: {
+      player: { owner: 'player', target: 'worker', phase: 'run', time: 0, callTime: .26, x: 100, facing: 1, committed: true, outcome: null },
+      worker: null,
+    },
+  };
+  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(good), { fighters: registry }).state.dogSummon, good.state.dogSummon,
+    'a committed run with a spent call is a valid moment');
+  const cases: Array<[string, (dog: DogFile) => void]> = [
+    ['more calls than the catalog', dog => { dog.calls.player = combatData.dogSummon.calls + 1; }],
+    ['a run before the whistle', dog => { dog.active.player!.committed = false; }],
+    ['an unspent committed call', dog => { dog.calls.player = 1; }],
+    ['a hold without its outcome', dog => { dog.active.player!.phase = 'hold'; dog.active.player!.outcome = null; dog.active.player!.callTime = .34; }],
+    ['a target that is the owner', dog => { dog.active.player!.target = 'player'; }],
+    ['an unknown phase', dog => { dog.active.player!.phase = 'fetch'; }],
+  ];
+  for (const [name, mutate] of cases) {
+    const file = base();
+    file.state.dogSummon = {
+      calls: { player: 0, worker: 1 },
+      active: {
+        player: { owner: 'player', target: 'worker', phase: 'run', time: 0, callTime: .26, x: 100, facing: 1, committed: true, outcome: null },
+        worker: null,
+      },
+    };
+    mutate(file.state.dogSummon);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(file), { fighters: registry }), SnapshotError, name);
+  }
+  session.dispose();
+});

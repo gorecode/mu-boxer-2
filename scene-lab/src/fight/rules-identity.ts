@@ -83,8 +83,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * Version 26 is that bump for tying an armed shot release to the execution that started it
  * (#575): a cleared or replaced shot action — a training dummy change included — now disarms
  * the window before the boundary instead of spending a cartridge from a dead pose.
+ * Version 27 is that bump for the Officer's shepherd summon combat model (#568): the
+ * standing call, its whistle boundary, the dog's entry and run, the three outcomes and
+ * the tug hold join the step order and the state, so a moment recorded before the dog
+ * replays under other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 26;
+export const RULES_IDENTITY_VERSION = 27;
 
 export interface RulesIdentity { version: number; digest: string }
 

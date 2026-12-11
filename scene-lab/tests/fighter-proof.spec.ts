@@ -176,6 +176,71 @@ test('the lighting lab stages the fixture lineup through its real factory', asyn
   expect(errors.join('\n'), 'no page errors').toBe('');
 });
 
+type ProofLightingApi = {
+  missing(): string | null;
+  lineup(): { p1: string; p2: string } | null;
+  seek(seconds: number): void;
+  lab(): { scenario(id: string): void; restart(): void; stats(): { scenario: string } } | undefined;
+};
+const proofLightingProbe = (page: Page): Promise<{ missing: string | null; scenario: string; lineup: { p1: string; p2: string } | null }> =>
+  page.evaluate(() => {
+    const api = (window as unknown as { proofLighting: ProofLightingApi }).proofLighting;
+    return { missing: api.missing(), scenario: api.lab()!.stats().scenario, lineup: api.lineup() };
+  });
+
+test('the lighting lab resolves an incompatible direct link onto the neutral fallback (#552)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop WebGL route');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const waitReady = async (): Promise<void> => {
+    await page.waitForFunction(() => (document.getElementById('host-log')?.textContent ?? '').includes('ready'), undefined, { timeout: 60_000 });
+  };
+
+  // A direct link into jabs on the idle-only scout lineup: startup resolves
+  // through the same requirement resolver as activation — both panes keep the
+  // neutral stance and the missing condition is named, not silent.
+  await page.goto(`${lightingUrl}?walk=1&scenario=jabs`);
+  await waitReady();
+  const expectedMissing = 'РАЗВЕДЧИК не владеет: джеб — «Джеб, второй, боковой» заменён нейтральным прогоном';
+  expect(await proofLightingProbe(page)).toEqual({ missing: expectedMissing, scenario: 'idle', lineup: { p1: 'scout', p2: 'boxer' } });
+  for (const canvas of ['#baseline', '#lit']) {
+    await expect(page.locator(canvas)).toHaveAttribute('data-scenario', 'idle');
+    await expect(page.locator(canvas)).toHaveAttribute('data-lineup-p1', 'scout');
+    await expect(page.locator(canvas)).toHaveAttribute('data-player-action', '');
+    await expect(page.locator(canvas)).toHaveAttribute('data-worker-action', '');
+  }
+  await page.screenshot({ path: path.join(shots, 'proof-lighting-jabs-fallback-1366x768-ru.png') });
+
+  // A compatible preset clears the explanation; the same jabs request falls
+  // back again through the activation path that used to throw on the scout.
+  await page.evaluate(() => (window as unknown as { proofLighting: ProofLightingApi }).proofLighting.lab()!.scenario('idle'));
+  expect((await proofLightingProbe(page)).missing).toBeNull();
+  await page.evaluate(() => (window as unknown as { proofLighting: ProofLightingApi }).proofLighting.lab()!.scenario('jabs'));
+  const fallback = await proofLightingProbe(page);
+  expect(fallback.scenario, 'the requested jabs stays resolved onto the neutral preview').toBe('idle');
+  expect(fallback.missing).toBe(expectedMissing);
+
+  // Seek and restart carry the resolved preset: the fallback and its
+  // explanation survive both, and the seated scout keeps his stance.
+  await page.evaluate(() => (window as unknown as { proofLighting: ProofLightingApi }).proofLighting.seek(1));
+  expect(await proofLightingProbe(page)).toEqual(fallback);
+  await page.evaluate(() => (window as unknown as { proofLighting: ProofLightingApi }).proofLighting.lab()!.restart());
+  expect(await proofLightingProbe(page)).toEqual(fallback);
+  await page.screenshot({ path: path.join(shots, 'proof-lighting-jabs-fallback-seek-1366x768-ru.png') });
+
+  // The built-in Boxer pair still runs the authored jabs: the resolution only
+  // replaces what the seated lineup cannot stage.
+  await page.goto(`${lightingUrl}?scenario=jabs&p1=boxer`);
+  await waitReady();
+  const compatible = await proofLightingProbe(page);
+  expect(compatible.scenario).toBe('jabs');
+  expect(compatible.missing).toBeNull();
+  await expect(page.locator('#baseline')).toHaveAttribute('data-scenario', 'jabs');
+  await expect(page.locator('#lit')).toHaveAttribute('data-scenario', 'jabs');
+  expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
 /** Waits for the versus host countdown to reach the live phase. */
 async function waitVersus(page: Page): Promise<void> {
   const arena = page.locator('#arena');

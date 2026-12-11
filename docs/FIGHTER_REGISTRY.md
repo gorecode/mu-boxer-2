@@ -171,6 +171,9 @@ reactions; the hold-to-get-up still reads the raw direction.
 
 ## Adding a fighter: the one-entry onboarding flow (#517)
 
+Start with the [fighter creation rules](FIGHTER_CREATION.md) for the minimum
+sprite set and in-fight acceptance checks.
+
 A new character built from existing mechanics registers exactly once, in the
 descriptor list of `FIGHTERS` (`fight/fighters.ts`). Nothing else changes:
 every mode and DEV tool derives its view of the fighter from that one
@@ -236,7 +239,10 @@ anyway is a named error.
 **Media validation** — the validator checks declared indices against the
 registered drawing counts (`sprite-sets.ts`) at registration: an idle or walk
 cel past the set's count, a duration that is not a positive finite ms value,
-or a repeated idle index is an authoring error before any consumer runs. The
+or a repeated idle index is an authoring error before any consumer runs. A
+granted attack whose baseline cels reach past the fighter's drawings is the
+same named error, naming the fighter, the move and the unavailable drawing,
+while the gate keeps its own art check for an edited session catalog. The
 asset loader still loads every registered set; a descriptor with valid owned
 assets needs no load branch anywhere.
 

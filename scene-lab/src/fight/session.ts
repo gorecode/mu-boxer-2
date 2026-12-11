@@ -21,6 +21,7 @@ import { AbilityGate } from './abilities.ts';
 import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
 import { Shots, shotAmmo, startShot } from './shot.ts';
+import { DogSummons, dogCalls, startDogSummon } from './dog.ts';
 import { RoundLifecycle } from './round.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
@@ -47,6 +48,7 @@ export class FightSession {
   private readonly contacts: ContactResolver;
   private readonly projectiles: Projectiles;
   private readonly shots: Shots;
+  private readonly dogs: DogSummons;
   private readonly round: RoundLifecycle;
   private disposed = false;
   constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig, fighters: FighterRegistry = FIGHTERS) {
@@ -58,12 +60,13 @@ export class FightSession {
     const p2 = fighters.descriptor(this.mutable.match.p2);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
-    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, dogsOf = () => this.dogs;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
       abilities: this.abilities, fighters,
       fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
       get projectiles() { return projectilesOf(); }, get shots() { return shotsOf(); },
+      get dogs() { return dogsOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
     this.context = context;
@@ -78,6 +81,7 @@ export class FightSession {
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
     this.projectiles = new Projectiles(context);
     this.shots = new Shots(context);
+    this.dogs = new DogSummons(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
   }
@@ -155,6 +159,21 @@ export class FightSession {
   requestShot(seat: Seat): boolean {
     this.alive();
     return startShot(this.context, seat);
+  }
+  /**
+   * The live dog-summon contract of one seat (#568): the calls left this round and
+   * whether the shared gate would start the call right now. Read-only for hosts and
+   * tests; the integration task that ships the art owns the player-facing mapping.
+   */
+  dogOf(seat: Seat): { calls: number; available: boolean } {
+    this.alive();
+    const s = this.mutable;
+    return { calls: dogCalls(s, seat), available: this.abilities.allows(s, seat, 'dogSummon') };
+  }
+  /** The seat's voluntary dog-call request: one shared-gate revalidation, then the call sequence (#568). */
+  requestDogSummon(seat: Seat): boolean {
+    this.alive();
+    return startDogSummon(this.context, seat);
   }
   /** Diagnostic: how the last consumed sample disposed every traced press; null before the first traced sample. */
   get inputTrace(): InputTraceReport | null { return this.commands.lastTrace; }
@@ -277,6 +296,9 @@ export class FightSession {
     if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!, acted.get('player')!);
     if (workerReady) this.updateWalk(s, 'worker', beforeWalk.get('worker')!, acted.get('worker')!);
     this.contacts.resolve();
+    // The shepherd runs on the same unfrozen clock as the clod and the shot (#568); it
+    // sees this step's contacts, so a hit before the whistle cancels the call at once.
+    this.dogs.step(frozen ? 0 : dt);
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
     this.contacts.separate(dt); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
   }
