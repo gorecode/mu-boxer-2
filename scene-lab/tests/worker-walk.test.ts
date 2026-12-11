@@ -381,6 +381,19 @@ test('pressing into a bracing opponent keeps the stance instead of stepping in p
   push.round.dispose();
 });
 
+test('a residual knockback moves the walking worker without driving the cycle', () => {
+  // #523: the directed cycle counts the ground the seat's own walk command resolved; the
+  // passive pushback still carries the body but never enters the phase.
+  const { round: r, s } = round({ p1: 'worker', p2: 'boxer' });
+  const speed = characterWalkSpeed('worker');
+  s.player.knockback = 200;
+  const xAt = s.player.x;
+  run(r, 20 * dt, { right: true });
+  assert.ok(s.player.walk !== null && Math.abs(s.player.walk - 20 * dt * speed) < 1e-6, `the phase counts the commanded ground only: ${s.player.walk}`);
+  assert.ok(s.player.x - xAt > 20 * dt * speed + 1, `the knockback still moved the body: ${s.player.x - xAt}`);
+  r.dispose();
+});
+
 test('passive body separation never starts the walk cycle', () => {
   const { round: r, s } = round({ p1: 'worker', p2: 'worker' }, 300);
   // The opponent walks into the idle worker: separation pushes the idle seat without input.
