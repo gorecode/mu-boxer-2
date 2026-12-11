@@ -11,7 +11,7 @@ import { combatData } from '../src/fight/combat-data.ts';
 import { fighterVitals } from '../src/fight/fighters.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { createFightState, legacyMatch } from '../src/fight/state.ts';
-import { currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION, type RulesIdentity } from '../src/fight/rules-identity.ts';
+import { currentRulesData, currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION, type RulesIdentity } from '../src/fight/rules-identity.ts';
 import type { MatchConfig } from '../src/fight/types.ts';
 import {
   MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
@@ -374,6 +374,26 @@ test('the stored rules identity matches the current build and rejects other rule
   }
   assert.equal(JSON.stringify(snapshotCels(moves)), before, 'the profile is untouched by the rejected imports');
   assert.deepEqual(roundtrip(s), reference(s), 'a correct file still loads after the failures');
+});
+
+test('a moment recorded before the walk data joined the rules identity is refused (#533)', () => {
+  // The identity the previous build stored: mechanics version 27 over the descriptor slice without the walk clip.
+  const previous: RulesIdentity = { version: 27, digest: 'd1e592dfc3d31603' };
+  const withoutWalk = Object.fromEntries(Object.entries(currentRulesData().fighters as Record<string, Record<string, unknown>>).map(([id, fighter]) => {
+    const rest = { ...fighter };
+    delete rest.walk;
+    return [id, rest];
+  }));
+  assert.equal(rulesDigest({ catalog: combatData, fighters: withoutWalk }), previous.digest, 'the previous digest is this projection without the walk clip');
+  const s = training('after-hit');
+  advance(s, .12, { light: true });
+  const text = serializeTrainingSnapshot(s, options);
+  const file = JSON.parse(text) as { rules: RulesIdentity };
+  assert.notDeepEqual(file.rules, previous);
+  file.rules = previous;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)),
+    new RegExp(`версия механики 27 вместо ${RULES_IDENTITY_VERSION}`), 'the refusal names both mechanics versions');
+  assert.deepEqual(parseTrainingSnapshot(text).rules, currentRulesIdentity(), 'the same moment on the current build still loads');
 });
 
 test('edited cels travel with the moment while the rules identity stays the current one', () => {

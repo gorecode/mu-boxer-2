@@ -395,8 +395,10 @@ export function fighterIdlePose(id: CharacterId, time: number, source: FighterRe
 
 /**
  * The rule-bearing slice of the registry for the rules identity: capabilities,
- * vitals and geometry references and the policy keys. Presentation-only data
- * (roster flag, name key, portrait, idle and walk clip timing) stays out.
+ * vitals and geometry references, the policy keys and the declared walk clip
+ * (#533) — its stride bounds the seat's walk phase and its drawings carry the
+ * pose-bound contact geometry of that phase. Presentation-only data (roster
+ * flag, name key, portrait, idle clip) stays out.
  */
 export function ruleBearingFighterData(source: FighterRegistry = FIGHTERS): Record<string, unknown> {
   return Object.fromEntries(source.ids.map(id => {
@@ -406,6 +408,7 @@ export function ruleBearingFighterData(source: FighterRegistry = FIGHTERS): Reco
       control: d.control,
       geometry: d.geometry,
       spriteSet: d.art.spriteSet,
+      walk: d.art.walk ? { set: d.art.walk.set, poses: d.art.walk.poses, stride: d.art.walk.stride } : null,
       commands: d.commands,
       grants: d.grants,
       policy: d.policy ?? null,
