@@ -10,7 +10,7 @@ import { createFightState, initialDogSummonState, legacyMatch } from '../src/fig
 import { SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
-import type { Fight, FightEvent } from '../src/fight/types.ts';
+import type { Fight, FightEvent, MatchConfig } from '../src/fight/types.ts';
 
 const idle = (): FightInput => idleFightInput();
 const pressLight = (): FightInput => ({ ...idle(), events: [{ type: 'press', button: 'light' }] });
@@ -448,4 +448,80 @@ test('a moment file written before the dog loads full and idle, and a bad sectio
     assert.throws(() => parseTrainingSnapshot(JSON.stringify(file), { fighters: registry }), SnapshotError, name);
   }
   session.dispose();
+});
+
+type FileSummon = { owner: string; target: string; phase: string; time: number; callTime: number; x: number; facing: number; committed: boolean; outcome: string | null };
+type FileDogSection = { calls: { player: number; worker: number }; active: { player: FileSummon | null; worker: FileSummon | null } };
+type FileWithDog = { state: { worker: { x: number }; dogSummon: FileDogSection } };
+
+/** A frozen training moment of one lineup, written by the current build. */
+function momentOf(match: MatchConfig, registry: FighterRegistry): { session: FightSession; s: Fight; text: string } {
+  const session = new FightSession('street', true, createFightState('street', true, match, registry), undefined, undefined, registry);
+  session.start();
+  const s = session.state as unknown as Fight;
+  for (let i = 0; i < 240 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
+  assert.equal(s.phase, 'fighting');
+  s.player.x = 600; s.worker.x = 860; s.player.facing = 1; s.worker.facing = -1;
+  return { session, s, text: serializeTrainingSnapshot(s, options) };
+}
+
+/** Writes one otherwise valid live summon of the given phase into a moment file of the given seat. */
+function withLiveSummon(text: string, owner: 'player' | 'worker', phase: 'call' | 'run' | 'hold'): string {
+  const file = JSON.parse(text) as FileWithDog;
+  const committed = phase !== 'call';
+  file.state.dogSummon.calls[owner] = committed ? 0 : combatData.dogSummon.calls;
+  file.state.dogSummon.active[owner] = {
+    owner, target: owner === 'player' ? 'worker' : 'player', phase, time: .1, callTime: committed ? .34 : .1,
+    x: file.state.worker.x - 100, facing: 1, committed, outcome: phase === 'hold' ? 'bite' : null,
+  };
+  return JSON.stringify(file);
+}
+
+test('a live summon is refused when the saved lineup grants no call to its owner (#602)', () => {
+  const registry = fixtureRegistry();
+  const shipped = momentOf(legacyMatch(), FIGHTERS);
+  const officerHero = momentOf({ p1: 'dogOfficer', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, registry);
+  const officerDummy = momentOf({ p1: 'boxer', p2: 'dogOfficer', controllers: { p1: 'human', p2: 'ai' } }, registry);
+  // Neither shipped seat declares the call: the same otherwise valid summon is refused in both seats.
+  for (const [owner, character] of [['player', 'boxer'], ['worker', 'worker']] as const) {
+    for (const phase of ['call', 'run', 'hold'] as const) {
+      const file = withLiveSummon(shipped.text, owner, phase);
+      assert.throws(() => parseTrainingSnapshot(file), SnapshotError, `${owner}/${phase}`);
+      assert.throws(() => parseTrainingSnapshot(file), /нет способности «dogSummon»/, `${owner}/${phase}`);
+      assert.throws(() => parseTrainingSnapshot(file), new RegExp(`«${character}»`), `${owner}/${phase} names the occupant`);
+    }
+  }
+  // The granted seat keeps every phase; the seat beside it in the same file stays refused.
+  for (const phase of ['call', 'run', 'hold'] as const) {
+    const hero = parseTrainingSnapshot(withLiveSummon(officerHero.text, 'player', phase), { fighters: registry });
+    assert.equal(hero.state.dogSummon.active.player?.phase, phase, `the granted hero seat keeps the ${phase}`);
+    assert.throws(() => parseTrainingSnapshot(withLiveSummon(officerHero.text, 'worker', phase), { fighters: registry }),
+      /нет способности «dogSummon»/, `the ungranted dummy seat refuses the ${phase}`);
+    const dummy = parseTrainingSnapshot(withLiveSummon(officerDummy.text, 'worker', phase), { fighters: registry });
+    assert.equal(dummy.state.dogSummon.active.worker?.phase, phase, `the granted dummy seat keeps the ${phase}`);
+    assert.throws(() => parseTrainingSnapshot(withLiveSummon(officerDummy.text, 'player', phase), { fighters: registry }),
+      /нет способности «dogSummon»/, `the ungranted hero seat refuses the ${phase}`);
+  }
+  // A granted moment still restores the live summon and its spent call.
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(withLiveSummon(officerHero.text, 'player', 'hold'), { fighters: registry }), registry) as unknown as Fight;
+  assert.equal(restored.dogSummon.active.player?.phase, 'hold');
+  assert.equal(restored.dogSummon.calls.player, 0);
+  // A compatible file without the section and an idle section still restore with idle summons.
+  const withoutSection = JSON.parse(shipped.text) as { state: Record<string, unknown> };
+  delete withoutSection.state.dogSummon;
+  const idleFile = parseTrainingSnapshot(JSON.stringify(withoutSection));
+  assert.deepEqual(idleFile.state.dogSummon, initialDogSummonState(), 'a file without the section loads full and idle');
+  assert.deepEqual((restoreTrainingSnapshot(idleFile) as unknown as Fight).dogSummon, initialDogSummonState());
+  const idleCalls = JSON.parse(shipped.text) as FileWithDog;
+  idleCalls.state.dogSummon.calls = { player: 0, worker: 1 };
+  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(idleCalls)).state.dogSummon.calls, { player: 0, worker: 1 },
+    'idle summons of an ungranted seat stay a compatible moment');
+  // The refusal adopts nothing: the frozen moment keeps its lineup, its health and no live summon on resume.
+  const hp = shipped.s.worker.hp;
+  assert.throws(() => parseTrainingSnapshot(withLiveSummon(shipped.text, 'player', 'run')), /нет способности «dogSummon»/);
+  for (let i = 0; i < 360; i++) shipped.session.stepFrame(idle());
+  assert.deepEqual(shipped.s.dogSummon, initialDogSummonState(), 'the refused file leaves no live summon behind');
+  assert.equal(shipped.s.worker.hp, hp, 'nothing bites after the refusal');
+  assert.deepEqual(shipped.s.match, legacyMatch(), 'the active lineup is untouched');
+  shipped.session.dispose(); officerHero.session.dispose(); officerDummy.session.dispose();
 });

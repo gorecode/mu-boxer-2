@@ -255,3 +255,41 @@ test('moment export and import are available only in an active training fight', 
   await expect(arena).toHaveAttribute('data-training', 'false'); await expect(arena).toHaveAttribute('data-phase', 'fighting');
   await expect(page.locator('#training-export')).toBeDisabled(); await expect(page.locator('#training-import')).toBeDisabled();
 });
+
+test('a live summon for a fighter without the call is refused and leaves the frozen moment intact (#602)', async ({ page }, info) => {
+  test.slow(); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await begin(page); const arena = page.locator('#arena');
+  await page.locator('#training-freeze').click(); await page.clock.runFor(1000);
+  await expect(arena).toHaveAttribute('data-frozen', 'true');
+  const downloadPromise = page.waitForEvent('download'); await page.locator('#training-export').click();
+  const download = await downloadPromise, path = (await download.path())!;
+  const saved = await moment(page);
+  type Source = { state: { worker: { x: number }; dogSummon: { calls: { player: number; worker: number }; active: { player: Record<string, unknown> | null; worker: Record<string, unknown> | null } } } };
+  const source = async () => JSON.parse(await readFile(path, 'utf8')) as Source;
+  const exported = await source();
+  expect(exported.state.dogSummon.active).toEqual({ player: null, worker: null });
+
+  // The reported file: a committed run owned by the Boxer, whose descriptor grants no call.
+  for (const [owner, target, character] of [['player', 'worker', 'boxer'], ['worker', 'player', 'worker']] as const) {
+    const forged = await source();
+    forged.state.dogSummon.calls[owner] = 0;
+    forged.state.dogSummon.active[owner] = { owner, target, phase: 'run', time: .1, callTime: .34, x: forged.state.worker.x - 100, facing: 1, committed: true, outcome: null };
+    const file = info.outputPath(`ungranted-${owner}-summon-moment.json`); await writeFile(file, JSON.stringify(forged));
+    await pick(page, file);
+    await expect(page.locator('#training-status')).toContainText('нет способности «dogSummon»');
+    await expect(page.locator('#training-status')).toContainText(`«${character}»`);
+    await page.clock.runFor(500);
+    // The refusal adopts nothing: the frozen moment, the lineup and the health stay as they were.
+    expect(await moment(page)).toEqual(saved);
+    await expect(arena).toHaveAttribute('data-frozen', 'true');
+    await expect(arena).toHaveAttribute('data-player-character', 'boxer');
+    await expect(arena).toHaveAttribute('data-opponent-character', 'worker');
+  }
+
+  // Resuming the untouched moment deals no bite: the refused summon never reached the session.
+  await page.locator('#training-freeze').click(); await expect(arena).toHaveAttribute('data-frozen', 'false');
+  await page.clock.runFor(3000);
+  await expect(page.locator('#worker-hp')).toHaveText(saved.workerHp ?? '');
+  expect(errors).toEqual([]);
+  await page.close();
+});
