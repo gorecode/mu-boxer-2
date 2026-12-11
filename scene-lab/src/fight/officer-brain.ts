@@ -3,7 +3,7 @@ import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { startDogSummon } from './dog.ts';
-import { shotAmmo, shotInRange, startShot } from './shot.ts';
+import { shotAmmo, shotDownInRange, shotInRange, startShot } from './shot.ts';
 import { opponentSeat, seatSlot } from './state.ts';
 import type { Seat } from './types.ts';
 
@@ -18,7 +18,7 @@ export const officerApproachAbove = 520;
 export const officerRetreatBelow = 300;
 
 /**
- * Whether the forward situation offers the paced CPU a useful shot (#521): the
+ * Whether the forward situation offers the paced CPU a useful straight shot (#521): the
  * standing opponent inside the authored band, neither crouching under the high
  * line nor down, invulnerable or already beaten. The gate revalidates grant,
  * stance and magazine at the request itself; this read only chooses the moment.
@@ -31,13 +31,26 @@ export function officerShotOpportunity(context: CombatContext, seat: Seat): bool
 }
 
 /**
- * Campaign policy of the District Officer (#497/#504/#521). He owns ground walking
- * and the approved shot in the production grant, so the shared gate answers every
+ * Whether the descending query of the downward aim (#522) reaches the opposing body
+ * right now: a grounded crouching target whose hurt geometry the predicted path
+ * intersects, neither down, invulnerable nor already beaten. The shared magazine and
+ * the live gate are revalidated at the request itself; this read only chooses the aim.
+ */
+export function officerShotDownOpportunity(context: CombatContext, seat: Seat): boolean {
+  const s = context.state, p = s[seatSlot[opponentSeat(seat)]];
+  if (shotAmmo(s, seat) <= 0 || !shotDownInRange(context, seat)) return false;
+  return p.hp > 0 && p.y === 0 && p.crouch && p.reaction === null && p.invulnerable <= 0;
+}
+
+/**
+ * Campaign policy of the District Officer (#497/#504/#521/#522). He owns ground walking
+ * and both approved shots in the production grant, so the shared gate answers every
  * other request with idle; each step revalidates the request and its live
- * eligibility before the body moves or the gun fires. The shot rides the same gate
+ * eligibility before the body moves or the gun fires. The shots ride the same gate
  * through the ordinary request path: he asks only while his magazine holds, the
- * standing opponent stands inside his forward band and the pacing cadence allows
- * another attempt, and a refused request never invents an ungranted attack. The
+ * cadence allows another attempt and the chosen aim sees its target — the
+ * horizontal band for a standing opponent, the descending query for a crouching
+ * one — and a refused request never invents an ungranted attack. The
  * once-per-round shepherd call (#569) also rides the shared gate: a grounded
  * opponent is the moment, and a spent call simply refuses. The passive components
  * still process damage, hitstop, displacement, HP and the round result on the
@@ -65,13 +78,21 @@ export class OfficerBrain implements CpuPolicy {
       this.context.fighter(slot).motion.move(0, dt);
       return;
     }
-    // The paced shot: requested only while the grant, the magazine, the live state,
-    // the forward band and the cadence answer together, and never mid-recovery. The
-    // deadline rides in the fight state (#576): a saved or restored moment keeps the
-    // same next allowed attempt the uninterrupted session had.
-    if (s.time >= s.shot.nextShotAt[slot] && officerShotOpportunity(this.context, this.seat) && startShot(this.context, this.seat)) {
-      s.shot.nextShotAt[slot] = s.time + combatData.shot.cpuCooldown;
-      return;
+    // The paced shot (#521, #522): requested only while the grant, the magazine, the
+    // live state and the cadence answer together, and never mid-recovery. A crouching
+    // target the descending query reaches gets the downward aim; every ordinary
+    // standing target keeps the horizontal choice, at the same spacing and pacing.
+    // The deadline rides in the fight state (#576): a saved or restored moment keeps
+    // the same next allowed attempt the uninterrupted session had.
+    if (s.time >= s.shot.nextShotAt[slot]) {
+      const down = officerShotDownOpportunity(this.context, this.seat);
+      const fired = down
+        ? startShot(this.context, this.seat, 'shotDown')
+        : officerShotOpportunity(this.context, this.seat) && startShot(this.context, this.seat);
+      if (fired) {
+        s.shot.nextShotAt[slot] = s.time + combatData.shot.cpuCooldown;
+        return;
+      }
     }
     const gap = Math.abs(p.x - me.x), toward = Math.sign(p.x - me.x);
     const direction = gap > officerApproachAbove ? toward : gap < officerRetreatBelow ? -toward : 0;

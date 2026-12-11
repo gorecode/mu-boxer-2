@@ -593,7 +593,7 @@ function parseShot(raw: unknown): ShotState {
     inner.keys(p, ['owner', 'exec', 'remaining']);
     const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
     if (named !== owner) inner.bad('owner');
-    return { owner: named, exec: inner.int(p.exec, 1, 1e9, 'exec'), remaining: inner.num(p.remaining, 0, combatData.shot.release, 'remaining') };
+    return { owner: named, exec: inner.int(p.exec, 1, 1e9, 'exec'), remaining: inner.num(p.remaining, 0, Math.max(combatData.shot.release, combatData.shot.down.release), 'remaining') };
   };
   // The pending cadence deadline (#576): a fight-clock second, so it may already lie in
   // the past when the moment was taken after the wait ran out; a file without the field

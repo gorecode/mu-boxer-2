@@ -113,8 +113,22 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   // lower and holster exactly as the registration times them (#521).
   assert.deepEqual(move.cels.map(cel => cel.pose), [8, 9, 10, 10, 9, 8], 'the cels reference the three approved keys');
   for (const cel of move.cels) assert.ok(cel.hurt.length >= 3, 'every shot phase carries its measured hurt envelope');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'dogSummon'], 'the production Officer owns the walk, the guards, the shot and the dog call (#521, #569, #599)');
-  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot']);
+  // The downward aim (#522) shares the boundary, the range, the shares, the magazine
+  // and the cadence, and its own clip reuses B's draw and holster keys around the
+  // approved down-aim key at the authored muzzle.
+  const down = combatData.shot.down;
+  const downMove = combatData.moves.shotDown;
+  const downWindup = downMove.cels.slice(0, downMove.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
+  assert.ok(Math.abs(downWindup - down.release) < 1e-9, 'the down clip windup is its release boundary');
+  assert.equal(down.release, tuning.release, 'the downward aim shares B\'s release boundary');
+  assert.equal(down.slope, 0.85, 'the preview down slope ships in the catalog');
+  assert.ok(Math.abs(down.muzzle.ahead - (364 - 205) * 1.07) < 1e-9);
+  assert.ok(Math.abs(down.muzzle.height - (570 - 273) * 1.07) < 1e-9);
+  assert.deepEqual(downMove.cels.map(cel => cel.pose), [8, 9, 19, 19, 9, 8], 'the down cels reuse B\'s draw and holster keys around the approved down-aim key');
+  for (const cel of downMove.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
+  assert.deepEqual(combatData.geometry.officerShotDown.length, 1, 'one measured envelope for the down-aim key');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon'], 'the production Officer owns the walk, the guards, both shots and the dog call (#521, #569, #599, #522)');
+  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown']);
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
 });
@@ -147,7 +161,7 @@ test('a clean hit takes 25% of the target max health from either seat and facing
   const release = fireAndRelease(right, 'p1');
   assert.ok(release.index >= 20 && release.index <= 26, 'the release lands at the 190 ms boundary of fixed steps');
   const shotEvent = release.events.find(event => event.type === 'shot')!;
-  assert.deepEqual(shotEvent.shot, { phase: 'release', owner: 'player', outcome: 'hit', ammo: 5 });
+  assert.deepEqual(shotEvent.shot, { phase: 'release', owner: 'player', outcome: 'hit', ammo: 5, kind: 'shot' });
   assert.equal(shotEvent.target, 'player');
   assert.equal(sr.worker.hp, 150, '200 max health lose exactly 50');
   assert.equal(sr.shot.ammo.player, 5);
@@ -164,7 +178,7 @@ test('a clean hit takes 25% of the target max health from either seat and facing
   const sl = begin(left);
   const releaseLeft = fireAndRelease(left, 'p2');
   const shotEventLeft = releaseLeft.events.find(event => event.type === 'shot')!;
-  assert.deepEqual(shotEventLeft.shot, { phase: 'release', owner: 'worker', outcome: 'hit', ammo: 5 });
+  assert.deepEqual(shotEventLeft.shot, { phase: 'release', owner: 'worker', outcome: 'hit', ammo: 5, kind: 'shot' });
   assert.equal(sl.player.hp, 150, 'the mirrored seat applies the same share');
   assert.ok(shotEventLeft.x < sl.worker.x, 'the muzzle sits ahead of the left-facing shooter');
   left.dispose();
@@ -667,16 +681,24 @@ test('the production Officer fires through the same gate as any granted seat', (
   round.dispose();
 });
 
-test('the paced CPU refuses a steady crouch, a spent magazine and an ungranted seat', () => {
+test('the paced CPU answers a steady crouch with the downward aim, and refuses a spent magazine and an ungranted seat', () => {
   const crouchRound = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
   const crouched = begin(crouchRound);
   // Isolate the shot cadence: the once-per-round dog call has its own coverage (#569).
   crouched.dogSummon.calls.worker = 0;
-  // The boxer holds a steady crouch inside the band: the high line never pays.
+  // The boxer holds a steady crouch: the high line never pays, so the Officer closes
+  // in and the descending query answers the crouch where it reaches (#522).
   crouched.player.crouch = true;
-  for (let i = 0; i < 400 && crouchRound.outcome() === null; i++) crouchRound.stepCpuRound(holdDown());
-  assert.equal(crouched.player.hp, crouched.player.maxHp, 'a steady crouch never draws fire');
-  assert.equal(crouched.shot.ammo.worker, 6, 'the magazine stays full against the crouch');
+  const aims = new Set<string>();
+  for (let i = 0; i < 600 && aims.size === 0 && crouchRound.outcome() === null; i++) {
+    crouchRound.stepCpuRound(holdDown());
+    for (const event of (crouchRound.state as unknown as Fight).events as FightEvent[]) {
+      if (event.type === 'shot') aims.add(event.shot!.kind);
+    }
+  }
+  assert.deepEqual([...aims], ['shotDown'], 'a steady crouch draws only the downward fire');
+  assert.ok(crouched.player.hp < crouched.player.maxHp, 'the descending shot reached the crouch');
+  assert.ok(crouched.shot.ammo.worker < 6, 'the shared magazine paid the release');
   crouchRound.dispose();
 
   const spentRound = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
@@ -777,15 +799,18 @@ test('a moment saved just before the CPU cadence deadline restores the same next
 test('a moment saved after the CPU cadence deadline ran out keeps the wait disarmed (#576)', () => {
   const s = officerTraining();
   afterFirstRelease(s);
-  // The boxer crouches: the paced gate refuses while the deadline runs out dry.
-  for (let i = 0; i < 300 && s.time < s.shot.nextShotAt.worker; i++) stepFight(s, { ...idleInput(), down: true }, dt);
-  assert.ok(s.time >= s.shot.nextShotAt.worker, 'the wait ran out under the crouch');
-  assert.equal(s.shot.ammo.worker, 5, 'a steady crouch drew no second shot');
+  // The boxer is untouchable while the deadline runs out dry: both aims refuse an
+  // invulnerable target, so the paced gate asks and is answered with nothing.
+  s.player.invulnerable = 5;
+  for (let i = 0; i < 300 && s.time < s.shot.nextShotAt.worker; i++) stepFight(s, idleInput(), dt);
+  assert.ok(s.time >= s.shot.nextShotAt.worker, 'the wait ran out on the untouchable target');
+  assert.equal(s.shot.ammo.worker, 5, 'an untouchable target drew no second shot');
+  s.player.invulnerable = 0;
   const inMemory = copyTraining(s);
   const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
   assert.equal(fromFile.shot.nextShotAt.worker, s.shot.nextShotAt.worker, 'the spent deadline rides the file');
   assert.ok(fromFile.shot.nextShotAt.worker <= fromFile.time, 'the restored deadline already lies in the past');
-  // Equal idle steps un-crouch the boxer: the three sessions ask together and release together.
+  // Equal idle steps clear the protection: the three sessions ask together and release together.
   const branches: Fight[] = [s, inMemory, fromFile];
   for (let i = 0; i < 300; i++) {
     const states = branches.map(t => { stepFight(t, idleInput(), dt); return behavior(t); });

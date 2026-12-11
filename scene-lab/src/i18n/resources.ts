@@ -434,6 +434,7 @@ export const hud = {
     lowHigh: 'ПОДСЕЧКА → СВЕРХУ',
     dirtFlick: 'ПОДБРОС ЗЕМЛИ',
     shot: 'ВЫСТРЕЛ',
+    shotDown: 'ВЫСТРЕЛ ВНИЗ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
@@ -488,6 +489,7 @@ export const hud = {
     workerSpin: 'ВЕРТУШКА · ВПЕРЁД ×2 + {{heavy}}',
     workerDirtFlick: 'ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + {{light}}',
     officerShot: 'ВЫСТРЕЛ · НАЗАД → ВПЕРЁД + {{light}}',
+    officerShotDown: 'ВЫСТРЕЛ ВНИЗ · ВПЕРЁД → НАЗАД + {{light}}',
     officerDog: 'СОБАКА · ↑ + {{heavy}}',
     moreMoves: 'ЕЩЁ ПРИЁМЫ',
   },

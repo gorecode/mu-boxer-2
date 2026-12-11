@@ -62,7 +62,8 @@ test('only the integrated dirt flick, overhead and shove reach the prepared draw
     const worker = WORKER_ATTACK_IDS.includes(kind), fighter = worker ? fight.worker : fight.player;
     let time = 0;
     for (const cel of moves[kind].cels) {
-      if (worker && kind !== 'dirtFlick' && kind !== 'overhead' && kind !== 'shove') assert.ok(cel.pose <= 12, `${kind}: pose ${cel.pose} reaches the prepared drawings`);
+      // The Officer shots (#521, #522) reference officer-set drawings, not the worker set.
+      if (worker && kind !== 'dirtFlick' && kind !== 'overhead' && kind !== 'shove' && kind !== 'shot' && kind !== 'shotDown') assert.ok(cel.pose <= 12, `${kind}: pose ${cel.pose} reaches the prepared drawings`);
       if (kind === 'dirtFlick') assert.ok(cel.pose === 0 || (cel.pose >= 13 && cel.pose <= 15), `dirtFlick: pose ${cel.pose}`);
       if (kind === 'overhead') assert.ok(cel.pose >= 16 && cel.pose <= 18, `overhead: pose ${cel.pose}`);
       if (kind === 'shove') assert.ok(cel.pose === 0 || (cel.pose >= 19 && cel.pose <= 20), `shove: pose ${cel.pose}`);

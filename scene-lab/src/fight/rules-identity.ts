@@ -104,8 +104,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * press of a button the seated fighter does not list in `commands` is refused before it
  * is recognized or buffered, so a moment recorded before the change replays with
  * another command history.
+ * Version 32 is that bump for the Officer's downward shot (#522): the production
+ * Officer declares the shotDown grant, the catalog gains its clip, measured hurt
+ * envelope, authored muzzle and data-defined descending query on the shared magazine,
+ * and the facing-guard rule covers the descending line with a crouching guard — so a
+ * moment recorded before the aim replays under other rules and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 31;
+export const RULES_IDENTITY_VERSION = 32;
 
 export interface RulesIdentity { version: number; digest: string }
 

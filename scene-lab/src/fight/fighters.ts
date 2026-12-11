@@ -20,7 +20,7 @@ export type VoluntaryAbility =
   | 'jab' | 'cross' | 'heavy' | 'low' | 'upper'
   | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
   | 'overhand' | 'backfist' | 'ram' | 'counter'
-  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot'
+  | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown'
   | 'dogSummon';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
@@ -103,7 +103,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'dogSummon'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'dogSummon'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -293,15 +293,15 @@ const WORKER: FighterDescriptor = {
  * The campaign Officer: walking with the approved shot (#504, #521), crouching
  * and guarding with the approved base state poses (#599), reacting with the
  * approved hit, fall and ground poses (#600) and calling the shepherd (#569).
- * His approved idle, walk C, shot B, state and summon cels carry his whole art;
- * the shot rides the shared gate and the per-seat magazine, the crouch, guard
- * and reaction poses ride the shared inputs, rules and round flow, and the dog
- * call rides the shared gate with the per-seat calls — every other request
- * resolves to idle in either seat. The campaign fight keeps his own named
- * policy; every other policy-less descriptor takes the generic neutral default.
- * His walk C is the declared clip: the signed cycle, its availability through
- * the walk grant and the registered scale stay intact. The heavy button is the
- * dog chord's press: up + heavy on every device.
+ * His approved idle, walk C, shot B, down-aim (#522), state and summon cels
+ * carry his whole art; both shots ride the shared gate and the per-seat
+ * magazine, the crouch, guard and reaction poses ride the shared inputs, rules
+ * and round flow, and the dog call rides the shared gate with the per-seat
+ * calls — every other request resolves to idle in either seat. The campaign
+ * fight keeps his own named policy; every other policy-less descriptor takes
+ * the generic neutral default. His walk C is the declared clip: the signed
+ * cycle, its availability through the walk grant and the registered scale stay
+ * intact. The heavy button is the dog chord's press: up + heavy on every device.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -316,7 +316,7 @@ const OFFICER: FighterDescriptor = {
     states: { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 },
   },
   commands: ['heavy'],
-  grants: ['walk', 'crouch', 'block', 'shot', 'dogSummon'],
+  grants: ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon'],
   policy: 'officer',
   getup: 'natural',
   roster: false,

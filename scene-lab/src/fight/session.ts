@@ -176,6 +176,15 @@ export class FightSession {
     return startShot(this.context, seat);
   }
   /**
+   * The voluntary downward-shot request of one seat (#522): the same shared gate and
+   * activation path as the horizontal aim, with the descending query's own move.
+   * A refused request spends nothing and starts nothing.
+   */
+  requestShotDown(seat: Seat): boolean {
+    this.alive();
+    return startShot(this.context, seat, 'shotDown');
+  }
+  /**
    * The live dog-summon contract of one seat (#568): the calls left this round and
    * whether the shared gate would start the call right now. Read-only for hosts and
    * tests; the integration task that ships the art owns the player-facing mapping.

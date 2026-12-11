@@ -47,14 +47,16 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     bottom: f.y + b.bottom, top: f.y + b.top,
   });
   // The Officer's idle cels share one measured silhouette envelope; a live walk C cel
-  // carries its own measured boxes, and a live shot B cel (#521) its own per-key
+  // carries its own measured boxes, and a live shot cel (#521, #522) its own per-key
   // envelope. All use the registered anchor, scale and facing, and the same passive
-  // reactions and ending keep the idle envelope. His shot carries no melee strike
+  // reactions and ending keep the idle envelope. His shots carry no melee strike
   // art, so his strike side stays empty. The family — declared in the descriptor
   // registry — selects this resolver.
   if (fighterGeometryFamily(character, fighters) === 'officer') {
-    const shot = f.action?.kind === 'shot'
-      ? deriveHurt('shot', celAt('shot', f.action.time, catalog).cel.pose) : null;
+    const shot = f.action?.kind === 'shot' ? 'shot' as const
+      : f.action?.kind === 'shotDown' ? 'shotDown' as const : null;
+    const shotHurt = shot
+      ? deriveHurt(shot, celAt(shot, f.action!.time, catalog).cel.pose) : null;
     // The declared walk clip drives the drawing and its hurt boxes together
     // (#543): the measured walk C boxes apply while the live drawing comes
     // from the officer set's own walk cels, any other declared walk set keeps
@@ -65,7 +67,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     const walkBoxes = walk !== null && art.walk && (art.walk.set ?? art.spriteSet) === 'officer'
       ? combatData.geometry.officerWalk[art.walk.poses.indexOf(walk)] ?? combatData.geometry.officer
       : combatData.geometry.officer;
-    return { hurt: (shot ?? walkBoxes).map(world), hit: [] };
+    return { hurt: (shotHurt ?? walkBoxes).map(world), hit: [] };
   }
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
   const frame = family ? null : jabFrame(f, catalog);

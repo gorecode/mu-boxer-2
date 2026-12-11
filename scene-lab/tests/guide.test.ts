@@ -26,9 +26,9 @@ function ready(facing: 1 | -1, officer = false) {
 
 /** One guide recipe executed through the ordinary input path; returns the last move it produced. */
 function execute(entry: GuideEntry, facing: 1 | -1): Attack | undefined {
-  // The shot rides the Officer's own recognizer: the same chord staged on the
-  // granting seat (#521).
-  const s = ready(facing, entry.move === 'shot');
+  // Both shots ride the Officer's own recognizer: the same chords staged on the
+  // granting seat (#521, #522).
+  const s = ready(facing, entry.move === 'shot' || entry.move === 'shotDown');
   const raw = (dir: string): string => dir === 'forward' ? (facing === 1 ? 'right' : 'left')
     : dir === 'back' ? (facing === 1 ? 'left' : 'right') : dir;
   for (const step of entry.steps) {
@@ -63,9 +63,9 @@ function execute(entry: GuideEntry, facing: 1 | -1): Attack | undefined {
 test('the guide covers exactly the player command families, the Officer shot, and no other worker attacks', () => {
   const playerMoves = (Object.keys(moves) as Attack[]).filter(move => !workerAttacks.includes(move)).sort();
   const covered = guideEntries.filter(entry => entry.move).map(entry => entry.move!).sort();
-  assert.deepEqual(covered, [...playerMoves, 'shot' as Attack].sort(), 'the granted Officer shot joins the catalog (#521)');
+  assert.deepEqual(covered, [...playerMoves, 'shot' as Attack, 'shotDown' as Attack].sort(), 'the granted Officer shots join the catalog (#521, #522)');
   for (const move of workerAttacks) {
-    if (move === 'shot') continue;
+    if (move === 'shot' || move === 'shotDown') continue;
     assert.equal(guideEntryByMove(move), undefined, `worker move ${move} must not be a player command`);
   }
   assert.equal(guideEntryById('series')?.move, undefined);

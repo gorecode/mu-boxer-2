@@ -52,7 +52,7 @@ export type InputEvent =
   | { type: 'directions'; frame: DirectionFrame }
   | { type: 'press'; button: PressButton; trace?: number; context?: DirectionFrame }
   | { type: 'attack'; kind: Attack; trace?: number; context?: DirectionFrame };
-export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; lowHigh?: boolean; thrust?: boolean; spin?: boolean; dirtFlick?: boolean; shot?: boolean; dog?: boolean; events?: InputEvent[]; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
+export interface Input { left: boolean; right: boolean; down: boolean; block: boolean; jump: boolean; light: boolean; heavy: boolean; up?: boolean; dodge?: boolean; long?: boolean; overhand?: boolean; backfist?: boolean; ram?: boolean; counter?: boolean; leadKick?: boolean; rearKick?: boolean; doublePiston?: boolean; heelSlide?: boolean; crouchKick?: boolean; crouchSweep?: boolean; lowHigh?: boolean; thrust?: boolean; spin?: boolean; dirtFlick?: boolean; shot?: boolean; shotDown?: boolean; dog?: boolean; events?: InputEvent[]; attackPresses?: ('light' | NonNullable<Input['attackPressed']>)[]; attackPressed?: 'cross' | 'jab' | 'heavy' | 'low' | 'upper' | 'long' | 'overhand' | 'backfist' | 'ram' | 'counter' | 'rising' | 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' }
 export interface Fighter {
   x: number; y: number; vy: number; velocity: number; facing: 1 | -1;
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
@@ -139,8 +139,8 @@ export interface DogSummonState {
 }
 /** Outcome of one shot release as the bounded query resolved it (#520). */
 export type ShotOutcome = 'hit' | 'blocked' | 'miss';
-/** Readonly payload of the release event; `target` is the shooting seat's slot and `ammo` the magazine after the spend. */
-export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outcome: ShotOutcome; ammo: number }
+/** Readonly payload of the release event; `target` is the shooting seat's slot and `ammo` the shared magazine after the spend. `kind` names the aim that fired (#522). */
+export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outcome: ShotOutcome; ammo: number; kind: 'shot' | 'shotDown' }
 /**
  * One armed release window: the boundary waits on the unfrozen fight clock, frozen by pause and hitstop.
  * `exec` names the shot execution that armed it; clearing or replacing that action before the boundary

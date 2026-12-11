@@ -98,7 +98,8 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
  */
 export function idleFallbackSprite(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): SpriteSelection {
   const art = fighters.descriptor(character).art;
-  if (f.action?.kind === 'shot') return { category: art.spriteSet, index: celAt('shot', f.action.time, catalog).cel.pose };
+  const shot = f.action?.kind === 'shot' ? 'shot' as const : f.action?.kind === 'shotDown' ? 'shotDown' as const : null;
+  if (shot) return { category: art.spriteSet, index: celAt(shot, f.action!.time, catalog).cel.pose };
   const state = idleFallbackStatePose(character, f, fighters);
   if (state !== null) return { category: art.spriteSet, index: state };
   const walk = idleFallbackWalkDraw(character, f, fighters);
@@ -106,7 +107,7 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
   return { category: art.spriteSet, index: fighterIdlePose(character, time, fighters) };
 }
 
-/** The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the declared walk cel while a cycle is live, the declared idle cel of the fight clock otherwise, the live shot clip's cel while a shot action runs (#521), and the declared state pose of the live stance or reaction (#599, #600) — draw, b-ready and b-shot play exactly as the approved registration times them, mirrored with the fighter like every other drawing. */
+/** The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the declared walk cel while a cycle is live, the declared idle cel of the fight clock otherwise, the live shot clip's cel while a shot action runs (#521, #522), and the declared state pose of the live stance or reaction (#599, #600) — draw, b-ready, b-shot and down-aim play exactly as the approved registration times them, mirrored with the fighter like every other drawing. */
 export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): number {
   return idleFallbackSprite(character, f, time, fighters, catalog).index;
 }

@@ -1,0 +1,67 @@
+{
+  "canvas": [
+    590,
+    590
+  ],
+  "anchor": [
+    364,
+    570
+  ],
+  "facing": "left",
+  "previewScale": 1.07,
+  "muzzleOnSprite": [
+    205,
+    273
+  ],
+  "previewMuzzle": [
+    378,
+    181
+  ],
+  "previewImpact": [
+    296,
+    251
+  ],
+  "previewDownSlope": 0.85,
+  "previewOnlyTiming": [
+    {
+      "sprite": "idle",
+      "durationMs": 550,
+      "fire": false
+    },
+    {
+      "sprite": "draw",
+      "durationMs": 50,
+      "fire": false
+    },
+    {
+      "sprite": "b-ready",
+      "durationMs": 40,
+      "fire": false
+    },
+    {
+      "sprite": "down-aim",
+      "durationMs": 100,
+      "fire": false
+    },
+    {
+      "sprite": "down-aim",
+      "durationMs": 50,
+      "fire": true
+    },
+    {
+      "sprite": "b-ready",
+      "durationMs": 40,
+      "fire": false
+    },
+    {
+      "sprite": "draw",
+      "durationMs": 50,
+      "fire": false
+    },
+    {
+      "sprite": "idle-alt",
+      "durationMs": 980,
+      "fire": false
+    }
+  ]
+}

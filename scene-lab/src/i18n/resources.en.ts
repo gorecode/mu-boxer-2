@@ -431,6 +431,7 @@ export const hud = {
     lowHigh: 'SWEEP → OVERHEAD',
     dirtFlick: 'DIRT FLICK',
     shot: 'SHOT',
+    shotDown: 'DOWN SHOT',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
@@ -485,6 +486,7 @@ export const hud = {
     workerSpin: 'SPIN · FORWARD ×2 + {{heavy}}',
     workerDirtFlick: 'DIRT FLICK · BACK → FORWARD + {{light}}',
     officerShot: 'SHOT · BACK → FORWARD + {{light}}',
+    officerShotDown: 'DOWN SHOT · FORWARD → BACK + {{light}}',
     officerDog: 'DOG · ↑ + {{heavy}}',
     moreMoves: 'MORE MOVES',
   },

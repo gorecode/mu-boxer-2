@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, officerChord, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, officerChord, officerChordDown, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -145,14 +145,17 @@ export class PlayerCommandSource {
    * Whether the seat's character answers an ordinary press of this button (#529).
    * The declared `commands` of the descriptor are the contract: an undeclared
    * button is refused before it is recognized or buffered, so it leaves the action
-   * sequence and the pending input untouched. The one mapping answered without a
-   * declared button is the Officer chord of #521: a non-boxer seat that declares
-   * the shot completes back → forward with any attack button.
+   * sequence and the pending input untouched. The mappings answered without a
+   * declared button are the Officer chords of #521 and #522: a non-boxer seat that
+   * declares the shots completes back → forward or the mirrored forward → back
+   * with any attack button.
    */
   private answers(s: Fight, button: PressButton, held: Input): boolean {
     if (this.context.fighters.descriptor(s.match[this.seat]).commands.includes(button)) return true;
     const p = this.me(s);
-    return !this.boxer(s) && this.declares(s, 'shot') && officerChord(this.rt(s).commands, held, p.facing, s.time, p.y === 0);
+    return !this.boxer(s) && this.declares(s, 'shot') &&
+      (officerChord(this.rt(s).commands, held, p.facing, s.time, p.y === 0) ||
+        officerChordDown(this.rt(s).commands, held, p.facing, s.time, p.y === 0));
   }
   /**
    * The Officer's distinct dog command (#569): a heavy press while up is held,

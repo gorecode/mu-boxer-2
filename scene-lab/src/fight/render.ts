@@ -170,8 +170,9 @@ export class FightRenderer {
     }
   }
   /**
-   * Restrained muzzle flash of the Officer shot release (#521): a short warm
-   * burst biased downrange from the registered muzzle, mirrored with the
+   * Restrained muzzle flash of the Officer shot release (#521, #522): a short warm
+   * burst biased downrange from the registered muzzle along the fired aim's own
+   * line — level for B, descending for the down shot — mirrored with the
    * shooter's facing exactly like the art and the hitscan. No fireball, no
    * smoke and no blood; reduced motion keeps the outcome readable through the
    * ordinary contact tags alone. The resolved hit, block or miss feedback then
@@ -180,12 +181,23 @@ export class FightRenderer {
   private shotEvent(event: FightEvent, facing: number): void {
     if (this.reducedMotion) return;
     const y = combatData.arena.ground - event.y, x = event.x;
+    // The bias follows the aim (#522): the descending unit vector for the down
+    // shot, the level one for B. Canvas y grows downward, so the drop is positive.
+    const down = event.shot?.kind === 'shotDown';
+    const norm = down ? Math.hypot(1, combatData.shot.down.slope) : 1;
+    const run = 1 / norm, fall = down ? combatData.shot.down.slope / norm : 0;
     for (let i = 0; i < 9; i++) {
       const seed = ++this.serial;
       const angle = (seed % 5 - 2) * .3;
       const speed = 120 + seed % 140;
       const life = .16 + (seed % 4) * .03;
-      this.particles.push({ x, y, vx: facing * Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 30, life, max: life, color: seed % 3 ? '#ffd27a' : '#ffcd95', size: 2 });
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      this.particles.push({
+        x, y,
+        vx: facing * (cos * run - sin * fall) * speed,
+        vy: (cos * fall + sin * run) * speed - 30 * (down ? 0 : 1),
+        life, max: life, color: seed % 3 ? '#ffd27a' : '#ffcd95', size: 2,
+      });
     }
   }
   /**

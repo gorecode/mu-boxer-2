@@ -67,8 +67,9 @@ test('the old worker poses stay reserved for the other moves that use them', () 
   assert.deepEqual(moves.lowHigh.cels.map(cel => cel.pose), [7, 9, 7, 3, 8, 7, 0]);
   assert.ok(combatData.geometry.worker[7] && combatData.geometry.worker[8]);
   for (const kind of workerAttacks) {
-    // shove owns the registered guard/contact pair 19/20 (issue #387)
-    if (kind === 'overhead' || kind === 'dirtFlick' || kind === 'shove') continue;
+    // shove owns the registered guard/contact pair 19/20 (issue #387); the Officer
+    // shots (#521, #522) reference officer-set drawings, not the worker set.
+    if (kind === 'overhead' || kind === 'dirtFlick' || kind === 'shove' || kind === 'shot' || kind === 'shotDown') continue;
     for (const cel of moves[kind].cels) assert.ok(cel.pose <= 12, `${kind}: pose ${cel.pose}`);
   }
 });

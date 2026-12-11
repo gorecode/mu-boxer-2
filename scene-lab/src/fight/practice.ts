@@ -494,10 +494,10 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
       const move = document.createElement('span');
       move.textContent = versusEntryName(entry, i18n.language);
       const command = document.createElement('span');
-      // The granted shot quotes the versus guide's device command (#573): a
-      // touch panel that owns the direct Shot button prints its name, every
-      // other device prints the chord with the solo seat's own labels.
-      command.textContent = entry.move === 'shot'
+      // The granted shots quote the versus guide's device command (#573, #522): a
+      // touch panel that owns the direct button prints its name, every other
+      // device prints the chord with the solo seat's own labels.
+      command.textContent = entry.move === 'shot' || entry.move === 'shotDown'
         ? versusCommand(entry, device === 'pad' ? { kind: 'pad', uid: 0 } : device === 'touch' ? { kind: 'touch' } : { kind: 'keys', group: 'keys-p1' }, 'p1', facing, driven, fighters)
         : commandText(entry, device, facing);
       item.append(move, command);
