@@ -298,6 +298,54 @@ test('a refused replacement file keeps the accepted replay, its position and the
   expect(errors).toEqual([]);
 });
 
+test('a contradictory single-contact checkpoint is refused alone and as a replacement at a nonzero step (#579)', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const forged = JSON.parse(officerReplayFixture().buffer.toString('utf8'));
+  // The reported contradiction: strike 0 is the sole contact, so the model writes one outcome.
+  forged.final.player.action = { kind: 'counter', time: 0.35, connected: true, contacts: [0], opening: 'block', result: 'hit' };
+  const contradictory = info.outputPath('forged-counter-outcomes.json');
+  await writeFile(contradictory, JSON.stringify(forged));
+
+  // Alone, the file is refused by its contradictory opening and never reaches the runner.
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
+  await page.goto('./replay.html');
+  const status = page.locator('#replay-status');
+  await page.locator('#replay-file').setInputFiles(contradictory);
+  await expect(status).toHaveAttribute('data-state', 'error');
+  await expect(status).toContainText('недопустимое поле «opening»');
+  await expect(page.locator('#replay-details')).toBeEmpty();
+  await expect(page.locator('#replay-play')).toBeDisabled();
+  await expect(page.locator('#replay-restart')).toBeDisabled();
+  await expect(page.locator('#replay-hud')).toBeHidden();
+
+  // The accepted recording is the reference the refused replacement must not disturb.
+  await page.locator('#replay-file').setInputFiles(localReplayFixture());
+  await expect(status).toHaveAttribute('data-state', 'match');
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-ready', 'true');
+  const arena = page.locator('#replay-arena');
+  const seekStep = page.locator('#replay-seek-step');
+  const play = page.locator('#replay-play');
+  const mid = 200;
+  await seekStep.fill(String(mid));
+  await seekStep.press('Enter');
+  await expect(arena).toHaveAttribute('data-step', String(mid));
+  const before = await replayState(page);
+  const beforeArt = await canvasArt(page);
+
+  await page.locator('#replay-file').setInputFiles(contradictory);
+  await expect(status).toHaveAttribute('data-state', 'error');
+  await expect(status).toContainText('недопустимое поле «opening»');
+  expect(await replayState(page), 'the accepted recording and its step survive the refusal').toEqual(before);
+  expect(await canvasArt(page), 'the accepted frame is not cleared by the refusal').toBe(beforeArt);
+  await expect(play).toBeEnabled();
+  await play.click();
+  await expect(arena).toHaveAttribute('data-playing', 'true');
+  await page.clock.runFor(100);
+  expect(Number(await arena.getAttribute('data-step'))).toBeGreaterThan(mid);
+  expect(errors).toEqual([]);
+});
+
 test('an incompatible build is refused before a session is created', async ({ page }, info) => {
   const fixture = localReplayFixture();
   const data = JSON.parse(fixture.buffer.toString('utf8'));

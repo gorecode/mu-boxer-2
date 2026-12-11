@@ -505,6 +505,7 @@ test('an imported checkpoint must fit the embedded move timing, strikes and conn
     ['a result without a connection', { kind: 'jab', time: 0.1, connected: false, result: 'hit' }, /«result»/],
     ['an opening outside ram and counter', { kind: 'jab', time: 0.1, connected: false, opening: 'hit' }, /«opening»/],
     ['a ram opening without its first strike', { kind: 'ram', time: 0.5, connected: true, contacts: [1], result: 'hit', opening: 'hit' }, /«opening»/],
+    ['a counter whose sole contact carries two outcomes', { kind: 'counter', time: 0.35, connected: true, contacts: [0], opening: 'block', result: 'hit' }, /«opening»/],
     ['an explicit empty contact list', { kind: 'jab', time: 0.1, connected: false, contacts: [] }, /«contacts»/],
   ];
   for (const [name, action, expected] of rejected) {
@@ -516,13 +517,50 @@ test('an imported checkpoint must fit the embedded move timing, strikes and conn
   const accepted: Array<[Record<string, unknown>, 'player' | 'worker']> = [
     [{ kind: 'jab', time: 0.1, connected: true, contacts: [0], result: 'hit' }, 'player'],
     [{ kind: 'spin', time: 1.24, connected: true, contacts: [1], result: 'hit' }, 'worker'],
+    [{ kind: 'counter', time: 0.35, connected: true, contacts: [0], opening: 'hit', result: 'hit' }, 'player'],
     [{ kind: 'ram', time: 0.5, connected: true, contacts: [0, 1], result: 'block', opening: 'hit' }, 'player'],
+    [{ kind: 'counter', time: 0.5, connected: true, contacts: [0, 1], opening: 'block', result: 'hit' }, 'player'],
     [{ kind: 'doublePiston', time: 0.4, connected: true, contacts: [0, 1], result: 'hit' }, 'player'],
   ];
   for (const [action, actor] of accepted) {
     const parsed = parseFightReplay(forge(action, actor), { build: BUILD });
     assert.equal((actor === 'player' ? parsed.final.player.action : parsed.final.worker.action)?.kind, action.kind);
   }
+});
+
+/** A live Boxer counter captured while only strike 0 has landed, or after both strikes. */
+function checkpointAtCounter(both: boolean): FightReplay {
+  const session = new FightSession('street', true);
+  session.training.setDummy('idle');
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training: true, dummy: 'idle', build: BUILD }, session.profile());
+  session.start(); recorder.transition('start');
+  const step = (input: FightInput): void => { session.stepFrame(input); recorder.record(session.state, input); };
+  for (let index = 0; index < 240; index++) step(frameInput());
+  session.training.stageExchange(230);
+  step(frameInput({ left: true }, [directions({ left: true })]));
+  step(frameInput({ right: true }, [directions({ right: true })]));
+  step(frameInput({}, [directions(), press('light')]));
+  for (let index = 0; index < 240; index++) {
+    step(frameInput());
+    if ((session.state.player.action?.contacts?.length ?? 0) >= (both ? 2 : 1)) break;
+  }
+  const action = session.state.player.action;
+  assert.equal(action?.kind, 'counter');
+  assert.deepEqual(action?.contacts, both ? [0, 1] : [0]);
+  if (!both) assert.equal(action?.opening, action?.result, 'one contact carries one outcome');
+  session.pause(); recorder.transition('pause');
+  return parseFightReplay(serializeFightReplay(recorder.snapshot(session.state, session.profile())), { build: BUILD });
+}
+
+test('a live counter checkpoint agrees on its first and latest contact outcome (#579)', () => {
+  const single = checkpointAtCounter(false);
+  assert.deepEqual(single.final.player.action?.contacts, [0]);
+  assert.equal(single.final.player.action?.opening, 'hit');
+  assert.equal(single.final.player.action?.result, 'hit');
+  const both = checkpointAtCounter(true);
+  assert.deepEqual(both.final.player.action?.contacts, [0, 1]);
+  assert.equal(both.final.player.action?.opening, 'hit');
+  assert.equal(both.final.player.action?.result, 'hit');
 });
 
 test('ranged checkpoints follow the shot release and refuse a projectile that cannot strike (#557)', () => {
