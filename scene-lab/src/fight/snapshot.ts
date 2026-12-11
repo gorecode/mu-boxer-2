@@ -8,7 +8,7 @@ import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
-import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import { createFightState, legacyMatch } from './state.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
@@ -57,8 +57,11 @@ import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
  * field and keeps the legacy default composition under the same version 1. Import
  * refuses, before any live state changes: an unregistered id, a controller pair other
  * than the supported «human p1 against AI p2», and any seat state the named fighters
- * cannot produce. Files already rejected by the rules identity or the profile codec
- * stay rejected — no archived fixture becomes compatible through this field.
+ * cannot produce — an active voluntary state (block, crouch, dodge, dash, walk phase)
+ * or action outside that seat's grants included (#555). Passive reactions and
+ * hit-driven movement stay legal without a grant. Files already rejected by the rules
+ * identity or the profile codec stay rejected — no archived fixture becomes compatible
+ * through this field.
  */
 export const SNAPSHOT_KIND = 'mu-boxer-training-snapshot';
 export const SNAPSHOT_VERSION = 1;
@@ -123,14 +126,16 @@ const CONTROLLER_PAIR: MatchConfig['controllers'] = { p1: 'human', p2: 'ai' };
 
 /**
  * What one seat's occupant really allows in a stored moment: the vitals slot's hp,
- * the attack kinds among the occupant's own grants and the declared walk stride.
- * Nothing is derived from the DTO slot's legacy name (#516).
+ * the attack kinds and the voluntary abilities among the occupant's own grants and
+ * the declared walk stride. Nothing is derived from the DTO slot's legacy name (#516).
  */
-interface SeatContract { maxHp: number; attacks: readonly Attack[]; walkBound: number }
+interface SeatContract { id: string; maxHp: number; attacks: readonly Attack[]; walkBound: number; grants: readonly VoluntaryAbility[] }
 const seatContract = (character: string, fighters: FighterRegistry): SeatContract => ({
+  id: character,
   maxHp: fighterVitals(character, fighters).hp,
   attacks: fighterAttackGrants(character, fighters),
   walkBound: fighterWalkStride(character, fighters),
+  grants: fighters.descriptor(character).grants,
 });
 /**
  * The stored seat composition: stable registry ids and the controllers the moment
@@ -208,11 +213,28 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
   };
 }
+/**
+ * Rejects active voluntary state the seat's occupant cannot produce: a held block,
+ * a crouch, a dodge, a dash, a walk phase or an action needs its grant. Crouch carried
+ * by a crouching move or a low guard is that mechanic's posture, and passive reactions
+ * and hit-driven movement (stun, launch, knockback) stay legal without a grant (#555).
+ */
+function checkVoluntaryState(where: string, f: SnapshotFighter, seat: SeatContract): void {
+  const fail = (ability: VoluntaryAbility, state: string): never => {
+    throw new SnapshotError(`${where}: у бойца «${seat.id}» нет способности «${ability}», поэтому ${state} невозможно.`);
+  };
+  if (f.blocking && !seat.grants.includes('block')) fail('block', 'состояние блокировки');
+  const actionCrouch = f.action?.kind === 'crouchKick' || f.action?.kind === 'crouchSweep' || f.action?.kind === 'heelSlide';
+  if (f.crouch && !seat.grants.includes('crouch') && !f.blocking && !actionCrouch) fail('crouch', 'состояние приседа');
+  if (f.dodge > 0 && !seat.grants.includes('dodge')) fail('dodge', 'активное уклонение');
+  if (f.dash && !seat.grants.includes('dash')) fail('dash', 'активный рывок');
+  if (f.walk !== null && !seat.grants.includes('walk')) fail('walk', 'состояние ходьбы');
+}
 function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsSnapshot): SnapshotFighter {
   const s = scope(where);
   s.keys(v, FIGHTER_FIELDS);
   if (v.maxHp !== seat.maxHp) s.bad('maxHp');
-  return {
+  const f: SnapshotFighter = {
     x: s.num(v.x, 215, 1385, 'x'), y: s.num(v.y, 0, 1000, 'y'), vy: s.num(v.vy, -5000, 5000, 'vy'), velocity: s.num(v.velocity, -20000, 20000, 'velocity'),
     facing: s.oneOf(v.facing, [1, -1] as const, 'facing'), hp: s.int(v.hp, 1, seat.maxHp, 'hp'), maxHp: seat.maxHp, guard: s.num(v.guard, 0, 100, 'guard'),
     crouch: s.bool(v.crouch, 'crouch'), blocking: s.bool(v.blocking, 'blocking'), guardDelay: s.num(v.guardDelay, 0, 1, 'guardDelay'),
@@ -227,6 +249,8 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
   };
+  checkVoluntaryState(where, f, seat);
+  return f;
 }
 /** One dash in flight (#441): its elapsed time, the committed travel window and the direction it moves in. */
 function parseDash(raw: unknown, s: Scope): NonNullable<Fighter['dash']> {

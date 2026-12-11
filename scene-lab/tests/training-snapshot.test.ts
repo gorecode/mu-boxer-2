@@ -518,3 +518,33 @@ test('an idle-only hero records his walk phase and the declared stride bounds th
   file.state.player.walk = 389;
   assert.equal(parseTrainingSnapshot(JSON.stringify(file)).match.p1, 'officer');
 });
+
+test('an Officer moment refuses active states the seat cannot produce while real reactions round-trip (#555)', () => {
+  const officer: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
+  const s = createFightState('street', true, officer);
+  new FightSession('street', true, s, moves);
+  s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0; s.training.dummy = 'idle';
+  s.player.x = 600; s.worker.x = 860; s.shot.ammo.worker = 0;
+  advance(s, .12, { light: true });
+  assert.equal(s.worker.reaction, 'light', 'the real hit reaction is the moment under test');
+  const text = serializeTrainingSnapshot(s, options);
+  type File = { state: { worker: Record<string, unknown> } };
+  const source = (): File => JSON.parse(text) as File;
+  const cases: Array<[string, (worker: Record<string, unknown>) => void, RegExp]> = [
+    ['block', worker => { worker.blocking = true; }, /нет способности «block»/],
+    ['crouch', worker => { worker.crouch = true; }, /нет способности «crouch»/],
+    ['dodge', worker => { worker.dodge = .15; }, /нет способности «dodge»/],
+    ['dash', worker => { worker.dash = { time: 0, travel: .1, direction: 1 }; }, /нет способности «dash»/],
+  ];
+  for (const [name, mutate, expected] of cases) {
+    const file = source();
+    mutate(file.state.worker);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), expected, name);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), /«officer»/, `${name} names the occupant`);
+  }
+  const restored = roundtrip(s);
+  assert.equal(restored.match.p2, 'officer');
+  assert.equal(restored.worker.reaction, 'light');
+  assert.equal(restored.worker.hp, s.worker.hp);
+  assert.deepEqual(restored, reference(s), 'the untouched Officer reaction moment still round-trips');
+});
