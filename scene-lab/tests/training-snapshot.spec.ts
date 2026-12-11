@@ -213,9 +213,9 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   const humanFile = info.outputPath('human-p2-moment.json'); await writeFile(humanFile, JSON.stringify(human));
   await pick(page, humanFile);
   await expect(page.locator('#training-status')).toContainText('только состав');
+  // The granted guard and crouch are producible Officer states since #599, so only
+  // the abilities he still does not own stay impossible in a stored moment.
   const impossible: Array<[string, (worker: Record<string, unknown>) => void, RegExp]> = [
-    ['block', worker => { worker.blocking = true; }, /нет способности «block»/],
-    ['crouch', worker => { worker.crouch = true; }, /нет способности «crouch»/],
     ['dodge', worker => { worker.dodge = .15; }, /нет способности «dodge»/],
   ];
   for (const [name, mutate, expected] of impossible) {
