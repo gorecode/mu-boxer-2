@@ -87,8 +87,11 @@ import { ruleBearingFighterData } from './fighters.ts';
  * standing call, its whistle boundary, the dog's entry and run, the three outcomes and
  * the tug hold join the step order and the state, so a moment recorded before the dog
  * replays under other rules and stays rejected.
+ * Version 28 is that bump for the production dog call (#569): the Officer owns the
+ * summon grant and answers its heavy-button chord, so the human and CPU request paths
+ * reach a capability the earlier rules did not hand out.
  */
-export const RULES_IDENTITY_VERSION = 27;
+export const RULES_IDENTITY_VERSION = 28;
 
 export interface RulesIdentity { version: number; digest: string }
 

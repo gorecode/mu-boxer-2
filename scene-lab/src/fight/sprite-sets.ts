@@ -1,10 +1,19 @@
-/** The two approved Officer idle cels, then the six approved walk C cels, then the three approved shot B cels. */
+/** The two approved Officer idle cels, then the six approved walk C cels, then the three approved shot B cels, then the two summon cels. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
 /** The approved shot B clip (#521): draw, b-ready and b-shot after the walk cels. */
 export const officerShotBase = officerIdleCount + officerWalkCount;
 export const officerShotCount = 3;
+/** The approved dog-summon call cels (#569): turn to camera and fingers-to-lips whistle after the shot cels. */
+export const officerSummonBase = officerShotBase + officerShotCount;
+export const officerSummonCount = 2;
+/** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
+export const dogRunCount = 10;
+export const dogLanding = dogRunCount;
+export const dogLunge = dogRunCount + 1;
+export const dogTugBase = dogRunCount + 2;
+export const dogTugCount = 5;
 
 /**
  * The approved art composition. Each set draws consecutive files from index 0,
@@ -20,7 +29,9 @@ export const officerShotCount = 3;
 export const spriteSets = {
   boxer: { count: 28 },
   worker: { count: 27 },
-  officer: { count: officerIdleCount + officerWalkCount + officerShotCount },
+  officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerSummonCount },
+  /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
+  dog: { count: dogRunCount + 2 + dogTugCount },
   jab: { count: 2 },
   cross: { count: 1 },
   walk: { count: 4 },

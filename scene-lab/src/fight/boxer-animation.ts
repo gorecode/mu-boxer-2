@@ -267,11 +267,12 @@ export function spriteSelection(f: Fighter, worker: boolean, changing = false, c
  * sprite marks read this one resolver, so a sprite key always names the
  * drawing actually on screen (#514).
  */
-export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId, time = 0, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId, time = 0, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves, summonCel: number | null = null): SpriteSelection {
   const id = character ?? (worker ? 'worker' : 'boxer');
   const descriptor = fighters.descriptor(id);
   if (descriptor.art.reactions === 'idle') {
-    return { category: descriptor.art.spriteSet, index: idleFallbackPose(id, f, time, fighters, catalog) };
+    // The registered summon call owns the drawn cel while the call runs (#569).
+    return { category: descriptor.art.spriteSet, index: summonCel ?? idleFallbackPose(id, f, time, fighters, catalog) };
   }
   return spriteSelection(f, worker, false, catalog);
 }

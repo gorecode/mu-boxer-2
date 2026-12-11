@@ -43,6 +43,7 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'sweep', group: 'punches', move: 'sweep', steps: [{ button: 'leadKick' }], copy: blank('sweep') },
   { id: 'overhead', group: 'punches', move: 'overhead', steps: [{ button: 'rearKick' }], copy: blank('overhead') },
   guideEntryById('shot')!,
+  guideEntryById('dogSummon')!,
   { id: 'block', group: 'defense', steps: [{ button: 'block' }], copy: sharedCopy('block') },
   { id: 'dash', group: 'defense', steps: [{ hold: ['forward'], button: 'dodge' }], copy: sharedCopy('dash') },
 ];
@@ -66,6 +67,7 @@ export function versusGuideEntries(character: CharacterId, source: FighterRegist
     if (entry.move) return grants.has(entry.move);
     if (entry.id === 'block') return grants.has('block');
     if (entry.id === 'dash') return grants.has('dash');
+    if (entry.id === 'dogSummon') return grants.has('dogSummon');
     // A series card teaches a boxer combination: it stays only while the
     // fighter grants every attack the recipe executes (#580).
     const recipe = seriesRecipeMoves[entry.id];
@@ -146,6 +148,10 @@ export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, se
   // on that tap alone: the guide quotes the button, not the keyboard chord.
   if (device?.kind === 'touch' && entry.move === 'shot' && fighterTouchInputs(character, source).includes('shot')) {
     return shotButtonName();
+  }
+  // The touch panel's direct dog button (#569) sends the call on that tap alone.
+  if (device?.kind === 'touch' && entry.id === 'dogSummon' && fighterTouchInputs(character, source).includes('dogSummon')) {
+    return i18n.t('hud:touch.officerDog').split(' · ')[0]!;
   }
   const labels = versusRecipeLabels(device, seat, facing, character, source);
   return entry.steps.map(step => stepText(step, labels, facing)).join(entry.alternatives ? ' / ' : ' → ');

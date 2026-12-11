@@ -2,6 +2,7 @@ import { characterWalkSpeed } from './character.ts';
 import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
+import { startDogSummon } from './dog.ts';
 import { shotAmmo, shotInRange, startShot } from './shot.ts';
 
 /**
@@ -34,14 +35,29 @@ export function officerShotOpportunity(context: CombatContext): boolean {
  * through the ordinary request path: he asks only while his magazine holds, the
  * standing opponent stands inside his forward band and the pacing cadence allows
  * another attempt, and a refused request never invents an ungranted attack. The
- * passive components still process damage, hitstop, displacement, HP and the round
- * result on the ordinary path.
+ * once-per-round shepherd call (#569) also rides the shared gate: a grounded
+ * opponent is the moment, and a spent call simply refuses. The passive components
+ * still process damage, hitstop, displacement, HP and the round result on the
+ * ordinary path.
  */
 export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
   step(dt: number): void {
     const s = this.context.state, w = s.worker, p = s.player;
+    // The one shepherd call (#569): the shared gate reads the standing stance, the
+    // remaining call and the live dog; this policy only chooses the moment, and a
+    // grounded opponent that is neither down nor invulnerable is the moment. A
+    // leftover walk phase from the previous step closes the gate: the Officer
+    // plants for one step and asks again, instead of never stopping to whistle.
+    const dogReady = this.context.abilities.declares(s.match.p2, 'dogSummon') &&
+      s.dogSummon.calls.worker > 0 && s.dogSummon.active.worker === null &&
+      w.hp > 0 && w.y === 0 && !w.action && !w.blocking && !w.crouch && w.dodge <= 0 && w.stun <= 0 && !w.reaction && !w.dash;
+    if (dogReady && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0) {
+      if (startDogSummon(this.context, 'p2')) return;
+      this.context.fighter('worker').motion.move(0, dt);
+      return;
+    }
     // The paced shot: requested only while the grant, the magazine, the live state,
     // the forward band and the cadence answer together, and never mid-recovery. The
     // deadline rides in the fight state (#576): a saved or restored moment keeps the

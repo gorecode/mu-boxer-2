@@ -1,5 +1,5 @@
 import { moves, type Attack } from '../fight/moves.ts';
-import { formatRecipe, guideCopy, guideEntryByMove, keyboardLabels, type GuideCopy } from '../fight/move-guide.ts';
+import { formatRecipe, guideCopy, guideEntryById, guideEntryByMove, keyboardLabels, type GuideCopy } from '../fight/move-guide.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { fighterName } from '../fight/presentation.ts';
@@ -8,7 +8,7 @@ import type { CharacterId, Seat } from '../fight/types.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
 
 export type OutcomeId = 'hit' | 'block' | 'whiff';
-export type SceneKind = 'attack' | 'state';
+export type SceneKind = 'attack' | 'state' | 'summon';
 
 export interface SceneMeta {
   id: string;
@@ -158,6 +158,12 @@ function characterCatalog(id: CharacterId, source: FighterRegistry): CharacterCa
     const copy = family === 'worker' ? workerCopy[move] : boxerCopy(move);
     scenes.push({ id: move, label: copy?.label ?? genericMoveLabel(move), kind: 'attack', move, group: 'Удары', outcomes });
   }
+  // The approved shepherd call (#569): the Officer's whole summon with its three
+  // outcomes, staged through the real model like every move scene.
+  if (descriptor.grants.includes('dogSummon')) {
+    const label = guideEntryById('dogSummon')?.copy.ru.label ?? 'Вызов овчарки';
+    scenes.push({ id: 'dogSummon', label, kind: 'summon', group: 'Удары', outcomes });
+  }
   for (const stateId of stateIdsFor(descriptor, family)) {
     const label = curatedStateLabels[id]?.[stateId] ?? genericStateLabels[stateId] ?? stateId;
     scenes.push({ id: stateId, label, kind: 'state', group: 'Состояния', outcomes: [] });
@@ -198,10 +204,14 @@ export function sceneById(character: CharacterCatalog, id: string): SceneMeta {
   return character.scenes.find(scene => scene.id === id) ?? character.scenes[0]!;
 }
 export function copyFor(character: CharacterCatalog, meta: SceneMeta): MoveCopy | null {
+  if (meta.kind === 'summon') {
+    const entry = guideEntryById('dogSummon');
+    return entry ? toMoveCopy(guideCopy(entry, 'ru'), entry.steps) : null;
+  }
   if (meta.kind !== 'attack' || !meta.move) return null;
   return (character.matchup.actorSeat === 'p2' ? workerCopy[meta.move] : boxerCopy(meta.move)) ?? null;
 }
 /** Истина, когда выбор исхода имеет смысл: у приёмов есть исходы, у состояний нет. */
 export function supportsOutcome(meta: SceneMeta): boolean {
-  return meta.kind === 'attack';
+  return meta.kind === 'attack' || meta.kind === 'summon';
 }

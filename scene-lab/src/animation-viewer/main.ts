@@ -248,7 +248,7 @@ function syncControls(): void {
   speedSelect.value = String(view.speed);
   const meta = characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!;
   outcomeBox.hidden = !supportsOutcome(meta);
-  note.textContent = `${meta.kind === 'attack' ? `Исход: ${outcomeLabels[view.outcome]}. ${outcomeNote[view.outcome]}` : ''} ${player.sceneNote}`.trim();
+  note.textContent = `${supportsOutcome(meta) ? `Исход: ${outcomeLabels[view.outcome]}. ${outcomeNote[view.outcome]}` : ''} ${player.sceneNote}`.trim();
 }
 
 /** Счётчик применённых выборов: одна карточка или select-событие дают ровно одно применение. */

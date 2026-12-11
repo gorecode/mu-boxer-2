@@ -249,13 +249,14 @@ const WORKER: FighterDescriptor = {
   portrait: 'art/fight/worker-0.webp',
 };
 /**
- * The campaign Officer: walking with the approved shot (#504, #521). His approved
- * two idle cels, six walk C cels and three shot B cels carry his whole art; the
- * shot rides the shared gate and the per-seat magazine, so every other request
- * resolves to idle in either seat. The campaign fight keeps his own named policy;
- * every other policy-less descriptor takes the generic neutral default. His walk C
- * is the declared clip: the signed cycle, its availability through the walk grant
- * and the registered scale stay intact.
+ * The campaign Officer: walking with the approved shot (#504, #521) and the
+ * shepherd call (#569). His approved idle, walk C, shot B and summon cels carry
+ * his whole art; the shot and the dog call ride the shared gate with the per-seat
+ * magazine and calls, so every other request resolves to idle in either seat. The
+ * campaign fight keeps his own named policy; every other policy-less descriptor
+ * takes the generic neutral default. His walk C is the declared clip: the signed
+ * cycle, its availability through the walk grant and the registered scale stay
+ * intact. The heavy button is the dog chord's press: down + heavy on every device.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -268,8 +269,8 @@ const OFFICER: FighterDescriptor = {
     walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 },
     reactions: 'idle',
   },
-  commands: [],
-  grants: ['walk', 'shot'],
+  commands: ['heavy'],
+  grants: ['walk', 'shot', 'dogSummon'],
   policy: 'officer',
   getup: 'natural',
   roster: false,

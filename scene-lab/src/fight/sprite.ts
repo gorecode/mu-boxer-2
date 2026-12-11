@@ -3,9 +3,10 @@ import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { idleFallbackPose, boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
+import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
-import type { CharacterId, FighterView as Fighter, FightView as Fight } from './types.ts';
+import type { CharacterId, FighterView as Fighter, FightView as Fight, FightView } from './types.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 
@@ -66,7 +67,7 @@ export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: numb
 }
 
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null): SpriteDraw[] {
   // The draw family is the character's, resolved through the registry: the
   // mirrored worker-family path and the pose resolver follow the seat's
   // occupant, never the slot name. The `worker` flag only picks the default
@@ -82,7 +83,9 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   // simple fallback, not substitute drawings borrowed from another fighter.
   if (fighters.descriptor(character).art.reactions === 'idle') {
     const set = fighters.descriptor(character).art.spriteSet;
-    const index = idleFallbackPose(character, f, time, fighters, catalog);
+    // The registered summon call owns the Officer's drawing while it runs (#569):
+    // it is an idle-fallback cel of the same set, never borrowed reaction art.
+    const index = summonCel ?? idleFallbackPose(character, f, time, fighters, catalog);
     return [{ ...base(worker, set, index, 0, manifest[set][index], f.x, combatData.arena.ground - f.y, facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
@@ -129,6 +132,39 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     if (rotation) rotation *= family ? -1 : 1;
   }
   return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, facing, hurt), squash, offsetX, rotation, breath }];
+}
+
+/** One shepherd draw and its depth relative to the fighters: the tug is in front, the run-through behind. */
+export interface DogSpriteDraw { draw: SpriteDraw; front: boolean }
+/**
+ * The approved shepherd of every live summon (#569): the pinned cel of the model
+ * phase at one scale, the registered mouth aligned to the victim's grip and the
+ * tug drawn in front of the victim while the run-through stays behind it. The
+ * projection is pure state; pause, hitstop and a restored moment show exactly
+ * the same drawing.
+ */
+export function dogSprites(s: FightView, manifest: SpriteManifest, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): DogSpriteDraw[] {
+  const draws: DogSpriteDraw[] = [];
+  for (const slot of ['player', 'worker'] as const) {
+    const dog = s.dogSummon.active[slot];
+    if (!dog) continue;
+    const index = dogCel(dog);
+    if (index === null) continue;
+    const victimSlot = dog.target;
+    const victim = s[victimSlot];
+    const victimCharacter = s.match[victimSlot === 'player' ? 'p1' : 'p2'];
+    const victimDraw = fighterSprites(victim, fighterControlFamily(victimCharacter, fighters) === 'worker', manifest, s.time, s.ending,
+      false, false, undefined, undefined, catalog, victimCharacter, fighters)[0]!;
+    const shift = dogDrawShift(dog, {
+      character: victimCharacter, frame: victimDraw.frame,
+      hitPose: victimCharacter === 'boxer' && !!(victim.reaction || victim.hurt > 0),
+    });
+    const frame = manifest.dog[index]!;
+    const draw = base(false, 'dog', index, index, frame,
+      dog.x + shift, combatData.arena.ground, -dog.facing, false);
+    draws.push({ draw, front: dogInFront(dog) });
+  }
+  return draws;
 }
 
 /** Column-major affine 3×3 matrix for a WebGL `mat3`: `[a, b, 0, c, d, 0, e, f, 1]`, `x' = a·x + c·y + e`, `y' = b·x + d·y + f`. */

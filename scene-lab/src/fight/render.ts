@@ -4,7 +4,8 @@ import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
 import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
-import { fighterSprites, fighterAnchor } from './sprite.ts';
+import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
+import { officerSummonCel } from './dog-animation.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { drawSpriteDraw } from './presentation.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
@@ -64,6 +65,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   boxer: index => `boxer-${index}.webp`,
   worker: index => `worker-${index}.webp`,
   officer: index => `officer-${index}.webp`,
+  dog: index => `dog-${index}.webp`,
   jab: index => `jab-hybrid/jab-${index}.webp`,
   cross: index => `cross-hybrid/cross-${index}.webp`,
   walk: index => `walk/walk-${index}.webp`,
@@ -227,8 +229,8 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer'): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters);
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null): void {
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     const ground = combatData.arena.ground, index = sprites[0].pose;
@@ -388,11 +390,26 @@ export class FightRenderer {
     }
     const plan = arenaSlotPlan(s, this.fighters);
     const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
+    const dogs = dogSprites(s, this.assets.manifest, this.fighters, this.catalog());
+    // The shepherd's ground shadow stays under every depth layer, like the fighters'.
+    for (const dog of dogs) {
+      c.save(); c.translate(dog.draw.x, 823); c.scale(1, .17);
+      const shadow = c.createRadialGradient(0, 0, 3, 0, 0, 120);
+      shadow.addColorStop(0, '#160e22a8'); shadow.addColorStop(1, '#160e2200');
+      c.fillStyle = shadow; c.beginPath(); c.arc(0, 0, 120, 0, Math.PI * 2); c.fill(); c.restore();
+    }
+    // The run-through stays behind the victim; the tug meets the shin in front of it.
+    for (const dog of dogs) if (!dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     if (s.phase === 'fighting') for (const slot of plan.cues) this.workerCue(s[slot]);
     for (const drawn of plan.order) {
       const progress = flight && flight.victim === drawn.slot ? flight.progress : undefined;
-      this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character);
+      const descriptor = this.fighters.descriptor(drawn.character);
+      const caller = s[drawn.slot];
+      const summonCel = descriptor.art.spriteSet === 'officer' && caller.hp > 0 && caller.stun <= 0 && !caller.reaction
+        ? officerSummonCel(s.dogSummon, drawn.slot) : null;
+      this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel);
     }
+    for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);

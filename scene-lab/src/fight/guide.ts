@@ -41,7 +41,7 @@ export interface GuideOptions {
   onToggle?: () => void;
 }
 
-const GROUPS: readonly GuideGroup[] = ['punches', 'kicks', 'shot', 'series', 'defense'];
+const GROUPS: readonly GuideGroup[] = ['punches', 'kicks', 'shot', 'dog', 'series', 'defense'];
 const CLOSED: GuideHandle = { open: false, show: () => undefined, hide: () => undefined, refresh: () => undefined, tick: () => undefined };
 
 const deviceLabels = guideDeviceLabels;

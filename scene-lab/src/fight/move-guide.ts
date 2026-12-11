@@ -9,7 +9,7 @@ import type { Attack } from './moves.ts';
 export type GuideDevice = 'keyboard' | 'pad' | 'touch';
 export type GuideButton = 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block' | 'dodge';
 export type GuideDirection = 'forward' | 'back' | 'up' | 'down';
-export type GuideGroup = 'punches' | 'kicks' | 'shot' | 'series' | 'defense';
+export type GuideGroup = 'punches' | 'kicks' | 'shot' | 'dog' | 'series' | 'defense';
 
 /** A direction tapped as its own part, once or twice (double-tap window). */
 export interface GuideTap { dir: GuideDirection; taps?: 1 | 2 }
@@ -213,6 +213,13 @@ const entries: GuideEntry[] = [
     copy: {
       ru: { label: 'Выстрел участкового', use: 'Горизонтальный выстрел с ноги: треть здоровья цели, шесть патронов на раунд. На сенсоре — кнопка «Выстрел», клавиша всегда в одной хорде.', limit: 'Только стоя и с патроном: присевший уходит из-под высокой линии, держащий блок получает половину. После раунда магазин полон.' },
       en: { label: 'Officer shot', use: 'A horizontal hip shot: a third of the target\'s health, six cartridges per round. On touch it owns the dedicated Shot button; the chord is the same everywhere.', limit: 'Standing and loaded only: a crouching target slips under the high line, a held guard takes half. A new round refills the magazine.' },
+    },
+  },
+  {
+    id: 'dogSummon', group: 'dog', steps: [{ hold: ['down'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Вызов овчарки', use: 'Один раз за раунд участковый свистит через два пальца, и овчарка вбегает из-за края экрана. Стоящую цель без блока она хватает за голень и держит; блок получает короткий щелчок и пробег мимо, лежащая или подброшенная цель остаётся нетронутой. На сенсоре — отдельная кнопка «Собака», на клавиатуре и геймпаде — ↓ + тяжёлый удар.', limit: 'Только стоя, из покоя и без своей собаки; вызов тратится на свистке, даже если участкового сбили сразу после него. Новый раунд и сброс практики возвращают вызов.' },
+      en: { label: 'Shepherd call', use: 'Once per round the Officer whistles through two fingers and the shepherd runs in from beyond the screen edge. A standing target without a guard is gripped by the shin and held; a guard gets a short snap and a run-through, a downed or launched target is left untouched. On touch it owns the direct Dog button; keyboard and gamepad use ↓ + heavy.', limit: 'Standing, idle and without a live dog only; the call is spent at the whistle even if the Officer is hit right after it. A new round and the practice reset restore it.' },
     },
   },
   {

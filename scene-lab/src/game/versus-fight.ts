@@ -560,7 +560,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       // paint and arena observables the solo host keeps (#521).
       const seat: Seat = name === 'player' ? 'p1' : 'p2';
       const seated = lineup[seat];
-      const ownsShot = fighters.descriptor(seated).grants.includes('shot');
+      const descriptor = fighters.descriptor(seated);
+      const ownsShot = descriptor.grants.includes('shot');
       const ammoRow = query(`${name}-ammo`);
       ammoRow?.toggleAttribute('hidden', !ownsShot);
       const left = round?.shotOf(seat).ammo;
@@ -571,6 +572,20 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
         ammoRow.setAttribute('aria-label', i18n.t('hud:ammo.aria', { name: fighterName(seated, fighters) }));
       }
       canvas.dataset[`${name}Ammo`] = left !== undefined && ownsShot ? String(left) : '';
+      // The seated caller's remaining shepherd call (#569), the same paint and
+      // arena observable as the solo host: the grant shows the row, the spent
+      // call reads zero and a new round restores it.
+      const ownsDog = descriptor.grants.includes('dogSummon');
+      const dogRow = query(`${name}-dog`);
+      dogRow?.toggleAttribute('hidden', !ownsDog);
+      const calls = round?.dogOf(seat).calls;
+      if (dogRow && ownsDog && calls !== undefined) {
+        const value = query(`${name}-dog-value`);
+        if (value) value.textContent = String(calls);
+        dogRow.parentElement?.classList.toggle('empty-dog', calls <= 0);
+        dogRow.setAttribute('aria-label', i18n.t('hud:dog.aria', { name: fighterName(seated, fighters), count: calls }));
+      }
+      canvas.dataset[`${name}Dog`] = calls !== undefined && ownsDog ? String(calls) : '';
     }
     const timer = query('timer');
     if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');

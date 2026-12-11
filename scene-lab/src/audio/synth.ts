@@ -73,6 +73,20 @@ export const baselinePreset: VoicePreset = {
   },
 };
 
+/**
+ * The Officer's one short, sharp human whistle (#569): a fast high sine with a
+ * slight rise, a quiet harmonic and a breathy attack. It is not an impact voice;
+ * the summon calls it once at the fingers-to-lips boundary, and the fight sound
+ * switch keeps it silent like every other fight voice.
+ */
+export const whistleVoice: VoiceParams = {
+  noise: { type: 'highpass', frequency: 3200, q: 1.2, duration: .05, gain: .035 },
+  tones: [
+    { type: 'sine', from: 1850, to: 2480, ramp: .11, duration: .18, gain: .2, stop: .19 },
+    { type: 'sine', from: 2500, to: 2360, ramp: .14, duration: .15, gain: .07, delay: .02, stop: .17 },
+  ],
+};
+
 /** Deterministic fight noise: the LCG seeded at 917 with a linear decay across the samples. */
 export function fightNoiseInto(data: Float32Array, seed = 917): void {
   let value = seed;

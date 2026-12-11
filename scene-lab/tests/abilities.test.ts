@@ -13,7 +13,7 @@ function fight(p2: MatchConfig['p2'] = 'worker'): Fight {
 }
 
 test('grants are explicit per character: the Officer owns walking and the shot, and a defined catalog move grants nothing', () => {
-  assert.deepEqual(gate.granted('officer'), ['walk', 'shot']);
+  assert.deepEqual(gate.granted('officer'), ['walk', 'shot', 'dogSummon']);
   assert.ok(gate.granted('boxer').includes('jab'));
   assert.ok(!gate.granted('boxer').includes('poke'));
   assert.ok(gate.granted('worker').includes('poke'));
@@ -56,7 +56,7 @@ test('the Officer reads walking and the shot as his available set, and none whil
   // gap and a spent band simply misses (the band itself belongs to the CPU file).
   for (const gap of [100, 320, 700, 1000]) {
     s.worker.x = s.player.x + gap;
-    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'shot'], `gap ${gap}`);
+    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'shot', 'dogSummon'], `gap ${gap}`);
     assert.equal(gate.allows(s, 'p2', 'poke'), false);
     assert.equal(gate.allows(s, 'p2', 'walk'), true);
   }
