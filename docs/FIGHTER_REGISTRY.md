@@ -27,6 +27,8 @@ never the reverse.
   vitals slot; `characterHp` / `characterWalkSpeed` are the same adapters.
 - `fighterGetupPolicy(id, source?)` — the wake-up rule (`delay` reads the
   catalog hold-to-get-up policy, `natural` rises at once).
+- `fighterScoringGrants(id, source?)` — the declared grants beyond movement and
+  defense, including the dog call; `fighterCanScore` is its non-empty test.
 - `fighterControlFamily(id, source?)` — which existing human control path the
   seat rides (`boxer` or `worker` recognizer and movement branch).
 - `fighterGeometryFamily(id, source?)` — the hurt/face geometry family
@@ -107,7 +109,10 @@ inherited names like `constructor` or `__proto__` (the table is an own-key
 its own seat's body, magazine, cadence and walk grant and serves either seat,
 while `worker` owns the single AI brain block of the fight state and the p2
 hit-memory hooks, so it stays a p2 policy — asking it for another seat throws
-`UnsupportedCpuSeatError` instead of steering the wrong body. The declared keys
+`UnsupportedCpuSeatError` instead of steering the wrong body. Each entry also
+declares the voluntary abilities its brain can request (`policyAbilities`), and
+`seatCanScore(id, seat, controller, source?)` intersects them with the
+fighter's scoring grants for the versus tie rule (#626). The declared keys
 live in `src/fight/cpu-policy-keys.ts`, the one list the registry validates a
 descriptor's `policy` against and the table is typed by. `NeutralCpuPolicy` is
 the safe default for every descriptor without its own policy: it starts nothing
@@ -241,7 +246,9 @@ data is a named `FighterDescriptorError`, never a fallback:
 - Additional grants beyond movement and defense make the fighter able to score
   (`fighterCanScore`), which the lesson requirements read. The versus draw rule
   reads `seatCanScore` per seat under its controller (#537): a human seat answers
-  its scoring grants, while a CPU seat only scores through its own named policy.
+  its scoring grants, while a CPU seat scores only through the abilities its own
+  named policy can request for that seat, intersected with those grants (#626);
+  the neutral default requests nothing.
 
 **Legal fallback states** — what an incomplete-looking declaration still
 guarantees: an idle-only fighter is selectable and stageable everywhere, plays

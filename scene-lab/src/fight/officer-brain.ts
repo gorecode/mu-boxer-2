@@ -1,3 +1,4 @@
+import type { VoluntaryAbility } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
@@ -16,6 +17,14 @@ import type { Seat } from './types.ts';
  */
 export const officerApproachAbove = 520;
 export const officerRetreatBelow = 300;
+
+/**
+ * The voluntary abilities this policy can request for its seat: walking, both
+ * approved shots and the once-per-round shepherd call. The tied-round rule
+ * intersects this declaration with the fighter's grants (#626), so a policy
+ * whose paths cannot reach a granted attack is not counted as a scorer.
+ */
+export const OFFICER_POLICY_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'shot', 'shotDown', 'dogSummon'];
 
 /**
  * Whether the forward situation offers the paced CPU a useful straight shot (#521): the
