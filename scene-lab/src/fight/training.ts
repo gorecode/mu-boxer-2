@@ -133,11 +133,13 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     if (!file || !active()) return;
     startImport(file, MAX_SNAPSHOT_BYTES, 'Файл момента больше 512 КБ.', (text, current) => {
       let snapshot: TrainingSnapshot;
-      try { snapshot = parseTrainingSnapshot(text); } catch (error) { if (current()) status.textContent = (error as Error).message; return; }
+      // The saved lineup and every seat contract resolve against the registry the live session runs.
+      const fighters = session().fighters;
+      try { snapshot = parseTrainingSnapshot(text, { fighters }); } catch (error) { if (current()) status.textContent = (error as Error).message; return; }
       if (!current()) return;
       const before = session().profile(); session().applyProfile(snapshot.profile); const changed = history.record(before);
       stop();
-      const restored = restoreTrainingSnapshot(snapshot);
+      const restored = restoreTrainingSnapshot(snapshot, fighters);
       dummy.value = restored.training.dummy; speed.value = String(snapshot.options.speed); hitboxes.checked = snapshot.options.hitboxes;
       host.replace(restored); fields();
       status.textContent = `Момент восстановлен из файла${changed ? ', профиль приёмов применён' : ''}. Выполните шаг или пустите бой.`;
