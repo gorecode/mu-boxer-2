@@ -1,9 +1,11 @@
 import fcntl
+import io
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/factory'))
@@ -218,3 +220,67 @@ class SwarmAuditTest(unittest.TestCase):
             audit.run(self.state)
         review.assert_not_called()
         publish.assert_called_once_with(self.batch, self.report, [], directory)
+
+    def block_publication_batch(self):
+        audit.run(self.state, initialize=BASE)
+        with patch.object(audit, 'published_base', return_value=HEAD), \
+             patch.object(audit, 'collect_range', return_value=[{'sha': HEAD}]), \
+             patch.object(audit, 'swarm_pr', return_value=dict(self.batch)), \
+             patch.object(audit, 'receipts', return_value=set()), \
+             patch.object(audit, 'save_report', side_effect=RuntimeError('missing artifact')):
+            with self.assertRaises(RuntimeError):
+                audit.run(self.state)
+        self.assertTrue((self.state / 'pending.json').exists())
+        self.assertEqual(json.loads((self.state / 'checkpoint.json').read_text())['revision'], BASE)
+
+    def test_blocked_publication_batch_does_not_stop_manual_pr_audits(self):
+        self.block_publication_batch()
+        manual = dict(self.batch, pr=100, issue=101, head=BASE)
+        with patch.object(audit, 'command', return_value=audit.OWNER), \
+             patch.object(audit, 'receipts', return_value=set()), \
+             patch.object(audit, 'swarm_candidates', return_value=[dict(self.batch), manual]), \
+             patch.object(audit, 'save_report', side_effect=[RuntimeError('missing artifact'), self.report]), \
+             patch.object(audit, 'publish_receipt', return_value='receipt') as publish:
+            with self.assertRaisesRegex(RuntimeError, 'publication'):
+                audit.run(self.state, swarm=True)
+        self.assertTrue((self.state / 'pending.json').exists())
+        self.assertEqual(json.loads((self.state / 'checkpoint.json').read_text())['revision'], BASE)
+        self.assertEqual([call.args[0]['pr'] for call in publish.call_args_list], [100])
+
+    def test_recovered_publication_batch_delivers_once_without_duplicate_receipts(self):
+        self.block_publication_batch()
+        manual = dict(self.batch, pr=100, issue=101, head=BASE)
+        with patch.object(audit, 'command', return_value=audit.OWNER), \
+             patch.object(audit, 'receipts', return_value=set()), \
+             patch.object(audit, 'swarm_candidates', return_value=[dict(self.batch), manual]), \
+             patch.object(audit, 'save_report', side_effect=[RuntimeError('missing artifact'), self.report]), \
+             patch.object(audit, 'publish_receipt', return_value='receipt'):
+            with self.assertRaises(RuntimeError):
+                audit.run(self.state, swarm=True)
+        finding = dict(key='one', title='Bug', observation='Reproduced',
+                       fix='Correct it', acceptance='Regression test')
+        report = dict(self.report, findings=[finding])
+        with patch.object(audit, 'command', return_value=audit.OWNER), \
+             patch.object(audit, 'receipts', return_value={(100, BASE)}), \
+             patch.object(audit, 'swarm_candidates', return_value=[]), \
+             patch.object(audit, 'save_report', return_value=report) as review, \
+             patch.object(audit, 'deliver', return_value=['issue']) as deliver, \
+             patch.object(audit, 'publish_receipt', return_value='receipt') as publish:
+            audit.run(self.state, swarm=True)
+        review.assert_called_once()
+        deliver.assert_called_once()
+        self.assertFalse((self.state / 'pending.json').exists())
+        self.assertEqual(json.loads((self.state / 'checkpoint.json').read_text())['revision'], HEAD)
+        self.assertEqual(publish.call_args.args[0], dict(self.batch, published=HEAD))
+        self.assertEqual(publish.call_args.args[2], ['issue'])
+
+    def test_status_reports_prs_held_by_the_pending_publication_batch(self):
+        self.block_publication_batch()
+        manual = dict(self.batch, pr=100, issue=101, head=BASE)
+        stream = io.StringIO()
+        with patch.object(audit, 'swarm_candidates', return_value=[dict(self.batch), manual]), \
+             redirect_stdout(stream):
+            audit.run(self.state, status=True, swarm=True)
+        text = stream.getvalue()
+        self.assertIn(f'PR #99 at {HEAD} waits for the pending publication batch', text)
+        self.assertIn(f'Pending PR #100 at {BASE}', text)
