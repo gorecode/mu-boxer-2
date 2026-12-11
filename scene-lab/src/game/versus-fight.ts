@@ -16,7 +16,7 @@ import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
-import { fighterDisplayName } from '../fight/presentation.ts';
+import { fighterDisplayName, fighterName } from '../fight/presentation.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
@@ -555,6 +555,22 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       }
       const guardValue = query(`${name}-guard-value`);
       if (guardValue) guardValue.textContent = `${guardPercent}%`;
+      // The seated shooter's round magazine (#572): the seated fighter's grant
+      // shows the row, the round's live state reads count and empty — the same
+      // paint and arena observables the solo host keeps (#521).
+      const seat: Seat = name === 'player' ? 'p1' : 'p2';
+      const seated = lineup[seat];
+      const ownsShot = fighters.descriptor(seated).grants.includes('shot');
+      const ammoRow = query(`${name}-ammo`);
+      ammoRow?.toggleAttribute('hidden', !ownsShot);
+      const left = round?.shotOf(seat).ammo;
+      if (ammoRow && ownsShot && left !== undefined) {
+        const value = query(`${name}-ammo-value`);
+        if (value) value.textContent = String(left);
+        ammoRow.parentElement?.classList.toggle('empty-ammo', left <= 0);
+        ammoRow.setAttribute('aria-label', i18n.t('hud:ammo.aria', { name: fighterName(seated, fighters) }));
+      }
+      canvas.dataset[`${name}Ammo`] = left !== undefined && ownsShot ? String(left) : '';
     }
     const timer = query('timer');
     if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
