@@ -111,6 +111,9 @@ UI читает `view()` и вызывает узкие операции, а н�
 
 # Project skills
 
+Before creating or integrating a new fighter, read and apply the
+[fighter creation rules](docs/FIGHTER_CREATION.md).
+
 For narrative planning, opponent concepts, dialogue, storyboards, illustrations,
 and cutscene implementation or edits for «Месть Боксёра 2», read and apply
 [mu-boxer-cutscenes](.claude/skills/mu-boxer-cutscenes/SKILL.md).

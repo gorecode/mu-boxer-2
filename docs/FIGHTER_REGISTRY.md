@@ -166,6 +166,9 @@ reactions; the hold-to-get-up still reads the raw direction.
 
 ## Adding a fighter: the one-entry onboarding flow (#517)
 
+Start with the [fighter creation rules](FIGHTER_CREATION.md) for the minimum
+sprite set and in-fight acceptance checks.
+
 A new character built from existing mechanics registers exactly once, in the
 descriptor list of `FIGHTERS` (`fight/fighters.ts`). Nothing else changes:
 every mode and DEV tool derives its view of the fighter from that one
