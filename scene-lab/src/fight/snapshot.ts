@@ -557,15 +557,18 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
 }
 /**
  * The per-seat shot state (#520): the cartridges left in each magazine and the armed
- * release windows, plus the pending CPU cadence deadlines (#576). Files written before
- * the shot carry no field and load full and unarmed, so a pre-shot moment stays
- * compatible through the established optional-field path; files before #576 carry no
- * deadlines and load with the cadence disarmed, keeping the restore they were recorded
- * with. A moment taken before its release restores the armed window, so the boundary
- * fires exactly once — never refunded, never duplicated; a moment taken after it
- * restores the already spent magazine. A pending deadline restores as it stood, so the
- * restored session waits out the same remaining cadence as the uninterrupted one (#576).
- * Wrong volumes, owners, remaining times or deadlines reject the whole file.
+ * The per-seat shot state (#520): the cartridges left in each magazine, the armed
+ * release windows, each tied to the execution id that opened it (#575), plus the pending
+ * CPU cadence deadlines (#576). Files written before the shot carry no field and load
+ * full and unarmed, so a pre-shot moment stays compatible through the established
+ * optional-field path; files before #576 carry no deadlines and load with the cadence
+ * disarmed, keeping the restore they were recorded with. A moment taken before its
+ * release restores the armed window with its execution, so the boundary fires exactly
+ * once — never refunded, never duplicated; a moment taken after it restores the already
+ * spent magazine. A restored window whose execution is gone disarms on the next step
+ * without a spend. A pending deadline restores as it stood, so the restored session
+ * waits out the same remaining cadence as the uninterrupted one (#576). Wrong volumes,
+ * owners, ids, remaining times or deadlines reject the whole file.
  */
 function parseShot(raw: unknown): ShotState {
   if (raw === undefined) return { ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine }, pending: { player: null, worker: null }, nextShotAt: { player: 0, worker: 0 } };
@@ -582,10 +585,10 @@ function parseShot(raw: unknown): ShotState {
   const window = (value: unknown, owner: 'player' | 'worker'): ShotPending | null => {
     if (value === null) return null;
     const p = pendingScope.object(value, owner), inner = scope(`Снимок: выстрел: окно выпуска ${owner}`);
-    inner.keys(p, ['owner', 'remaining']);
+    inner.keys(p, ['owner', 'exec', 'remaining']);
     const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
     if (named !== owner) inner.bad('owner');
-    return { owner: named, remaining: inner.num(p.remaining, 0, combatData.shot.release, 'remaining') };
+    return { owner: named, exec: inner.int(p.exec, 1, 1e9, 'exec'), remaining: inner.num(p.remaining, 0, combatData.shot.release, 'remaining') };
   };
   // The pending cadence deadline (#576): a fight-clock second, so it may already lie in
   // the past when the moment was taken after the wait ran out; a file without the field
