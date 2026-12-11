@@ -39,6 +39,25 @@
 
   <figure class="frame">
     <canvas id="replay-arena" width="1600" height="900" aria-label="Воспроизведение записанного боя"></canvas>
+    <div class="replay-hud" id="replay-hud" aria-label="Бойцы записи" hidden>
+      <div class="replay-seat" data-seat="p1">
+        <div class="seat-row">
+          <span class="seat-mark">P1</span>
+          <strong id="replay-p1-name"></strong>
+          <span class="seat-hp" id="replay-p1-hp"></span>
+        </div>
+        <div class="health-track"><div id="replay-p1-health" role="progressbar" aria-label="Здоровье P1" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div></div>
+      </div>
+      <span class="seat-divider" aria-hidden="true"></span>
+      <div class="replay-seat" data-seat="p2">
+        <div class="seat-row">
+          <span class="seat-mark">P2</span>
+          <strong id="replay-p2-name"></strong>
+          <span class="seat-hp" id="replay-p2-hp"></span>
+        </div>
+        <div class="health-track"><div id="replay-p2-health" role="progressbar" aria-label="Здоровье P2" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div></div>
+      </div>
+    </div>
   </figure>
 </main>
 <script type="module" src="/src/replay/main.ts"></script>

@@ -1,5 +1,8 @@
+import { FIGHTERS } from '../fight/fighters.ts';
+import { fighterName } from '../fight/presentation.ts';
 import { checkFightReplay, FightReplayRunner, LOCAL_BUILD, parseFightReplay, REPLAY_STEP, type FightReplay, type ReplayCheck } from '../fight/replay.ts';
 import { FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
+import { i18n } from '../i18n/index.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
 import './style.css';
 
@@ -23,6 +26,21 @@ const status = must<HTMLParagraphElement>('replay-status');
 const summary = must<HTMLParagraphElement>('replay-summary');
 const details = must<HTMLUListElement>('replay-details');
 const progress = must<HTMLOutputElement>('replay-progress');
+const hud = must<HTMLElement>('replay-hud');
+const seats = {
+  p1: {
+    root: must<HTMLElement>('replay-p1-name').closest<HTMLElement>('.replay-seat')!,
+    name: must<HTMLElement>('replay-p1-name'),
+    hp: must<HTMLElement>('replay-p1-hp'),
+    bar: must<HTMLElement>('replay-p1-health'),
+  },
+  p2: {
+    root: must<HTMLElement>('replay-p2-name').closest<HTMLElement>('.replay-seat')!,
+    name: must<HTMLElement>('replay-p2-name'),
+    hp: must<HTMLElement>('replay-p2-hp'),
+    bar: must<HTMLElement>('replay-p2-health'),
+  },
+} as const;
 
 let replay: FightReplay | null = null;
 let runner: FightReplayRunner | null = null;
@@ -47,7 +65,37 @@ function stop(): void {
   playButton.setAttribute('aria-pressed', 'false');
 }
 
+/**
+ * The read-only vitals strip: seat labels resolve from the recorded lineup's
+ * registered identities, hp and its ceiling from the runner's current state.
+ * The HUD never writes into the session; it disappears when no recording is
+ * adopted.
+ */
+function updateHud(): void {
+  if (!runner || !replay) {
+    hud.hidden = true;
+    return;
+  }
+  hud.hidden = false;
+  const fight = runner.fight;
+  for (const slot of ['p1', 'p2'] as const) {
+    const character = replay.config.match[slot];
+    const seat = seats[slot];
+    const fighter = slot === 'p1' ? fight.player : fight.worker;
+    seat.root.dataset.fighter = character;
+    seat.root.dataset.hp = String(fighter.hp);
+    seat.root.dataset.maxHp = String(fighter.maxHp);
+    seat.name.textContent = fighterName(character);
+    seat.hp.textContent = `${fighter.hp} / ${fighter.maxHp}`;
+    seat.bar.setAttribute('aria-label', i18n.t(`hud:aria.healthSeat.${FIGHTERS.descriptor(character).name.key}`, { seat: slot.toUpperCase() }));
+    seat.bar.setAttribute('aria-valuemax', String(fighter.maxHp));
+    seat.bar.setAttribute('aria-valuenow', String(fighter.hp));
+    seat.bar.style.width = `${fighter.maxHp > 0 ? Math.max(0, Math.min(1, fighter.hp / fighter.maxHp)) * 100 : 0}%`;
+  }
+}
+
 function draw(): void {
+  updateHud();
   if (!runner) {
     canvas.dataset.ready = String(!!renderer);
     canvas.dataset.step = '0';
