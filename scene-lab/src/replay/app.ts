@@ -69,8 +69,10 @@ function stop(): void {
 }
 
 /**
- * The position control follows the runner and stays writable while the user edits it:
- * a value typed or dragged is never replaced by the current playback step mid-edit.
+ * The range follows the runner while playback advances it, including when it has
+ * keyboard focus, so the first arrow starts from the visible step. A pointer drag
+ * owns the value until it is released; a keyboard edit either seeks immediately or
+ * lands in the number field, where typing keeps its own value while focused.
  */
 function updateSeek(): void {
   const total = replay?.steps ?? 0;
@@ -80,7 +82,7 @@ function updateSeek(): void {
   seek.disabled = !runner || total === 0;
   seekStep.disabled = !runner || total === 0;
   seek.setAttribute('aria-valuetext', `шаг ${current} из ${total}`);
-  if (!dragging && document.activeElement !== seek) seek.value = String(current);
+  if (!dragging) seek.value = String(current);
   if (document.activeElement !== seekStep) seekStep.value = String(current);
 }
 
