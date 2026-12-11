@@ -1,9 +1,9 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
-import { celAt, strikeAt, crouching, standing, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
+import { celAt, strikeAt, crouching, standing, deriveHurt, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
 import { boxerPose, jabFrame, crossFrame, officerWalkFrame, walkFrame, workerWalkFrame } from './boxer-animation.ts';
 import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
-import { officerShotBase, officerWalkBase } from './sprite-sets.ts';
+import { officerWalkBase } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
 export interface Geometry { hurt: Box[]; hit: Box[] }
@@ -56,7 +56,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   if (fighterGeometryFamily(character, fighters) === 'officer') {
     const step = officerWalkFrame(f);
     const shot = f.action?.kind === 'shot'
-      ? combatData.geometry.officerShot[celAt('shot', f.action.time, catalog).cel.pose - officerShotBase] : null;
+      ? deriveHurt('shot', celAt('shot', f.action.time, catalog).cel.pose) : null;
     const boxes = shot ?? (step === null ? combatData.geometry.officer : combatData.geometry.officerWalk[step - officerWalkBase] ?? combatData.geometry.officer);
     return { hurt: boxes.map(world), hit: [] };
   }

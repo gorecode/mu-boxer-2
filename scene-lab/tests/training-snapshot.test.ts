@@ -288,6 +288,7 @@ test('an incompatible embedded profile rejects the whole file, even when it fail
     data => { data.profile.kind = 'other'; }, data => { data.profile = null as unknown as SnapshotData['profile']; }, data => { data.profile.moves.jab.cels[1].hit[0] = { damage: 2 }; },
     data => { data.profile.moves.jab.cels[0].duration = 0; }, data => { delete data.profile.moves.jab; },
     data => { data.profile.moves.jab.topology.phases[0] = 'active'; },
+    data => { data.profile.moves.shot.cels[0]!.pose = 10; data.profile.moves.shot.cels[0]!.duration = .4; },
   ];
   for (const mutate of cases) {
     const data = JSON.parse(text) as SnapshotData;

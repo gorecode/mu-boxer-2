@@ -14,6 +14,7 @@ import { fighterGeometry } from '../src/fight/geometry.ts';
 import { fighterSprites } from '../src/fight/sprite.ts';
 import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import { moves } from '../src/fight/moves.ts';
+import { parseMovesProfile, serializeMovesProfile, ProfileError } from '../src/fight/profile.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import type { DirectionFrame, InputEvent } from '../src/fight/types.ts';
 import { directionFrame } from '../src/fight/state.ts';
@@ -651,6 +652,78 @@ test('the officer draws the approved shot keys and their measured envelopes per 
     assert.ok(Number.isFinite(muzzleX), 'the registered muzzle projects with the facing');
   }
   shooter.action = null;
+  session.dispose();
+});
+
+test('a conflicting shot profile is refused before the active catalog or a moment changes', () => {
+  const { session, s } = fixtureTraining();
+  const before = serializeMovesProfile(session.profile());
+  const approved = parseMovesProfile(before);
+
+  // The observation of #577: pose 10 for 0.4 s in the first windup cel would
+  // disagree with both the registered drawing keys and the fixed release clock.
+  const edited = session.profile();
+  edited.shot[0] = { ...edited.shot[0]!, pose: 10, duration: .4 };
+  assert.throws(() => session.applyProfile(edited), (error: unknown) => {
+    assert.ok(error instanceof ProfileError);
+    assert.match(error.message, /выстрел Участкового/);
+    assert.match(error.message, /190 мс/);
+    assert.match(error.message, /330 мс/);
+    assert.match(error.message, /позу 10/);
+    assert.match(error.message, /400 мс/);
+    return true;
+  });
+  assert.equal(serializeMovesProfile(session.profile()), before, 'the active profile stays intact');
+  assert.throws(() => session.editCel('shot', 0, { pose: 10 }), ProfileError);
+  assert.equal(serializeMovesProfile(session.profile()), before, 'an editor edit cannot half-apply');
+
+  // A moment file carrying the same conflict is refused as a whole before restore.
+  const moment = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+  const broken = JSON.parse(moment) as { profile: { moves: { shot: { cels: Array<{ pose: number; duration: number }> } } } };
+  broken.profile.moves.shot.cels[0]!.pose = 10;
+  broken.profile.moves.shot.cels[0]!.duration = .4;
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(broken), { fighters: fixtureRegistry() }), ProfileError);
+
+  // The approved profile still applies and leaves the registered clip in place.
+  session.applyProfile(approved);
+  assert.deepEqual(parseMovesProfile(serializeMovesProfile(session.profile())).shot, approved.shot);
+  session.dispose();
+});
+
+test('an approved profile keeps the registered shot keys, its single release and the 330 ms holster', () => {
+  const manifest = validateSpriteManifest(manifestJson);
+  const { session, s } = fixtureTraining();
+  const approved = parseMovesProfile(serializeMovesProfile(session.profile()));
+  session.applyProfile(approved);
+  const shot = session.moves.shot;
+  assert.deepEqual(shot.cels.map(cel => cel.pose), [8, 9, 10, 10, 9, 8]);
+  assert.ok(Math.abs(shot.windup - combatData.shot.release) < 1e-9, 'the profile clip keeps the fixed release boundary');
+  assert.ok(Math.abs(shot.windup + shot.active + shot.recovery - .33) < 1e-9, 'the profile clip holsters at 330 ms');
+
+  const shooter = slot(s, 'p1');
+  const draw = (time: number): { index: number; hurt: number } => {
+    shooter.action = { kind: 'shot', time, connected: false };
+    const [sprite] = fighterSprites(shooter, false, manifest, 0, null, false, false, undefined, undefined, session.moves, 'armedOfficer', fixtureRegistry());
+    const hurt = fighterGeometry(shooter, false, session.moves, 'armedOfficer', fixtureRegistry()).hurt;
+    return { index: sprite!.index, hurt: hurt.length };
+  };
+  assert.deepEqual([.02, .07, .15, .21, .26, .31].map(time => draw(time).index), [8, 9, 10, 10, 9, 8],
+    'the active profile draws the registered keys, not a re-timed edit');
+  for (const time of [.02, .07, .15, .21, .26, .31]) assert.ok(draw(time).hurt >= 3, `phase ${time} keeps the measured envelope`);
+  shooter.action = null;
+
+  // An invulnerable target keeps the action clock out of hitstop, like the pinned-clip test above.
+  s.worker.invulnerable = 999;
+  assert.equal(session.requestShot('p1'), true);
+  let releases = 0, actionGone = -1;
+  for (let i = 1; i <= 60; i++) {
+    session.stepFrame(idle());
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+    if (actionGone < 0 && !s.player.action) actionGone = i;
+  }
+  assert.equal(releases, 1, 'the approved clip fires exactly once');
+  assert.equal(s.shot.ammo.player, 5);
+  assert.ok(actionGone >= 38 && actionGone <= 42, `the approved clip holsters at 330 ms (ended at step ${actionGone})`);
   session.dispose();
 });
 

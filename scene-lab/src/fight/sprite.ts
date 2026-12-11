@@ -82,7 +82,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   // simple fallback, not substitute drawings borrowed from another fighter.
   if (fighters.descriptor(character).art.reactions === 'idle') {
     const set = fighters.descriptor(character).art.spriteSet;
-    const index = idleFallbackPose(character, f, time, fighters);
+    const index = idleFallbackPose(character, f, time, fighters, catalog);
     return [{ ...base(worker, set, index, 0, manifest[set][index], f.x, combatData.arena.ground - f.y, facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
