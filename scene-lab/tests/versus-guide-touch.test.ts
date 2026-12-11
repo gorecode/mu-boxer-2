@@ -96,9 +96,13 @@ test('the guide resolves a registered fourth fighter against the supplied regist
     'the Boxer grants every series recipe and keeps all cards',
   );
   // A series card stays only while the fighter grants every attack of its recipe.
+  // The granted moves declare the art that owns their drawings (#531).
   const puncher = defineFighterRegistry([
     FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'),
-    fixtureFighter('puncher', { grants: ['jab', 'cross', 'heavy'] }),
+    fixtureFighter('puncher', {
+      art: { spriteSet: 'boxer', idle: { poses: [0], durationsMs: [1000] }, walk: null, reactions: 'poses' },
+      grants: ['jab', 'cross', 'heavy'],
+    }),
   ]);
   assert.deepEqual(
     versusGuideEntries('puncher', puncher).map(entry => entry.id),

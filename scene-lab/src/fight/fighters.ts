@@ -158,6 +158,15 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
     return fail(id, 'grants', 'must list known voluntary abilities');
   }
   if (new Set(d.grants).size !== d.grants.length) return fail(id, 'grants', 'repeats an ability');
+  // A granted attack must own the baseline drawings it plays. The gate drops such a
+  // grant for an edited session catalog; an authoring declaration is a named error instead.
+  for (const ability of d.grants as readonly VoluntaryAbility[]) {
+    if (NON_ATTACK_ABILITIES.includes(ability)) continue;
+    const unavailable = combatData.moves[ability as Attack].cels.find(cel => cel.pose > poseLimit);
+    if (unavailable) {
+      return fail(id, 'grants', `move ${JSON.stringify(ability)} references drawing index ${unavailable.pose} beyond the registered art 0..${poseLimit}`);
+    }
+  }
   if (d.policy !== undefined && (typeof d.policy !== 'string' || !d.policy.length || d.policy.length > 64)) {
     return fail(id, 'policy', 'must name a registered CPU policy or stay absent');
   }
