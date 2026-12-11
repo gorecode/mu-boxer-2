@@ -195,6 +195,104 @@ test('a failed asset load names the art and recovers through the same start butt
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
 });
 
+test('returning to the default pair restores the authored labels a previous lineup had left', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page);
+
+  // Officer versus Worker runs and rewrites every seat label first (#538).
+  await page.locator('#lineup-p1').selectOption('officer');
+  await page.locator('#lineup-p2').selectOption('worker');
+  await expect(page.locator('.player-hud strong')).toHaveText('УЧАСТКОВЫЙ');
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // Pause, Change Lineup, back to Boxer and launch: the stand names the
+  // default pair again without a reload — the shipped wording, not the
+  // matchup template, and no seat params a previous lineup had left.
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#pause-lineup').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
+  await page.locator('#lineup-p1').selectOption('boxer');
+  await expect(arena(page)).toHaveAttribute('aria-label', 'Бой с Рабочим.');
+  await expect(arena(page)).toHaveAttribute('data-i18n-aria', 'hud:aria.arena');
+  await expect(arena(page)).not.toHaveAttribute('data-i18n-params');
+  await expect(page.locator('.player-hud strong')).toHaveText('БОКСЁР');
+  await expect(page.locator('.worker-hud strong')).toHaveText('РАБОЧИЙ');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-label', 'Здоровье Боксёра');
+  await expect(page.locator('#player-health')).not.toHaveAttribute('data-i18n-params');
+  await expect(page.locator('#player-guard')).toHaveAttribute('aria-label', 'Защита Боксёра');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Рабочего');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-label', 'Защита Рабочего');
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-player-character', 'boxer');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
+  await expect(arena(page)).toHaveAttribute('aria-label', 'Бой с Рабочим.');
+
+  // A retry and a language flip keep the same authored wording.
+  await page.keyboard.press('r');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('aria-label', 'Бой с Рабочим.');
+  await expect(page.locator('.player-hud strong')).toHaveText('БОКСЁР');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-label', 'Здоровье Боксёра');
+  await page.locator('#fight-lang-en').click();
+  await expect(arena(page)).toHaveAttribute('aria-label', 'Fight against the Worker.');
+  await expect(page.locator('.player-hud strong')).toHaveText('BOXER');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-label', 'Boxer health');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-label', 'Worker guard');
+  expect(errors).toEqual([]);
+});
+
+test('returning from a mirror to the default pair removes the stale seat marks', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page);
+
+  // The mirror marks both seats and the bars carry the P1/P2 params.
+  await page.locator('#lineup-p1').selectOption('worker');
+  await page.locator('#lineup-p2').selectOption('worker');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-label', 'Здоровье P1 Рабочего');
+  await expect(page.locator('#player-health')).toHaveAttribute('data-i18n-params', '{"seat":"P1"}');
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // Back to the shipped matchup from the pause card: the marks leave the bars
+  // and the canvas, and the default pair keeps its own single-word labels.
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#pause-lineup').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'menu');
+  await page.locator('#lineup-p1').selectOption('boxer');
+  await page.locator('#lineup-p2').selectOption('worker');
+  await expect(arena(page)).toHaveAttribute('aria-label', 'Бой с Рабочим.');
+  await expect(arena(page)).not.toHaveAttribute('data-i18n-params');
+  await expect(page.locator('.player-hud strong')).toHaveText('БОКСЁР');
+  await expect(page.locator('.worker-hud strong')).toHaveText('РАБОЧИЙ');
+  await expect(page.locator('#player-health')).toHaveAttribute('aria-label', 'Здоровье Боксёра');
+  await expect(page.locator('#player-health')).not.toHaveAttribute('data-i18n-params');
+  await expect(page.locator('#player-guard')).toHaveAttribute('aria-label', 'Защита Боксёра');
+  await expect(page.locator('#player-guard')).not.toHaveAttribute('data-i18n-params');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Рабочего');
+  await expect(page.locator('#worker-health')).not.toHaveAttribute('data-i18n-params');
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-label', 'Защита Рабочего');
+  await expect(page.locator('#worker-guard')).not.toHaveAttribute('data-i18n-params');
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-player-character', 'boxer');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
+  await expect(arena(page)).toHaveAttribute('aria-label', 'Бой с Рабочим.');
+  expect(errors).toEqual([]);
+});
+
 async function number(page: Page, key: string): Promise<number> {
   return Number(await arena(page).getAttribute(`data-${key}`));
 }
