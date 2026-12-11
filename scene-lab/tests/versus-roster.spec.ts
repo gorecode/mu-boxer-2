@@ -139,6 +139,47 @@ test('an idle-only seat keeps its own art and receives hits without answering', 
   await expect(page.locator('#worker-hp')).not.toHaveText('240 / 240');
 });
 
+/** The Officer chord from the keyboard seat: tap back, release, then forward plus a button. */
+async function fireP1Shot(page: Page): Promise<void> {
+  await page.keyboard.down('KeyA');
+  await page.clock.runFor(60);
+  await page.keyboard.up('KeyA');
+  await page.keyboard.down('KeyD');
+  await page.keyboard.down('KeyJ');
+  await page.clock.runFor(80);
+  await expect(page.locator('#arena')).toHaveAttribute('data-player-action', 'shot');
+  await page.keyboard.up('KeyD');
+  await page.keyboard.up('KeyJ');
+}
+
+/** The callout is live feedback: the move name leaves the line once the seat recovers. */
+async function expectCalloutCleared(page: Page): Promise<void> {
+  await expect.poll(async () => {
+    await page.clock.runFor(100);
+    return await page.locator('#player-technique').innerText();
+  }, { timeout: 15_000 }).toBe('');
+}
+
+test('the live shot callout spells the localized move under its seat mark in both languages', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'keyboard seats are set explicitly');
+  test.setTimeout(180_000);
+  const technique = page.locator('#player-technique');
+
+  await launch(page, { locale: 'ru', mode: 'two', p1: 'officer', p2: 'officer' });
+  await toFighting(page);
+  await fireP1Shot(page);
+  await expect(technique).toContainText('ВЫСТРЕЛ');
+  expect(await technique.innerText()).toBe('P1 · Участковый · ВЫСТРЕЛ');
+  await expectCalloutCleared(page);
+
+  await launch(page, { locale: 'en', mode: 'two', p1: 'officer', p2: 'officer' });
+  await toFighting(page);
+  await fireP1Shot(page);
+  await expect(technique).toContainText('SHOT');
+  expect(await technique.innerText()).toBe('P1 · Officer · SHOT');
+  await expectCalloutCleared(page);
+});
+
 test('the officer mirror repeats its clock tie without a point and answers the rematch', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports and keyboard seats are set explicitly');
   test.setTimeout(300_000);
