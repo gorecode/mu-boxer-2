@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, officerChord, officerChordDown, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, officerChordAim, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -127,9 +127,10 @@ export class PlayerCommandSource {
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
     const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
     if (!this.boxer(s)) {
-      // A shot-declaring worker-family seat answers the Officer chord; every other
-      // seat keeps the Worker profile untouched (#521).
-      if (this.declares(s, 'shot')) return officerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+      // A worker-family seat answers the Officer chord only with the aim its own
+      // grant authorizes (#627); every other seat keeps the Worker profile untouched (#521).
+      const aim = officerChordAim(rt.commands, held, p.facing, s.time, grounded);
+      if (aim && this.declares(s, aim)) return officerCommand(rt.commands, held, p.facing, s.time, grounded, button);
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
@@ -146,16 +147,17 @@ export class PlayerCommandSource {
    * The declared `commands` of the descriptor are the contract: an undeclared
    * button is refused before it is recognized or buffered, so it leaves the action
    * sequence and the pending input untouched. The mappings answered without a
-   * declared button are the Officer chords of #521 and #522: a non-boxer seat that
-   * declares the shots completes back → forward or the mirrored forward → back
-   * with any attack button.
+   * declared button are the Officer chords of #521 and #522: a non-boxer seat
+   * answers back → forward or the mirrored forward → back with any attack button,
+   * each aim only while the character declares that very aim (#627), so a chord
+   * for an undeclared aim drops like any undeclared button.
    */
   private answers(s: Fight, button: PressButton, held: Input): boolean {
     if (this.context.fighters.descriptor(s.match[this.seat]).commands.includes(button)) return true;
     const p = this.me(s);
-    return !this.boxer(s) && this.declares(s, 'shot') &&
-      (officerChord(this.rt(s).commands, held, p.facing, s.time, p.y === 0) ||
-        officerChordDown(this.rt(s).commands, held, p.facing, s.time, p.y === 0));
+    if (this.boxer(s)) return false;
+    const aim = officerChordAim(this.rt(s).commands, held, p.facing, s.time, p.y === 0);
+    return aim !== null && this.declares(s, aim);
   }
   /**
    * The Officer's distinct dog command (#569): a heavy press while up is held,
