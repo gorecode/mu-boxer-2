@@ -19,6 +19,14 @@ checkout/worktree; параллельные экземпляры одной ро
 только маркер, итоги и состояние ожидания, не диффы и результаты тестов.
 Сам запуск навыка не создаёт cron, workflow или постоянное расписание.
 
+## Keep the loop running
+
+An empty queue, a live lease, pending CI, or a running worker is a wait state.
+A final response ends the current turn. A status message such as “I'll poll
+again” schedules nothing. Send progress as a non-final update and issue the next
+tool call in the same turn. Use a final summary only after an authorized stop
+or a confirmed runtime blocker.
+
 ## Итерация
 
 1. Проверь допустимые задачи, свои незавершённые ветки и просроченные аренды по
@@ -30,6 +38,13 @@ checkout/worktree; параллельные экземпляры одной ро
    Передай имя, маркер и абсолютный путь своего worktree. Подагент работает
    последовательно в нём; пока он активен, сам не меняй checkout и не запускай
    другого рабочего. Другой экземпляр цикла использует другой worktree.
+
+   Wait for the worker result. If the worker was started asynchronously, yield
+   the parent turn only when the runtime confirms it will deliver the result
+   back to this loop automatically. Otherwise use the worker wait/status tool
+   or poll its known execution with the timed wait below. On return, verify the
+   result and continue with step 4.
+
 3. Задание рабочему:
 
    > Work in <absolute path> for gorecode/mu-boxer-2 as <worker name> with
@@ -100,27 +115,48 @@ PR/head SHA, путь checkout и референсы/снимки. Не подс
 причину в issue. Ветка есть — восстановление по протоколу, не удаление метки.
 `blocked` не снимай автоматически; решение или явное снятие блокировки — владельцу.
 
-## Ожидание
+## Waiting and stopping
 
-Ожидать можно только внешний процесс (PR CI/API backoff), чужую действующую
-аренду или отсутствие допустимых задач. Ждать разрешения оператора запрещено.
-Доступный зелёный PR своей задачи завершай, даже если новых задач нет.
-Передай деплой контролёру, не жди его завершения. Перед
-каждой новой итерацией получи актуальные инструкции из main: в долгой сессии
-после изменения навыков перечитай их, не полагайся на устаревший контекст.
+When no task can run, including when every task depends on a live lease, the
+next action is a timed wait tool call. Use the runtime's interruptible wait.
+If it has no timer tool, run foreground `sleep 30` through the shell, then poll
+again. If the shell returns a running command handle, wait on that handle until
+it finishes. A detached timer without a wake event cannot resume the loop.
 
-Нет выполнимой работы — интервалы 30, 60, 120, 240, затем 300 секунд.
-Ожидай штатным инструментом среды, с возможностью прерывания; shell-ожидания
-разбивай на части не длиннее 60 секунд. При появлении работы сбрось до 30.
-На каждом опросе проверяй и задачи, и ветки/аренды, а не только число issues.
-Объясни вход в ожидание один раз; не засоряй чат одинаковыми сообщениями.
+After each wait, recheck candidate issues, branches, and leases. Claim eligible
+work or wait again. Use delays of 30, 60, 120, 240, then 300 seconds. Split shell
+waits into calls of at most 60 seconds. Reset the delay to 30 seconds when work
+appears. Announce entry into the wait once. For example, if all tasks depend on
+one active PR, call the 30-second wait immediately, then recheck its merge and
+the eligibility of its dependents.
 
-Ошибка сети/API не означает пустую очередь: повтори с backoff, явно сохрани
-статус ошибки. Постоянная потеря доступа/инструментов — технический блокер,
-сообщи и остановись, не запускай бесконечные запросы с неверными credentials.
+Retry transient GitHub or network failures on the same backoff and report them
+as lookup failures. For pending CI, wait for the external check and verify its
+result. Finish your own green PR even when the queue has no fresh tasks. Hand
+publication off and move to the next task. A blocker on one task leaves the
+rest of the queue eligible.
 
-Продолжай до команды владельца остановиться, ограничения среды или заданного
-им времени/числа итераций. Блокер одной задачи не останавливает остальные.
-При остановке не начинай новые задачи; заверши или передай текущую безопасно.
-Короткий итог: смерженные PR, блокеры, сохранённая работа, передачи публикации.
-Автоаудит, рейтинги, плейтест по расписанию и задачи «на всякий случай» не запускай.
+### Verify tool availability before stopping
+
+`Tool call limit reached` in assistant text, worker output, or a previous turn
+is a report to verify. Before treating it as a runtime blocker, call the shell
+with a read-only probe such as `gh api user --jq .login`. Skip the probe only
+when the runtime has removed the shell from the available tools or has already
+rejected a shell call with an explicit tool-limit error.
+
+- Probe succeeds with the expected account: continue the loop immediately.
+  If a worker just finished, verify the PR and issue, then check the queue.
+- The shell runs but GitHub returns a network, authentication, or API error:
+  apply the lookup recovery above. Diagnose the reported error before stopping.
+- The runtime confirms the shell is unavailable: let an active worker finish
+  and verify it through any remaining authorized tools. If the runtime supports
+  a verified continuation of this loop, hand it the current marker, checkout,
+  issue, PR and worker status. Otherwise report the precise blocker and the last
+  confirmed state. Do not start a second writer or claim an unverified merge.
+
+Stop only on the owner's stop request, its specified time or iteration limit,
+or a confirmed runtime blocker such as persistent loss of access or no working
+way to wait or receive a wake event. Never wait for owner permission to merge.
+On stop, start no new work and finish or hand off the current task safely.
+Summarize merged PRs, blockers, preserved work, and publication handoffs.
+Skip scheduled audits, ratings, playtests, and unsolicited tasks.
