@@ -1753,3 +1753,91 @@ test('Down + Front Leg keeps one crouchKick in every release order (#477)', () =
   touch.adapter.touchTapUp(6);
   landsOnce(touch, 'crouchKick');
 });
+
+test('a committed Dog tap is the seat\'s one-shot call and only a clean committed tap asks for it (#623)', () => {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+  const attacks = (result: ReturnType<Rig['input']>): unknown[] => result.events.filter(event => event.type === 'attack');
+
+  // The pending tap records the finger and asks for nothing yet.
+  adapter.touchTapDown(1, 'dogSummon');
+  assert.deepEqual(input('p1').events, [], 'the pending tap queues nothing at pointerdown');
+  assert.equal(input('p1').dog, undefined, 'a pending tap requests no call');
+  adapter.touchTapUp(1);
+  const frame = input('p1');
+  assert.equal(frame.dog, true, 'the clean release asks for the seat\'s one-shot call');
+  assert.deepEqual(attacks(frame), [], 'the call is a voluntary request, never a catalog attack');
+  assert.equal(input('p1').dog, undefined, 'the request lives for exactly one sample');
+
+  // A cancelled pointer and a dragged-away finger start no call.
+  adapter.touchTapDown(2, 'dogSummon');
+  adapter.touchTapCancel(2);
+  assert.equal(input('p1').dog, undefined, 'a cancelled tap requests no call');
+  adapter.touchTapDown(3, 'dogSummon');
+  adapter.touchTapScroll(3);
+  adapter.touchTapUp(3);
+  assert.equal(input('p1').dog, undefined, 'a dragged tap requests no call');
+
+  // A tap committed while combat sampling is off asks for nothing.
+  adapter.setCombat(false);
+  adapter.touchTapDown(4, 'dogSummon');
+  adapter.touchTapUp(4);
+  assert.equal(input('p1').dog, undefined, 'a tap outside combat requests no call');
+  adapter.setCombat(true);
+
+  // A pause and a round reset drop a request the host has not sampled yet.
+  adapter.touchTapDown(5, 'dogSummon');
+  adapter.touchTapUp(5);
+  adapter.suspend();
+  assert.equal(input('p1').dog, undefined, 'a pause drops an unconsumed request');
+  adapter.touchTapDown(6, 'dogSummon');
+  adapter.touchTapUp(6);
+  adapter.clear();
+  assert.equal(input('p1').dog, undefined, 'a round reset drops an unconsumed request');
+});
+
+test('an Officer Dog tap spends the call in a live round, a second tap starts none and the fight keeps stepping (#623)', () => {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+  const round = createPvPRound({ p1: 'officer', p2: 'boxer', p2Controller: 'ai' });
+  round.start();
+  const s = round.view() as unknown as Fight;
+  for (let i = 0; i < 240 && s.phase !== 'fighting'; i++) round.stepCpuRound(input('p1'));
+  assert.equal(s.phase, 'fighting');
+  // The pair stands apart so the CPU cannot interrupt the call before the whistle.
+  s.player.x = 260; s.worker.x = 1340; s.player.facing = 1; s.worker.facing = -1;
+  assert.deepEqual(round.dogOf('p1'), { calls: 1, available: true }, 'the standing Officer may call');
+
+  // The reported freeze: the tap must reach the model as the one-shot request,
+  // and the round must keep stepping through the whole sequence.
+  const clock = s.time;
+  adapter.touchTapDown(1, 'dogSummon');
+  adapter.touchTapUp(1);
+  const phases: string[] = [];
+  for (let i = 0; i < 600 && !(phases.length > 0 && s.dogSummon.active.player === null); i++) {
+    round.stepCpuRound(input('p1'));
+    const dog = s.dogSummon.active.player;
+    if (dog && !phases.includes(dog.phase)) phases.push(dog.phase);
+  }
+  assert.ok(s.time > clock, 'the fight clock keeps advancing through the call');
+  assert.equal(phases[0], 'call', 'the tap starts the call');
+  assert.ok(phases.includes('run'), 'the dog enters');
+  assert.equal(round.dogOf('p1').calls, 0, 'the whistle spent the call');
+  assert.equal(s.dogSummon.active.player, null, 'the dog leaves');
+
+  // The spent call: a second tap and a cancelled one start nothing and the round runs on.
+  const later = s.time;
+  adapter.touchTapDown(2, 'dogSummon');
+  adapter.touchTapUp(2);
+  adapter.touchTapDown(3, 'dogSummon');
+  adapter.touchTapCancel(3);
+  for (let i = 0; i < 120; i++) {
+    round.stepCpuRound(input('p1'));
+    assert.equal(s.dogSummon.active.player, null, 'no second call starts');
+  }
+  assert.equal(round.dogOf('p1').calls, 0);
+  assert.ok(s.time > later, 'the fight keeps stepping');
+  round.dispose();
+});
