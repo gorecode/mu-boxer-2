@@ -142,9 +142,10 @@ function draw(): void {
   progress.textContent = `шаг ${runner.stepIndex} / ${runner.totalSteps} · ${fight.time.toFixed(2)} с`;
 }
 
-function resetRunner(play: boolean): void {
+/** Takes the ready runner instead of building one, so a refused file never reaches it. */
+function swapRunner(next: FightReplayRunner | null, play: boolean): void {
   runner?.session.dispose();
-  runner = replay ? new FightReplayRunner(replay) : null;
+  runner = next;
   renderer?.clear();
   stop();
   playing = play && !!runner;
@@ -154,6 +155,10 @@ function resetRunner(play: boolean): void {
   }
   dirty = true;
   draw();
+}
+
+function resetRunner(play: boolean): void {
+  swapRunner(replay ? new FightReplayRunner(replay) : null, play);
 }
 
 /**
@@ -167,8 +172,8 @@ function seekTo(target: number): void {
   const requested = Number.isFinite(target) ? Math.trunc(target) : 0;
   const step = Math.max(0, Math.min(replay.steps, requested));
   stop();
-  runner?.session.dispose();
   const rebuilt = new FightReplayRunner(replay);
+  runner?.session.dispose();
   runner = rebuilt;
   renderer?.clear();
   rebuilt.runTo(step, () => {
@@ -204,23 +209,28 @@ function runCheck(): void {
   }
 }
 
+/**
+ * A replacement file is validated and its runner built before anything current is
+ * touched: a refused import reports its reason while the accepted recording, its
+ * playback position and the controls stay as they were.
+ */
 function adoptFile(text: string): void {
   let parsed: FightReplay;
   try {
     parsed = parseFightReplay(text, { build: BUILD_ID });
   } catch (error) {
-    replay = null;
-    details.replaceChildren();
-    summary.textContent = '';
-    resetRunner(false);
-    checkButton.disabled = true;
-    playButton.disabled = true;
-    restartButton.disabled = true;
+    setStatus('error', error instanceof Error ? error.message : 'Файл боя не подходит.');
+    return;
+  }
+  let next: FightReplayRunner;
+  try {
+    next = new FightReplayRunner(parsed);
+  } catch (error) {
     setStatus('error', error instanceof Error ? error.message : 'Файл боя не подходит.');
     return;
   }
   replay = parsed;
-  resetRunner(false);
+  swapRunner(next, false);
   checkButton.disabled = false;
   playButton.disabled = !assets || parsed.steps === 0;
   restartButton.disabled = !assets;
