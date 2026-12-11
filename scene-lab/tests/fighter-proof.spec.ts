@@ -255,6 +255,59 @@ test('both versus human seats run the scout with its own identity, name and walk
   expect(errors.join('\n'), 'no page errors').toBe('');
 });
 
+test('the versus pause guide resolves the scout through the host registry (#580)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  // p1 human: the guide opens for the seated scout and renders its declared
+  // empty repertoire — no rows, no borrowed entries, no page error.
+  await page.goto(`${versusUrl}?p1=scout&p2=boxer&walk=1&renderScale=0.25`);
+  await waitVersus(page);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-player-character', 'scout');
+  await claimSeat(page, 'KeyD', 'p1');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#pause-guide').click();
+  const guideName = page.locator('#versus-guide-name');
+  const list = page.locator('#versus-guide-list');
+  await expect(guideName).toHaveText('Разведчик');
+  await expect(page.locator('#versus-moves')).toBeVisible();
+  await expect(list).toBeAttached();
+  expect(await list.locator('li').count(), 'the idle-only scout keeps no move rows').toBe(0);
+  await page.screenshot({ path: info.outputPath('proof-versus-guide-scout-empty-1366x768-ru.png') });
+
+  // The seat switch stays navigable: the boxer seat keeps its own entries.
+  await page.locator('#versus-guide-p2').click();
+  await expect(guideName).toHaveText('Боксёр');
+  expect(await list.locator('li').count(), 'the built-in fighter keeps its rows').toBeGreaterThan(0);
+  await page.locator('#versus-guide-p1').click();
+  await expect(guideName).toHaveText('Разведчик');
+  expect(await list.locator('li').count()).toBe(0);
+  await page.locator('#versus-guide-back').click();
+  await page.screenshot({ path: info.outputPath('proof-versus-guide-scout-p1-1366x768-ru.png') });
+
+  // p2 human: the same host opens the guide for the scout on the right and
+  // switches back and forth between Scout and Boxer without a page error.
+  await page.goto(`${versusUrl}?p1=boxer&p2=scout&walk=1&renderScale=0.25`);
+  await waitVersus(page);
+  await expect(arena).toHaveAttribute('data-worker-character', 'scout');
+  await claimSeat(page, 'ArrowRight', 'p2');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#pause-guide').click();
+  await expect(guideName).toHaveText('Боксёр');
+  await page.locator('#versus-guide-p2').click();
+  await expect(guideName).toHaveText('Разведчик');
+  expect(await list.locator('li').count()).toBe(0);
+  await page.locator('#versus-guide-p1').click();
+  await expect(guideName).toHaveText('Боксёр');
+  await page.screenshot({ path: info.outputPath('proof-versus-guide-scout-p2-1366x768-ru.png') });
+  expect(errors.join('\n'), 'no page errors').toBe('');
+});
+
 test('the versus CPU seat runs the scout through the generic neutral policy', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop versus route');
   const errors: string[] = [];

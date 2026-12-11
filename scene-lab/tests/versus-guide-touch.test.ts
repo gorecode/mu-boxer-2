@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changeLocale } from '../src/i18n/index.ts';
-import { versusCommand, versusGuideEntries } from '../src/game/versus-guide.ts';
+import { FIGHTERS, UnknownFighterError, defineFighterRegistry, type FighterDescriptor } from '../src/fight/fighters.ts';
+import { versusCommand, versusGuideEntries, versusRecipeLabels } from '../src/game/versus-guide.ts';
 
 /** Command of one move card as a touch seat driving that fighter reads it. */
 const touchCommand = (character: 'boxer' | 'worker', move: string, facing: 1 | -1 = 1): string => {
@@ -50,4 +51,58 @@ test('the touch guide quotes the panel names in English for both fighters (#463)
 test('the touch guide arrows keep following the facing (#463)', () => {
   assert.equal(touchCommand('worker', 'dash', -1), '← + ОТСКОК');
   assert.equal(touchCommand('boxer', 'heelSlide', -1), '→ › ← + ПЕРЕДНЯЯ НОГА');
+});
+
+/** A minimal fourth-fighter descriptor like the registration proof's scout (#517). */
+const fixtureFighter = (id: string, over: Partial<FighterDescriptor> = {}): FighterDescriptor => ({
+  id,
+  vitals: 'player',
+  control: 'boxer',
+  geometry: 'officer',
+  art: { spriteSet: 'officer', idle: { poses: [1], durationsMs: [1000] }, walk: null, reactions: 'idle' },
+  commands: [],
+  grants: [],
+  getup: 'natural',
+  roster: true,
+  name: { key: id },
+  portrait: 'art/fight/officer-0.webp',
+  ...over,
+});
+
+test('the guide resolves a registered fourth fighter against the supplied registry (#580)', () => {
+  const registry = defineFighterRegistry([
+    FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'), fixtureFighter('scout'),
+  ]);
+  // An idle-only registered fighter keeps no rows and no series cards: the
+  // empty repertoire renders, not an error.
+  assert.deepEqual([...versusGuideEntries('scout', registry)], []);
+  // The default registry keeps the built-in fighters' entries.
+  assert.ok(versusGuideEntries('boxer').some(entry => entry.id === 'jab'));
+  assert.equal(
+    versusGuideEntries('boxer').filter(entry => entry.group === 'series').length, 4,
+    'the Boxer grants every series recipe and keeps all cards',
+  );
+  // A series card stays only while the fighter grants every attack of its recipe.
+  const puncher = defineFighterRegistry([
+    FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'),
+    fixtureFighter('puncher', { grants: ['jab', 'cross', 'heavy'] }),
+  ]);
+  assert.deepEqual(
+    versusGuideEntries('puncher', puncher).map(entry => entry.id),
+    ['jab', 'cross', 'heavy', 'series'],
+    'the granted move rows plus the one completable series card',
+  );
+  // An id the supplied registry does not declare stays the named error, never a built-in fallback.
+  assert.throws(() => versusGuideEntries('ghost', registry), UnknownFighterError);
+});
+
+test('a touch seat reads the labels of the registered control path (#580)', () => {
+  const registry = defineFighterRegistry([
+    FIGHTERS.descriptor('boxer'), FIGHTERS.descriptor('worker'),
+    fixtureFighter('scout'), fixtureFighter('digger', { control: 'worker' }),
+  ]);
+  // The shared vocabulary has no row for the fixtures: the worker-control
+  // fighter prints the worker panel names, the boxer one keeps the core.
+  assert.equal(versusRecipeLabels({ kind: 'touch' }, 'p1', 1, 'digger', registry).buttons.leadKick, 'ПОДСЕЧКА');
+  assert.equal(versusRecipeLabels({ kind: 'touch' }, 'p1', 1, 'scout', registry).buttons.leadKick, 'ПЕРЕДНЯЯ НОГА');
 });

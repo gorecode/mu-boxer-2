@@ -327,10 +327,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const list = query('versus-guide-list');
     if (!list) return;
     list.replaceChildren();
-    for (const entry of versusGuideEntries(character)) {
+    // The rows and the device commands resolve against the host's registry (#580):
+    // a registered fighter the shared catalog does not know renders its own
+    // repertoire, an empty grants list keeps a valid empty guide.
+    for (const entry of versusGuideEntries(character, fighters)) {
       const item = document.createElement('li');
       const name = versusEntryName(entry, i18n.language);
-      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing, character);
+      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing, character, fighters);
       const title = document.createElement('span');
       title.textContent = name;
       const command = document.createElement('span');

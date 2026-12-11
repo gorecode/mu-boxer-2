@@ -282,6 +282,11 @@ export const guideEntries: readonly GuideEntry[] = [
   ...entries.filter(entry => entry.group !== 'defense'), ...seriesEntries, ...entries.filter(entry => entry.group === 'defense'),
 ];
 
+/** Attacks of each series card in execution order: the guide keeps a series only for fighters granting every move of it (#580). */
+export const seriesRecipeMoves: Readonly<Record<string, readonly Attack[]>> = Object.fromEntries(
+  Object.values(seriesCopy).map(item => [item.id, recipeById.get(item.recipe)!.moves]),
+);
+
 const byId = new Map(guideEntries.map(entry => [entry.id, entry]));
 const byMove = new Map(entries.filter(entry => entry.move).map(entry => [entry.move!, entry]));
 export function guideEntryById(id: string): GuideEntry | undefined { return byId.get(id); }
