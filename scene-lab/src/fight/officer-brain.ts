@@ -39,15 +39,15 @@ export function officerShotOpportunity(context: CombatContext): boolean {
  */
 export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
-  /** Fight-clock second of the next allowed shot attempt; pacing is a CPU habit, not world state. */
-  private nextShotAt = 0;
   constructor(context: CombatContext) { this.context = context; }
   step(dt: number): void {
     const s = this.context.state, w = s.worker, p = s.player;
     // The paced shot: requested only while the grant, the magazine, the live state,
-    // the forward band and the cadence answer together, and never mid-recovery.
-    if (s.time >= this.nextShotAt && officerShotOpportunity(this.context) && startShot(this.context, 'p2')) {
-      this.nextShotAt = s.time + combatData.shot.cpuCooldown;
+    // the forward band and the cadence answer together, and never mid-recovery. The
+    // deadline rides in the fight state (#576): a saved or restored moment keeps the
+    // same next allowed attempt the uninterrupted session had.
+    if (s.time >= s.shot.nextShotAt.worker && officerShotOpportunity(this.context) && startShot(this.context, 'p2')) {
+      s.shot.nextShotAt.worker = s.time + combatData.shot.cpuCooldown;
       return;
     }
     const gap = Math.abs(p.x - w.x), toward = Math.sign(p.x - w.x);

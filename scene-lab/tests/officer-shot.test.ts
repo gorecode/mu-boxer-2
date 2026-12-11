@@ -5,9 +5,10 @@ import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescr
 import { combatData } from '../src/fight/combat-data.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { FightSession } from '../src/fight/session.ts';
-import { stepFight, type Fight, type FightEvent } from '../src/fight/model.ts';
+import { copyTraining, stepFight, type Fight, type FightEvent } from '../src/fight/model.ts';
 import { createFightState, legacyMatch, idleInput } from '../src/fight/state.ts';
-import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
+import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
+import { resetShotState, shotHitDamage } from '../src/fight/shot.ts';
 import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
 import { AbilityGate } from '../src/fight/abilities.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
@@ -16,7 +17,7 @@ import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import { moves } from '../src/fight/moves.ts';
 import { parseMovesProfile, serializeMovesProfile, ProfileError } from '../src/fight/profile.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
-import type { DirectionFrame, InputEvent } from '../src/fight/types.ts';
+import type { DirectionFrame, InputEvent, MatchConfig } from '../src/fight/types.ts';
 import { directionFrame } from '../src/fight/state.ts';
 
 const idle = (): FightInput => idleFightInput();
@@ -528,10 +529,10 @@ test('a pre-shot moment file loads full and unarmed through the optional-field p
   const state = legacy.state as Record<string, unknown>;
   delete state.shot;
   const parsed = parseTrainingSnapshot(JSON.stringify(legacy), { fighters: registry });
-  assert.deepEqual(parsed.state.shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null } },
-    'a file written before the shot loads full and unarmed');
+  assert.deepEqual(parsed.state.shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null }, nextShotAt: { player: 0, worker: 0 } },
+    'a file written before the shot loads full, unarmed and with the cadence disarmed');
   const restored = restoreTrainingSnapshot(parsed, registry);
-  assert.deepEqual((restored as unknown as Fight).shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null } });
+  assert.deepEqual((restored as unknown as Fight).shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null }, nextShotAt: { player: 0, worker: 0 } });
   session.dispose();
 });
 
@@ -615,6 +616,138 @@ test('the CPU pacing waits for the catalog cadence between attempts', () => {
       `the ${i}th attempt waits the catalog cadence: ${releases[i]! - releases[i - 1]!}`);
   }
   round.dispose();
+});
+
+/** The fixed model step of the training fixtures below. */
+const dt = 1 / 120;
+/** Boxer training against the paced Officer CPU, standing inside his forward band (#576). */
+function officerTraining(): Fight {
+  const officer: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
+  const s = createFightState('street', true, officer);
+  new FightSession('street', true, s, moves);
+  s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0; s.training.dummy = 'cpu';
+  s.player.x = 600; s.worker.x = 1240;
+  return s;
+}
+/** Steps until the Officer's CPU release lands, then past the holster of that same action. */
+function afterFirstRelease(s: Fight): void {
+  for (let i = 0; i < 400; i++) {
+    stepFight(s, idleInput(), dt);
+    if ((s.events as FightEvent[]).some(event => event.type === 'shot' && event.shot!.owner === 'worker')) break;
+  }
+  assert.equal(s.shot.ammo.worker, 5, 'the first CPU release spent one cartridge');
+  assert.equal(s.player.hp, s.player.maxHp - shotHitDamage(s.player.maxHp), 'the standing boxer took the hit');
+  for (let i = 0; i < 30 && s.worker.action !== null; i++) stepFight(s, idleInput(), dt);
+  assert.equal(s.worker.action, null, 'the moment sits after the holster');
+}
+/** The worker release of one step; null when the step released nothing. */
+const workerRelease = (t: Fight): number | null => {
+  const event = (t.events as FightEvent[]).find(event => event.type === 'shot' && event.shot!.owner === 'worker');
+  return event ? event.shot!.ammo : null;
+};
+
+/** The acceptance's per-step contract: the aim, the release, the hit and the ammunition of one branch. */
+const behavior = (t: Fight): { aim: boolean; release: number | null; hit: boolean; ammo: number } => ({
+  aim: t.worker.action?.kind === 'shot',
+  release: workerRelease(t),
+  hit: (t.events as FightEvent[]).some(event => event.type === 'hit' && event.target === 'player'),
+  ammo: t.shot.ammo.worker,
+});
+
+test('a moment saved just before the CPU cadence deadline restores the same next attempt (#576)', () => {
+  const s = officerTraining();
+  afterFirstRelease(s);
+  assert.ok(s.shot.nextShotAt.worker > s.time, 'the save lands just before the pending deadline');
+  // The acceptance's three sessions: uninterrupted, the in-memory restore and the file restore.
+  const inMemory = copyTraining(s);
+  const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
+  assert.equal(fromFile.shot.nextShotAt.worker, s.shot.nextShotAt.worker, 'the file carries the pending deadline');
+  const branches: Fight[] = [s, inMemory, fromFile];
+  // Sixty equal idle steps inside the saved wait: no branch aims again, magazine and damage stand.
+  for (let i = 0; i < 60; i++) {
+    const states = branches.map(t => { stepFight(t, idleInput(), dt); return behavior(t); });
+    for (const state of states) assert.deepEqual(state, { aim: false, release: null, hit: false, ammo: 5 }, 'an attempt came inside the saved cadence');
+  }
+  assert.equal(s.player.hp, s.player.maxHp - shotHitDamage(s.player.maxHp), 'the restored wait never repeats the hit');
+  // The deadline comes for all three together: the same aim, the same release, the same hit and ammunition.
+  for (let i = 0; i < 300; i++) {
+    const states = branches.map(t => { stepFight(t, idleInput(), dt); return behavior(t); });
+    if (states.some(state => state.release !== null)) {
+      for (const state of states) assert.deepEqual(state, { aim: true, release: 4, hit: true, ammo: 4 }, 'the sessions release on the same step');
+      return;
+    }
+    assert.deepEqual(states[0], states[1]);
+    assert.deepEqual(states[0], states[2]);
+  }
+  assert.fail('the second attempt never came');
+});
+
+test('a moment saved after the CPU cadence deadline ran out keeps the wait disarmed (#576)', () => {
+  const s = officerTraining();
+  afterFirstRelease(s);
+  // The boxer crouches: the paced gate refuses while the deadline runs out dry.
+  for (let i = 0; i < 300 && s.time < s.shot.nextShotAt.worker; i++) stepFight(s, { ...idleInput(), down: true }, dt);
+  assert.ok(s.time >= s.shot.nextShotAt.worker, 'the wait ran out under the crouch');
+  assert.equal(s.shot.ammo.worker, 5, 'a steady crouch drew no second shot');
+  const inMemory = copyTraining(s);
+  const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
+  assert.equal(fromFile.shot.nextShotAt.worker, s.shot.nextShotAt.worker, 'the spent deadline rides the file');
+  assert.ok(fromFile.shot.nextShotAt.worker <= fromFile.time, 'the restored deadline already lies in the past');
+  // Equal idle steps un-crouch the boxer: the three sessions ask together and release together.
+  const branches: Fight[] = [s, inMemory, fromFile];
+  for (let i = 0; i < 300; i++) {
+    const states = branches.map(t => { stepFight(t, idleInput(), dt); return behavior(t); });
+    if (states.some(state => state.release !== null)) {
+      for (const state of states) assert.deepEqual(state, { aim: true, release: 4, hit: true, ammo: 4 }, 'the sessions release on the same step');
+      return;
+    }
+    assert.deepEqual(states[0], states[1]);
+    assert.deepEqual(states[0], states[2]);
+  }
+  assert.fail('the disarmed attempt never came');
+});
+
+test('a fresh round and the practice reset initialize the CPU cadence disarmed (#576)', () => {
+  const s = officerTraining();
+  assert.deepEqual(s.shot.nextShotAt, { player: 0, worker: 0 }, 'a fresh round arms no deadline');
+  afterFirstRelease(s);
+  assert.ok(s.shot.nextShotAt.worker > s.time, 'the paced attempt armed the deadline');
+  // The explicit practice reset disarms the cadence with the rest of the exchange.
+  const resetAt = s.time;
+  resetShotState(s);
+  assert.deepEqual(s.shot.nextShotAt, { player: 0, worker: 0 }, 'the reset disarms the deadline');
+  assert.equal(s.shot.ammo.worker, combatData.shot.magazine, 'the reset refills the magazine');
+  let releaseAt = 0;
+  for (let i = 0; i < 400 && releaseAt === 0; i++) {
+    stepFight(s, idleInput(), dt);
+    const ammo = workerRelease(s);
+    if (ammo !== null) releaseAt = s.time;
+  }
+  assert.ok(releaseAt > 0, 'the disarmed cadence asked again');
+  assert.ok(releaseAt - resetAt < combatData.shot.cpuCooldown, 'the fresh exchange waits no leftover deadline');
+});
+
+test('a moment file without the cadence field loads disarmed and a wrong one rejects the file (#576)', () => {
+  const s = officerTraining();
+  afterFirstRelease(s);
+  const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+  // The pre-#576 file keeps the restore it was recorded with: the cadence loads disarmed.
+  const stripped = JSON.parse(text) as { state: { shot: Record<string, unknown> } };
+  delete stripped.state.shot.nextShotAt;
+  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(stripped)).state.shot.nextShotAt, { player: 0, worker: 0 });
+  const source = (): { state: { shot: Record<string, unknown> } } => JSON.parse(text) as { state: { shot: Record<string, unknown> } };
+  const cases: Array<[string, (shot: Record<string, unknown>) => void]> = [
+    ['a negative deadline', shot => { (shot.nextShotAt as Record<string, unknown>).worker = -1; }],
+    ['a non-numeric deadline', shot => { shot.nextShotAt = 'soon'; }],
+    ['an unknown deadline seat', shot => { (shot.nextShotAt as Record<string, unknown>).extra = 1; }],
+    ['a missing deadline seat', shot => { delete (shot.nextShotAt as Record<string, unknown>).worker; }],
+    ['a non-finite deadline', shot => { (shot.nextShotAt as Record<string, unknown>).player = Number.NaN; }],
+  ];
+  for (const [name, mutate] of cases) {
+    const file = source();
+    mutate(file.state.shot);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), SnapshotError, name);
+  }
 });
 
 test('the officer draws the approved shot keys and their measured envelopes per phase', () => {

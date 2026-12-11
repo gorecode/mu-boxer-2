@@ -78,20 +78,30 @@ export function startShot(context: CombatContext, seat: Seat): boolean {
   });
 }
 
-/** Per-seat magazine bookkeeping of one session: full cartridges, no armed windows. */
+/**
+ * Per-seat magazine bookkeeping of one session: full cartridges, no armed windows and
+ * both cadence deadlines disarmed — a fresh round lets the paced CPU ask on its first
+ * eligible step (#576).
+ */
 export function initialShotState(): Fight['shot'] {
   return {
     ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine },
     pending: { player: null, worker: null },
+    nextShotAt: { player: 0, worker: 0 },
   };
 }
 
-/** Refills both magazines and disarms every window; the explicit practice round reset reads this. */
+/**
+ * Refills both magazines, disarms every window and re-arms both cadence deadlines at 0;
+ * the explicit practice round reset reads this (#576).
+ */
 export function resetShotState(s: Fight): void {
   s.shot.ammo.player = combatData.shot.magazine;
   s.shot.ammo.worker = combatData.shot.magazine;
   s.shot.pending.player = null;
   s.shot.pending.worker = null;
+  s.shot.nextShotAt.player = 0;
+  s.shot.nextShotAt.worker = 0;
 }
 
 /**
