@@ -245,6 +245,10 @@ export const hud = {
   guard: {
     label: 'GUARD',
   },
+  ammo: {
+    label: 'ROUNDS',
+    aria: 'Rounds left: {{name}}',
+  },
   roundNote: 'ONE ROUND',
   aria: {
     shell: 'Fight arena',
@@ -327,6 +331,7 @@ export const hud = {
     groups: {
       punches: 'Punches',
       kicks: 'Kicks',
+      shot: 'Shot',
       series: 'Series',
       defense: 'Defense',
     },
@@ -473,6 +478,7 @@ export const hud = {
     workerThrust: 'LUNGE · FORWARD ×2 + {{light}}',
     workerSpin: 'SPIN · FORWARD ×2 + {{heavy}}',
     workerDirtFlick: 'DIRT FLICK · BACK → FORWARD + {{light}}',
+    officerShot: 'SHOT · BACK → FORWARD + {{light}}',
     moreMoves: 'MORE MOVES',
   },
 };

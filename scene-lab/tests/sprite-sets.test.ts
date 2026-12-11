@@ -42,12 +42,14 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.ok(!('dirtClod' in combatData.geometry));
   assert.equal(setPoseLimit(false), 27);
   assert.equal(setPoseLimit(true), 26);
-  assert.equal(spriteSets.officer.count, 8);
+  assert.equal(spriteSets.officer.count, 11);
   const idle = { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 };
   const walk = { width: 620, height: 648, anchorX: 310, anchorY: 608, scale: 1.07 };
-  assert.deepEqual(manifest.officer, [idle, idle, walk, walk, walk, walk, walk, walk]);
+  const shot = { width: 590, height: 590, anchorX: 364, anchorY: 570, scale: 1.07 };
+  assert.deepEqual(manifest.officer, [idle, idle, walk, walk, walk, walk, walk, walk, shot, shot, shot]);
   assert.equal(combatData.geometry.officer.length, 3);
   assert.equal(combatData.geometry.officerWalk.length, 6);
+  assert.equal(combatData.geometry.officerShot.length, 3);
   assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
   assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);
 });

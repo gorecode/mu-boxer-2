@@ -12,8 +12,8 @@ function fight(p2: MatchConfig['p2'] = 'worker'): Fight {
   return createFightState('street', false, { p1: 'boxer', p2, controllers: { p1: 'human', p2: 'ai' } });
 }
 
-test('grants are explicit per character: the Officer owns ground walking only, and a defined catalog move grants nothing', () => {
-  assert.deepEqual(gate.granted('officer'), ['walk']);
+test('grants are explicit per character: the Officer owns walking and the shot, and a defined catalog move grants nothing', () => {
+  assert.deepEqual(gate.granted('officer'), ['walk', 'shot']);
   assert.ok(gate.granted('boxer').includes('jab'));
   assert.ok(!gate.granted('boxer').includes('poke'));
   assert.ok(gate.granted('worker').includes('poke'));
@@ -27,6 +27,8 @@ test('grants are explicit per character: the Officer owns ground walking only, a
   const officer = fight('officer');
   officer.phase = 'fighting';
   assert.equal(gate.allows(officer, 'p2', 'walk'), true, 'the approved walk C grants ground walking');
+  assert.equal(gate.allows(officer, 'p2', 'shot'), true, 'the default lineup stands inside the shot band');
+  assert.equal(gate.allows(officer, 'p2', 'shot'), gate.allows(officer, 'p2', 'walk'), 'both grants read the same live state');
   for (const ability of ['block', 'dash', 'poke', 'jab'] as const) {
     assert.equal(gate.allows(officer, 'p2', ability), false, `${ability} is not granted to the campaign Officer`);
   }
@@ -47,15 +49,18 @@ test('an incomplete move stays ungranted when its cels reach past the registered
   assert.ok(!absent.granted('boxer').includes('jab'), 'a missing move definition cannot be granted');
 });
 
-test('the Officer reads ground walking as his whole available set, and none while hit or down', () => {
+test('the Officer reads walking and the shot as his available set, and none while hit or down', () => {
   const s = fight('officer');
   s.phase = 'fighting';
+  // Range is a policy read, not a gate rule: the shot stays available at every
+  // gap and a spent band simply misses (the band itself belongs to the CPU file).
   for (const gap of [100, 320, 700, 1000]) {
     s.worker.x = s.player.x + gap;
-    assert.deepEqual(gate.available(s, 'p2'), ['walk'], `gap ${gap}`);
+    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'shot'], `gap ${gap}`);
     assert.equal(gate.allows(s, 'p2', 'poke'), false);
     assert.equal(gate.allows(s, 'p2', 'walk'), true);
   }
+  s.worker.x = s.player.x + 320;
   s.worker.stun = .2; s.worker.reaction = 'light';
   assert.deepEqual(gate.available(s, 'p2'), []);
   s.worker.stun = 0; s.worker.reaction = 'down'; s.worker.hp = 0;
@@ -132,6 +137,9 @@ test('a buffered request refused by a stun starts on the first eligible fixed st
   s.phase = 'fighting'; s.countdown = 0;
   s.player.x = 760; s.worker.x = 960;
   s.player.facing = 1; s.worker.facing = -1;
+  // The subject is the p1 buffer corridor, not the Officer's shot: his magazine
+  // is spent, so the campaign CPU stays walk-only while the stun resolves.
+  s.shot.ammo.worker = 0;
   const session = new FightSession('street', false, s);
   const dt = 1 / 120;
   s.player.stun = 4 * dt; s.player.reaction = 'light';

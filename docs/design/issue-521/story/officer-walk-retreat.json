@@ -1,0 +1,12 @@
+{
+ "playerX": 1007.8,
+ "workerX": 1284.7,
+ "workerFacing": -1,
+ "idleCel": "",
+ "walkCel": "2",
+ "pose": "4",
+ "cameraScale": "1.0000",
+ "ammo": "0",
+ "time": 12.216666666666613,
+ "phase": "fighting"
+}

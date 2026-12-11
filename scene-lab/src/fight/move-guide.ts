@@ -9,7 +9,7 @@ import type { Attack } from './moves.ts';
 export type GuideDevice = 'keyboard' | 'pad' | 'touch';
 export type GuideButton = 'light' | 'heavy' | 'leadKick' | 'rearKick' | 'block' | 'dodge';
 export type GuideDirection = 'forward' | 'back' | 'up' | 'down';
-export type GuideGroup = 'punches' | 'kicks' | 'series' | 'defense';
+export type GuideGroup = 'punches' | 'kicks' | 'shot' | 'series' | 'defense';
 
 /** A direction tapped as its own part, once or twice (double-tap window). */
 export interface GuideTap { dir: GuideDirection; taps?: 1 | 2 }
@@ -209,6 +209,13 @@ const entries: GuideEntry[] = [
     },
   },
   {
+    id: 'shot', group: 'shot', move: 'shot', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
+    copy: {
+      ru: { label: 'Выстрел участкового', use: 'Горизонтальный выстрел с ноги: треть здоровья цели, шесть патронов на раунд. На сенсоре — кнопка «Выстрел», клавиша всегда в одной хорде.', limit: 'Только стоя и с патроном: присевший уходит из-под высокой линии, держащий блок получает половину. После раунда магазин полон.' },
+      en: { label: 'Officer shot', use: 'A horizontal hip shot: a third of the target\'s health, six cartridges per round. On touch it owns the dedicated Shot button; the chord is the same everywhere.', limit: 'Standing and loaded only: a crouching target slips under the high line, a held guard takes half. A new round refills the magazine.' },
+    },
+  },
+  {
     id: 'block', group: 'defense', alternatives: true,
     steps: [{ button: 'block' }, { hold: ['down'], button: 'block' }],
     copy: {
@@ -270,7 +277,7 @@ const seriesEntries: GuideEntry[] = Object.values(seriesCopy).map(item => {
   };
 });
 
-/** Display order: punches, kicks, series, defense. */
+/** Display order: punches, kicks, the shot, series, defense. */
 export const guideEntries: readonly GuideEntry[] = [
   ...entries.filter(entry => entry.group !== 'defense'), ...seriesEntries, ...entries.filter(entry => entry.group === 'defense'),
 ];

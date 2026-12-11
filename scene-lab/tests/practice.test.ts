@@ -394,8 +394,9 @@ test('exercises are offered only when the staged pair satisfies their declared a
   ]);
   // The recovery-window exercise needs any scoring strike and its scripted thrust.
   assert.deepEqual(lessonMissingCapabilities('punish', { player: 'worker', dummy: 'worker' }), []);
-  assert.deepEqual(lessonMissingCapabilities('punish', { player: 'officer', dummy: 'worker' }), [{ seat: 'player', ability: 'scoring' }]);
-  // The Officer trainee can run no exercise at all.
+  assert.deepEqual(lessonMissingCapabilities('punish', { player: 'officer', dummy: 'worker' }), [],
+    'the granted Officer shot is a scoring strike, so the exercise stages for him too');
+  // The Officer dummy owns none of the scripted threats, so the mirror stages nothing.
   for (const id of lessonIds) assert.equal(lessonEligible(id, { player: 'officer', dummy: 'officer' }), false);
 });
 

@@ -164,6 +164,26 @@ export class FightRenderer {
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
       if (event.type === 'projectile' && event.projectile) this.dirtEvent(event, s[event.target].facing);
+      if (event.type === 'shot' && event.shot?.phase === 'release') this.shotEvent(event, s[event.target].facing);
+    }
+  }
+  /**
+   * Restrained muzzle flash of the Officer shot release (#521): a short warm
+   * burst biased downrange from the registered muzzle, mirrored with the
+   * shooter's facing exactly like the art and the hitscan. No fireball, no
+   * smoke and no blood; reduced motion keeps the outcome readable through the
+   * ordinary contact tags alone. The resolved hit, block or miss feedback then
+   * arrives on the ordinary contact events.
+   */
+  private shotEvent(event: FightEvent, facing: number): void {
+    if (this.reducedMotion) return;
+    const y = combatData.arena.ground - event.y, x = event.x;
+    for (let i = 0; i < 9; i++) {
+      const seed = ++this.serial;
+      const angle = (seed % 5 - 2) * .3;
+      const speed = 120 + seed % 140;
+      const life = .16 + (seed % 4) * .03;
+      this.particles.push({ x, y, vx: facing * Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 30, life, max: life, color: seed % 3 ? '#ffd27a' : '#ffcd95', size: 2 });
     }
   }
   /**

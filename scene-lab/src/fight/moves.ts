@@ -1,6 +1,6 @@
 import { combatData, freeze, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { officerShotBase, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -77,6 +77,10 @@ export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): num
 export const boxerHurtByPose = combatData.geometry.boxer;
 const workerHurtByPose = combatData.geometry.worker;
 function hurtForPose(kind: string, pose: number): readonly Box[] {
+  // The shot's drawing keys are the Officer's approved clip (#521): its pose-derived
+  // hurt is the measured per-key envelope, so profile edits and snapshot restores
+  // keep the same geometry the live resolver reads.
+  if (kind === 'shot') return combatData.geometry.officerShot[pose - officerShotBase] ?? standing;
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }

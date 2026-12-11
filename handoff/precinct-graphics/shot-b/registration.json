@@ -1,0 +1,116 @@
+{
+  "canvas": [
+    590,
+    590
+  ],
+  "anchor": [
+    364,
+    570
+  ],
+  "facing": "left",
+  "actorScaleInPreview": 1.07,
+  "soleContacts": [
+    [
+      244.5,
+      570
+    ],
+    [
+      482.5,
+      566
+    ]
+  ],
+  "muzzleOrigins": {
+    "b-shot": [
+      188,
+      139
+    ]
+  },
+  "plans": {
+    "b": [
+      {
+        "sprite": "idle",
+        "boxer": "idle",
+        "flash": 0,
+        "durationMs": 550
+      },
+      {
+        "sprite": "draw",
+        "boxer": "idle",
+        "flash": 0,
+        "durationMs": 50
+      },
+      {
+        "sprite": "b-ready",
+        "boxer": "idle",
+        "flash": 0,
+        "durationMs": 40
+      },
+      {
+        "sprite": "b-shot",
+        "boxer": "idle",
+        "flash": 0,
+        "durationMs": 100
+      },
+      {
+        "sprite": "b-shot",
+        "boxer": "hit",
+        "flash": 1,
+        "durationMs": 50
+      },
+      {
+        "sprite": "b-ready",
+        "boxer": "hit",
+        "flash": 0,
+        "durationMs": 40
+      },
+      {
+        "sprite": "draw",
+        "boxer": "hit",
+        "flash": 0,
+        "durationMs": 50
+      },
+      {
+        "sprite": "idle-alt",
+        "boxer": "idle",
+        "flash": 0,
+        "durationMs": 980
+      }
+    ]
+  },
+  "action": {
+    "firedAtMs": 190,
+    "holsteredAtMs": 330,
+    "phases": [
+      {
+        "sprite": "draw",
+        "durationMs": 50,
+        "fire": false
+      },
+      {
+        "sprite": "b-ready",
+        "durationMs": 40,
+        "fire": false
+      },
+      {
+        "sprite": "b-shot",
+        "durationMs": 100,
+        "fire": false
+      },
+      {
+        "sprite": "b-shot",
+        "durationMs": 50,
+        "fire": true
+      },
+      {
+        "sprite": "b-ready",
+        "durationMs": 40,
+        "fire": false
+      },
+      {
+        "sprite": "draw",
+        "durationMs": 50,
+        "fire": false
+      }
+    ]
+  }
+}

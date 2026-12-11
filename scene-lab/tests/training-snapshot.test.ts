@@ -433,6 +433,8 @@ test('a selected Officer lineup round trips identity, phase and vitals and repla
   new FightSession('street', true, s, moves);
   s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0; s.training.dummy = 'cpu';
   s.player.x = 600; s.worker.x = 1240;
+  // The walk-phase subject runs on a spent magazine; the CPU shot has its own coverage.
+  s.shot.ammo.worker = 0;
   advance(s, .4);
   assert.ok(s.worker.x < 1240, 'the Officer CPU policy walks him toward the hero');
   const [actual] = replay(s, [12, 60, 150]);

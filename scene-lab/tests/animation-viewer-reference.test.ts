@@ -37,8 +37,11 @@ test('worker cards select the existing worker move, not the boxer scene with the
   assert.ok(target!.use.length > 0 && target!.limit.length > 0, 'worker card keeps threat and answer copy');
 });
 
-test('a fighter without attacks yields no cards, so the guide group reads as empty', () => {
-  assert.equal(referenceEntries(characterById('officer')).length, 0);
+test(`the officer's one owned move yields exactly its card`, () => {
+  const officer = referenceEntries(characterById('officer'));
+  assert.equal(officer.length, 1);
+  assert.equal(officer[0]!.scene.move, 'shot');
+  assert.equal(referenceTarget('officer', 'shot')?.scene.move, 'shot');
   assert.equal(referenceTarget('officer', 'idle'), null, 'state scenes are not cards');
 });
 

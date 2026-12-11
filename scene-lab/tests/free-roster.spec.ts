@@ -166,16 +166,17 @@ test('exercises follow the staged pair: refused for the Officer, explained, with
   await page.setViewportSize({ width: 1366, height: 768 });
   await openFree(page);
 
-  // With the Officer trainee no exercise can stage: the picker offers free only,
-  // and the note names the pair and the missing capabilities.
+  // With the Officer trainee the granted shot stages the punish exercise, so the
+  // picker offers free and punish; the note names the pair and what still misses.
   await pick(page, 'player', 'officer');
   await expect(page.locator('#practice-lesson')).toHaveValue('free');
-  expect(await page.locator('#practice-lesson option').count(), 'free stays reachable in the select').toBe(1);
+  expect(await page.locator('#practice-lesson option').count(), 'free stays reachable in the select').toBe(2);
   await page.keyboard.press('Escape');
-  for (const id of ['combo', 'mixed', 'ram', 'lowHigh', 'punish', 'heelSwap']) {
+  for (const id of ['combo', 'mixed', 'ram', 'lowHigh', 'heelSwap']) {
     await expect(page.locator(`#practice-pause-picker button[data-practice-lesson=${id}]`)).toBeHidden();
   }
   await expect(page.locator('#practice-pause-picker button[data-practice-mode=free]')).toBeVisible();
+  await expect(page.locator('#practice-pause-picker button[data-practice-lesson=punish]')).toBeVisible();
   await expect(page.locator('#practice-lessons-note')).toBeVisible();
   await expect(page.locator('#practice-lessons-note')).toContainText('УЧАСТКОВЫЙ');
   await expect(page.locator('#practice-lessons-note')).toContainText('ДЖЕБ');

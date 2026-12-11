@@ -20,6 +20,12 @@ a.wordmark { color: #ead1bc; font-size: 20px; font-weight: 900; font-style: ital
 .name-row strong { font-size: clamp(11px, 1.8vw, 23px); font-style: italic; font-weight: 900; letter-spacing: 1px; color: #f4dec7; }
 .name-row span { font-size: 10px; color: #e9c1a7; font-variant-numeric: tabular-nums; }
 .worker-hud .name-row { flex-direction: row-reverse; }
+/* The authoritative magazine of a shot-owning seat (#521): the count stays readable
+   in both directions, and an empty cartridge row reads in the warning color. */
+.shot-ammo { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.shot-ammo .shot-ammo-label { font-size: 8px; letter-spacing: 1px; color: #c8a89c; }
+.shot-ammo b { font-size: clamp(11px, 1.4vw, 15px); color: #f4dec7; }
+.name-row.empty-ammo .shot-ammo b { color: #d95a41; }
 .health-track { height: clamp(9px, 1.3vw, 18px); background: #1a1219e6; border: 1px solid #f0bf9b; padding: 2px; transform: skewX(-9deg); }
 .health-track>div { height: 100%; width: 100%; background: linear-gradient(0deg, #c95048, #ef9c79); box-shadow: inset 0 1px #f9ceb0; transition: width 100ms linear; }
 .worker-hud .health-track>div { margin-left: auto; }
@@ -83,7 +89,7 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 @media (max-width: 1050px) { .fight-page { padding: 0 24px; } }
 @media (max-width: 600px) {
   .fight-page { padding: 0 10px; } .masthead { height: 60px; } a.wordmark { font-size: 15px; } .chapter { font-size: 7px; letter-spacing: 1px; } .prototype { display: none; }
-  .arena-shell { aspect-ratio: 16/10; } #arena { object-fit: contain; object-position: center; } .hud { grid-template-columns: 1fr 36px 1fr; gap: 7px; top: 5%; } .name-row { margin-bottom: 4px; } .name-row span { display: none; } .round-clock small { display: none; }
+  .arena-shell { aspect-ratio: 16/10; } #arena { object-fit: contain; object-position: center; } .hud { grid-template-columns: 1fr 36px 1fr; gap: 7px; top: 5%; } .name-row { margin-bottom: 4px; } .name-row span { display: none; } .name-row .shot-ammo:not([hidden]) { display: inline-flex; } .round-clock small { display: none; }
   h1 { letter-spacing: -1px; margin: 12px 0; } .overlay { padding: 10% 5%; } .overlay p { font-size: 10px; margin-bottom: 12px; } .selection { margin-bottom: 12px; }
   button.primary { min-width: 180px; font-size: 10px; padding: 12px 15px; letter-spacing: 1px; } .eyebrow { letter-spacing: 1.5px; } .overlay .load-note { font-size: 8px; } .arena-caption { display: none; }
   .toolbar { min-height: 50px; flex-wrap: wrap; padding: 8px 0; } .toolbar-actions { gap: 14px; } .toolbar button, .toolbar .toolbar-link { font-size: 8px; padding: 4px 0; } #fullscreen { display: none; }
@@ -667,8 +673,8 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .guide-banner { padding: 4px 10px 6px; }
   .guide-card h2 { font-size: clamp(24px, 6vw, 34px); -webkit-text-stroke-width: 1.5px; text-shadow: 3px 3px 0 #1a120f; }
   .guide-catalog { flex: 1 1 auto; min-height: 0; }
-  .guide-groups { flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-  .guide-tab { flex: 1 1 auto; min-width: 0; min-height: 44px; transform: none; font-size: clamp(14px, 4vw, 22px); }
+  .guide-groups { flex-wrap: nowrap; gap: 5px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+  .guide-tab { flex: 0 0 auto; min-width: 72px; min-height: 44px; padding: 4px 8px; transform: none; font-size: clamp(14px, 4vw, 22px); }
   .guide-tab > span { transform: none; }
   .guide-card .guide-device { margin: 6px 0 4px; font-size: 14px; }
   .guide-list { flex: 1 1 auto; min-height: 0; margin-top: 2px; }

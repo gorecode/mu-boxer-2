@@ -245,6 +245,10 @@ export const hud = {
   guard: {
     label: 'ЗАЩИТА',
   },
+  ammo: {
+    label: 'ПАТРОНЫ',
+    aria: 'Патроны: {{name}}',
+  },
   roundNote: 'ОДИН БОЙ',
   aria: {
     shell: 'Арена боя',
@@ -327,6 +331,7 @@ export const hud = {
     groups: {
       punches: 'Руки',
       kicks: 'Ноги',
+      shot: 'Выстрел',
       series: 'Серии',
       defense: 'Защита',
     },
@@ -476,6 +481,7 @@ export const hud = {
     workerThrust: 'ВЫПАД · ВПЕРЁД ×2 + {{light}}',
     workerSpin: 'ВЕРТУШКА · ВПЕРЁД ×2 + {{heavy}}',
     workerDirtFlick: 'ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + {{light}}',
+    officerShot: 'ВЫСТРЕЛ · НАЗАД → ВПЕРЁД + {{light}}',
     moreMoves: 'ЕЩЁ ПРИЁМЫ',
   },
 };

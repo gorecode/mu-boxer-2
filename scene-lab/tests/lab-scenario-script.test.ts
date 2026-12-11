@@ -184,7 +184,12 @@ test('missingRequirements resolves declared capabilities per seat before activat
   );
   const finishing = script([]); finishing.requires = { scoring: true };
   assert.deepEqual(missingRequirements({ p1: 'boxer', p2: 'worker' }, finishing.requires), []);
-  assert.deepEqual(missingRequirements({ p1: 'officer', p2: 'officer' }, finishing.requires), [{ seat: 'p1', ability: 'scoring' }]);
+  assert.deepEqual(
+    missingRequirements({ p1: 'boxer', p2: 'officer' }, finishing.requires),
+    [],
+    "the Officer's granted shot is a scoring capability",
+  );
+  assert.deepEqual(missingRequirements({ p1: 'officer', p2: 'worker' }, finishing.requires), []);
 });
 
 test('every authored camera and lighting scenario declares its conditions and the shipped lineup satisfies them', () => {
