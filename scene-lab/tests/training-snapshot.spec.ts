@@ -201,8 +201,10 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   await page.clock.runFor(1000);
   expect(await moment(page)).toEqual(saved);
 
-  // Rejected content: an unregistered id and an unsupported controller pair both refuse whole.
-  const source = async () => JSON.parse(await readFile(path, 'utf8')) as { match: { p2?: unknown; controllers: Record<string, unknown> } };
+  // Rejected content: an unregistered id, an unsupported controller pair and every
+  // active state the Officer cannot produce refuse whole and leave the session intact.
+  type Source = { match: { p2?: unknown; controllers: Record<string, unknown> }; state: { worker: Record<string, unknown> } };
+  const source = async () => JSON.parse(await readFile(path, 'utf8')) as Source;
   const alien = await source(); alien.match.p2 = 'bandit';
   const alienFile = info.outputPath('alien-fighter-moment.json'); await writeFile(alienFile, JSON.stringify(alien));
   await pick(page, alienFile);
@@ -211,9 +213,23 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   const humanFile = info.outputPath('human-p2-moment.json'); await writeFile(humanFile, JSON.stringify(human));
   await pick(page, humanFile);
   await expect(page.locator('#training-status')).toContainText('только состав');
-  await page.clock.runFor(500);
+  const impossible: Array<[string, (worker: Record<string, unknown>) => void, RegExp]> = [
+    ['block', worker => { worker.blocking = true; }, /нет способности «block»/],
+    ['crouch', worker => { worker.crouch = true; }, /нет способности «crouch»/],
+    ['dodge', worker => { worker.dodge = .15; }, /нет способности «dodge»/],
+  ];
+  for (const [name, mutate, expected] of impossible) {
+    const file = await source(); mutate(file.state.worker);
+    const target = info.outputPath(`officer-${name}-moment.json`); await writeFile(target, JSON.stringify(file));
+    await pick(page, target);
+    await expect(page.locator('#training-status')).toContainText(expected);
+    await page.clock.runFor(500);
+    expect(await moment(page)).toEqual(saved);
+    await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'officer');
+  }
+  await pick(page, path);
+  await expect(page.locator('#training-status')).toHaveText('Момент восстановлен из файла. Выполните шаг или пустите бой.');
   expect(await moment(page)).toEqual(saved);
-  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'officer');
 
   // The intro selector follows the imported lineup at the shared reset boundary.
   await page.locator('#pause').click();
