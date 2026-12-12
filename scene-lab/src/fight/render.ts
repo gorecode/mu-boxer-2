@@ -7,6 +7,7 @@ import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerView
 import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type Particle } from './cues.ts';
 import { drawSpriteDraw } from './presentation.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
@@ -23,7 +24,6 @@ export type { ArenaSlot, ArenaSlotDraw, ArenaSlotPlan } from './slot-draw.ts';
 export { arenaSlotPlan } from './slot-draw.ts';
 export type SpriteImages = { [K in SpriteCategory]: HTMLImageElement[] };
 export interface Assets extends SpriteImages { arena: HTMLImageElement; manifest: SpriteManifest }
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
 /** A cancelled load rejects with the caller's abort reason so the UI can tell timeout from error. */
 function abortReason(signal: AbortSignal): unknown {
@@ -106,6 +106,8 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
+  /** The shared one-shot cue path (#640): every host that draws through this renderer gets its cues without a screen edit. */
+  private readonly cues = new CueRegistry();
   private shake = 0;
   private flash = 0;
   private tags: { text: string; x: number; y: number; life: number; color: string }[] = [];
@@ -139,6 +141,13 @@ export class FightRenderer {
     const context = canvas.getContext('2d');
     if (!context) throw new AssetLoadError('hud:load.canvas');
     this.ctx = context;
+    // The muzzle flash travels the shared cue path; its particles join the renderer's own
+    // list, which keeps owning the clock (`update`) and the reset (`clear`).
+    this.cues.register(SHOT_RELEASE, muzzleFlashHandler({
+      seed: () => ++this.serial,
+      spawn: particle => this.particles.push(particle),
+      reducedMotion: this.reducedMotion,
+    }));
   }
   clear(): void { this.particles = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
   /** Есть ли временные эффекты, из-за которых кадр меняется без шага модели. */
@@ -166,38 +175,8 @@ export class FightRenderer {
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
       if (event.type === 'projectile' && event.projectile) this.dirtEvent(event, s[event.target].facing);
-      if (event.type === 'shot' && event.shot?.phase === 'release') this.shotEvent(event, s[event.target].facing);
-    }
-  }
-  /**
-   * Restrained muzzle flash of the Officer shot release (#521, #522): a short warm
-   * burst biased downrange from the registered muzzle along the fired aim's own
-   * line — level for B, descending for the down shot — mirrored with the
-   * shooter's facing exactly like the art and the hitscan. No fireball, no
-   * smoke and no blood; reduced motion keeps the outcome readable through the
-   * ordinary contact tags alone. The resolved hit, block or miss feedback then
-   * arrives on the ordinary contact events.
-   */
-  private shotEvent(event: FightEvent, facing: number): void {
-    if (this.reducedMotion) return;
-    const y = combatData.arena.ground - event.y, x = event.x;
-    // The bias follows the aim (#522): the descending unit vector for the down
-    // shot, the level one for B. Canvas y grows downward, so the drop is positive.
-    const down = event.shot?.kind === 'shotDown';
-    const norm = down ? Math.hypot(1, combatData.shot.down.slope) : 1;
-    const run = 1 / norm, fall = down ? combatData.shot.down.slope / norm : 0;
-    for (let i = 0; i < 9; i++) {
-      const seed = ++this.serial;
-      const angle = (seed % 5 - 2) * .3;
-      const speed = 120 + seed % 140;
-      const life = .16 + (seed % 4) * .03;
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      this.particles.push({
-        x, y,
-        vx: facing * (cos * run - sin * fall) * speed,
-        vy: (cos * fall + sin * run) * speed - 30 * (down ? 0 : 1),
-        life, max: life, color: seed % 3 ? '#ffd27a' : '#ffcd95', size: 2,
-      });
+      const cue = cueFromEvent(event, s);
+      if (cue) this.cues.dispatch(cue);
     }
   }
   /**
