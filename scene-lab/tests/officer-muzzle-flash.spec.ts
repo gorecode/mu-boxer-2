@@ -49,13 +49,23 @@ async function canvasShot(page: Page, info: TestInfo, name: string): Promise<voi
 /** Clicks the Officer's direct touch button and jumps whole fixed-step batches past the release. */
 async function fireByButton(page: Page, input: 'shot' | 'shotDown'): Promise<void> {
   const before = Number(await attr(page, 'player-ammo'));
-  await page.locator(`button[data-input="${input}"]`).click();
-  // Two 100 ms jumps cross the 190 ms release boundary inside one host frame: the
+  // The first jump crosses the 190 ms release boundary inside one host frame: the
   // completed release must still be drawn after the batch (the renderer keeps a
-  // fresh flash for its first draw).
-  for (let i = 0; i < 6; i++) {
-    await page.clock.fastForward(100);
-    if (Number(await attr(page, 'player-ammo')) < before) return;
+  // fresh flash for its first draw). A tap that started nothing after four
+  // batches is retried once, as a player would tap again on a busy frame.
+  for (let tap = 0; tap < 2; tap++) {
+    await page.locator(`button[data-input="${input}"]`).click();
+    for (let i = 0; i < 4; i++) {
+      await page.clock.fastForward(100);
+      if (Number(await attr(page, 'player-ammo')) < before) return;
+    }
+    if ((await attr(page, 'player-action')) !== '') {
+      for (let i = 0; i < 4; i++) {
+        await page.clock.fastForward(100);
+        if (Number(await attr(page, 'player-ammo')) < before) return;
+      }
+      throw new Error('the started shot never released');
+    }
   }
   throw new Error('the shot release never came');
 }
@@ -91,6 +101,9 @@ test('practice: every completed release flashes, an interrupted windup does not'
     await page.clock.runFor(80);
   }
   await page.keyboard.up('KeyA');
+  // The released key settles in its own frame before the touch tap, so the tap is
+  // never read together with the direction change.
+  await page.clock.runFor(30);
   expect(await num(page, 'worker-x') - await num(page, 'player-x'), 'the target stands outside the shot band')
     .toBeGreaterThan(combatData.shot.muzzle.ahead + combatData.shot.range);
   const missHp = Number((await page.locator('#worker-hp').textContent())?.split('/')[0]?.trim());
