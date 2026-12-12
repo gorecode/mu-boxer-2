@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { moves, type Attack } from '../src/fight/moves.ts';
 import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescriptor } from '../src/fight/fighters.ts';
 import { viewerCharacters, characterById, copyFor, sceneById, supportsOutcome, type CharacterCatalog, type OutcomeId, type SceneMeta } from '../src/animation-viewer/catalog.ts';
-import { buildScene, resolveScene, STEP } from '../src/animation-viewer/scenarios.ts';
+import { buildScene, describeInfo, resolveScene, STEP } from '../src/animation-viewer/scenarios.ts';
 import { PreviewPlayer } from '../src/animation-viewer/player.ts';
 import { parseView, serializeView } from '../src/animation-viewer/url.ts';
 import { stepIsolatedScene } from '../src/fight/scene-preview.ts';
@@ -65,8 +65,9 @@ test('a valid idle-fallback fighter shows idle plus its declared walk, its owned
   assert.deepEqual(stateIds,
     ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the walk-and-shot fighter offers the idle, the declared walk, the approved guard states and the declared reaction art (#599, #600)');
-  assert.deepEqual(officer.scenes.filter(scene => scene.kind === 'attack').map(scene => scene.move), ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight'],
-    'the granted shots, the baton pair and both standalone lights are the move group entries');
+  assert.deepEqual(officer.scenes.filter(scene => scene.kind === 'attack').map(scene => scene.id),
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight', 'light-double'],
+    'the granted shots, the baton pair, both standalone lights and the finite double are the move group entries (#666)');
   const fwd = new PreviewPlayer(resolveScene('officer', 'walkFwd', null));
   replay(fwd, Math.floor(fwd.totalSteps / 2));
   const actor = fwd.state[fwd.actorSlot];
@@ -208,6 +209,65 @@ test('attack scenes cover the move duration, stay deterministic and split outcom
     replay(hit, Math.min(contact + 2, hit.totalSteps));
     replay(whiff, Math.min(contact + 2, whiff.totalSteps));
     assert.notEqual(hit.state.worker.reaction, whiff.state.worker.reaction, `${scene.id}: outcomes do not differ`);
+  }
+});
+
+test('the Officer double is one selectable scene: landed left into the reached right, 9 + 10 HP (#666)', () => {
+  const officer = characterById('officer');
+  const meta = officer.scenes.find(scene => scene.id === 'light-double');
+  assert.ok(meta, 'the scene picker offers the double');
+  assert.equal(meta.kind, 'attack');
+  assert.deepEqual(meta.series, ['lightLeft', 'lightRight'], 'the scene follows the #652 recipe');
+  assert.equal(meta.move, 'lightRight', 'the tail link owns the card reaction copy');
+  const collect = (target: SceneMeta, outcome: OutcomeId) => {
+    const scene = buildScene('officer', target, outcome);
+    const fight = scene.setup();
+    const actor = fight[seatSlot[scene.actorSeat]];
+    const targetSlot = seatSlot[opponentSeat(scene.actorSeat)];
+    const victim = fight[targetSlot];
+    const hits: { attack: string; power: number; step: number; x: number }[] = [];
+    const sprites: string[] = [];
+    for (let step = 0; step <= scene.steps; step++) {
+      for (const event of fight.events) {
+        if (event.type === 'hit' && event.target === targetSlot) {
+          hits.push({ attack: event.attack ?? '?', power: event.power ?? 0, step, x: actor.x });
+        }
+      }
+      sprites.push(describeInfo(scene, fight).sprite);
+      if (step < scene.steps) stepIsolatedScene(fight, scene, step);
+    }
+    return { scene, hits, sprites, hp: victim.hp, maxHp: victim.maxHp };
+  };
+  const hit = collect(meta, 'hit');
+  assert.deepEqual(hit.hits.map(contact => [contact.attack, contact.power]), [['lightLeft', 9], ['lightRight', 10]],
+    'one contact per hand keeps the ordinary single damage');
+  assert.equal(hit.hp, hit.maxHp - 19, 'the double takes 9 + 10 HP');
+  // No idle cel rides between the landed left and the chained right: the drawing
+  // never leaves the approved officerLight set across both contacts.
+  const firstLight = hit.sprites.findIndex(sprite => sprite.startsWith('officerLight-'));
+  const lastLight = hit.sprites.findLastIndex(sprite => sprite.startsWith('officerLight-'));
+  assert.ok(firstLight >= 0 && lastLight > firstLight, 'both links draw approved light cels');
+  assert.ok(hit.sprites.slice(firstLight, lastLight + 1).every(sprite => sprite.startsWith('officerLight-')),
+    'the right follows the left without an idle cel');
+  // The right begins where the left step reached and never resets to the entry stance.
+  const [left, right] = hit.hits;
+  assert.ok(Math.abs(Math.abs(left!.x - 600) - 21.935) < .01, 'the left contact sits at its registered step position');
+  assert.ok(Math.abs(right!.x - left!.x) < 1e-6, 'the right uses the reached position');
+  assert.ok(right!.step > left!.step, 'the right contacts after the left, not at the same step');
+  // The viewer timeline records one contact window per hand.
+  assert.equal(new PreviewPlayer(hit.scene).marks().filter(mark => mark.kind === 'strike').length, 2,
+    'the timeline keeps one contact window per hand');
+  // Restart reproduces the same timeline from a clean rebuild.
+  const again = collect(meta, 'hit');
+  assert.deepEqual(again.hits.map(contact => [contact.attack, contact.power, contact.step]), hit.hits.map(contact => [contact.attack, contact.power, contact.step]),
+    'a restart reproduces the same timeline');
+  assert.equal(again.hp, hit.hp);
+  // Both standalone scenes stay single attacks.
+  for (const [id, attack, damage] of [['lightLeft', 'lightLeft', 9], ['lightRight', 'lightRight', 10]] as const) {
+    const single = collect(sceneById(officer, id), 'hit');
+    assert.deepEqual(single.hits.map(contact => [contact.attack, contact.power]), [[attack, damage]], `${id}: one attack only`);
+    assert.equal(single.hp, single.maxHp - damage, `${id}: one contact takes its own damage`);
+    assert.equal(new PreviewPlayer(single.scene).marks().filter(mark => mark.kind === 'strike').length, 1, `${id}: one contact window`);
   }
 });
 
@@ -379,7 +439,7 @@ test('every scene of every character builds a session and describes its actor', 
         player.seek(step);
         const info = player.info();
         assert.ok(info.phase.length > 0, `${character.id}/${meta.id}: phase describes the actor`);
-        assert.ok(/^[a-z]+-\d+$/.test(info.sprite), `${character.id}/${meta.id}: sprite key names an owned drawing`);
+        assert.ok(/^[A-Za-z]+-\d+$/.test(info.sprite), `${character.id}/${meta.id}: sprite key names an owned drawing`);
       }
     }
   }

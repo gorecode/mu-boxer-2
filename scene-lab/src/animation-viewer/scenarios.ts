@@ -116,12 +116,17 @@ function summonCelOf(fight: Fight, actor: Fighter, scene: Scene): number | null 
 }
 
 function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId, matchup: SceneMatchup, source: FighterRegistry): Scene {
-  const move = meta.move!, kind = moves[move];
+  // A finite series stages its opening link and resolves every following link
+  // through the model's own hit-confirm corridor; a single move keeps its path.
+  const links = meta.series ?? [meta.move!];
+  const move = links[0]!, kind = moves[move];
   const actorLeads = matchup.actorSeat === 'p1';
   const miss = outcome === 'whiff';
   // The descending shot (#522) demonstrates at the preview-like spacing its query
-  // was authored for; every other move keeps its own contact distance.
-  const distance = miss ? ARENA_SPAN : move === 'shotDown' ? 415 : contactDistance(move);
+  // was authored for; every other move keeps its own contact distance. A series
+  // stands where every link reaches, so the chained hand meets the target too.
+  const distance = miss ? ARENA_SPAN : move === 'shotDown' ? 415
+    : meta.series ? Math.min(...links.map(contactDistance)) : contactDistance(move);
   // A leading actor guards the dummy seat through the verified recipe; a seated
   // actor is guarded by the p1 dummy through the real held-input path.
   const dummyGuards = outcome === 'block' && actorLeads;
@@ -133,10 +138,22 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const simpleLow = !kind.strikes && kind.level === 'low';
   // Дальняя атака (#261): сцена живёт дольше приёма — до реального исхода летящего комка.
   const dirtFlight = kind.cels.every(cel => !cel.hit.length) ? clodFlightSeconds(distance) : 0;
-  const steps = previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
+  // The double's second plain Light lands after the opening hit; its own step
+  // inside the ordinary hit-confirm corridor queues the chained hand (#652).
+  const secondPress = meta.series ? previewSteps(kind.windup + kind.active) : -1;
+  const scriptedEvents = (step: number): InputEvent[] => meta.series
+    ? step === 0 || step === secondPress ? [{ type: 'press', button: 'light' }] : []
+    : step === 0 ? [attackEvent(move)] : [];
+  const sequence = meta.series
+    ? links.reduce((sum, link) => sum + moves[link].windup + moves[link].active + moves[link].recovery, 0)
+      + combatData.commands.combo.delay * (links.length - 1)
+    : kind.windup + kind.active + kind.recovery;
+  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
   return {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,
-    note: `${meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : ''}`,
+    note: meta.series
+      ? 'Двойка: левая → правая, вторая начинается из достигнутой стойки без паузы.'
+      : `${meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : ''}`,
     setup(): Fight {
       const fight = previewFight(character, matchup, source);
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
@@ -147,15 +164,18 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       return fight;
     },
     input(step: number): Input {
-      if (actorLeads) return injectedInput(step, move);
+      if (actorLeads) {
+        return meta.series ? { ...idleInput(), events: scriptedEvents(step) } : injectedInput(step, move);
+      }
       if (heldGuard) {
         const holdLow = Number.isFinite(standUpStep) ? step < standUpStep : simpleLow;
         return { ...idleInput(), block: true, down: holdLow };
       }
       return idleInput();
     },
-    // The seated actor starts its own move through the dummy playback boundary: one trusted injection, declared owner.
-    ...(actorLeads ? {} : { dummyInput: (step: number) => dummyFrame(idleInput(), step === 0 ? [attackEvent(move)] : []) }),
+    // The seated actor drives its own command source through the dummy playback
+    // boundary: one trusted injection for a single move, plain presses for a series.
+    ...(actorLeads ? {} : { dummyInput: (step: number) => dummyFrame(idleInput(), scriptedEvents(step)) }),
   };
 }
 

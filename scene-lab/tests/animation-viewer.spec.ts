@@ -352,10 +352,47 @@ test('reference sections follow the registry: canvas cards, threat cards and per
     canvas.getContext('2d')!.getImageData(0, 0, 480, 270).data.some(channel => channel !== 0));
   expect(painted).toBe(true);
   const officerSection = page.locator('#viewer-references [data-character="officer"]');
-  await expect(officerSection.locator('.move-card')).toHaveCount(6);
+  await expect(officerSection.locator('.move-card')).toHaveCount(7);
   await expect(officerSection.locator('.move-card').first()).toContainText('Выстрел');
-  await expect(officerSection.locator('.move-card').last()).toContainText('Правый лёгкий');
+  await expect(officerSection.locator('.move-card').last()).toContainText('Двойка лёгких');
   await expect(officerSection.locator('.viewer-empty')).toHaveCount(0);
+});
+
+test('the Officer double plays from the picker as two landed contacts on the timeline (#666)', async ({ page }) => {
+  await page.goto('./animations.html');
+  await waitLoaded(page);
+  const frame = page.locator('#viewer-canvas');
+  await openSettings(page);
+  await page.locator('#viewer-char').selectOption('officer');
+  await expect(page.locator('#viewer-scene option[value="light-double"]')).toHaveCount(1);
+  await page.locator('#viewer-scene').selectOption('light-double');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:light-double:hit');
+  await expect(page.locator('#viewer-marks .mark-strike')).toHaveCount(2);
+  const total = await frame.getAttribute('data-total');
+  // The landed left is one contact for 9 HP, the chained right the second for 10.
+  await page.locator('#viewer-range').fill('40');
+  await expect(frame).toHaveAttribute('data-target-hp', '181');
+  expect(Number(await frame.getAttribute('data-root-x'))).toBeGreaterThan(20);
+  await page.locator('#viewer-range').fill('12');
+  await expect(frame).toHaveAttribute('data-target-hp', '191');
+  await page.locator('#viewer-range').fill('0');
+  await expect(frame).toHaveAttribute('data-target-hp', '200');
+  // Restart reproduces the same timeline and reached position.
+  await page.locator('#viewer-restart').click();
+  await expect(frame).toHaveAttribute('data-playing', 'true');
+  await page.locator('#viewer-range').fill('40');
+  await expect(frame).toHaveAttribute('data-target-hp', '181');
+  await expect(frame).toHaveAttribute('data-total', total!);
+  await expect(page.locator('#viewer-marks .mark-strike')).toHaveCount(2);
+  // Both standalone lights stay single attacks.
+  for (const [id, hp] of [['lightLeft', '191'], ['lightRight', '190']] as const) {
+    await page.goto(`./animations.html?char=officer&id=${id}&out=hit`);
+    await waitLoaded(page);
+    const single = Number(await frame.getAttribute('data-total'));
+    await page.locator('#viewer-range').fill(String(single));
+    await expect(frame).toHaveAttribute('data-target-hp', hp);
+    await expect(page.locator('#viewer-marks .mark-strike')).toHaveCount(1);
+  }
 });
 
 test('workspace keeps frame, transport, seek and selection inside the viewport', async ({ page }) => {
