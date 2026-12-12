@@ -1,4 +1,5 @@
 import { moves, type Attack } from '../fight/moves.ts';
+import { combatData } from '../fight/combat-data.ts';
 import { formatRecipe, guideCopy, guideEntryById, guideEntryByMove, keyboardLabels, type GuideCopy } from '../fight/move-guide.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
@@ -16,6 +17,13 @@ export interface SceneMeta {
   kind: SceneKind;
   move?: Attack;
   hand?: 'left' | 'right';
+  /**
+   * Finite series demonstrated link by link with the move's own plain button
+   * presses (#666): the viewer stages the same catalog recipe combat resolves,
+   * so the second hand starts from the position the first reached. The tail
+   * link is `move`, which owns the reaction and card copy.
+   */
+  series?: readonly Attack[];
   group: 'Удары' | 'Состояния';
   /** Outcomes the configured scenario supports: hit and whiff always, block while the guarding seat declares it (#514). */
   outcomes: readonly OutcomeId[];
@@ -76,6 +84,25 @@ const workerCopy: Partial<Record<Attack, MoveCopy>> = {
   dirtFlick: { label: 'Подброс земли', command: '', use: 'Короткий подброс: комок летит по дуге на дальней дистанции; в лицо — короткое ослепление.', limit: 'Один комок в воздухе: следующий подброс только после его исчезновения; блок удерживает комок.' },
   shot: { label: 'Выстрел', command: '', use: 'Горизонтальный выстрел с ноги: урон по доле здоровья цели, шесть патронов на раунд.', limit: 'Только стоя, из полосы перед дулом; присевший уходит из-под высокой линии, патроны не восстанавливаются до нового раунда.' },
   shotDown: { label: 'Выстрел вниз', command: '', use: 'Диагональный выстрел вниз по земле: достаёт присевшего, которого высокая линия проходит поверх; тот же магазин на шесть патронов.', limit: 'Только стоя и с патроном; низкий блок держит половину урона, выстрел стелется по земле и гаснет у края арены.' },
+};
+
+/**
+ * Catalog recipes the viewer stages as their own selectable scene. Today only
+ * the approved Officer light double (#652) is a finite series over two granted
+ * singles; every ordinary move already owns its own scene (#666).
+ */
+const viewerSeriesRecipes: readonly string[] = ['light-double'];
+
+/**
+ * The Officer's finite light double (#652) is a catalog recipe over the two
+ * standalone lights, not a move of its own, so its card reuses the approved
+ * transition wording and the scene plays the recipe (#666).
+ */
+const officerDoubleCopy: MoveCopy = {
+  label: 'Двойка лёгких (JJ)',
+  command: '',
+  use: 'Второе нажатие лёгкой кнопки после попавшего левого продолжает правой из достигнутой стойки: два контакта без паузы.',
+  limit: 'Правая начинает из достигнутой стойки и не двигает тело; блок, промах и опоздавшее нажатие звено не начинают, третьего звена нет.',
 };
 
 /** Curated state labels of the two shipped characters; other fighters take the generic wording. */
@@ -169,6 +196,17 @@ function characterCatalog(id: CharacterId, source: FighterRegistry): CharacterCa
     const copy = family === 'worker' ? workerCopy[move] : boxerCopy(move);
     scenes.push({ id: move, label: copy?.label ?? genericMoveLabel(move), kind: 'attack', move, group: 'Удары', outcomes });
   }
+  // A finite catalog recipe listed for the viewer becomes its own scene and
+  // card, driven by the same plain presses as combat (#666): the Officer's light
+  // double must not hide behind the standalone right card.
+  for (const id of viewerSeriesRecipes) {
+    const recipe = combatData.commands.combo.recipes.find(entry => entry.id === id);
+    if (!recipe || recipe.moves.length < 2 || !recipe.moves.every(link => owned.includes(link))) continue;
+    scenes.push({
+      id: recipe.id, label: officerDoubleCopy.label, kind: 'attack', move: recipe.moves[recipe.moves.length - 1],
+      series: recipe.moves, group: 'Удары', outcomes,
+    });
+  }
   // The approved shepherd call (#569): the Officer's whole summon with its three
   // outcomes, staged through the real model like every move scene.
   if (descriptor.grants.includes('dogSummon')) {
@@ -220,6 +258,7 @@ export function copyFor(character: CharacterCatalog, meta: SceneMeta): MoveCopy 
     return entry ? toMoveCopy(guideCopy(entry, 'ru'), entry.steps) : null;
   }
   if (meta.kind !== 'attack' || !meta.move) return null;
+  if (meta.series) return officerDoubleCopy;
   return (character.matchup.actorSeat === 'p2' ? workerCopy[meta.move] : boxerCopy(meta.move)) ?? null;
 }
 /** Истина, когда выбор исхода имеет смысл: у приёмов есть исходы, у состояний нет. */
