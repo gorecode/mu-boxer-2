@@ -113,12 +113,17 @@ import { ruleBearingFighterData } from './fighters.ts';
  * (#627): the back → forward and forward → back windows answer a press only when the
  * seated character declares the aim the open window resolves to, so a moment recorded
  * before the change replays with another command history for a single-aim shooter.
- * Version 34 is that bump for restoring the plain-button mapping of the shot-declaring
- * Officer profile (#636): an ordinary press of a declared button resolves to its own raw
- * kind again instead of the Worker's, whatever chord window is open, so a moment recorded
- * with such a press replays with another command history.
+ * Version 34 is that bump for refusing an ungranted chord before it reaches ordinary
+ * attack selection (#635): a shot-capable seat resolves an open chord window to a
+ * firearm aim first, so a declared melee button no longer answers that press through
+ * the Worker mapping and a moment recorded before the change replays with another
+ * command history and another buffered request.
+ * Version 35 is that bump for restoring the plain-button mapping of the shot-declaring
+ * Officer profile (#636): an ordinary press resolves to its own raw kind again instead of
+ * the Worker's, so a moment recorded with such a press replays with another command
+ * history and another buffered request.
  */
-export const RULES_IDENTITY_VERSION = 34;
+export const RULES_IDENTITY_VERSION = 35;
 
 export interface RulesIdentity { version: number; digest: string }
 

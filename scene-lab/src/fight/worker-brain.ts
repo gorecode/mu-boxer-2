@@ -219,8 +219,15 @@ export class WorkerBrain {
       else if (distance <= moves.shove.range) this.request(s, 'shove', () => { this.context.fighter('worker').action.begin('shove'); });
       else if (distance <= 320) {
         const pattern: Attack[] = brain.stage === 2 ? ['poke', 'lowHigh', 'poke', 'sweep', 'lowHigh'] : ['poke', 'lowHigh', 'overhead', 'sweep'];
-        const kind = brain.intent === 'punish' ? 'poke' : pattern[s.aiTurn % pattern.length];
-        this.request(s, kind, () => { this.context.fighter('worker').action.begin(kind); });
+        // The rotation walks only the moves the seat's fighter owns (#634): the counter
+        // advances on a started move alone, so an ungranted opener would pin it and a
+        // later granted move would never be requested. The full arsenal keeps the stock
+        // order, and the punish poke stays the punish poke while the fighter owns it.
+        const granted = this.context.abilities.granted(s.match.p2);
+        const rotation = pattern.filter(kind => granted.includes(kind));
+        const kind = brain.intent === 'punish' && rotation.includes('poke') ? 'poke'
+          : rotation.length > 0 ? rotation[s.aiTurn % rotation.length] : null;
+        if (kind) this.request(s, kind, () => { this.context.fighter('worker').action.begin(kind); });
       } else if (profile.approachSpeed > 0 && brain.intent !== 'guard') this.request(s, 'walk', () => { this.context.fighter('worker').motion.move(sign * profile.approachSpeed, dt); });
       if (w.action) {
         s.aiTurn++; s.aiWait = profile.actDelay[brain.stage - 1];

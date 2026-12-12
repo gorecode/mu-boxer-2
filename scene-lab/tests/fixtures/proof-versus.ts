@@ -2,7 +2,7 @@ import '../../src/fight/style.css';
 import '../../src/game/style.css';
 import { createVersusFight } from '../../src/game/versus-fight.ts';
 import type { CharacterId, ControllerKind } from '../../src/fight/types.ts';
-import { installProofNames, proofRegistry, SCOUT_ID } from './proof-fighters.ts';
+import { installProofNames, JABBER_ID, proofRegistry, SCOUT_ID, SPECTATOR_ID, tiedProofRegistry } from './proof-fighters.ts';
 
 /**
  * The registration-proof versus host (#560): the real local-versus fight host
@@ -20,16 +20,20 @@ function note(message: string): void {
   log.textContent = `${log.textContent ? `${log.textContent}\n` : ''}${message}`;
 }
 
+// The tied pair stages the host-registry draw acceptance (#633): both seats
+// sit custom fighters the built-in registry does not declare, and the CPU seat
+// runs the Officer policy with only an unreachable jab.
+const tied = params.get('tied') === '1';
 const lineup: { p1: CharacterId; p2: CharacterId } = {
-  p1: params.get('p1') ?? SCOUT_ID,
-  p2: params.get('p2') ?? 'boxer',
+  p1: params.get('p1') ?? (tied ? SPECTATOR_ID : SCOUT_ID),
+  p2: params.get('p2') ?? (tied ? JABBER_ID : 'boxer'),
 };
-const p2Controller: ControllerKind = params.get('cpu') === '1' ? 'ai' : 'human';
+const p2Controller: ControllerKind = params.get('cpu') === '1' || tied ? 'ai' : 'human';
 const arena = (): HTMLElement | null => root.querySelector<HTMLElement>('#arena');
 createVersusFight({
   root,
   lineup,
-  fighters: proofRegistry(params.get('walk') === '1' ? 'walk' : 'idle'),
+  fighters: tied ? tiedProofRegistry() : proofRegistry(params.get('walk') === '1' ? 'walk' : 'idle'),
   p2Controller,
   soundEnabled: false,
   showHitboxes: false,

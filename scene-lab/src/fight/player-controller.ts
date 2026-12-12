@@ -127,12 +127,14 @@ export class PlayerCommandSource {
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
     const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
     if (!this.boxer(s)) {
-      // A worker-family seat answers the Officer chord only with the aim its own grant
-      // authorizes (#627); every other seat keeps the Worker profile untouched (#521).
+      // A worker-family seat answers the Officer chord only with the aim its own
+      // grant authorizes (#627); every other seat keeps the Worker profile untouched (#521).
+      // The gate refuses an open window for an aim the seat does not declare before this
+      // recognizer runs, so no ungranted chord reaches ordinary attack selection (#635).
       const aim = officerChordAim(rt.commands, held, p.facing, s.time, grounded);
       if (aim && this.declares(s, aim)) return officerCommand(rt.commands, held, p.facing, s.time, grounded, button);
-      // An ordinary press keeps the plain mapping of the profile that used it before that
-      // gate — a shot-declaring seat — whatever chord window is open (#636).
+      // An ordinary press keeps the plain mapping of the profile that used it before the
+      // per-aim gate — a shot-declaring seat (#636); every other seat keeps the Worker one.
       return this.declares(s, 'shot') ? officerButton(button) : workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
@@ -145,21 +147,31 @@ export class PlayerCommandSource {
     return { ...idleInput(), ...frame };
   }
   /**
-   * Whether the seat's character answers an ordinary press of this button (#529).
-   * The declared `commands` of the descriptor are the contract: an undeclared
-   * button is refused before it is recognized or buffered, so it leaves the action
-   * sequence and the pending input untouched. The mappings answered without a
-   * declared button are the Officer chords of #521 and #522: a non-boxer seat
-   * answers back → forward or the mirrored forward → back with any attack button,
-   * each aim only while the character declares that very aim (#627), so a chord
-   * for an undeclared aim drops like any undeclared button.
+   * Why the seat's character refuses an ordinary press of this button, or `null` when it
+   * answers it (#529). The declared `commands` of the descriptor are the contract: an
+   * undeclared button is refused before it is recognized or buffered, so it leaves the
+   * action sequence and the pending input untouched. The mappings answered without a
+   * declared button are the Officer chords of #521 and #522: a non-boxer seat answers
+   * back → forward or the mirrored forward → back with any attack button, each aim only
+   * while the character declares that very aim (#627). A shot-capable seat resolves an
+   * open chord window to a firearm aim before anything else (#635): that aim's own grant
+   * decides the press, even when the button itself is declared for ordinary melee, so an
+   * ungranted chord consumes no command history and buffers nothing.
    */
-  private answers(s: Fight, button: PressButton, held: Input): boolean {
-    if (this.context.fighters.descriptor(s.match[this.seat]).commands.includes(button)) return true;
+  private refusal(s: Fight, button: PressButton, held: Input): 'undeclared-button' | 'ungranted-aim' | null {
     const p = this.me(s);
-    if (this.boxer(s)) return false;
-    const aim = officerChordAim(this.rt(s).commands, held, p.facing, s.time, p.y === 0);
-    return aim !== null && this.declares(s, aim);
+    if (!this.boxer(s) && this.shotCapable(s)) {
+      const aim = officerChordAim(this.rt(s).commands, held, p.facing, s.time, p.y === 0);
+      if (aim !== null) return this.declares(s, aim) ? null : 'ungranted-aim';
+    }
+    return this.context.fighters.descriptor(s.match[this.seat]).commands.includes(button) ? null : 'undeclared-button';
+  }
+  private answers(s: Fight, button: PressButton, held: Input): boolean {
+    return this.refusal(s, button, held) === null;
+  }
+  /** A worker-family seat that answers the Officer chords at all: it declares one of the two aims. */
+  private shotCapable(s: Fight): boolean {
+    return this.declares(s, 'shot') || this.declares(s, 'shotDown');
   }
   /**
    * The Officer's distinct dog command (#569): a heavy press while up is held,
@@ -196,9 +208,12 @@ export class PlayerCommandSource {
         if (event.trace !== undefined) this.trace.blocked.push(event.trace);
         continue;
       }
-      if (event.type === 'press' && !this.answers(s, event.button, this.frameInput(strike))) {
-        this.dropTrace(event.trace ?? null, 'undeclared-button');
-        continue;
+      if (event.type === 'press') {
+        const refusal = this.refusal(s, event.button, this.frameInput(strike));
+        if (refusal) {
+          this.dropTrace(event.trace ?? null, refusal);
+          continue;
+        }
       }
       // The dog chord is a voluntary request, not a catalog action: it sets the
       // one-step flag and the shared gate revalidates it at the call itself.
