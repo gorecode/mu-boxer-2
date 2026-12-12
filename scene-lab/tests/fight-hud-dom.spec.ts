@@ -223,10 +223,19 @@ test('stable hud frames make no pointless DOM writes', async ({ page }, info) =>
   release();
   await expect.poll(async () => (await state(page)).ready).toBe(1);
   await expect.poll(async () => (await state(page)).phase).toBe('countdown');
-  const countdownBefore = await stats(page);
-  await page.clock.runFor(1200);
-  const countdownDelta = delta(await stats(page), countdownBefore);
-  await info.attach('hud-writes-countdown.json', { body: JSON.stringify(countdownDelta, null, 2), contentType: 'application/json' });
-  expect(countdownDelta.writes, `countdown frames must stay near zero: ${JSON.stringify(countdownDelta)}`).toBeLessThanOrEqual(2);
+  // Steady countdown frames must not write; the first fighting frame legitimately
+  // does. Step in fixed slices and stop before that frame, so a busy shard cannot
+  // fold the transition into the measured window.
+  const steady = { text: 0, attr: 0, bool: 0, style: 0, dataset: 0, setterMs: 0, writes: 0 };
+  for (let elapsed = 0; elapsed < 800 && await arena.getAttribute('data-phase') === 'countdown'; elapsed += 50) {
+    const before = await stats(page);
+    await page.clock.runFor(50);
+    if (await arena.getAttribute('data-phase') !== 'countdown') break;
+    const slice = delta(await stats(page), before);
+    for (const key of ['text', 'attr', 'bool', 'style', 'dataset', 'setterMs', 'writes'] as const) steady[key] += slice[key];
+  }
+  await info.attach('hud-writes-countdown.json', { body: JSON.stringify(steady, null, 2), contentType: 'application/json' });
+  expect(steady.writes, `countdown frames must stay near zero: ${JSON.stringify(steady)}`).toBeLessThanOrEqual(2);
+  await page.clock.runFor(1000);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
 });
