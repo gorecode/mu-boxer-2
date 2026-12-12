@@ -17,7 +17,10 @@ import type { Fight, InputEvent, PressButton } from '../src/fight/model.ts';
  * Fixtures for the tie and CPU rules. After the Officer's shot integration
  * (#521) no production lineup is scoreless, so the neutral-mirror test stages
  * its own registered pair without any granted attack. The jabber owns a jab
- * behind the Officer policy, whose paths never request it (#626).
+ * behind the Officer policy, whose paths never request it (#626). The
+ * Worker-policy CPU pair stages the attack rotation against a scoreless human
+ * (#634): one variant owns the granted lowHigh behind the ungranted poke, the
+ * other stays movement-only.
  */
 const SPECTATOR: FighterDescriptor = {
   id: 'spectator',
@@ -39,7 +42,23 @@ const JABBER: FighterDescriptor = {
   grants: ['walk', 'jab'],
   policy: 'officer',
 };
-const FIXTURES = defineFighterRegistry([SPECTATOR, JABBER]);
+const WORKER_CPU: FighterDescriptor = {
+  id: 'worker-cpu',
+  vitals: 'worker',
+  control: 'worker',
+  geometry: 'worker',
+  art: { spriteSet: 'worker', idle: { poses: [0], durationsMs: [1] }, walk: { poses: [21, 22, 23, 24, 25, 26], stride: 376 }, reactions: 'poses' },
+  commands: [],
+  grants: [],
+  policy: 'worker',
+  getup: 'natural',
+  roster: false,
+  name: { key: 'worker' },
+  portrait: 'art/fight/worker-0.webp',
+};
+const LOW_HIGH_CPU: FighterDescriptor = { ...WORKER_CPU, id: 'low-high-cpu', grants: ['walk', 'lowHigh'] };
+const WALK_CPU: FighterDescriptor = { ...WORKER_CPU, id: 'walk-cpu', grants: ['walk'] };
+const FIXTURES = defineFighterRegistry([SPECTATOR, JABBER, LOW_HIGH_CPU, WALK_CPU]);
 const scorelessLineup = { p1: 'spectator' as const, p2: 'spectator' as const };
 
 const dt = STEP_SECONDS;
@@ -96,6 +115,21 @@ const runCpu = (round: PvPRound, seconds: number, sample: (i: number) => FightIn
 const until = (round: PvPRound, predicate: () => boolean, sample: (i: number) => FightInput = () => frameOf(), limit = 600): boolean => {
   for (let i = 0; i < limit && !predicate(); i++) round.stepCpuRound(sample(i));
   return predicate();
+};
+/**
+ * The kinds the CPU worker seat started, one entry per distinct execution id:
+ * a refused request creates no action id, so the trace reads the rotation
+ * exactly as the gate accepted it.
+ */
+const startedKinds = (round: PvPRound, s: Fight, steps: number): string[] => {
+  const kinds: string[] = [];
+  let exec = -1;
+  for (let i = 0; i < steps && s.ending === null; i++) {
+    round.stepCpuRound(frameOf());
+    const action = s.worker.action;
+    if (action && action.exec !== undefined && action.exec !== exec) { exec = action.exec; kinds.push(action.kind); }
+  }
+  return kinds;
 };
 /** The finished round's fade, reported the way the host reports it. */
 function reportFade(game: ReturnType<typeof hostMatch>, round: PvPRound): void {
@@ -281,4 +315,73 @@ test('a jab-only Officer-policy CPU cannot score, so its clock draw ends the mat
   assert.equal(game.state.launchId, 2);
   assert.equal(game.round!.p2Controller, 'ai');
   game.round!.dispose();
+});
+
+test('the walk-and-lowHigh Worker CPU reaches lowHigh while the ungranted opener refuses (#634)', () => {
+  const game = hostMatch({ lineup: { p1: 'spectator', p2: 'low-high-cpu' }, p2Controller: 'ai' }, FIXTURES);
+  game.apply({ type: 'start' });
+  const round = game.round!;
+  const s = round.state as unknown as Fight;
+  skipCountdown(round);
+
+  // The rotation walks only the granted part of the stock order (#634): the
+  // refused poke never starts, the granted lowHigh starts and lands, and the
+  // CPU converts its scoring grants into a real round win instead of the
+  // stalled 0:0 tie that used to repeat the round.
+  const kinds = startedKinds(round, s, 13000);
+  assert.ok(s.ending, 'the round finishes');
+  assert.ok(kinds.includes('lowHigh'), `the granted lowHigh starts (${kinds.join(', ')})`);
+  assert.ok(!kinds.includes('poke'), `the ungranted opener never starts (${kinds.join(', ')})`);
+  assert.ok(s.player.hp < s.player.maxHp, 'the lowHigh lands');
+  assert.equal(s.worker.hp, s.worker.maxHp, 'the scoreless fixture never answers');
+  assert.deepEqual(round.outcome(), { winner: 'p2', reason: 'ko' });
+  runCpu(round, 2.8);
+  reportFade(game, round);
+  assert.deepEqual(game.state.score, { p1: 0, p2: 1 }, 'the CPU scores the round it won');
+  game.round!.dispose();
+});
+
+test('the movement-only Worker CPU still ends a scoreless tie on the 0:0 board (#634)', () => {
+  const game = hostMatch({ lineup: { p1: 'spectator', p2: 'walk-cpu' }, p2Controller: 'ai' }, FIXTURES);
+  game.apply({ type: 'start' });
+  const round = game.round!;
+  const s = round.state as unknown as Fight;
+  skipCountdown(round);
+
+  // An arsenal with no granted move filters the rotation to empty: the CPU
+  // keeps its walk and requests nothing rather than forcing an ungranted move.
+  let actionSteps = 0;
+  for (let i = 0; i < 13000 && s.ending === null; i++) {
+    round.stepCpuRound(frameOf());
+    if (s.worker.action) actionSteps++;
+  }
+  assert.ok(s.ending, 'the round reaches the clock');
+  assert.equal(actionSteps, 0, 'the movement-only CPU starts no attack');
+  assert.deepEqual(round.outcome(), { winner: null, reason: 'time' });
+  assert.equal(s.player.hp, s.player.maxHp, 'no hit ever landed');
+  assert.equal(s.worker.hp, s.worker.maxHp);
+  runCpu(round, 2.8);
+  assert.equal(s.phase, 'draw');
+
+  // Neither seat can score: the tie still ends the match on the 0:0 board.
+  reportFade(game, round);
+  assert.equal(game.state.phase, 'result');
+  assert.deepEqual(game.state.score, { p1: 0, p2: 0 });
+  assert.equal(game.state.launchId, null);
+  game.round!.dispose();
+});
+
+test('the stock Worker keeps its attack sequence through the granted rotation (#634)', () => {
+  const game = hostMatch({ lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'ai' });
+  game.apply({ type: 'start' });
+  const round = game.round!;
+  const s = round.state as unknown as Fight;
+  skipCountdown(round);
+
+  // With the full arsenal the filter keeps the stock order intact: the stage-1
+  // rotation cycles poke → lowHigh → overhead → sweep at the attack band.
+  s.player.x = 600; s.worker.x = 919; s.player.facing = 1; s.worker.facing = -1;
+  const kinds = startedKinds(round, s, 2000).slice(0, 10);
+  assert.deepEqual(kinds, ['poke', 'lowHigh', 'overhead', 'sweep', 'poke', 'lowHigh', 'overhead', 'sweep', 'poke', 'lowHigh']);
+  round.dispose();
 });
