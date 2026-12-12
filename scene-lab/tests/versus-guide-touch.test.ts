@@ -66,6 +66,21 @@ test('the touch guide quotes the direct Shot button for the Officer (#573)', asy
   assert.equal(touchCommand('worker', 'dirtFlick'), '← › → + УДАР');
 });
 
+test('the touch guide quotes the Officer panel names for the lights, the baton and the call (#652)', async () => {
+  assert.equal(touchCommand('officer', 'lightLeft'), 'УДАР');
+  assert.equal(touchCommand('officer', 'lightRight'), 'УДАР → УДАР');
+  assert.equal(touchCommand('officer', 'baton'), 'СИЛЬНЫЙ');
+  assert.equal(touchCommand('officer', 'dogSummon'), 'СОБАКА');
+  await changeLocale('en');
+  try {
+    assert.equal(touchCommand('officer', 'lightLeft'), 'STRIKE');
+    assert.equal(touchCommand('officer', 'lightRight'), 'STRIKE → STRIKE');
+    assert.equal(touchCommand('officer', 'dogSummon'), 'DOG');
+  } finally {
+    await changeLocale('ru');
+  }
+});
+
 /** A minimal fourth-fighter descriptor like the registration proof's scout (#517). */
 const fixtureFighter = (id: string, over: Partial<FighterDescriptor> = {}): FighterDescriptor => ({
   id,

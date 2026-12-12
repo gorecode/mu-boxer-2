@@ -494,10 +494,11 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
       const move = document.createElement('span');
       move.textContent = versusEntryName(entry, i18n.language);
       const command = document.createElement('span');
-      // The granted shots quote the versus guide's device command (#573, #522): a
-      // touch panel that owns the direct button prints its name, every other
-      // device prints the chord with the solo seat's own labels.
-      command.textContent = entry.move === 'shot' || entry.move === 'shotDown'
+      // The granted shots quote the versus guide's device command (#573, #522),
+      // and every touch row reads the fighter's own panel names, so a command
+      // names the control the player can find (#665); the keyboard and pad
+      // rows keep the solo seat's active binding labels.
+      command.textContent = device === 'touch' || entry.move === 'shot' || entry.move === 'shotDown'
         ? versusCommand(entry, device === 'pad' ? { kind: 'pad', uid: 0 } : device === 'touch' ? { kind: 'touch' } : { kind: 'keys', group: 'keys-p1' }, 'p1', facing, driven, fighters)
         : commandText(entry, device, facing);
       item.append(move, command);
