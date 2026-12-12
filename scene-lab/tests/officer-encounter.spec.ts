@@ -252,12 +252,31 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   await expect.poll(async () => (await number(page, 'player-x')) - (await number(page, 'worker-x')), { timeout: 5000 }).toBeGreaterThan(0);
   expect(await number(page, 'worker-facing')).toBe(1);
   const mirrorKey = (await number(page, 'worker-x')) > (await number(page, 'player-x')) ? 'KeyD' : 'KeyA';
-  // The repeatable call (#644) may grip the Boxer mid-walk and park the pair
-  // inside the Officer's hold band, so the key stays held past the bite until
-  // the reopened distance plays the mirrored walk cels again.
+  // The repeatable call (#644) may grip the Boxer mid-walk, and the arena wall
+  // can pin the away walk inside the Officer's hold band, where he correctly
+  // holds his ground. The drive keeps the key held past a bite, and when the
+  // gap stops answering because the wall pinned the pair, it closes instead:
+  // under his retreat edge the same mirrored back-off cels play.
+  let sawWalk = '';
+  let holding = mirrorKey;
+  let prevGap = -1, stuck = 0;
   await page.keyboard.down(mirrorKey);
-  await expect.poll(() => walkCel(page), { timeout: 15000 }).not.toBe('');
-  await page.keyboard.up(mirrorKey);
+  for (let i = 0; i < 200 && !sawWalk; i++) {
+    await page.clock.runFor(100);
+    sawWalk = await walkCel(page);
+    if (sawWalk) break;
+    const g = await gap(page);
+    stuck = Math.abs(g - prevGap) < 1 ? stuck + 1 : 0;
+    prevGap = g;
+    if (stuck > 8) {
+      await page.keyboard.up(holding);
+      holding = holding === 'KeyD' ? 'KeyA' : 'KeyD';
+      await page.keyboard.down(holding);
+      stuck = 0; prevGap = -1;
+    }
+  }
+  await page.keyboard.up(holding);
+  expect(sawWalk, 'the mirrored walk cels answer the reopened distance').not.toBe('');
   await capture(page, info, 'officer-walk-mirror');
 
   // The landed punch: the walk is replaced by the approved idle cel at once.
