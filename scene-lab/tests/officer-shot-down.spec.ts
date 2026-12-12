@@ -201,6 +201,9 @@ test('the forward-back chord fires the downward aim; both aims draw one HUD maga
   await page.clock.runFor(500);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
 
+  // The shared cooldown between releases runs out before the straight chord: the
+  // aims pay one wait, whatever the aim switch.
+  await page.clock.runFor(1200);
   // The straight chord keeps its own aim from the same magazine: 50% on the target.
   await straightChord(page);
   await page.clock.runFor(220);

@@ -9,6 +9,7 @@ import { copyTraining, stepFight, type Fight, type FightEvent } from '../src/fig
 import { createFightState, legacyMatch, idleInput } from '../src/fight/state.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
 import { resetShotState, shotHitDamage } from '../src/fight/shot.ts';
+import { resetCooldownState } from '../src/fight/cooldowns.ts';
 import { stageFreePracticeMarks } from '../src/fight/training-controls.ts';
 import { AbilityGate } from '../src/fight/abilities.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
@@ -102,7 +103,8 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
   assert.equal(tuning.hitShare, 0.25);
   assert.equal('blockedShareOfHit' in tuning, false, 'a guarded shot keeps no chip share: it breaks the guard outright (#642)');
-  assert.equal(tuning.cpuCooldown, 1.1, 'the paced CPU cadence ships in the catalog');
+  assert.equal(combatData.cooldowns.shot, 1.1, 'the shared shot cooldown ships in the catalog (#641)');
+  assert.equal('cpuCooldown' in tuning, false, 'the CPU-only pacing is replaced by the shared rule (#641)');
   // The muzzle derives from the pinned shot-b registration (anchor [364,570], muzzle
   // [188,139] on the b-shot cel, actor scale 1.07, facing left).
   assert.ok(Math.abs(tuning.muzzle.ahead - (364 - 188) * 1.07) < 1e-9);
@@ -211,8 +213,11 @@ test('a guarded shot breaks a full meter the same as an empty one, and the next 
   stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
   assert.equal(s.worker.hp, 200, 'the full meter broke for no HP');
   assert.equal(s.worker.blocking, false);
-  // The guard is gone: the next shot flies clean for the full share.
-  for (let i = 1; i <= 60 && !round.shotOf('p1').available; i++) round.stepFrame({ p1: idle(), p2: holdBlock() });
+  // The guard is gone: the shared cooldown outlasts the break stun, so the fixture
+  // keeps the broken target defenseless while the seat waits to ask again — the
+  // next shot flies clean for the full share.
+  s.worker.stun = Math.max(s.worker.stun, 2);
+  for (let i = 1; i <= 200 && !round.shotOf('p1').available; i++) round.stepFrame({ p1: idle(), p2: holdBlock() });
   assert.equal(round.requestShot('p1'), true);
   const clean = stepUntil(round, events => events.some(event => event.type === 'shot'), 90, { p2: holdBlock() });
   assert.equal(clean.events.find(event => event.type === 'shot')!.shot!.outcome, 'hit');
@@ -505,6 +510,8 @@ test('the sixth shot fires and the seventh is refused through the gate', () => {
   const s = begin(round);
   s.worker.invulnerable = 999; // misses keep the target alive for the whole magazine
   for (let shot = 1; shot <= 6; shot++) {
+    // Each release arms the shared cooldown; the seat asks again once it expires.
+    for (let i = 1; i <= 200 && !round.shotOf('p1').available; i++) round.stepCpuRound(idle());
     assert.deepEqual(round.shotOf('p1'), { ammo: 6 - shot + 1, available: true });
     assert.equal(round.requestShot('p1'), true, `shot ${shot} starts`);
     for (let i = 1; i <= 45; i++) round.stepCpuRound(idle());
@@ -630,10 +637,13 @@ test('a pre-shot moment file loads full and unarmed through the optional-field p
   const state = legacy.state as Record<string, unknown>;
   delete state.shot;
   const parsed = parseTrainingSnapshot(JSON.stringify(legacy), { fighters: registry });
-  assert.deepEqual(parsed.state.shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null }, nextShotAt: { player: 0, worker: 0 } },
-    'a file written before the shot loads full, unarmed and with the cadence disarmed');
+  assert.deepEqual(parsed.state.shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null } },
+    'a file written before the shot loads full and unarmed');
+  assert.deepEqual(parsed.state.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } },
+    'a file written before the cooldowns loads every seat ready');
   const restored = restoreTrainingSnapshot(parsed, registry);
-  assert.deepEqual((restored as unknown as Fight).shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null }, nextShotAt: { player: 0, worker: 0 } });
+  assert.deepEqual((restored as unknown as Fight).shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null } });
+  assert.deepEqual((restored as unknown as Fight).cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } });
   session.dispose();
 });
 
@@ -713,7 +723,7 @@ test('the paced CPU answers a steady crouch with the downward aim, and refuses a
   workerRound.dispose();
 });
 
-test('the CPU pacing waits for the catalog cadence between attempts', () => {
+test('the shared cooldown waits for the catalog setting between releases, for the CPU like for anyone', () => {
   const round = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
   const s = begin(round);
   const releases: number[] = [];
@@ -721,10 +731,10 @@ test('the CPU pacing waits for the catalog cadence between attempts', () => {
     round.stepCpuRound(idle());
     if ((s.events as FightEvent[]).some(event => event.type === 'shot' && event.shot!.owner === 'worker')) releases.push(s.time);
   }
-  assert.ok(releases.length >= 2, `the paced policy fires repeatedly (${releases.length})`);
+  assert.ok(releases.length >= 2, `the policy fires repeatedly (${releases.length})`);
   for (let i = 1; i < releases.length; i++) {
-    assert.ok(releases[i]! - releases[i - 1]! >= combatData.shot.cpuCooldown - 1e-9,
-      `the ${i}th attempt waits the catalog cadence: ${releases[i]! - releases[i - 1]!}`);
+    assert.ok(releases[i]! - releases[i - 1]! >= combatData.cooldowns.shot - 1e-9,
+      `the ${i}th release waits the shared cooldown: ${releases[i]! - releases[i - 1]!}`);
   }
   round.dispose();
 });
@@ -765,22 +775,23 @@ const behavior = (t: Fight): { aim: boolean; release: number | null; hit: boolea
   ammo: t.shot.ammo.worker,
 });
 
-test('a moment saved just before the CPU cadence deadline restores the same next attempt (#576)', () => {
+test('a moment saved inside the shared shot cooldown restores the same next attempt (#641)', () => {
   const s = officerTraining();
   afterFirstRelease(s);
-  assert.ok(s.shot.nextShotAt.worker > s.time, 'the save lands just before the pending deadline');
+  assert.ok(s.cooldowns.shot.worker > s.time, 'the save lands inside the seat\'s own shared wait');
+  assert.equal(s.cooldowns.shot.player, 0, 'the other seat stays ready');
   // The acceptance's three sessions: uninterrupted, the in-memory restore and the file restore.
   const inMemory = copyTraining(s);
   const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
-  assert.equal(fromFile.shot.nextShotAt.worker, s.shot.nextShotAt.worker, 'the file carries the pending deadline');
+  assert.equal(fromFile.cooldowns.shot.worker, s.cooldowns.shot.worker, 'the file carries the armed wait');
   const branches: Fight[] = [s, inMemory, fromFile];
   // Sixty equal idle steps inside the saved wait: no branch aims again, magazine and damage stand.
   for (let i = 0; i < 60; i++) {
     const states = branches.map(t => { stepFight(t, idleInput(), dt); return behavior(t); });
-    for (const state of states) assert.deepEqual(state, { aim: false, release: null, hit: false, ammo: 5 }, 'an attempt came inside the saved cadence');
+    for (const state of states) assert.deepEqual(state, { aim: false, release: null, hit: false, ammo: 5 }, 'an attempt came inside the saved wait');
   }
   assert.equal(s.player.hp, s.player.maxHp - shotHitDamage(s.player.maxHp), 'the restored wait never repeats the hit');
-  // The deadline comes for all three together: the same aim, the same release, the same hit and ammunition.
+  // The wait comes due for all three together: the same aim, the same release, the same hit and ammunition.
   for (let i = 0; i < 300; i++) {
     const states = branches.map(t => { stepFight(t, idleInput(), dt); return behavior(t); });
     if (states.some(state => state.release !== null)) {
@@ -793,20 +804,20 @@ test('a moment saved just before the CPU cadence deadline restores the same next
   assert.fail('the second attempt never came');
 });
 
-test('a moment saved after the CPU cadence deadline ran out keeps the wait disarmed (#576)', () => {
+test('a moment saved after the shared shot cooldown ran out keeps the seat ready (#641)', () => {
   const s = officerTraining();
   afterFirstRelease(s);
-  // The boxer is untouchable while the deadline runs out dry: both aims refuse an
-  // invulnerable target, so the paced gate asks and is answered with nothing.
+  // The boxer is untouchable while the wait runs out dry: both aims refuse an
+  // invulnerable target, so the policy asks and is answered with nothing.
   s.player.invulnerable = 5;
-  for (let i = 0; i < 300 && s.time < s.shot.nextShotAt.worker; i++) stepFight(s, idleInput(), dt);
-  assert.ok(s.time >= s.shot.nextShotAt.worker, 'the wait ran out on the untouchable target');
+  for (let i = 0; i < 300 && s.cooldowns.shot.worker > s.time; i++) stepFight(s, idleInput(), dt);
+  assert.ok(s.cooldowns.shot.worker <= s.time, 'the wait ran out on the untouchable target');
   assert.equal(s.shot.ammo.worker, 5, 'an untouchable target drew no second shot');
   s.player.invulnerable = 0;
   const inMemory = copyTraining(s);
   const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
-  assert.equal(fromFile.shot.nextShotAt.worker, s.shot.nextShotAt.worker, 'the spent deadline rides the file');
-  assert.ok(fromFile.shot.nextShotAt.worker <= fromFile.time, 'the restored deadline already lies in the past');
+  assert.equal(fromFile.cooldowns.shot.worker, s.cooldowns.shot.worker, 'the spent wait rides the file');
+  assert.ok(fromFile.cooldowns.shot.worker <= fromFile.time, 'the restored seat is already ready');
   // Equal idle steps clear the protection: the three sessions ask together and release together.
   const branches: Fight[] = [s, inMemory, fromFile];
   for (let i = 0; i < 300; i++) {
@@ -821,15 +832,16 @@ test('a moment saved after the CPU cadence deadline ran out keeps the wait disar
   assert.fail('the disarmed attempt never came');
 });
 
-test('a fresh round and the practice reset initialize the CPU cadence disarmed (#576)', () => {
+test('a fresh round and the practice reset start every seat ready (#641)', () => {
   const s = officerTraining();
-  assert.deepEqual(s.shot.nextShotAt, { player: 0, worker: 0 }, 'a fresh round arms no deadline');
+  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } }, 'a fresh round arms no wait');
   afterFirstRelease(s);
-  assert.ok(s.shot.nextShotAt.worker > s.time, 'the paced attempt armed the deadline');
-  // The explicit practice reset disarms the cadence with the rest of the exchange.
+  assert.ok(s.cooldowns.shot.worker > s.time, 'the release armed the shared wait');
+  // The explicit practice reset readies both timers with the rest of the exchange.
   const resetAt = s.time;
   resetShotState(s);
-  assert.deepEqual(s.shot.nextShotAt, { player: 0, worker: 0 }, 'the reset disarms the deadline');
+  resetCooldownState(s);
+  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } }, 'the reset readies every timer');
   assert.equal(s.shot.ammo.worker, combatData.shot.magazine, 'the reset refills the magazine');
   let releaseAt = 0;
   for (let i = 0; i < 400 && releaseAt === 0; i++) {
@@ -837,29 +849,32 @@ test('a fresh round and the practice reset initialize the CPU cadence disarmed (
     const ammo = workerRelease(s);
     if (ammo !== null) releaseAt = s.time;
   }
-  assert.ok(releaseAt > 0, 'the disarmed cadence asked again');
-  assert.ok(releaseAt - resetAt < combatData.shot.cpuCooldown, 'the fresh exchange waits no leftover deadline');
+  assert.ok(releaseAt > 0, 'the ready seat asked again');
+  assert.ok(releaseAt - resetAt < combatData.cooldowns.shot, 'the fresh exchange waits no leftover wait');
 });
 
-test('a moment file without the cadence field loads disarmed and a wrong one rejects the file (#576)', () => {
+test('a moment file without the cooldown section loads ready and a wrong one rejects the file (#641)', () => {
   const s = officerTraining();
   afterFirstRelease(s);
   const text = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
-  // The pre-#576 file keeps the restore it was recorded with: the cadence loads disarmed.
-  const stripped = JSON.parse(text) as { state: { shot: Record<string, unknown> } };
-  delete stripped.state.shot.nextShotAt;
-  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(stripped)).state.shot.nextShotAt, { player: 0, worker: 0 });
-  const source = (): { state: { shot: Record<string, unknown> } } => JSON.parse(text) as { state: { shot: Record<string, unknown> } };
-  const cases: Array<[string, (shot: Record<string, unknown>) => void]> = [
-    ['a negative deadline', shot => { (shot.nextShotAt as Record<string, unknown>).worker = -1; }],
-    ['a non-numeric deadline', shot => { shot.nextShotAt = 'soon'; }],
-    ['an unknown deadline seat', shot => { (shot.nextShotAt as Record<string, unknown>).extra = 1; }],
-    ['a missing deadline seat', shot => { delete (shot.nextShotAt as Record<string, unknown>).worker; }],
-    ['a non-finite deadline', shot => { (shot.nextShotAt as Record<string, unknown>).player = Number.NaN; }],
+  // The pre-#641 file keeps the restore it was recorded with: every seat loads ready.
+  const stripped = JSON.parse(text) as { state: Record<string, unknown> };
+  delete stripped.state.cooldowns;
+  assert.deepEqual(parseTrainingSnapshot(JSON.stringify(stripped)).state.cooldowns,
+    { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } });
+  const source = (): { state: { cooldowns: Record<string, unknown> } } => JSON.parse(text) as { state: { cooldowns: Record<string, unknown> } };
+  const cases: Array<[string, (cooldowns: Record<string, unknown>) => void]> = [
+    ['a negative deadline', cooldowns => { (cooldowns.shot as Record<string, unknown>).worker = -1; }],
+    ['a non-numeric deadline', cooldowns => { cooldowns.shot = 'soon'; }],
+    ['an unknown deadline seat', cooldowns => { (cooldowns.shot as Record<string, unknown>).extra = 1; }],
+    ['a missing deadline seat', cooldowns => { delete (cooldowns.shot as Record<string, unknown>).worker; }],
+    ['a non-finite deadline', cooldowns => { (cooldowns.shot as Record<string, unknown>).player = Number.NaN; }],
+    ['an unknown timer', cooldowns => { (cooldowns as Record<string, unknown>).jab = 1; }],
+    ['a missing timer', cooldowns => { delete cooldowns.dogSummon; }],
   ];
   for (const [name, mutate] of cases) {
     const file = source();
-    mutate(file.state.shot);
+    mutate(file.state.cooldowns);
     assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), SnapshotError, name);
   }
 });

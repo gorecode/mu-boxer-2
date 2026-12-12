@@ -2,6 +2,7 @@ import { combatData } from './combat-data.ts';
 import { fighterGeometry } from './geometry.ts';
 import { entryT } from './projectiles.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import { startSpecialCooldown } from './cooldowns.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Fight, FightEvent, Seat, ShotOutcome } from './types.ts';
 import type { Attack } from './moves.ts';
@@ -127,29 +128,25 @@ export function startShot(context: CombatContext, seat: Seat, kind: ShotKind = '
 }
 
 /**
- * Per-seat magazine bookkeeping of one session: full cartridges, no armed windows and
- * both cadence deadlines disarmed — a fresh round lets the paced CPU ask on its first
- * eligible step (#576).
+ * Per-seat magazine bookkeeping of one session: full cartridges and no armed windows —
+ * a fresh round starts every seat ready (#641).
  */
 export function initialShotState(): Fight['shot'] {
   return {
     ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine },
     pending: { player: null, worker: null },
-    nextShotAt: { player: 0, worker: 0 },
   };
 }
 
 /**
- * Refills both magazines, disarms every window and re-arms both cadence deadlines at 0;
- * the explicit practice round reset reads this (#576).
+ * Refills both magazines and disarms every window; the explicit practice round reset
+ * reads this. The shared cooldowns re-arm through `resetCooldownState` (#641).
  */
 export function resetShotState(s: Fight): void {
   s.shot.ammo.player = combatData.shot.magazine;
   s.shot.ammo.worker = combatData.shot.magazine;
   s.shot.pending.player = null;
   s.shot.pending.worker = null;
-  s.shot.nextShotAt.player = 0;
-  s.shot.nextShotAt.worker = 0;
 }
 
 /**
@@ -209,8 +206,10 @@ export class Shots {
     const s = this.context.state, f = s[owner], tuning = kind === 'shot' ? combatData.shot : combatData.shot.down;
     // The shared magazine is spent exactly here — a hit, a block and a miss cost one
     // cartridge alike, from either aim. The voluntary gate refuses an empty one; a
-    // scripted diagnostic floors at zero.
+    // scripted diagnostic floors at zero. The same commit starts the seat's shared
+    // shot cooldown (#641): both aims pay one wait, whatever the query resolved.
     s.shot.ammo[owner] = Math.max(0, s.shot.ammo[owner] - 1);
+    startSpecialCooldown(s, seatOf(owner), 'shot');
     const contact = shotContact(this.context, owner, kind);
     s.events.push({
       type: 'shot', target: owner, x: f.x + f.facing * tuning.muzzle.ahead,

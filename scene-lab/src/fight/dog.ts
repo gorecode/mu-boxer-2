@@ -1,5 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import { startSpecialCooldown } from './cooldowns.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { DogEvent, DogOutcome, DogSummon, Fight, FightEvent, Seat } from './types.ts';
 
@@ -9,7 +10,8 @@ import type { DogEvent, DogOutcome, DogSummon, Fight, FightEvent, Seat } from '.
  * opposing seat and resolves one of three outcomes. The call is spent when the
  * approved preview's whistle begins, not when the request starts: a hit before
  * the whistle cancels the call without spending it, a hit after it cannot stop
- * the dog. The run, snap, tug and leave clocks ride the unfrozen fight clock, so
+ * the dog. The whistle is also the commit that starts the caller's own dog cooldown
+ * (#641); a canceled call spends no wait. The run, snap, tug and leave clocks ride the unfrozen fight clock, so
  * pause and hitstop freeze them together with the world. Contacts resolve through
  * the seat's ordinary vitality and hold state; the camera never enters the model,
  * so its zoom cannot change the target.
@@ -100,6 +102,9 @@ export class DogSummons {
         if (!dog.committed && dog.callTime >= tuning.turn) {
           dog.committed = true;
           s.dogSummon.calls[owner] = Math.max(0, s.dogSummon.calls[owner] - 1);
+          // The whistle is the call's commit: the spent call starts the seat's own dog
+          // cooldown (#641), independent of the shot timers and of the other seat.
+          startSpecialCooldown(s, seatOf(owner), 'dogSummon');
           emit(s, 'whistle', owner, owner, s.dogSummon.calls[owner]);
         }
         // The dog enters after the whistle: its world run starts at the screen edge behind the caller.

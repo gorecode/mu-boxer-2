@@ -247,8 +247,9 @@ test('both aims consume the same magazine, and a moment taken around the release
   for (let i = 0; i < 30 && !holstered; i++) { session.stepFrame(idle()); holstered = s.player.action === null; }
   assert.ok(holstered, 'the holster cleared before the second aim');
 
-  // The descending aim continues from the same magazine; the moment is taken one
-  // step before its boundary and restored around the release.
+  // The descending aim continues from the same magazine once the shared wait expires;
+  // the moment is taken one step before its boundary and restored around the release.
+  for (let i = 0; i < 200 && !session.shotOf('p1').available; i++) session.stepFrame(idle());
   assert.equal(session.requestShotDown('p1'), true);
   for (let i = 0; i < 15; i++) session.stepFrame(idle());
   assert.ok(s.player.action !== null && s.player.action.kind === 'shotDown' && s.shot.pending.player !== null, 'the descending window is armed');
