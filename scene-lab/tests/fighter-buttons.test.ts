@@ -261,11 +261,12 @@ test('each chord aim is authorized by its own grant, in both seats and facings (
       assert.equal(straightOnlyQuiet.rt.buffered, null, `${seat} facing ${facing}: the refused chord is never buffered`);
       straightOnlyQuiet.session.dispose();
 
-      // The both-aims descriptor starts each chord's own aim from one magazine.
+      // The both-aims descriptor starts each chord's own aim from one magazine; the
+      // shared cooldown between releases runs out before the second chord.
       const both = beginShot(seat, ['shot', 'shotDown'], facing);
       feedChord(both, 'down', 'light');
       assert.equal(kindOf(both.me), 'shotDown', `${seat} facing ${facing}: the down chord starts its own aim`);
-      for (let i = 0; i < 60 && both.me.action !== null; i++) both.step(frame({}, dirs()));
+      for (let i = 0; i < 200 && (both.me.action !== null || !both.session.shotOf(seat).available); i++) both.step(frame({}, dirs()));
       assert.equal(both.me.action, null, `${seat} facing ${facing}: the downward aim holsters before the second chord`);
       feedChord(both, 'straight', 'light');
       assert.equal(kindOf(both.me), 'shot', `${seat} facing ${facing}: the straight chord starts its own aim`);

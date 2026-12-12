@@ -46,11 +46,17 @@ export interface CombatData {
   /** Ballistic tuning of the dirt clod; the `dirtFlick` action in `moves` releases it through this section. */
   projectile: { dirtFlick: ProjectileTuning };
   /**
+   * The opt-in shared special cooldowns (#641): fight-clock seconds one seat waits after a
+   * special's own commit before the same seat may ask for it again. The gate reads this
+   * section for humans and CPU alike; an ability outside the section — and outside the
+   * `cooldowns.ts` mapping — carries no cooldown at all. Both shot aims share the `shot`
+   * key and the seat's shared magazine; the dog call keeps its own `dogSummon` timer.
+   */
+  cooldowns: CooldownTuning;
+  /**
    * Hitscan tuning of the limited-ammo Officer shot (#520); the `shot` action in `moves`
    * carries the clip, and `release` must equal that clip's windup boundary. Damage shares
    * are exact fractions of the defender's max health; supported vitals keep them integral.
-   * `cpuCooldown` is the paced firing cadence of the Officer's own CPU policy (#521),
-   * not a gate rule.
    */
   shot: ShotTuning;
   /** Timing, run and outcome tuning of the Officer's once-per-round shepherd summon (#568). */
@@ -78,8 +84,6 @@ export interface ShotTuning {
   release: number; range: number; magazine: number;
   /** Max-health share of a clean hit; a guarded shot deals none and breaks the guard. */
   hitShare: number;
-  /** Fight-clock seconds the Officer CPU waits between two shot attempts (#521). */
-  cpuCooldown: number;
   muzzle: { ahead: number; height: number };
   /**
    * The downward aim profile (#522): the same clip timing and release boundary as B,
@@ -100,6 +104,13 @@ export interface ShotTuning {
 export interface DogSummonTuning {
   calls: number; turn: number; whistle: number; return: number;
   entry: number; runSpeed: number; reach: number; snap: number; hold: number; hitShare: number;
+}
+/** Opt-in shared cooldown settings (#641): fight-clock seconds per special, seat-independent. */
+export interface CooldownTuning {
+  /** The one shared timer of both shot aims; it starts at a confirmed release. */
+  shot: number;
+  /** The dog call's own timer, independent of the shot; it starts at the whistle. */
+  dogSummon: number;
 }
 /** Small semantic face zones keyed exactly like the hurt geometry they refine; an unlisted pose has no face. */
 export interface FaceGeometry {
@@ -167,7 +178,7 @@ function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
     reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
 }
 export function validateCombatData(value: unknown): CombatData {
-  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'shot', 'dogSummon', 'moves'], 'root');
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'cooldowns', 'shot', 'dogSummon', 'moves'], 'root');
   if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
   const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
   if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
@@ -338,14 +349,13 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'magazine', 'cpuCooldown', 'muzzle', 'down'], 'shot');
+  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'magazine', 'muzzle', 'down'], 'shot');
   const muzzleRaw = object(shotRaw.muzzle, ['ahead', 'height'], 'shot.muzzle');
   const shot = {
     release: num(shotRaw.release, 'shot.release', 1 / simulationHz, 10),
     range: num(shotRaw.range, 'shot.range', 1, 2000),
     hitShare: num(shotRaw.hitShare, 'shot.hitShare', 0, 1),
     magazine: integer(shotRaw.magazine, 'shot.magazine', 1, 99),
-    cpuCooldown: num(shotRaw.cpuCooldown, 'shot.cpuCooldown', 1 / simulationHz, 30),
     muzzle: { ahead: num(muzzleRaw.ahead, 'shot.muzzle.ahead', 0, 2000), height: num(muzzleRaw.height, 'shot.muzzle.height', 0, 2000) },
     down: (() => {
       const raw = object(shotRaw.down, ['release', 'slope', 'muzzle'], 'shot.down');
@@ -363,6 +373,11 @@ export function validateCombatData(value: unknown): CombatData {
   // The downward aim shares B's clip phases around its own key: same boundary rule (#522).
   const downWindup = moves.shotDown.cels.slice(0, moves.shotDown.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
   if (Math.abs(downWindup - shot.down.release) > 1e-9) return fail('shot.down.release');
+  const cooldownRaw = object(v.cooldowns, ['shot', 'dogSummon'], 'cooldowns');
+  const cooldowns: CooldownTuning = {
+    shot: num(cooldownRaw.shot, 'cooldowns.shot', 1 / simulationHz, 30),
+    dogSummon: num(cooldownRaw.dogSummon, 'cooldowns.dogSummon', 1 / simulationHz, 30),
+  };
   const dogRaw = object(v.dogSummon, ['calls', 'turn', 'whistle', 'return', 'entry', 'runSpeed', 'reach', 'snap', 'hold', 'hitShare'], 'dogSummon');
   const dogSummon: DogSummonTuning = {
     calls: integer(dogRaw.calls, 'dogSummon.calls', 1, 9),
@@ -376,7 +391,7 @@ export function validateCombatData(value: unknown): CombatData {
     hold: num(dogRaw.hold, 'dogSummon.hold', 0, 2),
     hitShare: num(dogRaw.hitShare, 'dogSummon.hitShare', 0, 1),
   };
-  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, shot, dogSummon, moves };
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, cooldowns, shot, dogSummon, moves };
 }
 
 export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));
