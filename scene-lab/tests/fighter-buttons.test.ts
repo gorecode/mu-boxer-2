@@ -194,12 +194,12 @@ const shooter = (grants: FighterDescriptor['grants'], commands: readonly PressBu
   portrait: 'art/fight/officer-0.webp',
 });
 
-/** A live round with the shooter on `seat` and the Boxer seated on the side `facing` looks at; both controllers stay quiet. */
-function beginShot(seat: Seat, grants: FighterDescriptor['grants'], facing: 1 | -1, commands: readonly PressButton[] = []): Fixture {
-  const registry: FighterRegistry = defineFighterRegistry([shooter(grants, commands), FIGHTERS.descriptor('boxer')]);
+/** A live round with `fighter` on `seat` and the Boxer seated on the side `facing` looks at; both controllers stay quiet. */
+function beginWith(fighter: FighterDescriptor, seat: Seat, facing: 1 | -1): Fixture {
+  const registry: FighterRegistry = defineFighterRegistry([fighter, FIGHTERS.descriptor('boxer')]);
   const match: MatchConfig = seat === 'p1'
-    ? { p1: 'shooter', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } }
-    : { p1: 'boxer', p2: 'shooter', controllers: { p1: 'human', p2: 'human' } };
+    ? { p1: fighter.id, p2: 'boxer', controllers: { p1: 'human', p2: 'human' } }
+    : { p1: 'boxer', p2: fighter.id, controllers: { p1: 'human', p2: 'human' } };
   const s = createFightState('street', false, match, registry);
   s.phase = 'fighting'; s.countdown = 0;
   const me = seat === 'p1' ? s.player : s.worker, other = seat === 'p1' ? s.worker : s.player;
@@ -209,6 +209,11 @@ function beginShot(seat: Seat, grants: FighterDescriptor['grants'], facing: 1 | 
     ? (sample: FightInput): void => session.stepFrame(sample)
     : (sample: FightInput): void => session.stepRound({ p1: frame(), p2: sample });
   return { session, s, me, rt: seat === 'p1' ? s : s.p2, step };
+}
+
+/** A live round with the shooter on `seat` and the Boxer seated on the side `facing` looks at. */
+function beginShot(seat: Seat, grants: FighterDescriptor['grants'], facing: 1 | -1, commands: readonly PressButton[] = []): Fixture {
+  return beginWith(shooter(grants, commands), seat, facing);
 }
 
 /** Feeds one chord gesture — `down` is forward → back, `straight` is back → forward — ending with a button press, or with directions alone. */
@@ -292,6 +297,79 @@ test('a chord for an undeclared aim neither starts an action nor replaces a vali
   }
 });
 
+/** Feeds one plain press from neutral, after the two idle observes that anchor a fresh seat's facing. */
+function feedPlain(fx: Fixture, button: PressButton): void {
+  fx.step(frame({}, dirs()));
+  fx.step(frame({}, dirs()));
+  fx.step(frame({}, [...dirs(), press(button)]));
+}
+
+test('a declared Light with a jab grant starts jab from neutral for a shot-declaring Officer profile (#636)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      const fx = beginShot(seat, ['shot', 'jab'], facing, ['light']);
+      feedPlain(fx, 'light');
+      assert.equal(kindOf(fx.me), 'jab', `${seat} facing ${facing}: the declared Light starts the granted jab`);
+      assert.equal(fx.s.actionSeq, 1, `${seat} facing ${facing}: exactly one execution id`);
+      for (let i = 0; i < 30; i++) fx.step(frame({}, dirs()));
+      assert.equal(fx.s.actionSeq, 1, `${seat} facing ${facing}: the single press starts nothing a second time`);
+      fx.session.dispose();
+    }
+  }
+});
+
+test('the same Officer profile keeps an undeclared Light silent (#636)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      const fx = beginShot(seat, ['shot', 'jab'], facing);
+      feedPlain(fx, 'light');
+      assert.equal(kindOf(fx.me), null, `${seat} facing ${facing}: the undeclared Light starts nothing`);
+      assert.equal(fx.s.actionSeq, 0, `${seat} facing ${facing}: the undeclared press issues no execution id`);
+      assert.equal(fx.rt.buffered, null, `${seat} facing ${facing}: the undeclared press is never buffered`);
+      fx.session.dispose();
+    }
+  }
+});
+
+test('plain Light stays the Worker poke outside the shot-declaring profile (#636)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    // The shipped Worker declares no shot: his plain Light keeps the poke of his own profile.
+    const worker = beginWith(FIGHTERS.descriptor('worker'), seat, 1);
+    feedPlain(worker, 'light');
+    assert.equal(kindOf(worker.me), 'poke', `${seat}: the Worker still answers plain Light with the poke`);
+    assert.equal(worker.s.actionSeq, 1, `${seat}: one execution id`);
+    worker.session.dispose();
+
+    // A shooter that never used the Officer plain mapping keeps the Worker one too.
+    const downOnly = beginShot(seat, ['shotDown', 'poke'], 1, ['light']);
+    feedPlain(downOnly, 'light');
+    assert.equal(kindOf(downOnly.me), 'poke', `${seat}: a down-aim shooter answers plain Light with the poke`);
+    downOnly.session.dispose();
+  }
+});
+
+test('a declared Light keeps per-aim chord authorization (#636)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      // The declared aim still wins over the plain button inside its own chord window.
+      const authorized = beginShot(seat, ['shot', 'jab'], facing, ['light']);
+      feedChord(authorized, 'straight', 'light');
+      assert.equal(kindOf(authorized.me), 'shot', `${seat} facing ${facing}: the declared chord still starts its own aim`);
+      assert.equal(authorized.s.actionSeq, 1, `${seat} facing ${facing}: one execution id`);
+      authorized.session.dispose();
+
+      // The undeclared aim stays unauthorized: the gate refuses the press, so the plain
+      // mapping of the declared button never answers it either (#635).
+      const refused = beginShot(seat, ['shot', 'jab'], facing, ['light']);
+      feedChord(refused, 'down', 'light');
+      assert.equal(kindOf(refused.me), null, `${seat} facing ${facing}: the undeclared aim starts nothing`);
+      assert.equal(refused.s.actionSeq, 0, `${seat} facing ${facing}: the refused chord issues no execution id`);
+      assert.equal(refused.rt.buffered, null, `${seat} facing ${facing}: the refused chord creates no buffer entry`);
+      refused.session.dispose();
+    }
+  }
+});
+
 test('a traced undeclared press is reported as dropped, never buffered', () => {
   const { session, step } = begin('p1', ['light']);
   step(frame({}, [press('heavy', 7)]));
@@ -341,11 +419,13 @@ test('a granted chord and a valid plain melee press still work beside the refusa
         shooterRound.session.dispose();
       }
 
-      const plain = beginShot(seat, ['shot', 'poke'], facing, ['light']);
+      // The plain press of a shot-declaring seat answers through the Officer mapping
+      // again (#636), so the melee it grants is the jab.
+      const plain = beginShot(seat, ['shot', 'jab'], facing, ['light']);
       plain.step(frame({}, dirs()));
       plain.step(frame({}, dirs()));
       plain.step(frame({}, [...dirs(), press('light')]));
-      assert.equal(kindOf(plain.me), 'poke', `${seat} facing ${facing}: a plain declared Light still starts the granted melee`);
+      assert.equal(kindOf(plain.me), 'jab', `${seat} facing ${facing}: a plain declared Light still starts the granted melee`);
       assert.equal(plain.s.actionSeq, 1);
       plain.session.dispose();
     }

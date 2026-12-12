@@ -122,12 +122,16 @@ import { ruleBearingFighterData } from './fighters.ts';
  * that reaches a valid facing guard now applies the ordinary break reaction with zero
  * HP damage instead of the meter chip, so a moment recorded before the change replays
  * with other contact outcomes and stays rejected.
- * Version 36 is that bump for the shared special cooldowns (#641): both shot aims and
+ * Version 36 is that bump for restoring the plain-button mapping of the shot-declaring
+ * Officer profile (#636): an ordinary press resolves to its own raw kind again instead of
+ * the Worker's, so a moment recorded with such a press replays with another command
+ * history and another buffered request.
+ * Version 37 is that bump for the shared special cooldowns (#641): both shot aims and
  * the dog call gate on per-seat readiness the same way for the human and the CPU — the
  * timer starts at a confirmed release or the whistle, so a moment recorded before the
  * change replays with another request cadence and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 36;
+export const RULES_IDENTITY_VERSION = 37;
 
 export interface RulesIdentity { version: number; digest: string }
 
