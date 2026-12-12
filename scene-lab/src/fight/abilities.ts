@@ -91,12 +91,13 @@ export class AbilityGate {
     if (ability === 'dash') return dashAvailable(state, seat);
     if (ability === 'jump') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'dodge') return p.y === 0 && !p.action && p.dodge <= 0 && p.dodgeCooldown <= 0;
-    // The call itself starts only from a standing stance with a remaining call, without a
-    // live dog of this seat and with the seat's own dog cooldown expired (#641); the dog's
+    // The call itself starts only from a standing stance, without a live dog of
+    // this seat and with the seat's own dog cooldown expired (#641); the call is
+    // repeatable within the round (#644), so no count gates it. The dog's
     // grant is what #569 enables for play.
     if (ability === 'dogSummon') {
       return p.y === 0 && !p.action && !p.blocking && !p.crouch && p.walk === null && p.dodge <= 0
-        && state.dogSummon.calls[seatSlot[seat]] > 0 && state.dogSummon.active[seatSlot[seat]] === null
+        && state.dogSummon.active[seatSlot[seat]] === null
         && specialReady(state, seat, 'dogSummon');
     }
     return attackEligible(state, seat, ability, this.catalog());

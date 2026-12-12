@@ -99,10 +99,12 @@ export interface ShotTuning {
  * `turn`, the dog enters after the `whistle`, and the Officer is back in stance
  * `return` later. `hitShare` is the offender's max-health share of the first
  * unblocked bite; `hold` the tug. `entry`, `runSpeed` and `reach` are the
- * playtesting run into the arena; the camera never enters this contract.
+ * playtesting run into the arena; the camera never enters this contract. The
+ * summon itself is unlimited (#644): the seat's own `cooldowns.dogSummon` wait
+ * is the one limiter, so the catalog carries no call count.
  */
 export interface DogSummonTuning {
-  calls: number; turn: number; whistle: number; return: number;
+  turn: number; whistle: number; return: number;
   entry: number; runSpeed: number; reach: number; snap: number; hold: number; hitShare: number;
 }
 /** Opt-in shared cooldown settings (#641): fight-clock seconds per special, seat-independent. */
@@ -379,9 +381,8 @@ export function validateCombatData(value: unknown): CombatData {
     shot: num(cooldownRaw.shot, 'cooldowns.shot', 1 / simulationHz, 30),
     dogSummon: num(cooldownRaw.dogSummon, 'cooldowns.dogSummon', 1 / simulationHz, 30),
   };
-  const dogRaw = object(v.dogSummon, ['calls', 'turn', 'whistle', 'return', 'entry', 'runSpeed', 'reach', 'snap', 'hold', 'hitShare'], 'dogSummon');
+  const dogRaw = object(v.dogSummon, ['turn', 'whistle', 'return', 'entry', 'runSpeed', 'reach', 'snap', 'hold', 'hitShare'], 'dogSummon');
   const dogSummon: DogSummonTuning = {
-    calls: integer(dogRaw.calls, 'dogSummon.calls', 1, 9),
     turn: num(dogRaw.turn, 'dogSummon.turn', 1 / simulationHz, 2),
     whistle: num(dogRaw.whistle, 'dogSummon.whistle', 1 / simulationHz, 2),
     return: num(dogRaw.return, 'dogSummon.return', 0, 2),

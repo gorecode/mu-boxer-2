@@ -131,11 +131,11 @@ test('the campaign Officer keeps his own band and catalog speed', () => {
   const match: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
   const speed = characterWalkSpeed('officer');
   assert.equal(speed, 320, 'the campaign Officer keeps the Worker vitals slot');
-  // The walk contract runs on a spent magazine and a reserved dog call, exactly as
+  // The walk contract runs on a spent magazine and a parked dog call, exactly as
   // the campaign walk tests stage it: neither interruption touches the cycle.
   const walker = (p2X: number): { session: FightSession; s: Fight } => {
     const staged_ = staged(match, FIGHTERS, 400, p2X);
-    staged_.s.shot.ammo.worker = 0; staged_.s.dogSummon.calls.worker = 0;
+    staged_.s.shot.ammo.worker = 0; staged_.s.cooldowns.dogSummon.worker = Number.POSITIVE_INFINITY;
     return staged_;
   };
   const far = walker(400 + officerApproachAbove + 380);

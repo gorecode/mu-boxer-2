@@ -20,8 +20,8 @@ function officerFight(): Fight {
     p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' },
   });
   state.phase = 'fighting'; state.countdown = 0;
-  // This contract pins the walk and the shot: the once-per-round dog call is covered by its own tests.
-  state.dogSummon.calls.worker = 0;
+  // This contract pins the walk and the shot: the dog call is covered by its own tests.
+  state.cooldowns.dogSummon.worker = Number.POSITIVE_INFINITY;
   state.player.x = 760; state.worker.x = 960;
   state.player.facing = 1; state.worker.facing = -1;
   new FightSession('street', false, state);

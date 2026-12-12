@@ -58,22 +58,23 @@ async function callDog(page: Page): Promise<void> {
 const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
-test('the Officer call sounds the one whistle, spends the HUD row and still bites with sound off', async ({ page }, info) => {
+test('the Officer call sounds the one whistle with no HUD count and still bites with sound on', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard chord and audio probe');
   test.setTimeout(120_000);
   await trackAudio(page);
   await openSolo(page, true);
-  await expect(page.locator('#player-dog')).toBeVisible();
-  await expect(page.locator('#player-dog-value')).toHaveText('1');
+  // The repeatable call keeps no HUD count (#644); the ammunition row stays the seat's readout.
+  await expect(page.locator('#player-dog')).toHaveCount(0);
+  await expect(page.locator('#player-ammo')).toBeVisible();
   // The training dummy makes no call; the human call adds the only whistle.
   expect(await whistles(page)).toBe(0);
   await callDog(page);
-  await expect(page.locator('#player-dog-value')).toHaveText('0');
   // One short whistle is two high tones.
   await expect.poll(() => whistles(page)).toBe(2);
   const blown = await whistles(page);
   // The victim keeps its ordinary hit pose and a brief flash; the bite takes 15% of its max HP.
   await expect.poll(() => hp(page, 'worker')).toBe(240 - Math.round(240 * 0.15));
+  await expect(page.locator('#player-dog')).toHaveCount(0);
   // Pause and resume never replay the spent whistle.
   await page.keyboard.press('Escape');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
@@ -90,8 +91,8 @@ test('with the sound off the dog still comes and the whistle creates no source',
   await trackAudio(page);
   await openSolo(page, false);
   await callDog(page);
-  await expect(page.locator('#player-dog-value')).toHaveText('0');
   await expect.poll(() => hp(page, 'worker')).toBe(204);
+  await expect(page.locator('#player-dog')).toHaveCount(0);
   // The shared setting is off before the round starts: no voice at all, the dog still bites.
   expect(await sources(page)).toBe(0);
   expect(await whistles(page)).toBe(0);
@@ -133,7 +134,8 @@ test.describe('touch-only panel', () => {
     await expect(button).toBeVisible();
     await expect(button).toContainText('СОБАКА');
     await button.tap();
-    await expect(page.locator('#player-dog-value')).toHaveText('0');
+    await expect.poll(() => hp(page, 'worker')).toBe(204);
+    await expect(page.locator('#player-dog')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('dog-touch-call.png') });
   });
 });

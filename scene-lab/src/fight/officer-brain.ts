@@ -3,6 +3,7 @@ import { characterWalkSpeed } from './character.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { startDogSummon } from './dog.ts';
+import { specialReady } from './cooldowns.ts';
 import { shotAmmo, shotDownInRange, shotInRange, startShot } from './shot.ts';
 import { opponentSeat, seatSlot } from './state.ts';
 import type { Seat } from './types.ts';
@@ -19,7 +20,7 @@ export const officerRetreatBelow = 300;
 
 /**
  * The voluntary abilities this policy can request for its seat: walking, both
- * approved shots and the once-per-round shepherd call. The tied-round rule
+ * approved shots and the repeatable shepherd call. The tied-round rule
  * intersects this declaration with the fighter's grants (#626), so a policy
  * whose paths cannot reach a granted attack is not counted as a scorer.
  */
@@ -58,9 +59,9 @@ export function officerShotDownOpportunity(context: CombatContext, seat: Seat): 
  * through the ordinary request path: he asks only while his magazine holds, the
  * shared cooldown allows another attempt and the chosen aim sees its target — the
  * horizontal band for a standing opponent, the descending query for a crouching
- * one — and a refused request never invents an ungranted attack. The
- * once-per-round shepherd call (#569) also rides the shared gate: a grounded
- * opponent is the moment, and a spent call simply refuses. The passive components
+ * one — and a refused request never invents an ungranted attack. The repeatable
+ * shepherd call (#569, #644) also rides the shared gate: a grounded opponent is
+ * the moment, and a live wait simply refuses. The passive components
  * still process damage, hitstop, displacement, HP and the round result on the
  * ordinary path. The policy runs in either seat (#544): body, magazine, cooldown,
  * call and walk grant are all read by the seat it was built for.
@@ -71,16 +72,18 @@ export class OfficerBrain implements CpuPolicy {
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
-    // The one shepherd call (#569): the shared gate reads the standing stance, the
-    // remaining call and the live dog; this policy only chooses the moment, and a
-    // grounded opponent that is neither down nor invulnerable is the moment. A
-    // leftover walk phase from the previous step closes the gate: the Officer
+    // The repeatable shepherd call (#569, #644): the shared gate reads the
+    // standing stance, the live dog and the seat's own cooldown; this policy
+    // only chooses the moment, and a grounded opponent that is neither down nor
+    // invulnerable is the moment. The running wait reads exactly like the gate:
+    // a refused wait leaves the shot drill and the walk to the rest of the step.
+    // A leftover walk phase from the previous step closes the gate: the Officer
     // plants for one step and asks again, instead of never stopping to whistle.
     const dogReady = this.context.abilities.declares(s.match[this.seat], 'dogSummon') &&
-      s.dogSummon.calls[slot] > 0 && s.dogSummon.active[slot] === null &&
+      s.dogSummon.active[slot] === null && specialReady(s, this.seat, 'dogSummon') &&
       me.hp > 0 && me.y === 0 && !me.action && !me.blocking && !me.crouch && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash;
-    // A training dummy keeps its authored shot drill: the once-per-round ace is
-    // not spent on the trainee (the human Officer can always call in practice).
+    // A training dummy keeps its authored shot drill: the campaign brain never
+    // calls the dog on the trainee (the human Officer can always call in practice).
     if (!s.training.enabled && dogReady && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0) {
       if (startDogSummon(this.context, this.seat)) return;
       this.context.fighter(slot).motion.move(0, dt);

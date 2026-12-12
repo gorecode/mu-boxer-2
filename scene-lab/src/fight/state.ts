@@ -71,10 +71,9 @@ export function identifyLiveExecutions(s: Fight): void {
   for (const f of [s.player, s.worker]) if (f.action && f.action.exec === undefined) f.action.exec = ++s.actionSeq;
 }
 export const legacyMatch = (): MatchConfig => ({ p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
-/** Fresh per-seat dog state: the catalog calls left on each side and no live summon (#568). */
+/** Fresh per-seat dog state: no live summon on either side (#568); the call itself needs no count (#644). */
 export function initialDogSummonState(): Fight['dogSummon'] {
   return {
-    calls: { player: combatData.dogSummon.calls, worker: combatData.dogSummon.calls },
     active: { player: null, worker: null },
   };
 }

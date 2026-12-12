@@ -92,7 +92,7 @@ export interface SnapshotState {
    * shot loads full and unarmed.
    */
   shot: ShotState;
-  /** Per-seat dog calls and live summons (#568); a file written before the dog loads full and idle. */
+  /** Live dog summons of each seat (#568); a file written before the dog loads idle. */
   dogSummon: DogSummonState;
   /**
    * Per-seat readiness of the shared special cooldowns (#641); a file written before the
@@ -419,7 +419,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     dirtFlick: parseDirtFlick(v.dirtFlick),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     shot: parseShot(v.shot),
-    // Files written before the dog (#568) carry no field: the calls load full and no dog is live.
+    // Files written before the dog (#568) carry no field: no dog is live.
     dogSummon: parseDogSummon(v.dogSummon, { player: hero, worker: dummy }),
     // Files written before #641 carry no cooldown field: every seat loads ready.
     cooldowns: parseCooldowns(v.cooldowns),
@@ -622,26 +622,20 @@ function parseCooldowns(raw: unknown): CooldownState {
 const DOG_PHASES = ['call', 'run', 'snap', 'hold', 'leave'] as const;
 const DOG_OUTCOMES = ['guard', 'bite', 'cleared'] as const;
 /**
- * The per-seat dog state (#568): the calls left and the live summon of each seat.
- * Files written before the dog carry no field and load full and idle. A saved
- * moment keeps the call phase, the committed spend, the dog's world position and
- * the tug clock, so a restore never refunds a spent call nor starts a second dog.
- * Impossible states — an owner/target mismatch, an uncommitted dog past the
- * whistle, a phase without its outcome, or a live committed summon beside an
- * unspent call — reject the whole file. A live summon also needs the call among
- * its own seat's declared grants (#602): a fighter without `dogSummon` can never
- * have a dog on the field, so such a file is refused before anything is adopted.
+ * The per-seat dog state (#568): the live summon of each seat; the call is
+ * repeatable (#644), so the file carries no call count. Files written before the
+ * dog carry no field and load idle. A saved moment keeps the call phase, the
+ * committed whistle, the dog's world position and the tug clock, so a restore
+ * never starts a second dog. Impossible states — an owner/target mismatch, an
+ * uncommitted dog past the whistle, or a phase without its outcome — reject the
+ * whole file. A live summon also needs the call among its own seat's declared
+ * grants (#602): a fighter without `dogSummon` can never have a dog on the
+ * field, so such a file is refused before anything is adopted.
  */
 function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): DogSummonState {
   if (raw === undefined) return initialDogSummonState();
   const s = scope('Снимок: собака'), d = s.object(raw, 'dogSummon');
-  s.keys(d, ['calls', 'active']);
-  const callsRaw = s.object(d.calls, 'calls'), callsScope = scope('Снимок: собака: вызовы');
-  callsScope.keys(callsRaw, ['player', 'worker']);
-  const calls = {
-    player: callsScope.int(callsRaw.player, 0, combatData.dogSummon.calls, 'player'),
-    worker: callsScope.int(callsRaw.worker, 0, combatData.dogSummon.calls, 'worker'),
-  };
+  s.keys(d, ['active']);
   const activeRaw = s.object(d.active, 'active'), activeScope = scope('Снимок: собака: вызов');
   activeScope.keys(activeRaw, ['player', 'worker']);
   const parseOne = (value: unknown, owner: 'player' | 'worker'): DogSummon | null => {
@@ -667,17 +661,15 @@ function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: Sea
         : phase === 'hold' ? outcome === 'bite'
           : outcome !== null;
     if (!outcomeFits) inner.bad('outcome');
-    if (committed ? calls[owner] >= combatData.dogSummon.calls : calls[owner] < 1) inner.bad('committed');
     return {
       owner, target, phase, time: inner.num(p.time, 0, 10, 'time'), callTime,
       x: inner.num(p.x, -combatData.dogSummon.entry, combatData.arena.width + combatData.dogSummon.entry, 'x'),
       facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'), committed, outcome,
     };
   };
-  return { calls, active: { player: parseOne(activeRaw.player, 'player'), worker: parseOne(activeRaw.worker, 'worker') } };
+  return { active: { player: parseOne(activeRaw.player, 'player'), worker: parseOne(activeRaw.worker, 'worker') } };
 }
 const copyDogSummon = (dog: DogSummonState): DogSummonState => ({
-  calls: { ...dog.calls },
   active: {
     player: dog.active.player ? { ...dog.active.player } : null,
     worker: dog.active.worker ? { ...dog.active.worker } : null,

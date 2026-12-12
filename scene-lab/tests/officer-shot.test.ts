@@ -691,8 +691,8 @@ test('the production Officer fires through the same gate as any granted seat', (
 test('the paced CPU answers a steady crouch with the downward aim, and refuses a spent magazine and an ungranted seat', () => {
   const crouchRound = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
   const crouched = begin(crouchRound);
-  // Isolate the shot cadence: the once-per-round dog call has its own coverage (#569).
-  crouched.dogSummon.calls.worker = 0;
+  // Isolate the shot cadence: the dog call has its own coverage (#569).
+  crouched.cooldowns.dogSummon.worker = Number.POSITIVE_INFINITY;
   // The boxer holds a steady crouch: the high line never pays, so the Officer closes
   // in and the descending query answers the crouch where it reaches (#522).
   crouched.player.crouch = true;

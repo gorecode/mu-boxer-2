@@ -40,9 +40,9 @@ function campaign(): { session: FightSession; s: Fight } {
   const s = createFightState('street', false, { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } });
   s.phase = 'fighting'; s.countdown = 0;
   // These tests pin the walk contract, so the Officer's magazine is spent and his
-  // one call is reserved for the summon's own tests: the paced CPU (#521) then
+  // call is parked for the summon's own tests: the paced CPU (#521) then
   // stays with his hold and his walk, and neither interruption touches the cycle.
-  s.shot.ammo.worker = 0; s.dogSummon.calls.worker = 0;
+  s.shot.ammo.worker = 0; s.cooldowns.dogSummon.worker = Number.POSITIVE_INFINITY;
   return { session: new FightSession('street', false, s), s };
 }
 function place(s: Fight, boxerX: number, officerX: number): void {
