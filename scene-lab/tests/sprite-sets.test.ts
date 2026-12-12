@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
+import { ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
 import { spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -25,8 +25,8 @@ test('the runtime manifest is the registered composition and every frame carries
 test('every move cel and every extra fighter drawing has a registered picture', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), category = worker ? 'worker' : 'boxer';
-    assert.equal(poseLimit(kind), setPoseLimit(worker), kind);
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), category = officer ? 'officer' : worker ? 'worker' : 'boxer';
+    assert.equal(poseLimit(kind), officer ? spriteSets.officer.count - 1 : setPoseLimit(worker), kind);
     assert.equal(poseLimit(kind), spriteSets[category].count - 1, kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
@@ -59,6 +59,17 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.equal(combatData.geometry.officerShot.length, 3);
   assert.equal(combatData.geometry.officerShotDown.length, 1);
   assert.equal(combatData.geometry.officerBaton.length, 4);
+  // The Officer light punches (#651): five approved cels in one separately
+  // registered set, with the per-cel anchors that carry the approved step.
+  assert.equal(spriteSets.officerLight.count, 5);
+  assert.equal(combatData.geometry.officerLight.length, 5);
+  assert.deepEqual(manifest.officerLight, [
+    { width: 552, height: 590, anchorX: 309.5, anchorY: 570, scale: 1.07 },
+    { width: 552, height: 590, anchorX: 305.5, anchorY: 570, scale: 1.07 },
+    { width: 552, height: 590, anchorX: 292, anchorY: 570, scale: 1.07 },
+    { width: 552, height: 590, anchorX: 326, anchorY: 570, scale: 1.07 },
+    { width: 552, height: 590, anchorX: 326, anchorY: 570, scale: 1.07 },
+  ]);
   assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
   assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);
 });

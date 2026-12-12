@@ -763,5 +763,42 @@
       "anchorY": 335,
       "scale": 1.189
     }
+  ],
+  "officerLight": [
+    {
+      "width": 552,
+      "height": 590,
+      "anchorX": 309.5,
+      "anchorY": 570,
+      "scale": 1.07
+    },
+    {
+      "width": 552,
+      "height": 590,
+      "anchorX": 305.5,
+      "anchorY": 570,
+      "scale": 1.07
+    },
+    {
+      "width": 552,
+      "height": 590,
+      "anchorX": 292.0,
+      "anchorY": 570,
+      "scale": 1.07
+    },
+    {
+      "width": 552,
+      "height": 590,
+      "anchorX": 326.0,
+      "anchorY": 570,
+      "scale": 1.07
+    },
+    {
+      "width": 552,
+      "height": 590,
+      "anchorX": 326.0,
+      "anchorY": 570,
+      "scale": 1.07
+    }
   ]
 }

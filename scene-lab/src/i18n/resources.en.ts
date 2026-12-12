@@ -430,6 +430,8 @@ export const hud = {
     shotDown: 'DOWN SHOT',
     baton: 'BATON',
     batonReturn: 'BATON RETURN',
+    lightLeft: 'LEFT LIGHT',
+    lightRight: 'RIGHT LIGHT',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

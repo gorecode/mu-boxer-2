@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerCommand, officerChordAim, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerCommand, officerChordAim, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -100,7 +100,16 @@ export class PlayerCommandSource {
     }
     const a = this.me(s).action;
     const planned = rt.comboQueue.at(-1) ?? (a ? undefined : rt.buffered?.kind);
-    const base = requested === 'light' ? planned === 'jab' ? 'cross' : planned === 'cross' ? 'jab' : rt.lightHand : requested;
+    // The one light-hand alternation serves both profiles (#651): a standalone
+    // press takes the next hand, and a planned light takes the opposite one.
+    // The Officer's hands resolve to the approved left/right pair; the Boxer
+    // keeps jab/cross.
+    const officerLights = this.declares(s, 'lightLeft') || this.declares(s, 'lightRight');
+    const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
+    const base = requested === 'light'
+      ? lightKindOf(plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand, officerLights)
+      : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
+      : requested;
     // The Officer's second plain Heavy continues the landed single with the
     // approved cross-body return (#655). Only a live first baton inside the
     // ordinary hit-confirm corridor maps, so a block, a whiff or a press after
@@ -381,7 +390,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
@@ -399,7 +408,8 @@ export class PlayerCommandSource {
           const startedTrace = queued ? this.queueTraces[0] ?? null : this.bufferedTrace;
           const scripted = queued ? this.scriptedQueue[0] ?? false : this.scriptedBuffered;
           const activate = (): void => {
-            if (requested === 'jab' || requested === 'cross') rt.lightHand = requested === 'jab' ? 'cross' : 'jab';
+            const startedHand = lightHandOf(requested);
+            if (startedHand) rt.lightHand = startedHand === 'jab' ? 'cross' : 'jab';
             if (requested === 'heavy') {
               rt.heavyHand = rt.heavyHand === 'left' ? 'right' : 'left';
             }

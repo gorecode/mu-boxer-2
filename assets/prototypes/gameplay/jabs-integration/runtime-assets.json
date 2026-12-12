@@ -1,0 +1,97 @@
+[
+ {
+  "key": "officerLight",
+  "index": 0,
+  "id": "officer-light-left-step",
+  "source": "handoff/precinct-graphics/jabs/frames/left-step.png",
+  "source_revision": "64df565887ce59c86eae218ea23c2d8934cffb4f",
+  "source_sha256": "4428292505ca5ec3e206e0e6f97eec919214819e5e29b9867ed4c3be6cfd8077",
+  "runtime": "public/art/fight/officer-light-0.webp",
+  "runtime_sha256": "a0472cd58c802366a7163e920d976647eb5641f23e9036bc9606c2e09b2277b2",
+  "registration": {
+   "width": 552,
+   "height": 590,
+   "anchorX": 309.5,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 4
+ },
+ {
+  "key": "officerLight",
+  "index": 1,
+  "id": "officer-light-left-contact",
+  "source": "handoff/precinct-graphics/jabs/frames/left-contact.png",
+  "source_revision": "64df565887ce59c86eae218ea23c2d8934cffb4f",
+  "source_sha256": "88586dccb931cedbfe223bfef882adc05d52e79db28cc5c553cd975c66e39815",
+  "runtime": "public/art/fight/officer-light-1.webp",
+  "runtime_sha256": "33b02eca9d5b90d09a112adb5f363bb2ffdc03d6eb809c3c516dcf7ef6ddd394",
+  "registration": {
+   "width": 552,
+   "height": 590,
+   "anchorX": 305.5,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officerLight",
+  "index": 2,
+  "id": "officer-light-left-recover",
+  "source": "handoff/precinct-graphics/jabs/frames/left-recover.png",
+  "source_revision": "64df565887ce59c86eae218ea23c2d8934cffb4f",
+  "source_sha256": "a11fdcd25edba21a19eef8b2521f311ab40a31340be14113c365e8aab5a9b51b",
+  "runtime": "public/art/fight/officer-light-2.webp",
+  "runtime_sha256": "948c36f73046fab8987ae2e9b677009186a91ed41f28d4a4864acee6d6291ee7",
+  "registration": {
+   "width": 552,
+   "height": 590,
+   "anchorX": 292.0,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officerLight",
+  "index": 3,
+  "id": "officer-light-right-travel",
+  "source": "handoff/precinct-graphics/jabs/frames/right-travel.png",
+  "source_revision": "64df565887ce59c86eae218ea23c2d8934cffb4f",
+  "source_sha256": "eb90662b54b0bc8899c9c62ecf60de8c5369338131cb8ae590e93afec53cdc13",
+  "runtime": "public/art/fight/officer-light-3.webp",
+  "runtime_sha256": "f38beb84c678f10e5f5da49bc742894bb77dd7c52c5794e6b7045ec3c80b958a",
+  "registration": {
+   "width": 552,
+   "height": 590,
+   "anchorX": 326.0,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officerLight",
+  "index": 4,
+  "id": "officer-light-right-contact",
+  "source": "handoff/precinct-graphics/jabs/frames/right-contact.png",
+  "source_revision": "64df565887ce59c86eae218ea23c2d8934cffb4f",
+  "source_sha256": "d5cb80219d5a3f19e03b0a9c2cfb4c2510c89ee27061a5579f12b369fc456518",
+  "runtime": "public/art/fight/officer-light-4.webp",
+  "runtime_sha256": "c9717ac007f660e08af6f8d3edae31a6c876962898256df636c994b4a0861093",
+  "registration": {
+   "width": 552,
+   "height": 590,
+   "anchorX": 326.0,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ }
+]

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { combatData, ATTACK_IDS, WORKER_ATTACK_IDS } from '../src/fight/combat-data.ts';
+import { combatData, ATTACK_IDS, OFFICER_ATTACK_IDS } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { FIGHTERS, fighterAttackGrants } from '../src/fight/fighters.ts';
 import { moves } from '../src/fight/moves.ts';
@@ -82,7 +82,7 @@ function openBufferedPair(b: Branch, other: FightInput = idleFightInput()): Figh
 
 test('the linked return is one authored three-key continuation with one active contact', () => {
   assert.ok(ATTACK_IDS.includes('batonReturn'));
-  assert.ok(WORKER_ATTACK_IDS.includes('batonReturn'), 'the Officer move stays outside the Boxer art family');
+  assert.ok(OFFICER_ATTACK_IDS.includes('batonReturn'), 'the Officer move stays outside the Boxer art family');
   const m = moves.batonReturn;
   assert.deepEqual(m.cels.map(cel => [cel.phase, cel.duration, cel.pose]), [
     ['windup', 0.12, 24], ['active', 0.12, 25], ['recovery', 0.12, 26],
@@ -107,8 +107,8 @@ test('the linked return is one authored three-key continuation with one active c
   assert.equal(combatData.commands.combo.recipes.filter(entry => entry.moves[0] === 'baton' && entry.moves[1] === 'batonReturn').length, 1);
   assert.equal(combatData.commands.combo.recipes.some(entry => entry.moves.length > 2 && entry.moves[0] === 'baton' && entry.moves[1] === 'batonReturn'), false, 'no third link exists');
   // The production grant and the registered drawings.
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'lightLeft', 'lightRight']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight']);
   assert.equal(FIGHTERS.descriptor('officer').poseLimit, 26);
   const manifest = validateSpriteManifest(manifestJson);
   for (const index of [24, 25, 26]) {
