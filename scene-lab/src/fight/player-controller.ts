@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerCommand, officerChordAim, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerCommand, officerChordAim, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -127,11 +127,13 @@ export class PlayerCommandSource {
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
     const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
     if (!this.boxer(s)) {
-      // A worker-family seat answers the Officer chord only with the aim its own
-      // grant authorizes (#627); every other seat keeps the Worker profile untouched (#521).
+      // A worker-family seat answers the Officer chord only with the aim its own grant
+      // authorizes (#627); every other seat keeps the Worker profile untouched (#521).
       const aim = officerChordAim(rt.commands, held, p.facing, s.time, grounded);
       if (aim && this.declares(s, aim)) return officerCommand(rt.commands, held, p.facing, s.time, grounded, button);
-      return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+      // An ordinary press keeps the plain mapping of the profile that used it before that
+      // gate — a shot-declaring seat — whatever chord window is open (#636).
+      return this.declares(s, 'shot') ? officerButton(button) : workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
     if (button === 'heavy') {
