@@ -215,7 +215,6 @@
     "release": 0.19,
     "range": 600,
     "hitShare": 0.25,
-    "blockedShareOfHit": 0.5,
     "magazine": 6,
     "cpuCooldown": 1.1,
     "muzzle": { "ahead": 188.32, "height": 461.17 },

@@ -90,10 +90,11 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
 
 /**
  * The campaign CPU opens the encounter inside his shot band, so the Boxer parks in
- * a held facing guard and burns the magazine through blocked chips (#521): every
- * release spends one cartridge, the sightings and the muzzle flash play on the
- * approved clip, and the holster returns him to his walk. The parked guard keeps
- * the chips survivable, so the choreography afterwards runs on a walk-only CPU.
+ * a held facing guard and burns the magazine through covered shots (#521, #642):
+ * every release spends one cartridge, the sightings and the muzzle flash play on
+ * the approved clip, the holster returns him to his walk, and every covered shot
+ * breaks the guard outright for zero HP — the parked Boxer finishes the magazine
+ * untouched, so the choreography afterwards runs on a walk-only CPU.
  */
 async function burnCpuMagazine(page: Page, info: TestInfo | null): Promise<number> {
   const startAmmo = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
@@ -112,11 +113,6 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null): Promise<numbe
         captured = true;
       }
       ammo = next;
-      // The meter only regens unguarded: a short release window between the paced
-      // releases keeps the guard from breaking before the magazine runs dry.
-      await page.keyboard.up('KeyL');
-      await page.clock.runFor(480);
-      await page.keyboard.down('KeyL');
     }
   }
   await page.keyboard.up('KeyL');
@@ -145,11 +141,10 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   // The Boxer parks in a facing guard and burns the CPU magazine through blocked
   // chips; the sighting, the release and the fast holster play on the approved clip.
   const hpAfterMagazine = await burnCpuMagazine(page, info);
-  // The meter math is deterministic: three blocked chips (25.5 meter each), the
-  // guard breaks on the fourth, and the last three land clean — the Boxer keeps
-  // half of his health and the fight stays winnable through the spent magazine.
-  expect(hpAfterMagazine).toBeGreaterThan(0);
-  expect(hpAfterMagazine).toBeLessThan(200);
+  // Covered shots break the guard outright for zero HP (#642): the parked Boxer
+  // finishes the whole magazine untouched and the fight stays winnable through
+  // the spent ammunition.
+  expect(hpAfterMagazine).toBe(200);
   // The holster is fast: the officer is back on his idle cel right after the last one.
   await page.clock.runFor(400);
   expect(await walkCel(page)).toBe('');

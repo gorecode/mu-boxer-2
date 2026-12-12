@@ -34,9 +34,6 @@ const shotKindOf = (kind: Attack): ShotKind | null =>
 export const shotAmmo = (s: Fight, seat: Seat): number => s.shot.ammo[seatSlot[seat]];
 /** Damage of a clean hit: an exact share of the defender's max health, identical everywhere and for both aims. */
 export const shotHitDamage = (victimMaxHp: number): number => victimMaxHp * combatData.shot.hitShare;
-/** Chip through a held facing guard: half of the hit share, applied once — a break never passes full damage. */
-export const shotBlockedDamage = (victimMaxHp: number): number =>
-  victimMaxHp * combatData.shot.hitShare * combatData.shot.blockedShareOfHit;
 
 /** The bounded forward query of one aim profile: origin, clipped end and the outcome of the sweep. */
 const aimQuery = (context: CombatContext, owner: FighterId, kind: ShotKind) => {
@@ -93,7 +90,8 @@ export function shotDownInRange(context: CombatContext, seat: Seat): boolean {
  * own line — B straight forward, the down aim descending — tested against the victim's
  * current world-space hurt geometry. Out of range, behind, off the line, downed or
  * invulnerable victims take nothing; the ordinary facing-guard rule turns a reached
- * guard into the blocked chip. B's high line is covered by a standing facing guard and
+ * guard into the blocked contact, which applies as an outright guard break (#642). B's
+ * high line is covered by a standing facing guard and
  * slips under a crouch; the descending line is covered by a crouching facing guard and
  * drops over a standing one (#522).
  */
@@ -226,7 +224,7 @@ export class Shots {
       });
     }
   }
-  /** Applies one gathered contact: the shared vitality once, the ordinary reaction and feedback paths. */
+  /** Applies one gathered contact: a clean hit costs the shared vitality once, a guarded shot breaks the guard; both keep the ordinary feedback paths. */
   apply(contact: ShotContact): void {
     const s = this.context.state, victim = s[contact.victim], move = this.context.moves[contact.kind];
     const ownerSeat = seatOf(contact.owner), victimSeat = seatOf(contact.victim);
@@ -239,13 +237,14 @@ export class Shots {
     if (contact.outcome === 'blocked') {
       if (victimSeat === 'p2' && aiWorkerControlled(s)) clearPreparedDefense(s);
       seatRuntime(s, victimSeat).blocked++;
-      const damage = shotBlockedDamage(victim.maxHp);
-      const held = this.context.fighter(contact.victim).defense.block(damage);
-      this.context.fighter(contact.victim).vitality.damage(damage, s.training.enabled);
+      // A guarded shot breaks the facing guard outright (#642): the ordinary break
+      // reaction from a full meter or an empty one, with zero HP damage — the
+      // cartridge is already spent and the break feedback carries no number.
+      this.context.fighter(contact.victim).defense.breakGuard();
       victim.stop = Math.max(victim.stop, .04);
       victim.knockback = contact.direction * 140;
       s[contact.owner].stop = Math.max(s[contact.owner].stop, .025);
-      emit(held ? 'block' : 'break', damage);
+      emit('break', 0);
       return;
     }
     if (victimSeat === 'p2' && aiWorkerControlled(s)) {

@@ -105,16 +105,20 @@ test('the keyboard route: the campaign CPU fires both ways at a crossing Boxer',
   await page.keyboard.up('KeyD');
   await expect.poll(async () => Number(await number_(page, 'player-x')) - Number(await number_(page, 'worker-x')), { timeout: 5000 }).toBeGreaterThan(0);
   await page.keyboard.down('KeyL');
-  let rightAmmo = leftAmmo;
+  // The officer may already fire while the dash settles (#642's guard breaks slow
+  // the paced rhythm): arm the baseline after the turn and wait for the next
+  // release boundary, so the holster window samples the gap between attempts.
+  await expect(arena(page)).toHaveAttribute('data-worker-facing', '1');
+  let rightAmmo = Number(await ammo(page, 'worker'));
   for (let i = 0; i < 200 && Number(await ammo(page, 'worker')) >= rightAmmo; i++) {
     await page.clock.runFor(60);
     rightAmmo = Number(await ammo(page, 'worker'));
   }
-  await expect(arena(page)).toHaveAttribute('data-worker-facing', '1');
   await canvasShot(page, info, 'officer-shot-right-release');
   expect(await holsteredWorker(page)).toBe(true);
 
-  // The magazine drains under the held guard and the CPU stops trying. Since the
+  // The magazine drains against the held guard keys — each covered shot breaks the
+  // guard outright (#642) — and the CPU stops trying. Since the
   // dog call (#569) opens a hit window the guard cannot cover, a round may end
   // before the last cartridge; the drain-to-empty and no-overdraw contract is
   // covered by `versus-officer-ammo.spec.ts`, and the restart refills the seat.

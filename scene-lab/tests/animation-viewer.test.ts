@@ -180,10 +180,11 @@ test('hit and block still demonstrate their outcomes after the arena-miss stagin
         `${where}/hit: no damaging contact`);
       assert.ok(hit.damage > 0, `${where}/hit: no damage`);
       const block = playOutcome(character.id, meta, 'block');
-      assert.ok(block.contacts.some(contact => contact.startsWith('block:') || contact === 'clod:blocked'),
-        `${where}/block: no block contact`);
+      assert.ok(block.contacts.some(contact => contact.startsWith('block:') || contact.startsWith('break:') || contact === 'clod:blocked'),
+        `${where}/block: no guarded contact`);
       assert.ok(block.contacts.every(contact => !contact.startsWith('hit:') && contact !== 'clod:face' && contact !== 'clod:body'),
         `${where}/block: a clean hit landed`);
+      assert.equal(block.damage, 0, `${where}/block: a guarded contact dealt chip damage`);
     }
   }
 });

@@ -76,8 +76,8 @@ export interface ProjectileTuning {
  */
 export interface ShotTuning {
   release: number; range: number; magazine: number;
-  /** Max-health share of a clean hit; blocked chip is `hitShare * blockedShareOfHit`. */
-  hitShare: number; blockedShareOfHit: number;
+  /** Max-health share of a clean hit; a guarded shot deals none and breaks the guard. */
+  hitShare: number;
   /** Fight-clock seconds the Officer CPU waits between two shot attempts (#521). */
   cpuCooldown: number;
   muzzle: { ahead: number; height: number };
@@ -338,13 +338,12 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'blockedShareOfHit', 'magazine', 'cpuCooldown', 'muzzle', 'down'], 'shot');
+  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'magazine', 'cpuCooldown', 'muzzle', 'down'], 'shot');
   const muzzleRaw = object(shotRaw.muzzle, ['ahead', 'height'], 'shot.muzzle');
   const shot = {
     release: num(shotRaw.release, 'shot.release', 1 / simulationHz, 10),
     range: num(shotRaw.range, 'shot.range', 1, 2000),
     hitShare: num(shotRaw.hitShare, 'shot.hitShare', 0, 1),
-    blockedShareOfHit: num(shotRaw.blockedShareOfHit, 'shot.blockedShareOfHit', 0, 1),
     magazine: integer(shotRaw.magazine, 'shot.magazine', 1, 99),
     cpuCooldown: num(shotRaw.cpuCooldown, 'shot.cpuCooldown', 1 / simulationHz, 30),
     muzzle: { ahead: num(muzzleRaw.ahead, 'shot.muzzle.ahead', 0, 2000), height: num(muzzleRaw.height, 'shot.muzzle.height', 0, 2000) },

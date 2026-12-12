@@ -225,16 +225,18 @@ test('the touch panel owns the direct down-shot button', async ({ page }) => {
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
 });
 
-test('the facing low guard takes the chip of the descending aim', async ({ page }) => {
+test('the facing low guard breaks outright under the descending aim', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await openTraining(page, 'guard');
   // The guard dummy holds block, and the low-level descending aim crouches it under
-  // the shot: the facing low guard covers the line for the exact chip.
+  // the shot: the facing low guard covers the line and breaks outright for no HP (#642).
   await walkToGap(page, gap => gap <= 520, 'KeyD');
   await downChord(page);
   await page.clock.runFor(220);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-ammo', '5');
-  await expect(page.locator('#worker-hp')).toHaveText('175 / 200');
+  await expect(page.locator('#worker-hp')).toHaveText('200 / 200');
+  await expect(arenaLocator(page)).toHaveAttribute('data-worker-guard', '0');
+  await expect(arenaLocator(page)).toHaveAttribute('data-worker-reaction', 'heavy');
   await page.clock.runFor(500);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
   expect(errors).toEqual([]);
