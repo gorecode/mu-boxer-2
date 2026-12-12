@@ -178,14 +178,14 @@ test('the campaign Officer answers his chord and no plain button', () => {
   session.dispose();
 });
 
-/** Officer-profile shooters with exactly the given shot grants: the #627 chord-gate family. */
-const shooter = (grants: FighterDescriptor['grants']): FighterDescriptor => ({
+/** Officer-profile shooters with exactly the given shot grants and declared buttons: the #627 chord-gate family. */
+const shooter = (grants: FighterDescriptor['grants'], commands: readonly PressButton[] = []): FighterDescriptor => ({
   id: 'shooter',
   vitals: 'worker',
   control: 'worker',
   geometry: 'officer',
   art: { spriteSet: 'officer', idle: { poses: [0, 1], durationsMs: [730, 590] }, walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 }, reactions: 'idle' },
-  commands: [],
+  commands,
   grants,
   policy: 'officer',
   getup: 'natural',
@@ -195,8 +195,8 @@ const shooter = (grants: FighterDescriptor['grants']): FighterDescriptor => ({
 });
 
 /** A live round with the shooter on `seat` and the Boxer seated on the side `facing` looks at; both controllers stay quiet. */
-function beginShot(seat: Seat, grants: FighterDescriptor['grants'], facing: 1 | -1): Fixture {
-  const registry: FighterRegistry = defineFighterRegistry([shooter(grants), FIGHTERS.descriptor('boxer')]);
+function beginShot(seat: Seat, grants: FighterDescriptor['grants'], facing: 1 | -1, commands: readonly PressButton[] = []): Fixture {
+  const registry: FighterRegistry = defineFighterRegistry([shooter(grants, commands), FIGHTERS.descriptor('boxer')]);
   const match: MatchConfig = seat === 'p1'
     ? { p1: 'shooter', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } }
     : { p1: 'boxer', p2: 'shooter', controllers: { p1: 'human', p2: 'human' } };
@@ -211,8 +211,8 @@ function beginShot(seat: Seat, grants: FighterDescriptor['grants'], facing: 1 | 
   return { session, s, me, rt: seat === 'p1' ? s : s.p2, step };
 }
 
-/** Feeds one chord gesture — `down` is forward → back, `straight` is back → forward — ending with a button press. */
-function feedChord(fx: Fixture, chord: 'down' | 'straight', button: PressButton): void {
+/** Feeds one chord gesture — `down` is forward → back, `straight` is back → forward — ending with a button press, or with directions alone. */
+function feedChord(fx: Fixture, chord: 'down' | 'straight', button?: PressButton): void {
   // Two idle observes first: the first anchors a fresh seat's stale facing, the second
   // absorbs the rebase the settled facing triggers, so the gesture keeps its press edge.
   fx.step(frame({}, dirs()));
@@ -223,7 +223,7 @@ function feedChord(fx: Fixture, chord: 'down' | 'straight', button: PressButton)
   const first = chord === 'down' ? forward : back, second = chord === 'down' ? back : forward;
   fx.step(frame(first, dirs(first)));
   fx.step(frame({}, dirs()));
-  fx.step(frame(second, [...dirs(second), press(button)]));
+  fx.step(frame(second, button === undefined ? dirs(second) : [...dirs(second), press(button)]));
 }
 
 test('each chord aim is authorized by its own grant, in both seats and facings (#627)', () => {
@@ -299,5 +299,93 @@ test('a traced undeclared press is reported as dropped, never buffered', () => {
   });
   step(frame({}, [press('light', 8)]));
   assert.equal(session.inputTrace?.started, 8, 'the declared traced press still starts its action');
+  session.dispose();
+});
+
+test('a chord for an ungranted aim is refused even when its button is declared (#635)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      for (const [granted, missing] of [['shot', 'down'], ['shotDown', 'straight']] as const) {
+        const refused = beginShot(seat, [granted, 'poke'], facing, ['light']);
+        feedChord(refused, missing, 'light');
+        const where = `${seat} facing ${facing} with ${granted}: the ungranted ${missing} chord`;
+        assert.equal(kindOf(refused.me), null, `${where} starts nothing`);
+        assert.equal(refused.s.actionSeq, 0, `${where} issues no execution id`);
+        assert.equal(refused.rt.buffered, null, `${where} creates no buffer entry`);
+
+        // The refused press consumed nothing: the command history equals the one the
+        // very same gesture leaves without any press at all.
+        const quiet = beginShot(seat, [granted, 'poke'], facing, ['light']);
+        feedChord(quiet, missing);
+        assert.deepEqual(refused.rt.commands, quiet.rt.commands, `${where} leaves the command history intact`);
+        quiet.session.dispose();
+
+        for (let i = 0; i < 40; i++) refused.step(frame({}, dirs()));
+        assert.equal(kindOf(refused.me), null, `${where} starts nothing later either`);
+        assert.equal(refused.s.actionSeq, 0, `${where} issues no execution id later either`);
+        refused.session.dispose();
+      }
+    }
+  }
+});
+
+test('a granted chord and a valid plain melee press still work beside the refusal (#635)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      for (const [granted, chord] of [['shot', 'straight'], ['shotDown', 'down']] as const) {
+        const shooterRound = beginShot(seat, [granted, 'poke'], facing, ['light']);
+        feedChord(shooterRound, chord, 'light');
+        assert.equal(kindOf(shooterRound.me), granted, `${seat} facing ${facing}: the granted ${chord} chord still starts its own aim`);
+        assert.equal(shooterRound.s.actionSeq, 1, `${seat} facing ${facing}: one execution id`);
+        shooterRound.session.dispose();
+      }
+
+      const plain = beginShot(seat, ['shot', 'poke'], facing, ['light']);
+      plain.step(frame({}, dirs()));
+      plain.step(frame({}, dirs()));
+      plain.step(frame({}, [...dirs(), press('light')]));
+      assert.equal(kindOf(plain.me), 'poke', `${seat} facing ${facing}: a plain declared Light still starts the granted melee`);
+      assert.equal(plain.s.actionSeq, 1);
+      plain.session.dispose();
+    }
+  }
+});
+
+test('a refused chord for an ungranted aim keeps a buffered valid shot (#635)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const fx = beginShot(seat, ['shot', 'poke'], 1, ['light']);
+    fx.me.stun = 0.14; // both chords complete inside the stun; the granted press waits in the buffer
+    feedChord(fx, 'straight', 'leadKick');
+    assert.equal((fx.rt.buffered?.kind ?? null), 'shot', `${seat}: the granted chord is pending through the stun`);
+    feedChord(fx, 'down', 'light');
+    assert.equal(kindOf(fx.me), null, `${seat}: the ungranted down chord starts nothing`);
+    assert.equal((fx.rt.buffered?.kind ?? null), 'shot', `${seat}: the ungranted chord replaces nothing`);
+    assert.equal(fx.s.actionSeq, 0, `${seat}: the refused chord issues no execution id`);
+    fx.me.stun = 0;
+    for (let i = 0; i < 30 && fx.me.action === null; i++) fx.step(frame({}, dirs()));
+    assert.equal(fx.me.action?.kind, 'shot', `${seat}: the pending straight shot still starts once the stun ends`);
+    fx.session.dispose();
+  }
+});
+
+test('a seat without any shot grant keeps the Worker chord grammar (#635)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const worker = beginShot(seat, ['poke', 'dirtFlick'], 1, ['light']);
+    feedChord(worker, 'straight', 'light');
+    assert.equal(kindOf(worker.me), 'dirtFlick', `${seat}: a shot-less seat still answers back → forward with its own special`);
+    worker.session.dispose();
+  }
+});
+
+test('a traced chord for an ungranted aim is reported as dropped (#635)', () => {
+  const { session, s, step } = beginShot('p1', ['shot', 'poke'], 1, ['light']);
+  step(frame({}, dirs()));
+  step(frame({}, dirs()));
+  const forward = s.player.facing === 1 ? { right: true } : { left: true }, back = s.player.facing === 1 ? { left: true } : { right: true };
+  step(frame(forward, dirs(forward)));
+  step(frame({}, dirs()));
+  step(frame(back, [...dirs(back), press('light', 9)]));
+  assert.deepEqual(session.inputTrace?.dropped, [{ trace: 9, reason: 'ungranted-aim' }]);
+  assert.equal(session.inputTrace?.buffered, null);
   session.dispose();
 });
