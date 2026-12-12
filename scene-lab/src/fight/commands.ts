@@ -134,6 +134,14 @@ export function officerChordAim(state: CommandState, input: Input, facing: numbe
 }
 
 /**
+ * The Officer's plain buttons: the raw kinds the shared gate authorizes per grant,
+ * read without opening a chord window (#636).
+ */
+export function officerButton(button: PressButton): Attack | 'light' {
+  return button === 'light' ? 'light' : button === 'heavy' ? 'heavy' : button === 'leadKick' ? 'leadKick' : 'rearKick';
+}
+
+/**
  * Campaign Officer profile on the shared chord grammar (#521, #522): back → forward with
  * any attack button asks for his horizontal shot, the mirrored forward → back chord asks
  * for the downward aim; the plain buttons resolve to their own raw kinds, which the
@@ -148,5 +156,5 @@ export function officerCommand(state: CommandState, input: Input, facing: number
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
     return aim;
   }
-  return button === 'light' ? 'light' : button === 'heavy' ? 'heavy' : button === 'leadKick' ? 'leadKick' : 'rearKick';
+  return officerButton(button);
 }

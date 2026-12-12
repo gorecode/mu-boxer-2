@@ -122,8 +122,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * that reaches a valid facing guard now applies the ordinary break reaction with zero
  * HP damage instead of the meter chip, so a moment recorded before the change replays
  * with other contact outcomes and stays rejected.
+ * Version 36 is that bump for restoring the plain-button mapping of the shot-declaring
+ * Officer profile (#636): an ordinary press resolves to its own raw kind again instead of
+ * the Worker's, so a moment recorded with such a press replays with another command
+ * history and another buffered request.
  */
-export const RULES_IDENTITY_VERSION = 35;
+export const RULES_IDENTITY_VERSION = 36;
 
 export interface RulesIdentity { version: number; digest: string }
 
