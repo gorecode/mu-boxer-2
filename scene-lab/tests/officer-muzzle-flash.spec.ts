@@ -71,7 +71,8 @@ async function fireByButton(page: Page, input: 'shot' | 'shotDown'): Promise<voi
 }
 
 async function recover(page: Page): Promise<void> {
-  await page.clock.runFor(400);
+  // Past the shared shot cooldown (1.1 s, #641) and the 330 ms clip.
+  await page.clock.runFor(1300);
   await expect(arena(page)).toHaveAttribute('data-player-action', '');
 }
 

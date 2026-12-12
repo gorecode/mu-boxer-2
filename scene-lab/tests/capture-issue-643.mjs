@@ -51,7 +51,7 @@ async function fire(input) {
   throw new Error(`no ${input} release`);
 }
 
-async function recover() { await page.clock.runFor(500); }
+async function recover() { await page.clock.runFor(1300); }
 
 // Practice: the human Officer on the near seat facing right. Straight hit, a
 // miss after backing out of his own band, then the descending aim.
