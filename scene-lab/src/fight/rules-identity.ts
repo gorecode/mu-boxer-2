@@ -152,8 +152,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * clips, the left carries its registered forward step in the catalog and the shared
  * worker motion applies it once, so a moment recorded before the change replays with
  * another command history and another body position.
+ * Version 43 is that bump for the Officer's chained light double (#652): a second
+ * Light press inside the ordinary hit-confirm corridor continues a landed left with
+ * the approved planted right through the finite light-double recipe, so a moment
+ * recorded before the change replays with another command history and another
+ * contact result.
  */
-export const RULES_IDENTITY_VERSION = 42;
+export const RULES_IDENTITY_VERSION = 43;
 
 export interface RulesIdentity { version: number; digest: string }
 

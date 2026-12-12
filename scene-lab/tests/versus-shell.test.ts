@@ -63,11 +63,12 @@ test('the Officer pause guide shows both lights, the granted baton, both shots a
   const entries = versusGuideEntries('officer');
   assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'baton', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the baton, both shots, the dog call and the guards are the Officer guide’s rows');
   const left = entries[0]!, right = entries[1]!, baton = entries[2]!, shot = entries[3]!, down = entries[4]!, dog = entries[5]!;
-  // The plain Light button starts the approved standalone punches (#651).
+  // The plain Light button starts the approved standalone punches (#651); the
+  // right's row teaches the chained double (#652): a second Light follows the landed left.
   assert.equal(versusEntryName(left, 'ru'), 'ЛЕВЫЙ ЛЁГКИЙ');
   assert.equal(versusEntryName(right, 'ru'), 'ПРАВЫЙ ЛЁГКИЙ');
   assert.equal(versusCommand(left, null, 'p1', 1, 'officer'), 'J');
-  assert.equal(versusCommand(right, null, 'p2', -1, 'officer'), 'Num 7');
+  assert.equal(versusCommand(right, null, 'p2', -1, 'officer'), 'Num 7 → Num 7');
   // The rows are the shared catalog's cards, not parallel copies.
   assert.equal(shot, guideEntryById('shot'));
   assert.equal(down, guideEntryById('shotDown'));

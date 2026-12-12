@@ -90,7 +90,9 @@ test.describe('touch-only versus guide', () => {
     const commands = await page.locator('#versus-guide-list li > span:last-child').allTextContents();
     // The granted aims and the granted shepherd call each print their direct
     // panel button on touch, not the keyboard chord (#573, #569, #522); the
-    // guards print their standing and low alternatives (#599).
-    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР', 'СИЛЬНЫЙ', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
+    // guards print their standing and low alternatives (#599). The right
+    // light's row teaches the chained double (#652): a second УДАР follows
+    // the landed left.
+    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР → УДАР', 'СИЛЬНЫЙ', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
   });
 });
