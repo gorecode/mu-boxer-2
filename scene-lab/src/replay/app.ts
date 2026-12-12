@@ -166,8 +166,9 @@ function resetRunner(play: boolean): void {
 /**
  * Rebuilds the requested position from the recording itself: a fresh runner replays
  * the file up to the selected step, and the renderer consumes the same per-step effect
- * stream as sequential playback, so positions, vitals and art agree with it. Playback
- * then continues from the selected step instead of restarting.
+ * stream as sequential playback, so positions, vitals and art agree with it. A flash
+ * the rebuild hid ages by the rebuilt time, so an expired release never redraws at
+ * the target. Playback then continues from the selected step instead of restarting.
  */
 function seekTo(target: number): void {
   if (!replay) return;
@@ -182,6 +183,7 @@ function seekTo(target: number): void {
     renderer?.events(rebuilt.fight.events, rebuilt.fight);
     renderer?.update(REPLAY_STEP);
   });
+  renderer?.ageUnshownFlashes();
   seek.value = String(rebuilt.stepIndex);
   seekStep.value = String(rebuilt.stepIndex);
   dirty = true;

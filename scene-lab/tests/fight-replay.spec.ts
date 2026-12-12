@@ -2,10 +2,14 @@ import { writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { localReplayFixture, officerReplayFixture } from './replay-fixture.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { flashCorePixels } from './muzzle-flash.ts';
+import { localReplayFixture, officerReplayFixture, officerReleaseEvent } from './replay-fixture.ts';
 
 // The contract is the model state and the JSON file, not pixels.
 const REDUCED = '?renderScale=0.25';
+// Warm background pixels under the muzzle square stay below this; the flash core clears it.
+const NO_FLASH_MAX = 10;
 test.setTimeout(60_000);
 
 async function loadFight(page: Page): Promise<void> {
@@ -540,6 +544,73 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
 
   await page.locator('#replay-restart').click();
   await expect(arena).toHaveAttribute('data-step', '0');
+  expect(errors).toEqual([]);
+});
+
+test('a replay seek ages the Officer muzzle flash by the rebuilt time (#663)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const fixture = officerReplayFixture();
+  const release = officerReleaseEvent();
+  const muzzle = { x: release.x, y: combatData.arena.ground - release.y };
+  const core = () => flashCorePixels(page, muzzle, 80, '#replay-arena');
+
+  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
+  await page.goto('./replay.html');
+  await page.locator('#replay-file').setInputFiles(fixture);
+  const arena = page.locator('#replay-arena');
+  const seekStep = page.locator('#replay-seek-step');
+  const play = page.locator('#replay-play');
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(arena).toHaveAttribute('data-ready', 'true');
+
+  const t0 = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(t0 + 50));
+
+  // Ordinary batched playback still draws a newly released flash: the frozen clock
+  // stops on the drawn frame that carries the release.
+  await play.click();
+  for (let i = 0; i < 400 && Number(await arena.getAttribute('data-step')) < release.step; i++) {
+    await page.clock.fastForward(16);
+  }
+  const live = Number(await arena.getAttribute('data-step'));
+  expect(live, 'the pause caught the release inside its lifetime').toBeGreaterThanOrEqual(release.step);
+  expect(live, 'the drawn frame is the release frame, not a later one').toBeLessThan(release.step + 13);
+  await play.click();
+  await expect(play).toHaveText('ИГРАТЬ');
+  expect(await core(), 'batched playback draws the fresh flash').toBeGreaterThan(250);
+
+  // Sequential playback runs the same flash out: at 100 ms after the release the
+  // muzzle is clean again.
+  await play.click();
+  for (let i = 0; i < 400 && Number(await arena.getAttribute('data-step')) < release.step + 12; i++) {
+    await page.clock.fastForward(16);
+  }
+  await play.click();
+  await expect(play).toHaveText('ИГРАТЬ');
+  expect(Number(await arena.getAttribute('data-step'))).toBeGreaterThanOrEqual(release.step + 12);
+  expect(await core(), 'sequential playback expires the flash by 100 ms').toBeLessThan(NO_FLASH_MAX);
+
+  // The seek paths answer the same way: the rebuilt steps age the flash, so a seek
+  // inside the lifetime shows the remainder and everything older shows nothing.
+  const seekTo = async (step: number): Promise<void> => {
+    await seekStep.fill(String(step));
+    await seekStep.press('Enter');
+    await expect(arena).toHaveAttribute('data-step', String(step));
+  };
+  await seekTo(release.step - 8);
+  expect(await core(), 'a seek before the release shows no flash').toBeLessThan(NO_FLASH_MAX);
+  await seekTo(release.step + 1);
+  expect(await core(), 'a seek inside the flash lifetime shows the aged flash').toBeGreaterThan(50);
+  await seekTo(release.step + 12);
+  expect(await core(), 'a seek to 100 ms after the release agrees with playback').toBeLessThan(NO_FLASH_MAX);
+  await seekTo(release.step + 18);
+  expect(await core(), 'a seek 150 ms after the release stays clean').toBeLessThan(NO_FLASH_MAX);
+
+  // A restart clears the effect world with the runner.
+  await page.locator('#replay-restart').click();
+  await expect(arena).toHaveAttribute('data-step', '0');
+  expect(await core(), 'a restart leaves no flash behind').toBeLessThan(NO_FLASH_MAX);
   expect(errors).toEqual([]);
 });
 

@@ -239,6 +239,20 @@ export class FightRenderer {
     for (const tag of this.tags) { tag.life -= dt; tag.y -= dt * 45; }
     this.tags = this.tags.filter(tag => tag.life > 0);
   }
+  /**
+   * Ages every flash by the replay time its seek rebuilt without drawing (#663):
+   * a release hidden past its own lifetime no longer shows at the target, one
+   * inside it shows the remainder. Live frames keep the fresh first-draw
+   * protection — their batches reach a draw within one frame budget.
+   */
+  ageUnshownFlashes(): void {
+    for (const flash of this.flashes) {
+      flash.life -= flash.pending;
+      flash.fresh = false;
+      flash.pending = 0;
+    }
+    this.flashes = this.flashes.filter(flash => flash.life > 0);
+  }
   /** Screen-space camera shake for the current visual time; zero with reduced motion. */
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
