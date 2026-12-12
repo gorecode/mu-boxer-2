@@ -459,6 +459,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     }
     page.dataset.p1Device = deviceOf('p1') ? deviceKey(deviceOf('p1')!) : '';
     page.dataset.p2Device = deviceOf('p2') ? deviceKey(deviceOf('p2')!) : '';
+    // The controller the match actually runs seat p2 with; a CPU seat holds no device.
+    page.dataset.p2Controller = match.p2Controller;
     page.dataset.p1Lost = String(pair.seatStatus('p1').lost);
     page.dataset.p2Lost = String(pair.seatStatus('p2').lost);
     page.dataset.versusPhase = match.phase;

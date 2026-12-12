@@ -83,6 +83,8 @@ interface SeatState {
   taps: Map<number, { action: PairTouchAction; chord: DirectionFrame | null }>;
   pendingJump: boolean;
   pendingDodge: boolean;
+  /** A committed Dog tap waiting for the next sample: the seat's one-shot voluntary call (#623). */
+  pendingDog: boolean;
   pending: InputEvent[];
   lastNoted: DirectionFrame;
   padHeld: Set<PairAction>;
@@ -112,8 +114,8 @@ export interface PairInputOptions {
 
 const DIRECTION_KEYS = ['left', 'right', 'up', 'down'] as const;
 const DIRECTION_ACTIONS: readonly PairAction[] = ['left', 'right', 'up', 'down', 'block'];
-/** Touch panel buttons: the seat's combat actions plus the direct move macros of the shell. */
-export type PairTouchAction = PairAction | Attack;
+/** Touch panel buttons: the seat's combat actions, the direct move macros of the shell and the shepherd call. */
+export type PairTouchAction = PairAction | Attack | 'dogSummon';
 const TOUCH_PRESSES: readonly PairAction[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 /** Same queue budget as the single-seat device input. */
 const PRESS_LIMIT = 3;
@@ -384,7 +386,11 @@ export class PairInputAdapter {
 
   /** Queues one recorded panel press: a one-shot request, a held direction, a button or a direct macro. */
   private commitTouch(seat: Seat, action: PairTouchAction, context?: DirectionFrame): void {
-    if (action === 'jump') this.seats[seat].pendingJump = true;
+    // The shepherd call is a voluntary request, not a catalog action: the model
+    // revalidates it at the call itself, and the input validator rejects an
+    // attack event of that kind (#623).
+    if (action === 'dogSummon') this.seats[seat].pendingDog = true;
+    else if (action === 'jump') this.seats[seat].pendingJump = true;
     else if (action === 'dodge') this.seats[seat].pendingDodge = true;
     else if (DIRECTION_ACTIONS.includes(action as PairAction)) this.noteDirections(seat);
     else if (TOUCH_PRESSES.includes(action as PairAction)) this.notePress(seat, action as PressButton, context);
@@ -723,7 +729,10 @@ export class PairInputAdapter {
     state.pendingJump = false;
     const dodge = state.pendingDodge;
     state.pendingDodge = false;
-    return { held: this.heldFrame(seat), events: pending, jump, dodge };
+    const dog = state.pendingDog;
+    state.pendingDog = false;
+    // The one-shot call stays absent unless it was asked for, so ordinary frames keep their shape.
+    return { held: this.heldFrame(seat), events: pending, jump, dodge, ...(dog ? { dog: true } : {}) };
   }
 
   /** Drops held keys, pads, pending technique taps and both histories; every held button needs a fresh press. */
@@ -771,7 +780,7 @@ export class PairInputAdapter {
 function blankSeat(): SeatState {
   return {
     device: null, lost: false, keys: new Map(), suppressedKeys: new Set(), touch: new Map(), taps: new Map(),
-    pendingJump: false, pendingDodge: false, pending: [], lastNoted: neutralFrame(),
+    pendingJump: false, pendingDodge: false, pendingDog: false, pending: [], lastNoted: neutralFrame(),
     padHeld: new Set(), padDirections: neutralDirections(), menuDirections: neutralDirections(),
   };
 }
@@ -784,6 +793,7 @@ function resetSeatInput(state: SeatState): void {
   state.pending = [];
   state.pendingJump = false;
   state.pendingDodge = false;
+  state.pendingDog = false;
   state.lastNoted = neutralFrame();
   state.padHeld = new Set();
   state.padDirections = neutralDirections();

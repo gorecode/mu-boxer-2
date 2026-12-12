@@ -19,6 +19,7 @@ import { chromium } from '@playwright/test';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildCaptureSummary, DASH_ARENA, dashGain, validateRoute } from './dash-evidence.ts';
+import { setupProblems } from './dash-setup.ts';
 import { planSteering } from './dash-steer.ts';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4291/';
@@ -28,6 +29,23 @@ const results = {};
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 
 const ARENA = DASH_ARENA;
+
+/** The launch the Versus route must produce: the human Boxer against the CPU Worker (#625). */
+const VERSUS_LINEUP = { p1: 'boxer', p2: 'worker', p2Controller: 'ai' };
+
+/** A wrong launch: the capture stops at setup instead of recording a route it cannot measure. */
+class SetupError extends Error {}
+
+/** The launched match as the live fight host announces it. */
+const launchedLineup = page => page.evaluate(() => {
+  const canvas = document.querySelector('#arena');
+  const host = document.querySelector('.versus-fight');
+  return {
+    p1: canvas?.dataset.playerCharacter ?? '',
+    p2: canvas?.dataset.workerCharacter ?? '',
+    p2Controller: host?.dataset.p2Controller ?? '',
+  };
+});
 
 /** Per-frame sampler: one entry per rendered frame while the round fights. */
 const SAMPLER = `(() => {
@@ -235,11 +253,15 @@ async function openVersus(page) {
   await page.locator('#versus-mode-cpu').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-ready-p1').click();
+  // The open CPU pick answers through the human's own token: point it at the
+  // Worker instead of confirming whichever opponent the cursor starts on (#625).
+  await page.locator('#versus-card-worker').click();
+  await page.waitForFunction(() => document.querySelector('#versus-card-worker')?.getAttribute('data-p2') === 'cursor', null, { timeout: 10_000 });
   await page.locator('#versus-ready-p2').click();
   await page.waitForFunction(() => document.querySelector('#arena')?.getAttribute('data-phase') === 'fighting', null, { timeout: 60_000 });
 }
 
-async function route(label, open, outDir, deadlineMs = 90_000) {
+async function route(label, open, outDir, deadlineMs = 90_000, expected = null) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'ru', deviceScaleFactor: 1 });
   const page = await context.newPage();
   await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), JSON.stringify({
@@ -247,6 +269,15 @@ async function route(label, open, outDir, deadlineMs = 90_000) {
   }));
   await page.addInitScript(SAMPLER);
   await open(page);
+  if (expected) {
+    const launched = await launchedLineup(page);
+    const problems = setupProblems(launched, expected);
+    if (problems.length) {
+      await context.close();
+      throw new SetupError(`${label}: wrong launch — ${problems.join('; ')}`);
+    }
+    console.log(`${label}: launched ${launched.p1} vs ${launched.p2} (p2 ${launched.p2Controller})`);
+  }
   await sleep(500);
   const where = await sample(page);
   console.log(`${label}: fighting at gap ${Math.round(where.gap)} (px ${Math.round(where.px)}, wx ${Math.round(where.wx)})`);
@@ -285,19 +316,26 @@ const attemptSummary = attempts => attempts.map(attempt => ({
 // and classified evidence on disk for diagnosis. The first attempt that shows BOTH
 // examples wins and is promoted to the evidence folder; after three misses the route
 // stays incomplete and the capture exits nonzero.
-for (const [label, open] of [['story', openStory], ['versus', openVersus]]) {
+for (const [label, open, expected] of [['story', openStory, null], ['versus', openVersus, VERSUS_LINEUP]]) {
   const attempts = [];
   for (let attempt = 1; attempt <= 3; attempt++) {
     const attemptDir = resolve(out, `${label}-attempt${attempt}`);
     mkdirSync(attemptDir, { recursive: true });
     try {
-      const { evidence, events } = await route(label, open, attemptDir);
+      const { evidence, events } = await route(label, open, attemptDir, 90_000, expected);
       const record = withShots(evidence, events);
       writeFileSync(resolve(attemptDir, `${label}-evidence.json`), JSON.stringify(record, null, 2));
       attempts.push({ attempt, attemptDir, evidence: record });
       console.log(`${label}: attempt ${attempt} ${record.status}${record.problems.length ? ` (${record.problems.map(problem => problem.code).join(', ')})` : ' (both examples)'}`);
       if (record.status === 'complete') break;
     } catch (error) {
+      // A wrong launch fails the run at setup: retrying the same route would only
+      // record more frames of a match this capture cannot measure (#625).
+      if (error instanceof SetupError) {
+        console.error(`SETUP ERROR: ${error.message}`);
+        await browser.close();
+        process.exit(2);
+      }
       const detail = `${error?.stack ?? error}`;
       attempts.push({ attempt, attemptDir, error: detail });
       console.error(`${label}: attempt ${attempt} failed: ${detail}`);
