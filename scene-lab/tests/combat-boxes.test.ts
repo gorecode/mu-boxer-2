@@ -22,7 +22,7 @@ test('hero strikes extend beyond the measured fist while arm vulnerability stays
   }
 });
 
-test('all thirteen attacks have valid phase boxes, no contacts outside active frames, and mirrored world geometry', () => {
+test('every attack has valid phase boxes, no contacts outside active frames, and mirrored world geometry', () => {
   for (const kind of Object.keys(moves) as Attack[]) {
     const m = moves[kind]; let time = 0;
     for (const cel of m.cels) {
@@ -34,9 +34,9 @@ test('all thirteen attacks have valid phase boxes, no contacts outside active fr
       f.action = { kind, time: time + cel.duration / 2, connected: false };
       const right = fighterGeometry(f, false, moves); f.facing = -1; const left = fighterGeometry(f, false, moves);
       for (const type of ['hurt', 'hit'] as const) for (let i = 0; i < right[type].length; i++) {
-        assert.equal(left[type][i].left, 1400 - right[type][i].right);
-        assert.equal(left[type][i].right, 1400 - right[type][i].left);
-        assert.equal(left[type][i].top, right[type][i].top);
+        assert.ok(Math.abs(left[type][i].left - (1400 - right[type][i].right)) < 1e-9, kind);
+        assert.ok(Math.abs(left[type][i].right - (1400 - right[type][i].left)) < 1e-9, kind);
+        assert.ok(Math.abs(left[type][i].top - right[type][i].top) < 1e-9, kind);
       }
       if (cel.phase !== 'active') { assert.equal(strikeAt(kind, f.action.time, moves), -1); assert.equal(right.hit.length, 0); }
       time += cel.duration;

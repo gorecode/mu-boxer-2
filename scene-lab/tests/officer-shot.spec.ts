@@ -161,7 +161,10 @@ test('the touch panel owns the dedicated shot button and fires through it', asyn
   // The stand files the recipe macros behind «ЕЩЁ ПРИЁМЫ»; open it like a player.
   await page.locator('.extra-moves summary').click();
   await expect(page.locator('button[data-input="shot"]')).toBeVisible();
-  for (const input of ['up', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'dodge', 'down']) {
+  // The shared Heavy button is part of the Officer panel now; the desktop layout
+  // keeps the coarse-pointer panel display-none, so the panel sync owns the attribute.
+  expect(await page.locator('button[data-input="heavy"]').evaluate(button => (button as HTMLButtonElement).hidden), 'the panel keeps the plain Heavy').toBe(false);
+  for (const input of ['up', 'block', 'light', 'leadKick', 'rearKick', 'dodge', 'down']) {
     await expect(page.locator(`button[data-input="${input}"]`)).toBeHidden();
   }
   await page.locator('button[data-input="shot"]').click();

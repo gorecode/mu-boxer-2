@@ -1,0 +1,135 @@
+[
+ {
+  "key": "officer",
+  "index": 20,
+  "id": "baton-hidden-draw",
+  "source": "handoff/precinct-graphics/baton/frames/hidden-draw.png",
+  "source_revision": "21e00f3f318dd5100d2625da0b64bd3e1aef1961",
+  "source_sha256": "d9f7508cd2b0ad5e7da97642d2840f7122eb4df02aa172cf17a5c7cf61f27ed8",
+  "runtime": "public/art/fight/officer-20.webp",
+  "runtime_sha256": "7a020f8f44b048b93b605f9c5858ea041c9640f9aebc81e26c1d648e04056910",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 21,
+  "id": "baton-reveal",
+  "source": "handoff/precinct-graphics/baton/frames/reveal.png",
+  "source_revision": "21e00f3f318dd5100d2625da0b64bd3e1aef1961",
+  "source_sha256": "7f616d24410f4127f8e8442f58a17a1a06acbdc2dc93ebb608a66c24c25bc501",
+  "runtime": "public/art/fight/officer-21.webp",
+  "runtime_sha256": "00d334491142316d6aa3ea95d5ec205657107d50a89a4906cf76b53e41b906cc",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 22,
+  "id": "baton-first",
+  "source": "handoff/precinct-graphics/baton/frames/first.png",
+  "source_revision": "21e00f3f318dd5100d2625da0b64bd3e1aef1961",
+  "source_sha256": "58ba092250ff3d8fe778c597eddc5031a2fb52cd69355f242df575debcb28e13",
+  "runtime": "public/art/fight/officer-22.webp",
+  "runtime_sha256": "5c3e461a3cfcea90943e63bdd6054657bbcbde390ccbe02709d35e5fc787d64f",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 23,
+  "id": "baton-stow",
+  "source": "handoff/precinct-graphics/baton/frames/stow.png",
+  "source_revision": "21e00f3f318dd5100d2625da0b64bd3e1aef1961",
+  "source_sha256": "5b9e3c44a6b94684f80620ab2248637bdaad94bf33c599607f8c1729dfa0a7e2",
+  "runtime": "public/art/fight/officer-23.webp",
+  "runtime_sha256": "542f187294700be969b8929902920cfe3f250587edd85d0584c92005e3d78747",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 24,
+  "id": "baton-turn",
+  "source": "handoff/precinct-graphics/baton/frames/turn.png",
+  "source_revision": "21e00f3f318dd5100d2625da0b64bd3e1aef1961",
+  "source_sha256": "8a5deea9ed2a0a9ffc94d9f09f0d13bfadf82fc27e4bfa37834b7b255a320d29",
+  "runtime": "public/art/fight/officer-24.webp",
+  "runtime_sha256": "c109498a64fe162c58ca9feb87bfb0cf1256897ad0bcd0516d4b0fca9d492091",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 25,
+  "id": "baton-second",
+  "source": "handoff/precinct-graphics/baton/frames/second.png",
+  "source_revision": "21e00f3f318dd5100d2625da0b64bd3e1aef1961",
+  "source_sha256": "7b6150154ecc5a32a85fc08fd0cbf9d548702f9cf2704cb85a71c17928c23e64",
+  "runtime": "public/art/fight/officer-25.webp",
+  "runtime_sha256": "4606a62fb2585d66d6050bddeda4ee1c49c10742cea59fc88ec33f9870cbb97d",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officer",
+  "index": 26,
+  "id": "baton-return-stow",
+  "source": "handoff/precinct-graphics/baton/frames/stow.png",
+  "source_revision": "21e00f3f318dd5100d2625da0b64bd3e1aef1961",
+  "source_sha256": "5b9e3c44a6b94684f80620ab2248637bdaad94bf33c599607f8c1729dfa0a7e2",
+  "runtime": "public/art/fight/officer-26.webp",
+  "runtime_sha256": "542f187294700be969b8929902920cfe3f250587edd85d0584c92005e3d78747",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ }
+]

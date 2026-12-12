@@ -428,6 +428,8 @@ export const hud = {
     dirtFlick: 'DIRT FLICK',
     shot: 'SHOT',
     shotDown: 'DOWN SHOT',
+    baton: 'BATON',
+    batonReturn: 'BATON RETURN',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

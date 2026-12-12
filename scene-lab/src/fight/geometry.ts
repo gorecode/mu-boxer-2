@@ -47,16 +47,22 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     bottom: f.y + b.bottom, top: f.y + b.top,
   });
   // The Officer's idle cels share one measured silhouette envelope; a live walk C cel
-  // carries its own measured boxes, and a live shot cel (#521, #522) its own per-key
-  // envelope. All use the registered anchor, scale and facing, and the same passive
-  // reactions and ending keep the idle envelope. His shots carry no melee strike
-  // art, so his strike side stays empty. The family — declared in the descriptor
+  // carries its own measured boxes, a live shot cel (#521, #522) its own per-key
+  // envelope, the baton single (#654) its measured four-key envelope and the linked
+  // return (#655) its own three-key envelope. All use the
+  // registered anchor, scale and facing, and the same passive reactions and ending keep
+  // the idle envelope. The baton is his only melee strike; the shots carry no strike
+  // art, so their hit side stays empty. The family — declared in the descriptor
   // registry — selects this resolver.
   if (fighterGeometryFamily(character, fighters) === 'officer') {
-    const shot = f.action?.kind === 'shot' ? 'shot' as const
-      : f.action?.kind === 'shotDown' ? 'shotDown' as const : null;
-    const shotHurt = shot
-      ? deriveHurt(shot, celAt(shot, f.action!.time, catalog).cel.pose) : null;
+    const clip = f.action?.kind === 'shot' ? 'shot' as const
+      : f.action?.kind === 'shotDown' ? 'shotDown' as const
+      : f.action?.kind === 'baton' ? 'baton' as const
+      : f.action?.kind === 'batonReturn' ? 'batonReturn' as const : null;
+    const cel = clip ? celAt(clip, f.action!.time, catalog).cel : null;
+    const clipHurt = clip && cel
+      ? deriveHurt(clip, cel.pose) : null;
+    const hit = f.action && cel && strikeAt(f.action.kind, f.action.time, catalog) >= 0 ? cel.hit : [];
     // The declared walk clip drives the drawing and its hurt boxes together
     // (#543): the measured walk C boxes apply while the live drawing comes
     // from the officer set's own walk cels, any other declared walk set keeps
@@ -67,7 +73,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     const walkBoxes = walk !== null && art.walk && (art.walk.set ?? art.spriteSet) === 'officer'
       ? combatData.geometry.officerWalk[art.walk.poses.indexOf(walk)] ?? combatData.geometry.officer
       : combatData.geometry.officer;
-    return { hurt: (shotHurt ?? walkBoxes).map(world), hit: [] };
+    return { hurt: (clipHurt ?? walkBoxes).map(world), hit: hit.map(world) };
   }
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
   const frame = family ? null : jabFrame(f, catalog);

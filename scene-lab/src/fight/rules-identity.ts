@@ -134,12 +134,21 @@ import { ruleBearingFighterData } from './fighters.ts';
  * leaves the state, the catalog and the gate, and the seat's own cooldown is the one
  * limiter, so a moment recorded before the change replays with another request cadence
  * and stays rejected.
- * Version 39 is that bump for the #645 cadence rebalance: the shared shot wait retunes
+ * Version 39 is that bump for the Officer's standing baton single (#654): the catalog
+ * gains its four-key clip, measured envelope and one contact, and the plain heavy press
+ * of his profile now resolves to that move instead of an ungranted raw kind, so a
+ * moment recorded before the change replays with another command history and another
+ * contact result.
+ * Version 40 is that bump for the linked baton return (#655): a landed first single
+ * opens one return link with its own clip, envelope, contact and finite recipe, so a
+ * moment recorded before the change replays with another command history and another
+ * contact result.
+ * Version 41 is that bump for the #645 cadence rebalance: the shared shot wait retunes
  * 1.1 → 2.2 s after the Story/Versus playtest while the dog keeps its 8 s playtest
  * value, so a moment recorded mid-wait under the old cadence replays with another
  * remaining wait and another request cadence and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 39;
+export const RULES_IDENTITY_VERSION = 41;
 
 export interface RulesIdentity { version: number; digest: string }
 

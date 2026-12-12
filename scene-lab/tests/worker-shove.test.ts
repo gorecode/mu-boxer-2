@@ -77,7 +77,7 @@ test('the block keeps pose 5 and the reserved drawings stay untouched', () => {
   s.worker.blocking = true;
   assert.equal(workerPose(s.worker, moves), 5, 'blocking renders the shared pose 5');
   for (const kind of workerAttacks) {
-    if (kind === 'shove' || kind === 'shotDown') continue;
+    if (kind === 'shove' || kind === 'shotDown' || kind === 'baton') continue;
     for (const cel of moves[kind].cels) assert.ok(cel.pose !== 19 && cel.pose !== 20, `${kind}: pose ${cel.pose}`);
   }
 });

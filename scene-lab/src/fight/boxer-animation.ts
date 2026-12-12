@@ -91,15 +91,18 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
 /**
  * The live drawing of an idle-fallback fighter, resolved as a sprite set and
  * index together (#543): a walk cycle draws from the declared walk clip's own
- * set, while the shot cels, the declared state poses, the idle cels and every
- * stationary and passive reaction stay in the declared base set. The renderer,
- * the shared transforms and the preview crop read this one resolution, so the
- * drawn image, its frame registration and the silhouette agree.
+ * set, while the shot and baton cels, the declared state poses, the idle cels
+ * and every stationary and passive reaction stay in the declared base set. The
+ * renderer, the shared transforms and the preview crop read this one resolution,
+ * so the drawn image, its frame registration and the silhouette agree.
  */
 export function idleFallbackSprite(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): SpriteSelection {
   const art = fighters.descriptor(character).art;
-  const shot = f.action?.kind === 'shot' ? 'shot' as const : f.action?.kind === 'shotDown' ? 'shotDown' as const : null;
-  if (shot) return { category: art.spriteSet, index: celAt(shot, f.action!.time, catalog).cel.pose };
+  const attack = f.action?.kind === 'shot' ? 'shot' as const
+    : f.action?.kind === 'shotDown' ? 'shotDown' as const
+    : f.action?.kind === 'baton' ? 'baton' as const
+    : f.action?.kind === 'batonReturn' ? 'batonReturn' as const : null;
+  if (attack) return { category: art.spriteSet, index: celAt(attack, f.action!.time, catalog).cel.pose };
   const state = idleFallbackStatePose(character, f, fighters);
   if (state !== null) return { category: art.spriteSet, index: state };
   const walk = idleFallbackWalkDraw(character, f, fighters);

@@ -1,0 +1,45 @@
+{
+ "single": {
+  "before": 240,
+  "after": 220,
+  "actions": [
+   "baton"
+  ]
+ },
+ "pair": {
+  "before": 180,
+  "after": 140,
+  "actions": [
+   "baton",
+   "batonReturn"
+  ],
+  "clipFrames": 55
+ },
+ "thirdPress": {
+  "before": 140,
+  "after": 100,
+  "actions": [
+   "baton",
+   "batonReturn"
+  ]
+ },
+ "latePress": {
+  "before": 100,
+  "after": 80,
+  "actions": [
+   "baton"
+  ]
+ },
+ "mirrored": {
+  "before": 240,
+  "after": 200,
+  "actions": [
+   "baton",
+   "batonReturn"
+  ]
+ },
+ "clips": {
+  "p1": 55,
+  "p2": 55
+ }
+}

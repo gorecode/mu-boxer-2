@@ -84,9 +84,9 @@ test('the summon timing, the balance and the reserved production grant match the
   assert.ok(tuning.snap > 0 && tuning.snap < tuning.hold, 'the guard snap is shorter than the tug');
   assert.equal(combatData.cooldowns.dogSummon, 8, 'the repeatable call waits out the 8 s playtest wait (#644)');
   assert.ok(!('calls' in combatData.dogSummon), 'the catalog carries no call count (#644)');
-  assert.ok(RULES_IDENTITY_VERSION >= 38, 'the cap removal bumps the rules identity');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon'], 'the production grants own the call alongside the approved state art (#521, #569, #599, #522)');
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown'], 'the call is not a catalog action');
+  assert.ok(RULES_IDENTITY_VERSION >= 39, 'the cap removal and the baton single bump the rules identity');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn'], 'the production grants own the call alongside the approved state art and the baton single (#521, #569, #599, #522, #654)');
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn'], 'the call is not a catalog action');
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState('street', false, { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } }), 'p2', 'dogSummon'), false, 'a fresh round still starts in countdown, not fighting');
   assert.equal(gate.allows(createFightState(), 'p1', 'dogSummon'), false, 'the default Boxer owns no call');
