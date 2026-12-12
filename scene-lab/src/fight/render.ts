@@ -107,8 +107,11 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
 /** One presentation particle of the impact bursts the renderer owns. */
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 
-/** A spawned muzzle flash the renderer ages; `fresh` keeps its first draw a full frame. */
-interface ActiveFlash extends MuzzleFlashEffect { fresh: boolean; pending: number }
+/**
+ * A spawned muzzle flash the renderer ages; `fresh` keeps its first draw a full
+ * frame and `pending` counts the unshown steps after the spawn step (#667).
+ */
+interface ActiveFlash extends MuzzleFlashEffect { fresh: boolean; pending: number; pastSpawn: boolean }
 
 /**
  * Unshown ageing a fresh flash survives. The hosts clamp one drawn frame to
@@ -159,7 +162,7 @@ export class FightRenderer {
     // The muzzle flash travels the shared cue path; its effect joins the renderer's own
     // list, which keeps owning the clock (`update`) and the reset (`clear`).
     this.cues.register(SHOT_RELEASE, muzzleFlashHandler({
-      spawnFlash: flash => this.flashes.push({ ...flash, fresh: true, pending: 0 }),
+      spawnFlash: flash => this.flashes.push({ ...flash, fresh: true, pending: 0, pastSpawn: false }),
       reducedMotion: this.reducedMotion,
     }));
   }
@@ -228,10 +231,13 @@ export class FightRenderer {
     for (const p of this.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 500; }
     this.particles = this.particles.filter(p => p.life > 0);
     // A flash that a multi-step frame spawned still gets its first full draw; only a
-    // hidden replay without a draw for longer than a frame boundary loses it.
+    // hidden replay without a draw for longer than a frame boundary loses it. The
+    // spawn step's own update is not hidden time (#667): sequential playback draws
+    // the release frame at full life and starts the fade with the next step.
     for (const flash of this.flashes) {
       if (flash.fresh) {
-        flash.pending += dt;
+        if (flash.pastSpawn) flash.pending += dt;
+        else flash.pastSpawn = true;
         if (flash.pending > FRESH_FLASH_LIMIT) flash.life = 0;
       } else flash.life -= dt;
     }
@@ -240,9 +246,10 @@ export class FightRenderer {
     this.tags = this.tags.filter(tag => tag.life > 0);
   }
   /**
-   * Ages every flash by the replay time its seek rebuilt without drawing (#663):
-   * a release hidden past its own lifetime no longer shows at the target, one
-   * inside it shows the remainder. Live frames keep the fresh first-draw
+   * Ages every flash by the replay steps its seek rebuilt after the release (#663,
+   * #667): the spawn step's own update is not hidden time, so a seek to the release
+   * draws it at the full first-draw life and one inside the lifetime shows the same
+   * remainder sequential playback does. Live frames keep the fresh first-draw
    * protection — their batches reach a draw within one frame budget.
    */
   ageUnshownFlashes(): void {
@@ -485,7 +492,7 @@ export class FightRenderer {
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
-    for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; }
+    for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
     glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');
     c.fillStyle = glow; c.fillRect(1120, 0, 350, 330);
