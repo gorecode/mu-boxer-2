@@ -45,7 +45,7 @@ export const outcomeLabels: Record<OutcomeId, string> = { hit: 'Попадани
 
 export const outcomeNote: Record<OutcomeId, string> = {
   hit: 'Манекен стоит и не блокирует.',
-  block: 'Защита удерживается по реальным правилам блока.',
+  block: 'Манекен держит защитную стойку по реальным правилам блока; исход контакта решают правила игры.',
   whiff: 'Противник вне досягаемости.',
 };
 
