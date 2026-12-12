@@ -1,4 +1,4 @@
-/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels and the approved baton return cels. */
+/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels and the approved baton return cels; the light punches own a separate five-cel set. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
@@ -24,6 +24,16 @@ export const officerBatonCount = 4;
 /** The approved baton return (#655) after the single: turn, second contact and the closing stow. */
 export const officerBatonReturnBase = officerBatonBase + officerBatonCount;
 export const officerBatonReturnCount = 3;
+/**
+ * The approved Officer light punches (#651): the left step, its contact and
+ * recover, then the planted right travel and contact. One clip set of five cels;
+ * the left and right moves address it by pose. Its per-cel registrations carry
+ * the approved step advance, so the drawings and the moving fighter stay aligned.
+ */
+export const officerLightLeftCount = 3;
+export const officerLightRightBase = officerLightLeftCount;
+export const officerLightRightCount = 2;
+export const officerLightCount = officerLightLeftCount + officerLightRightCount;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -39,8 +49,8 @@ export const dogTugCount = 5;
  * indices of their move catalogs; `officer` owns the two approved campaign idle cels,
  * the six approved walk C cels, the three approved shot B cels, the six
  * state/reaction cels, the two summon cels, the approved down-aim cel, the four
- * baton single cels and the three baton return cels, and the
- * remaining sets are extra
+ * baton single cels and the three baton return cels; the `officerLight` set owns
+ * the five approved light-punch cels, and the remaining sets are extra
  * fighter drawings or standalone VFX sprites that no pose geometry follows.
  * Worker poses 21..26 are the approved walk A «Ровный шаг» cycle; Officer poses
  * 2..7 are walk C, 8..10 are shot B, 11..16 are the crouch, both guards, hit,
@@ -51,6 +61,8 @@ export const spriteSets = {
   boxer: { count: 28 },
   worker: { count: 27 },
   officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount + officerShotDownCount + officerBatonCount + officerBatonReturnCount },
+  /** The approved Officer light punches (#651): left step/contact/recover and the planted right travel/contact. */
+  officerLight: { count: officerLightCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },

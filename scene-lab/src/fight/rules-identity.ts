@@ -147,8 +147,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * 1.1 → 2.2 s after the Story/Versus playtest while the dog keeps its 8 s playtest
  * value, so a moment recorded mid-wait under the old cadence replays with another
  * remaining wait and another request cadence and stays rejected.
+ * Version 42 is that bump for the Officer's standalone light punches (#651): the Light
+ * button now resolves through the shared hand alternation to his approved left/right
+ * clips, the left carries its registered forward step in the catalog and the shared
+ * worker motion applies it once, so a moment recorded before the change replays with
+ * another command history and another body position.
  */
-export const RULES_IDENTITY_VERSION = 41;
+export const RULES_IDENTITY_VERSION = 42;
 
 export interface RulesIdentity { version: number; digest: string }
 

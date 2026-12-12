@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { combatData, ATTACK_IDS, WORKER_ATTACK_IDS } from '../src/fight/combat-data.ts';
+import { combatData, ATTACK_IDS, OFFICER_ATTACK_IDS } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { FIGHTERS, fighterAttackGrants } from '../src/fight/fighters.ts';
 import { moves } from '../src/fight/moves.ts';
@@ -64,7 +64,7 @@ function step(b: Branch, sample: FightInput, other: FightInput = idleFightInput(
 
 test('the baton single is one authored four-key clip, one active contact and the production grant', () => {
   assert.ok(ATTACK_IDS.includes('baton'));
-  assert.ok(WORKER_ATTACK_IDS.includes('baton'), 'the Officer move stays outside the Boxer art family');
+  assert.ok(OFFICER_ATTACK_IDS.includes('baton'), 'the Officer move stays outside the Boxer art family');
   const m = moves.baton;
   assert.deepEqual(m.cels.map(cel => [cel.phase, cel.duration, cel.pose]), [
     ['windup', 0.12, 20], ['windup', 0.06, 21], ['active', 0.12, 22], ['recovery', 0.12, 23],
@@ -87,9 +87,10 @@ test('the baton single is one authored four-key clip, one active contact and the
   assert.equal(combatData.geometry.officerBaton.length, 4);
   for (const cel of m.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerBaton[cel.pose - 20]);
   // The production grants: plain Heavy plus the unchanged shots and dog call.
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'lightLeft', 'lightRight']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight']);
   assert.ok(fighterTouchInputs('officer').includes('heavy'), 'the touch panel keeps the plain Heavy button');
+  assert.ok(fighterTouchInputs('officer').includes('light'), 'the touch panel adds the plain Light button (#651)');
   assert.equal(FIGHTERS.descriptor('officer').poseLimit, 26, 'the approved single and return keys end the officer set');
   const manifest = validateSpriteManifest(manifestJson);
   for (const [index, entry] of [[20, 'hidden-draw'], [21, 'reveal'], [22, 'first'], [23, 'stow']] as const) {

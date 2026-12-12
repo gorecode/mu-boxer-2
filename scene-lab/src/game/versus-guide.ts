@@ -34,6 +34,8 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  * prunes it and the Officer's keeps exactly that one row.
  */
 const workerEntries: readonly GuideEntry[] = [
+  { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
+  { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }], copy: blank('lightRight') },
   { id: 'poke', group: 'punches', move: 'poke', steps: [{ button: 'light' }], copy: blank('poke') },
   { id: 'shove', group: 'punches', move: 'shove', steps: [{ button: 'heavy' }], copy: blank('shove') },
   { id: 'baton', group: 'punches', move: 'baton', steps: [{ button: 'heavy' }], copy: blank('baton') },

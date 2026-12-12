@@ -154,6 +154,7 @@ test('the standalone fight host answers plain Heavy from touch and the standard 
   await page.locator('#start').click();
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-player-character', 'officer');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.locator('.arena-shell').focus();
 
   // The touch panel keeps the shared Heavy button and its tap starts the single.

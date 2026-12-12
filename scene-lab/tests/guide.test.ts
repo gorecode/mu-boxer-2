@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, stepFight, type Input } from '../src/fight/model.ts';
 import { moves, workerAttacks, type Attack } from '../src/fight/moves.ts';
+import { OFFICER_ATTACK_IDS } from '../src/fight/combat-data.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import { guidePreviewCrop, previewFighterDraws } from '../src/fight/guide-frame.ts';
 import { formatRecipe, guideCopy, guideEntries, guideEntryById, guideEntryByMove, keyboardLabels, padLabels, type GuideEntry } from '../src/fight/move-guide.ts';
@@ -60,13 +61,17 @@ function execute(entry: GuideEntry, facing: 1 | -1): Attack | undefined {
   return seen.at(-1);
 }
 
-test('the guide covers exactly the player command families, the Officer shot, and no other worker attacks', () => {
-  const playerMoves = (Object.keys(moves) as Attack[]).filter(move => !workerAttacks.includes(move)).sort();
+test('the guide covers exactly the player command families, the Officer shots, and no other officer or worker attacks', () => {
+  // The shared guide owns the Boxer's player commands and the two Officer shots;
+  // the Officer's baton pair and lights are curated in the versus worker guide.
+  const playerMoves = (Object.keys(moves) as Attack[]).filter(move => !workerAttacks.includes(move) && !OFFICER_ATTACK_IDS.includes(move)).sort();
   const covered = guideEntries.filter(entry => entry.move).map(entry => entry.move!).sort();
   assert.deepEqual(covered, [...playerMoves, 'shot' as Attack, 'shotDown' as Attack].sort(), 'the granted Officer shots join the catalog (#521, #522)');
   for (const move of workerAttacks) {
-    if (move === 'shot' || move === 'shotDown') continue;
     assert.equal(guideEntryByMove(move), undefined, `worker move ${move} must not be a player command`);
+  }
+  for (const move of OFFICER_ATTACK_IDS.filter(move => move !== 'shot' && move !== 'shotDown')) {
+    assert.equal(guideEntryByMove(move), undefined, `officer move ${move} stays in the fighter-specific guide`);
   }
   assert.equal(guideEntryById('series')?.move, undefined);
   assert.equal(guideEntryById('block')?.move, undefined);

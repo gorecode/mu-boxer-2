@@ -15,6 +15,7 @@ const manifest: SpriteManifest = {
   boxer: Array.from({ length: 28 }, (_, i) => ({ width: 100 + i, height: 200 + i, anchorX: 40 + i, anchorY: 190 + i, scale: 1 + i / 100 })),
   worker: Array.from({ length: 19 }, () => ({ width: 90, height: 180, anchorX: 45, anchorY: 178, scale: 1.2 })),
   officer: [{ width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1 }],
+  officerLight: Array.from({ length: 5 }, () => ({ width: 552, height: 590, anchorX: 326, anchorY: 570, scale: 1.07 })),
   jab: Array.from({ length: 2 }, () => ({ width: 500, height: 530, anchorX: 164, anchorY: 495, scale: 1.19 })),
   cross: [{ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 }],
   walk: Array.from({ length: 4 }, () => ({ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 })),

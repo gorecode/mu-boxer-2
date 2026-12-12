@@ -142,11 +142,13 @@ test('an injected move cannot bypass the officer dummy through recording or play
   const f = free('boxer', 'officer');
   f.rec.startRecording('officer');
   for (let i = 0; i < 10; i++) step(f, i === 5 ? frame({}, [{ type: 'attack', kind: 'poke' }]) : frame());
-  assert.equal(f.fight.worker.action ?? null, null, 'the routed injection resolves through a recognizer the officer fails');
+  // The stored semantic command is a light press; the Officer's own recognizer
+  // answers it with his granted light, never with the foreign poke move.
+  assert.notEqual(f.fight.worker.action?.kind, 'poke', 'the foreign move never executes on the Officer');
   f.rec.finishRecording();
   f.rec.startPlayback('officer');
   for (let i = 0; i < 10; i++) play(f, frame());
-  assert.equal(f.fight.worker.action ?? null, null, 'no stored press turns into a foreign move on playback');
+  assert.notEqual(f.fight.worker.action?.kind, 'poke', 'no stored press turns into a foreign move on playback');
   assert.equal(f.fight.worker.hp, f.fight.worker.maxHp);
   f.session.dispose();
 });

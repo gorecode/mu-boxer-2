@@ -145,7 +145,7 @@ test('the legacy DTO button flags honor the declaration; direct fixture requests
   declared.session.dispose();
 });
 
-test('the campaign Officer answers his chord and the plain heavy baton', () => {
+test('the campaign Officer answers his chord, the plain light punches and the plain heavy baton', () => {
   const officerRound = (): { session: FightSession; s: Fight } => {
     const match = legacyMatch();
     match.p1 = 'officer';
@@ -159,7 +159,7 @@ test('the campaign Officer answers his chord and the plain heavy baton', () => {
   // Plain Heavy starts the granted baton; the other undeclared buttons start nothing
   // and are never buffered.
   const quiet = officerRound();
-  for (const button of ['light', 'leadKick', 'rearKick'] as const) {
+  for (const button of ['leadKick', 'rearKick'] as const) {
     for (let i = 0; i < 20; i++) quiet.session.stepFrame(frame());
     quiet.session.stepFrame(frame({}, [...dirs(), press(button)]));
     assert.equal(kindOf(quiet.s.player), null, `a plain ${button} press starts nothing`);
@@ -170,6 +170,17 @@ test('the campaign Officer answers his chord and the plain heavy baton', () => {
   assert.equal(kindOf(quiet.s.player), 'baton', 'plain Heavy starts the granted baton single (#654)');
   assert.equal(quiet.s.actionSeq, 1);
   quiet.session.dispose();
+
+  // Plain Light starts the approved left light from a fresh stance (#651); the
+  // next isolated press takes the other hand through the shared alternation.
+  const lights = officerRound();
+  lights.session.stepFrame(frame({}, [...dirs(), press('light')]));
+  assert.equal(kindOf(lights.s.player), 'lightLeft', 'plain Light starts the approved left');
+  for (let i = 0; i < 80 && lights.s.player.action; i++) lights.session.stepFrame(frame());
+  assert.equal(lights.s.player.action, null, 'the 180 ms light recovers');
+  lights.session.stepFrame(frame({}, [...dirs(), press('light')]));
+  assert.equal(kindOf(lights.s.player), 'lightRight', 'the next isolated press takes the right');
+  lights.session.dispose();
 
   // The chord of #521 still starts the granted shot with a button the descriptor does not list.
   const { session, s } = officerRound();

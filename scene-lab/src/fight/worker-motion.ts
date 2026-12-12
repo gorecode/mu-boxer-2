@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { thrustPlan } from './moves.ts';
+import { celAt, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -43,5 +43,24 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const t = w.action.time, m = moves.spin;
     const travelTime = Math.max(0, Math.min(t, m.windup + m.active) - Math.max(t - dt, m.windup));
     if (travelTime > 0) context.fighter(id).motion.move(w.facing * 720, travelTime);
+  }
+  // The Officer's left light (#651) accounts for its approved step once: the
+  // cel's cumulative offset is the target, the body only covers the ground it
+  // is allowed to, and the used distance is never replayed. The right declares
+  // no advance and stays planted on the stance the left reached.
+  const advance = w.action ? moves[w.action.kind].advance : undefined;
+  if (w.action && advance && dt > 0 && s.phase === 'fighting') {
+    const action = w.action;
+    const target = advance[Math.min(celAt(action.kind, action.time, moves).index, advance.length - 1)]!;
+    const used = action.slide ?? 0;
+    const other = s[id === 'player' ? 'worker' : 'player'];
+    const gap = (other.x - w.x) * w.facing;
+    const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+    if (Number.isFinite(delta) && delta > 0) {
+      const before = w.x;
+      context.fighter(id).motion.move(w.facing * delta / dt, dt);
+      const applied = (w.x - before) * w.facing;
+      if (applied > 0) action.slide = used + applied;
+    }
   }
 }

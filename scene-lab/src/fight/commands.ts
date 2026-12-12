@@ -133,10 +133,22 @@ export function officerChordAim(state: CommandState, input: Input, facing: numbe
   return state.forwardBack >= state.backForward ? 'shotDown' : 'shot';
 }
 
+/** The two hand slots of the light alternation; the catalog kind that draws each one is per fighter. */
+export type LightHand = 'jab' | 'cross';
+/** The hand a light kind belongs to: the Boxer's jab/cross and the Officer's left/right share one state. */
+export function lightHandOf(kind: Attack): LightHand | null {
+  return kind === 'jab' || kind === 'lightLeft' ? 'jab' : kind === 'cross' || kind === 'lightRight' ? 'cross' : null;
+}
+/** The catalog kind of one light hand: the Officer owns the approved left/right pair, the Boxer the jab/cross. */
+export function lightKindOf(hand: LightHand, officer: boolean): Attack {
+  return officer ? hand === 'jab' ? 'lightLeft' : 'lightRight' : hand;
+}
+
 /**
  * The Officer's plain buttons: the raw kinds the shared gate authorizes per grant,
  * read without opening a chord window (#636). The heavy button names the approved
- * baton single (#654); a seat that does not grant it is refused by the same gate.
+ * baton single (#654); the light button resolves through the shared hand
+ * alternation to the approved left/right standalone lights (#651).
  */
 export function officerButton(button: PressButton): Attack | 'light' {
   return button === 'light' ? 'light' : button === 'heavy' ? 'baton' : button === 'leadKick' ? 'leadKick' : 'rearKick';

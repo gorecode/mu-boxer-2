@@ -1,0 +1,222 @@
+{
+  "canvas": [
+    552,
+    590
+  ],
+  "sharedPreviewAnchor": [
+    326,
+    570
+  ],
+  "scale": 1.07,
+  "facing": "left",
+  "standingMasterSha256": "7a1d4ef04c053e51ef3c686f70ee376027c80e6db4c10b8cd0478aa608cbe79b",
+  "settledLeftOffsetInSourcePixels": [
+    -34,
+    0
+  ],
+  "settledLeftAdvanceArenaPixels": 36.38,
+  "leftFootprints": {
+    "idle": [
+      [
+        206.5,
+        570
+      ],
+      [
+        444.5,
+        566
+      ]
+    ],
+    "step": [
+      [
+        174.0,
+        552
+      ],
+      [
+        444.0,
+        567
+      ]
+    ],
+    "contact": [
+      [
+        172.5,
+        570
+      ],
+      [
+        437.5,
+        568
+      ]
+    ],
+    "recover": [
+      [
+        172.5,
+        570
+      ],
+      [
+        418.0,
+        560
+      ]
+    ],
+    "advanced-idle": [
+      [
+        172.5,
+        570
+      ],
+      [
+        410.5,
+        566
+      ]
+    ],
+    "advanced-rear-travel": [
+      [
+        172.5,
+        570
+      ],
+      [
+        410.5,
+        566
+      ]
+    ],
+    "advanced-rear-contact": [
+      [
+        172.5,
+        570
+      ],
+      [
+        410.5,
+        566
+      ]
+    ]
+  },
+  "frames": {
+    "left-step": {
+      "sha256": "4428292505ca5ec3e206e0e6f97eec919214819e5e29b9867ed4c3be6cfd8077",
+      "bbox": [
+        125,
+        51,
+        491,
+        567
+      ],
+      "file": "frames/left-step.png"
+    },
+    "left-contact": {
+      "sha256": "88586dccb931cedbfe223bfef882adc05d52e79db28cc5c553cd975c66e39815",
+      "bbox": [
+        55,
+        61,
+        478,
+        570
+      ],
+      "file": "frames/left-contact.png"
+    },
+    "left-recover": {
+      "sha256": "a11fdcd25edba21a19eef8b2521f311ab40a31340be14113c365e8aab5a9b51b",
+      "bbox": [
+        131,
+        61,
+        461,
+        570
+      ],
+      "file": "frames/left-recover.png"
+    },
+    "right-travel": {
+      "sha256": "eb90662b54b0bc8899c9c62ecf60de8c5369338131cb8ae590e93afec53cdc13",
+      "bbox": [
+        170,
+        50,
+        489,
+        570
+      ],
+      "file": "frames/right-travel.png"
+    },
+    "right-contact": {
+      "sha256": "d5cb80219d5a3f19e03b0a9c2cfb4c2510c89ee27061a5579f12b369fc456518",
+      "bbox": [
+        119,
+        48,
+        489,
+        570
+      ],
+      "file": "frames/right-contact.png"
+    }
+  },
+  "previewMs": {
+    "left": [
+      [
+        "idle",
+        560
+      ],
+      [
+        "step",
+        60
+      ],
+      [
+        "contact",
+        60
+      ],
+      [
+        "recover",
+        60
+      ],
+      [
+        "advanced-idle",
+        760
+      ]
+    ],
+    "right": [
+      [
+        "idle",
+        560
+      ],
+      [
+        "rear-travel",
+        60
+      ],
+      [
+        "rear-contact",
+        60
+      ],
+      [
+        "rear-travel",
+        60
+      ],
+      [
+        "idle",
+        660
+      ]
+    ],
+    "double": [
+      [
+        "idle",
+        560
+      ],
+      [
+        "step",
+        60
+      ],
+      [
+        "contact",
+        60
+      ],
+      [
+        "recover",
+        60
+      ],
+      [
+        "advanced-rear-travel",
+        40
+      ],
+      [
+        "advanced-rear-contact",
+        60
+      ],
+      [
+        "advanced-rear-travel",
+        60
+      ],
+      [
+        "advanced-idle",
+        760
+      ]
+    ]
+  }
+}

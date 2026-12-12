@@ -101,8 +101,15 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
   const attack = f.action?.kind === 'shot' ? 'shot' as const
     : f.action?.kind === 'shotDown' ? 'shotDown' as const
     : f.action?.kind === 'baton' ? 'baton' as const
-    : f.action?.kind === 'batonReturn' ? 'batonReturn' as const : null;
-  if (attack) return { category: art.spriteSet, index: celAt(attack, f.action!.time, catalog).cel.pose };
+    : f.action?.kind === 'batonReturn' ? 'batonReturn' as const
+    : f.action?.kind === 'lightLeft' ? 'lightLeft' as const
+    : f.action?.kind === 'lightRight' ? 'lightRight' as const : null;
+  if (attack) {
+    // The light punches own a separate approved five-cel set (#651); the shot,
+    // baton and summon clips draw their registered cels from the base set.
+    const category: SpriteCategory = attack === 'lightLeft' || attack === 'lightRight' ? 'officerLight' : art.spriteSet;
+    return { category, index: celAt(attack, f.action!.time, catalog).cel.pose };
+  }
   const state = idleFallbackStatePose(character, f, fighters);
   if (state !== null) return { category: art.spriteSet, index: state };
   const walk = idleFallbackWalkDraw(character, f, fighters);
@@ -110,7 +117,7 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
   return { category: art.spriteSet, index: fighterIdlePose(character, time, fighters) };
 }
 
-/** The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the declared walk cel while a cycle is live, the declared idle cel of the fight clock otherwise, the live shot clip's cel while a shot action runs (#521, #522), and the declared state pose of the live stance or reaction (#599, #600) — draw, b-ready, b-shot and down-aim play exactly as the approved registration times them, mirrored with the fighter like every other drawing. */
+/** The drawing of an idle-fallback fighter (`art.reactions: 'idle'`): the approved light set while a light runs (#651), the declared walk cel while a cycle is live, the declared idle cel of the fight clock otherwise, the live shot clip's cel while a shot action runs (#521, #522), and the declared state pose of the live stance or reaction (#599, #600) — every clip plays exactly as its approved registration times it, mirrored with the fighter like every other drawing. */
 export function idleFallbackPose(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): number {
   return idleFallbackSprite(character, f, time, fighters, catalog).index;
 }

@@ -129,8 +129,8 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.deepEqual(downMove.cels.map(cel => cel.pose), [8, 9, 19, 19, 9, 8], 'the down cels reuse B\'s draw and holster keys around the approved down-aim key');
   for (const cel of downMove.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
   assert.deepEqual(combatData.geometry.officerShotDown.length, 1, 'one measured envelope for the down-aim key');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn'], 'the production Officer owns the walk, the guards, both shots, the dog call and the baton single (#521, #569, #599, #522, #654)');
-  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown', 'baton', 'batonReturn']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'lightLeft', 'lightRight'], 'the production Officer owns the walk, the guards, both shots, the dog call, the baton pair and both lights (#521, #569, #599, #522, #654, #651)');
+  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight']);
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
 });
@@ -1021,10 +1021,10 @@ test('the Officer chord routes through the shared command path while other seats
   const frame = (held: Partial<DirectionFrame>, events: InputEvent[] = []): FightInput =>
     ({ held: { ...directionFrame(idleInput()), ...held }, events, jump: false, dodge: false });
   const dirFrame = (held: Partial<DirectionFrame>): InputEvent[] => [{ type: 'directions', frame: { ...directionFrame(idleInput()), ...held } }];
-  // A plain light press resolves to the raw kind the shared gate refuses: nothing starts.
-  session.stepFrame(frame({}, [...dirFrame({}), { type: 'press', button: 'light' }]));
+  // A plain leg press is undeclared and starts nothing.
+  session.stepFrame(frame({}, [...dirFrame({}), { type: 'press', button: 'leadKick' }]));
   session.stepFrame(frame({}, dirFrame({})));
-  assert.equal(slot(s, 'p1').action, null, 'an unarmed press never invents a move');
+  assert.equal(slot(s, 'p1').action, null, 'an undeclared press never invents a move');
   // Back → forward + light is the chord both the keyboard and the pad answer.
   session.stepFrame(frame(back, dirFrame(back)));
   session.stepFrame(frame({}, dirFrame({})));

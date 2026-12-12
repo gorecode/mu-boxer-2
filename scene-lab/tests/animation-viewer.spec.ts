@@ -352,9 +352,9 @@ test('reference sections follow the registry: canvas cards, threat cards and per
     canvas.getContext('2d')!.getImageData(0, 0, 480, 270).data.some(channel => channel !== 0));
   expect(painted).toBe(true);
   const officerSection = page.locator('#viewer-references [data-character="officer"]');
-  await expect(officerSection.locator('.move-card')).toHaveCount(4);
+  await expect(officerSection.locator('.move-card')).toHaveCount(6);
   await expect(officerSection.locator('.move-card').first()).toContainText('Выстрел');
-  await expect(officerSection.locator('.move-card').last()).toContainText('Обратный удар дубинкой');
+  await expect(officerSection.locator('.move-card').last()).toContainText('Правый лёгкий');
   await expect(officerSection.locator('.viewer-empty')).toHaveCount(0);
 });
 

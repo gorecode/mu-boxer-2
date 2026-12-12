@@ -1,6 +1,6 @@
-import { combatData, freeze, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
+import { combatData, freeze, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { officerBatonBase, officerBatonReturnBase, officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { officerBatonBase, officerBatonReturnBase, officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit, spriteSets } from './sprite-sets.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -9,7 +9,9 @@ export type CelPhase = 'windup' | 'active' | 'settle' | 'recovery';
 export interface Cel { phase: CelPhase; duration: number; pose: number; hurt: Box[]; hit: Box[] }
 /** Ground slide of the worker thrust. Distances are arena pixels; the cel indices are the slide and the post-hit follow. */
 export interface ThrustTravel { slide: number; follow: number; slideCel: number; followCel: number }
-export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel }
+/** One cumulative forward offset per cel, in arena pixels; the shared controller travel reads it. */
+export type MoveAdvance = readonly number[];
+export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel; advance?: MoveAdvance }
 export type EditableMoveCatalog = Record<Attack, Move>;
 export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
@@ -17,6 +19,9 @@ export type CelsSnapshot = Record<Attack, Cel[]>;
 /** Limits shared by the cel editor and the move profile codec. */
 export const celLimits = { minDuration: 1 / combatData.simulationHz, maxDuration: 2, minX: -600, maxX: 600, minY: 0, maxY: 800 } as const;
 export function poseLimit(kind: Attack): number {
+  // The Officer's moves own the officer set (or their separately registered clips);
+  // the Boxer and Worker kinds keep their control family's pose set.
+  if (OFFICER_ATTACK_IDS.includes(kind)) return spriteSets.officer.count - 1;
   return fighterPoseLimit(workerAttacks.includes(kind));
 }
 export function boxValid(b: Box): boolean {
@@ -93,6 +98,9 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   // continues with its own turn, second-contact and closing-stow envelopes.
   if (kind === 'baton') return combatData.geometry.officerBaton[pose - officerBatonBase] ?? standing;
   if (kind === 'batonReturn') return combatData.geometry.officerBatonReturn[pose - officerBatonReturnBase] ?? standing;
+  // The light punches (#651) draw the approved five-cel set; each pose carries
+  // its own measured silhouette relative to that cel's registered anchor.
+  if (kind === 'lightLeft' || kind === 'lightRight') return combatData.geometry.officerLight[pose] ?? standing;
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }
@@ -177,7 +185,8 @@ export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMo
       damage: data.damage, level: data.level, push: data.push, hitstun: data.hitstun,
       stop: [...data.stop], reaction: data.reaction, lift: data.lift,
       ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}),
-      ...(data.travel ? { travel: { ...data.travel } } : {}), range: data.range,
+      ...(data.travel ? { travel: { ...data.travel } } : {}),
+      ...(data.advance ? { advance: [...data.advance] } : {}), range: data.range,
     })];
   })) as EditableMoveCatalog;
 }

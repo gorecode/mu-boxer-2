@@ -7,6 +7,7 @@ import { specialReady } from './cooldowns.ts';
 import { shotAmmo, shotDownInRange, shotInRange, startShot } from './shot.ts';
 import { opponentSeat, seatSlot } from './state.ts';
 import type { Seat } from './types.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
  * Provisional distance band of the campaign Officer (#504). Above the outer edge he
@@ -72,6 +73,9 @@ export class OfficerBrain implements CpuPolicy {
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
+    // A live action owns the body: a scripted or restored light still travels
+    // on the same motion rule, and the policy starts nothing mid-action.
+    if (me.action) { advanceWorkerTravel(this.context, slot, dt); return; }
     // The repeatable shepherd call (#569, #644): the shared gate reads the
     // standing stance, the live dog and the seat's own cooldown; this policy
     // only chooses the moment, and a grounded opponent that is neither down nor
