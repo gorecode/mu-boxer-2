@@ -133,13 +133,38 @@ function dashScene(): PreviewScene {
   };
 }
 
-/** A move preview, the standing-block preview, the dash preview or an Officer shot scene; the series card previews a jab. */
+/**
+ * The Officer baton single scene (#654): the granted Officer stages the ordinary
+ * heavy action against a standing target at its own contact distance, so the
+ * pause guide shows the four approved keys with the measured envelope and the
+ * resolved contact like the fight does.
+ */
+function batonScene(): PreviewScene {
+  const kind = moves.baton;
+  const distance = contactDistance('baton');
+  return {
+    steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
+      fight.player.action = { kind: 'baton', time: 0, connected: false };
+      return fight;
+    },
+  };
+}
+
+/** A move preview, the standing-block preview, the dash preview or an Officer shot or baton scene; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
   if (id === 'shot') return shotScene();
   if (id === 'shotDown') return shotDownScene();
   if (id === 'dogSummon') return dogSummonScene();
+  if (id === 'baton') return batonScene();
   return attackScene(id === 'series' ? 'jab' : id as Attack);
 }
 

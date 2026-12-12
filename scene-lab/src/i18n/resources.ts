@@ -435,6 +435,7 @@ export const hud = {
     dirtFlick: 'ПОДБРОС ЗЕМЛИ',
     shot: 'ВЫСТРЕЛ',
     shotDown: 'ВЫСТРЕЛ ВНИЗ',
+    baton: 'ДУБИНКА',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

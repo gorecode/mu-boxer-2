@@ -145,7 +145,7 @@ test('the legacy DTO button flags honor the declaration; direct fixture requests
   declared.session.dispose();
 });
 
-test('the campaign Officer answers his chord and no plain button', () => {
+test('the campaign Officer answers his chord and the plain heavy baton', () => {
   const officerRound = (): { session: FightSession; s: Fight } => {
     const match = legacyMatch();
     match.p1 = 'officer';
@@ -156,15 +156,19 @@ test('the campaign Officer answers his chord and no plain button', () => {
   };
   const declared = FIGHTERS.descriptor('officer').commands;
 
-  // A plain press starts nothing; a button the descriptor does not list is never buffered.
+  // Plain Heavy starts the granted baton; the other undeclared buttons start nothing
+  // and are never buffered.
   const quiet = officerRound();
-  for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
+  for (const button of ['light', 'leadKick', 'rearKick'] as const) {
     for (let i = 0; i < 20; i++) quiet.session.stepFrame(frame());
     quiet.session.stepFrame(frame({}, [...dirs(), press(button)]));
     assert.equal(kindOf(quiet.s.player), null, `a plain ${button} press starts nothing`);
     if (!declared.includes(button)) assert.equal(quiet.s.buffered, null, `a plain ${button} press is never buffered`);
   }
   assert.equal(quiet.s.actionSeq, 0);
+  quiet.session.stepFrame(frame({}, [...dirs(), press('heavy')]));
+  assert.equal(kindOf(quiet.s.player), 'baton', 'plain Heavy starts the granted baton single (#654)');
+  assert.equal(quiet.s.actionSeq, 1);
   quiet.session.dispose();
 
   // The chord of #521 still starts the granted shot with a button the descriptor does not list.
