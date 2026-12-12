@@ -252,10 +252,12 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   await expect.poll(async () => (await number(page, 'player-x')) - (await number(page, 'worker-x')), { timeout: 5000 }).toBeGreaterThan(0);
   expect(await number(page, 'worker-facing')).toBe(1);
   const mirrorKey = (await number(page, 'worker-x')) > (await number(page, 'player-x')) ? 'KeyD' : 'KeyA';
+  // The repeatable call (#644) may grip the Boxer mid-walk and park the pair
+  // inside the Officer's hold band, so the key stays held past the bite until
+  // the reopened distance plays the mirrored walk cels again.
   await page.keyboard.down(mirrorKey);
-  await page.clock.runFor(500);
+  await expect.poll(() => walkCel(page), { timeout: 15000 }).not.toBe('');
   await page.keyboard.up(mirrorKey);
-  await expect.poll(() => walkCel(page), { timeout: 5000 }).not.toBe('');
   await capture(page, info, 'officer-walk-mirror');
 
   // The landed punch: the walk is replaced by the approved idle cel at once.
@@ -277,7 +279,12 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await expect(page.locator('#result-copy')).toHaveText('Участковый больше не возражал.');
   const boxerHp = Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
-  expect(boxerHp, 'the blocked chips are the only damage the Boxer took').toBe(hpAfterMagazine);
+  // The spent CPU magazine keeps his shots out of the chase; the repeatable
+  // shepherd (#644) is the one legal damage source left, and each bite takes
+  // exactly 15% of the Boxer's health.
+  const bite = Math.round(200 * 0.15);
+  expect(hpAfterMagazine - boxerHp, 'the Boxer never heals during the chase').toBeGreaterThanOrEqual(0);
+  expect((hpAfterMagazine - boxerHp) % bite, 'only whole shepherd bites join the blocked chips').toBe(0);
   expect(boxerHp).toBeGreaterThan(0);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-result.png') });
   await page.screenshot({ path: info.outputPath('officer-result-full.png') });

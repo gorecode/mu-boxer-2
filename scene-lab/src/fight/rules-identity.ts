@@ -130,8 +130,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * the dog call gate on per-seat readiness the same way for the human and the CPU — the
  * timer starts at a confirmed release or the whistle, so a moment recorded before the
  * change replays with another request cadence and stays rejected.
+ * Version 38 is that bump for the repeatable dog call (#644): the per-round call cap
+ * leaves the state, the catalog and the gate, and the seat's own cooldown is the one
+ * limiter, so a moment recorded before the change replays with another request cadence
+ * and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 37;
+export const RULES_IDENTITY_VERSION = 38;
 
 export interface RulesIdentity { version: number; digest: string }
 

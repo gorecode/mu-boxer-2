@@ -98,20 +98,20 @@ export interface DirtFlickState {
   faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
 }
 /**
- * Session-owned dog summon (#568): the calls left per seat and the live summon of
- * each seat. A call is a timed Officer sequence, then the dog runs in from beyond
- * the screen edge behind its caller toward the opposing seat and resolves one of
- * three outcomes. At most one dog per seat is live; a call is spent when the
- * whistle begins, not when the request starts.
+ * Session-owned dog summon (#568): the live summon of each seat. A call is a
+ * timed Officer sequence, then the dog runs in from beyond the screen edge behind
+ * its caller toward the opposing seat and resolves one of three outcomes. At most
+ * one dog per seat is live; the seat's own cooldown (#641) is the one limiter of
+ * how often the call may start (#644), and the whistle commits the spend of its
+ * wait.
  */
 export type DogOutcome = 'guard' | 'bite' | 'cleared';
 /** `call` is the officer's turn/whistle/return; `run` the approach; `snap`, `hold` and `leave` the resolved outcome. */
 export type DogPhase = 'call' | 'run' | 'snap' | 'hold' | 'leave';
-/** Readonly lifecycle payload; `owner` is the calling slot, `calls` its remaining calls after the step. */
+/** Readonly lifecycle payload; `owner` is the calling slot. */
 export interface DogEvent {
   phase: 'call' | 'whistle' | 'enter' | 'contact' | 'release' | 'leave' | 'cancel';
   owner: 'player' | 'worker';
-  calls: number;
   outcome?: DogOutcome;
 }
 /** One live summon: the caller, the opposing slot it runs at, the phase clock and the dog's world position. */
@@ -132,8 +132,6 @@ export interface DogSummon {
   outcome: DogOutcome | null;
 }
 export interface DogSummonState {
-  /** Calls left per seat; a new round and the explicit practice reset restore the catalog count. */
-  calls: { player: number; worker: number };
   /** The live summon of each seat; a seat owns at most one. */
   active: { player: DogSummon | null; worker: DogSummon | null };
 }
@@ -212,7 +210,7 @@ export interface Fight {
   dirtFlick: DirtFlickState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
-  /** Per-seat dog calls and live shepherd summons (#568); full and idle until a seat owns the call. */
+  /** Live dog summons of each seat (#568); idle until a seat owns the call. */
   dogSummon: DogSummonState;
   /** Per-seat readiness of the opt-in shared special cooldowns (#641); every seat starts ready. */
   cooldowns: CooldownState;

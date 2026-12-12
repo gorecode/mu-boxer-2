@@ -709,18 +709,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const descriptor = fighters.descriptor(fight.match[seat]);
       const ownsShot = descriptor.grants.includes('shot');
       hud.bool(`${name}-ammo`, 'hidden', !ownsShot);
-      // The spent shepherd call (#569): the row follows the declaration and the live calls.
-      const ownsDog = descriptor.grants.includes('dogSummon');
-      hud.bool(`${name}-dog`, 'hidden', !ownsDog);
-      if (ownsDog) {
-        const calls = fight.dogSummon.calls[name];
-        hud.text(`${name}-dog-value`, String(calls));
-        hud.dataset(`${name}Dog`, String(calls));
-        hud.parentClass(`${name}-dog`, 'empty-dog', calls <= 0);
-        hud.attr(`${name}-dog`, 'aria-label', i18n.t('hud:dog.aria', { name: fighterName(fight.match[seat], fighters), count: calls }));
-      } else {
-        hud.dataset(`${name}Dog`, '');
-      }
       if (ownsShot) {
         const ammo = fight.shot.ammo[name];
         hud.text(`${name}-ammo-value`, String(ammo));

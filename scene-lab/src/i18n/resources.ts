@@ -249,10 +249,6 @@ export const hud = {
     label: 'ПАТРОНЫ',
     aria: 'Патроны: {{name}}',
   },
-  dog: {
-    label: 'СОБАКА',
-    aria: 'Вызовы собаки: {{count}}',
-  },
   roundNote: 'ОДИН БОЙ',
   aria: {
     shell: 'Арена боя',
