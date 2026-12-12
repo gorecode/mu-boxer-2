@@ -250,6 +250,9 @@ fileInput.addEventListener('change', () => {
   setStatus('loading', 'Читаем файл боя.');
   void file.text().then(adoptFile, () => setStatus('error', 'Не удалось прочитать файл.'));
 });
+// The HTML ships the picker disabled so a file cannot be chosen before this handler
+// exists; the arena art does not gate validation, so it is released here, not in load().
+fileInput.disabled = false;
 
 checkButton.addEventListener('click', runCheck);
 playButton.addEventListener('click', () => {
