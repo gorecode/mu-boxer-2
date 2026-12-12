@@ -139,8 +139,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * of his profile now resolves to that move instead of an ungranted raw kind, so a
  * moment recorded before the change replays with another command history and another
  * contact result.
+ * Version 40 is that bump for the linked baton return (#655): a landed first single
+ * opens one return link with its own clip, envelope, contact and finite recipe, so a
+ * moment recorded before the change replays with another command history and another
+ * contact result.
  */
-export const RULES_IDENTITY_VERSION = 39;
+export const RULES_IDENTITY_VERSION = 40;
 
 export interface RulesIdentity { version: number; digest: string }
 

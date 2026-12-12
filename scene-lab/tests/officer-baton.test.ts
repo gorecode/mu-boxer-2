@@ -87,24 +87,24 @@ test('the baton single is one authored four-key clip, one active contact and the
   assert.equal(combatData.geometry.officerBaton.length, 4);
   for (const cel of m.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerBaton[cel.pose - 20]);
   // The production grants: plain Heavy plus the unchanged shots and dog call.
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn']);
   assert.ok(fighterTouchInputs('officer').includes('heavy'), 'the touch panel keeps the plain Heavy button');
-  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 23, 'the four keys end the officer set');
+  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 26, 'the approved single and return keys end the officer set');
   const manifest = validateSpriteManifest(manifestJson);
   for (const [index, entry] of [[20, 'hidden-draw'], [21, 'reveal'], [22, 'first'], [23, 'stow']] as const) {
     assert.deepEqual(manifest.officer[index], { width: 692, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 }, entry);
   }
 });
 
-test('the runtime assets are certified: four sources, lossless WebP, SHA-256 and the registered ledger', () => {
+test('the runtime assets are certified: seven sources, lossless WebP, SHA-256 and the registered ledger', () => {
   type Record = {
     index: number; id: string; source: string; source_revision: string; source_sha256: string;
     runtime: string; runtime_sha256: string; rgba_matches_source: boolean; sole_above_anchor: number;
   };
   const records = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/baton-integration/runtime-assets.json', import.meta.url), 'utf8')) as Record[];
-  assert.deepEqual(records.map(record => record.index), [20, 21, 22, 23]);
-  assert.deepEqual(records.map(record => record.id), ['baton-hidden-draw', 'baton-reveal', 'baton-first', 'baton-stow']);
+  assert.deepEqual(records.map(record => record.index), [20, 21, 22, 23, 24, 25, 26]);
+  assert.deepEqual(records.map(record => record.id), ['baton-hidden-draw', 'baton-reveal', 'baton-first', 'baton-stow', 'baton-turn', 'baton-second', 'baton-return-stow']);
   const manifest = validateSpriteManifest(manifestJson);
   const sums = new Map(readFileSync(new URL('../../handoff/precinct-graphics/baton/SHA256SUMS', import.meta.url), 'utf8')
     .split('\n').map(line => line.trim()).filter(Boolean).map(line => {

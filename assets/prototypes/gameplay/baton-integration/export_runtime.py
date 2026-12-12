@@ -1,14 +1,15 @@
-"""Exports the approved Officer baton single to the runtime four-cel clip.
+"""Exports the approved Officer baton single and return swing to the runtime clips.
 
 Source of truth: handoff/precinct-graphics/baton at revision
 21e00f3f318dd5100d2625da0b64bd3e1aef1961, certified by its SHA256SUMS. The
 single plays hidden-draw (120 ms), reveal (60 ms), first contact (120 ms) and
-stow (120 ms) on the 692x590 canvas with the registered ground anchor
-(466, 570), source facing left and the shared Officer 1.07 art scale (#654).
-The four exact RGBA PNGs become lossless officer-20..23.webp; their measured
-silhouette envelopes fill geometry.officerBaton and the active hit box follows
-the approved first contact tip. Re-running is idempotent: every assertion must
-hold again.
+stow (120 ms); the linked return plays turn (120 ms), second contact (120 ms)
+and stow (120 ms) on the 692x590 canvas with the registered ground anchor
+(466, 570), source facing left and the shared Officer 1.07 art scale (#654,
+#655). The exact RGBA PNGs become lossless officer-20..26.webp; their measured
+silhouette envelopes fill geometry.officerBaton and geometry.officerBatonReturn
+and each active hit box follows its approved contact tip. Re-running is
+idempotent: every assertion must hold again.
 """
 from pathlib import Path
 from PIL import Image
@@ -30,7 +31,10 @@ SCALE = 1.07
 BASE = 20
 FRAME = dict(width=CANVAS[0], height=CANVAS[1], anchorX=ANCHOR[0], anchorY=ANCHOR[1], scale=SCALE)
 # Approved single order: far-hip draw, reveal, first high contact, stow.
-KEYS = [('hidden-draw', 20), ('reveal', 21), ('first', 22), ('stow', 23)]
+SINGLE = [('hidden-draw', 'hidden-draw', 20), ('reveal', 'reveal', 21), ('first', 'first', 22), ('stow', 'stow', 23)]
+# Approved return order (#655): the same baton carried across the torso, the
+# second high contact and the same closing stow drawing.
+RETURN = [('turn', 'turn', 24), ('second', 'second', 25), ('return-stow', 'stow', 26)]
 # Bands of the measured silhouette: legs, torso, head above the shoulders. The
 # same split as the idle, walk and shot envelopes at the common 1.07 scale.
 LEGS_TOP, TORSO_TOP = 192.6, 481.5
@@ -55,31 +59,40 @@ def crown(im):
     return round((ANCHOR[1] - im.getchannel('A').getbbox()[1]) * SCALE, 1)
 
 
+def contact_tip(registration, name):
+    x, y = registration[f'{name}Tip']
+    return (ANCHOR[0] - x) * SCALE, (ANCHOR[1] - y) * SCALE
+
+
 sums = dict(reversed(line.split()) for line in (source_dir / 'SHA256SUMS').read_text().splitlines() if line)
 registration = json.loads((source_dir / 'registration.json').read_text())
 assert tuple(registration['canvas']) == CANVAS and tuple(registration['anchor']) == ANCHOR, 'registration drifted'
 assert registration['facing'] == 'left' and registration['scale'] == SCALE, 'registration drifted'
 assert registration['actionMs']['single'] == [
     ['hidden-draw', 120], ['reveal', 60], ['first', 120], ['stow', 120]], 'single timing drifted'
+assert registration['actionMs']['double'] == [
+    ['hidden-draw', 120], ['reveal', 60], ['first', 120], ['turn', 120], ['second', 120], ['stow', 120]], 'double timing drifted'
 assert registration['actionDurationMs']['single'] == 420, 'single duration drifted'
+assert registration['actionDurationMs']['double'] == 660, 'double duration drifted'
 assert registration['firstTip'] == [132, 121], 'first contact tip drifted'
-first_forward = (ANCHOR[0] - registration['firstTip'][0]) * SCALE
-first_height = (ANCHOR[1] - registration['firstTip'][1]) * SCALE
+assert registration['secondTip'] == [129, 122], 'second contact tip drifted'
+first_forward, first_height = contact_tip(registration, 'first')
+second_forward, second_height = contact_tip(registration, 'second')
 
 manifest = json.loads(manifest_path.read_text())
 combat = json.loads(combat_path.read_text())
-assert len(manifest['officer']) in (BASE, BASE + len(KEYS)), 'the officer set does not end at the down-aim or baton cels'
+assert len(manifest['officer']) in (BASE + len(SINGLE), BASE + len(SINGLE) + len(RETURN)), 'the officer set does not end at the single or return cels'
 assert 'officerBaton' in combat['geometry'], 'the baton geometry section is missing'
 assert 'baton' in combat['moves'], 'the baton move is missing'
 
 records = []
-baton_boxes = []
-for name, pose in KEYS:
-    relative = f'frames/{name}.png'
+envelopes = {}
+for name, source_name, pose in SINGLE + RETURN:
+    relative = f'frames/{source_name}.png'
     source = source_dir / relative
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     assert sums[relative] == digest, source
-    assert registration['frames'][name]['sha256'] == digest, f'{name} registration hash drifted'
+    assert registration['frames'][source_name]['sha256'] == digest, f'{source_name} registration hash drifted'
     original = Image.open(source).convert('RGBA')
     assert original.size == CANVAS
     target = runtime_dir / f'officer-{pose}.webp'
@@ -87,18 +100,18 @@ for name, pose in KEYS:
     decoded = Image.open(target).convert('RGBA')
     assert original.tobytes() == decoded.tobytes(), f'{target} is not pixel-exact'
     # Support registration: both planted soles sit at the shared anchor, so the
-    # drawn figure keeps its arena floor across draw, contact and stow.
+    # drawn figure keeps its arena floor across draw, contact, turn and stow.
     alpha = decoded.getchannel('A').load()
     lowest = max(y for y in range(CANVAS[1]) for x in range(CANVAS[0]) if alpha[x, y] >= 128)
     assert -4 <= ANCHOR[1] - lowest <= 1, f'{name} sole at {ANCHOR[1] - lowest}px from the anchor'
-    # The registered contact tip of the first cel keeps opaque pixels: the pinned
-    # origin names the baton tip, not empty canvas.
-    if name == 'first':
-        tx, ty = registration['firstTip']
+    # The registered contact tip of each contact cel keeps opaque pixels: the
+    # pinned origin names the baton tip, not empty canvas.
+    if name in ('first', 'second'):
+        tx, ty = registration[f'{name}Tip']
         near = sum(1 for x in range(tx - 3, tx + 4) for y in range(ty - 3, ty + 4) if alpha[x, y] >= 128)
         assert near > 0, f'{name} contact tip neighborhood is empty'
     top = crown(decoded)
-    baton_boxes.append([measured_box(decoded, 0, LEGS_TOP), measured_box(decoded, LEGS_TOP, TORSO_TOP), measured_box(decoded, TORSO_TOP, top)])
+    envelopes[pose] = [measured_box(decoded, 0, LEGS_TOP), measured_box(decoded, LEGS_TOP, TORSO_TOP), measured_box(decoded, TORSO_TOP, top)]
     records.append(dict(key='officer', index=pose, id=f'baton-{name}',
                         source=f'handoff/precinct-graphics/baton/{relative}',
                         source_revision=SOURCE_REVISION, source_sha256=digest,
@@ -111,9 +124,12 @@ for name, pose in KEYS:
     else:
         assert manifest['officer'][pose] == FRAME, f'manifest entry {pose} drifted'
 
-assert len(manifest['officer']) == BASE + len(KEYS)
+assert len(manifest['officer']) == BASE + len(SINGLE) + len(RETURN)
 manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
+baton_boxes = [envelopes[pose] for _, _, pose in SINGLE]
+return_boxes = [envelopes[pose] for _, _, pose in RETURN]
 combat['geometry']['officerBaton'] = baton_boxes
+combat['geometry']['officerBatonReturn'] = return_boxes
 
 # The shipped single: the four registered drawings reference their measured
 # envelopes; hidden-draw and reveal are inactive windups, first is the one
@@ -132,27 +148,49 @@ for index in range(4):
                      hit=active_hit if phases[index] == 'active' else [], hurt=boxes[poses[index]]))
 assert combat['moves']['baton']['cels'] == cels, 'the baton cel schedule drifted'
 
+# The linked return (#655): the turn carries the same baton, the second cel is
+# the one active contact, the closing stow follows the approved double. The
+# return never re-draws: it starts from the carried baton and only stows at the
+# end, so each of its two contact windows resolves once.
+return_poses = [24, 25, 26]
+return_phases = ['windup', 'active', 'recovery']
+return_boxes_by_pose = {24: return_boxes[0], 25: return_boxes[1], 26: return_boxes[2]}
+second_hit = combat['moves']['batonReturn']['cels'][1]['hit']
+assert len(second_hit) == 1, 'the baton return carries exactly one contact'
+assert abs(second_hit[0]['right'] - second_forward) <= 2.5, 'the return hit box must follow the approved second tip'
+assert second_hit[0]['bottom'] <= second_height <= second_hit[0]['top'], 'the return hit box must cover the contact height'
+return_cels = []
+for index in range(3):
+    return_cels.append(dict(phase=return_phases[index], duration=0.12, pose=return_poses[index],
+                            hit=second_hit if return_phases[index] == 'active' else [],
+                            hurt=return_boxes_by_pose[return_poses[index]]))
+assert combat['moves']['batonReturn']['cels'] == return_cels, 'the baton return cel schedule drifted'
+for stat in ('damage', 'level', 'push', 'hitstun', 'stop', 'reaction', 'lift'):
+    assert combat['moves']['batonReturn'][stat] == combat['moves']['baton'][stat], f'the return {stat} must continue the same strike'
+
 
 def line(value):
     return json.dumps(value, separators=(',', ':'))
 
 
-def splice(text, key, value):
+def splice(text, key, value, after):
     """Keeps the catalog's one-line geometry style instead of reformatting the whole file."""
     body = f'    "{key}": {line(value)},'
     pattern = re.compile(rf'^    "{key}": [^\n]*$', re.MULTILINE)
     if pattern.search(text):
         return pattern.sub(lambda _: body, text, count=1)
-    anchor = re.search(r'^    "officerShotDown": [^\n]*,$', text, re.MULTILINE)
-    assert anchor, 'the officerShotDown geometry line is missing'
+    anchor = re.search(rf'^    "{after}": [^\n]*,$', text, re.MULTILINE)
+    assert anchor, f'the {after} geometry line is missing'
     return text[:anchor.end()] + '\n' + body + text[anchor.end():]
 
 
 text = combat_path.read_text()
-text = splice(text, 'officerBaton', baton_boxes)
+text = splice(text, 'officerBaton', baton_boxes, 'officerShotDown')
+text = splice(text, 'officerBatonReturn', return_boxes, 'officerBaton')
 combat_path.write_text(text)
 
 
 (root / 'runtime-assets.json').write_text(json.dumps(records, indent=1) + '\n')
-print('Officer baton single: four sources certified, lossless WebP pixel-exact, soles registered,')
-print(f'measured envelopes at scale {SCALE}; active contact follows the approved tip at {first_forward:.1f}px / {first_height:.1f}px')
+print('Officer baton single and return: seven sources certified, lossless WebP pixel-exact, soles registered,')
+print(f'measured envelopes at scale {SCALE}; first contact at {first_forward:.1f}px / {first_height:.1f}px,')
+print(f'return contact at {second_forward:.1f}px / {second_height:.1f}px')

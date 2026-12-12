@@ -100,7 +100,8 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
   const art = fighters.descriptor(character).art;
   const attack = f.action?.kind === 'shot' ? 'shot' as const
     : f.action?.kind === 'shotDown' ? 'shotDown' as const
-    : f.action?.kind === 'baton' ? 'baton' as const : null;
+    : f.action?.kind === 'baton' ? 'baton' as const
+    : f.action?.kind === 'batonReturn' ? 'batonReturn' as const : null;
   if (attack) return { category: art.spriteSet, index: celAt(attack, f.action!.time, catalog).cel.pose };
   const state = idleFallbackStatePose(character, f, fighters);
   if (state !== null) return { category: art.spriteSet, index: state };

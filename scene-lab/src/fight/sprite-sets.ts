@@ -1,4 +1,4 @@
-/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel and the approved baton single cels. */
+/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels and the approved baton return cels. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
@@ -21,6 +21,9 @@ export const officerShotDownCount = 1;
 /** The approved baton single (#654) after the down-aim cel: hidden draw, reveal, first contact and stow. */
 export const officerBatonBase = officerShotDownBase + officerShotDownCount;
 export const officerBatonCount = 4;
+/** The approved baton return (#655) after the single: turn, second contact and the closing stow. */
+export const officerBatonReturnBase = officerBatonBase + officerBatonCount;
+export const officerBatonReturnCount = 3;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -35,19 +38,19 @@ export const dogTugCount = 5;
  * stay in the loader adapter (`render.ts`). The `boxer` and `worker` sets own the pose
  * indices of their move catalogs; `officer` owns the two approved campaign idle cels,
  * the six approved walk C cels, the three approved shot B cels, the six
- * state/reaction cels, the two summon cels, the approved down-aim cel and the four
- * baton single cels, and the
+ * state/reaction cels, the two summon cels, the approved down-aim cel, the four
+ * baton single cels and the three baton return cels, and the
  * remaining sets are extra
  * fighter drawings or standalone VFX sprites that no pose geometry follows.
  * Worker poses 21..26 are the approved walk A «Ровный шаг» cycle; Officer poses
  * 2..7 are walk C, 8..10 are shot B, 11..16 are the crouch, both guards, hit,
- * fall and ground poses, 17..18 are the summon call cels, 19 is the down-aim cel (#522)
- * and 20..23 are the baton single (#654).
+ * fall and ground poses, 17..18 are the summon call cels, 19 is the down-aim cel (#522),
+ * 20..23 are the baton single (#654) and 24..26 the baton return (#655).
  */
 export const spriteSets = {
   boxer: { count: 28 },
   worker: { count: 27 },
-  officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount + officerShotDownCount + officerBatonCount },
+  officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount + officerShotDownCount + officerBatonCount + officerBatonReturnCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },

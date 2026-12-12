@@ -432,6 +432,7 @@ export const hud = {
     shot: 'ВЫСТРЕЛ',
     shotDown: 'ВЫСТРЕЛ ВНИЗ',
     baton: 'ДУБИНКА',
+    batonReturn: 'ОБРАТНЫЙ УДАР ДУБИНКОЙ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

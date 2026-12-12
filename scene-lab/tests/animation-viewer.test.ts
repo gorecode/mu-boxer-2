@@ -65,7 +65,7 @@ test('a valid idle-fallback fighter shows idle plus its declared walk, its owned
   assert.deepEqual(stateIds,
     ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the walk-and-shot fighter offers the idle, the declared walk, the approved guard states and the declared reaction art (#599, #600)');
-  assert.deepEqual(officer.scenes.filter(scene => scene.kind === 'attack').map(scene => scene.move), ['shot', 'shotDown', 'baton'],
+  assert.deepEqual(officer.scenes.filter(scene => scene.kind === 'attack').map(scene => scene.move), ['shot', 'shotDown', 'baton', 'batonReturn'],
     'the granted shots and the baton single are the move group entries');
   const fwd = new PreviewPlayer(resolveScene('officer', 'walkFwd', null));
   replay(fwd, Math.floor(fwd.totalSteps / 2));
