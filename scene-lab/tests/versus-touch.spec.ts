@@ -1362,4 +1362,85 @@ test.describe('touch-only versus', () => {
     await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-device', 'keys-p2');
     await expect(page.locator('.versus-fight .touch-controls')).toBeHidden();
   });
+
+  test('an Officer Dog tap spends that seat\'s call and the round keeps running at 844x390 (#623)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openLobby(page);
+    await page.locator('#versus-mode-cpu').tap();
+    await page.locator('#versus-seat-p1').tap();
+    await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'touch');
+    await page.locator('#versus-card-officer').tap();
+    await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p1', 'cursor');
+    await page.locator('#versus-ready-p1').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+    await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+    await page.locator('#versus-ready-p2').tap();
+    const arena = page.locator('#arena');
+    for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+    await page.clock.runFor(3600);
+    await expect(arena).toHaveAttribute('data-phase', 'fighting');
+
+    const cdp = await page.context().newCDPSession(page);
+    const finger = touchFinger(page, cdp);
+    const dogButton = panel('dogSummon');
+    const calls = async (): Promise<string | null> => arena.getAttribute('data-player-dog');
+    const clock = async (): Promise<number> => Number(await arena.getAttribute('data-time'));
+    /** The technique list scrolls: every gesture starts on a fully visible, hit-testable Dog button. */
+    const revealDog = async (): Promise<void> => {
+      await page.locator(dogButton).evaluate(element => element.scrollIntoView({ block: 'nearest' }));
+      await expectReachable(page, dogButton);
+    };
+    await expect(page.locator(dogButton)).toBeVisible();
+    await expect(arena).toHaveAttribute('data-player-dog', '1');
+    await expect(arena).toHaveAttribute('data-worker-dog', '');
+
+    // A cancelled tap and a drag past the tap slop start no call and the round runs on.
+    const before = await clock();
+    await revealDog();
+    await finger.down(dogButton);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await page.clock.runFor(600);
+    expect(await calls(), 'a cancelled tap starts no call').toBe('1');
+    await revealDog();
+    const box = await page.locator(dogButton).boundingBox();
+    expect(box, 'the Dog button has a box').not.toBeNull();
+    await finger.downAt(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    for (let step = 1; step <= 6; step++) await finger.moveTo(box!.x + box!.width / 2, box!.y + box!.height / 2 - step * 25);
+    await finger.up();
+    await page.clock.runFor(600);
+    expect(await calls(), 'a dragged tap starts no call').toBe('1');
+    expect(await clock(), 'the fight clock keeps advancing').toBeGreaterThan(before);
+    expect(errors, 'no page error so far').toEqual([]);
+
+    // The reported freeze: the clean tap must reach the model as the one-shot
+    // request. The shared gate still decides, so a tap that lands while the
+    // Officer is busy is repeated the way a player would repeat it.
+    let spent = false;
+    for (let attempt = 0; attempt < 5 && !spent; attempt++) {
+      expect(await runUntil(page, 2500, () => idle(page)), 'the Officer is free').toBe(true);
+      await revealDog();
+      await finger.down(dogButton);
+      await finger.up();
+      spent = await runUntil(page, 1200, async () => (await calls()) === '0');
+    }
+    expect(spent, 'the tap spends the Officer call').toBe(true);
+    await expect(arena).toHaveAttribute('data-worker-dog', '');
+    const spentAt = await clock();
+    expect(errors, 'the tap raises no page error').toEqual([]);
+
+    // A second tap after spending starts no call and leaves combat running.
+    await revealDog();
+    await finger.down(dogButton);
+    await finger.up();
+    await page.clock.runFor(1200);
+    expect(await calls(), 'a second tap starts no call').toBe('0');
+    expect(await clock(), 'the fight clock keeps advancing').toBeGreaterThan(spentAt);
+    await expect(arena).toHaveAttribute('data-phase', 'fighting');
+    expect(errors, 'no page error at all').toEqual([]);
+    await page.screenshot({ path: info.outputPath('versus-touch-dog-call.png') });
+  });
 });
