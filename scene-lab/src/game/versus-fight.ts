@@ -658,6 +658,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       canvas.focus({ preventScroll: true });
     }
     paintChrome();
+    // A new round starts a new effect world: a spent flash must not bleed across the reset.
+    renderer?.clear();
     renderer?.draw(round.state, options.showHitboxes, camera.view());
   }
 
@@ -720,6 +722,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       pair.clear();
       round.clearInput();
     }
+    // The common fight presentation reads the same combat events as the sound path:
+    // impact feedback and one-shot cues (the Officer's muzzle flash) reach Versus too.
+    renderer?.events(view.events, view);
     for (const event of view.events) audio.event(event, { player: view.match.p1, worker: view.match.p2 });
     const ending = view.ending;
     if (ending && launchId !== null && !reported.has(ending.stage)) {

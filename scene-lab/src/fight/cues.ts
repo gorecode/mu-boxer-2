@@ -84,44 +84,55 @@ export function cueFromEvent(event: DeepReadonly<FightEvent>, s: FightView): Cue
   };
 }
 
-/** One presentation particle: the burst shape a cue handler emits into the host's own effect list. */
-export interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
+/** Visual duration of the flash (#643): the 50 ms the approved previews hold it for. */
+export const MUZZLE_FLASH_SECONDS = 0.05;
+
+/**
+ * One muzzle flash effect the cue handler emits into the host's own effect list:
+ * the registered muzzle in canvas coordinates, the unit direction of the fired
+ * line with the shooter's facing already applied, and the lifetime the host
+ * ages on its own clock.
+ */
+export interface MuzzleFlashEffect {
+  /** Canvas position of the registered muzzle. */
+  x: number;
+  y: number;
+  /** Downrange unit x of the fired line; level for B, descending for the down shot. */
+  dx: number;
+  /** Downward unit y of the fired line in canvas coordinates; zero for the level aim. */
+  dy: number;
+  /** Seconds left before the host drops the flash. */
+  life: number;
+  /** Lifetime the flash spawned with. */
+  max: number;
+  /** Size multiplier: the approved flash, smaller in reduced motion. */
+  size: number;
+}
 
 export interface MuzzleFlashOptions {
-  /** The host's deterministic seed counter, shared with its other bursts. */
-  readonly seed: () => number;
-  /** Where the burst goes: the host's own particle list, which owns the clock and the reset. */
-  readonly spawn: (particle: Particle) => void;
-  /** Reduced motion keeps the outcome readable through the ordinary contact tags alone. */
+  /** Where the flash goes: the host's own effect list, which owns the clock and the reset. */
+  readonly spawnFlash: (flash: MuzzleFlashEffect) => void;
+  /** Reduced motion keeps a smaller flash instead of the full burst. */
   readonly reducedMotion: boolean;
 }
 
 /**
- * Restrained muzzle flash of the Officer shot release (#521, #522): a short warm
- * burst biased downrange from the registered muzzle along the fired aim's own
- * line — level for B, descending for the down shot — mirrored with the
- * shooter's facing exactly like the art and the hitscan. No fireball, no
- * smoke and no blood. The resolved hit, block or miss feedback then arrives on
- * the ordinary contact events.
+ * The Officer's muzzle flash (#521, #522, #643): one warm star with a bright
+ * core at the registered muzzle, angled along the fired aim's own line — level
+ * for B, descending for the down shot — and mirrored with the shooter's facing
+ * exactly like the art and the hitscan. The resolved hit, block or miss
+ * feedback then arrives on the ordinary contact events.
  */
 export function muzzleFlashHandler(options: MuzzleFlashOptions): CueHandlers[typeof SHOT_RELEASE] {
   return cue => {
-    if (options.reducedMotion) return;
-    const { run, fall } = cue.aim;
-    const down = cue.aim.kind === 'shotDown';
-    const x = cue.x, y = combatData.arena.ground - cue.y;
-    for (let i = 0; i < 9; i++) {
-      const seed = options.seed();
-      const angle = (seed % 5 - 2) * .3;
-      const speed = 120 + seed % 140;
-      const life = .16 + (seed % 4) * .03;
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      options.spawn({
-        x, y,
-        vx: cue.facing * (cos * run - sin * fall) * speed,
-        vy: (cos * fall + sin * run) * speed - 30 * (down ? 0 : 1),
-        life, max: life, color: seed % 3 ? '#ffd27a' : '#ffcd95', size: 2,
-      });
-    }
+    options.spawnFlash({
+      x: cue.x,
+      y: combatData.arena.ground - cue.y,
+      dx: cue.facing * cue.aim.run,
+      dy: cue.aim.fall,
+      life: MUZZLE_FLASH_SECONDS,
+      max: MUZZLE_FLASH_SECONDS,
+      size: options.reducedMotion ? .55 : 1,
+    });
   };
 }
