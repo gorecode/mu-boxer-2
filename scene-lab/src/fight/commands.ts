@@ -135,10 +135,11 @@ export function officerChordAim(state: CommandState, input: Input, facing: numbe
 
 /**
  * The Officer's plain buttons: the raw kinds the shared gate authorizes per grant,
- * read without opening a chord window (#636).
+ * read without opening a chord window (#636). The heavy button names the approved
+ * baton single (#654); a seat that does not grant it is refused by the same gate.
  */
 export function officerButton(button: PressButton): Attack | 'light' {
-  return button === 'light' ? 'light' : button === 'heavy' ? 'heavy' : button === 'leadKick' ? 'leadKick' : 'rearKick';
+  return button === 'light' ? 'light' : button === 'heavy' ? 'baton' : button === 'leadKick' ? 'leadKick' : 'rearKick';
 }
 
 /**

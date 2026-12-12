@@ -129,8 +129,8 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.deepEqual(downMove.cels.map(cel => cel.pose), [8, 9, 19, 19, 9, 8], 'the down cels reuse B\'s draw and holster keys around the approved down-aim key');
   for (const cel of downMove.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
   assert.deepEqual(combatData.geometry.officerShotDown.length, 1, 'one measured envelope for the down-aim key');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon'], 'the production Officer owns the walk, the guards, both shots and the dog call (#521, #569, #599, #522)');
-  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton'], 'the production Officer owns the walk, the guards, both shots, the dog call and the baton single (#521, #569, #599, #522, #654)');
+  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown', 'baton']);
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
 });

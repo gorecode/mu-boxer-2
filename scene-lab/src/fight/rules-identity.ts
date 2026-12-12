@@ -134,8 +134,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * leaves the state, the catalog and the gate, and the seat's own cooldown is the one
  * limiter, so a moment recorded before the change replays with another request cadence
  * and stays rejected.
+ * Version 39 is that bump for the Officer's standing baton single (#654): the catalog
+ * gains its four-key clip, measured envelope and one contact, and the plain heavy press
+ * of his profile now resolves to that move instead of an ungranted raw kind, so a
+ * moment recorded before the change replays with another command history and another
+ * contact result.
  */
-export const RULES_IDENTITY_VERSION = 38;
+export const RULES_IDENTITY_VERSION = 39;
 
 export interface RulesIdentity { version: number; digest: string }
 

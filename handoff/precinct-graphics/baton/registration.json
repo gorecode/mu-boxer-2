@@ -1,0 +1,147 @@
+{
+  "canvas": [
+    692,
+    590
+  ],
+  "anchor": [
+    466,
+    570
+  ],
+  "scale": 1.07,
+  "facing": "left",
+  "previousTip": [
+    79,
+    104
+  ],
+  "firstTip": [
+    132,
+    121
+  ],
+  "secondTip": [
+    129,
+    122
+  ],
+  "boxerContactRows": [
+    91,
+    93
+  ],
+  "frames": {
+    "idle": {
+      "sha256": "ae0ec991954f352eedc8c72b546baa0a226e4b713a4bba79661a056c62bb03fe",
+      "bbox": [
+        310,
+        49,
+        629,
+        570
+      ]
+    },
+    "hidden-draw": {
+      "sha256": "d9f7508cd2b0ad5e7da97642d2840f7122eb4df02aa172cf17a5c7cf61f27ed8",
+      "bbox": [
+        310,
+        57,
+        629,
+        570
+      ]
+    },
+    "reveal": {
+      "sha256": "7f616d24410f4127f8e8442f58a17a1a06acbdc2dc93ebb608a66c24c25bc501",
+      "bbox": [
+        310,
+        57,
+        629,
+        570
+      ]
+    },
+    "stow": {
+      "sha256": "5b9e3c44a6b94684f80620ab2248637bdaad94bf33c599607f8c1729dfa0a7e2",
+      "bbox": [
+        310,
+        56,
+        629,
+        570
+      ]
+    },
+    "first": {
+      "sha256": "58ba092250ff3d8fe778c597eddc5031a2fb52cd69355f242df575debcb28e13",
+      "bbox": [
+        130,
+        62,
+        629,
+        570
+      ]
+    },
+    "turn": {
+      "sha256": "8a5deea9ed2a0a9ffc94d9f09f0d13bfadf82fc27e4bfa37834b7b255a320d29",
+      "bbox": [
+        310,
+        47,
+        645,
+        570
+      ]
+    },
+    "second": {
+      "sha256": "7b6150154ecc5a32a85fc08fd0cbf9d548702f9cf2704cb85a71c17928c23e64",
+      "bbox": [
+        127,
+        66,
+        629,
+        570
+      ]
+    }
+  },
+  "actionMs": {
+    "single": [
+      [
+        "hidden-draw",
+        120
+      ],
+      [
+        "reveal",
+        60
+      ],
+      [
+        "first",
+        120
+      ],
+      [
+        "stow",
+        120
+      ]
+    ],
+    "double": [
+      [
+        "hidden-draw",
+        120
+      ],
+      [
+        "reveal",
+        60
+      ],
+      [
+        "first",
+        120
+      ],
+      [
+        "turn",
+        120
+      ],
+      [
+        "second",
+        120
+      ],
+      [
+        "stow",
+        120
+      ]
+    ]
+  },
+  "previewIdleBookendsMs": [
+    540,
+    800
+  ],
+  "actionDurationMs": {
+    "single": 420,
+    "double": 660
+  }
+}
