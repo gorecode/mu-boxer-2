@@ -302,6 +302,89 @@ test('a refused replacement file keeps the accepted replay, its position and the
   expect(errors).toEqual([]);
 });
 
+test('a delayed Replay module keeps the picker disabled and validation independent of the art (#671)', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const fixture = officerReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
+
+  // The entry chunk is held the way a slow connection holds it: the HTML paints
+  // without the import handler, while the arena art requests are held separately.
+  let releaseModule!: () => void;
+  const moduleGate = new Promise<void>(resolve => { releaseModule = resolve; });
+  const moduleRequests: string[] = [];
+  await page.route(/\/assets\/replay-[^/]+\.js(?:\?|$)/, async route => {
+    moduleRequests.push(route.request().url());
+    await moduleGate;
+    await route.continue();
+  });
+  let releaseArt!: () => void;
+  const artGate = new Promise<void>(resolve => { releaseArt = resolve; });
+  const artRequests: string[] = [];
+  await page.route('**/art/fight/**', async route => {
+    artRequests.push(route.request().url());
+    await artGate;
+    await route.continue();
+  });
+
+  await page.goto('./replay.html', { waitUntil: 'commit' });
+  const fileInput = page.locator('#replay-file');
+  const status = page.locator('#replay-status');
+  const play = page.locator('#replay-play');
+  const arena = page.locator('#replay-arena');
+  await expect.poll(() => moduleRequests.length, { message: 'the Replay module request is held' }).toBe(1);
+  await expect(fileInput).toBeVisible();
+  await expect(fileInput, 'the initial HTML renders the picker disabled').toBeDisabled();
+
+  // Released to the browser, the module enables the picker before it asks for art.
+  releaseModule();
+  await expect(fileInput).toBeEnabled();
+  await expect.poll(() => artRequests.length, { message: 'the arena art request is held' }).toBeGreaterThan(0);
+  await expect(page.locator('#replay-check')).toBeDisabled();
+
+  // A single valid selection validates while the art is still loading; playback waits for it.
+  await fileInput.setInputFiles(fixture);
+  await expect(status).toHaveAttribute('data-state', 'match');
+  await expect(status).toContainText('СОВПАЛО');
+  await expect(page.locator('#replay-check')).toBeEnabled();
+  await expect(play, 'playback waits for the arena art').toBeDisabled();
+  await expect(arena).toHaveAttribute('data-ready', 'false');
+
+  releaseArt();
+  await expect(play, 'Play becomes available after the art loads').toBeEnabled();
+  await expect(arena).toHaveAttribute('data-ready', 'true');
+
+  // A malformed replacement reports its reason and leaves the accepted recording (#556).
+  const malformed = JSON.parse(fixture.buffer.toString('utf8'));
+  malformed.config.match.p2 = 'bandit';
+  const malformedPath = info.outputPath('malformed-replacement.json');
+  await writeFile(malformedPath, JSON.stringify(malformed));
+  await fileInput.setInputFiles(malformedPath);
+  await expect(status).toHaveAttribute('data-state', 'error');
+  await expect(status).toContainText('незарегистрированного бойца');
+  await expect(arena, 'the accepted recording is preserved').toHaveAttribute('data-total', String(data.steps));
+  await expect(arena).toHaveAttribute('data-ready', 'true');
+  await expect(play).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('a failed arena art load does not disable the Replay picker or validation (#671)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/art/fight/**', route => route.abort());
+  await page.goto('./replay.html');
+  const fileInput = page.locator('#replay-file');
+  const status = page.locator('#replay-status');
+  await expect(fileInput).toBeEnabled();
+  await expect(status).toHaveAttribute('data-state', 'error');
+  await fileInput.setInputFiles(officerReplayFixture());
+  await expect(status).toHaveAttribute('data-state', 'match');
+  await expect(page.locator('#replay-check')).toBeEnabled();
+  await expect(page.locator('#replay-play')).toBeDisabled();
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-ready', 'false');
+  expect(errors).toEqual([]);
+});
+
 test('a contradictory single-contact checkpoint is refused alone and as a replacement at a nonzero step (#579)', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
