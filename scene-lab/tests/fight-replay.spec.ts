@@ -547,31 +547,60 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
   expect(errors).toEqual([]);
 });
 
-test('a replay seek ages the Officer muzzle flash by the rebuilt time (#663)', async ({ page }) => {
+test('a replay seek ages the Officer muzzle flash exactly like playback (#663, #667)', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  // One replay step per drawn frame (#667): the harness replaces requestAnimationFrame
+  // with a pump advancing fake time by exactly one 120 Hz step per frame, so the page's
+  // own playback loop draws the compared steps exactly and deterministically.
+  await page.addInitScript(() => {
+    const slots: FrameRequestCallback[] = [];
+    let now = 0;
+    window.requestAnimationFrame = callback => { slots.push(callback); return slots.length; };
+    (window as unknown as { __frameStep: (ms: number) => void }).__frameStep = (ms: number) => {
+      now += ms;
+      slots.shift()?.(now);
+    };
+  });
+  const frameStep = (ms: number): Promise<void> =>
+    page.evaluate(explicit => (window as unknown as { __frameStep: (ms: number) => void }).__frameStep(explicit), ms);
   const fixture = officerReplayFixture();
   const release = officerReleaseEvent();
   const muzzle = { x: release.x, y: combatData.arena.ground - release.y };
   const core = () => flashCorePixels(page, muzzle, 80, '#replay-arena');
 
-  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
   await page.goto('./replay.html');
   await page.locator('#replay-file').setInputFiles(fixture);
   const arena = page.locator('#replay-arena');
   const seekStep = page.locator('#replay-seek-step');
   const play = page.locator('#replay-play');
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  // The pump owns every frame: idle frames draw the art as soon as loading settles.
+  for (let i = 0; i < 400 && (await arena.getAttribute('data-ready')) !== 'true'; i++) {
+    await frameStep(16.8);
+  }
   await expect(arena).toHaveAttribute('data-ready', 'true');
 
-  const t0 = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(new Date(t0 + 50));
+  const seekTo = async (step: number): Promise<void> => {
+    await seekStep.fill(String(step));
+    await seekStep.press('Enter');
+    await expect(arena).toHaveAttribute('data-step', String(step));
+  };
+  const playTo = async (step: number): Promise<void> => {
+    await play.click();
+    for (let i = 0; i < 400 && Number(await arena.getAttribute('data-step')) < step; i++) {
+      await frameStep(1000 / 120);
+    }
+    await expect(arena).toHaveAttribute('data-step', String(step));
+    await play.click();
+    await expect(play).toHaveText('ИГРАТЬ');
+  };
 
-  // Ordinary batched playback still draws a newly released flash: the frozen clock
-  // stops on the drawn frame that carries the release.
+  // Ordinary batched playback still draws a newly released flash: each pumped frame
+  // runs two recorded steps before its draw, and the fresh flash keeps a full draw.
   await play.click();
   for (let i = 0; i < 400 && Number(await arena.getAttribute('data-step')) < release.step; i++) {
-    await page.clock.fastForward(16);
+    await frameStep(16.8);
   }
   const live = Number(await arena.getAttribute('data-step'));
   expect(live, 'the pause caught the release inside its lifetime').toBeGreaterThanOrEqual(release.step);
@@ -580,28 +609,43 @@ test('a replay seek ages the Officer muzzle flash by the rebuilt time (#663)', a
   await expect(play).toHaveText('ИГРАТЬ');
   expect(await core(), 'batched playback draws the fresh flash').toBeGreaterThan(250);
 
-  // Sequential playback runs the same flash out: at 100 ms after the release the
-  // muzzle is clean again.
+  // Sequential batched playback runs the same flash out: at 100 ms after the
+  // release the muzzle is clean again.
   await play.click();
   for (let i = 0; i < 400 && Number(await arena.getAttribute('data-step')) < release.step + 12; i++) {
-    await page.clock.fastForward(16);
+    await frameStep(16.8);
   }
   await play.click();
   await expect(play).toHaveText('ИГРАТЬ');
   expect(Number(await arena.getAttribute('data-step'))).toBeGreaterThanOrEqual(release.step + 12);
   expect(await core(), 'sequential playback expires the flash by 100 ms').toBeLessThan(NO_FLASH_MAX);
 
-  // The seek paths answer the same way: the rebuilt steps age the flash, so a seek
-  // inside the lifetime shows the remainder and everything older shows nothing.
-  const seekTo = async (step: number): Promise<void> => {
-    await seekStep.fill(String(step));
-    await seekStep.press('Enter');
-    await expect(arena).toHaveAttribute('data-step', String(step));
-  };
+  // One step per frame is the playback reference (#667): the release frame itself
+  // draws at full life and five steps later, at 41.7 ms, the fade is still visible.
+  await seekTo(release.step - 8);
+  await playTo(release.step);
+  const playbackRelease = await core();
+  await playTo(release.step + 5);
+  const playbackFade = await core();
+  expect(playbackRelease, 'one-step playback draws the release frame at full brightness').toBeGreaterThan(250);
+  expect(playbackFade, 'one-step playback still fades visibly 41.7 ms after the release').toBeGreaterThan(NO_FLASH_MAX);
+  expect(playbackFade, 'the 41.7 ms fade is well below the full flash').toBeLessThan(playbackRelease / 3);
+
+  // The seek paths answer the same way: the rebuilt steps age the flash only after
+  // its release, so the release frame keeps the full draw, a step inside the
+  // lifetime shows the same remainder playback does, and 50 ms and older show nothing.
   await seekTo(release.step - 8);
   expect(await core(), 'a seek before the release shows no flash').toBeLessThan(NO_FLASH_MAX);
   await seekTo(release.step + 1);
   expect(await core(), 'a seek inside the flash lifetime shows the aged flash').toBeGreaterThan(50);
+  await seekTo(release.step);
+  expect(await core(), 'a seek to the release step keeps the full first draw').toBe(playbackRelease);
+  await seekTo(release.step + 5);
+  const seekFade = await core();
+  expect(seekFade, 'a seek 41.7 ms after the release still fades visibly').toBeGreaterThan(NO_FLASH_MAX);
+  expect(seekFade, 'the seek fade matches the playback fade at +41.7 ms').toBe(playbackFade);
+  await seekTo(release.step + 6);
+  expect(await core(), 'a seek to 50 ms after the release shows nothing').toBeLessThan(NO_FLASH_MAX);
   await seekTo(release.step + 12);
   expect(await core(), 'a seek to 100 ms after the release agrees with playback').toBeLessThan(NO_FLASH_MAX);
   await seekTo(release.step + 18);
