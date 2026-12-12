@@ -149,19 +149,24 @@ export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outco
 export interface ShotPending { owner: 'player' | 'worker'; exec: number; remaining: number }
 /**
  * Session-owned shot state (#520): a per-seat magazine plus at most one armed release
- * window per seat. The pacing CPU's pending cadence deadline rides here too (#576), so a
- * saved or restored moment keeps the Officer's next allowed attempt.
+ * window per seat. The shared readiness between releases (#641) lives in `Fight.cooldowns`,
+ * not here.
  */
 export interface ShotState {
   /** Remaining shots of each seat; refilled by a new round and the explicit practice reset. */
   ammo: { player: number; worker: number };
   pending: { player: ShotPending | null; worker: ShotPending | null };
-  /**
-   * Fight-clock second of each seat's next allowed CPU shot attempt (#576). The paced
-   * Officer policy reads and advances its own seat's deadline; a fresh round and the
-   * explicit practice reset initialize it disarmed at 0.
-   */
-  nextShotAt: { player: number; worker: number };
+}
+/**
+ * Session-owned readiness of the opt-in special cooldowns (#641): the fight-clock second
+ * when each seat may ask for the special again, disarmed at 0. Both shot aims share the
+ * `shot` timer and start it at a confirmed release; the dog call starts its own timer at
+ * the whistle. The gate reads the same deadlines for the human and the CPU, and a saved
+ * or restored moment keeps the same remaining wait the uninterrupted session had.
+ */
+export interface CooldownState {
+  shot: { player: number; worker: number };
+  dogSummon: { player: number; worker: number };
 }
 /**
  * Dirt-flick policy state of the Worker brain (#260): the decision memory rides in the DTO
@@ -209,6 +214,8 @@ export interface Fight {
   shot: ShotState;
   /** Per-seat dog calls and live shepherd summons (#568); full and idle until a seat owns the call. */
   dogSummon: DogSummonState;
+  /** Per-seat readiness of the opt-in shared special cooldowns (#641); every seat starts ready. */
+  cooldowns: CooldownState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';

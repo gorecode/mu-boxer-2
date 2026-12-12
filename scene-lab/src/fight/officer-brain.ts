@@ -1,6 +1,5 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
-import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { startDogSummon } from './dog.ts';
@@ -57,13 +56,13 @@ export function officerShotDownOpportunity(context: CombatContext, seat: Seat): 
  * other request with idle; each step revalidates the request and its live
  * eligibility before the body moves or the gun fires. The shots ride the same gate
  * through the ordinary request path: he asks only while his magazine holds, the
- * cadence allows another attempt and the chosen aim sees its target — the
+ * shared cooldown allows another attempt and the chosen aim sees its target — the
  * horizontal band for a standing opponent, the descending query for a crouching
  * one — and a refused request never invents an ungranted attack. The
  * once-per-round shepherd call (#569) also rides the shared gate: a grounded
  * opponent is the moment, and a spent call simply refuses. The passive components
  * still process damage, hitstop, displacement, HP and the round result on the
- * ordinary path. The policy runs in either seat (#544): body, magazine, cadence,
+ * ordinary path. The policy runs in either seat (#544): body, magazine, cooldown,
  * call and walk grant are all read by the seat it was built for.
  */
 export class OfficerBrain implements CpuPolicy {
@@ -87,21 +86,19 @@ export class OfficerBrain implements CpuPolicy {
       this.context.fighter(slot).motion.move(0, dt);
       return;
     }
-    // The paced shot (#521, #522): requested only while the grant, the magazine, the
-    // live state and the cadence answer together, and never mid-recovery. A crouching
-    // target the descending query reaches gets the downward aim; every ordinary
-    // standing target keeps the horizontal choice, at the same spacing and pacing.
-    // The deadline rides in the fight state (#576): a saved or restored moment keeps
-    // the same next allowed attempt the uninterrupted session had.
-    if (s.time >= s.shot.nextShotAt[slot]) {
+    // The shot (#521, #522): requested only while the grant, the magazine, the live
+    // state and the seat's own shared cooldown answer together, and never
+    // mid-recovery. A crouching target the descending query reaches gets the downward
+    // aim; every ordinary standing target keeps the horizontal choice, at the same
+    // spacing. The cooldown is the gate's one readiness rule (#641), the same for the
+    // human and this policy: a refused wait invents nothing, and the walk below still
+    // repositions while the special is unavailable.
+    {
       const down = officerShotDownOpportunity(this.context, this.seat);
       const fired = down
         ? startShot(this.context, this.seat, 'shotDown')
         : officerShotOpportunity(this.context, this.seat) && startShot(this.context, this.seat);
-      if (fired) {
-        s.shot.nextShotAt[slot] = s.time + combatData.shot.cpuCooldown;
-        return;
-      }
+      if (fired) return;
     }
     const gap = Math.abs(p.x - me.x), toward = Math.sign(p.x - me.x);
     const direction = gap > officerApproachAbove ? toward : gap < officerRetreatBelow ? -toward : 0;

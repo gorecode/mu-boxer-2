@@ -211,12 +211,15 @@
       "maxActivePerOwner": 1
     }
   },
+  "cooldowns": {
+    "shot": 1.1,
+    "dogSummon": 8
+  },
   "shot": {
     "release": 0.19,
     "range": 600,
     "hitShare": 0.25,
     "magazine": 6,
-    "cpuCooldown": 1.1,
     "muzzle": { "ahead": 188.32, "height": 461.17 },
     "down": {
       "release": 0.19,
