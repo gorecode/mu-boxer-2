@@ -221,6 +221,7 @@ test('the standalone fight host answers plain Light from touch and the standard 
   await page.locator('#start').click();
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-player-character', 'officer');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.locator('.arena-shell').focus();
 
   // The Officer touch panel keeps the shared Light button; its tap starts the left.
