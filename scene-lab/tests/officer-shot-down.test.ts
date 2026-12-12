@@ -114,7 +114,7 @@ test('the descending aim hits a grounded crouch at the preview spacing and the h
   }
 });
 
-test('a facing low guard blocks the descending line for the chip; a standing facing guard does not', () => {
+test('a facing low guard breaks outright under the descending aim; a standing facing guard does not (#642)', () => {
   for (const shooter of ['p1', 'p2'] as const) {
     const victim: 'p1' | 'p2' = shooter === 'p1' ? 'p2' : 'p1';
     const frames = shooter === 'p1' ? { p1: idle(), p2: holdDownBlock() } : { p1: holdDownBlock(), p2: idle() };
@@ -125,10 +125,10 @@ test('a facing low guard blocks the descending line for the chip; a standing fac
     const release = fireDownAndRelease(guarded, shooter, frames);
     const shotEvent = release.events.find(event => event.type === 'shot')!;
     assert.equal(shotEvent.shot!.outcome, 'blocked', `${shooter}: the facing low guard covers the descending line`);
-    const blockEvent = release.events.find(event => event.type === 'block')!;
-    assert.equal(blockEvent.attack, 'shotDown');
-    assert.equal(blockEvent.power, 25, 'the chip is exactly 12.5% of max health');
-    assert.equal(slot(s, victim).hp, 175, 'the guard takes the chip once');
+    const breakEvent = release.events.find(event => event.type === 'break')!;
+    assert.equal(breakEvent.attack, 'shotDown');
+    assert.equal(breakEvent.power, 0, 'the break carries no damage number');
+    assert.equal(slot(s, victim).hp, 200, 'the guard breaks for zero HP');
     guarded.dispose();
 
     // The standing facing guard drops over the descending line: full damage.

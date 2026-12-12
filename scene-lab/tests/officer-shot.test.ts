@@ -101,7 +101,7 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.equal(tuning.range, 600, 'one authored forward range from the muzzle');
   assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
   assert.equal(tuning.hitShare, 0.25);
-  assert.equal(tuning.hitShare * tuning.blockedShareOfHit, 0.125, 'a held facing guard takes half of the hit share');
+  assert.equal('blockedShareOfHit' in tuning, false, 'a guarded shot keeps no chip share: it breaks the guard outright (#642)');
   assert.equal(tuning.cpuCooldown, 1.1, 'the paced CPU cadence ships in the catalog');
   // The muzzle derives from the pinned shot-b registration (anchor [364,570], muzzle
   // [188,139] on the b-shot cel, actor scale 1.07, facing left).
@@ -184,41 +184,39 @@ test('a clean hit takes 25% of the target max health from either seat and facing
   left.dispose();
 });
 
-test('a held facing guard chips 12.5% once and keeps the block reaction', () => {
+test('a facing guard breaks outright with zero HP damage (#642)', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
   assert.equal(round.requestShot('p1'), true);
-  const release = stepUntil(round, events => events.some(event => event.type === 'block' || event.type === 'break'), 90, { p2: holdBlock() });
-  assert.equal(s.worker.hp, 175, 'the held guard chips exactly 25 of 200');
-  assert.equal(s.shot.ammo.player, 5, 'a blocked release still spends the cartridge');
-  const block = release.events.find(event => event.type === 'block')!;
-  assert.equal(block.attack, 'shot');
-  assert.equal(block.power, 25);
+  const release = stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
+  assert.equal(s.worker.hp, 200, 'a full meter takes no chip: the HP stands');
+  assert.equal(s.shot.ammo.player, 5, 'a guarded release still spends the cartridge');
+  const breaking = release.events.find(event => event.type === 'break')!;
+  assert.equal(breaking.attack, 'shot');
+  assert.equal(breaking.power, 0, 'the break feedback carries no damage number');
   assert.equal(s.p2.blocked, 1, 'the block feedback counter counts the shot');
-  assert.equal(s.worker.reaction, 'guard');
-  assert.ok(s.worker.guard < 100, 'the guard meter answers the contact');
-  assert.equal(release.events.some(event => event.type === 'hit'), false, 'no second full-damage pass rides on a blocked shot');
+  assert.equal(s.worker.blocking, false, 'the guard is open');
+  assert.equal(s.worker.guard, 0, 'the meter emptied with the break');
+  assert.ok(s.worker.stun > 0, 'the break stuns through the shared defense');
+  assert.equal(s.worker.reaction, 'heavy', 'the ordinary break reaction');
+  assert.equal(release.events.some(event => event.type === 'hit' || event.type === 'block'), false, 'no chip pass and no held-guard feedback');
   round.dispose();
 });
 
-test('a guard-breaking shot keeps the chip and breaks exactly like a melee guard', () => {
+test('a guarded shot breaks a full meter the same as an empty one, and the next shot flies clean (#642)', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
-  s.worker.guard = 30;
-  // One held-guard contact costs 38 guard: the 30 left break at once. The breaking
-  // shot keeps its 25 chip — the break never re-passes the full damage.
+  s.worker.guard = 100;
   assert.equal(round.requestShot('p1'), true);
-  const breaking = stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
-  assert.equal(breaking.events.find(event => event.type === 'break')!.power, 25);
-  assert.equal(s.worker.hp, 175, 'the break chipped once, not twice');
+  stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
+  assert.equal(s.worker.hp, 200, 'the full meter broke for no HP');
   assert.equal(s.worker.blocking, false);
-  assert.ok(s.worker.stun > 0, 'the break stuns through the shared defense');
   // The guard is gone: the next shot flies clean for the full share.
   for (let i = 1; i <= 60 && !round.shotOf('p1').available; i++) round.stepFrame({ p1: idle(), p2: holdBlock() });
   assert.equal(round.requestShot('p1'), true);
   const clean = stepUntil(round, events => events.some(event => event.type === 'shot'), 90, { p2: holdBlock() });
   assert.equal(clean.events.find(event => event.type === 'shot')!.shot!.outcome, 'hit');
-  assert.equal(s.worker.hp, 125, '175 − 50: no held guard left to chip');
+  assert.equal(s.worker.hp, 150, '200 − 50: no guard left to stop the next shot');
   round.dispose();
 });
 
@@ -288,18 +286,17 @@ test('an invulnerable or downed opponent is not touched, behind the muzzle is ou
   behind.dispose();
 });
 
-test('a lethal blocked chip finishes the round through the ordinary path', () => {
+test('a guarded shot at low HP breaks the guard and never KOes (#642)', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
   s.worker.hp = 20;
   assert.equal(round.requestShot('p1'), true);
-  const release = stepUntil(round, events => events.some(event => event.type === 'block' || event.type === 'break'), 90, { p2: holdBlock() });
-  assert.equal(s.worker.hp, 0, 'the 25 chip empties the last 20');
-  assert.equal(s.ending && s.ending.reason, 'ko');
-  assert.deepEqual(round.outcome(), { winner: 'p1', reason: 'ko' });
-  assert.equal(release.events.some(event => event.type === 'block'), true, 'the guard held; the chip killed');
-  for (let i = 0; i < 300; i++) round.stepFrame({ p1: idle(), p2: idle() });
-  assert.equal(round.state.phase, 'win', 'the ending stages fall, ko and fade before the result');
+  const release = stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
+  assert.equal(s.worker.hp, 20, 'the guard break leaves the last 20 standing');
+  assert.equal(round.outcome(), null, 'a guarded shot cannot finish the round');
+  assert.equal(release.events.some(event => event.type === 'block' || event.type === 'hit'), false, 'no damage path rides on the break');
+  for (let i = 0; i < 120; i++) round.stepFrame({ p1: idle(), p2: idle() });
+  assert.equal(round.outcome(), null, 'the round keeps running past the break');
   round.dispose();
 });
 
