@@ -113,12 +113,17 @@ import { ruleBearingFighterData } from './fighters.ts';
  * (#627): the back → forward and forward → back windows answer a press only when the
  * seated character declares the aim the open window resolves to, so a moment recorded
  * before the change replays with another command history for a single-aim shooter.
- * Version 34 is that bump for the guarded shot's outright guard break (#642): a shot
+ * Version 34 is that bump for refusing an ungranted chord before it reaches ordinary
+ * attack selection (#635): a shot-capable seat resolves an open chord window to a
+ * firearm aim first, so a declared melee button no longer answers that press through
+ * the Worker mapping and a moment recorded before the change replays with another
+ * command history and another buffered request.
+ * Version 35 is that bump for the guarded shot's outright guard break (#642): a shot
  * that reaches a valid facing guard now applies the ordinary break reaction with zero
  * HP damage instead of the meter chip, so a moment recorded before the change replays
  * with other contact outcomes and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 34;
+export const RULES_IDENTITY_VERSION = 35;
 
 export interface RulesIdentity { version: number; digest: string }
 
