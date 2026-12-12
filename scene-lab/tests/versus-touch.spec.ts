@@ -1387,7 +1387,8 @@ test.describe('touch-only versus', () => {
     const cdp = await page.context().newCDPSession(page);
     const finger = touchFinger(page, cdp);
     const dogButton = panel('dogSummon');
-    const calls = async (): Promise<string | null> => arena.getAttribute('data-player-dog');
+    const boxerHp = async (): Promise<number> =>
+      Number((await page.locator('#worker-hp').textContent())?.split('/')[0]?.trim());
     const clock = async (): Promise<number> => Number(await arena.getAttribute('data-time'));
     /** The technique list scrolls: every gesture starts on a fully visible, hit-testable Dog button. */
     const revealDog = async (): Promise<void> => {
@@ -1395,50 +1396,53 @@ test.describe('touch-only versus', () => {
       await expectReachable(page, dogButton);
     };
     await expect(page.locator(dogButton)).toBeVisible();
-    await expect(arena).toHaveAttribute('data-player-dog', '1');
-    await expect(arena).toHaveAttribute('data-worker-dog', '');
+    // The repeatable call keeps no HUD count (#644): no seat dataset, no row.
+    await expect(page.locator('#player-dog')).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelector('.arena-shell canvas')?.hasAttribute('data-player-dog'))).toBe(false);
 
-    // A cancelled tap and a drag past the tap slop start no call and the round runs on.
+    // A cancelled tap and a drag past the tap slop start no call: the committed
+    // call would bite within a second, so the standing health stays whole.
     const before = await clock();
     await revealDog();
     await finger.down(dogButton);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-    await page.clock.runFor(600);
-    expect(await calls(), 'a cancelled tap starts no call').toBe('1');
+    await page.clock.runFor(1500);
+    expect(await boxerHp(), 'a cancelled tap starts no call').toBe(200);
     await revealDog();
     const box = await page.locator(dogButton).boundingBox();
     expect(box, 'the Dog button has a box').not.toBeNull();
     await finger.downAt(box!.x + box!.width / 2, box!.y + box!.height / 2);
     for (let step = 1; step <= 6; step++) await finger.moveTo(box!.x + box!.width / 2, box!.y + box!.height / 2 - step * 25);
     await finger.up();
-    await page.clock.runFor(600);
-    expect(await calls(), 'a dragged tap starts no call').toBe('1');
+    await page.clock.runFor(1500);
+    expect(await boxerHp(), 'a dragged tap starts no call').toBe(200);
     expect(await clock(), 'the fight clock keeps advancing').toBeGreaterThan(before);
     expect(errors, 'no page error so far').toEqual([]);
 
-    // The reported freeze: the clean tap must reach the model as the one-shot
+    // The reported freeze: the clean tap must reach the model as the call
     // request. The shared gate still decides, so a tap that lands while the
-    // Officer is busy is repeated the way a player would repeat it.
-    let spent = false;
-    for (let attempt = 0; attempt < 5 && !spent; attempt++) {
+    // Officer is busy is repeated the way a player would repeat it. The bite
+    // is the observable that the committed call ran its dog.
+    let bitten = false;
+    for (let attempt = 0; attempt < 5 && !bitten; attempt++) {
       expect(await runUntil(page, 2500, () => idle(page)), 'the Officer is free').toBe(true);
       await revealDog();
       await finger.down(dogButton);
       await finger.up();
-      spent = await runUntil(page, 1200, async () => (await calls()) === '0');
+      bitten = await runUntil(page, 3000, async () => (await boxerHp()) < 200);
     }
-    expect(spent, 'the tap spends the Officer call').toBe(true);
-    await expect(arena).toHaveAttribute('data-worker-dog', '');
-    const spentAt = await clock();
+    expect(bitten, 'the tap commits the Officer call and its dog bites').toBe(true);
+    const bittenAt = await clock();
     expect(errors, 'the tap raises no page error').toEqual([]);
 
-    // A second tap after spending starts no call and leaves combat running.
+    // A second tap inside the running wait starts no second bite and leaves combat running.
+    const healthAfterBite = await boxerHp();
     await revealDog();
     await finger.down(dogButton);
     await finger.up();
     await page.clock.runFor(1200);
-    expect(await calls(), 'a second tap starts no call').toBe('0');
-    expect(await clock(), 'the fight clock keeps advancing').toBeGreaterThan(spentAt);
+    expect(await boxerHp(), 'a second tap starts no second dog').toBe(healthAfterBite);
+    expect(await clock(), 'the fight clock keeps advancing').toBeGreaterThan(bittenAt);
     await expect(arena).toHaveAttribute('data-phase', 'fighting');
     expect(errors, 'no page error at all').toEqual([]);
     await page.screenshot({ path: info.outputPath('versus-touch-dog-call.png') });

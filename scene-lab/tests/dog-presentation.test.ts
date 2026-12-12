@@ -53,7 +53,6 @@ test('the contact cels lead with the lunge, plant the landing and close with the
 
 test('the officer call cels follow the registered 100/160/80 ms boundaries', () => {
   const state = (callTime: number): DogSummonState => ({
-    calls: { player: 0, worker: 0 },
     active: { player: cast({ owner: 'player', callTime, phase: 'call' }), worker: null },
   });
   assert.equal(officerSummonCel(state(0.05), 'player'), officerSummonBase, 'the turn to camera');
@@ -103,9 +102,10 @@ test('the tug drawing puts the registered mouth on the victim shin, not on the m
   round.dispose();
 });
 
-test('the dog chord is a voluntary request on the gamepad and keyboard path, and the call is spent once', () => {
+test('the dog chord is a voluntary request on the gamepad and keyboard path, armed once by the whistle', () => {
   const { round, fight } = officerRound();
-  const callsLeft = (): number => fight.dogSummon.calls.worker;
+  const whistles = (): number => (fight.events as Array<{ type: string; dog?: { phase: string } }>)
+    .filter(event => event.type === 'dog' && event.dog?.phase === 'whistle').length;
   const chord: FightInput = {
     ...idle(),
     held: { left: false, right: false, down: false, up: true, block: false },
@@ -114,19 +114,20 @@ test('the dog chord is a voluntary request on the gamepad and keyboard path, and
   round.stepFrame({ p1: idle(), p2: chord });
   assert.equal(fight.dogSummon.active.worker?.phase, 'call', 'up + heavy starts the call');
   round.stepFrame({ p1: idle(), p2: chord });
-  assert.equal(callsLeft(), 1, 'a repeated chord during the call starts nothing and spends nothing');
-  // The whistle boundary spends the call exactly once; the dog still comes.
-  let whistles = 0;
-  for (let i = 0; i < 240; i++) {
+  assert.equal(fight.cooldowns.dogSummon.worker, 0, 'a repeated chord spends no wait');
+  // The whistle boundary arms the cooldown exactly once; the dog still comes.
+  let blown = 0;
+  for (let i = 0; i < 240 && blown === 0; i++) {
     round.stepFrame({ p1: idle(), p2: idle() });
-    whistles += (fight.events as Array<{ type: string; dog?: { phase: string } }>)
-      .filter(event => event.type === 'dog' && event.dog?.phase === 'whistle').length;
-    if (callsLeft() === 0) break;
+    blown += whistles();
+    if (blown > 0) assert.ok(fight.cooldowns.dogSummon.worker > fight.time, 'the whistle armed the seat wait');
   }
-  assert.equal(callsLeft(), 0, 'the whistle spent the one call');
+  assert.equal(blown, 1, 'the whistle event fires once, so the sound cannot replay');
   assert.equal(fight.dogSummon.active.worker?.committed, true);
-  for (let i = 0; i < 30; i++) round.stepFrame({ p1: idle(), p2: idle() });
-  assert.equal(whistles, 1, 'the whistle event fires once, so the sound cannot replay');
+  for (let i = 0; i < 30; i++) {
+    round.stepFrame({ p1: idle(), p2: idle() });
+    assert.equal(whistles(), 0, 'the whistle never replays after its boundary');
+  }
   round.dispose();
 });
 
@@ -146,7 +147,7 @@ test('the Officer CPU plants for a step and calls even after walking', () => {
     calls += (fight.events as Array<{ type: string; dog?: { phase: string } }>)
       .filter(event => event.type === 'dog' && event.dog?.phase === 'call').length;
   }
-  assert.equal(calls, 1, 'the walk phase never blocks the once-per-round call forever');
+  assert.equal(calls, 1, 'the walk phase never blocks the call forever');
   round.dispose();
 });
 
@@ -162,7 +163,7 @@ test('the training dummy keeps its shot drill and never spends the call on the t
       .filter(event => event.type === 'dog' && event.dog?.phase === 'call').length;
   }
   assert.equal(calls, 0, 'the training dummy never calls the shepherd');
-  assert.equal(state.dogSummon.calls.worker, 1, 'the call stays ready for the human seat');
+  assert.equal(state.cooldowns.dogSummon.worker, 0, 'the call stays ready for the human seat');
   session.dispose();
 });
 
@@ -180,7 +181,7 @@ test('the Officer CPU calls the shepherd against a grounded opponent but never a
       .filter(event => event.type === 'dog' && event.dog?.phase === 'call').length;
   }
   assert.equal(calls, 1, 'the campaign brain calls the dog against a standing opponent, once');
-  assert.equal(fight.dogSummon.calls.worker, 0, 'the call was spent at the whistle');
+  assert.ok(fight.cooldowns.dogSummon.worker > fight.time, 'the whistle armed the seat wait');
   round.dispose();
 
   const downRound = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
@@ -198,5 +199,5 @@ test('the whistle voice is short, high and breathy, and the dog is not an impact
   assert.ok(whistleVoice.tones.length >= 1);
   assert.ok(whistleVoice.tones.every(tone => tone.duration <= .2 && tone.from >= 1800), 'short and sharp');
   assert.ok(whistleVoice.noise && whistleVoice.noise.duration <= .06, 'a breathy attack, not an impact');
-  assert.ok(combatData.dogSummon.calls === 1);
+  assert.equal(combatData.cooldowns.dogSummon, 8, 'the repeatable call waits out the playtest wait (#644)');
 });

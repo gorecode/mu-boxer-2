@@ -242,8 +242,6 @@ test('the dog whistle arms an independent timer and a canceled call spends none'
   const round = createPvPRound({ p1: 'officer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
   place(s, 600, 900);
-  // The cap removal belongs to the later dog task; two calls make the timer observable here.
-  s.dogSummon.calls.player = 2;
   assert.equal(round.requestDogSummon('p1'), true);
   assert.ok(s.dogSummon.active.player, 'the call sequence started');
   assert.equal(s.cooldowns.dogSummon.player, 0, 'a started call spends no cooldown yet');
@@ -252,7 +250,6 @@ test('the dog whistle arms an independent timer and a canceled call spends none'
   s.player.stun = .3;
   const canceled = stepUntil(round, current => current.some(event => event.type === 'dog' && event.dog?.phase === 'cancel'));
   assert.ok(canceled, 'the interrupted call canceled');
-  assert.equal(s.dogSummon.calls.player, 2, 'a canceled call spent no call');
   assert.equal(s.dogSummon.active.player, null, 'the canceled call left no dog');
   assert.equal(s.cooldowns.dogSummon.player, 0, 'a canceled call spent no cooldown');
   assert.equal(s.cooldowns.shot.player, 0, 'the dog start spent no shot cooldown');
@@ -260,7 +257,6 @@ test('the dog whistle arms an independent timer and a canceled call spends none'
   for (let i = 0; i < 90 && s.player.stun > 0; i++) round.stepFrame({ p1: idle(), p2: idle() });
   assert.equal(round.requestDogSummon('p1'), true, 'the freed caller asks again');
   stepUntil(round, current => current.some(event => event.type === 'dog' && event.dog?.phase === 'whistle'));
-  assert.equal(s.dogSummon.calls.player, 1, 'the whistle spent one call');
   assert.ok(s.cooldowns.dogSummon.player > s.time, 'the whistle armed the dog timer');
   assert.equal(s.cooldowns.shot.player, 0, 'the dog timer left the shot timer untouched');
   assert.equal(round.dogOf('p1').available, false, 'the running timer refuses the next call');
@@ -310,7 +306,6 @@ test('the practice reset readies both specials of both seats', () => {
   assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } }, 'the reset readies every timer');
   assert.equal(session.shotOf('p1').available, true, 'the readied seat may ask again');
   // The reset readies the dog timer too, even while it is running.
-  s.dogSummon.calls.player = 2;
   assert.equal(session.requestDogSummon('p1'), true, 'the fixture calls the dog');
   stepUntilDog(session, s, 'whistle');
   assert.ok(s.cooldowns.dogSummon.player > s.time, 'the dog timer runs before the reset');
@@ -322,7 +317,7 @@ test('the practice reset readies both specials of both seats', () => {
 test('the CPU repositions while its special is unavailable and fires again only after expiry', () => {
   const round = createPvPRound({ p1: 'boxer', p2: 'officer', p2Controller: 'ai' });
   const s = begin(round);
-  s.dogSummon.calls.worker = 0; // the dog call has its own coverage; keep this cadence isolated
+  s.cooldowns.dogSummon.worker = s.time + 1e6; // the dog call has its own coverage; keep this cadence isolated
   // Let the CPU release once inside his band, then push the boxer beyond the approach band.
   place(s, s.worker.x - 420, s.worker.x);
   fireAndRelease(round, 'p2');

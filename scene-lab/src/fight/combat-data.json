@@ -228,7 +228,6 @@
     }
   },
   "dogSummon": {
-    "calls": 1,
     "turn": 0.1,
     "whistle": 0.16,
     "return": 0.08,
