@@ -39,11 +39,12 @@ test('worker cards select the existing worker move, not the boxer scene with the
 
 test(`the officer's owned moves yield exactly their cards`, () => {
   const officer = referenceEntries(characterById('officer'));
-  assert.equal(officer.length, 3);
-  assert.deepEqual(officer.map(entry => entry.scene.move), ['shot', 'shotDown', 'baton']);
+  assert.equal(officer.length, 4);
+  assert.deepEqual(officer.map(entry => entry.scene.move), ['shot', 'shotDown', 'baton', 'batonReturn']);
   assert.equal(referenceTarget('officer', 'shot')?.scene.move, 'shot');
   assert.equal(referenceTarget('officer', 'shotDown')?.scene.move, 'shotDown');
   assert.equal(referenceTarget('officer', 'baton')?.scene.move, 'baton');
+  assert.equal(referenceTarget('officer', 'batonReturn')?.scene.move, 'batonReturn');
   assert.ok(referenceTarget('officer', 'baton')!.use.length > 0, 'the baton card explains its use');
   assert.equal(referenceTarget('officer', 'idle'), null, 'state scenes are not cards');
 });

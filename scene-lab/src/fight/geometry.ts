@@ -48,7 +48,8 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   });
   // The Officer's idle cels share one measured silhouette envelope; a live walk C cel
   // carries its own measured boxes, a live shot cel (#521, #522) its own per-key
-  // envelope and the baton single (#654) its measured four-key envelope. All use the
+  // envelope, the baton single (#654) its measured four-key envelope and the linked
+  // return (#655) its own three-key envelope. All use the
   // registered anchor, scale and facing, and the same passive reactions and ending keep
   // the idle envelope. The baton is his only melee strike; the shots carry no strike
   // art, so their hit side stays empty. The family — declared in the descriptor
@@ -56,7 +57,8 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   if (fighterGeometryFamily(character, fighters) === 'officer') {
     const clip = f.action?.kind === 'shot' ? 'shot' as const
       : f.action?.kind === 'shotDown' ? 'shotDown' as const
-      : f.action?.kind === 'baton' ? 'baton' as const : null;
+      : f.action?.kind === 'baton' ? 'baton' as const
+      : f.action?.kind === 'batonReturn' ? 'batonReturn' as const : null;
     const cel = clip ? celAt(clip, f.action!.time, catalog).cel : null;
     const clipHurt = clip && cel
       ? deriveHurt(clip, cel.pose) : null;

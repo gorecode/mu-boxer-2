@@ -100,7 +100,12 @@ export class PlayerCommandSource {
     }
     const a = this.me(s).action;
     const planned = rt.comboQueue.at(-1) ?? (a ? undefined : rt.buffered?.kind);
-    const kind = requested === 'light' ? planned === 'jab' ? 'cross' : planned === 'cross' ? 'jab' : rt.lightHand : requested;
+    const base = requested === 'light' ? planned === 'jab' ? 'cross' : planned === 'cross' ? 'jab' : rt.lightHand : requested;
+    // The Officer's second plain Heavy continues the landed single with the
+    // approved cross-body return (#655). Only a live first baton inside the
+    // ordinary hit-confirm corridor maps, so a block, a whiff or a press after
+    // recovery falls back to the standalone single.
+    const kind = base === 'baton' && this.batonReturnReady(s) ? 'batonReturn' : base;
     if (kind === 'jump' || kind === 'dodge') {
       if (rt.buffered) this.replaceTrace(this.bufferedTrace);
       rt.buffered = { kind, remaining: BUFFER_TIME };
@@ -123,6 +128,13 @@ export class PlayerCommandSource {
       this.bufferedTrace = trace;
       this.scriptedBuffered = scripted;
     }
+  }
+  /** True while a live first baton owns the hit-confirm corridor of the return link (#655). */
+  private batonReturnReady(s: Fight): boolean {
+    const a = this.me(s).action;
+    if (!a || a.kind !== 'baton' || (a.chain ?? 0) !== 0 || a.result === 'block') return false;
+    const move = this.context.moves.baton;
+    return a.time <= move.windup + move.active + combatData.commands.cancelWindow;
   }
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
     const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
@@ -369,7 +381,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
