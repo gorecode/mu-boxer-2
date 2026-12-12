@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { continuesRecipe, maxChain } from './commands.ts';
 import { dashAvailable } from './dash.ts';
+import { specialReady } from './cooldowns.ts';
 import { dogSummonCalling } from './dog.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
 import { seatRuntime, seatSlot } from './state.ts';
@@ -12,7 +13,7 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown',
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn',
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
@@ -35,8 +36,10 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   if (p.blocking) return false;
   if (GROUND_ONLY_ATTACKS.includes(ability) && p.y !== 0) return false;
   // Both shots are standing, grounded actions funded by the seat's shared magazine (#520, #522):
-  // a crouching shooter and an empty magazine keep the common gate refused.
-  if ((ability === 'shot' || ability === 'shotDown') && (p.crouch || state.shot.ammo[seatSlot[seat]] <= 0)) return false;
+  // a crouching shooter, an empty magazine or the seat's own shared shot cooldown (#641)
+  // keep the common gate refused — the same readiness for the human and the CPU.
+  if ((ability === 'shot' || ability === 'shotDown')
+    && (p.crouch || state.shot.ammo[seatSlot[seat]] <= 0 || !specialReady(state, seat, 'shot'))) return false;
   const a = p.action;
   if (!a) return true;
   const move = catalog[a.kind];
@@ -88,11 +91,14 @@ export class AbilityGate {
     if (ability === 'dash') return dashAvailable(state, seat);
     if (ability === 'jump') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'dodge') return p.y === 0 && !p.action && p.dodge <= 0 && p.dodgeCooldown <= 0;
-    // The call itself starts only from a standing stance with a remaining call and
-    // without a live dog of this seat; the dog's grant is what #569 enables for play.
+    // The call itself starts only from a standing stance, without a live dog of
+    // this seat and with the seat's own dog cooldown expired (#641); the call is
+    // repeatable within the round (#644), so no count gates it. The dog's
+    // grant is what #569 enables for play.
     if (ability === 'dogSummon') {
       return p.y === 0 && !p.action && !p.blocking && !p.crouch && p.walk === null && p.dodge <= 0
-        && state.dogSummon.calls[seatSlot[seat]] > 0 && state.dogSummon.active[seatSlot[seat]] === null;
+        && state.dogSummon.active[seatSlot[seat]] === null
+        && specialReady(state, seat, 'dogSummon');
     }
     return attackEligible(state, seat, ability, this.catalog());
   }

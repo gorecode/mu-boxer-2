@@ -1808,7 +1808,7 @@ test('an Officer Dog tap spends the call in a live round, a second tap starts no
   assert.equal(s.phase, 'fighting');
   // The pair stands apart so the CPU cannot interrupt the call before the whistle.
   s.player.x = 260; s.worker.x = 1340; s.player.facing = 1; s.worker.facing = -1;
-  assert.deepEqual(round.dogOf('p1'), { calls: 1, available: true }, 'the standing Officer may call');
+  assert.deepEqual(round.dogOf('p1'), { available: true }, 'the standing Officer may call');
 
   // The reported freeze: the tap must reach the model as the one-shot request,
   // and the round must keep stepping through the whole sequence.
@@ -1824,10 +1824,10 @@ test('an Officer Dog tap spends the call in a live round, a second tap starts no
   assert.ok(s.time > clock, 'the fight clock keeps advancing through the call');
   assert.equal(phases[0], 'call', 'the tap starts the call');
   assert.ok(phases.includes('run'), 'the dog enters');
-  assert.equal(round.dogOf('p1').calls, 0, 'the whistle spent the call');
+  assert.ok(s.cooldowns.dogSummon.player > s.time, 'the whistle armed the seat wait');
   assert.equal(s.dogSummon.active.player, null, 'the dog leaves');
 
-  // The spent call: a second tap and a cancelled one start nothing and the round runs on.
+  // The running wait: a second tap and a cancelled one start nothing and the round runs on.
   const later = s.time;
   adapter.touchTapDown(2, 'dogSummon');
   adapter.touchTapUp(2);
@@ -1835,9 +1835,9 @@ test('an Officer Dog tap spends the call in a live round, a second tap starts no
   adapter.touchTapCancel(3);
   for (let i = 0; i < 120; i++) {
     round.stepCpuRound(input('p1'));
-    assert.equal(s.dogSummon.active.player, null, 'no second call starts');
+    assert.equal(s.dogSummon.active.player, null, 'the running wait refuses the second tap');
   }
-  assert.equal(round.dogOf('p1').calls, 0);
+  assert.equal(round.dogOf('p1').available, false, 'the wait is still on');
   assert.ok(s.time > later, 'the fight keeps stepping');
   round.dispose();
 });

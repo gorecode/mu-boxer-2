@@ -591,13 +591,18 @@ test('every versus-only fighter walks by its profile and keeps idle-only request
       // resolves it to idle, the Officer's approved guard holds (#599).
       run(r, .1, seat === 'p1' ? { block: true } : {}, seat === 'p2' ? { block: true } : {});
       assert.equal(me.blocking, profile.block, `${character} at ${seat}: the block hold answers the declaration`);
-      // Every command button resolves to idle, never to a borrowed action.
+      // Every command button resolves to idle, never to a borrowed action; the
+      // Officer's plain Heavy is his own granted baton single (#654), a real
+      // action of his own declaration, and it completes back to idle.
       for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
         r.stepFrame({
           p1: seat === 'p1' ? seatFrame({}, [press(button)]) : seatFrame(),
           p2: seat === 'p2' ? seatFrame({}, [press(button)]) : seatFrame(),
         });
-        assert.equal(me.action, null, `${character} at ${seat}: ${button} stays idle`);
+        const owned = character === 'officer' && button === 'heavy' ? 'baton' : null;
+        assert.equal(me.action?.kind ?? null, owned, `${character} at ${seat}: ${button} answers its own declaration`);
+        for (let i = 0; i < 80 && me.action !== null; i++) run(r, .02, {}, {});
+        assert.equal(me.action, null, `${character} at ${seat}: ${button} returns to idle`);
       }
       // No declared evasion: the jump/dodge request does nothing.
       r.stepFrame({

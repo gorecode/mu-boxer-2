@@ -41,12 +41,8 @@ const workerStartHp = combatData.fighters.worker.hp;
 const shotAmmoMax = combatData.shot.magazine;
 const ammoRow = (seat: string): string =>
   `<span class="shot-ammo" id="${seat}-ammo" role="status" data-max="${shotAmmoMax}" hidden><span class="shot-ammo-label" data-i18n="hud:ammo.label">ПАТРОНЫ</span> <b id="${seat}-ammo-value">${shotAmmoMax}</b></span>`;
-const dogCallsMax = combatData.dogSummon.calls;
-/** The spent shepherd call of a seat, beside the magazine (#569): the row reads the live model state. */
-const dogRow = (seat: string): string =>
-  `<span class="dog-calls" id="${seat}-dog" role="status" data-max="${dogCallsMax}" hidden><span class="dog-calls-label" data-i18n="hud:dog.label">СОБАКА</span> <b id="${seat}-dog-value">${dogCallsMax}</b></span>`;
-const PLAYER_HUD = `<div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">${playerStartHp} / ${playerStartHp}</span>${ammoRow('player')}${dogRow('player')}</div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="${playerStartHp}" aria-valuenow="${playerStartHp}" data-i18n-aria="hud:aria.health.boxer"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.guard.boxer"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>`;
-const WORKER_HUD = `<div class="fighter-hud worker-hud"><div class="name-row"><strong data-i18n="hud:names.worker">РАБОЧИЙ</strong><span id="worker-hp">${workerStartHp} / ${workerStartHp}</span>${ammoRow('worker')}${dogRow('worker')}</div><div class="health-track"><div id="worker-health" role="progressbar" aria-label="Здоровье Рабочего" aria-valuemin="0" aria-valuemax="${workerStartHp}" aria-valuenow="${workerStartHp}" data-i18n-aria="hud:aria.health.worker"></div></div><div class="guard-track"><div id="worker-guard" role="progressbar" aria-label="Защита Рабочего" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.guard.worker"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="worker-guard-value">100%</span></div></div>`;
+const PLAYER_HUD = `<div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">${playerStartHp} / ${playerStartHp}</span>${ammoRow('player')}</div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="${playerStartHp}" aria-valuenow="${playerStartHp}" data-i18n-aria="hud:aria.health.boxer"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.guard.boxer"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>`;
+const WORKER_HUD = `<div class="fighter-hud worker-hud"><div class="name-row"><strong data-i18n="hud:names.worker">РАБОЧИЙ</strong><span id="worker-hp">${workerStartHp} / ${workerStartHp}</span>${ammoRow('worker')}</div><div class="health-track"><div id="worker-health" role="progressbar" aria-label="Здоровье Рабочего" aria-valuemin="0" aria-valuemax="${workerStartHp}" aria-valuenow="${workerStartHp}" data-i18n-aria="hud:aria.health.worker"></div></div><div class="guard-track"><div id="worker-guard" role="progressbar" aria-label="Защита Рабочего" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.guard.worker"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="worker-guard-value">100%</span></div></div>`;
 const GUARD_STATE = `  <p id="guard-state" role="status" aria-live="polite" data-state="idle" hidden></p>`;
 const PAD_STATUS = `  <p class="pad-status" id="gamepad-state" role="status" aria-live="polite" hidden></p>`;
 const PLAYER_TECHNIQUE = `  <p id="player-technique" class="player-technique" aria-live="off" hidden></p>`;
@@ -220,13 +216,13 @@ const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
   'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist'];
 /** The Worker panel: the same semantic core plus its own recipe macros (#303) and the shared dash (#441). */
 const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
-/** The Officer panel (#521, #569, #599, #522): ground walking, the crouch and guard stances, both shots and the direct shepherd call button. */
-const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'shot', 'shotDown', 'dogSummon'];
+/** The Officer panel (#521, #569, #599, #522, #654, #655): ground walking, the crouch and guard stances, the heavy baton with its return link, both shots and the direct shepherd call button. */
+const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'heavy', 'shot', 'shotDown', 'dogSummon'];
 
 /** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. */
 export function fighterTouchInputs(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly string[] {
   const fighter = source.descriptor(character);
-  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'dogSummon')) {
+  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn')) {
     return OFFICER_TOUCH_INPUTS;
   }
   if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block')) return SHARED_TOUCH_INPUTS;

@@ -59,29 +59,34 @@ test('the worker pause guide does not promise boxer kicks', () => {
   assert.ok(boxer.includes('heelSlide'));
 });
 
-test('the Officer pause guide shows the granted shot and the guards on both seats (#573, #599)', () => {
+test('the Officer pause guide shows the granted baton, both shots and the guards on both seats (#573, #599, #654)', () => {
   const entries = versusGuideEntries('officer');
-  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['shot', 'shotDown', 'dogSummon', 'block'], 'both shots, the dog call and the guards are the Officer guide’s rows');
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['baton', 'shot', 'shotDown', 'dogSummon', 'block'], 'the baton, both shots, the dog call and the guards are the Officer guide’s rows');
+  const baton = entries[0]!, shot = entries[1]!, down = entries[2]!, dog = entries[3]!;
   // The rows are the shared catalog's cards, not parallel copies.
-  assert.equal(entries[0], guideEntryById('shot'));
-  assert.equal(entries[1], guideEntryById('shotDown'));
+  assert.equal(shot, guideEntryById('shot'));
+  assert.equal(down, guideEntryById('shotDown'));
   i18n.changeLanguage('ru');
-  assert.equal(versusEntryName(entries[0], 'ru'), 'ВЫСТРЕЛ');
-  assert.equal(versusEntryName(entries[1], 'ru'), 'ВЫСТРЕЛ ВНИЗ');
+  assert.equal(versusEntryName(baton, 'ru'), 'ДУБИНКА');
+  assert.equal(versusEntryName(shot, 'ru'), 'ВЫСТРЕЛ');
+  assert.equal(versusEntryName(down, 'ru'), 'ВЫСТРЕЛ ВНИЗ');
+  // Plain Heavy starts the baton on both seats; the chord stays the shots' command.
+  assert.equal(versusCommand(baton, null, 'p1', 1, 'officer'), 'K');
+  assert.equal(versusCommand(baton, null, 'p2', -1, 'officer'), 'Num 9');
   // Each seat prints the chord with its own bindings, mirrored by its facing.
-  assert.equal(versusCommand(entries[0], null, 'p1', 1, 'officer'), '← › → + J');
-  assert.equal(versusCommand(entries[0], null, 'p2', -1, 'officer'), '→ › ← + Num 7');
+  assert.equal(versusCommand(shot, null, 'p1', 1, 'officer'), '← › → + J');
+  assert.equal(versusCommand(shot, null, 'p2', -1, 'officer'), '→ › ← + Num 7');
   // The mirrored chord of the downward aim (#522).
-  assert.equal(versusCommand(entries[1], null, 'p1', 1, 'officer'), '→ › ← + J');
-  assert.equal(versusCommand(entries[1], null, 'p2', -1, 'officer'), '← › → + Num 7');
+  assert.equal(versusCommand(down, null, 'p1', 1, 'officer'), '→ › ← + J');
+  assert.equal(versusCommand(down, null, 'p2', -1, 'officer'), '← › → + Num 7');
   // The other fighters keep their own repertoire without a shot row.
   // The dog row prints the direct touch button and the down + heavy chord elsewhere.
-  const dog = entries[2]!;
   assert.equal(versusEntryName(dog, 'ru'), 'Вызов овчарки');
   assert.equal(versusCommand(dog, null, 'p1', 1, 'officer'), '↑ + K');
   for (const character of ['boxer', 'worker'] as const) {
     assert.ok(!versusGuideEntries(character).some(entry => entry.id === 'dogSummon'), `${character} keeps no dog row`);
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'shot' || entry.move === 'shotDown'), `${character} keeps no shot row`);
+    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'baton'), `${character} keeps no baton row`);
   }
 });
 

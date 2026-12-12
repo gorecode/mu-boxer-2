@@ -21,7 +21,7 @@ import { AbilityGate } from './abilities.ts';
 import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
 import { Shots, shotAmmo, startShot } from './shot.ts';
-import { DogSummons, dogCalls, startDogSummon } from './dog.ts';
+import { DogSummons, startDogSummon } from './dog.ts';
 import { RoundLifecycle } from './round.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
@@ -185,14 +185,14 @@ export class FightSession {
     return startShot(this.context, seat, 'shotDown');
   }
   /**
-   * The live dog-summon contract of one seat (#568): the calls left this round and
-   * whether the shared gate would start the call right now. Read-only for hosts and
-   * tests; the integration task that ships the art owns the player-facing mapping.
+   * The live dog-summon contract of one seat (#568): whether the shared gate
+   * would start the call right now. Read-only for hosts and tests; the
+   * integration task that ships the art owns the player-facing mapping.
    */
-  dogOf(seat: Seat): { calls: number; available: boolean } {
+  dogOf(seat: Seat): { available: boolean } {
     this.alive();
     const s = this.mutable;
-    return { calls: dogCalls(s, seat), available: this.abilities.allows(s, seat, 'dogSummon') };
+    return { available: this.abilities.allows(s, seat, 'dogSummon') };
   }
   /** The seat's voluntary dog-call request: one shared-gate revalidation, then the call sequence (#568). */
   requestDogSummon(seat: Seat): boolean {

@@ -270,15 +270,16 @@ test('a live summon for a fighter without the call is refused and leaves the fro
   const downloadPromise = page.waitForEvent('download'); await page.locator('#training-export').click();
   const download = await downloadPromise, path = (await download.path())!;
   const saved = await moment(page);
-  type Source = { state: { worker: { x: number }; dogSummon: { calls: { player: number; worker: number }; active: { player: Record<string, unknown> | null; worker: Record<string, unknown> | null } } } };
+  type Source = { state: { worker: { x: number }; dogSummon: { active: { player: Record<string, unknown> | null; worker: Record<string, unknown> | null } } } };
   const source = async () => JSON.parse(await readFile(path, 'utf8')) as Source;
   const exported = await source();
   expect(exported.state.dogSummon.active).toEqual({ player: null, worker: null });
+  // The repeatable call carries no count (#644).
+  expect(exported.state.dogSummon).not.toHaveProperty('calls');
 
   // The reported file: a committed run owned by the Boxer, whose descriptor grants no call.
   for (const [owner, target, character] of [['player', 'worker', 'boxer'], ['worker', 'player', 'worker']] as const) {
     const forged = await source();
-    forged.state.dogSummon.calls[owner] = 0;
     forged.state.dogSummon.active[owner] = { owner, target, phase: 'run', time: .1, callTime: .34, x: forged.state.worker.x - 100, facing: 1, committed: true, outcome: null };
     const file = info.outputPath(`ungranted-${owner}-summon-moment.json`); await writeFile(file, JSON.stringify(forged));
     await pick(page, file);

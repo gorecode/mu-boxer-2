@@ -2,7 +2,7 @@ import { FightSession, sessionOf } from './session.ts';
 import { createMoveCatalog, strikeStarts } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData } from './combat-data.ts';
-import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type DogSummon, type DogSummonState } from './model.ts';
+import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
@@ -88,13 +88,17 @@ export interface SnapshotState {
   /** Flying dirt clods and the confirmed face stun (#259); a file written before #259 carries no field and loads them empty. */
   dirtFlick: DirtFlickState;
   /**
-   * Per-seat shot magazine, armed release windows (#520) and the CPU cadence deadlines
-   * (#576); a file written before the shot loads full and unarmed, one before the
-   * cadence field loads with both deadlines disarmed.
+   * Per-seat shot magazine and armed release windows (#520); a file written before the
+   * shot loads full and unarmed.
    */
   shot: ShotState;
-  /** Per-seat dog calls and live summons (#568); a file written before the dog loads full and idle. */
+  /** Live dog summons of each seat (#568); a file written before the dog loads idle. */
   dogSummon: DogSummonState;
+  /**
+   * Per-seat readiness of the shared special cooldowns (#641); a file written before the
+   * field loads every seat ready, keeping the restore a pre-cooldown moment was recorded with.
+   */
+  cooldowns: CooldownState;
 }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
 export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
@@ -124,7 +128,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'dogSummon', 'actionSeq', 'dashResidual'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -415,8 +419,10 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     dirtFlick: parseDirtFlick(v.dirtFlick),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     shot: parseShot(v.shot),
-    // Files written before the dog (#568) carry no field: the calls load full and no dog is live.
+    // Files written before the dog (#568) carry no field: no dog is live.
     dogSummon: parseDogSummon(v.dogSummon, { player: hero, worker: dummy }),
+    // Files written before #641 carry no cooldown field: every seat loads ready.
+    cooldowns: parseCooldowns(v.cooldowns),
     actionSeq, dashResidual,
   };
 }
@@ -562,23 +568,19 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
 }
 /**
  * The per-seat shot state (#520): the cartridges left in each magazine and the armed
- * The per-seat shot state (#520): the cartridges left in each magazine, the armed
- * release windows, each tied to the execution id that opened it (#575), plus the pending
- * CPU cadence deadlines (#576). Files written before the shot carry no field and load
- * full and unarmed, so a pre-shot moment stays compatible through the established
- * optional-field path; files before #576 carry no deadlines and load with the cadence
- * disarmed, keeping the restore they were recorded with. A moment taken before its
+ * release windows, each tied to the execution id that opened it (#575). Files written
+ * before the shot carry no field and load full and unarmed, so a pre-shot moment stays
+ * compatible through the established optional-field path. A moment taken before its
  * release restores the armed window with its execution, so the boundary fires exactly
  * once — never refunded, never duplicated; a moment taken after it restores the already
  * spent magazine. A restored window whose execution is gone disarms on the next step
- * without a spend. A pending deadline restores as it stood, so the restored session
- * waits out the same remaining cadence as the uninterrupted one (#576). Wrong volumes,
- * owners, ids, remaining times or deadlines reject the whole file.
+ * without a spend. The shared cooldown readiness (#641) rides in its own `cooldowns`
+ * section, not here. Wrong volumes, owners, ids or remaining times reject the whole file.
  */
 function parseShot(raw: unknown): ShotState {
-  if (raw === undefined) return { ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine }, pending: { player: null, worker: null }, nextShotAt: { player: 0, worker: 0 } };
+  if (raw === undefined) return { ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine }, pending: { player: null, worker: null } };
   const s = scope('Снимок: выстрел'), d = s.object(raw, 'shot');
-  s.keys(d, ['ammo', 'pending', 'nextShotAt']);
+  s.keys(d, ['ammo', 'pending']);
   const ammoRaw = s.object(d.ammo, 'ammo'), ammoScope = scope('Снимок: выстрел: магазин');
   ammoScope.keys(ammoRaw, ['player', 'worker']);
   const ammo = {
@@ -595,39 +597,45 @@ function parseShot(raw: unknown): ShotState {
     if (named !== owner) inner.bad('owner');
     return { owner: named, exec: inner.int(p.exec, 1, 1e9, 'exec'), remaining: inner.num(p.remaining, 0, Math.max(combatData.shot.release, combatData.shot.down.release), 'remaining') };
   };
-  // The pending cadence deadline (#576): a fight-clock second, so it may already lie in
-  // the past when the moment was taken after the wait ran out; a file without the field
-  // keeps the old disarmed restore.
-  const nextRaw = d.nextShotAt === undefined ? { player: 0, worker: 0 } : s.object(d.nextShotAt, 'nextShotAt'), nextScope = scope('Снимок: выстрел: каденция');
-  nextScope.keys(nextRaw, ['player', 'worker']);
   return {
     ammo, pending: { player: window(pendingRaw.player, 'player'), worker: window(pendingRaw.worker, 'worker') },
-    nextShotAt: { player: nextScope.num(nextRaw.player, 0, 1e8, 'player'), worker: nextScope.num(nextRaw.worker, 0, 1e8, 'worker') },
   };
+}
+/**
+ * The per-seat readiness of the shared special cooldowns (#641): the fight-clock second
+ * each seat's shot timer and dog timer expire, so a saved moment waits out the same
+ * remaining wait as the uninterrupted session. A file written before the field loads
+ * every seat ready — the restore a pre-cooldown moment was recorded with. A negative,
+ * non-numeric, non-finite or unknown-seat deadline rejects the whole file.
+ */
+function parseCooldowns(raw: unknown): CooldownState {
+  if (raw === undefined) return { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } };
+  const s = scope('Снимок: перезарядка'), d = s.object(raw, 'cooldowns');
+  s.keys(d, ['shot', 'dogSummon']);
+  const timer = (value: unknown, name: string): { player: number; worker: number } => {
+    const t = s.object(value, name), inner = scope(`Снимок: перезарядка: ${name}`);
+    inner.keys(t, ['player', 'worker']);
+    return { player: inner.num(t.player, 0, 1e8, 'player'), worker: inner.num(t.worker, 0, 1e8, 'worker') };
+  };
+  return { shot: timer(d.shot, 'shot'), dogSummon: timer(d.dogSummon, 'dogSummon') };
 }
 const DOG_PHASES = ['call', 'run', 'snap', 'hold', 'leave'] as const;
 const DOG_OUTCOMES = ['guard', 'bite', 'cleared'] as const;
 /**
- * The per-seat dog state (#568): the calls left and the live summon of each seat.
- * Files written before the dog carry no field and load full and idle. A saved
- * moment keeps the call phase, the committed spend, the dog's world position and
- * the tug clock, so a restore never refunds a spent call nor starts a second dog.
- * Impossible states — an owner/target mismatch, an uncommitted dog past the
- * whistle, a phase without its outcome, or a live committed summon beside an
- * unspent call — reject the whole file. A live summon also needs the call among
- * its own seat's declared grants (#602): a fighter without `dogSummon` can never
- * have a dog on the field, so such a file is refused before anything is adopted.
+ * The per-seat dog state (#568): the live summon of each seat; the call is
+ * repeatable (#644), so the file carries no call count. Files written before the
+ * dog carry no field and load idle. A saved moment keeps the call phase, the
+ * committed whistle, the dog's world position and the tug clock, so a restore
+ * never starts a second dog. Impossible states — an owner/target mismatch, an
+ * uncommitted dog past the whistle, or a phase without its outcome — reject the
+ * whole file. A live summon also needs the call among its own seat's declared
+ * grants (#602): a fighter without `dogSummon` can never have a dog on the
+ * field, so such a file is refused before anything is adopted.
  */
 function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): DogSummonState {
   if (raw === undefined) return initialDogSummonState();
   const s = scope('Снимок: собака'), d = s.object(raw, 'dogSummon');
-  s.keys(d, ['calls', 'active']);
-  const callsRaw = s.object(d.calls, 'calls'), callsScope = scope('Снимок: собака: вызовы');
-  callsScope.keys(callsRaw, ['player', 'worker']);
-  const calls = {
-    player: callsScope.int(callsRaw.player, 0, combatData.dogSummon.calls, 'player'),
-    worker: callsScope.int(callsRaw.worker, 0, combatData.dogSummon.calls, 'worker'),
-  };
+  s.keys(d, ['active']);
   const activeRaw = s.object(d.active, 'active'), activeScope = scope('Снимок: собака: вызов');
   activeScope.keys(activeRaw, ['player', 'worker']);
   const parseOne = (value: unknown, owner: 'player' | 'worker'): DogSummon | null => {
@@ -653,17 +661,15 @@ function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: Sea
         : phase === 'hold' ? outcome === 'bite'
           : outcome !== null;
     if (!outcomeFits) inner.bad('outcome');
-    if (committed ? calls[owner] >= combatData.dogSummon.calls : calls[owner] < 1) inner.bad('committed');
     return {
       owner, target, phase, time: inner.num(p.time, 0, 10, 'time'), callTime,
       x: inner.num(p.x, -combatData.dogSummon.entry, combatData.arena.width + combatData.dogSummon.entry, 'x'),
       facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'), committed, outcome,
     };
   };
-  return { calls, active: { player: parseOne(activeRaw.player, 'player'), worker: parseOne(activeRaw.worker, 'worker') } };
+  return { active: { player: parseOne(activeRaw.player, 'player'), worker: parseOne(activeRaw.worker, 'worker') } };
 }
 const copyDogSummon = (dog: DogSummonState): DogSummonState => ({
-  calls: { ...dog.calls },
   active: {
     player: dog.active.player ? { ...dog.active.player } : null,
     worker: dog.active.worker ? { ...dog.active.worker } : null,
@@ -702,7 +708,10 @@ const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.
 const copyShot = (shot: ShotState): ShotState => ({
   ammo: { ...shot.ammo },
   pending: { player: shot.pending.player ? { ...shot.pending.player } : null, worker: shot.pending.worker ? { ...shot.pending.worker } : null },
-  nextShotAt: { ...shot.nextShotAt },
+});
+const copyCooldowns = (cooldowns: CooldownState): CooldownState => ({
+  shot: { ...cooldowns.shot },
+  dogSummon: { ...cooldowns.dogSummon },
 });
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
 export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
@@ -714,7 +723,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), dogSummon: copyDogSummon(copy.dogSummon), actionSeq: copy.actionSeq,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
   };
   const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
@@ -762,6 +771,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot, fighters: Fi
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
     shot: copyShot(state.shot),
     dogSummon: copyDogSummon(state.dogSummon),
+    cooldowns: copyCooldowns(state.cooldowns),
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };

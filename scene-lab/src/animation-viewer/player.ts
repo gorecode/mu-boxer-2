@@ -22,13 +22,15 @@ export class PreviewPlayer {
   speed = 1;
   /** События боя последнего шага — для эффектов рендера и звука. */
   onEvents?: (fight: Fight) => void;
+  /** Пересборка clean-состояния на seek/loop/load: хост убирает эффекты прошлого отрезка. */
+  onReset?: () => void;
 
   constructor(scene: Scene) {
     this.scene = scene;
     this.playback = new ScenePlayback(scene, {
       // DEV playback keeps the accumulator across the loop boundary and seek rebuilds.
       remainder: 'carry',
-      onRebuild: fight => { this.keys = [this.spriteKey(fight)]; },
+      onRebuild: fight => { this.keys = [this.spriteKey(fight)]; this.onReset?.(); },
       onStep: (fight, notice) => {
         this.keys[notice.step] = this.spriteKey(fight);
         if (!notice.silent) this.onEvents?.(fight);

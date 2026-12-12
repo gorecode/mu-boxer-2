@@ -73,6 +73,9 @@ player.onEvents = fight => {
   renderer.events(fight.events, fight);
   for (const event of fight.events) audio.event(event);
 };
+// A seek, a loop boundary or a scene load rebuilds a clean frame: no effect of the
+// previous segment may bleed into it.
+player.onReset = () => { renderer?.clear(); };
 
 for (const character of viewerCharacters()) {
   const option = document.createElement('option');

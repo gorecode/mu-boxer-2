@@ -40,9 +40,9 @@ function campaign(): { session: FightSession; s: Fight } {
   const s = createFightState('street', false, { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } });
   s.phase = 'fighting'; s.countdown = 0;
   // These tests pin the walk contract, so the Officer's magazine is spent and his
-  // one call is reserved for the summon's own tests: the paced CPU (#521) then
+  // call is parked for the summon's own tests: the paced CPU (#521) then
   // stays with his hold and his walk, and neither interruption touches the cycle.
-  s.shot.ammo.worker = 0; s.dogSummon.calls.worker = 0;
+  s.shot.ammo.worker = 0; s.cooldowns.dogSummon.worker = Number.POSITIVE_INFINITY;
   return { session: new FightSession('street', false, s), s };
 }
 function place(s: Fight, boxerX: number, officerX: number): void {
@@ -349,8 +349,8 @@ test('a knockdown and the round result keep the idle fallback over the walk', ()
 
 test('the walk C assets are certified: six sources, lossless WebP, registration and character lookup', () => {
   assert.equal(FIGHTERS.descriptor('officer').art.spriteSet, 'officer');
-  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 19);
-  assert.equal(spriteSets.officer.count, 20);
+  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 26);
+  assert.equal(spriteSets.officer.count, 27);
   assert.equal(characterWalkSpeed('officer'), 320);
   assert.equal(records.length, 6);
   const sums = new Map(readFileSync(new URL('../../handoff/precinct-graphics/walk-c/SHA256SUMS', import.meta.url), 'utf8')

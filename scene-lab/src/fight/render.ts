@@ -7,6 +7,7 @@ import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerView
 import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type MuzzleFlashEffect } from './cues.ts';
 import { drawSpriteDraw } from './presentation.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
@@ -23,7 +24,6 @@ export type { ArenaSlot, ArenaSlotDraw, ArenaSlotPlan } from './slot-draw.ts';
 export { arenaSlotPlan } from './slot-draw.ts';
 export type SpriteImages = { [K in SpriteCategory]: HTMLImageElement[] };
 export interface Assets extends SpriteImages { arena: HTMLImageElement; manifest: SpriteManifest }
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
 /** A cancelled load rejects with the caller's abort reason so the UI can tell timeout from error. */
 function abortReason(signal: AbortSignal): unknown {
@@ -103,9 +103,25 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
     signal?.removeEventListener('abort', forwardAbort);
   }
 }
+/** One presentation particle of the impact bursts the renderer owns. */
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
+
+/** A spawned muzzle flash the renderer ages; `fresh` keeps its first draw a full frame. */
+interface ActiveFlash extends MuzzleFlashEffect { fresh: boolean; pending: number }
+
+/**
+ * Unshown ageing a fresh flash survives. The hosts clamp one drawn frame to
+ * 0.1 s of simulation, so a release anywhere inside that batch reaches the
+ * draw; a replay that rebuilds thousands of steps without drawing drops it.
+ */
+const FRESH_FLASH_LIMIT = 0.12;
+
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
+  private flashes: ActiveFlash[] = [];
+  /** The shared one-shot cue path (#640): every host that draws through this renderer gets its cues without a screen edit. */
+  private readonly cues = new CueRegistry();
   private shake = 0;
   private flash = 0;
   private tags: { text: string; x: number; y: number; life: number; color: string }[] = [];
@@ -139,10 +155,16 @@ export class FightRenderer {
     const context = canvas.getContext('2d');
     if (!context) throw new AssetLoadError('hud:load.canvas');
     this.ctx = context;
+    // The muzzle flash travels the shared cue path; its effect joins the renderer's own
+    // list, which keeps owning the clock (`update`) and the reset (`clear`).
+    this.cues.register(SHOT_RELEASE, muzzleFlashHandler({
+      spawnFlash: flash => this.flashes.push({ ...flash, fresh: true, pending: 0 }),
+      reducedMotion: this.reducedMotion,
+    }));
   }
-  clear(): void { this.particles = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
+  clear(): void { this.particles = []; this.flashes = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
   /** Есть ли временные эффекты, из-за которых кадр меняется без шага модели. */
-  get animating(): boolean { return this.particles.length > 0 || this.tags.length > 0 || this.shake > 0 || this.flash > 0; }
+  get animating(): boolean { return this.particles.length > 0 || this.flashes.length > 0 || this.tags.length > 0 || this.shake > 0 || this.flash > 0; }
   events(events: readonly DeepReadonly<FightEvent>[], s: Fight): void {
     for (const event of events) {
       const f = s[event.target];
@@ -166,38 +188,8 @@ export class FightRenderer {
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
       if (event.type === 'projectile' && event.projectile) this.dirtEvent(event, s[event.target].facing);
-      if (event.type === 'shot' && event.shot?.phase === 'release') this.shotEvent(event, s[event.target].facing);
-    }
-  }
-  /**
-   * Restrained muzzle flash of the Officer shot release (#521, #522): a short warm
-   * burst biased downrange from the registered muzzle along the fired aim's own
-   * line — level for B, descending for the down shot — mirrored with the
-   * shooter's facing exactly like the art and the hitscan. No fireball, no
-   * smoke and no blood; reduced motion keeps the outcome readable through the
-   * ordinary contact tags alone. The resolved hit, block or miss feedback then
-   * arrives on the ordinary contact events.
-   */
-  private shotEvent(event: FightEvent, facing: number): void {
-    if (this.reducedMotion) return;
-    const y = combatData.arena.ground - event.y, x = event.x;
-    // The bias follows the aim (#522): the descending unit vector for the down
-    // shot, the level one for B. Canvas y grows downward, so the drop is positive.
-    const down = event.shot?.kind === 'shotDown';
-    const norm = down ? Math.hypot(1, combatData.shot.down.slope) : 1;
-    const run = 1 / norm, fall = down ? combatData.shot.down.slope / norm : 0;
-    for (let i = 0; i < 9; i++) {
-      const seed = ++this.serial;
-      const angle = (seed % 5 - 2) * .3;
-      const speed = 120 + seed % 140;
-      const life = .16 + (seed % 4) * .03;
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      this.particles.push({
-        x, y,
-        vx: facing * (cos * run - sin * fall) * speed,
-        vy: (cos * fall + sin * run) * speed - 30 * (down ? 0 : 1),
-        life, max: life, color: seed % 3 ? '#ffd27a' : '#ffcd95', size: 2,
-      });
+      const cue = cueFromEvent(event, s);
+      if (cue) this.cues.dispatch(cue);
     }
   }
   /**
@@ -234,6 +226,15 @@ export class FightRenderer {
     this.shake = Math.max(0, this.shake - dt * 65); this.flash = Math.max(0, this.flash - dt);
     for (const p of this.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 500; }
     this.particles = this.particles.filter(p => p.life > 0);
+    // A flash that a multi-step frame spawned still gets its first full draw; only a
+    // hidden replay without a draw for longer than a frame boundary loses it.
+    for (const flash of this.flashes) {
+      if (flash.fresh) {
+        flash.pending += dt;
+        if (flash.pending > FRESH_FLASH_LIMIT) flash.life = 0;
+      } else flash.life -= dt;
+    }
+    this.flashes = this.flashes.filter(flash => flash.life > 0);
     for (const tag of this.tags) { tag.life -= dt; tag.y -= dt * 45; }
     this.tags = this.tags.filter(tag => tag.life > 0);
   }
@@ -313,6 +314,51 @@ export class FightRenderer {
     c.rotate(Math.atan2(-d.vy, d.vx * d.facing));
     c.scale(frame.scale, frame.scale);
     c.drawImage(this.assets.dirtClod[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+    c.restore();
+  }
+  /**
+   * The Officer's muzzle flash (#643): the approved warm star with a bright core,
+   * anchored at the registered muzzle and rotated to the fired line, so the
+   * descending aim angles down with its slope and the facing mirrors it. The
+   * host's clock fades it; reduced motion keeps the same shape smaller.
+   */
+  private muzzleFlash(flash: ActiveFlash): void {
+    const c = this.ctx, fade = Math.max(0, flash.life / flash.max), grow = 1 + (1 - fade) * .25;
+    c.save();
+    c.translate(flash.x, flash.y);
+    c.rotate(Math.atan2(flash.dy, flash.dx));
+    c.scale(flash.size * grow, flash.size * grow);
+    c.globalAlpha = fade;
+    c.globalCompositeOperation = 'lighter';
+    const halo = c.createRadialGradient(6, 0, 1, 6, 0, 30);
+    halo.addColorStop(0, 'rgba(255,188,104,.8)');
+    halo.addColorStop(.5, 'rgba(255,146,62,.34)');
+    halo.addColorStop(1, 'rgba(255,120,40,0)');
+    c.fillStyle = halo;
+    c.beginPath(); c.arc(6, 0, 30, 0, Math.PI * 2); c.fill();
+    // Tapered petals around the core: one long downrange spike and shorter side rays.
+    c.fillStyle = '#ffd98f';
+    for (const [angle, length, width] of [[0, 46, 9], [.52, 27, 7], [-.52, 27, 7], [1.06, 15, 5], [-1.06, 15, 5], [Math.PI, 9, 4]] as const) {
+      c.save(); c.rotate(angle);
+      c.beginPath(); c.moveTo(5, 0);
+      c.quadraticCurveTo(length * .5, width, length, 0);
+      c.quadraticCurveTo(length * .5, -width, 5, 0);
+      c.fill(); c.restore();
+    }
+    c.fillStyle = '#fff1b8';
+    for (const [angle, length, width] of [[0, 27, 5], [.5, 14, 4], [-.5, 14, 4]] as const) {
+      c.save(); c.rotate(angle);
+      c.beginPath(); c.moveTo(3, 0);
+      c.quadraticCurveTo(length * .5, width, length, 0);
+      c.quadraticCurveTo(length * .5, -width, 3, 0);
+      c.fill(); c.restore();
+    }
+    const core = c.createRadialGradient(1, 0, 0, 1, 0, 11);
+    core.addColorStop(0, '#fffdf3');
+    core.addColorStop(.55, '#ffedb0');
+    core.addColorStop(1, 'rgba(255,210,120,0)');
+    c.fillStyle = core;
+    c.beginPath(); c.arc(1, 0, 11, 0, Math.PI * 2); c.fill();
     c.restore();
   }
   private boxes(s: Fight): void {
@@ -424,6 +470,7 @@ export class FightRenderer {
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
+    for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
     glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');
     c.fillStyle = glow; c.fillRect(1120, 0, 350, 330);

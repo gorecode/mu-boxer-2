@@ -1,9 +1,9 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
-import { combatData } from './combat-data.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { startDogSummon } from './dog.ts';
+import { specialReady } from './cooldowns.ts';
 import { shotAmmo, shotDownInRange, shotInRange, startShot } from './shot.ts';
 import { opponentSeat, seatSlot } from './state.ts';
 import type { Seat } from './types.ts';
@@ -20,7 +20,7 @@ export const officerRetreatBelow = 300;
 
 /**
  * The voluntary abilities this policy can request for its seat: walking, both
- * approved shots and the once-per-round shepherd call. The tied-round rule
+ * approved shots and the repeatable shepherd call. The tied-round rule
  * intersects this declaration with the fighter's grants (#626), so a policy
  * whose paths cannot reach a granted attack is not counted as a scorer.
  */
@@ -57,13 +57,13 @@ export function officerShotDownOpportunity(context: CombatContext, seat: Seat): 
  * other request with idle; each step revalidates the request and its live
  * eligibility before the body moves or the gun fires. The shots ride the same gate
  * through the ordinary request path: he asks only while his magazine holds, the
- * cadence allows another attempt and the chosen aim sees its target — the
+ * shared cooldown allows another attempt and the chosen aim sees its target — the
  * horizontal band for a standing opponent, the descending query for a crouching
- * one — and a refused request never invents an ungranted attack. The
- * once-per-round shepherd call (#569) also rides the shared gate: a grounded
- * opponent is the moment, and a spent call simply refuses. The passive components
+ * one — and a refused request never invents an ungranted attack. The repeatable
+ * shepherd call (#569, #644) also rides the shared gate: a grounded opponent is
+ * the moment, and a live wait simply refuses. The passive components
  * still process damage, hitstop, displacement, HP and the round result on the
- * ordinary path. The policy runs in either seat (#544): body, magazine, cadence,
+ * ordinary path. The policy runs in either seat (#544): body, magazine, cooldown,
  * call and walk grant are all read by the seat it was built for.
  */
 export class OfficerBrain implements CpuPolicy {
@@ -72,36 +72,36 @@ export class OfficerBrain implements CpuPolicy {
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
-    // The one shepherd call (#569): the shared gate reads the standing stance, the
-    // remaining call and the live dog; this policy only chooses the moment, and a
-    // grounded opponent that is neither down nor invulnerable is the moment. A
-    // leftover walk phase from the previous step closes the gate: the Officer
+    // The repeatable shepherd call (#569, #644): the shared gate reads the
+    // standing stance, the live dog and the seat's own cooldown; this policy
+    // only chooses the moment, and a grounded opponent that is neither down nor
+    // invulnerable is the moment. The running wait reads exactly like the gate:
+    // a refused wait leaves the shot drill and the walk to the rest of the step.
+    // A leftover walk phase from the previous step closes the gate: the Officer
     // plants for one step and asks again, instead of never stopping to whistle.
     const dogReady = this.context.abilities.declares(s.match[this.seat], 'dogSummon') &&
-      s.dogSummon.calls[slot] > 0 && s.dogSummon.active[slot] === null &&
+      s.dogSummon.active[slot] === null && specialReady(s, this.seat, 'dogSummon') &&
       me.hp > 0 && me.y === 0 && !me.action && !me.blocking && !me.crouch && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash;
-    // A training dummy keeps its authored shot drill: the once-per-round ace is
-    // not spent on the trainee (the human Officer can always call in practice).
+    // A training dummy keeps its authored shot drill: the campaign brain never
+    // calls the dog on the trainee (the human Officer can always call in practice).
     if (!s.training.enabled && dogReady && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0) {
       if (startDogSummon(this.context, this.seat)) return;
       this.context.fighter(slot).motion.move(0, dt);
       return;
     }
-    // The paced shot (#521, #522): requested only while the grant, the magazine, the
-    // live state and the cadence answer together, and never mid-recovery. A crouching
-    // target the descending query reaches gets the downward aim; every ordinary
-    // standing target keeps the horizontal choice, at the same spacing and pacing.
-    // The deadline rides in the fight state (#576): a saved or restored moment keeps
-    // the same next allowed attempt the uninterrupted session had.
-    if (s.time >= s.shot.nextShotAt[slot]) {
+    // The shot (#521, #522): requested only while the grant, the magazine, the live
+    // state and the seat's own shared cooldown answer together, and never
+    // mid-recovery. A crouching target the descending query reaches gets the downward
+    // aim; every ordinary standing target keeps the horizontal choice, at the same
+    // spacing. The cooldown is the gate's one readiness rule (#641), the same for the
+    // human and this policy: a refused wait invents nothing, and the walk below still
+    // repositions while the special is unavailable.
+    {
       const down = officerShotDownOpportunity(this.context, this.seat);
       const fired = down
         ? startShot(this.context, this.seat, 'shotDown')
         : officerShotOpportunity(this.context, this.seat) && startShot(this.context, this.seat);
-      if (fired) {
-        s.shot.nextShotAt[slot] = s.time + combatData.shot.cpuCooldown;
-        return;
-      }
+      if (fired) return;
     }
     const gap = Math.abs(p.x - me.x), toward = Math.sign(p.x - me.x);
     const direction = gap > officerApproachAbove ? toward : gap < officerRetreatBelow ? -toward : 0;

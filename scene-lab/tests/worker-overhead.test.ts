@@ -69,7 +69,7 @@ test('the old worker poses stay reserved for the other moves that use them', () 
   for (const kind of workerAttacks) {
     // shove owns the registered guard/contact pair 19/20 (issue #387); the Officer
     // shots (#521, #522) reference officer-set drawings, not the worker set.
-    if (kind === 'overhead' || kind === 'dirtFlick' || kind === 'shove' || kind === 'shot' || kind === 'shotDown') continue;
+    if (kind === 'overhead' || kind === 'dirtFlick' || kind === 'shove' || kind === 'shot' || kind === 'shotDown' || kind === 'baton' || kind === 'batonReturn') continue;
     for (const cel of moves[kind].cels) assert.ok(cel.pose <= 12, `${kind}: pose ${cel.pose}`);
   }
 });

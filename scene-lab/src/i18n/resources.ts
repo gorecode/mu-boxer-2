@@ -249,10 +249,6 @@ export const hud = {
     label: 'ПАТРОНЫ',
     aria: 'Патроны: {{name}}',
   },
-  dog: {
-    label: 'СОБАКА',
-    aria: 'Вызовы собаки: {{count}}',
-  },
   roundNote: 'ОДИН БОЙ',
   aria: {
     shell: 'Арена боя',
@@ -435,6 +431,8 @@ export const hud = {
     dirtFlick: 'ПОДБРОС ЗЕМЛИ',
     shot: 'ВЫСТРЕЛ',
     shotDown: 'ВЫСТРЕЛ ВНИЗ',
+    baton: 'ДУБИНКА',
+    batonReturn: 'ОБРАТНЫЙ УДАР ДУБИНКОЙ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

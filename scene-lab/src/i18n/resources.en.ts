@@ -249,10 +249,6 @@ export const hud = {
     label: 'ROUNDS',
     aria: 'Rounds left: {{name}}',
   },
-  dog: {
-    label: 'DOG',
-    aria: 'Dog calls left: {{count}}',
-  },
   roundNote: 'ONE ROUND',
   aria: {
     shell: 'Fight arena',
@@ -432,6 +428,8 @@ export const hud = {
     dirtFlick: 'DIRT FLICK',
     shot: 'SHOT',
     shotDown: 'DOWN SHOT',
+    baton: 'BATON',
+    batonReturn: 'BATON RETURN',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

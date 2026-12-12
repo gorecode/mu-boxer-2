@@ -460,7 +460,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     page.dataset.p1Device = deviceOf('p1') ? deviceKey(deviceOf('p1')!) : '';
     page.dataset.p2Device = deviceOf('p2') ? deviceKey(deviceOf('p2')!) : '';
     // The controller the match actually runs seat p2 with; a CPU seat holds no device.
-    page.dataset.p2Controller = match.p2Controller;
+    // Published on the first paint and only when the authoritative value changes (#646).
+    if (page.dataset.p2Controller !== match.p2Controller) page.dataset.p2Controller = match.p2Controller;
     page.dataset.p1Lost = String(pair.seatStatus('p1').lost);
     page.dataset.p2Lost = String(pair.seatStatus('p2').lost);
     page.dataset.versusPhase = match.phase;
@@ -576,20 +577,6 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
         ammoRow.setAttribute('aria-label', i18n.t('hud:ammo.aria', { name: fighterName(seated, fighters) }));
       }
       canvas.dataset[`${name}Ammo`] = left !== undefined && ownsShot ? String(left) : '';
-      // The seated caller's remaining shepherd call (#569), the same paint and
-      // arena observable as the solo host: the grant shows the row, the spent
-      // call reads zero and a new round restores it.
-      const ownsDog = descriptor.grants.includes('dogSummon');
-      const dogRow = query(`${name}-dog`);
-      dogRow?.toggleAttribute('hidden', !ownsDog);
-      const calls = round?.dogOf(seat).calls;
-      if (dogRow && ownsDog && calls !== undefined) {
-        const value = query(`${name}-dog-value`);
-        if (value) value.textContent = String(calls);
-        dogRow.parentElement?.classList.toggle('empty-dog', calls <= 0);
-        dogRow.setAttribute('aria-label', i18n.t('hud:dog.aria', { name: fighterName(seated, fighters), count: calls }));
-      }
-      canvas.dataset[`${name}Dog`] = calls !== undefined && ownsDog ? String(calls) : '';
     }
     const timer = query('timer');
     if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
@@ -657,6 +644,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       canvas.focus({ preventScroll: true });
     }
     paintChrome();
+    // A new round starts a new effect world: a spent flash must not bleed across the reset.
+    renderer?.clear();
     renderer?.draw(round.state, options.showHitboxes, camera.view());
   }
 
@@ -719,6 +708,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       pair.clear();
       round.clearInput();
     }
+    // The common fight presentation reads the same combat events as the sound path:
+    // impact feedback and one-shot cues (the Officer's muzzle flash) reach Versus too.
+    renderer?.events(view.events, view);
     for (const event of view.events) audio.event(event, { player: view.match.p1, worker: view.match.p2 });
     const ending = view.ending;
     if (ending && launchId !== null && !reported.has(ending.stage)) {

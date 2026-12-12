@@ -1,6 +1,6 @@
 import { combatData, freeze, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { officerBatonBase, officerBatonReturnBase, officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -88,6 +88,11 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
     return combatData.geometry.officerShotDown[pose - officerShotDownBase]
       ?? combatData.geometry.officerShot[pose - officerShotBase] ?? standing;
   }
+  // The baton single (#654) draws its four approved keys from the officer set;
+  // each cel has its own measured silhouette envelope. The linked return (#655)
+  // continues with its own turn, second-contact and closing-stow envelopes.
+  if (kind === 'baton') return combatData.geometry.officerBaton[pose - officerBatonBase] ?? standing;
+  if (kind === 'batonReturn') return combatData.geometry.officerBatonReturn[pose - officerBatonReturnBase] ?? standing;
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }
