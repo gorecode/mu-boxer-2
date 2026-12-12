@@ -88,8 +88,9 @@ async function fireP2(page: Page): Promise<void> {
 
 /** Lets the fired seat finish the 330 ms action and the release settle. */
 async function recover(page: Page): Promise<void> {
-  // The shared cooldown between releases (1.1 s) runs out with the holster.
-  await page.clock.runFor(1300);
+  // The shared cooldown between releases runs out with the holster; the ride-out
+  // follows the catalog wait so a retune cannot desync the drill (#645).
+  await page.clock.runFor(combatData.cooldowns.shot * 1000 + 200);
 }
 
 /** Walks P1 (forward KeyD, back KeyA) until the seat gap satisfies the probe. */

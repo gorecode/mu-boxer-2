@@ -193,7 +193,10 @@ test('the forward-back chord fires the downward aim; both aims draw one HUD maga
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
 
   // Inside the descending reach the same chord lands exactly 25% of max health.
+  // The walk fits inside the shared wait; the chord itself lands after the tuned
+  // 2.2 s wait (#645) has expired — moving during the wait is the accepted flow.
   await walkToGap(page, gap => gap <= 520, 'KeyD');
+  await page.clock.runFor(2300);
   await downChord(page);
   await page.clock.runFor(220);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-ammo', '4');
@@ -202,8 +205,8 @@ test('the forward-back chord fires the downward aim; both aims draw one HUD maga
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
 
   // The shared cooldown between releases runs out before the straight chord: the
-  // aims pay one wait, whatever the aim switch.
-  await page.clock.runFor(1200);
+  // aims pay one wait, whatever the aim switch — the ride-out covers the tuned 2.2 s.
+  await page.clock.runFor(2300);
   // The straight chord keeps its own aim from the same magazine: 50% on the target.
   await straightChord(page);
   await page.clock.runFor(220);

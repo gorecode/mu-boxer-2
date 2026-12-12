@@ -340,3 +340,45 @@ test('the CPU repositions while its special is unavailable and fires again only 
   assert.ok(events.some(event => event.type === 'shot'), 'the expired wait answers the CPU request again');
   round.dispose();
 });
+
+/** Rides past the shared wait to the seat's next confirmed release; returns that release moment on the fight clock. */
+function nextReleaseMoment(session: FightSession, s: Fight, aim: 'straight' | 'down'): number {
+  waitOutSession(session, s);
+  assert.equal(aim === 'straight' ? session.requestShot('p1') : session.requestShotDown('p1'), true, 'the expired timer answers the next aim');
+  sessionRelease(session, s, 'player');
+  return s.time;
+}
+
+test('the retuned cadence spaces confirmed releases by the shared wait at close and mid range (#645)', () => {
+  // The measured release-to-release gap is the tuned wait plus the clip windup,
+  // quantized by the fixed step: the request answers on the expiry step and the
+  // boundary crosses within a step of its authored 190 ms.
+  const earliest = combatData.cooldowns.shot + combatData.shot.release;
+  const latest = earliest + 2 / 120;
+  // Close band, aim switch to the descending line for the second release.
+  const close = (): number => {
+    const { session, s } = officerTraining();
+    place(s, s.worker.x - 420, s.worker.x);
+    fireAndReleaseP1(session, s);
+    const first = s.time;
+    const gap = nextReleaseMoment(session, s, 'down') - first;
+    session.dispose();
+    return gap;
+  };
+  // Mid band, the second release stays on the straight aim.
+  const mid = (): number => {
+    const { session, s } = officerTraining();
+    place(s, s.worker.x - 700, s.worker.x);
+    fireAndReleaseP1(session, s);
+    const first = s.time;
+    const gap = nextReleaseMoment(session, s, 'straight') - first;
+    session.dispose();
+    return gap;
+  };
+  for (const [band, gap] of [['close', close()], ['mid', mid()]] as const) {
+    assert.ok(gap >= combatData.cooldowns.shot, `the ${band}-band cadence never beats the tuned wait`);
+    assert.ok(gap <= latest, `the ${band}-band cadence is the tuned wait plus one windup (${earliest} s), got ${gap}`);
+  }
+  assert.equal(close(), mid(), 'switching aims never changes the release cadence');
+});
+

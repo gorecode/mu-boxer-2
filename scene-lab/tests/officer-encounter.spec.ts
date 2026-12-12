@@ -174,9 +174,13 @@ test('the campaign Officer walks in, backs off with the guard facing the Boxer, 
     if (cel !== '') {
       walkedAtAll = cel;
       // The cycle restarts from its first position after the hold-to-approach
-      // transition; collect only the fresh forward run.
+      // transition — and again after a mid-approach shepherd call plants him
+      // (#644): a fresh run re-anchors the walked distance either way.
       if (cel === '0' || (approachCels.length > 0 && approachCels[approachCels.length - 1] !== cel)) {
-        if (cel === '0') approachCels.length = 0;
+        if (cel === '0') {
+          approachCels.length = 0;
+          approachStart = null;
+        }
         if (approachCels[approachCels.length - 1] !== cel) approachCels.push(cel);
         if (approachStart === null) approachStart = await number(page, 'worker-x');
         if (!approachCaptured && approachStart !== null && approachStart - (await number(page, 'worker-x')) > 120) {
