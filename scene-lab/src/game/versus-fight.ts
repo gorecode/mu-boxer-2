@@ -661,7 +661,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   }
 
   function apply(event: Parameters<typeof reduceVersusMatch>[1]): void {
-    const step = reduceVersusMatch(match, event);
+    // The reducer resolves lineup validation and tied-round scoring against the
+    // same descriptors the live round uses (#633); the built-in registry would
+    // not know a host-supplied custom fighter.
+    const step = reduceVersusMatch(match, event, fighters);
     match = step.state;
     if (step.intent?.type === 'launch') begin(step.intent.launchId, step.intent.lineup, step.intent.p2Controller);
     else if (step.intent?.type === 'exit') options.onQuit();
