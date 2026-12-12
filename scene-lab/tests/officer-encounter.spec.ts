@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { flashCorePixels, straightMuzzle } from './muzzle-flash.ts';
 
 const origin = harness.previewBase;
 const arena = (page: Page) => page.locator('#arena');
@@ -102,13 +103,17 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null): Promise<numbe
   let released = 0;
   let captured = false;
   let ammo = startAmmo;
-  for (let i = 0; i < 500 && ammo > 0; i++) {
-    await page.clock.runFor(40);
+  for (let i = 0; i < 800 && ammo > 0; i++) {
+    // Short slices catch the 50 ms flash on the release frame itself.
+    await page.clock.runFor(16);
     const next = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
     if (next < ammo) {
       released++;
       if (!captured && info) {
-        // The release frame: the muzzle flash is still alive inside its first ~0.2 s.
+        // The story host draws through the shared renderer: the same warm core is
+        // visible at the registered left-facing muzzle on the release frame.
+        const core = await flashCorePixels(page, straightMuzzle(await number(page, 'worker-x'), -1));
+        expect(core, 'the Story host shows the completed release flash').toBeGreaterThan(250);
         await capture(page, info, 'officer-shot-story-release');
         captured = true;
       }

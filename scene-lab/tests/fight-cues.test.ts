@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type Cue, type Particle } from '../src/fight/cues.ts';
+import { CueRegistry, MUZZLE_FLASH_SECONDS, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type Cue, type MuzzleFlashEffect } from '../src/fight/cues.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import type { Fight, FightEvent } from '../src/fight/types.ts';
 
 /**
- * The one-shot cue path (#640): the Officer shot release travels it, and the
- * release keeps the look the muzzle flash had before the port. The mapping and
- * the handler are exercised on the real release events of real rounds; the
- * registry is checked for the exact-name one-shot contract it promises.
+ * The one-shot cue path (#640): the Officer shot release travels it, and its
+ * handler emits the visible muzzle flash of #643 — one warm star with a bright
+ * core along the fired aim. The mapping and the handler are exercised on the
+ * real release events of real rounds; the registry is checked for the
+ * exact-name one-shot contract it promises.
  */
 const idle = (): FightInput => idleFightInput();
 
@@ -40,13 +41,12 @@ function cuesOf(events: readonly FightEvent[], s: Fight): Cue[] {
   return events.map(event => cueFromEvent(event, s)).filter((cue): cue is Cue => cue !== null);
 }
 
-/** A host particle list behind the shared handler, with a deterministic seed counter like the renderer's. */
-function host(reducedMotion = false): { particles: Particle[]; handler: (cue: Cue) => void } {
-  const particles: Particle[] = [];
-  let serial = 0;
+/** A host effect list behind the shared handler, like the renderer's own flash list. */
+function host(reducedMotion = false): { flashes: MuzzleFlashEffect[]; handler: (cue: Cue) => void } {
+  const flashes: MuzzleFlashEffect[] = [];
   return {
-    particles,
-    handler: muzzleFlashHandler({ seed: () => ++serial, spawn: particle => particles.push(particle), reducedMotion }),
+    flashes,
+    handler: muzzleFlashHandler({ spawnFlash: flash => flashes.push(flash), reducedMotion }),
   };
 }
 
@@ -146,57 +146,47 @@ test('an interrupted windup spends no cartridge and carries no cue', () => {
   round.dispose();
 });
 
-test('the muzzle flash keeps its nine particles, their bias along the fired aim and its reduced-motion silence', () => {
+test('one release emits one flash at the registered muzzle, along the aim and mirrored with the facing', () => {
   const level = host();
   level.handler({ name: SHOT_RELEASE, x: 700, y: 120, facing: 1, aim: { kind: 'shot', run: 1, fall: 0 } });
-  assert.equal(level.particles.length, 9);
-  const expected = Array.from({ length: 9 }, (_, index) => {
-    const seed = index + 1;
-    const angle = (seed % 5 - 2) * .3;
-    const speed = 120 + seed % 140;
-    const life = .16 + (seed % 4) * .03;
-    return {
-      x: 700, y: combatData.arena.ground - 120,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 30,
-      life, max: life, color: seed % 3 ? '#ffd27a' : '#ffcd95', size: 2,
-    };
-  });
-  assert.deepEqual(level.particles, expected, 'the level aim bursts forward from the muzzle at canvas height');
+  assert.deepEqual(level.flashes, [{
+    x: 700, y: combatData.arena.ground - 120,
+    dx: 1, dy: 0,
+    life: MUZZLE_FLASH_SECONDS, max: MUZZLE_FLASH_SECONDS,
+    size: 1,
+  }], 'the level aim points straight downrange at canvas height');
 
-  // The descending aim and a mirrored shooter only change the direction the burst travels along.
+  // The descending aim angles the same single flash along its own line and mirrors with the facing.
   const down = host();
   const slope = combatData.shot.down.slope, norm = Math.hypot(1, slope);
   const run = 1 / norm, fall = slope / norm;
   down.handler({ name: SHOT_RELEASE, x: 700, y: 120, facing: -1, aim: { kind: 'shotDown', run, fall } });
-  assert.equal(down.particles.length, 9);
-  down.particles.forEach((particle, index) => {
-    const seed = index + 1;
-    const angle = (seed % 5 - 2) * .3;
-    const speed = 120 + seed % 140;
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    assert.equal(particle.vx, -1 * (cos * run - sin * fall) * speed, `particle ${index} mirrors with the facing`);
-    assert.equal(particle.vy, (cos * fall + sin * run) * speed, `particle ${index} follows the descending line without the level lift`);
-  });
-  assert.ok(down.particles.every(particle => particle.vx < 0), 'the left-facing flash travels downrange to the left');
+  assert.deepEqual(down.flashes, [{
+    x: 700, y: combatData.arena.ground - 120,
+    dx: -run, dy: fall,
+    life: MUZZLE_FLASH_SECONDS, max: MUZZLE_FLASH_SECONDS,
+    size: 1,
+  }], 'the left-facing descending flash follows the fired line with no second effect');
+  assert.ok(down.flashes[0]!.dx < 0 && down.flashes[0]!.dy > 0, 'the flash travels downrange to the left and down');
 
   const calm = host(true);
   calm.handler({ name: SHOT_RELEASE, x: 700, y: 120, facing: 1, aim: { kind: 'shot', run: 1, fall: 0 } });
-  assert.equal(calm.particles.length, 0, 'reduced motion adds no particles; the contact tags still report the outcome');
+  assert.equal(calm.flashes.length, 1, 'reduced motion keeps one readable flash');
+  assert.equal(calm.flashes[0]!.size, .55, 'the reduced-motion flash is smaller, not silent');
 });
 
 test('a reset or a seek leaves nothing behind: the path holds no cue state and re-fed events present again', () => {
   const cues = new CueRegistry();
-  const { particles, handler } = host();
+  const { flashes, handler } = host();
   cues.register(SHOT_RELEASE, handler);
   const release: Cue = { name: SHOT_RELEASE, x: 700, y: 120, facing: 1, aim: { kind: 'shot', run: 1, fall: 0 } };
 
   assert.equal(cues.dispatch(release), true);
-  assert.equal(particles.length, 9);
+  assert.equal(flashes.length, 1);
   // The host's own reset boundary empties its list; the cue path keeps nothing to clean up after it.
-  particles.length = 0;
+  flashes.length = 0;
   assert.equal(cues.dispatch(release), true, 'a seek that re-feeds the same release dispatches it again');
-  assert.equal(particles.length, 9, 'no suppression survives the reset');
+  assert.equal(flashes.length, 1, 'no suppression survives the reset');
   // A cleared event list maps to nothing, so a reset frame cannot replay a stale cue.
   assert.deepEqual(cuesOf([], {} as Fight), []);
 });
