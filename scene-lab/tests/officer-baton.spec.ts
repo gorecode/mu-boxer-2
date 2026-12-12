@@ -150,6 +150,9 @@ test('the standalone fight host answers plain Heavy from touch and the standard 
   await page.clock.install({ time: new Date('2026-12-12T09:00:00Z') });
   await page.goto(`${origin}/fight.html?renderScale=0.25`);
   await page.locator('#lineup-p1').selectOption('officer');
+  // A click before the boot art load ends re-enters the loader instead of
+  // starting the fight, so wait for the ready label like the other hosts.
+  await expect(page.locator('#start')).toHaveText(/НАЧАТЬ БОЙ/, { timeout: 30_000 });
   await page.clock.pauseAt(new Date('2026-12-12T10:00:00Z'));
   await page.locator('#start').click();
   await page.clock.runFor(1800);

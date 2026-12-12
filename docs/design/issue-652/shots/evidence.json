@@ -1,0 +1,64 @@
+{
+ "single": {
+  "before": 240,
+  "after": 231,
+  "actions": [
+   "lightLeft"
+  ]
+ },
+ "double": {
+  "before": 221,
+  "after": 202,
+  "actions": [
+   "lightLeft",
+   "lightRight"
+  ]
+ },
+ "earlyTap": {
+  "before": 202,
+  "after": 183,
+  "actions": [
+   "lightLeft",
+   "lightRight"
+  ]
+ },
+ "thirdPress": {
+  "before": 183,
+  "after": 164,
+  "linked": [
+   "lightLeft",
+   "lightRight"
+  ],
+  "note": "the third press never extends the pair; a buffered fresh single may follow it"
+ },
+ "latePress": {
+  "before": 164,
+  "mid": 155,
+  "after": 145,
+  "actions": [
+   "lightLeft",
+   "lightRight"
+  ],
+  "link": "none: the second press came after recovery"
+ },
+ "guarded": {
+  "before": 145,
+  "after": 145,
+  "actions": [
+   "lightLeft"
+  ],
+  "link": "none: a held guard takes no damage and the queued right dies"
+ },
+ "mirrored": {
+  "before": 240,
+  "after": 221,
+  "actions": [
+   "lightLeft",
+   "lightRight"
+  ]
+ },
+ "clips": {
+  "p1": 56,
+  "p2": 56
+ }
+}

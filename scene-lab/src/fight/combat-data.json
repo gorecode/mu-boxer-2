@@ -80,6 +80,7 @@
         {"id":"long-heavy","moves":["long","heavy"]},
         {"id":"heavy-upper","moves":["heavy","upper"]},
         {"id":"baton-return","moves":["baton","batonReturn"]},
+        {"id":"light-double","moves":["lightLeft","lightRight"]},
         {"id":"low-upper","moves":["low","upper"]}
       ]
     }
