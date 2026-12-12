@@ -1426,6 +1426,23 @@
 .versus-fight .guard-track { width: 47%; height: clamp(6px, 1vw, 13px); padding: 2px; margin: 6px 2px 0; background: var(--paper); border: 2px solid var(--ink); transform: skewX(-15deg); }
 .versus-fight .guard-track > div { background: #8db4bb; }
 .versus-fight .worker-hud .guard-track { margin-left: auto; }
+/* The granted shepherd call keeps its live count beside the seat HUD (#624):
+   the name row stays visually silent in versus, so the counter sits at the free
+   end of the guard row. The existing dog row stays the single state source; the
+   grant hides it and the round spends or restores the same number. */
+.versus-fight .fighter-hud { position: relative; }
+.versus-fight .name-row > .dog-calls:not([hidden]) {
+  display: inline-flex; align-items: baseline; gap: .32em;
+  position: absolute; right: 0; bottom: -9px; width: auto; height: auto;
+  overflow: visible; clip-path: none; max-width: 50%;
+  padding: 2px 7px 1px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+  font: italic 900 clamp(12px, 1.6vw, 20px)/1 'Workshop Display', 'Arial Narrow', Arial, sans-serif;
+  letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
+  transform: skewX(-10deg); box-shadow: 2px 2px 0 var(--ink);
+}
+.versus-fight .worker-hud .name-row > .dog-calls:not([hidden]) { right: auto; left: 0; }
+.versus-fight .name-row > .dog-calls .dog-calls-label { display: inline; color: inherit; font-size: .64em; letter-spacing: .05em; }
+.versus-fight .name-row.empty-dog > .dog-calls b { color: var(--rust); }
 /* The marks share the clock's axis (#373): the clock is the positioning box, so
    the plate centers on the middle column and scales with it instead of the HUD
    center that the pause chip's fourth column (#355) displaces. */
@@ -1547,6 +1564,7 @@
 @media (max-width: 600px) {
   .versus-fight .name-row { margin-bottom: 5px; }
   .versus-fight .name-row strong { border-width: 1px; }
+  .versus-fight .name-row > .dog-calls:not([hidden]) { padding: 1px 3px 0; border-width: 1px; box-shadow: none; font-size: 8px; }
   .versus-fight .versus-fighter-name { color: var(--ink); padding: 4px; font-size: 10px; }
   .versus-fight .versus-badge { padding: 4px; font-size: 10px; }
   .versus-fight .health-track { padding: 2px; border-width: 2px; }
