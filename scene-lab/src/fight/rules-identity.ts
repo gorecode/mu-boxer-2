@@ -143,8 +143,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * opens one return link with its own clip, envelope, contact and finite recipe, so a
  * moment recorded before the change replays with another command history and another
  * contact result.
+ * Version 41 is that bump for the #645 cadence rebalance: the shared shot wait retunes
+ * 1.1 → 2.2 s after the Story/Versus playtest while the dog keeps its 8 s playtest
+ * value, so a moment recorded mid-wait under the old cadence replays with another
+ * remaining wait and another request cadence and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 40;
+export const RULES_IDENTITY_VERSION = 41;
 
 export interface RulesIdentity { version: number; digest: string }
 

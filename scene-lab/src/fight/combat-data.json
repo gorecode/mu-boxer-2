@@ -215,7 +215,7 @@
     }
   },
   "cooldowns": {
-    "shot": 1.1,
+    "shot": 2.2,
     "dogSummon": 8
   },
   "shot": {
