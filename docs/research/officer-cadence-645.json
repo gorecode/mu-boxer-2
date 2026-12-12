@@ -1,0 +1,50 @@
+{
+ "kind": "mu-boxer-officer-cadence-playtest",
+ "version": 1,
+ "provenance": {
+  "issue": 645,
+  "collected": "2026-12-12",
+  "harness": "temporary Playwright probe on the fake clock with real keyboard input (Story game.html route and Versus CPU lineups); run once per value against a build of the same tree",
+  "baseline": "https://github.com/gorecode/mu-boxer-2/tree/064dfde3df045380a3c1eb1fdc6338b72cd8b7cd",
+  "note": "shot gaps are the release-boundary times of the CPU/human seat read from the ammo attribute and data-time; dog calls are whistle voices counted through the audio probe of dog-summon.spec"
+ },
+ "chosen": { "shot": 2.2, "dogSummon": 8 },
+ "oldShotGaps": {
+  "value": 1.1,
+  "storyCpuGaps": [1.3, 1.3, 1.292, 1.292, 1.292],
+  "storyReleaseTimes": [0.542, 1.842, 3.142, 4.433, 5.725, 7.017],
+  "humanStraightMidGap": 1.517,
+  "humanStraightCloseGap": 1.5,
+  "humanAimSwitchGap": 1.533,
+  "magazineSpentBy": 7.02
+ },
+ "newShotGaps": {
+  "value": 2.2,
+  "storyCpuGaps": [2.4, 2.392, 2.392, 2.4, 2.4],
+  "storyReleaseTimes": [0.542, 2.942, 5.333, 7.725, 10.125, 12.525],
+  "versusCpuReleaseTimes": [0.542, 2.942, 5.333, 7.725, 10.125, 12.525],
+  "humanStraightMidGap": 2.508,
+  "humanStraightCloseGap": 2.475,
+  "humanAimSwitchGap": 2.509,
+  "magazineSpentBy": 12.53
+ },
+ "dogPacing": {
+  "value": 8,
+  "unchanged": true,
+  "newVersusWhistleTimes": [16.74, 24.86, 32.97, 41.07, 49.17, 57.29, 65.38, 73.48],
+  "newVersusCallGaps": [8.12, 8.11, 8.1, 8.1, 8.12, 8.09, 8.1],
+  "oldVersusCallGaps": [8.1, 8.11, 8.1, 8.11, 8.1, 8.1, 8.11],
+  "note": "eight calls across a 73 s guard-held Versus round with an empty Officer magazine: the dog returns without constant pressure, and the CPU holds his band between visits"
+ },
+ "repositioning": {
+  "newStoryApproach": "after the magazine the Boxer walks in from gap 518: the officer keeps backing along his walk cels while both specials are down, the pair settles at the 140 px body separation",
+  "unitContract": "cooldowns.test.ts keeps the CPU repositioning while the special is unavailable and firing again only after expiry"
+ },
+ "guardRepeatLock": {
+  "breakStun": 0.8,
+  "oldFreeWindow": 0.3,
+  "newFreeWindow": 1.4,
+  "contract": "officer-shot.test.ts pins the free window before the next possible release at no less than the break reaction itself, so a guarded opening cannot lock the target into an endless covered cycle",
+  "storyObservation": "the parked Boxer holds the facing guard through whole magazines at both values and keeps 200/200 HP: covered shots break the guard for zero HP (#642) and the 2.2 s wait returns stance control long before the next release"
+ }
+}

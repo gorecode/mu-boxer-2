@@ -103,7 +103,7 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
   assert.equal(tuning.hitShare, 0.25);
   assert.equal('blockedShareOfHit' in tuning, false, 'a guarded shot keeps no chip share: it breaks the guard outright (#642)');
-  assert.equal(combatData.cooldowns.shot, 1.1, 'the shared shot cooldown ships in the catalog (#641)');
+  assert.equal(combatData.cooldowns.shot, 2.2, 'the shared shot cooldown ships the #645 playtest value');
   assert.equal('cpuCooldown' in tuning, false, 'the CPU-only pacing is replaced by the shared rule (#641)');
   // The muzzle derives from the pinned shot-b registration (anchor [364,570], muzzle
   // [188,139] on the b-shot cel, actor scale 1.07, facing left).
@@ -213,15 +213,33 @@ test('a guarded shot breaks a full meter the same as an empty one, and the next 
   stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
   assert.equal(s.worker.hp, 200, 'the full meter broke for no HP');
   assert.equal(s.worker.blocking, false);
-  // The guard is gone: the shared cooldown outlasts the break stun, so the fixture
-  // keeps the broken target defenseless while the seat waits to ask again — the
-  // next shot flies clean for the full share.
-  s.worker.stun = Math.max(s.worker.stun, 2);
-  for (let i = 1; i <= 200 && !round.shotOf('p1').available; i++) round.stepFrame({ p1: idle(), p2: holdBlock() });
+  // The guard is gone: the fixture keeps the broken target defenseless through the
+  // whole shared wait (the tuned cadence now outlasts the break stun, so a live
+  // defender re-guards before the next shot — that window is the #645 contract),
+  // and the next shot at the held-down target flies clean for the full share.
+  for (let i = 1; i <= 300 && !round.shotOf('p1').available; i++) {
+    s.worker.stun = Math.max(s.worker.stun, 2);
+    round.stepFrame({ p1: idle(), p2: holdBlock() });
+  }
   assert.equal(round.requestShot('p1'), true);
   const clean = stepUntil(round, events => events.some(event => event.type === 'shot'), 90, { p2: holdBlock() });
   assert.equal(clean.events.find(event => event.type === 'shot')!.shot!.outcome, 'hit');
   assert.equal(s.worker.hp, 150, '200 − 50: no guard left to stop the next shot');
+  round.dispose();
+});
+
+test('a guarded opening leaves a real free window before the next possible release (#645)', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
+  const s = begin(round);
+  assert.equal(round.requestShot('p1'), true);
+  stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
+  assert.ok(s.worker.stun > 0, 'the break reaction stuns through the shared defense');
+  // The defender acts again at s.time + stun; the shooter may only start the next
+  // clip when the seat's tuned wait expires. The free window is the difference —
+  // at the retuned cadence it at least matches the break reaction itself, so a
+  // guarded opening cannot lock the target into an endless covered cycle (#645).
+  const window = s.cooldowns.shot.player - (s.time + s.worker.stun);
+  assert.ok(window >= s.worker.stun, `the defender owns ${window.toFixed(2)} s before the next release may even start`);
   round.dispose();
 });
 
@@ -511,7 +529,7 @@ test('the sixth shot fires and the seventh is refused through the gate', () => {
   s.worker.invulnerable = 999; // misses keep the target alive for the whole magazine
   for (let shot = 1; shot <= 6; shot++) {
     // Each release arms the shared cooldown; the seat asks again once it expires.
-    for (let i = 1; i <= 200 && !round.shotOf('p1').available; i++) round.stepCpuRound(idle());
+    for (let i = 1; i <= 300 && !round.shotOf('p1').available; i++) round.stepCpuRound(idle());
     assert.deepEqual(round.shotOf('p1'), { ammo: 6 - shot + 1, available: true });
     assert.equal(round.requestShot('p1'), true, `shot ${shot} starts`);
     for (let i = 1; i <= 45; i++) round.stepCpuRound(idle());
@@ -662,7 +680,9 @@ test('the CPU seat fires the same shares through the same gate', () => {
   const round = createPvPRound({ p1: 'boxer', p2: 'armedOfficer', p2Controller: 'ai' }, fixtureRegistry());
   const s = begin(round);
   let releases = 0;
-  for (let i = 0; i < 900 && round.outcome() === null; i++) {
+  // The tuned cadence (#645) spaces the releases: the budget rides past the four
+  // spaced hits instead of sizing the drill to the old 1.1 s wait.
+  for (let i = 0; i < 1400 && round.outcome() === null; i++) {
     round.stepCpuRound(idle());
     releases += (s.events as FightEvent[]).filter(event => event.type === 'shot' && event.shot!.owner === 'worker').length;
   }
