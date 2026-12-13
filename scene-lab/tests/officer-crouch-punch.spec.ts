@@ -55,11 +55,21 @@ async function tapKey(page: Page, code: string): Promise<void> {
   await page.clock.runFor(40);
 }
 
-/** Walks P1 forward until the pair is inside the crouch punch's reach. */
+/**
+ * Walks P1 forward until the pair is inside the crouch punch's reach. A target
+ * still carrying a hit reaction drifts away from the closed gap, so the walk
+ * waits that drift out and closes the remaining distance once before asserting.
+ */
 async function closeToPunchRange(page: Page, target = 260): Promise<void> {
   for (let i = 0; i < 80 && (await gap(page)) > target; i++) {
     await page.keyboard.down('KeyD');
     await page.clock.runFor(80);
+    await page.keyboard.up('KeyD');
+  }
+  for (let i = 0; i < 80 && (await attr(page, 'worker-reaction')) !== ''; i++) await page.clock.runFor(20);
+  for (let i = 0; i < 40 && (await gap(page)) > target; i++) {
+    await page.keyboard.down('KeyD');
+    await page.clock.runFor(40);
     await page.keyboard.up('KeyD');
   }
   await page.clock.runFor(120);
