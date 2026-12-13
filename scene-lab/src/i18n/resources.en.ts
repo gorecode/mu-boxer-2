@@ -435,6 +435,7 @@ export const hud = {
     officerRearKick: 'REAR KICK',
     lightLeft: 'LEFT LIGHT',
     lightRight: 'RIGHT LIGHT',
+    officerSweep: 'PROPPED SWEEP',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

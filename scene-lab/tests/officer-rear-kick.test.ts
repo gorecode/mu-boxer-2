@@ -134,11 +134,11 @@ test('the rear kick is one authored two-cel clip with one mid contact and the pr
   // The hurt envelopes are the measured per-key tables, not a second copy.
   for (const cel of m.cels) assert.deepEqual(cel.hurt, measured[cel.pose]);
   // The production grant list keeps the standing pair, both shots, the dog call,
-  // the crouching launcher, the lights and the crouch kick.
+  // the crouching launcher, the lights, the crouch kick and the grounded sweep.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerRearKick']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerRearKick']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
   assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Rear Kick button is declared');
   assert.ok(!FIGHTERS.descriptor('officer').grants.includes('leadKick'), 'the standing front kick stays ungranted');
   const manifest = validateSpriteManifest(manifestJson);
@@ -313,6 +313,7 @@ test('the firearm chords, the dog chord, the baton, the crouching launcher, the 
     [frame({ down: true }, [press('heavy')]), 'batonUpper'],
     [frame({}, [press('light')]), 'lightLeft'],
     [frame({ down: true }, [press('leadKick')]), 'officerCrouchKick'],
+    [frame({ down: true, left: true }, [press('leadKick')]), 'officerSweep'],
   ];
   for (const [sample, kind] of cases) {
     const match = legacyMatch();
@@ -439,5 +440,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the re
 });
 
 test('the rear kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 46, 'the Rear Kick route and its measured contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 47, 'the Rear Kick route and its measured contact move the rules identity');
 });

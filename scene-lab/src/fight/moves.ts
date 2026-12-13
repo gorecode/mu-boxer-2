@@ -104,9 +104,11 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   // The light punches (#651) draw the approved five-cel set; each pose carries
   // its own measured silhouette relative to that cel's registered anchor.
   if (kind === 'lightLeft' || kind === 'lightRight') return combatData.geometry.officerLight[pose] ?? standing;
-  // The crouch kick (#680) draws the approved two-cel set on the shared
-  // registered origin; each pose carries its own measured crouched envelope.
+  // The crouch kick (#680) and the grounded sweep (#681) draw their approved
+  // two-cel sets on the shared registered origin; each pose carries its own
+  // measured crouched envelope.
   if (kind === 'officerCrouchKick') return combatData.geometry.officerCrouchKick[pose] ?? standing;
+  if (kind === 'officerSweep') return combatData.geometry.officerSweep[pose] ?? standing;
   // The standing rear kick (#679) draws its own approved two-cel set on the same
   // origin; each pose carries the measured standing envelope of that art.
   if (kind === 'officerRearKick') return combatData.geometry.officerRearKick[pose] ?? standing;

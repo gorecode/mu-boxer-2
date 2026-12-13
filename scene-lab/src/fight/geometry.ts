@@ -50,12 +50,12 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // carries its own measured boxes, a live shot cel (#521, #522) its own per-key
   // envelope, the baton single (#654) its measured four-key envelope, the linked
   // return (#655) its own three-key envelope, the crouching uppercut (#675) its five
-  // measured keys, the light punches (#651) their measured five-cel set, the crouch
-  // kick (#680) its two-cel set and the standing rear kick (#679) its own two-cel set.
-  // All use the registered anchor, scale and facing, and the same passive reactions
-  // and ending keep the idle envelope. The firearm clips carry no strike art, so
-  // their hit side stays empty. The family — declared in the descriptor registry —
-  // selects this resolver.
+  // measured keys, the light punches (#651) their measured five-cel set and the
+  // grounded sweep (#681) its two-cel crouched set. All use the registered anchor,
+  // scale and facing, and the same passive reactions and ending keep
+  // the idle envelope. The baton is his only melee strike; the shots carry no strike
+  // art, so their hit side stays empty. The family — declared in the descriptor
+  // registry — selects this resolver.
   if (fighterGeometryFamily(character, fighters) === 'officer') {
     const clip = f.action?.kind === 'shot' ? 'shot' as const
       : f.action?.kind === 'shotDown' ? 'shotDown' as const
@@ -65,6 +65,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
       : f.action?.kind === 'lightLeft' ? 'lightLeft' as const
       : f.action?.kind === 'lightRight' ? 'lightRight' as const
       : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
+      : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
       : f.action?.kind === 'officerRearKick' ? 'officerRearKick' as const : null;
     const cel = clip ? celAt(clip, f.action!.time, catalog).cel : null;
     const clipHurt = clip && cel

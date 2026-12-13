@@ -125,10 +125,10 @@ test('the crouch kick is one authored two-cel clip with one low contact and the 
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerRearKick']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerRearKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead and Rear Kick buttons are declared');
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead Kick button is declared');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchKick, [
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
@@ -247,18 +247,19 @@ test('the existing low guard blocks the crouch kick; a standing guard does not',
 });
 
 test('the specific Down + Back route stays distinct and the other ungranted sibling routes stay harmless', () => {
-  // Down + relative Back resolves the braced-sweep kind, which this officer has
-  // not been granted yet: no action, no execution id, no crouch kick.
+  // Down + relative Back resolves the specific grounded sweep (#681), never the
+  // plain crouch kick.
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
     const events = step(b, backKick(b.facing));
-    assert.equal(b.me.action, null, `${seat}: down + back + N starts nothing until the sweep grant arrives`);
-    assert.equal(b.s.actionSeq, 0, `${seat}: no execution id`);
-    assert.deepEqual(events.filter(event => event.type === 'hit'), [], 'the refused press emits no contact');
+    assert.equal(b.me.action?.kind, 'officerSweep', `${seat}: down + back + N starts the specific sweep`);
+    assert.equal(b.s.actionSeq, 1, `${seat}: one execution id`);
+    assert.deepEqual(events.filter(event => event.type === 'hit'), [], 'the start is not a contact');
+    for (let i = 0; i < 80 && b.me.action; i++) step(b, idle());
     b.round.dispose();
   }
   // The standing Lead Kick stays refused while its standing clip is not granted;
-  // the granted Rear Kick button answers a distinct action of its own (#679).
+  // the separately granted Rear Kick button answers a distinct action (#679).
   for (const press of [frame({}, [{ type: 'press', button: 'leadKick' }])]) {
     const b = branch('p1');
     step(b, press);
@@ -420,8 +421,7 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
   for (const character of ['worker', 'boxer'] as const) {
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerCrouchKick'), `${character} keeps no crouch-kick row`);
   }
-  // The touch panel reaches the declared Lead Kick button on the Officer row;
-  // the granted standing rear kick owns its own declared button too (#679).
+  // The touch panel reaches the declared Lead Kick button on the Officer row.
   const panel = fighterTouchInputs('officer');
   assert.ok(panel.includes('leadKick'), 'the Officer panel prints the Lead Kick button');
   assert.ok(panel.includes('rearKick'), 'the granted rear kick prints its own button');
@@ -449,5 +449,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 46, 'the standing rear kick moves the rules identity after the crouch route');
+  assert.equal(RULES_IDENTITY_VERSION, 47, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
 });

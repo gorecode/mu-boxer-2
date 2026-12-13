@@ -1,0 +1,40 @@
+[
+ {
+  "key": "officerSweep",
+  "index": 0,
+  "id": "officer-sweep-sweep-prepare",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/sweep-prepare.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "f78271f13d73d20a84d2afef4333ae968e17578bd521b9a13df14c5c790f226f",
+  "runtime": "public/art/fight/officer-sweep-0.webp",
+  "runtime_sha256": "f0bb318492978778b2213517f9f8f85b489cacedd3c1c6123e713cd69ce48701",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 4
+ },
+ {
+  "key": "officerSweep",
+  "index": 1,
+  "id": "officer-sweep-sweep-contact",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/sweep-contact.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "764693a5d3e02dd670c415937d31f18410d1a8d193aa56706a04fb5cc82a664b",
+  "runtime": "public/art/fight/officer-sweep-1.webp",
+  "runtime_sha256": "251cfc20cb67a29fb16c1349f3d6527361aaa0b5df7004ff4b3ffd1cddca0006",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 7
+ }
+]

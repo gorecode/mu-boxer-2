@@ -92,7 +92,9 @@ test.describe('touch-only versus guide', () => {
     // panel button on touch, not the keyboard chord (#573, #569, #522); the
     // guards print their standing and low alternatives (#599). The right
     // light's row teaches the chained double (#652): a second УДАР follows
-    // the landed left.
-    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР → УДАР', 'СИЛЬНЫЙ', '↓ + СИЛЬНЫЙ', '↓ + ПЕРЕДНЯЯ НОГА', 'ЗАДНЯЯ НОГА', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
+    // the landed left. The grounded sweep (#681), the crouching uppercut (#675)
+    // and the crouch kick (#680) have no direct panel buttons, so their rows
+    // quote the panel chords.
+    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР → УДАР', '↓ + ← + ПЕРЕДНЯЯ НОГА', 'СИЛЬНЫЙ', '↓ + СИЛЬНЫЙ', '↓ + ПЕРЕДНЯЯ НОГА', 'ЗАДНЯЯ НОГА', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
   });
 });

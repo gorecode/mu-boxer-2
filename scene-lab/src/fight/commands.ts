@@ -146,16 +146,17 @@ export function lightKindOf(hand: LightHand, officer: boolean): Attack {
 
 /**
  * The Officer's grounded crouching route on the declared Lead Kick button
- * (#680), most specific match first: Down with relative Back at the press keeps
- * the distinct braced sweep, plain Down starts the approved short low kick and
- * the standing press keeps the Lead Kick. A route the seat has not been granted
- * is refused by the shared gate, so the ungranted sibling routes stay harmless
- * during the staged rollout, exactly like the Boxer's own crouch-kick grammar.
+ * (#680, #681), most specific match first: Down with relative Back at the press
+ * starts the approved grounded sweep, plain Down starts the approved short low
+ * kick and the standing press keeps the Lead Kick. A route the seat has not
+ * been granted is refused by the shared gate, so the ungranted sibling routes
+ * stay harmless during the staged rollout, exactly like the Boxer's own
+ * crouch-kick grammar.
  */
-export function officerKickCommand(input: Input, facing: number, grounded: boolean): 'leadKick' | 'crouchSweep' | 'officerCrouchKick' {
+export function officerKickCommand(input: Input, facing: number, grounded: boolean): 'leadKick' | 'officerSweep' | 'officerCrouchKick' {
   if (!grounded || !input.down) return 'leadKick';
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
-  return back ? 'crouchSweep' : 'officerCrouchKick';
+  return back ? 'officerSweep' : 'officerCrouchKick';
 }
 
 /**

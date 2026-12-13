@@ -438,6 +438,7 @@ export const hud = {
     officerRearKick: 'ПРЯМОЙ ЗАДНЕЙ НОГОЙ',
     lightLeft: 'ЛЕВЫЙ ЛЁГКИЙ',
     lightRight: 'ПРАВЫЙ ЛЁГКИЙ',
+    officerSweep: 'ПОДСЕЧКА С ОПОРОЙ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

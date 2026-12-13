@@ -61,14 +61,18 @@ test('the worker pause guide does not promise boxer kicks', () => {
 
 test('the Officer pause guide shows both lights, the granted baton pair, both shots and the guards on both seats (#573, #599, #654, #675, #651)', () => {
   const entries = versusGuideEntries('officer');
-  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'baton', 'batonUpper', 'officerCrouchKick', 'officerRearKick', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the baton pair, the crouch kick, both shots, the dog call and the guards are the Officer guide’s rows');
-  const left = entries[0]!, right = entries[1]!, baton = entries[2]!, upper = entries[3]!, kick = entries[4]!, rear = entries[5]!, shot = entries[6]!, down = entries[7]!, dog = entries[8]!;
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'officerSweep', 'baton', 'batonUpper', 'officerCrouchKick', 'officerRearKick', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the grounded sweep, the baton pair, the crouch kick, both shots, the dog call and the guards are the Officer guide’s rows');
+  const left = entries[0]!, right = entries[1]!, sweep = entries[2]!, baton = entries[3]!, upper = entries[4]!, kick = entries[5]!, rear = entries[6]!, shot = entries[7]!, down = entries[8]!, dog = entries[9]!;
   // The plain Light button starts the approved standalone punches (#651); the
   // right's row teaches the chained double (#652): a second Light follows the landed left.
   assert.equal(versusEntryName(left, 'ru'), 'ЛЕВЫЙ ЛЁГКИЙ');
   assert.equal(versusEntryName(right, 'ru'), 'ПРАВЫЙ ЛЁГКИЙ');
   assert.equal(versusCommand(left, null, 'p1', 1, 'officer'), 'J');
   assert.equal(versusCommand(right, null, 'p2', -1, 'officer'), 'Num 7 → Num 7');
+  // The grounded sweep row prints its held directions with the declared Lead Kick (#681).
+  assert.equal(versusEntryName(sweep, 'ru'), 'ПОДСЕЧКА С ОПОРОЙ');
+  assert.equal(versusCommand(sweep, null, 'p1', 1, 'officer'), '↓ + ← + N');
+  assert.equal(versusCommand(sweep, null, 'p2', -1, 'officer'), '↓ + → + Num 1');
   // The rows are the shared catalog's cards, not parallel copies.
   assert.equal(shot, guideEntryById('shot'));
   assert.equal(down, guideEntryById('shotDown'));
