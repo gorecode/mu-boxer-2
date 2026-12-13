@@ -1,6 +1,6 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move } from './moves.ts';
-import { officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets } from './sprite-sets.ts';
+import { officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
@@ -64,8 +64,8 @@ export interface CombatData {
   shot: ShotTuning;
   /** Timing, run and outcome tuning of the Officer's once-per-round shepherd summon (#568). */
   dogSummon: DogSummonTuning;
-  /** One measured envelope for the idle cels, one per approved walk C cel, one per approved shot B cel, one per approved down-aim cel, one per approved baton single cel, one per approved baton return cel, one per approved crouching-uppercut cel, one per approved standing-uppercut cel, one per approved light-punch cel and one per approved crouch-kick, grounded-sweep and standing front- and rear-kick and crouch-punch cel, at the shared registered anchor and scale. */
-  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerWalk: Box[][]; officerShot: Box[][]; officerShotDown: Box[][]; officerBaton: Box[][]; officerBatonReturn: Box[][]; officerBatonUpper: Box[][]; officerBatonUpperStand: Box[][]; officerLight: Box[][]; officerCrouchKick: Box[][]; officerSweep: Box[][]; officerRearKick: Box[][]; officerLeadKick: Box[][]; officerCrouchPunch: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
+  /** One measured envelope for the idle cels, one per approved walk C cel, one per approved shot B cel, one per approved down-aim cel, one per approved baton single cel, one per approved baton return cel, one per approved crouching-uppercut cel, one per approved standing-uppercut cel, one per approved light-punch cel and one per approved crouch-kick, grounded-sweep and standing front- and rear-kick and crouch-punch cel, plus the pose-indexed crouch and low-guard envelopes of the Officer's declared state poses, at the shared registered anchor and scale. */
+  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerStates: Partial<Record<number, Box[]>>; officerWalk: Box[][]; officerShot: Box[][]; officerShotDown: Box[][]; officerBaton: Box[][]; officerBatonReturn: Box[][]; officerBatonUpper: Box[][]; officerBatonUpperStand: Box[][]; officerLight: Box[][]; officerCrouchKick: Box[][]; officerSweep: Box[][]; officerRearKick: Box[][]; officerLeadKick: Box[][]; officerCrouchPunch: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
 }
 /** Ballistic and outcome parameters of one projectile; all values are validated catalog data, not code constants. */
@@ -284,7 +284,7 @@ export function validateCombatData(value: unknown): CombatData {
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap
     || difficulties.warmup.thrust.maxGap !== difficulties.street.thrust.maxGap) return fail('thrust reach');
-  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'officer', 'officerWalk', 'officerShot', 'officerShotDown', 'officerBaton', 'officerBatonReturn', 'officerBatonUpper', 'officerBatonUpperStand', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'jab', 'cross', 'walk', 'face'], 'geometry');
+  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'officer', 'officerStates', 'officerWalk', 'officerShot', 'officerShotDown', 'officerBaton', 'officerBatonReturn', 'officerBatonUpper', 'officerBatonUpperStand', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'jab', 'cross', 'walk', 'face'], 'geometry');
   const boxes = (value: unknown): Box[] => {
     if (!Array.isArray(value) || !value.length || value.length > 32) return fail('hurt boxes');
     return value.map(box);
@@ -304,7 +304,7 @@ export function validateCombatData(value: unknown): CombatData {
     jab: frames(faceRaw.jab, spriteSets.jab.count), cross: boxes(faceRaw.cross), walk: frames(faceRaw.walk, spriteSets.walk.count),
   };
   const geometry = { standing: boxes(geometryRaw.standing), crouching: boxes(geometryRaw.crouching),
-    boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)), officer: boxes(geometryRaw.officer), officerWalk: frames(geometryRaw.officerWalk, officerWalkCount),
+    boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)), officer: boxes(geometryRaw.officer), officerStates: poses(geometryRaw.officerStates, officerStateBase + officerStateCount - 1), officerWalk: frames(geometryRaw.officerWalk, officerWalkCount),
     officerShot: frames(geometryRaw.officerShot, officerShotCount), officerShotDown: frames(geometryRaw.officerShotDown, officerShotDownCount),
     officerBaton: frames(geometryRaw.officerBaton, officerBatonCount),
     officerBatonUpper: frames(geometryRaw.officerBatonUpper, officerBatonUpperCount),

@@ -189,8 +189,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * recorded before the change replays with another command history and another
  * contact result. It follows the standing lead kick (#678), which reached main at
  * the same time from another branch.
+ * Version 51 is that bump for the Officer's pose-specific crouch and low-guard
+ * hurt geometry (#698): a grounded crouch or low guard now collides with its own
+ * measured state envelope instead of the standing torso, so a high swing passes
+ * over the displayed crouched silhouette where it used to reach the standing box,
+ * and a moment recorded before the change replays with another contact result.
  */
-export const RULES_IDENTITY_VERSION = 50;
+export const RULES_IDENTITY_VERSION = 51;
 
 export interface RulesIdentity { version: number; digest: string }
 

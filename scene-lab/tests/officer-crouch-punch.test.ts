@@ -467,5 +467,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch punch integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 50, 'the Light crouch route and its measured contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 51, 'the Light crouch route and its measured contact move the rules identity');
 });
