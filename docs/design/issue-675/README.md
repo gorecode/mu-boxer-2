@@ -65,8 +65,8 @@
 `versus-p1-rise.png`, `versus-p1-contact.png` и `versus-p1-upright-held.png` —
 подъём, восходящий контакт с −25 и утверждённое завершение при удержанном
 приседе. `versus-p1-upright-released.png` — тот же `upright` после отпускания
-вниз; `versus-p1-after.png` — возврат в обычную стойку (вниз удержан —
-присед). `versus-p1-guard.png` — стоячий блок останавливает удар без урона,
+вниз; `versus-p1-after.png` — возврат в обычную стойку после отпускания
+приседа. `versus-p1-guard.png` — стоячий блок останавливает удар без урона,
 `versus-p1-whiff.png` — промах на открывающей дистанции, `versus-p2-*.png` —
 зеркальное направление. `practice-guide.png` — строка справочника
 «ДУБИНКА СНИЗУ ВВЕРХ · ↓ + K», `practice-officer-upright.png` — тот же подъём
