@@ -134,10 +134,12 @@ function officerCrouchChoice(context: CombatContext, seat: Seat, gap: number): A
  * magazine holds, the shared cooldown allows another attempt and the chosen aim
  * sees its target — the horizontal band for a standing opponent, the descending
  * query for a crouching one — and a refused request never invents an ungranted
- * attack. When both specials are unavailable at a reachable standing range, the
- * same gate starts the standing melee chosen from the real reach instead of
- * retreating forever; the landed light and baton single continue through the
- * ordinary hit-confirm and link windows only when the next link still reaches.
+ * attack. When every special the fighter owns is unavailable at a reachable
+ * standing range, the same gate starts the standing melee chosen from the real
+ * reach instead of retreating forever; a special the seated fighter does not own
+ * never defers that melee (#708). The landed light and baton single continue
+ * through the ordinary hit-confirm and link windows only when the next link
+ * still reaches.
  * Against a crouching opponent the same fallback deliberately enters the held
  * crouch through that gate first and then plays the crouching low, sweep or
  * launcher chosen by guard and reach (#696); the launcher rises and finishes
@@ -153,11 +155,19 @@ export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
   readonly seat: Seat;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
-  /** Whether both specials are out of reach this moment: empty/cooldown gun and active dog wait. */
+  /**
+   * Whether every special the fighter actually owns is out of reach this moment:
+   * empty/cooldown gun and active dog wait. A special the seated fighter does not
+   * declare is no reason to defer the melee it does own (#708), so an unowned
+   * magazine or call timer never suppresses the standing or crouching kit.
+   */
   private specialsUnavailable(s: CombatContext['state']): boolean {
     const slot = seatSlot[this.seat];
-    return (s.shot.ammo[slot] <= 0 || !specialReady(s, this.seat, 'shot'))
-      && !specialReady(s, this.seat, 'dogSummon');
+    const declares = (ability: VoluntaryAbility): boolean => this.context.abilities.declares(s.match[this.seat], ability);
+    const gunAvailable = (declares('shot') || declares('shotDown'))
+      && s.shot.ammo[slot] > 0 && specialReady(s, this.seat, 'shot');
+    const dogAvailable = declares('dogSummon') && specialReady(s, this.seat, 'dogSummon');
+    return !gunAvailable && !dogAvailable;
   }
   /** Starts one chosen melee move; the first link opens the seat's series for the real follow-up. */
   private start(kind: Attack, chain: number, startedHand?: 'jab' | 'cross'): boolean {
