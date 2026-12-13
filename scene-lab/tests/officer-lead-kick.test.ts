@@ -364,5 +364,5 @@ test('the firearm chords, the dog chord and the granted melee buttons keep their
 });
 
 test('the lead kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 52, 'the CPU standing melee policy moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 53, 'the CPU crouching policy moves the rules identity');
 });

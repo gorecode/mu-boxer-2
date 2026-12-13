@@ -1,0 +1,16 @@
+{
+ "playerX": 362.4,
+ "playerY": 103.5,
+ "playerBlock": "unavailable",
+ "playerReaction": "launch",
+ "workerX": 839.3,
+ "workerY": 0,
+ "workerAction": "",
+ "workerCel": "",
+ "workerActionTime": "0",
+ "workerPose": "0",
+ "workerFacing": -1,
+ "workerAmmo": "0",
+ "time": 15.074999999999784,
+ "phase": "fighting"
+}

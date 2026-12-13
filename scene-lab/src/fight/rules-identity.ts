@@ -194,8 +194,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * measured state envelope instead of the standing torso, so a high swing passes
  * over the displayed crouched silhouette where it used to reach the standing box,
  * and a moment recorded before the change replays with another contact result.
+ * Version 52 is that bump for the Officer's close standing melee answer (#695).
+ * Version 53 is that bump for the Officer's close crouching answer (#696): the
+ * named policy now enters the held crouch and plays its shipped low, sweep and
+ * launcher against a crouching opponent, so a recorded fight replays with another
+ * decision history and another contact result.
  */
-export const RULES_IDENTITY_VERSION = 52;
+export const RULES_IDENTITY_VERSION = 53;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -142,11 +142,15 @@ test('the close fallback waits for legal reach, grants and a standing stance', (
   assert.equal(state.worker.action, null, 'no granted standing move means no action');
   assert.ok(state.worker.x > retreatStart, 'the ungranted close seat falls back to its walk');
 
-  // Wrong stance: the standing kit never starts from the held crouch.
+  // Wrong stance: the standing kit never starts while a held crouch is live;
+  // the seat releases the unnecessary crouch on its next decision and then
+  // answers standing (#696 owns the deliberate crouch entry).
   const crouched = officerFight('p2', 220);
   crouched.officer.crouch = true;
-  for (let i = 0; i < 90; i++) crouched.session.step(idleInput(), dt);
+  crouched.session.step(idleInput(), dt);
   assert.equal(crouched.officer.action, null, 'the standing kit is not selected from a crouch');
+  assert.equal(crouched.officer.crouch, false, 'the unnecessary held crouch is released');
+  assert.equal(firstAction(crouched), 'batonUpperStand', 'the released stance answers standing');
 
   // Pause holds the decision; the same state answers after the resume.
   const paused = officerFight('p2', 220);

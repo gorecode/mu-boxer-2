@@ -146,9 +146,10 @@ test('the policy factory builds both declared keys for the seats they drive and 
 
 test('a policy declares the abilities it can request and the tied-round rule intersects them with grants (#626)', () => {
   assert.deepEqual(policyAbilities('officer', 'p1'), [
-    'walk', 'shot', 'shotDown', 'dogSummon',
-    'lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpperStand', 'officerLeadKick', 'officerRearKick',
-  ], 'the Officer policy requests both shots and the standing melee kit in either seat');
+    'walk', 'crouch', 'shot', 'shotDown', 'dogSummon',
+    'lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand',
+    'officerCrouchPunch', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick',
+  ], 'the Officer policy requests both shots, the crouch and both melee kits in either seat');
   assert.deepEqual(policyAbilities('officer', 'p2'), policyAbilities('officer', 'p1'));
   assert.deepEqual(policyAbilities('worker', 'p2'), ['walk', 'dash', 'block', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick']);
   assert.deepEqual(policyAbilities('worker', 'p1'), [], 'the Worker policy does not drive p1');
