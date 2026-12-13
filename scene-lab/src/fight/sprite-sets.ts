@@ -43,6 +43,8 @@ export const officerCrouchKickCount = 2;
 export const officerSweepCount = 2;
 /** The approved Officer standing rear kick (#679): the standing prepare and its extended contact, one clip set of two cels. */
 export const officerRearKickCount = 2;
+/** The approved Officer crouch punch (#677): the crouched prepare and its contact, one clip set of two cels. */
+export const officerCrouchPunchCount = 2;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -62,7 +64,8 @@ export const dogTugCount = 5;
  * cels; the `officerLight` set owns the five approved light-punch cels and the
  * `officerCrouchKick` set the two approved crouch-kick cels (#680) and the
  * `officerSweep` set the two approved grounded-sweep cels (#681), the
- * `officerRearKick` set the two approved standing rear-kick cels (#679), and the
+ * `officerRearKick` set the two approved standing rear-kick cels (#679), the
+ * `officerCrouchPunch` set the two approved crouching-punch cels (#677), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -82,6 +85,8 @@ export const spriteSets = {
   officerSweep: { count: officerSweepCount },
   /** The approved Officer standing rear kick (#679): the standing prepare and its extended contact on the shared origin. */
   officerRearKick: { count: officerRearKickCount },
+  /** The approved Officer crouch punch (#677): the crouched prepare and its contact on the shared origin. */
+  officerCrouchPunch: { count: officerCrouchPunchCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },
