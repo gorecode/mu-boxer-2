@@ -144,7 +144,9 @@ test('the rear kick: both facings, tip-range whiff, clean hit, mid guard and the
   expect(await num(page, 'worker-y'), 'a clean hit never knocks down').toBe(0);
 
   // The granted Lead Kick starts its own front kick; the declared Rear Kick
-  // button keeps starting its own action afterwards.
+  // button keeps starting its own action afterwards. The rear kick's push left
+  // the pair outside the shorter front kick, so walk back inside its reach.
+  await walkToGap(page, 240);
   const silentHp = await hp(page, 'worker');
   await tapKey(page, 'KeyN');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'officerLeadKick');
