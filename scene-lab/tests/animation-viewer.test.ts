@@ -271,6 +271,64 @@ test('the Officer double is one selectable scene: landed left into the reached r
   }
 });
 
+test('the Officer double note follows the resolved outcome (#673)', () => {
+  const officer = characterById('officer');
+  const meta = officer.scenes.find(scene => scene.id === 'light-double')!;
+  const run = (outcome: OutcomeId) => {
+    const scene = buildScene('officer', meta, outcome);
+    const fight = scene.setup();
+    const actor = fight[seatSlot[scene.actorSeat]];
+    const targetSlot = seatSlot[opponentSeat(scene.actorSeat)];
+    const victim = fight[targetSlot];
+    const contacts: string[] = [];
+    const actions: { kind: string; chain: number }[] = [];
+    let last = '';
+    for (let step = 0; step <= scene.steps; step++) {
+      const action = actor.action;
+      if (action) {
+        const key = `${action.kind}#${action.chain ?? 0}`;
+        if (key !== last) { actions.push({ kind: action.kind, chain: action.chain ?? 0 }); last = key; }
+      }
+      for (const event of fight.events) {
+        // The dummy never acts in this scene, so every contact event belongs to
+        // the double; a miss names its attacker (the actor), hits and blocks name the victim.
+        if (event.type === 'hit' || event.type === 'block' || event.type === 'miss') {
+          contacts.push(`${event.type}:${event.attack ?? ''}`);
+        }
+      }
+      if (step < scene.steps) stepIsolatedScene(fight, scene, step);
+    }
+    const strikes = new PreviewPlayer(scene).marks().filter(mark => mark.kind === 'strike').length;
+    return { note: scene.note, contacts, actions, strikes, hp: victim.hp, maxHp: victim.maxHp };
+  };
+  const hit = run('hit');
+  assert.ok(hit.note.includes('без паузы'), 'the hit note describes the uninterrupted chain');
+  assert.deepEqual(hit.actions.map(action => [action.kind, action.chain]), [['lightLeft', 0], ['lightRight', 1]],
+    'the hit plays the chained right as a link');
+  assert.deepEqual(hit.contacts, ['hit:lightLeft', 'hit:lightRight'], 'the hit lands both hands');
+  assert.equal(hit.strikes, 2, 'the hit keeps two contact windows');
+  assert.equal(hit.hp, hit.maxHp - 19, 'the hit keeps 9 + 10 HP');
+
+  const block = run('block');
+  assert.ok(block.note.includes('из буфера'), 'the block note describes the buffered standalone follow-up');
+  assert.deepEqual(block.actions.map(action => [action.kind, action.chain]), [['lightLeft', 0], ['lightRight', 0]],
+    'the blocked left plays the right as a standalone single');
+  assert.deepEqual(block.contacts, ['block:lightLeft', 'block:lightRight'], 'the block shows two guarded contacts');
+  assert.equal(block.strikes, 2, 'the block keeps two contact windows');
+  assert.equal(block.hp, block.maxHp, 'the block keeps full health');
+
+  const whiff = run('whiff');
+  assert.ok(whiff.note.includes('правая не начинается'), 'the whiff note describes the missing right-hand follow-up');
+  assert.deepEqual(whiff.actions.map(action => [action.kind, action.chain]), [['lightLeft', 0]],
+    'the whiff shows only the opening swing');
+  assert.deepEqual(whiff.contacts, ['miss:'], 'the whiff resolves one miss without a follow-up');
+  assert.equal(whiff.strikes, 1, 'the whiff keeps one contact window');
+  assert.equal(whiff.hp, whiff.maxHp, 'the whiff keeps full health');
+
+  assert.notEqual(hit.note, block.note);
+  assert.notEqual(block.note, whiff.note);
+});
+
 test('heavy punch shows a different approved key per hand at contact', () => {
   const left = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'heavy-left'), 'hit'));
   const right = new PreviewPlayer(buildScene('boxer', sceneById(boxer, 'heavy-right'), 'hit'));
