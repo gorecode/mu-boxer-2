@@ -110,9 +110,12 @@ its own seat's body, magazine, cadence and walk grant and serves either seat,
 while `worker` owns the single AI brain block of the fight state and the p2
 hit-memory hooks, so it stays a p2 policy — asking it for another seat throws
 `UnsupportedCpuSeatError` instead of steering the wrong body. Each entry also
-declares the voluntary abilities its brain can request (`policyAbilities`), and
-`seatCanScore(id, seat, controller, source?)` intersects them with the
-fighter's scoring grants for the versus tie rule (#626). The declared keys
+declares the request paths its brain can take (`policyPaths`), and
+`policyAbilities` flattens them. A path is reachable only while the fighter
+owns every grant on it, so a linked follow-up needs its landed starter and a
+crouching clip its held-crouch entry; `seatCanScore(id, seat, controller,
+source?)` reads only complete paths against the fighter's scoring grants for the
+versus tie rule (#626, #709). The declared keys
 live in `src/fight/cpu-policy-keys.ts`, the one list the registry validates a
 descriptor's `policy` against and the table is typed by. `NeutralCpuPolicy` is
 the safe default for every descriptor without its own policy: it starts nothing
@@ -246,9 +249,11 @@ data is a named `FighterDescriptorError`, never a fallback:
 - Additional grants beyond movement and defense make the fighter able to score
   (`fighterCanScore`), which the lesson requirements read. The versus draw rule
   reads `seatCanScore` per seat under its controller (#537): a human seat answers
-  its scoring grants, while a CPU seat scores only through the abilities its own
-  named policy can request for that seat, intersected with those grants (#626);
-  the neutral default requests nothing.
+  its scoring grants, while a CPU seat scores only through a complete request
+  path its own named policy can take for that seat with those grants owned
+  (#626); a lone follow-up or crouching clip is not such a path until its
+  starter or stance grant is owned too (#709). The neutral default requests
+  nothing.
 
 **Legal fallback states** — what an incomplete-looking declaration still
 guarantees: an idle-only fighter is selectable and stageable everywhere, plays
