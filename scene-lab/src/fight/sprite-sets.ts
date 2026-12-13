@@ -1,4 +1,4 @@
-/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels, the approved baton return cels and the approved crouching uppercut cels; the light punches own a separate five-cel set. */
+/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels, the approved baton return cels and the approved crouching uppercut cels; the light punches and the crouch kick own separately registered clip sets. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
@@ -37,6 +37,8 @@ export const officerLightLeftCount = 3;
 export const officerLightRightBase = officerLightLeftCount;
 export const officerLightRightCount = 2;
 export const officerLightCount = officerLightLeftCount + officerLightRightCount;
+/** The approved Officer crouch kick (#680): the crouched prepare and its contact, one clip set of two cels. */
+export const officerCrouchKickCount = 2;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -53,7 +55,8 @@ export const dogTugCount = 5;
  * the six approved walk C cels, the three approved shot B cels, the six
  * state/reaction cels, the two summon cels, the approved down-aim cel, the four
  * baton single cels, the three baton return cels and the five crouching uppercut
- * cels; the `officerLight` set owns the five approved light-punch cels, and the
+ * cels; the `officerLight` set owns the five approved light-punch cels and the
+ * `officerCrouchKick` set the two approved crouch-kick cels (#680), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -67,6 +70,8 @@ export const spriteSets = {
   officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount + officerShotDownCount + officerBatonCount + officerBatonReturnCount + officerBatonUpperCount },
   /** The approved Officer light punches (#651): left step/contact/recover and the planted right travel/contact. */
   officerLight: { count: officerLightCount },
+  /** The approved Officer crouch kick (#680): the crouched prepare and its contact on the shared origin. */
+  officerCrouchKick: { count: officerCrouchKickCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },

@@ -156,7 +156,8 @@ export class PlayerCommandSource {
       if (aim && this.declares(s, aim)) return officerCommand(rt.commands, held, p.facing, s.time, grounded, button);
       // An ordinary press keeps the plain mapping of the profile that used it before the
       // per-aim gate — a shot-declaring seat (#636); every other seat keeps the Worker one.
-      return this.declares(s, 'shot') ? officerButton(button, grounded && held.down) : workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+      const back = p.facing === 1 ? held.left && !held.right : held.right && !held.left;
+      return this.declares(s, 'shot') ? officerButton(button, grounded && held.down, back) : workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
     if (button === 'heavy') {
@@ -390,7 +391,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
@@ -439,7 +440,7 @@ export class PlayerCommandSource {
       }
     }
     if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston') p.crouch = false;
-    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep') p.crouch = true;
+    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick') p.crouch = true;
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }
     if (p.action?.kind === 'ram' || p.action?.kind === 'counter') {
       p.crouch = false;

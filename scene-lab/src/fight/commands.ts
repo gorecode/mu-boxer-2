@@ -149,10 +149,18 @@ export function lightKindOf(hand: LightHand, officer: boolean): Attack {
  * read without opening a chord window (#636). The heavy button names the approved
  * baton single (#654), or the approved crouching launcher while down is held
  * (#675); the light button resolves through the shared hand alternation to the
- * approved left/right standalone lights (#651).
+ * approved left/right standalone lights (#651). The declared Lead Kick button
+ * answers the grounded crouching route with the most specific match first
+ * (#680): Down + relative Back stays the distinct braced-sweep kind, plain Down
+ * starts the approved crouch kick and the standing press keeps the Lead Kick.
+ * A route the seat has not been granted is refused by the shared gate, so
+ * ungranted sibling routes stay harmless during the staged rollout.
  */
-export function officerButton(button: PressButton, down = false): Attack | 'light' {
-  return button === 'light' ? 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'rearKick';
+export function officerButton(button: PressButton, down = false, back = false): Attack | 'light' {
+  return button === 'light' ? 'light'
+    : button === 'heavy' ? down ? 'batonUpper' : 'baton'
+    : button === 'leadKick' ? down ? back ? 'crouchSweep' : 'officerCrouchKick' : 'leadKick'
+    : 'rearKick';
 }
 
 /**
@@ -170,5 +178,6 @@ export function officerCommand(state: CommandState, input: Input, facing: number
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
     return aim;
   }
-  return officerButton(button, grounded && input.down);
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  return officerButton(button, grounded && input.down, back);
 }
