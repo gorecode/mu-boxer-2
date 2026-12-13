@@ -157,9 +157,15 @@ export class PlayerCommandSource {
       // An ordinary press keeps the plain mapping of the profile that used it before the
       // per-aim gate — a shot-declaring seat (#636); every other seat keeps the Worker one.
       // The declared Lead Kick button resolves its grounded routes (#680, #681, #678)
-      // before the plain mapping, the specific sweep over the plain crouch kick over
-      // the standing kick; a route the seat has not been granted stays a gate refusal.
-      if (this.declares(s, 'shot')) return button === 'leadKick' ? officerKickCommand(held, p.facing, grounded) : officerButton(button, grounded && held.down, grounded && held.up);
+      // before the plain mapping, the specific sweep over the plain crouch kick over the
+      // standing kick; a route the seat has not been granted stays a gate refusal. The
+      // standing route plays the kick the seat declares (#694): the Officer's approved
+      // front-leg kick when granted, the generic standing kick of an existing shot profile.
+      if (this.declares(s, 'shot')) {
+        if (button !== 'leadKick') return officerButton(button, grounded && held.down, grounded && held.up);
+        const standing = this.declares(s, 'officerLeadKick') ? 'officerLeadKick' : 'leadKick';
+        return officerKickCommand(held, p.facing, grounded, standing);
+      }
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);

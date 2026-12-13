@@ -321,10 +321,10 @@ test('a chord for an undeclared aim neither starts an action nor replaces a vali
 });
 
 /** Feeds one plain press from neutral, after the two idle observes that anchor a fresh seat's facing. */
-function feedPlain(fx: Fixture, button: PressButton): void {
-  fx.step(frame({}, dirs()));
-  fx.step(frame({}, dirs()));
-  fx.step(frame({}, [...dirs(), press(button)]));
+function feedPlain(fx: Fixture, button: PressButton, held: Partial<DirectionFrame> = {}): void {
+  fx.step(frame(held, dirs(held)));
+  fx.step(frame(held, dirs(held)));
+  fx.step(frame(held, [...dirs(held), press(button)]));
 }
 
 test('a declared Light with a jab grant starts jab from neutral for a shot-declaring Officer profile (#636)', () => {
@@ -451,6 +451,93 @@ test('a granted chord and a valid plain melee press still work beside the refusa
       assert.equal(kindOf(plain.me), 'jab', `${seat} facing ${facing}: a plain declared Light still starts the granted melee`);
       assert.equal(plain.s.actionSeq, 1);
       plain.session.dispose();
+    }
+  }
+});
+
+/** An Officer-profile shooter granting exactly the named standing kicks on the declared Lead Kick button (#694). */
+const kickShooter = (kicks: readonly ('leadKick' | 'officerLeadKick')[]): FighterDescriptor => shooter(['shot', ...kicks], ['leadKick']);
+
+test('the standing Lead Kick plays the kick the seat grants, the Officer kick first (#694)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      const where = `${seat} facing ${facing}`;
+
+      // A registered shooter that grants only the generic standing kick starts it once.
+      // The regression buffered the Officer kick the seat never owned; the buffer expired
+      // and the execution sequence stayed at zero.
+      const generic = beginWith(kickShooter(['leadKick']), seat, facing);
+      feedPlain(generic, 'leadKick');
+      assert.equal(kindOf(generic.me), 'leadKick', `${where}: the granted generic kick starts`);
+      assert.equal(generic.s.actionSeq, 1, `${where}: exactly one execution id`);
+      assert.equal(generic.rt.buffered, null, `${where}: the press left no pending Officer kick`);
+      for (let i = 0; i < 80 && generic.me.action; i++) generic.step(frame({}, dirs()));
+      assert.equal(generic.me.action, null, `${where}: the generic kick completes`);
+      for (let i = 0; i < 20; i++) generic.step(frame({}, dirs()));
+      assert.equal(generic.s.actionSeq, 1, `${where}: the single press starts nothing a second time`);
+      generic.session.dispose();
+
+      // The stock Officer keeps his approved standing kick.
+      const officer = beginWith(FIGHTERS.descriptor('officer'), seat, facing);
+      feedPlain(officer, 'leadKick');
+      assert.equal(kindOf(officer.me), 'officerLeadKick', `${where}: the stock Officer starts the approved kick`);
+      assert.equal(officer.s.actionSeq, 1, `${where}: one execution id`);
+      officer.session.dispose();
+
+      // Both kicks declared: the Officer's kick keeps priority.
+      const both = beginWith(kickShooter(['leadKick', 'officerLeadKick']), seat, facing);
+      feedPlain(both, 'leadKick');
+      assert.equal(kindOf(both.me), 'officerLeadKick', `${where}: the declared Officer kick wins over the generic one`);
+      assert.equal(both.s.actionSeq, 1, `${where}: one execution id`);
+      both.session.dispose();
+
+      // Neither kick declared: the shared gate refuses the press and nothing starts.
+      const neither = beginWith(kickShooter([]), seat, facing);
+      feedPlain(neither, 'leadKick');
+      assert.equal(neither.me.action, null, `${where}: a seat granting neither kick starts nothing`);
+      assert.equal(neither.s.actionSeq, 0, `${where}: the refused press issues no execution id`);
+      for (let i = 0; i < 40; i++) neither.step(frame({}, dirs()));
+      assert.equal(neither.me.action, null, `${where}: nothing starts later either`);
+      assert.equal(neither.s.actionSeq, 0);
+      assert.equal(neither.rt.buffered, null, `${where}: the refused request expires without an activation`);
+      neither.session.dispose();
+    }
+  }
+});
+
+test('the modified Down routes keep the granted crouch kick and sweep beside the standing resolution (#694)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      const where = `${seat} facing ${facing}`;
+
+      const down = beginWith(FIGHTERS.descriptor('officer'), seat, facing);
+      feedPlain(down, 'leadKick', { down: true });
+      assert.equal(kindOf(down.me), 'officerCrouchKick', `${where}: Down keeps the granted crouch kick`);
+      assert.notEqual(kindOf(down.me), 'officerLeadKick', `${where}: the Down press never starts the standing kick`);
+      assert.equal(down.s.actionSeq, 1);
+      down.session.dispose();
+
+      const back = beginWith(FIGHTERS.descriptor('officer'), seat, facing);
+      feedPlain(back, 'leadKick', { down: true, ...(facing === 1 ? { left: true } : { right: true }) });
+      assert.equal(kindOf(back.me), 'officerSweep', `${where}: Down + Back keeps the granted sweep`);
+      assert.notEqual(kindOf(back.me), 'officerLeadKick', `${where}: the sweep press never starts the standing kick`);
+      assert.equal(back.s.actionSeq, 1);
+      back.session.dispose();
+    }
+  }
+});
+
+test('both firearm chords keep their aim priority over the standing kick (#694)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const facing of [1, -1] as const) {
+      const where = `${seat} facing ${facing}`;
+      for (const [chord, aim] of [['straight', 'shot'], ['down', 'shotDown']] as const) {
+        const fx = beginShot(seat, ['shot', 'shotDown', 'leadKick'], facing, ['leadKick']);
+        feedChord(fx, chord, 'leadKick');
+        assert.equal(kindOf(fx.me), aim, `${where}: the ${chord} chord keeps its aim over the declared Lead Kick button`);
+        assert.equal(fx.s.actionSeq, 1, `${where}: one execution id`);
+        fx.session.dispose();
+      }
     }
   }
 });
