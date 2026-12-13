@@ -163,15 +163,17 @@ export function officerKickCommand(input: Input, facing: number, grounded: boole
  * The Officer's plain buttons: the raw kinds the shared gate authorizes per grant,
  * read without opening a chord window (#636). The heavy button names the approved
  * baton single (#654), or the approved crouching launcher while down is held
- * (#675); the light button names the approved crouch punch while down is held
- * (#677) and otherwise resolves through the shared hand alternation to the
- * approved left/right standalone lights (#651) — the crouch punch is not a light
- * hand, so it never advances that alternation; the Rear Kick button names the
- * approved standing rear-leg straight (#679). The human recognizer resolves the
- * Lead Kick press through `officerKickCommand`.
+ * (#675); the light button names the approved standing launcher while up is held
+ * (#674), the approved crouch punch while down is held (#677), and otherwise
+ * resolves through the shared hand alternation to the approved left/right
+ * standalone lights (#651) — neither launcher press is a light hand, so neither
+ * advances that alternation; the Rear Kick button names the approved standing
+ * rear-leg straight (#679). Down is more specific than up, exactly like the
+ * Boxer's stance uppercut grammar. The human recognizer resolves the Lead Kick
+ * press through `officerKickCommand`.
  */
-export function officerButton(button: PressButton, down = false): Attack | 'light' {
-  return button === 'light' ? down ? 'officerCrouchPunch' : 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'officerRearKick';
+export function officerButton(button: PressButton, down = false, up = false): Attack | 'light' {
+  return button === 'light' ? down ? 'officerCrouchPunch' : up ? 'batonUpperStand' : 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'officerRearKick';
 }
 
 /**
@@ -189,5 +191,5 @@ export function officerCommand(state: CommandState, input: Input, facing: number
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
     return aim;
   }
-  return officerButton(button, grounded && input.down);
+  return officerButton(button, grounded && input.down, grounded && input.up);
 }

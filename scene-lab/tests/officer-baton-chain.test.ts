@@ -107,15 +107,15 @@ test('the linked return is one authored three-key continuation with one active c
   assert.equal(combatData.commands.combo.recipes.filter(entry => entry.moves[0] === 'baton' && entry.moves[1] === 'batonReturn').length, 1);
   assert.equal(combatData.commands.combo.recipes.some(entry => entry.moves.length > 2 && entry.moves[0] === 'baton' && entry.moves[1] === 'batonReturn'), false, 'no third link exists');
   // The production grant and the registered drawings.
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
 
-  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 31);
+  assert.equal(FIGHTERS.descriptor('officer').poseLimit, 36);
   const manifest = validateSpriteManifest(manifestJson);
   for (const index of [24, 25, 26]) {
     assert.deepEqual(manifest.officer[index], { width: 692, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 }, `officer-${index}`);
   }
-  assert.equal(manifest.officer.length, 32);
+  assert.equal(manifest.officer.length, 37);
 });
 
 test('a timely second Heavy after the landed single plays the uninterrupted pair once per contact', () => {

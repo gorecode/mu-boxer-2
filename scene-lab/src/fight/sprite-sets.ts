@@ -27,6 +27,9 @@ export const officerBatonReturnCount = 3;
 /** The approved crouching baton uppercut (#675) after the return: rise, rise-sweep, rise-finish, rise-stow and the upright finish. */
 export const officerBatonUpperBase = officerBatonReturnBase + officerBatonReturnCount;
 export const officerBatonUpperCount = 5;
+/** The approved standing baton uppercut (#674) after it: the draw, the ascending sweep, the follow-through, the stow and the idle stance the GIF returns to. */
+export const officerBatonUpperStandBase = officerBatonUpperBase + officerBatonUpperCount;
+export const officerBatonUpperStandCount = 5;
 /**
  * The approved Officer light punches (#651): the left step, its contact and
  * recover, then the planted right travel and contact. One clip set of five cels;
@@ -62,25 +65,26 @@ export const dogTugCount = 5;
  * indices of their move catalogs; `officer` owns the two approved campaign idle cels,
  * the six approved walk C cels, the three approved shot B cels, the six
  * state/reaction cels, the two summon cels, the approved down-aim cel, the four
- * baton single cels, the three baton return cels and the five crouching uppercut
- * cels; the `officerLight` set owns the five approved light-punch cels, the
- * `officerCrouchKick` set the two approved crouch-kick cels (#680), the
+ * baton single cels, the three baton return cels, the five crouching uppercut
+ * cels and the five standing uppercut cels; the `officerLight` set owns the five
+ * approved light-punch cels, the `officerCrouchKick` set the two approved
+ * crouch-kick cels (#680), the
  * `officerSweep` set the two approved grounded-sweep cels (#681), the
  * `officerLeadKick` set the two approved standing front-kick cels (#678) and
  * the `officerRearKick` set the two approved standing rear-kick cels (#679), the
  * `officerCrouchPunch` set the two approved crouching-punch cels (#677), and the
-
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
  * crouch, both guards, hit, fall and ground poses, 17..18 are the summon call
  * cels, 19 is the down-aim cel (#522), 20..23 are the baton single (#654), 24..26
- * the baton return (#655) and 27..31 the crouching baton uppercut (#675).
+ * the baton return (#655), 27..31 the crouching baton uppercut (#675) and 32..36
+ * the standing baton uppercut (#674).
  */
 export const spriteSets = {
   boxer: { count: 28 },
   worker: { count: 27 },
-  officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount + officerShotDownCount + officerBatonCount + officerBatonReturnCount + officerBatonUpperCount },
+  officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount + officerShotDownCount + officerBatonCount + officerBatonReturnCount + officerBatonUpperCount + officerBatonUpperStandCount },
   /** The approved Officer light punches (#651): left step/contact/recover and the planted right travel/contact. */
   officerLight: { count: officerLightCount },
   /** The approved Officer crouch kick (#680): the crouched prepare and its contact on the shared origin. */

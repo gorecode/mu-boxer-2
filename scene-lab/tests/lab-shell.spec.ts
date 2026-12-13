@@ -109,6 +109,9 @@ async function layout(page: Page): Promise<Layout> {
 
 test('the shared shell is loaded once for all three labs and keeps their differences', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the shell contract does not depend on the device profile');
+  // Three full labs load their art and measure layout in one test; the default
+  // budget is too tight for the software-rendered CI runner.
+  test.setTimeout(180_000);
   for (const lab of labs) {
     await open(page, lab, { width: 1600, height: 900 });
     const rules = await selectors(page);
@@ -219,6 +222,7 @@ test('the shared shell is loaded once for all three labs and keeps their differe
 
 test('focus and disabled states keep the shell colours on every lab', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the state colours do not depend on the device profile');
+  test.setTimeout(120_000);
   for (const lab of labs) {
     await open(page, lab, { width: 1600, height: 900 });
     await page.locator('#scenario').focus();

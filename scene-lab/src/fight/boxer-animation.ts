@@ -103,6 +103,7 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     : f.action?.kind === 'baton' ? 'baton' as const
     : f.action?.kind === 'batonReturn' ? 'batonReturn' as const
     : f.action?.kind === 'batonUpper' ? 'batonUpper' as const
+    : f.action?.kind === 'batonUpperStand' ? 'batonUpperStand' as const
     : f.action?.kind === 'lightLeft' ? 'lightLeft' as const
     : f.action?.kind === 'lightRight' ? 'lightRight' as const
     : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
@@ -114,7 +115,7 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     // The light punches own a separate approved five-cel set (#651); the
     // grounded sweep (#681), the crouch kick (#680), the standing kicks
     // (#678, #679) and the crouch punch (#677) own separate two-cel sets; the
-    // shot, baton, crouching uppercut and summon clips draw their registered
+    // shot, baton, both baton uppercuts and summon clips draw their registered
     // cels from the base set.
     const category: SpriteCategory = attack === 'lightLeft' || attack === 'lightRight' ? 'officerLight'
       : attack === 'officerCrouchKick' ? 'officerCrouchKick'
