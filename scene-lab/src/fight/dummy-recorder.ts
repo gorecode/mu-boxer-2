@@ -167,6 +167,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   lightRight: [relPress('light')],
   officerCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   officerSweep: [relDir(REL_DOWN_BACK), relPress('leadKick')],
+  officerLeadKick: [relPress('leadKick')],
   officerRearKick: [relPress('rearKick')],
   officerCrouchPunch: [relDir(REL_DOWN), relPress('light')],
 };

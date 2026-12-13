@@ -125,9 +125,10 @@ test('the crouch kick is one authored two-cel clip with one low contact and the 
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+
   assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead Kick button is declared');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchKick, [
@@ -246,7 +247,7 @@ test('the existing low guard blocks the crouch kick; a standing guard does not',
   }
 });
 
-test('the specific Down + Back route stays distinct and the other ungranted sibling routes stay harmless', () => {
+test('the specific Down + Back route stays distinct and the plain standing press starts its own kick', () => {
   // Down + relative Back resolves the specific grounded sweep (#681), never the
   // plain crouch kick.
   for (const seat of ['p1', 'p2'] as const) {
@@ -258,15 +259,13 @@ test('the specific Down + Back route stays distinct and the other ungranted sibl
     for (let i = 0; i < 80 && b.me.action; i++) step(b, idle());
     b.round.dispose();
   }
-  // The standing Lead Kick stays refused while its standing clip is not granted;
-  // the separately granted Rear Kick button answers a distinct action (#679).
-  for (const press of [frame({}, [{ type: 'press', button: 'leadKick' }])]) {
-    const b = branch('p1');
-    step(b, press);
-    assert.equal(b.me.action, null, 'the ungranted standing front kick starts nothing');
-    assert.equal(b.s.actionSeq, 0, 'no execution id');
-    b.round.dispose();
-  }
+  // The plain standing press starts its own standing kick (#678); the Rear
+  // Kick button below starts its own rear kick (#679).
+  const plain = branch('p1');
+  step(plain, frame({}, [{ type: 'press', button: 'leadKick' }]));
+  assert.equal(plain.me.action?.kind, 'officerLeadKick', 'the standing press starts the standing kick');
+  for (let i = 0; i < 80 && plain.me.action; i++) step(plain, idle());
+  plain.round.dispose();
   const rear = branch('p1');
   step(rear, frame({}, [{ type: 'press', button: 'rearKick' }]));
   assert.equal(rear.me.action?.kind, 'officerRearKick', 'the granted Rear Kick button owns its standing kick');
@@ -309,10 +308,14 @@ test('the firearm chords, the dog chord, the baton, the crouching launcher and t
     if (sample.held.up) assert.equal(state.dogSummon.active.player?.phase, 'call', 'the dog call still owns the up + heavy press');
     session.dispose();
   }
-  // The crouch kick owns the same Lead Kick button only while Down is held.
+  // The crouch kick owns the same Lead Kick button only while Down is held;
+  // the plain standing press starts the standing kick (#678), which must
+  // finish before the crouch route can answer.
   const standing = branch('p1');
   step(standing, frame({}, [press('leadKick')]));
-  assert.equal(standing.me.action, null, 'the plain Lead Kick starts no crouch kick');
+  assert.equal(standing.me.action?.kind, 'officerLeadKick', 'the plain Lead Kick starts the standing kick, not a crouch route');
+  for (let i = 0; i < 80 && standing.me.action; i++) step(standing, idle());
+  assert.equal(standing.me.action, null, 'the standing kick returns to idle');
   step(standing, crouch());
   step(standing, kick());
   const kicked = standing.me.action as { kind: string } | null;
@@ -449,5 +452,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 48, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 49, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
 });

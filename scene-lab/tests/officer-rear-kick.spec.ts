@@ -6,7 +6,7 @@ import { harness } from '../browser-harness.ts';
 /**
  * The Officer's standing rear-leg kick (#679) on the real hosts: the versus
  * two-human mirror gives both facings, a real held mid guard and a tip-range
- * whiff, and proves the standing Lead Kick still answers nothing while the
+ * whiff, and proves the granted standing Lead Kick answers with its own kick while the
  * Rear Kick button starts its own action; the standalone fight host answers the
  * standard pad and a real touch tap; the free-practice seat stages the Officer
  * and the DEV viewer exposes the same two-cel scene. The fake clock advances the
@@ -143,13 +143,13 @@ test('the rear kick: both facings, tip-range whiff, clean hit, mid guard and the
   expect(await attr(page, 'worker-reaction'), 'a clean hit is the heavy reaction').toBe('heavy');
   expect(await num(page, 'worker-y'), 'a clean hit never knocks down').toBe(0);
 
-  // The standing Lead Kick is still ungranted: its press answers nothing, while
-  // the declared Rear Kick button keeps starting its own action.
+  // The granted Lead Kick starts its own front kick; the declared Rear Kick
+  // button keeps starting its own action afterwards.
   const silentHp = await hp(page, 'worker');
   await tapKey(page, 'KeyN');
-  await page.clock.runFor(150);
-  await expect(arena(page)).toHaveAttribute('data-player-action', '');
-  expect(await hp(page, 'worker'), 'the ungranted front kick deals nothing').toBe(silentHp);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'officerLeadKick');
+  await finishAction(page, 'player');
+  expect(await hp(page, 'worker'), 'the front kick resolves its own contact').toBeLessThan(silentHp);
   await tapKey(page, 'KeyM');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'officerRearKick');
   await finishAction(page, 'player');

@@ -123,9 +123,9 @@ test('the crouch punch is one authored two-cel clip with one low contact and the
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the other granted sibling moves.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchPunch, [
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
@@ -313,12 +313,14 @@ test('the firearm chords, the dog chord and the other Officer grants keep their 
     if (sample.held.up) assert.equal(state.dogSummon.active.player?.phase, 'call', 'the dog call still owns the up + heavy press');
     session.dispose();
   }
-  // The ungranted sibling routes stay harmless: the standing Lead Kick still
-  // starts nothing while its clip is not granted, and a registry without the
-  // crouch-punch grant refuses Down + Light without an action id or side effect.
+  // The sibling standing kick keeps its own plain route: the Lead Kick press
+  // starts the granted front kick (#678), never the crouch punch, and a
+  // registry without the crouch-punch grant refuses Down + Light without an
+  // action id or side effect.
   const standing = branch('p1');
   step(standing, frame({}, [press('leadKick')]));
-  assert.equal(standing.me.action, null, 'the ungranted standing front kick starts nothing');
+  assert.equal(standing.me.action?.kind, 'officerLeadKick', 'the granted standing front kick starts its own kick');
+  for (let i = 0; i < 80 && standing.me.action; i++) step(standing, idle());
   standing.round.dispose();
 
   const base = FIGHTERS.descriptor('officer') as FighterDescriptor;
@@ -465,5 +467,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch punch integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 48, 'the Light crouch route and its measured contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 49, 'the Light crouch route and its measured contact move the rules identity');
 });

@@ -154,17 +154,17 @@ test('the campaign Officer answers his chord, the plain light punches and the pl
     s.aiWait = 999; s.brain.timer = 999; // the Worker CPU stays out of the exchange
     return { session: new FightSession('street', false, s), s };
   };
+
   const declared = FIGHTERS.descriptor('officer').commands;
   assert.deepEqual(declared, ['light', 'heavy', 'leadKick', 'rearKick'], 'the leg buttons are declared before their grants gate them');
 
-  // The declared leg buttons answer their own routes: the standing Lead Kick is
-  // not granted yet, so it starts nothing and waits in the buffer; the granted
-  // Rear Kick starts its own approved standing action (#679, #680).
+  // Both declared leg buttons answer their own granted standing kick: the Lead
+  // Kick starts the approved front-leg kick (#678), the Rear Kick the approved
+  // rear-leg straight (#679); neither borrows the other's move.
   const lead = officerRound();
   lead.session.stepFrame(frame({}, [...dirs(), press('leadKick')]));
-  assert.equal(kindOf(lead.s.player), null, 'an ungranted standing Lead Kick starts nothing');
-  assert.ok(lead.s.buffered, 'the declared Lead Kick press waits in the buffer');
-  assert.equal(lead.s.actionSeq, 0);
+  assert.equal(kindOf(lead.s.player), 'officerLeadKick', 'a plain leadKick press starts the standing front kick (#678)');
+  assert.equal(lead.s.actionSeq, 1);
   lead.session.dispose();
   const rear = officerRound();
   rear.session.stepFrame(frame({}, [...dirs(), press('rearKick')]));

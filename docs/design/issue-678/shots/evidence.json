@@ -1,0 +1,68 @@
+{
+ "whiff": {
+  "before": 240,
+  "after": 240
+ },
+ "tipWhiff": {
+  "gap": 382.70000000000005,
+  "before": 240,
+  "after": 240
+ },
+ "hit": {
+  "gap": 358.70000000000005,
+  "before": 240,
+  "after": 225,
+  "beforeX": 811.3,
+  "afterX": 811.3,
+  "reaction": "heavy",
+  "y": 0,
+  "poses": [
+   0,
+   1,
+   0
+  ]
+ },
+ "midGuard": {
+  "before": 225,
+  "after": 225,
+  "blocking": "true"
+ },
+ "wrongButtons": {
+  "crouchRoute": "officerCrouchKick",
+  "crouchAfter": 191,
+  "rearRoute": "officerRearKick",
+  "before": 225
+ },
+ "p2": {
+  "before": 240,
+  "after": 225,
+  "beforeX": 1365.4,
+  "afterX": 1365.4,
+  "reaction": "heavy",
+  "poses": [
+   0,
+   1,
+   0
+  ]
+ },
+ "practice": {
+  "character": "officer",
+  "pose": "0"
+ },
+ "clip": {
+  "p1": {
+   "frames": 43,
+   "before": 191,
+   "after": 176,
+   "beforeX": 1020.1,
+   "releasePose": "1"
+  },
+  "p2": {
+   "frames": 43,
+   "before": 225,
+   "after": 210,
+   "beforeX": 1385,
+   "releasePose": "1"
+  }
+ }
+}

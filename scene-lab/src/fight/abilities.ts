@@ -13,7 +13,8 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch',
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch',
+
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
@@ -43,6 +44,10 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // The Officer's light punches (#651) are standing lights: a held crouch cannot
   // start the standing clip, so the press waits for the stance like every gated move.
   if ((ability === 'lightLeft' || ability === 'lightRight') && p.crouch) return false;
+  // The Officer's standing lead kick (#678) is a standing kick: it starts from
+  // the stance, never out of the held crouch — the crouch press has its own
+  // declared crouch-kick route (#680).
+  if (ability === 'officerLeadKick' && p.crouch) return false;
   const a = p.action;
   if (!a) return true;
   const move = catalog[a.kind];
