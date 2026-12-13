@@ -333,6 +333,15 @@ intent belongs to the task.
   starts no link, and `JABBER` (granted `jab`, same policy) still starts no
   action because the policy declares no jab path. Grants, live eligibility and
   policy-selected starts stay distinct.
+- Result for the crouching kit: pass in `tests/officer-policy-crouch.test.ts`
+  (#696). The same named policy enters the held crouch through the gate on its
+  own step and observes starts in both seats and facings: the low guard takes
+  `batonUpper`, the unguarded crouch takes `officerCrouchPunch` at 220,
+  `officerCrouchKick` at 280 and `officerSweep` at 340. The fixed-step cases also
+  observe the contact outcomes (both short lows leave the target standing, the
+  sweep knocks down, the launcher lifts and finishes upright), whiff, pause,
+  hitstop, recovery, missing grants, airborne states and the unchanged dog/shot
+  priority. `OFFICER_POLICY_ABILITIES` declares exactly the requested paths.
 
 **Adding a story chapter** — a stage is plain authored data in
 `game/route.ts`: an entry with `encounter: { kind: 'fight', opponent, character }`

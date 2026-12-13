@@ -362,5 +362,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
 });
 
 test('the sweep integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 52, 'the CPU standing melee policy moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 53, 'the CPU crouching policy moves the rules identity');
 });

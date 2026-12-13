@@ -16,8 +16,11 @@ const phase = (page: Page) => arena(page).getAttribute('data-phase');
 
 /** The standing melee kit the campaign policy can answer with at close range (#695). */
 const STANDING = ['lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpperStand', 'officerLeadKick', 'officerRearKick'];
+/** The crouching kit the campaign policy can answer a held crouch with (#696). */
+const CROUCHING = ['officerCrouchPunch', 'officerCrouchKick', 'officerSweep', 'batonUpper'];
 /** The committed evidence of this task when the capture run asks for it. */
 const shots = path.resolve(process.cwd(), '../docs/design/issue-695/shots');
+const crouchShots = path.resolve(process.cwd(), '../docs/design/issue-696/shots');
 const CAPTURED = new Set(['officer-walk-approach', 'officer-shot-story-holstered', 'officer-melee-answer']);
 
 /** The longest uninterrupted forward walk C run in the collected cel labels. */
@@ -308,4 +311,83 @@ test('an Officer art failure keeps the recovery card and the normal retry loads 
   await page.keyboard.up('KeyD');
   expect(output, 'the retried close fight keeps answering on the shared CPU path').not.toBe('');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-recovery.png') });
+});
+
+/** The committed #696 evidence of one in-game crouching decision. */
+async function captureCrouch(page: Page, info: TestInfo, name: string): Promise<void> {
+  await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${name}.png`) });
+  await page.screenshot({ path: info.outputPath(`${name}-full.png`) });
+  writeFileSync(info.outputPath(`${name}.json`), JSON.stringify({
+    playerX: await number(page, 'player-x'), playerY: await number(page, 'player-y'),
+    playerBlock: await arena(page).getAttribute('data-player-block'),
+    playerReaction: await arena(page).getAttribute('data-player-reaction'),
+    workerX: await number(page, 'worker-x'), workerY: await number(page, 'worker-y'),
+    workerAction: await workerAction(page), workerCel: await arena(page).getAttribute('data-worker-cel'),
+    workerActionTime: await arena(page).getAttribute('data-worker-action-time'),
+    workerPose: await arena(page).getAttribute('data-worker-pose'), workerFacing: await number(page, 'worker-facing'),
+    workerAmmo: await arena(page).getAttribute('data-worker-ammo'),
+    time: await number(page, 'time'), phase: await phase(page),
+  }, null, 1));
+  if (process.env.CAPTURE_OFFICER_CROUCH === '1') {
+    mkdirSync(crouchShots, { recursive: true });
+    for (const suffix of ['.png', '-full.png', '.json']) {
+      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(crouchShots, `${name}${suffix}`));
+    }
+  }
+}
+
+test('the spent campaign Officer enters the crouch and answers a held low guard', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard story route with canvas evidence');
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await reachOfficerFight(page);
+  await burnCpuMagazine(page, null);
+  await page.clock.runFor(400);
+
+  // Walk the Boxer in until both boxes sit inside the crouching answer band,
+  // then present the held low guard: Down keeps the crouch and Block keeps it
+  // facing the Officer. A held block does not walk, so the approach is made
+  // without it; the guard rises on the spot. Nothing is injected into the CPU
+  // seat; the loop only observes its own policy output.
+  await page.keyboard.down('KeyD');
+  let reached = false;
+  for (let i = 0; i < 600; i++) {
+    await page.clock.runFor(50);
+    const px = await number(page, 'player-x'), wx = await number(page, 'worker-x');
+    if (Math.abs(wx - px) <= 310) { reached = true; break; }
+  }
+  await page.keyboard.up('KeyD');
+  expect(reached, 'the Boxer reaches the crouching answer band').toBe(true);
+  await page.keyboard.down('KeyS');
+  await page.keyboard.down('KeyL');
+
+  let action = '';
+  for (let i = 0; i < 600 && action === ''; i++) {
+    await page.clock.runFor(50);
+    const current = await workerAction(page);
+    if (CROUCHING.includes(current)) action = current;
+  }
+  expect(action, 'the CPU starts a shipped crouching action from its own policy').not.toBe('');
+  expect(action, 'the held low guard takes the overhead crouching launcher').toBe('batonUpper');
+  expect(await arena(page).getAttribute('data-player-block'), 'the Boxer still holds the low guard the decision answers').toBe('low');
+  // The captured frame is the launcher's own rise from the crouch; the low guard
+  // is still held by the Boxer, so the shot shows a real CPU decision, not a
+  // staged action.
+  await captureCrouch(page, info, 'officer-crouch-answer');
+  await page.clock.runFor(120);
+  await captureCrouch(page, info, 'officer-crouch-rise');
+  for (let i = 0; i < 80 && (await workerAction(page)) !== ''; i++) await page.clock.runFor(20);
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(60);
+  // The launcher finishes upright: no live action and the standing idle pose
+  // (the Officer's crouch state pose is 11), while the launched Boxer is still
+  // off the ground in the capture.
+  expect(await workerAction(page)).toBe('');
+  await captureCrouch(page, info, 'officer-crouch-upright');
+  expect(await arena(page).getAttribute('data-worker-pose'), 'the finished launcher leaves the standing idle pose').toMatch(/^[01]$/);
+  expect(await number(page, 'player-y'), 'the launcher visibly lifts the Boxer').toBeGreaterThan(0);
+  await page.keyboard.up('KeyL');
+  expect(errors).toEqual([]);
 });

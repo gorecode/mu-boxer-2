@@ -23,15 +23,17 @@ export const officerApproachAbove = 520;
 export const officerRetreatBelow = 300;
 
 /**
- * The voluntary abilities this policy can request for its seat: walking, both
- * approved shots, the repeatable shepherd call and the standing melee kit he
- * owns (#695). The tied-round rule intersects this declaration with the
- * fighter's grants (#626), so a policy whose paths cannot reach a granted
- * attack is not counted as a scorer.
+ * The voluntary abilities this policy can request for its seat: walking, the
+ * held crouch of the close melee answer, both approved shots, the repeatable
+ * shepherd call and the melee kit he owns — the standing kit (#695) and the
+ * crouching low/launcher kit (#696). The tied-round rule intersects this
+ * declaration with the fighter's grants (#626), so a policy whose paths cannot
+ * reach a granted attack is not counted as a scorer.
  */
 export const OFFICER_POLICY_ABILITIES: readonly VoluntaryAbility[] = [
-  'walk', 'shot', 'shotDown', 'dogSummon',
-  'lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpperStand', 'officerLeadKick', 'officerRearKick',
+  'walk', 'crouch', 'shot', 'shotDown', 'dogSummon',
+  'lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand',
+  'officerCrouchPunch', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick',
 ];
 
 /**
@@ -85,25 +87,55 @@ function officerMeleeChoice(context: CombatContext, seat: Seat, gap: number): At
   return order.find(kind => gap <= context.moves[kind].range && available.includes(kind)) ?? null;
 }
 
+/** Close crouch bands (#696): each band sits inside the chosen low clip's catalog reach. */
+const CROUCH_PUNCH_GAP = 240;
+const CROUCH_KICK_GAP = 310;
+
 /**
- * Campaign policy of the District Officer (#497/#504/#521/#522/#695). He owns
- * ground walking, both approved shots, the repeatable shepherd call and the
- * standing melee kit in the production grant, so the shared gate answers every
- * other request with idle; each step revalidates the request and its live
- * eligibility before the body moves or the gun fires. The shots ride the same
- * gate through the ordinary request path: he asks only while his magazine holds,
- * the shared cooldown allows another attempt and the chosen aim sees its target —
- * the horizontal band for a standing opponent, the descending query for a
- * crouching one — and a refused request never invents an ungranted attack. When
- * both specials are unavailable at a reachable standing range, the same gate
- * starts the standing melee chosen from the real reach instead of retreating
- * forever; the landed light and baton single continue through the ordinary
- * hit-confirm and link windows only when the next link still reaches. The
- * repeatable shepherd call (#569, #644) also rides the shared gate: a grounded
- * opponent is the moment, and a live wait simply refuses. The passive components
- * still process damage, hitstop, displacement, HP and the round result on the
- * ordinary path. The policy runs in either seat (#544): body, magazine, cooldown,
- * call and walk grant are all read by the seat it was built for.
+ * The crouching choice of the close-range answer (#696), read from the
+ * crouching target's guard and the same real attack reach as the standing kit.
+ * A held low guard covers the low line, so the overhead crouching launcher is
+ * the move that beats it; on an unguarded crouching target the three shipped
+ * lows split by reach — the fast punch at the closest band, the short low kick
+ * in the middle and the sweep at the outer edge, whose existing knockdown ends
+ * the exchange. A band the seat does not own (or a guarded target beyond the
+ * launcher) starts nothing and leaves the ordinary walk.
+ */
+function officerCrouchChoice(context: CombatContext, seat: Seat, gap: number): Attack | null {
+  const s = context.state, p = s[seatSlot[opponentSeat(seat)]];
+  const kind: Attack | null = p.blocking
+    ? (gap <= context.moves.batonUpper.range ? 'batonUpper' : null)
+    : gap <= CROUCH_PUNCH_GAP ? 'officerCrouchPunch'
+    : gap <= CROUCH_KICK_GAP ? 'officerCrouchKick'
+    : gap <= context.moves.officerSweep.range ? 'officerSweep'
+    : null;
+  return kind !== null && context.abilities.declares(s.match[seat], kind) ? kind : null;
+}
+
+/**
+ * Campaign policy of the District Officer (#497/#504/#521/#522/#695/#696). He
+ * owns ground walking, the held crouch, both approved shots, the repeatable
+ * shepherd call and both melee kits in the production grant, so the shared gate
+ * answers every other request with idle; each step revalidates the request and
+ * its live eligibility before the body moves or the gun fires. The shots ride
+ * the same gate through the ordinary request path: he asks only while his
+ * magazine holds, the shared cooldown allows another attempt and the chosen aim
+ * sees its target — the horizontal band for a standing opponent, the descending
+ * query for a crouching one — and a refused request never invents an ungranted
+ * attack. When both specials are unavailable at a reachable standing range, the
+ * same gate starts the standing melee chosen from the real reach instead of
+ * retreating forever; the landed light and baton single continue through the
+ * ordinary hit-confirm and link windows only when the next link still reaches.
+ * Against a crouching opponent the same fallback deliberately enters the held
+ * crouch through that gate first and then plays the crouching low, sweep or
+ * launcher chosen by guard and reach (#696); the launcher rises and finishes
+ * upright, and every other crouching clip recovers into the held crouch until
+ * the crouching situation ends. The repeatable shepherd call (#569, #644) also
+ * rides the shared gate: a grounded opponent is the moment, and a live wait
+ * simply refuses. The passive components still process damage, hitstop,
+ * displacement, HP and the round result on the ordinary path. The policy runs
+ * in either seat (#544): body, magazine, cooldown, call, walk and crouch grants
+ * are all read by the seat it was built for.
  */
 export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
@@ -115,9 +147,9 @@ export class OfficerBrain implements CpuPolicy {
     return (s.shot.ammo[slot] <= 0 || !specialReady(s, this.seat, 'shot'))
       && !specialReady(s, this.seat, 'dogSummon');
   }
-  /** Starts one chosen standing move; the first link opens the seat's series for the real follow-up. */
+  /** Starts one chosen melee move; the first link opens the seat's series for the real follow-up. */
   private start(kind: Attack, chain: number, startedHand?: 'jab' | 'cross'): boolean {
-    const s = this.context.state, slot = seatSlot[this.seat], rt = seatRuntime(s, this.seat);
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], rt = seatRuntime(s, this.seat);
     const lead = chain > 0 ? comboWindup(kind) : undefined;
     const time = lead === undefined ? 0 : Math.max(0, this.context.moves[kind].windup - lead);
     return this.context.abilities.request(s, this.seat, kind, () => {
@@ -127,8 +159,20 @@ export class OfficerBrain implements CpuPolicy {
       rt.series = chain === 0
         ? startsRecipe([kind]) ? [kind] : []
         : [...rt.series, kind];
+      // The crouching launcher rises out of the held crouch and finishes upright
+      // (#675): the seat stops holding the crouch when the rise starts, so the
+      // upright recovery and the next decision read the standing stance. The low
+      // clips keep the held crouch their last cel recovers into.
+      if (kind === 'batonUpper') me.crouch = false;
       this.context.fighter(slot).action.play(kind, { chain, time });
     });
+  }
+  /** Enters the held crouch through the shared gate: one visible stance step before the crouching clip. */
+  private enterCrouch(dt: number): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    if (!this.context.abilities.request(s, this.seat, 'crouch', () => { me.crouch = true; })) return false;
+    this.context.fighter(slot).motion.move(0, dt);
+    return true;
   }
   /** The genuine linked follow-up of a landed single, inside the shared hit-confirm window. */
   private followUp(gap: number): boolean {
@@ -206,6 +250,29 @@ export class OfficerBrain implements CpuPolicy {
         return;
       }
     }
+    // The close crouching answer (#696): a crouching opponent is not the standing
+    // kit's target, and his low clips are the shipped answer while both specials
+    // are unavailable. The Officer enters the held crouch through the shared gate
+    // on an earlier step — never an instant stance change — then plays the low,
+    // sweep or launcher chosen by guard and reach. The low guard covers the low
+    // line, so the overhead launcher is the choice there; an unguarded crouching
+    // target gets the fast punch, the short low kick or the outer sweep.
+    const crouchingTarget = p.hp > 0 && p.y === 0 && p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+    const crouchReady = me.hp > 0 && me.y === 0 && !me.blocking && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash;
+    const crouchKind = crouchingTarget && crouchReady && rt.comboTime <= 0 && this.specialsUnavailable(s)
+      ? officerCrouchChoice(this.context, this.seat, gap) : null;
+    if (crouchKind) {
+      if (!me.crouch) { if (this.enterCrouch(dt)) return; }
+      else if (this.start(crouchKind, 0)) return;
+      this.context.fighter(slot).motion.move(0, dt);
+      return;
+    }
+    // The held crouch belongs to its situation: when the target stands, leaves
+    // the reach or has no crouching answer left, the seat releases Down exactly
+    // like a human and the same step returns to the ordinary walk/special flow.
+    // The crouching launcher already releases it at its rise, so this only fires
+    // after the low clips finish and no crouching moment is left.
+    if (me.crouch) me.crouch = false;
     const toward = Math.sign(p.x - me.x);
     const direction = gap > officerApproachAbove ? toward : gap < officerRetreatBelow ? -toward : 0;
     const body = this.context.fighter(slot);
