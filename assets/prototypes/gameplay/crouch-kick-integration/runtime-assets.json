@@ -1,0 +1,40 @@
+[
+ {
+  "key": "officerCrouchKick",
+  "index": 0,
+  "id": "officer-crouch-kick-crouch-kick-prepare",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/crouch-kick-prepare.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "b77b0c3510d3d647e6604e3f8f5dfccdd92da962aaf5dcbacee97ab5f6f1ada7",
+  "runtime": "public/art/fight/officer-crouch-kick-0.webp",
+  "runtime_sha256": "5df57968987cc01d8efd67c87500179da82930493abeb2573d514d6b4ede0a7b",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 7
+ },
+ {
+  "key": "officerCrouchKick",
+  "index": 1,
+  "id": "officer-crouch-kick-crouch-kick-contact",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/crouch-kick-contact.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "7ebec7a8c438b1ab507a1eadc27c7fca0f1be5e41aa3f7beec828fd1c51675df",
+  "runtime": "public/art/fight/officer-crouch-kick-1.webp",
+  "runtime_sha256": "eca408eddff6e3e0ca17ac62b444fdb0072aa96cc164a35b1e046e5d9fbf4994",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 7
+ }
+]

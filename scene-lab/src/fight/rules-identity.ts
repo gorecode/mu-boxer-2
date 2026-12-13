@@ -161,12 +161,17 @@ import { ruleBearingFighterData } from './fighters.ts';
  * catalog gains the approved five-key rise, its one measured contact and the
  * crouch-route mapping of the heavy button, so a moment recorded before the
  * change replays with another command history and another contact result.
- * Version 45 is that bump for the Officer's grounded crouching sweep (#681): the
- * declared Lead Kick button resolves Down + relative Back to his approved two-cel
- * sweep with the `down` knockdown, so a moment recorded before the change replays
- * with another command history and another contact result.
+ * Version 45 is that bump for the Officer's crouch kick (#680): the declared Lead
+ * Kick button now resolves the grounded crouching route to the approved two-cel
+ * low kick with its own measured contact, so a moment recorded before the change
+ * replays with another command history and another contact result.
+ * Version 46 is that bump for the Officer's grounded crouching sweep (#681): the
+ * crouching route now resolves Down + relative Back to his approved two-cel sweep
+ * with the `down` knockdown instead of the ungranted braced sweep, so a moment
+ * recorded before the change replays with another command history and another
+ * contact result.
  */
-export const RULES_IDENTITY_VERSION = 45;
+export const RULES_IDENTITY_VERSION = 46;
 
 export interface RulesIdentity { version: number; digest: string }
 

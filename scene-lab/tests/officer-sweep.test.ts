@@ -113,8 +113,8 @@ test('the grounded sweep is one approved two-cel clip, one contact, and the prod
   for (const cel of sweep.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerSweep[cel.pose]);
   // The production declaration: the semantic Lead Kick button and the sweep grant.
   assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerSweep']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerSweep']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
   assert.ok(fighterTouchInputs('officer').includes('leadKick'), 'the Officer touch panel keeps the shared Lead Kick button');
   assert.ok(!fighterTouchInputs('officer').includes('rearKick'), 'the ungranted rear kick stays off the panel');
   const manifest = validateSpriteManifest(manifestJson);
@@ -223,18 +223,24 @@ test('the low guard blocks the sweep; a standing guard does not', () => {
 });
 
 test('the sibling routes stay harmless and the earlier Officer inputs keep their moves', () => {
-  // Plain Lead Kick and Down + Lead Kick without Back resolve to kinds the
-  // gate refuses for this officer: no action, no buffer, no spent input.
-  for (const held of [{}, { down: true }] as const) {
-    for (const seat of ['p1', 'p2'] as const) {
-      const b = branch(seat, 340);
-      const dirs = seat === 'p1' ? { ...held } : { ...held };
-      step(b, frame(dirs, [press('leadKick')]));
-      assert.equal(b.me.action, null, `${seat}: ${JSON.stringify(held)} + N starts nothing`);
-      assert.equal(b.s.actionSeq, 0, `${seat}: no execution id`);
-      for (let i = 0; i < 30 && b.me.action; i++) step(b, idle());
-      b.round.dispose();
-    }
+  // A plain standing Lead Kick stays ungranted: no action, no buffer, no spent input.
+  for (const seat of ['p1', 'p2'] as const) {
+    const b = branch(seat, 340);
+    step(b, frame({}, [press('leadKick')]));
+    assert.equal(b.me.action, null, `${seat}: a standing N starts nothing`);
+    assert.equal(b.s.actionSeq, 0, `${seat}: no execution id`);
+    b.round.dispose();
+  }
+  // The plain Down + Lead Kick keeps its own crouch-kick route (#680): distinct
+  // from the sweep, which keeps the specific Down + relative Back press even
+  // now that both grounded kicks are granted.
+  for (const seat of ['p1', 'p2'] as const) {
+    const b = branch(seat, 340);
+    step(b, frame({ down: true }, [press('leadKick')]));
+    assert.equal(b.me.action?.kind, 'officerCrouchKick', `${seat}: plain Down + N keeps the ordinary crouch kick`);
+    assert.notEqual(b.me.action?.kind, 'officerSweep', `${seat}: the sweep needs the relative Back`);
+    for (let i = 0; i < 60 && b.me.action; i++) step(b, idle());
+    b.round.dispose();
   }
   // The undeclared rear kick stays refused in both facings.
   for (const seat of ['p1', 'p2'] as const) {
@@ -352,5 +358,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
 });
 
 test('the sweep integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 45, 'the Lead Kick route and its knockdown move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 46, 'the Lead Kick sweep route and its knockdown move the rules identity');
 });

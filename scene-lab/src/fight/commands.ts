@@ -145,28 +145,30 @@ export function lightKindOf(hand: LightHand, officer: boolean): Attack {
 }
 
 /**
+ * The Officer's grounded crouching route on the declared Lead Kick button
+ * (#680, #681), most specific match first: Down with relative Back at the press
+ * starts the approved grounded sweep, plain Down starts the approved short low
+ * kick and the standing press keeps the Lead Kick. A route the seat has not
+ * been granted is refused by the shared gate, so the ungranted sibling routes
+ * stay harmless during the staged rollout, exactly like the Boxer's own
+ * crouch-kick grammar.
+ */
+export function officerKickCommand(input: Input, facing: number, grounded: boolean): 'leadKick' | 'officerSweep' | 'officerCrouchKick' {
+  if (!grounded || !input.down) return 'leadKick';
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  return back ? 'officerSweep' : 'officerCrouchKick';
+}
+
+/**
  * The Officer's plain buttons: the raw kinds the shared gate authorizes per grant,
  * read without opening a chord window (#636). The heavy button names the approved
  * baton single (#654), or the approved crouching launcher while down is held
  * (#675); the light button resolves through the shared hand alternation to the
- * approved left/right standalone lights (#651).
+ * approved left/right standalone lights (#651). The human recognizer resolves the
+ * Lead Kick press through `officerKickCommand`.
  */
 export function officerButton(button: PressButton, down = false): Attack | 'light' {
   return button === 'light' ? 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'rearKick';
-}
-
-/**
- * The Officer's grounded crouch route on the declared Lead Kick button (#681):
- * Down with relative Back at the press asks for the approved sweep, and the
- * plain Down + Lead Kick keeps the shared crouch-kick route — the gate refuses
- * it while the seat grants nothing behind it, so the sibling route stays
- * harmless during the staged rollout. The specific route reads before the
- * general one, exactly like the Boxer's own crouch kick grammar.
- */
-export function officerKickCommand(input: Input, facing: number, grounded: boolean): Attack {
-  if (!grounded || !input.down) return 'leadKick';
-  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
-  return back ? 'officerSweep' : 'crouchKick';
 }
 
 /**

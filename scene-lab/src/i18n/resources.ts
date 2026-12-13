@@ -434,6 +434,7 @@ export const hud = {
     baton: 'ДУБИНКА',
     batonReturn: 'ОБРАТНЫЙ УДАР ДУБИНКОЙ',
     batonUpper: 'ДУБИНКА СНИЗУ ВВЕРХ',
+    officerCrouchKick: 'ПРЯМОЙ ИЗ ПРИСЕДА',
     lightLeft: 'ЛЕВЫЙ ЛЁГКИЙ',
     lightRight: 'ПРАВЫЙ ЛЁГКИЙ',
     officerSweep: 'ПОДСЕЧКА С ОПОРОЙ',

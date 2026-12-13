@@ -836,6 +836,22 @@
       "scale": 1.07
     }
   ],
+  "officerCrouchKick": [
+    {
+      "width": 760,
+      "height": 590,
+      "anchorX": 466,
+      "anchorY": 570,
+      "scale": 1.07
+    },
+    {
+      "width": 760,
+      "height": 590,
+      "anchorX": 466,
+      "anchorY": 570,
+      "scale": 1.07
+    }
+  ],
   "officerSweep": [
     {
       "width": 760,

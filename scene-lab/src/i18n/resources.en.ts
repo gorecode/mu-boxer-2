@@ -431,6 +431,7 @@ export const hud = {
     baton: 'BATON',
     batonReturn: 'BATON RETURN',
     batonUpper: 'BATON UPPERCUT',
+    officerCrouchKick: 'CROUCH KICK',
     lightLeft: 'LEFT LIGHT',
     lightRight: 'RIGHT LIGHT',
     officerSweep: 'PROPPED SWEEP',

@@ -153,7 +153,8 @@ test('the keyboard sweep: knockdown once on both facings, low guard, whiff and t
   await page.keyboard.up('ArrowDown');
   await page.clock.runFor(120);
 
-  // Plain Down + Lead Kick stays distinct: without Back the press starts nothing.
+  // Plain Down + Lead Kick stays distinct: without Back it is the short low
+  // crouch kick (#680), never the sweep.
   await waitReady(page, 'player');
   await closeToSweepRange(page);
   await page.keyboard.down('KeyS');
@@ -161,11 +162,12 @@ test('the keyboard sweep: knockdown once on both facings, low guard, whiff and t
   await page.keyboard.down('KeyN');
   await page.clock.runFor(40);
   await page.keyboard.up('KeyN');
-  await page.clock.runFor(120);
+  await page.clock.runFor(80);
   await page.keyboard.up('KeyN');
-  expect(await attr(page, 'player-action')).toBe('');
+  expect(await attr(page, 'player-action')).toBe('officerCrouchKick');
+  await finishAction(page, 'player');
   await page.keyboard.up('KeyS');
-  await page.clock.runFor(120);
+  await page.clock.runFor(200);
 
   // Released versus held Down: the sweep released mid-run still lands once.
   await sweepChord(page, 'p1');
