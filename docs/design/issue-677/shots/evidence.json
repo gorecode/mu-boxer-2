@@ -1,0 +1,80 @@
+{
+ "whiff": {
+  "before": 240,
+  "after": 240
+ },
+ "closeWhiff": {
+  "gap": 468,
+  "before": 240,
+  "after": 240
+ },
+ "hit": {
+  "before": 240,
+  "after": 229,
+  "beforeX": 931.3,
+  "afterX": 931.3,
+  "reaction": "light",
+  "y": 0,
+  "poses": [
+   0,
+   1,
+   0
+  ],
+  "heldPose": "11"
+ },
+ "plainLight": {
+  "before": "lightLeft",
+  "after": "lightRight",
+  "advancedOnlyOnce": true
+ },
+ "released": {
+  "poses": [
+   0,
+   1,
+   0
+  ],
+  "finalPose": "1"
+ },
+ "lowGuard": {
+  "before": 188,
+  "after": 188,
+  "blocking": "true"
+ },
+ "standingGuard": {
+  "before": 188,
+  "after": 177,
+  "blocking": "false"
+ },
+ "p2": {
+  "before": 240,
+  "after": 229,
+  "beforeX": 1327.2,
+  "afterX": 1327.3,
+  "reaction": "light",
+  "poses": [
+   0,
+   1,
+   0
+  ]
+ },
+ "practice": {
+  "character": "officer",
+  "pose": "11"
+ },
+ "clip": {
+  "p1": {
+   "frames": 35,
+   "before": 177,
+   "after": 166,
+   "beforeX": 1072.2,
+   "releasePose": "0"
+  },
+  "p2": {
+   "frames": 35,
+   "before": 229,
+   "after": 218,
+   "beforeX": 1353.5,
+   "releasePose": "1"
+  }
+ }
+}

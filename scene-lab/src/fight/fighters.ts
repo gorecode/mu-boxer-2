@@ -21,7 +21,7 @@ export type VoluntaryAbility =
   | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'baton' | 'batonReturn' | 'batonUpper'
-  | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick';
+  | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerCrouchPunch';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -103,7 +103,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -313,7 +313,9 @@ const WORKER: FighterDescriptor = {
  * declared Rear Kick button starts the approved standing rear-leg straight
  * (#679) with its stronger contact and longer recovery than the front-leg kick;
  * the two leg buttons reach their own moves and neither depends on the other's
- * grant.
+ * grant. The light button keeps the standing alternation from a stance and takes
+ * the approved crouch punch (#677) while down is held, without advancing that
+ * alternation.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -328,7 +330,7 @@ const OFFICER: FighterDescriptor = {
     states: { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 },
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick'],
+  grants: ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch'],
   policy: 'officer',
   getup: 'natural',
   roster: false,

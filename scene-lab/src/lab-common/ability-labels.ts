@@ -15,7 +15,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   long: 'длинный прямой', overhand: 'удар сверху', backfist: 'бэкфист', ram: 'таранный прямой', counter: 'двойка после подшага',
   poke: 'тычок', sweep: 'подсечка', thrust: 'выпад', spin: 'вертушка', overhead: 'удар сверху', shove: 'отбой древком',
   lowHigh: 'подсечка → удар сверху', dirtFlick: 'подброс земли', shot: 'выстрел', shotDown: 'выстрел вниз', baton: 'удар дубинкой', batonReturn: 'обратный удар дубинкой', batonUpper: 'апперкот дубинкой из приседа',
-  lightLeft: 'левый лёгкий', lightRight: 'правый лёгкий', officerCrouchKick: 'прямой из приседа', officerSweep: 'подсечка с опорой', officerRearKick: 'прямой задней ногой',
+  lightLeft: 'левый лёгкий', lightRight: 'правый лёгкий', officerCrouchKick: 'прямой из приседа', officerCrouchPunch: 'прямой рукой из приседа', officerSweep: 'подсечка с опорой', officerRearKick: 'прямой задней ногой',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

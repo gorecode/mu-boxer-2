@@ -51,7 +51,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // envelope, the baton single (#654) its measured four-key envelope, the linked
   // return (#655) its own three-key envelope, the crouching uppercut (#675) its five
   // measured keys, the light punches (#651) their measured five-cel set and the
-  // grounded sweep (#681) its two-cel crouched set. All use the registered anchor,
+  // grounded sweep (#681) and the crouch punch (#677) their two-cel crouched sets. All use the registered anchor,
   // scale and facing, and the same passive reactions and ending keep
   // the idle envelope. The baton is his only melee strike; the shots carry no strike
   // art, so their hit side stays empty. The family — declared in the descriptor
@@ -66,7 +66,8 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
       : f.action?.kind === 'lightRight' ? 'lightRight' as const
       : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
       : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
-      : f.action?.kind === 'officerRearKick' ? 'officerRearKick' as const : null;
+      : f.action?.kind === 'officerRearKick' ? 'officerRearKick' as const
+      : f.action?.kind === 'officerCrouchPunch' ? 'officerCrouchPunch' as const : null;
     const cel = clip ? celAt(clip, f.action!.time, catalog).cel : null;
     const clipHurt = clip && cel
       ? deriveHurt(clip, cel.pose) : null;
