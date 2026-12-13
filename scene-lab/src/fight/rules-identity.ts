@@ -195,7 +195,7 @@ import { ruleBearingFighterData } from './fighters.ts';
  * over the displayed crouched silhouette where it used to reach the standing box,
  * and a moment recorded before the change replays with another contact result.
  */
-export const RULES_IDENTITY_VERSION = 51;
+export const RULES_IDENTITY_VERSION = 52;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -39,51 +39,53 @@ test('the story route selects the Worker then the Officer, and the precinct stub
   assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
 });
 
-test('the Officer walks, takes hits and only ever answers with his granted shot', () => {
+test('the Officer walks in, takes a passive hit and answers at standing reach', () => {
   const s = officerFight();
   const session = new FightSession('street', false, s);
   s.player.x = 400; s.worker.x = 1200;
-  s.shot.ammo.worker = 0; // The walk contract runs on a spent magazine; the shot has its own coverage.
+  s.shot.ammo.worker = 0; // The walk and melee contract runs on a spent magazine; the shot has its own coverage.
   session.start();
   // Out of range he closes the distance on his approved walk and keeps full HP.
   const startX = s.worker.x;
   let walked = false;
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 60; i++) {
     session.step(idleInput(), dt);
-    if (i === 60) { walked = s.worker.walk !== null; assert.equal(s.worker.velocity, -320, 'the ground speed is the declared walk speed'); }
+    if (i === 30) { walked = s.worker.walk !== null; assert.equal(s.worker.velocity, -320, 'the ground speed is the declared walk speed'); }
   }
   assert.ok(s.worker.x < startX, 'the Officer walks toward the Boxer');
   assert.ok(walked, 'the walk cycle is live while the distance is open');
   assert.equal(s.worker.hp, s.worker.maxHp);
-  assert.equal(s.worker.action, null);
-  assert.equal(s.worker.blocking, false);
-  assert.equal(s.worker.crouch, false);
-  assert.equal(s.worker.dash, null);
 
   // The Boxer lands a jab; the Officer's measured walking silhouette is hittable.
   const hit = { ...idleInput(), attackPressed: 'jab' as const };
-  s.player.x = s.worker.x - 200; s.player.facing = 1;
+  s.player.x = s.worker.x - 200; s.player.facing = 1; s.worker.facing = -1;
   session.step(hit, dt);
   for (let i = 0; i < 30; i++) session.step(idleInput(), dt);
   assert.ok(s.worker.hp < s.worker.maxHp, 'the jab connects with the walk hurt geometry');
-  assert.ok(s.player.hp === s.player.maxHp, 'a spent magazine keeps the Officer from striking back');
-  assert.equal(s.worker.action, null);
 
-  // The Officer still starts no move, guard, dash or attack without cartridges,
-  // and the round still finishes.
-  for (let i = 0; i < 2400 && s.phase === 'fighting'; i++) {
-    if (i % 45 === 0) { s.player.x = 760; s.worker.x = 960; s.worker.knockback = 0; s.player.facing = 1; s.worker.facing = -1; }
-    session.step(i % 45 === 0 ? hit : idleInput(), dt);
-    assert.equal(s.worker.action, null);
-    assert.equal(s.worker.blocking, false);
-    assert.equal(s.worker.crouch, false);
-    assert.equal(s.worker.dash, null);
+  // With neither special available the close Officer now answers from his own
+  // standing kit instead of staying walk-only; the shared gate starts it.
+  let answer: string | null = null;
+  for (let i = 0; i < 240 && !answer; i++) {
+    session.step(idleInput(), dt);
+    if (s.worker.action) answer = s.worker.action.kind;
   }
-  for (let i = 0; i < 600 && s.phase !== 'win'; i++) session.step(idleInput(), dt);
-  assert.equal(s.worker.hp, 0);
-  assert.equal(s.ending?.result, 'win');
-  assert.equal(s.phase, 'win');
-  assert.equal(s.player.hp, s.player.maxHp);
+  assert.ok(answer, 'the spent close Officer starts a standing melee');
+  assert.ok(['lightLeft', 'lightRight', 'baton', 'batonUpperStand', 'officerLeadKick', 'officerRearKick'].includes(answer!));
+  for (let i = 0; i < 120 && s.phase === 'fighting'; i++) session.step(idleInput(), dt);
+  assert.ok(s.player.hp < s.player.maxHp, 'the standing answer can land on the Boxer');
+
+  // Retreat is preserved where no standing answer is legal: an airborne target
+  // keeps the walk branch open and the Officer backs off below its inner edge.
+  const ret = officerFight();
+  const retreat = new FightSession('street', false, ret);
+  ret.player.x = 760; ret.worker.x = 960; ret.shot.ammo.worker = 0;
+  ret.player.facing = 1; ret.worker.facing = -1;
+  retreat.start();
+  const retreatStart = ret.worker.x;
+  for (let i = 0; i < 30; i++) { ret.player.y = 100; retreat.step(idleInput(), dt); }
+  assert.ok(ret.worker.x > retreatStart, 'the close Officer backs off from a target his standing kit cannot answer');
+  assert.equal(ret.worker.action, null);
 });
 
 test('the idle cycle uses the fight clock and stays frozen by pause, hitstop and the ending stage', () => {
