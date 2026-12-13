@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerSweep', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -69,6 +69,14 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 552, height: 590, anchorX: 292, anchorY: 570, scale: 1.07 },
     { width: 552, height: 590, anchorX: 326, anchorY: 570, scale: 1.07 },
     { width: 552, height: 590, anchorX: 326, anchorY: 570, scale: 1.07 },
+  ]);
+  // The Officer grounded sweep (#681): two approved cels in one separately
+  // registered set on the shared left-facing origin.
+  assert.equal(spriteSets.officerSweep.count, 2);
+  assert.equal(combatData.geometry.officerSweep.length, 2);
+  assert.deepEqual(manifest.officerSweep, [
+    { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
+    { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
   ]);
   assert.equal(combatData.geometry.jab.length, spriteSets.jab.count);
   assert.equal(combatData.geometry.walk.length, spriteSets.walk.count);

@@ -61,14 +61,18 @@ test('the worker pause guide does not promise boxer kicks', () => {
 
 test('the Officer pause guide shows both lights, the granted baton, both shots and the guards on both seats (#573, #599, #654, #651)', () => {
   const entries = versusGuideEntries('officer');
-  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'baton', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the baton, both shots, the dog call and the guards are the Officer guide’s rows');
-  const left = entries[0]!, right = entries[1]!, baton = entries[2]!, shot = entries[3]!, down = entries[4]!, dog = entries[5]!;
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'officerSweep', 'baton', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the grounded sweep, the baton, both shots, the dog call and the guards are the Officer guide’s rows');
+  const left = entries[0]!, right = entries[1]!, sweep = entries[2]!, baton = entries[3]!, shot = entries[4]!, down = entries[5]!, dog = entries[6]!;
   // The plain Light button starts the approved standalone punches (#651); the
   // right's row teaches the chained double (#652): a second Light follows the landed left.
   assert.equal(versusEntryName(left, 'ru'), 'ЛЕВЫЙ ЛЁГКИЙ');
   assert.equal(versusEntryName(right, 'ru'), 'ПРАВЫЙ ЛЁГКИЙ');
   assert.equal(versusCommand(left, null, 'p1', 1, 'officer'), 'J');
   assert.equal(versusCommand(right, null, 'p2', -1, 'officer'), 'Num 7 → Num 7');
+  // The grounded sweep row prints its held directions with the declared Lead Kick (#681).
+  assert.equal(versusEntryName(sweep, 'ru'), 'ПОДСЕЧКА С ОПОРОЙ');
+  assert.equal(versusCommand(sweep, null, 'p1', 1, 'officer'), '↓ + ← + N');
+  assert.equal(versusCommand(sweep, null, 'p2', -1, 'officer'), '↓ + → + Num 1');
   // The rows are the shared catalog's cards, not parallel copies.
   assert.equal(shot, guideEntryById('shot'));
   assert.equal(down, guideEntryById('shotDown'));

@@ -92,7 +92,7 @@ test('the double is one finite recipe over the two standalone singles', () => {
   assert.equal(combatData.commands.combo.damage.lightRight, undefined, 'the link keeps the ordinary right damage');
   assert.equal(combatData.commands.combo.windup.lightRight, undefined, 'the link keeps the ordinary right windup');
   assert.equal('advance' in moves.lightRight, false, 'the right stays planted in the chain as standalone');
-  assert.equal(RULES_IDENTITY_VERSION, 43, 'the recipe change moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 44, 'the rules identity moves with the sweep integration (#681)');
 });
 
 test('a timely second Light after the landed left plays the uninterrupted double once per hand', () => {

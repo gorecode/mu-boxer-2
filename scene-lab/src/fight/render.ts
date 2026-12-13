@@ -66,6 +66,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   worker: index => `worker-${index}.webp`,
   officer: index => `officer-${index}.webp`,
   officerLight: index => `officer-light-${index}.webp`,
+  officerSweep: index => `officer-sweep-${index}.webp`,
   dog: index => `dog-${index}.webp`,
   jab: index => `jab-hybrid/jab-${index}.webp`,
   cross: index => `cross-hybrid/cross-${index}.webp`,

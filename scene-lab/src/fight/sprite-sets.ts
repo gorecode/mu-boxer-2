@@ -1,4 +1,4 @@
-/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels and the approved baton return cels; the light punches own a separate five-cel set. */
+/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels and the approved baton return cels; the light punches and the grounded sweep own separate clip sets. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
@@ -34,6 +34,8 @@ export const officerLightLeftCount = 3;
 export const officerLightRightBase = officerLightLeftCount;
 export const officerLightRightCount = 2;
 export const officerLightCount = officerLightLeftCount + officerLightRightCount;
+/** The approved Officer grounded sweep (#681): the crouched prepare and its contact, one clip set of two cels. */
+export const officerSweepCount = 2;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -55,6 +57,14 @@ export const dogTugCount = 5;
  * Worker poses 21..26 are the approved walk A «Ровный шаг» cycle; Officer poses
  * 2..7 are walk C, 8..10 are shot B, 11..16 are the crouch, both guards, hit,
  * fall and ground poses, 17..18 are the summon call cels, 19 is the down-aim cel (#522),
+ * 20..23 are the baton single (#654), 24..26 the baton return (#655); the
+ * `officerLight` set owns the five approved light-punch cels and the
+ * `officerSweep` set the two approved grounded-sweep cels (#681), and the
+ * remaining sets are extra
+ * fighter drawings or standalone VFX sprites that no pose geometry follows.
+ * Worker poses 21..26 are the approved walk A «Ровный шаг» cycle; Officer poses
+ * 2..7 are walk C, 8..10 are shot B, 11..16 are the crouch, both guards, hit,
+ * fall and ground poses, 17..18 are the summon call cels, 19 is the down-aim cel (#522),
  * 20..23 are the baton single (#654) and 24..26 the baton return (#655).
  */
 export const spriteSets = {
@@ -63,6 +73,8 @@ export const spriteSets = {
   officer: { count: officerIdleCount + officerWalkCount + officerShotCount + officerStateCount + officerSummonCount + officerShotDownCount + officerBatonCount + officerBatonReturnCount },
   /** The approved Officer light punches (#651): left step/contact/recover and the planted right travel/contact. */
   officerLight: { count: officerLightCount },
+  /** The approved Officer grounded sweep (#681): the crouched prepare and its contact on the shared origin. */
+  officerSweep: { count: officerSweepCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },

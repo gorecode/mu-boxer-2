@@ -87,8 +87,8 @@ test('the baton single is one authored four-key clip, one active contact and the
   assert.equal(combatData.geometry.officerBaton.length, 4);
   for (const cel of m.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerBaton[cel.pose - 20]);
   // The production grants: plain Heavy plus the unchanged shots and dog call.
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'lightLeft', 'lightRight']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'lightLeft', 'lightRight', 'officerSweep']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight', 'officerSweep']);
   assert.ok(fighterTouchInputs('officer').includes('heavy'), 'the touch panel keeps the plain Heavy button');
   assert.ok(fighterTouchInputs('officer').includes('light'), 'the touch panel adds the plain Light button (#651)');
   assert.equal(FIGHTERS.descriptor('officer').poseLimit, 26, 'the approved single and return keys end the officer set');

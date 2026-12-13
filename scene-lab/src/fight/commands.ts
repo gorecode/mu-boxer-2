@@ -155,6 +155,20 @@ export function officerButton(button: PressButton): Attack | 'light' {
 }
 
 /**
+ * The Officer's grounded crouch route on the declared Lead Kick button (#681):
+ * Down with relative Back at the press asks for the approved sweep, and the
+ * plain Down + Lead Kick keeps the shared crouch-kick route — the gate refuses
+ * it while the seat grants nothing behind it, so the sibling route stays
+ * harmless during the staged rollout. The specific route reads before the
+ * general one, exactly like the Boxer's own crouch kick grammar.
+ */
+export function officerKickCommand(input: Input, facing: number, grounded: boolean): Attack {
+  if (!grounded || !input.down) return 'leadKick';
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  return back ? 'officerSweep' : 'crouchKick';
+}
+
+/**
  * Campaign Officer profile on the shared chord grammar (#521, #522): back → forward with
  * any attack button asks for his horizontal shot, the mirrored forward → back chord asks
  * for the downward aim; the plain buttons resolve to their own raw kinds, which the

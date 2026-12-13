@@ -579,7 +579,7 @@ test('every versus-only fighter walks by its profile and keeps idle-only request
     const profile = humanProfile(character);
     // The walk stays real: the versus-only fighter moves at its declared speed.
     assert.ok(Number.isFinite(profile.walkSpeed) && profile.walkSpeed > 0, `${character}: positive finite walk speed`);
-    assert.deepEqual([...profile.buttons], ['light', 'heavy'], `${character}: the Light punches and the Heavy baton answer (#651)`);
+    assert.deepEqual([...profile.buttons], ['light', 'heavy', 'leadKick'], `${character}: the Light punches, the Heavy baton and the declared Lead Kick answer (#651, #681)`);
     for (const seat of ['p1', 'p2'] as const) {
       const matchup: RoundMatchup = seat === 'p1' ? { p1: character, p2: 'boxer' } : { p1: 'boxer', p2: character };
       const { round: r, s } = round(matchup);

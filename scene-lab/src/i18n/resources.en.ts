@@ -432,6 +432,7 @@ export const hud = {
     batonReturn: 'BATON RETURN',
     lightLeft: 'LEFT LIGHT',
     lightRight: 'RIGHT LIGHT',
+    officerSweep: 'PROPPED SWEEP',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
