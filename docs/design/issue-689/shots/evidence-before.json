@@ -1,0 +1,1882 @@
+{
+  "en-320x568": {
+    "locale": "en",
+    "size": "320x568",
+    "initial": {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "side": "left",
+      "panel": {
+        "left": 10,
+        "top": 393,
+        "width": 300,
+        "height": 120,
+        "bottom": 513,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 34,
+        "width": 300,
+        "height": 168.8,
+        "bottom": 202.8
+      },
+      "card": {
+        "left": 10,
+        "top": 236.8,
+        "width": 300,
+        "height": 151.2,
+        "bottom": 388,
+        "scrollHeight": 162,
+        "clientHeight": 149
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 86.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 163,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 239.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 86.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 163,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 239.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 163,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 163,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 609,
+          "width": 147,
+          "height": 48,
+          "bottom": 657,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "swapped": true,
+    "afterSwap": {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 393,
+        "width": 300,
+        "height": 120,
+        "bottom": 513,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 34,
+        "width": 300,
+        "height": 168.8,
+        "bottom": 202.8
+      },
+      "card": {
+        "left": 10,
+        "top": 236.8,
+        "width": 300,
+        "height": 151.2,
+        "bottom": 388,
+        "scrollHeight": 162,
+        "clientHeight": 149
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 86.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 163,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 239.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 86.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 163,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 239.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 163,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 163,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 609,
+          "width": 147,
+          "height": 48,
+          "bottom": 657,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "rotated": {
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 145,
+        "width": 548,
+        "height": 120,
+        "bottom": 265,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 214.7,
+        "top": 5,
+        "width": 138.7,
+        "height": 78,
+        "bottom": 83
+      },
+      "card": {
+        "left": 10,
+        "top": 88,
+        "width": 548,
+        "height": 52,
+        "bottom": 140,
+        "scrollHeight": 162,
+        "clientHeight": 50
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 148.5,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 287,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 425.5,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 148.5,
+          "top": 199,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 247,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 287,
+          "top": 199,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 247,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 425.5,
+          "top": 199,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 247,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 253,
+          "width": 227.5,
+          "height": 48,
+          "bottom": 301,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 243.5,
+          "top": 253,
+          "width": 227.5,
+          "height": 48,
+          "bottom": 301,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 307,
+          "width": 227.5,
+          "height": 48,
+          "bottom": 355,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 243.5,
+          "top": 307,
+          "width": 227.5,
+          "height": 48,
+          "bottom": 355,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 361,
+          "width": 227.5,
+          "height": 48,
+          "bottom": 409,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    }
+  },
+  "ru-320x568": {
+    "locale": "ru",
+    "size": "320x568",
+    "initial": {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "side": "left",
+      "panel": {
+        "left": 10,
+        "top": 393,
+        "width": 300,
+        "height": 120,
+        "bottom": 513,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 34,
+        "width": 300,
+        "height": 168.8,
+        "bottom": 202.8
+      },
+      "card": {
+        "left": 10,
+        "top": 236.8,
+        "width": 300,
+        "height": 151.2,
+        "bottom": 388,
+        "scrollHeight": 162,
+        "clientHeight": 149
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 86.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 163,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 239.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 86.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 163,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 239.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 163,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 163,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 609,
+          "width": 147,
+          "height": 48,
+          "bottom": 657,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "swapped": true,
+    "afterSwap": {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 393,
+        "width": 300,
+        "height": 120,
+        "bottom": 513,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 34,
+        "width": 300,
+        "height": 168.8,
+        "bottom": 202.8
+      },
+      "card": {
+        "left": 10,
+        "top": 236.8,
+        "width": 300,
+        "height": 151.2,
+        "bottom": 388,
+        "scrollHeight": 162,
+        "clientHeight": 149
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 86.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 163,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 239.5,
+          "top": 393,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 441,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 86.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 163,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 239.5,
+          "top": 447,
+          "width": 70.5,
+          "height": 48,
+          "bottom": 495,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 163,
+          "top": 501,
+          "width": 147,
+          "height": 48,
+          "bottom": 549,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 163,
+          "top": 555,
+          "width": 147,
+          "height": 48,
+          "bottom": 603,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 609,
+          "width": 147,
+          "height": 48,
+          "bottom": 657,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "rotated": {
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 145,
+        "width": 548,
+        "height": 120,
+        "bottom": 265,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 214.7,
+        "top": 5,
+        "width": 138.7,
+        "height": 78,
+        "bottom": 83
+      },
+      "card": {
+        "left": 10,
+        "top": 88,
+        "width": 548,
+        "height": 52,
+        "bottom": 140,
+        "scrollHeight": 162,
+        "clientHeight": 50
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 148.5,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 287,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 425.5,
+          "top": 145,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 193,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 148.5,
+          "top": 199,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 247,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 287,
+          "top": 199,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 247,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 425.5,
+          "top": 199,
+          "width": 132.5,
+          "height": 48,
+          "bottom": 247,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 253,
+          "width": 242.1,
+          "height": 48,
+          "bottom": 301,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 258.1,
+          "top": 253,
+          "width": 242.1,
+          "height": 48,
+          "bottom": 301,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 307,
+          "width": 242.1,
+          "height": 48,
+          "bottom": 355,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 258.1,
+          "top": 307,
+          "width": 242.1,
+          "height": 48,
+          "bottom": 355,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 361,
+          "width": 242.1,
+          "height": 48,
+          "bottom": 409,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    }
+  },
+  "en-390x844": {
+    "locale": "en",
+    "size": "390x844",
+    "initial": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "side": "left",
+      "panel": {
+        "left": 10,
+        "top": 666,
+        "width": 370,
+        "height": 120,
+        "bottom": 786,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 130.1,
+        "width": 370,
+        "height": 208.1,
+        "bottom": 338.3
+      },
+      "card": {
+        "left": 10,
+        "top": 420.4,
+        "width": 370,
+        "height": 237.6,
+        "bottom": 658,
+        "scrollHeight": 236,
+        "clientHeight": 236
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 104,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 198,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 292,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 104,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 198,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 292,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 198,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 198,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 882,
+          "width": 182,
+          "height": 48,
+          "bottom": 930,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "swapped": true,
+    "afterSwap": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 666,
+        "width": 370,
+        "height": 120,
+        "bottom": 786,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 130.1,
+        "width": 370,
+        "height": 208.1,
+        "bottom": 338.3
+      },
+      "card": {
+        "left": 10,
+        "top": 420.4,
+        "width": 370,
+        "height": 237.6,
+        "bottom": 658,
+        "scrollHeight": 236,
+        "clientHeight": 236
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 104,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 198,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 292,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 104,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 198,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 292,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 198,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 198,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 882,
+          "width": 182,
+          "height": 48,
+          "bottom": 930,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "rotated": {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 222,
+        "width": 824,
+        "height": 104,
+        "bottom": 326,
+        "scrollTop": 0,
+        "scrollHeight": 144,
+        "clientHeight": 104
+      },
+      "arena": {
+        "left": 10,
+        "top": 6,
+        "width": 213.3,
+        "height": 208,
+        "bottom": 214
+      },
+      "card": {
+        "left": 387.8,
+        "top": 6,
+        "width": 446.2,
+        "height": 208,
+        "bottom": 214,
+        "scrollHeight": 206,
+        "clientHeight": 206
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 79.2,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 148.3,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 217.5,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 355.8,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 425,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 494.2,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 563.3,
+          "top": 222,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "leadKick"
+        },
+        "rearKick": {
+          "left": 701.7,
+          "top": 222,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "rearKick"
+        },
+        "shot": {
+          "left": 563.3,
+          "top": 272,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 316,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "shot"
+        },
+        "shotDown": {
+          "left": 701.7,
+          "top": 272,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 316,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "shotDown"
+        },
+        "dogSummon": {
+          "left": 563.3,
+          "top": 322,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 366,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    }
+  },
+  "ru-390x844": {
+    "locale": "ru",
+    "size": "390x844",
+    "initial": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "side": "left",
+      "panel": {
+        "left": 10,
+        "top": 666,
+        "width": 370,
+        "height": 120,
+        "bottom": 786,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 130.1,
+        "width": 370,
+        "height": 208.1,
+        "bottom": 338.3
+      },
+      "card": {
+        "left": 10,
+        "top": 420.4,
+        "width": 370,
+        "height": 237.6,
+        "bottom": 658,
+        "scrollHeight": 236,
+        "clientHeight": 236
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 104,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 198,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 292,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 104,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 198,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 292,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 198,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 198,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 882,
+          "width": 182,
+          "height": 48,
+          "bottom": 930,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "swapped": true,
+    "afterSwap": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 666,
+        "width": 370,
+        "height": 120,
+        "bottom": 786,
+        "scrollTop": 0,
+        "scrollHeight": 264,
+        "clientHeight": 120
+      },
+      "arena": {
+        "left": 10,
+        "top": 130.1,
+        "width": 370,
+        "height": 208.1,
+        "bottom": 338.3
+      },
+      "card": {
+        "left": 10,
+        "top": 420.4,
+        "width": 370,
+        "height": 237.6,
+        "bottom": 658,
+        "scrollHeight": 236,
+        "clientHeight": 236
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 104,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 198,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 292,
+          "top": 666,
+          "width": 88,
+          "height": 48,
+          "bottom": 714,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 104,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 198,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 292,
+          "top": 720,
+          "width": 88,
+          "height": 48,
+          "bottom": 768,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 10,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "rearKick": {
+          "left": 198,
+          "top": 774,
+          "width": 182,
+          "height": 48,
+          "bottom": 822,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shot": {
+          "left": 10,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "shotDown": {
+          "left": 198,
+          "top": 828,
+          "width": 182,
+          "height": 48,
+          "bottom": 876,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        },
+        "dogSummon": {
+          "left": 10,
+          "top": 882,
+          "width": 182,
+          "height": 48,
+          "bottom": 930,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    },
+    "rotated": {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "side": "right",
+      "panel": {
+        "left": 10,
+        "top": 222,
+        "width": 824,
+        "height": 104,
+        "bottom": 326,
+        "scrollTop": 0,
+        "scrollHeight": 144,
+        "clientHeight": 104
+      },
+      "arena": {
+        "left": 10,
+        "top": 6,
+        "width": 213.3,
+        "height": 208,
+        "bottom": 214
+      },
+      "card": {
+        "left": 387.8,
+        "top": 6,
+        "width": 446.2,
+        "height": 208,
+        "bottom": 214,
+        "scrollHeight": 206,
+        "clientHeight": 206
+      },
+      "controls": {
+        "left": {
+          "left": 10,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "left"
+        },
+        "down": {
+          "left": 79.2,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "down"
+        },
+        "right": {
+          "left": 148.3,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "right"
+        },
+        "up": {
+          "left": 217.5,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "up"
+        },
+        "block": {
+          "left": 355.8,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "block"
+        },
+        "light": {
+          "left": 425,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "light"
+        },
+        "heavy": {
+          "left": 494.2,
+          "top": 222,
+          "width": 63.2,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "heavy"
+        },
+        "leadKick": {
+          "left": 563.3,
+          "top": 222,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "leadKick"
+        },
+        "rearKick": {
+          "left": 701.7,
+          "top": 222,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 266,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "rearKick"
+        },
+        "shot": {
+          "left": 563.3,
+          "top": 272,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 316,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "shot"
+        },
+        "shotDown": {
+          "left": 701.7,
+          "top": 272,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 316,
+          "insidePanel": true,
+          "hidden": false,
+          "hit": "shotDown"
+        },
+        "dogSummon": {
+          "left": 563.3,
+          "top": 322,
+          "width": 132.3,
+          "height": 44,
+          "bottom": 366,
+          "insidePanel": false,
+          "hidden": false,
+          "hit": null
+        }
+      }
+    }
+  }
+}

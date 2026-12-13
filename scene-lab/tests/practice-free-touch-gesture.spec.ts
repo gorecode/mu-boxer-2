@@ -178,6 +178,10 @@ test.describe('free practice touch gestures', () => {
 
     for (const action of ['rearKick', 'leadKick']) {
       await waitIdle(page);
+      // The three-row window opens on both leg rows (#689): start every swipe
+      // from the top, where the technique list still has room to scroll down.
+      await scroller.evaluate(element => { element.scrollTop = 0; });
+      await page.clock.runFor(20);
       const start = await reach(page, action);
       const before = await scroller.evaluate(el => el.scrollTop);
       await finger.downAt(start.x, start.y);
