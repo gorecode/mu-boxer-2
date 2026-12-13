@@ -129,8 +129,8 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.deepEqual(downMove.cels.map(cel => cel.pose), [8, 9, 19, 19, 9, 8], 'the down cels reuse B\'s draw and holster keys around the approved down-aim key');
   for (const cel of downMove.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
   assert.deepEqual(combatData.geometry.officerShotDown.length, 1, 'one measured envelope for the down-aim key');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick'], 'the production Officer owns the walk, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the grounded sweep (#521, #569, #599, #522, #654, #651, #675, #680, #681)');
-  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch'], 'the production Officer owns the walk, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the grounded sweep (#521, #569, #599, #522, #654, #651, #675, #680, #681)');
+  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
 });

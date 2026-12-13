@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -91,6 +91,14 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.equal(spriteSets.officerRearKick.count, 2);
   assert.equal(combatData.geometry.officerRearKick.length, 2);
   assert.deepEqual(manifest.officerRearKick, [
+    { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
+    { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
+  ]);
+  // The Officer crouch punch (#677): two approved cels in one separately
+  // registered set on the shared left-facing origin.
+  assert.equal(spriteSets.officerCrouchPunch.count, 2);
+  assert.equal(combatData.geometry.officerCrouchPunch.length, 2);
+  assert.deepEqual(manifest.officerCrouchPunch, [
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
   ]);
