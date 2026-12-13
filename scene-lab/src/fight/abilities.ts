@@ -13,7 +13,8 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick',
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch',
+
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';

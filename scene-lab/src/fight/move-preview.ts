@@ -255,7 +255,32 @@ function officerRearKickScene(): PreviewScene {
   };
 }
 
-/** A move preview, the standing-block preview, the dash preview or an Officer shot, baton, crouching-uppercut, crouch-kick or standing- and rear-kick scene; the series card previews a jab. */
+/**
+ * The Officer crouch punch scene (#677): the granted Officer stages the short
+ * low punch from the held crouch against a standing target at its own contact
+ * distance, so a guide or DEV preview shows the approved two keys, the measured
+ * envelope and the resolved contact like the fight does.
+ */
+function officerCrouchPunchScene(): PreviewScene {
+  const kind = moves.officerCrouchPunch;
+  const distance = contactDistance('officerCrouchPunch');
+  return {
+    steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
+      fight.player.crouch = true;
+      fight.player.action = { kind: 'officerCrouchPunch', time: 0, connected: false };
+      return fight;
+    },
+  };
+}
+
+/** A move preview, the standing-block preview, the dash preview or an Officer shot, baton, crouching-uppercut, crouch-kick, standing- and rear-kick or crouch-punch scene; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
@@ -267,6 +292,7 @@ export function previewScene(id: string): PreviewScene {
   if (id === 'officerCrouchKick') return officerCrouchKickScene();
   if (id === 'officerLeadKick') return officerLeadKickScene();
   if (id === 'officerRearKick') return officerRearKickScene();
+  if (id === 'officerCrouchPunch') return officerCrouchPunchScene();
   return attackScene(id === 'series' ? 'jab' : id as Attack);
 }
 

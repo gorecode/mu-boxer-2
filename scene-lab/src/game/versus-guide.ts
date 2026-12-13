@@ -37,6 +37,7 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },
+  { id: 'officerCrouchPunch', group: 'punches', move: 'officerCrouchPunch', steps: [{ hold: ['down'], button: 'light' }], copy: blank('officerCrouchPunch') },
   { id: 'officerSweep', group: 'punches', move: 'officerSweep', steps: [{ hold: ['down', 'back'], button: 'leadKick' }], copy: blank('officerSweep') },
   { id: 'poke', group: 'punches', move: 'poke', steps: [{ button: 'light' }], copy: blank('poke') },
   { id: 'shove', group: 'punches', move: 'shove', steps: [{ button: 'heavy' }], copy: blank('shove') },

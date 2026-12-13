@@ -361,7 +361,8 @@ test('the gate keeps the grant and live eligibility split for registry character
   const gate = new AbilityGate();
   const state = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
   state.phase = 'fighting';
-  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick'], 'the Officer owns walking, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the sweep');
+  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'], 'the Officer owns walking, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the sweep');
+
 
   assert.equal(gate.declares('officer', 'walk'), true, 'the declaration alone answers the walk');
   assert.equal(gate.declares('officer', 'crouch'), true, 'the declaration alone answers the crouch (#599)');
@@ -461,7 +462,8 @@ test('the rule-bearing descriptor slice feeds the rules identity projection', ()
   const data = ruleBearingFighterData();
   assert.deepEqual(Object.keys(data), FIGHTERS.ids);
   const officer = data.officer as Record<string, unknown>;
-  assert.deepEqual(officer.grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick']);
+  assert.deepEqual(officer.grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+
 
   assert.equal(officer.policy, 'officer');
   assert.equal('portrait' in officer, false, 'presentation-only data stays out of the identity');

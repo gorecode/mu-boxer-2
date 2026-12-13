@@ -1,0 +1,60 @@
+[
+ {
+  "key": "officerCrouchPunch",
+  "index": 0,
+  "id": "officer-crouch-punch-crouch-punch-prepare",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/crouch-punch-prepare.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "881f97107742eaf3973d8d590241cc805d20f40f651653d540dba721cf688e3f",
+  "runtime": "public/art/fight/officer-crouch-punch-0.webp",
+  "runtime_sha256": "7be18e36a0509a47521faaa0cf42fa03b21455b1207d6665d711c03a5cce2c2b",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "support": {
+   "front": [
+    346,
+    570
+   ],
+   "rear": [
+    574,
+    564
+   ]
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officerCrouchPunch",
+  "index": 1,
+  "id": "officer-crouch-punch-crouch-punch-contact",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/crouch-punch-contact.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "9472502d12ee5bbba8770b44a2271a6ee6d3c0ff16ef4abceb5a1a98fe1ee6d0",
+  "runtime": "public/art/fight/officer-crouch-punch-1.webp",
+  "runtime_sha256": "a524b9879114dc163c1ff71a7df2f135835dfcc167a07a5eb1ebccc70a975240",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "support": {
+   "front": [
+    346,
+    570
+   ],
+   "rear": [
+    574,
+    564
+   ]
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ }
+]

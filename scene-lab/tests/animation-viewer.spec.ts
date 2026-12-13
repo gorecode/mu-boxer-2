@@ -352,9 +352,10 @@ test('reference sections follow the registry: canvas cards, threat cards and per
     canvas.getContext('2d')!.getImageData(0, 0, 480, 270).data.some(channel => channel !== 0));
   expect(painted).toBe(true);
   const officerSection = page.locator('#viewer-references [data-character="officer"]');
-  await expect(officerSection.locator('.move-card')).toHaveCount(12);
+  await expect(officerSection.locator('.move-card')).toHaveCount(13);
   await expect(officerSection.locator('.move-card').filter({ hasText: 'Прямой из приседа' })).toHaveCount(1);
   await expect(officerSection.locator('.move-card').filter({ hasText: /^Прямой передней ногой/ })).toHaveCount(1);
+  await expect(officerSection.locator('.move-card').filter({ hasText: 'Прямой рукой из приседа' })).toHaveCount(1);
   await expect(officerSection.locator('.move-card').filter({ hasText: 'Прямой задней ногой' })).toHaveCount(1);
 
   await expect(officerSection.locator('.move-card').first()).toContainText('Выстрел');
