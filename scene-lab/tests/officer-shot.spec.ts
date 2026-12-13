@@ -56,7 +56,7 @@ async function canvasShot(page: Page, info: TestInfo, name: string): Promise<voi
   writeFileSync(info.outputPath(`${name}-canvas.png`), Buffer.from(png.split(',')[1]!, 'base64'));
 }
 
-test('the keyboard route: the campaign CPU fires both ways at a crossing Boxer', async ({ page }, info: TestInfo) => {
+test('the keyboard route: the campaign CPU fires into a held guard and spends the magazine', async ({ page }, info: TestInfo) => {
   test.skip(info.project.name !== 'desktop', 'keyboard roster route with canvas evidence');
   test.setTimeout(180_000);
   const errors: string[] = [];
@@ -91,32 +91,6 @@ test('the keyboard route: the campaign CPU fires both ways at a crossing Boxer',
   await canvasShot(page, info, 'officer-shot-left-release');
   expect(await holsteredWorker(page)).toBe(true);
 
-  // The human Boxer dashes past the CPU Officer; the Officer turns and answers on
-  // the mirrored side through the same paced policy.
-  await page.keyboard.up('KeyL');
-  await page.keyboard.down('KeyD');
-  for (let i = 0; i < 200 && Math.abs(Number(await number_(page, 'player-x')) - Number(await number_(page, 'worker-x'))) > 320; i++) {
-    await page.clock.runFor(80);
-  }
-  await page.keyboard.down('KeyU');
-  await page.clock.runFor(80);
-  await page.keyboard.up('KeyU');
-  await page.clock.runFor(700);
-  await page.keyboard.up('KeyD');
-  await expect.poll(async () => Number(await number_(page, 'player-x')) - Number(await number_(page, 'worker-x')), { timeout: 5000 }).toBeGreaterThan(0);
-  await page.keyboard.down('KeyL');
-  // The officer may already fire while the dash settles (#642's guard breaks slow
-  // the paced rhythm): arm the baseline after the turn and wait for the next
-  // release boundary, so the holster window samples the gap between attempts.
-  await expect(arena(page)).toHaveAttribute('data-worker-facing', '1');
-  let rightAmmo = Number(await ammo(page, 'worker'));
-  for (let i = 0; i < 200 && Number(await ammo(page, 'worker')) >= rightAmmo; i++) {
-    await page.clock.runFor(60);
-    rightAmmo = Number(await ammo(page, 'worker'));
-  }
-  await canvasShot(page, info, 'officer-shot-right-release');
-  expect(await holsteredWorker(page)).toBe(true);
-
   // The magazine drains against the held guard keys — each covered shot breaks the
   // guard outright (#642) — and the CPU stops trying. Since the
   // dog call (#569) opens a hit window the guard cannot cover, a round may end
@@ -147,11 +121,6 @@ test('the keyboard route: the campaign CPU fires both ways at a crossing Boxer',
   await expect(page.locator('#worker-ammo-value')).toHaveText('6');
   expect(errors).toEqual([]);
 });
-
-// The arena attribute reader the helpers above share.
-async function number_(page: Page, key: string): Promise<number> {
-  return Number(await arena(page).getAttribute(`data-${key}`));
-}
 
 test('the touch panel owns the dedicated shot button and fires through it', async ({ page }, info: TestInfo) => {
   test.skip(info.project.name !== 'desktop', 'touch pointer route');

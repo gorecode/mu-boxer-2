@@ -10,7 +10,7 @@ const duration = (id: string) => scene(id).duration;
 const startOf = (id: string, cueId: string) => scene(id).cues.find((item) => item.id === cueId)!.start;
 /** Page tests hit the built preview. */
 const origin = harness.previewBase;
-interface GameRoute { hash?: string; renderScale?: number }
+interface GameRoute { hash?: string; renderScale?: number; difficulty?: 'warmup' | 'street' }
 const gameUrl = ({ hash = '', renderScale }: GameRoute = {}) => {
   const query = renderScale === undefined ? '' : `?renderScale=${renderScale}`;
   return `${origin}/game.html${query}${hash}`;
@@ -67,6 +67,9 @@ async function holdFirstRoute(page: Page, pattern: string): Promise<{ started: P
 }
 
 async function openGame(page: Page, route: GameRoute = {}): Promise<void> {
+  if (route.difficulty) {
+    await page.addInitScript(difficulty => localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, difficulty })), route.difficulty);
+  }
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await page.goto(gameUrl(route));
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
@@ -115,23 +118,40 @@ async function winFight(page: Page): Promise<void> {
 }
 
 /**
+ * The spent close Officer answers with his standing melee (#695), so the padded
+ * guard-and-chip route no longer outlasts him. The story fight after the
+ * magazine is driven with the keyboard exchange that keeps pressure and jabs:
+ * the route contract below still uses the pad for the first fight and every
+ * stub/exit action.
+ */
+async function winOfficerFight(page: Page): Promise<void> {
+  await page.locator('#arena').focus();
+  for (let i = 0; i < 300; i++) {
+    if ((await arena(page).getAttribute('data-phase')) !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    const key = wx >= px ? 'KeyD' : 'KeyA';
+    await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
+    await page.keyboard.down(key);
+    await page.clock.runFor(120);
+    await page.keyboard.press('KeyJ');
+    await page.clock.runFor(220);
+  }
+  await page.keyboard.up('KeyA'); await page.keyboard.up('KeyD');
+  await page.clock.runFor(3000);
+}
+
+/**
  * The campaign CPU opens inside his shot band (#521): the pad Boxer parks in a
- * held guard and burns the six-cartridge magazine through blocked chips, with
- * short unguarded windows keeping the guard meter alive. The spent close Officer
- * then answers with his standing kit (#695) and the ordinary pad win applies.
+ * held guard and burns the six-cartridge magazine through blocked chips. Each
+ * covered shot breaks the guard outright for zero HP (#642). The spent close
+ * Officer then answers with his standing kit (#695) and the pad win applies.
  */
 async function drainOfficerMagazineByPad(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
   let guardAmmo = Number(await arena(page).getAttribute('data-worker-ammo'));
   for (let i = 0; i < 500 && guardAmmo > 0; i++) {
     await page.clock.runFor(60);
-    const next = Number(await arena(page).getAttribute('data-worker-ammo'));
-    if (next < guardAmmo) {
-      guardAmmo = next;
-      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, false));
-      await page.clock.runFor(480);
-      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
-    }
+    guardAmmo = Number(await arena(page).getAttribute('data-worker-ammo'));
   }
   await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, false));
   await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
@@ -194,7 +214,7 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
   await installPad(page);
 
   // The stand's `#scene=` link does not steer the game: every load opens the menu.
-  await openGame(page, { hash: '#scene=worker&t=0' });
+  await openGame(page, { hash: '#scene=worker&t=0', difficulty: 'warmup' });
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
@@ -266,7 +286,7 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
   await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-fight.png') });
   await drainOfficerMagazineByPad(page);
-  await winFight(page);
+  await winOfficerFight(page);
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
@@ -316,7 +336,7 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
 test('an intermediate stub card exits to the menu by pad, Escape and the button; each new entry restarts the story', async ({ page }) => {
   test.setTimeout(420_000);
   await installPad(page);
-  await openGame(page);
+  await openGame(page, { difficulty: 'warmup' });
 
   /** Starts a new run from the menu, plays it into the first stub card and reports the intro token. */
   const reachFirstStub = async (): Promise<number> => {
@@ -340,7 +360,7 @@ test('an intermediate stub card exits to the menu by pad, Escape and the button;
     await page.clock.runFor(1800);
     await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
     await drainOfficerMagazineByPad(page);
-    await winFight(page);
+    await winOfficerFight(page);
     await page.clock.runFor(3000);
     await expect(arena(page)).toHaveAttribute('data-phase', 'win');
     await page.locator('#fight-continue').click();

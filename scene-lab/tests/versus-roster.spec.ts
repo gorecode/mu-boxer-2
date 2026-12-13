@@ -114,14 +114,16 @@ test('the Officer routes through each human seat and as the CPU opponent', async
   await expectIdentity(page, 'Боксёр', 'Участковый', 'Бой: Боксёр против Участкового.');
 });
 
-test('an idle-only seat keeps its own art and receives hits without answering', async ({ page }, info) => {
+test('a neutral CPU Boxer keeps its own art and receives hits without answering', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports and keyboard seats are set explicitly');
   test.setTimeout(180_000);
-  await launch(page, { locale: 'ru', mode: 'cpu', p1: 'boxer', p2: 'officer' });
+  // The Boxer owns no named policy, so the CPU seat runs the neutral default:
+  // it starts nothing and every change on its side is the passive path.
+  await launch(page, { locale: 'ru', mode: 'cpu', p1: 'boxer', p2: 'boxer' });
   await toFighting(page);
   const arena = page.locator('#arena');
-  // The Boxer walks in and jabs; the Officer owns no answered button and no
-  // attack, so every change on his side is the passive path.
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-boxer');
+  await expect(page.locator('.worker-hud .versus-fighter-name')).toHaveText('Боксёр');
   let hurt = false;
   for (let burst = 0; burst < 120 && !hurt; burst += 1) {
     if ((await arena.getAttribute('data-phase')) !== 'fighting') { await page.clock.runFor(200); continue; }
@@ -134,11 +136,12 @@ test('an idle-only seat keeps its own art and receives hits without answering', 
       await page.keyboard.up('KeyJ');
       await page.clock.runFor(120);
       hurt = (await arena.getAttribute('data-worker-reaction')) !== ''
-        || (await page.locator('#worker-hp').textContent())?.trim() !== '240 / 240';
+        || (await page.locator('#worker-hp').textContent())?.trim() !== '200 / 200';
     }
   }
-  expect(hurt, 'the idle-only seat takes real damage').toBe(true);
-  await expect(page.locator('#worker-hp')).not.toHaveText('240 / 240');
+  expect(hurt, 'the neutral CPU seat takes real damage').toBe(true);
+  await expect(arena).toHaveAttribute('data-worker-action', '');
+  await expect(page.locator('#worker-hp')).not.toHaveText('200 / 200');
 });
 
 /** The Officer chord from the keyboard seat: tap back, release, then forward plus a button. */
