@@ -112,6 +112,26 @@ test('the crouch kick: entry, both facings, held and released crouch, low guard,
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
 
+  // A close whiff: just outside the catalog range the boot stops in the air.
+  // The mirrored officer's own stance reaches 166.9 px toward the attacker, so
+  // the boot overlaps it from 465.4 px; 490 keeps the boot in the air by ~15 px.
+  for (let i = 0; i < 80 && (await gap(page)) > 490; i++) {
+    await page.keyboard.down('KeyD');
+    await page.clock.runFor(80);
+    await page.keyboard.up('KeyD');
+  }
+  await page.clock.runFor(120);
+  expect(await gap(page), 'the close whiff starts just outside the kick overlap').toBeGreaterThan(466);
+  const closeWhiffHp = await hp(page, 'worker');
+  await page.keyboard.down('KeyS');
+  await page.clock.runFor(120);
+  await tapKey(page, 'KeyN');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'officerCrouchKick');
+  await finishAction(page, 'player');
+  expect(await hp(page, 'worker'), 'the close whiff deals no damage').toBe(closeWhiffHp);
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(120);
+
   // Inside the band the same crouching press lands once, low and without knockdown.
   await closeToKickRange(page);
   const beforeHit = await hp(page, 'worker');

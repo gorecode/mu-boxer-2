@@ -3,6 +3,11 @@
   "before": 240,
   "after": 240
  },
+ "closeWhiff": {
+  "gap": 484,
+  "before": 240,
+  "after": 240
+ },
  "hit": {
   "before": 240,
   "after": 227,
@@ -18,7 +23,7 @@
   "heldPose": "11"
  },
  "released": {
-  "finalPose": "1"
+  "finalPose": "0"
  },
  "lowGuard": {
   "before": 214,
@@ -52,14 +57,14 @@
    "before": 201,
    "after": 188,
    "beforeX": 1001.3,
-   "releasePose": "0"
+   "releasePose": "1"
   },
   "p2": {
    "frames": 43,
    "before": 227,
    "after": 214,
    "beforeX": 1329,
-   "releasePose": "0"
+   "releasePose": "1"
   }
  }
 }

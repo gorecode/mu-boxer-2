@@ -28,7 +28,7 @@ const attr = async key => (await arena.getAttribute(`data-${key}`)) ?? '';
 const num = async key => Number(await attr(key));
 const hp = async seat => Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 const gap = async () => (await num('worker-x')) - (await num('player-x'));
-const ledger = { whiff: null, hit: null, released: null, lowGuard: null, standingGuard: null, p2: null, practice: null };
+const ledger = { whiff: null, closeWhiff: null, hit: null, released: null, lowGuard: null, standingGuard: null, p2: null, practice: null };
 
 const sleep = ms => page.clock.runFor(ms);
 
@@ -134,6 +134,29 @@ await page.clock.runFor(60);
 await shot('versus-p1-whiff');
 await finishAction('player');
 ledger.whiff = { before: openingHp, after: await hp('worker') };
+await page.keyboard.up('KeyS');
+await sleep(120);
+
+// A close whiff: walk to just outside the kick range and let the boot stop short.
+// The mirrored officer's own stance reaches 166.9 px toward the attacker, so
+// the boot overlaps it from 465.4 px; 490 keeps the boot in the air by ~15 px.
+for (let i = 0; i < 80 && (await gap()) > 490; i++) {
+  await page.keyboard.down('KeyD');
+  await sleep(80);
+  await page.keyboard.up('KeyD');
+}
+await sleep(120);
+const closeWhiffGap = await gap();
+if (closeWhiffGap <= 466) throw new Error(`the close whiff is inside the kick overlap: gap ${closeWhiffGap}`);
+await page.keyboard.down('KeyS');
+await sleep(120);
+const closeWhiffHp = await hp('worker');
+await tapKey('KeyN');
+await waitFor('player', 'action', 'officerCrouchKick');
+await sleep(60);
+await shot('versus-p1-close-whiff');
+await finishAction('player');
+ledger.closeWhiff = { gap: closeWhiffGap, before: closeWhiffHp, after: await hp('worker') };
 await page.keyboard.up('KeyS');
 await sleep(120);
 
