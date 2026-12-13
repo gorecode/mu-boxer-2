@@ -364,5 +364,5 @@ test('the firearm chords, the dog chord and the granted melee buttons keep their
 });
 
 test('the lead kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 50, 'the standing Lead Kick grant and its mid contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 51, 'the standing Lead Kick grant and its mid contact move the rules identity');
 });

@@ -1,7 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, deriveHurt, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
-import { boxerPose, jabFrame, crossFrame, idleFallbackWalkDraw, walkFrame, workerWalkFrame } from './boxer-animation.ts';
+import { boxerPose, jabFrame, crossFrame, idleFallbackStatePose, idleFallbackWalkDraw, walkFrame, workerWalkFrame } from './boxer-animation.ts';
 import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
@@ -85,7 +85,13 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
     const walkBoxes = walk !== null && art.walk && (art.walk.set ?? art.spriteSet) === 'officer'
       ? combatData.geometry.officerWalk[art.walk.poses.indexOf(walk)] ?? combatData.geometry.officer
       : combatData.geometry.officer;
-    return { hurt: (clipHurt ?? walkBoxes).map(world), hit: hit.map(world) };
+    // The grounded crouch and low guard draw their own declared state poses (#698):
+    // those envelopes follow the displayed crouched silhouette, so the high baton
+    // swing passes over the drawing instead of the standing torso. Any other live
+    // state pose keeps the idle envelope, and a live action keeps its cel envelope.
+    const state = idleFallbackStatePose(character, f, fighters);
+    const stateBoxes = state === null ? null : combatData.geometry.officerStates[state] ?? null;
+    return { hurt: (clipHurt ?? stateBoxes ?? walkBoxes).map(world), hit: hit.map(world) };
   }
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
   const frame = family ? null : jabFrame(f, catalog);

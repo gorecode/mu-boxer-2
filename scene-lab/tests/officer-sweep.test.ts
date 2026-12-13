@@ -362,5 +362,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
 });
 
 test('the sweep integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 50, 'the Lead Kick sweep route and its knockdown move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 51, 'the Lead Kick sweep route and its knockdown move the rules identity');
 });
