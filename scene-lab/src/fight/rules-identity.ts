@@ -203,8 +203,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * declared kick (#694): an Officer-profile shooter that grants only the generic
  * standing kick now starts it where the recognizer used to buffer the ungranted
  * Officer kick, so a recorded command history replays with another start.
+ * Version 55 is that bump for the standing requirement of the Officer's rear kick
+ * (#688): a Rear Kick press held Down now answers no command and leaves no
+ * buffered kick, and the shared gate refuses the standing kick out of the crouch,
+ * so a moment recorded before the change replays with another command history.
  */
-export const RULES_IDENTITY_VERSION = 54;
+export const RULES_IDENTITY_VERSION = 55;
 
 export interface RulesIdentity { version: number; digest: string }
 

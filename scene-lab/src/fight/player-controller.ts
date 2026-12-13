@@ -145,7 +145,7 @@ export class PlayerCommandSource {
     const move = this.context.moves.baton;
     return a.time <= move.windup + move.active + combatData.commands.cancelWindow;
   }
-  private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' {
+  private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' | null {
     const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
     if (!this.boxer(s)) {
       // A worker-family seat answers the Officer chord only with the aim its own
@@ -253,7 +253,16 @@ export class PlayerCommandSource {
         accepted++;
         continue;
       }
-      this.acceptAttack(s, event.type === 'press' ? this.commandFor(s, event.button, this.frameInput(strike)) : event.kind, event.trace ?? null, trusted && event.type === 'attack');
+      if (event.type === 'press') {
+        const command = this.commandFor(s, event.button, this.frameInput(strike));
+        // A standing-only button pressed out of its stance answers no command at
+        // all: it is refused before the buffer, so releasing the stance cannot
+        // start a stored kick later (#688).
+        if (command === null) { this.dropTrace(event.trace ?? null, 'standing-only'); continue; }
+        this.acceptAttack(s, command, event.trace ?? null, false);
+      } else {
+        this.acceptAttack(s, event.kind, event.trace ?? null, trusted);
+      }
       accepted++;
     }
     if (sampled && (frame.left !== input.left || frame.right !== input.right || frame.down !== input.down ||

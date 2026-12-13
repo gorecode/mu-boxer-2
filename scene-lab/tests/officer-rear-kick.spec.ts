@@ -1,6 +1,6 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type CDPSession, type Page, type TestInfo } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { installPad, type PadWindow } from './gamepad-helpers.ts';
+import { button as padButton, closeDistance, installPad, press as padPress, type PadWindow } from './gamepad-helpers.ts';
 import { harness } from '../browser-harness.ts';
 
 /**
@@ -144,7 +144,9 @@ test('the rear kick: both facings, tip-range whiff, clean hit, mid guard and the
   expect(await num(page, 'worker-y'), 'a clean hit never knocks down').toBe(0);
 
   // The granted Lead Kick starts its own front kick; the declared Rear Kick
-  // button keeps starting its own action afterwards.
+  // button keeps starting its own action afterwards. The rear kick's push left
+  // the pair outside the shorter front kick, so walk back inside its reach.
+  await walkToGap(page, 240);
   const silentHp = await hp(page, 'worker');
   await tapKey(page, 'KeyN');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'officerLeadKick');
@@ -232,6 +234,146 @@ test('the standalone fight host answers the pad and a real touch rear-kick butto
   expect(touchPoses, 'the touch tap plays the whole rear kick').toEqual([0, 1, 0]);
   await finishAction(page, 'player');
   await canvasShot(page, info, 'fight-touch-rear-kick');
+  expect(errors).toEqual([]);
+});
+
+/** Loads practice and leaves a running free session with the Officer driven. */
+async function openFreePracticeOfficer(page: Page): Promise<void> {
+  await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), settings);
+  await page.clock.install({ time: new Date('2026-12-13T09:00:00Z') });
+  await page.goto(`${origin}/practice.html?lang=ru&renderScale=0.25`);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 30_000 });
+  await page.clock.pauseAt(new Date('2026-12-13T10:00:00Z'));
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  for (let i = 0; i < 100 && (await attr(page, 'practice-mode')) !== 'free'; i++) await page.clock.runFor(20);
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-free-setup button[data-player=officer]').click();
+  for (let i = 0; i < 100 && (await attr(page, 'free-player')) !== 'officer'; i++) await page.clock.runFor(20);
+  const resume = page.locator('#resume');
+  if (await resume.isVisible()) await resume.click();
+  await page.clock.runFor(150);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-player-character', 'officer');
+}
+
+/** Holds a button down through Chrome's touch pipeline; the finger stays down until lifted. */
+function holdTouch(page: Page, cdp: CDPSession) {
+  const held: { x: number; y: number; id: number }[] = [];
+  let nextId = 1;
+  const send = (type: 'touchStart' | 'touchEnd', points: { x: number; y: number; id: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  const centre = async (selector: string) => {
+    const locator = page.locator(selector);
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
+    expect(box, `${selector} has a box`).not.toBeNull();
+    const point = { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+    const hit = await page.evaluate(({ x, y, selector }) =>
+      !!document.elementFromPoint(x, y)?.closest(`[data-input]`)?.matches(selector), { ...point, selector });
+    expect(hit, `${selector} is the hit target at its centre`).toBe(true);
+    return point;
+  };
+  return {
+    centre,
+    async down(selector: string): Promise<number> {
+      const point = { ...(await centre(selector)), id: nextId++ };
+      await send('touchStart', [...held, point]);
+      held.push(point);
+      return point.id;
+    },
+    async lift(id: number): Promise<void> {
+      const index = held.findIndex(point => point.id === id);
+      expect(index, `finger ${id} is still held`).toBeGreaterThanOrEqual(0);
+      const [point] = held.splice(index, 1);
+      await send('touchEnd', [point!]);
+    },
+  };
+}
+
+test('the held crouch refuses the rear kick from the keyboard in Free Practice', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'desktop keyboard route');
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openFreePracticeOfficer(page);
+  await page.locator('#arena').focus();
+  // Bring the pair inside the kick's reach on the idle dummy.
+  await walkToGap(page, 300);
+  const before = await hp(page, 'worker');
+  // Hold Down, then press Rear Kick: no action, no execution id, no buffered kick.
+  await page.keyboard.down('KeyS');
+  await page.clock.runFor(120);
+  await tapKey(page, 'KeyM');
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-buffered', '');
+  // Releasing Down without a fresh press starts nothing, even past the buffer window.
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(300);
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-buffered', '');
+  // The same button from the stance starts the kick and lands one 21-HP mid hit.
+  await tapKey(page, 'KeyM');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'officerRearKick');
+  await finishAction(page, 'player');
+  expect(await hp(page, 'worker'), 'one fresh standing press takes 21').toBe(before - 21);
+  expect(errors).toEqual([]);
+});
+
+test('the held crouch refuses the rear kick from the Standard pad and a real touch hold', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'pointer and controlled pad routes');
+  test.setTimeout(210_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installPad(page);
+  await openFreePracticeOfficer(page);
+  await page.locator('#arena').focus();
+  // Claim the seat for the Standard pad: its neutral South press only readies it.
+  await padPress(page, 0);
+  await expect(arena(page)).toHaveAttribute('data-pad', 'ready');
+  await closeDistance(page, 300);
+  await page.clock.runFor(150);
+
+  // Standard pad: hold Down (d-pad 13) and press Rear Kick (3).
+  let before = await hp(page, 'worker');
+  await padButton(page, 13, true);
+  await padPress(page, 3);
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-buffered', '');
+  await padButton(page, 13, false);
+  await page.clock.runFor(300);
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-buffered', '');
+  await padPress(page, 3);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'officerRearKick');
+  await finishAction(page, 'player');
+  expect(await hp(page, 'worker'), 'the pad standing press lands the 21-HP kick').toBe(before - 21);
+
+  // Touch: hold the on-screen Down with one finger and tap Rear Kick with another.
+  const cdp = await page.context().newCDPSession(page);
+  const finger = holdTouch(page, cdp);
+  const down = await finger.down('.practice-page > .touch-controls [data-input="down"]');
+  await page.clock.runFor(80);
+  const rear = await finger.down('.practice-page > .touch-controls [data-input="rearKick"]');
+  await page.clock.runFor(80);
+  expect(await attr(page, 'player-action'), 'the held tap starts nothing before the lift').toBe('');
+  await finger.lift(rear);
+  await page.clock.runFor(80);
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-buffered', '');
+  await finger.lift(down);
+  await page.clock.runFor(300);
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-buffered', '');
+  before = await hp(page, 'worker');
+  const fresh = await finger.down('.practice-page > .touch-controls [data-input="rearKick"]');
+  await page.clock.runFor(40);
+  await finger.lift(fresh);
+  await page.clock.runFor(60);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'officerRearKick');
+  await finishAction(page, 'player');
+  expect(await hp(page, 'worker'), 'one fresh standing tap takes 21').toBe(before - 21);
   expect(errors).toEqual([]);
 });
 

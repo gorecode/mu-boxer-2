@@ -62,6 +62,9 @@ function branch(seat: 'p1' | 'p2', gap = 340): Branch {
   return { round, s, me: seat === 'p1' ? s.player : s.worker, other: seat === 'p1' ? s.worker : s.player, seat, facing };
 }
 
+/** The live action kind of a fighter, read without the assert narrowing the property. */
+const kindOf = (f: Fight['player']): string | null => f.action?.kind ?? null;
+
 /** Steps the round once with the named seat's sample and the other seat's sample. */
 function step(b: Branch, sample: FightInput, other: FightInput = idle()): FightEvent[] {
   b.round.stepFrame(b.seat === 'p1' ? { p1: sample, p2: other } : { p1: other, p2: sample });
@@ -244,13 +247,17 @@ test('the sibling routes stay distinct and the earlier Officer inputs keep their
     for (let i = 0; i < 60 && b.me.action; i++) step(b, idle());
     b.round.dispose();
   }
-  // The separately granted rear kick answers its own button in both facings
-  // (#679) and never resolves the grounded sweep route.
+  // The separately granted rear kick answers its own button from the stance in
+  // both facings (#679); a press held Down starts nothing and never resolves the
+  // grounded sweep route (#688).
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat, 340);
     step(b, frame({ down: true }, [press('rearKick')]));
-    assert.equal(b.me.action?.kind, 'officerRearKick', `${seat}: the Rear Kick button starts the standing rear kick`);
-    assert.notEqual(b.me.action?.kind, 'officerSweep', `${seat}: the rear kick never resolves the sweep`);
+    assert.equal(b.me.action, null, `${seat}: the held crouch refuses the standing rear kick`);
+    assert.notEqual(kindOf(b.me), 'officerSweep', `${seat}: the rear kick never resolves the sweep`);
+    for (let i = 0; i < 20; i++) step(b, idle());
+    step(b, frame({}, [press('rearKick')]));
+    assert.equal(kindOf(b.me), 'officerRearKick', `${seat}: the standing press starts the rear kick`);
     b.round.dispose();
   }
 });
@@ -362,5 +369,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
 });
 
 test('the sweep integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 54, 'the declared standing kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 55, 'the current rules identity version is pinned');
 });
