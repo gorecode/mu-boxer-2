@@ -20,6 +20,11 @@ import { seatRuntime } from './state.ts';
 export const WORKER_POLICY_ABILITIES: readonly VoluntaryAbility[] = [
   'walk', 'dash', 'block', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick',
 ];
+/**
+ * The Worker policy's request paths: every ability starts from neutral, so each
+ * is its own one-entry path and no other grant is a prerequisite (#709).
+ */
+export const WORKER_POLICY_PATHS: readonly (readonly VoluntaryAbility[])[] = WORKER_POLICY_ABILITIES.map(ability => [ability]);
 export class WorkerBrain {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }

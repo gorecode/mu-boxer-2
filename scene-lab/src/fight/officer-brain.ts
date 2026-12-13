@@ -23,18 +23,30 @@ export const officerApproachAbove = 520;
 export const officerRetreatBelow = 300;
 
 /**
- * The voluntary abilities this policy can request for its seat: walking, the
- * held crouch of the close melee answer, both approved shots, the repeatable
- * shepherd call and the melee kit he owns — the standing kit (#695) and the
- * crouching low/launcher kit (#696). The tied-round rule intersects this
- * declaration with the fighter's grants (#626), so a policy whose paths cannot
- * reach a granted attack is not counted as a scorer.
+ * The request paths of the Officer policy: one route from neutral to a
+ * voluntary ability. Every grant on a path is required for the brain to reach
+ * its end, so a linked follow-up counts only with its landed starter and a
+ * crouching clip only with the held-crouch entry (#709). Single-entry paths
+ * start from neutral. The baton return follows the catalog's `baton-return`
+ * recipe.
  */
-export const OFFICER_POLICY_ABILITIES: readonly VoluntaryAbility[] = [
-  'walk', 'crouch', 'shot', 'shotDown', 'dogSummon',
-  'lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand',
-  'officerCrouchPunch', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick',
+export const OFFICER_POLICY_PATHS: readonly (readonly VoluntaryAbility[])[] = [
+  ['walk'], ['crouch'], ['shot'], ['shotDown'], ['dogSummon'],
+  ['lightLeft'], ['lightRight'], ['baton'], ['baton', 'batonReturn'],
+  ['crouch', 'batonUpper'], ['batonUpperStand'],
+  ['crouch', 'officerCrouchPunch'], ['crouch', 'officerCrouchKick'], ['crouch', 'officerSweep'],
+  ['officerLeadKick'], ['officerRearKick'],
 ];
+
+/**
+ * Every voluntary ability this policy can request for its seat, derived from
+ * its paths: walking, the held crouch of the close melee answer, both approved
+ * shots, the repeatable shepherd call and the melee kit he owns — the standing
+ * kit (#695) and the crouching low/launcher kit (#696). The tied-round rule
+ * intersects this declaration with the fighter's grants (#626) and keeps a
+ * dependent request reachable only through its whole path (#709).
+ */
+export const OFFICER_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(OFFICER_POLICY_PATHS.flat())];
 
 /**
  * Whether the forward situation offers the paced CPU a useful straight shot (#521): the
