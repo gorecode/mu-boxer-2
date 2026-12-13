@@ -1,0 +1,62 @@
+{
+ "p1": {
+  "before": 240,
+  "after": 215,
+  "airborne": 107.4,
+  "beforeX": 891.3,
+  "afterX": 891.3,
+  "poses": [
+   27,
+   28,
+   29,
+   30,
+   31
+  ]
+ },
+ "p2": {
+  "before": 240,
+  "after": 215,
+  "airborne": 107.4,
+  "beforeX": 1385,
+  "afterX": 1385,
+  "poses": [
+   27,
+   28,
+   29,
+   30,
+   31
+  ]
+ },
+ "released": {
+  "finalPose": "1"
+ },
+ "guarded": {
+  "before": 190,
+  "after": 190
+ },
+ "whiff": {
+  "before": 240,
+  "after": 240
+ },
+ "practice": {
+  "character": "officer",
+  "action": "batonUpper",
+  "pose": "31"
+ },
+ "clip": {
+  "p1": {
+   "frames": 51,
+   "before": 190,
+   "after": 165,
+   "beforeX": 1107.3,
+   "releasePose": "0"
+  },
+  "p2": {
+   "frames": 51,
+   "before": 215,
+   "after": 190,
+   "beforeX": 1385,
+   "releasePose": "0"
+  }
+ }
+}

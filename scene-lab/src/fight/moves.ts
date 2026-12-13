@@ -1,6 +1,6 @@
 import { combatData, freeze, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { officerBatonBase, officerBatonReturnBase, officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit, spriteSets } from './sprite-sets.ts';
+import { officerBatonBase, officerBatonReturnBase, officerBatonUpperBase, officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit, spriteSets } from './sprite-sets.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -98,6 +98,9 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   // continues with its own turn, second-contact and closing-stow envelopes.
   if (kind === 'baton') return combatData.geometry.officerBaton[pose - officerBatonBase] ?? standing;
   if (kind === 'batonReturn') return combatData.geometry.officerBatonReturn[pose - officerBatonReturnBase] ?? standing;
+  // The crouching baton uppercut (#675) draws its four action keys and the
+  // upright finish from the officer set, each with its own measured envelope.
+  if (kind === 'batonUpper') return combatData.geometry.officerBatonUpper[pose - officerBatonUpperBase] ?? standing;
   // The light punches (#651) draw the approved five-cel set; each pose carries
   // its own measured silhouette relative to that cel's registered anchor.
   if (kind === 'lightLeft' || kind === 'lightRight') return combatData.geometry.officerLight[pose] ?? standing;
