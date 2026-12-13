@@ -144,17 +144,21 @@ export function lightKindOf(hand: LightHand, officer: boolean): Attack {
   return officer ? hand === 'jab' ? 'lightLeft' : 'lightRight' : hand;
 }
 
+/** The standing kick an Officer-profile seat owns, read from its declared grants (#694). */
+export type StandingKick = 'officerLeadKick' | 'leadKick';
+
 /**
- * The Officer's grounded Lead Kick routes (#680, #681, #678), most specific
+ * The Officer's grounded Lead Kick routes (#680, #681, #678, #694), most specific
  * match first: Down with relative Back at the press starts the approved
- * grounded sweep, plain Down starts the approved short low kick and the
- * standing press starts the approved standing front-leg kick. A route the
- * seat has not been granted is refused by the shared gate, so an ungranted
- * sibling stays harmless during the staged rollout, exactly like the Boxer's
- * own crouch-kick grammar.
+ * grounded sweep, plain Down starts the approved short low kick and the standing
+ * press starts the standing kick the seat declares — the Officer's approved
+ * standing front-leg kick when it owns that grant, the generic standing kick an
+ * existing shot profile grants otherwise. A route the seat has not been granted
+ * is refused by the shared gate, so an ungranted sibling stays harmless during
+ * the staged rollout, exactly like the Boxer's own crouch-kick grammar.
  */
-export function officerKickCommand(input: Input, facing: number, grounded: boolean): 'officerSweep' | 'officerCrouchKick' | 'officerLeadKick' {
-  if (!grounded || !input.down) return 'officerLeadKick';
+export function officerKickCommand(input: Input, facing: number, grounded: boolean, standing: StandingKick): 'officerSweep' | 'officerCrouchKick' | StandingKick {
+  if (!grounded || !input.down) return standing;
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   return back ? 'officerSweep' : 'officerCrouchKick';
 }

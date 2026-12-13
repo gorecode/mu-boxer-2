@@ -445,5 +445,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the re
 });
 
 test('the rear kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 53, 'the CPU crouching policy moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 54, 'the declared standing kick moves the rules identity');
 });

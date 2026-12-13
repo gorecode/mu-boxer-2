@@ -199,8 +199,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * named policy now enters the held crouch and plays its shipped low, sweep and
  * launcher against a crouching opponent, so a recorded fight replays with another
  * decision history and another contact result.
+ * Version 54 is that bump for resolving the standing Lead Kick from the seat's
+ * declared kick (#694): an Officer-profile shooter that grants only the generic
+ * standing kick now starts it where the recognizer used to buffer the ungranted
+ * Officer kick, so a recorded command history replays with another start.
  */
-export const RULES_IDENTITY_VERSION = 53;
+export const RULES_IDENTITY_VERSION = 54;
 
 export interface RulesIdentity { version: number; digest: string }
 
