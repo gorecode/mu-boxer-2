@@ -1,0 +1,282 @@
+{
+ "ru-320x568": {
+  "viewport": {
+   "width": 320,
+   "height": 568
+  },
+  "card": {
+   "left": 26.8125,
+   "right": 293.203125,
+   "top": 12,
+   "bottom": 556,
+   "width": 266.390625,
+   "height": 544,
+   "contentLeft": 34.8125,
+   "contentRight": 285.2031,
+   "clientWidth": 266,
+   "scrollWidth": 332,
+   "scrollLeft": 0
+  },
+  "list": {
+   "clientWidth": 250,
+   "scrollWidth": 324,
+   "scrollLeft": 0
+  },
+  "page": {
+   "scrollWidth": 320,
+   "scrollHeight": 568
+  },
+  "row": {
+   "left": 34.8125,
+   "right": 285.203125,
+   "top": 453.71875,
+   "bottom": 495.3125,
+   "width": 250.390625,
+   "height": 41.59375
+  },
+  "name": {
+   "text": "\u041f\u0420\u042f\u041c\u041e\u0419 \u0420\u0423\u041a\u041e\u0419 \u0418\u0417 \u041f\u0420\u0418\u0421\u0415\u0414\u0410",
+   "left": 34.8125,
+   "right": 270.9375,
+   "top": 453.71875,
+   "bottom": 474.515625,
+   "width": 236.125,
+   "height": 20.796875
+  },
+  "command": {
+   "text": "\u2193 + \u0423\u0414\u0410\u0420",
+   "left": 282.9375,
+   "right": 324.5625,
+   "top": 453.71875,
+   "bottom": 495.3125,
+   "width": 41.625,
+   "height": 41.59375
+  },
+  "resumed": "fighting",
+  "exitedTo": "http://127.0.0.1:4600/mu-boxer/index.html?focus=practice"
+ },
+ "en-390x844": {
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "card": {
+   "left": 30.3125,
+   "right": 359.703125,
+   "top": 12,
+   "bottom": 832,
+   "width": 329.390625,
+   "height": 820,
+   "contentLeft": 38.3125,
+   "contentRight": 351.7031,
+   "clientWidth": 329,
+   "scrollWidth": 329,
+   "scrollLeft": 0
+  },
+  "list": {
+   "clientWidth": 313,
+   "scrollWidth": 313,
+   "scrollLeft": 0
+  },
+  "page": {
+   "scrollWidth": 390,
+   "scrollHeight": 844
+  },
+  "row": {
+   "left": 38.3125,
+   "right": 351.703125,
+   "top": 800.125,
+   "bottom": 820.921875,
+   "width": 313.390625,
+   "height": 20.796875
+  },
+  "name": {
+   "text": "CROUCH PUNCH",
+   "left": 38.3125,
+   "right": 169.875,
+   "top": 800.125,
+   "bottom": 820.921875,
+   "width": 131.5625,
+   "height": 20.796875
+  },
+  "command": {
+   "text": "\u2193 + STRIKE",
+   "left": 267.671875,
+   "right": 351.703125,
+   "top": 800.125,
+   "bottom": 820.921875,
+   "width": 84.03125,
+   "height": 20.796875
+  },
+  "resumed": "fighting",
+  "exitedTo": "http://127.0.0.1:4600/mu-boxer/index.html?focus=practice"
+ },
+ "ru-390x844": {
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "card": {
+   "left": 30.3125,
+   "right": 359.703125,
+   "top": 12,
+   "bottom": 832,
+   "width": 329.390625,
+   "height": 820,
+   "contentLeft": 38.3125,
+   "contentRight": 351.7031,
+   "clientWidth": 329,
+   "scrollWidth": 332,
+   "scrollLeft": 0
+  },
+  "list": {
+   "clientWidth": 313,
+   "scrollWidth": 324,
+   "scrollLeft": 0
+  },
+  "page": {
+   "scrollWidth": 390,
+   "scrollHeight": 844
+  },
+  "row": {
+   "left": 38.3125,
+   "right": 351.703125,
+   "top": 789.921875,
+   "bottom": 831.515625,
+   "width": 313.390625,
+   "height": 41.59375
+  },
+  "name": {
+   "text": "\u041f\u0420\u042f\u041c\u041e\u0419 \u0420\u0423\u041a\u041e\u0419 \u0418\u0417 \u041f\u0420\u0418\u0421\u0415\u0414\u0410",
+   "left": 38.3125,
+   "right": 274.4375,
+   "top": 789.921875,
+   "bottom": 810.71875,
+   "width": 236.125,
+   "height": 20.796875
+  },
+  "command": {
+   "text": "\u2193 + \u0423\u0414\u0410\u0420",
+   "left": 286.4375,
+   "right": 351.703125,
+   "top": 789.921875,
+   "bottom": 831.515625,
+   "width": 65.265625,
+   "height": 41.59375
+  },
+  "resumed": "fighting",
+  "exitedTo": "http://127.0.0.1:4600/mu-boxer/index.html?focus=practice"
+ },
+ "en-844x390": {
+  "viewport": {
+   "width": 844,
+   "height": 390
+  },
+  "card": {
+   "left": 53,
+   "right": 791,
+   "top": 12,
+   "bottom": 378,
+   "width": 738,
+   "height": 366,
+   "contentLeft": 61,
+   "contentRight": 783,
+   "clientWidth": 738,
+   "scrollWidth": 738,
+   "scrollLeft": 0
+  },
+  "list": {
+   "clientWidth": 420,
+   "scrollWidth": 420,
+   "scrollLeft": 0
+  },
+  "page": {
+   "scrollWidth": 844,
+   "scrollHeight": 390
+  },
+  "row": {
+   "left": 212,
+   "right": 632,
+   "top": 323.4375,
+   "bottom": 344.234375,
+   "width": 420,
+   "height": 20.796875
+  },
+  "name": {
+   "text": "CROUCH PUNCH",
+   "left": 212,
+   "right": 343.5625,
+   "top": 323.4375,
+   "bottom": 344.234375,
+   "width": 131.5625,
+   "height": 20.796875
+  },
+  "command": {
+   "text": "\u2193 + STRIKE",
+   "left": 547.96875,
+   "right": 632,
+   "top": 323.4375,
+   "bottom": 344.234375,
+   "width": 84.03125,
+   "height": 20.796875
+  },
+  "resumed": "fighting",
+  "exitedTo": "http://127.0.0.1:4600/mu-boxer/index.html?focus=practice"
+ },
+ "ru-844x390": {
+  "viewport": {
+   "width": 844,
+   "height": 390
+  },
+  "card": {
+   "left": 53,
+   "right": 791,
+   "top": 12,
+   "bottom": 378,
+   "width": 738,
+   "height": 366,
+   "contentLeft": 61,
+   "contentRight": 783,
+   "clientWidth": 738,
+   "scrollWidth": 738,
+   "scrollLeft": 0
+  },
+  "list": {
+   "clientWidth": 420,
+   "scrollWidth": 420,
+   "scrollLeft": 0
+  },
+  "page": {
+   "scrollWidth": 844,
+   "scrollHeight": 390
+  },
+  "row": {
+   "left": 212,
+   "right": 632,
+   "top": 323.4375,
+   "bottom": 344.234375,
+   "width": 420,
+   "height": 20.796875
+  },
+  "name": {
+   "text": "\u041f\u0420\u042f\u041c\u041e\u0419 \u0420\u0423\u041a\u041e\u0419 \u0418\u0417 \u041f\u0420\u0418\u0421\u0415\u0414\u0410",
+   "left": 212,
+   "right": 448.125,
+   "top": 323.4375,
+   "bottom": 344.234375,
+   "width": 236.125,
+   "height": 20.796875
+  },
+  "command": {
+   "text": "\u2193 + \u0423\u0414\u0410\u0420",
+   "left": 564.140625,
+   "right": 632,
+   "top": 323.4375,
+   "bottom": 344.234375,
+   "width": 67.859375,
+   "height": 20.796875
+  },
+  "resumed": "fighting",
+  "exitedTo": "http://127.0.0.1:4600/mu-boxer/index.html?focus=practice"
+ }
+}
