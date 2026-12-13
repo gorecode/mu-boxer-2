@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerCommand, officerChordAim, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -156,8 +156,10 @@ export class PlayerCommandSource {
       if (aim && this.declares(s, aim)) return officerCommand(rt.commands, held, p.facing, s.time, grounded, button);
       // An ordinary press keeps the plain mapping of the profile that used it before the
       // per-aim gate — a shot-declaring seat (#636); every other seat keeps the Worker one.
-      const back = p.facing === 1 ? held.left && !held.right : held.right && !held.left;
-      return this.declares(s, 'shot') ? officerButton(button, grounded && held.down, back) : workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
+      // The declared Lead Kick button resolves its grounded crouching route (#680) before
+      // the plain mapping; a route the seat has not been granted stays a gate refusal.
+      if (this.declares(s, 'shot')) return button === 'leadKick' ? officerKickCommand(held, p.facing, grounded) : officerButton(button, grounded && held.down);
+      return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
     if (button === 'heavy') {
