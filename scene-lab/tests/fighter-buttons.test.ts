@@ -154,21 +154,21 @@ test('the campaign Officer answers his chord, the plain light punches and the pl
     s.aiWait = 999; s.brain.timer = 999; // the Worker CPU stays out of the exchange
     return { session: new FightSession('street', false, s), s };
   };
-  const declared = FIGHTERS.descriptor('officer').commands;
 
-  // Plain Heavy starts the granted baton; the other undeclared buttons start nothing
-  // and are never buffered.
+  // Plain Heavy starts the granted baton; a plain Lead Kick starts the granted
+  // standing kick (#678); the undeclared rear kick starts nothing and is never
+  // buffered.
   const quiet = officerRound();
-  for (const button of ['leadKick', 'rearKick'] as const) {
-    for (let i = 0; i < 20; i++) quiet.session.stepFrame(frame());
-    quiet.session.stepFrame(frame({}, [...dirs(), press(button)]));
-    assert.equal(kindOf(quiet.s.player), null, `a plain ${button} press starts nothing`);
-    if (!declared.includes(button)) assert.equal(quiet.s.buffered, null, `a plain ${button} press is never buffered`);
-  }
-  assert.equal(quiet.s.actionSeq, 0);
+  quiet.session.stepFrame(frame({}, [...dirs(), press('leadKick')]));
+  assert.equal(kindOf(quiet.s.player), 'officerLeadKick', 'a plain leadKick press starts the standing kick (#678)');
+  for (let i = 0; i < 60 && kindOf(quiet.s.player); i++) quiet.session.stepFrame(frame());
+  quiet.session.stepFrame(frame({}, [...dirs(), press('rearKick')]));
+  assert.equal(kindOf(quiet.s.player), null, 'a plain rearKick press starts nothing');
+  assert.equal(quiet.s.buffered, null, 'a plain rearKick press is never buffered');
+  assert.equal(quiet.s.actionSeq, 1);
   quiet.session.stepFrame(frame({}, [...dirs(), press('heavy')]));
   assert.equal(kindOf(quiet.s.player), 'baton', 'plain Heavy starts the granted baton single (#654)');
-  assert.equal(quiet.s.actionSeq, 1);
+  assert.equal(quiet.s.actionSeq, 2);
   quiet.session.dispose();
 
   // Plain Light starts the approved left light from a fresh stance (#651); the

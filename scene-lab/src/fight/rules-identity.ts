@@ -170,8 +170,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * with the `down` knockdown instead of the ungranted braced sweep, so a moment
  * recorded before the change replays with another command history and another
  * contact result.
+ * Version 47 is that bump for the Officer's standing lead kick (#678): the plain
+ * standing press of his Lead Kick button now resolves to the approved two-cel
+ * standing kick with its own measured mid contact instead of the ungranted raw
+ * kind, so a moment recorded before the change replays with another command
+ * history and another contact result.
  */
-export const RULES_IDENTITY_VERSION = 46;
+export const RULES_IDENTITY_VERSION = 47;
 
 export interface RulesIdentity { version: number; digest: string }
 

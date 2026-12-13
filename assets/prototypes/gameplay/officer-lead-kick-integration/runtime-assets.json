@@ -1,0 +1,40 @@
+[
+ {
+  "key": "officerLeadKick",
+  "index": 0,
+  "id": "officer-lead-kick-lead-kick-prepare",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/lead-kick-prepare.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "6d3faee882ae20f5f8a9de9fe407e45a451dccd9ab54d1fbcd69a66ef5e33c4a",
+  "runtime": "public/art/fight/officer-lead-kick-0.webp",
+  "runtime_sha256": "4bfd54c5c6bd6e11ec2c312bc73fee5d689d4e678142b7b04d49017a42f3d433",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 5
+ },
+ {
+  "key": "officerLeadKick",
+  "index": 1,
+  "id": "officer-lead-kick-lead-kick-contact",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/lead-kick-contact.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "ebe3ca5489a00121cffc95d753b6e2eefc420211934d458047e546267d07fd69",
+  "runtime": "public/art/fight/officer-lead-kick-1.webp",
+  "runtime_sha256": "728f3be027f315f419ecc88f84d4241a7936b5ce0511c0bda2aaf2fdf977ebda",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 5
+ }
+]

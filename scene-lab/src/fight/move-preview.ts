@@ -207,7 +207,31 @@ function officerCrouchKickScene(): PreviewScene {
   };
 }
 
-/** A move preview, the standing-block preview, the dash preview or an Officer shot, baton, crouching-uppercut or crouch-kick scene; the series card previews a jab. */
+/**
+ * The Officer standing lead kick scene (#678): the granted Officer stages the
+ * standing front-leg kick against a standing target at its own contact
+ * distance, so a guide or DEV preview shows the approved two keys, the
+ * measured envelope and the resolved contact like the fight does.
+ */
+function officerLeadKickScene(): PreviewScene {
+  const kind = moves.officerLeadKick;
+  const distance = contactDistance('officerLeadKick');
+  return {
+    steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
+      fight.player.action = { kind: 'officerLeadKick', time: 0, connected: false };
+      return fight;
+    },
+  };
+}
+
+/** A move preview, the standing-block preview, the dash preview or an Officer shot, baton, crouching-uppercut, crouch-kick or standing-kick scene; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
@@ -217,6 +241,7 @@ export function previewScene(id: string): PreviewScene {
   if (id === 'baton') return batonScene();
   if (id === 'batonUpper') return batonUpperScene();
   if (id === 'officerCrouchKick') return officerCrouchKickScene();
+  if (id === 'officerLeadKick') return officerLeadKickScene();
   return attackScene(id === 'series' ? 'jab' : id as Attack);
 }
 
