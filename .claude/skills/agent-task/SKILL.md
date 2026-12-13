@@ -158,6 +158,17 @@ checkout `python3 scripts/factory/lfs_gate.py preflight`. Он запрашив�
 
 - Изменил поведение — добавь/обнови осмысленные автоматические тесты, включая
   переходы, границы и ошибки по риску задачи. Не ослабляй проверки ради зелёного CI.
+- For a new attack, check the controllers and contexts the issue declares. A
+  human-input or animation-viewer test completes only that slice; never present it
+  as proof for a campaign opponent. A CPU-facing action needs one reproducible
+  fixed-step case where the named production policy chooses and starts it under
+  legal conditions; check its declared reachable abilities for the actions
+  touched. If the issue does not state the intent, record the missing decision or
+  the companion CPU task in the PR/issue; do not silently ship the human slice as
+  the opponent move. Grants, live eligibility and policy-selected actions stay
+  distinct: do not require the CPU to use every grant and do not add a parallel
+  move catalog. Checklist and worked cases:
+  [docs/FIGHTER_REGISTRY.md](../../../docs/FIGHTER_REGISTRY.md#move-controller-evidence).
 - Команды **из `scene-lab/`**: `npm run check` (типы, lint, unit, build), затем
   относящиеся к изменению браузерные сценарии `npx playwright test <файл>`.
   При параллельных проверках выдели свои порты и проверь путь checkout сервера:
