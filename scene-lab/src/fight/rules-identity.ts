@@ -178,8 +178,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * button now resolves the grounded crouching route to the approved two-cel low
  * punch with its own measured contact, so a moment recorded before the change
  * replays with another command history and another contact result.
+ * Version 49 is that bump for the Officer's standing baton uppercut (#674): the
+ * Light button now resolves the held Up route to the approved four-key standing
+ * launcher and its idle recovery with its own measured high contact, so a moment
+ * recorded before the change replays with another command history and another
+ * contact result.
  */
-export const RULES_IDENTITY_VERSION = 48;
+export const RULES_IDENTITY_VERSION = 49;
 
 export interface RulesIdentity { version: number; digest: string }
 

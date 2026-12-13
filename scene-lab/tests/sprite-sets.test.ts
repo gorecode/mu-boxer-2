@@ -42,15 +42,17 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.ok(!('dirtClod' in combatData.geometry));
   assert.equal(setPoseLimit(false), 27);
   assert.equal(setPoseLimit(true), 26);
-  assert.equal(spriteSets.officer.count, 32);
+  assert.equal(spriteSets.officer.count, 37);
   assert.equal(spriteSets.dog.count, 17);
   const idle = { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 };
   const walk = { width: 620, height: 648, anchorX: 310, anchorY: 608, scale: 1.07 };
   const shot = { width: 590, height: 590, anchorX: 364, anchorY: 570, scale: 1.07 };
   const fall = { width: 640, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 };
   const baton = { width: 692, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 };
+  // Poses 32..36 are the standing baton uppercut (#674): the draw, the sweep,
+  // the follow-through, the stow and the idle stance it recovers into.
   assert.deepEqual(manifest.officer,
-    [idle, idle, walk, walk, walk, walk, walk, walk, shot, shot, shot, idle, idle, idle, idle, fall, fall, idle, idle, shot, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton]);
+    [idle, idle, walk, walk, walk, walk, walk, walk, shot, shot, shot, idle, idle, idle, idle, fall, fall, idle, idle, shot, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton]);
   // The shepherd is one registered 1.189 frame table for every approved cel.
   assert.equal(manifest.dog.length, 17);
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });
@@ -61,6 +63,7 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.equal(combatData.geometry.officerBaton.length, 4);
   assert.equal(combatData.geometry.officerBatonReturn.length, 3);
   assert.equal(combatData.geometry.officerBatonUpper.length, 5);
+  assert.equal(combatData.geometry.officerBatonUpperStand.length, 5);
   // The Officer light punches (#651): five approved cels in one separately
   // registered set, with the per-cel anchors that carry the approved step.
   assert.equal(spriteSets.officerLight.count, 5);

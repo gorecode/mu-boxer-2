@@ -123,9 +123,9 @@ test('the crouch punch is one authored two-cel clip with one low contact and the
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the other granted sibling moves.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchPunch, [
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
@@ -465,5 +465,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch punch integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 48, 'the Light crouch route and its measured contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 49, 'the Light crouch route and its measured contact move the rules identity');
 });
