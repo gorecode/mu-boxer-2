@@ -157,7 +157,32 @@ function batonScene(): PreviewScene {
   };
 }
 
-/** A move preview, the standing-block preview, the dash preview or an Officer shot or baton scene; the series card previews a jab. */
+/**
+ * The Officer crouching uppercut scene (#675): the granted Officer stages the
+ * rise from the grounded crouch against a standing target at its own contact
+ * distance, so a guide or DEV preview shows the approved five keys, the measured
+ * envelope and the launch like the fight does.
+ */
+function batonUpperScene(): PreviewScene {
+  const kind = moves.batonUpper;
+  const distance = contactDistance('batonUpper');
+  return {
+    steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
+      fight.player.crouch = true;
+      fight.player.action = { kind: 'batonUpper', time: 0, connected: false };
+      return fight;
+    },
+  };
+}
+
+/** A move preview, the standing-block preview, the dash preview or an Officer shot, baton or crouching-uppercut scene; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
@@ -165,6 +190,7 @@ export function previewScene(id: string): PreviewScene {
   if (id === 'shotDown') return shotDownScene();
   if (id === 'dogSummon') return dogSummonScene();
   if (id === 'baton') return batonScene();
+  if (id === 'batonUpper') return batonUpperScene();
   return attackScene(id === 'series' ? 'jab' : id as Attack);
 }
 

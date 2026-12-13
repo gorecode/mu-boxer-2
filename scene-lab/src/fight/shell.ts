@@ -222,7 +222,7 @@ const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'light', 'heavy'
 /** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. */
 export function fighterTouchInputs(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly string[] {
   const fighter = source.descriptor(character);
-  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn' || grant === 'lightLeft' || grant === 'lightRight' || grant === 'officerSweep')) {
+  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn' || grant === 'batonUpper' || grant === 'lightLeft' || grant === 'lightRight' || grant === 'officerSweep')) {
     return OFFICER_TOUCH_INPUTS;
   }
   if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block')) return SHARED_TOUCH_INPUTS;

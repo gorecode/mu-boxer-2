@@ -159,7 +159,7 @@ export class PlayerCommandSource {
       // The Officer's declared Lead Kick button (#681) resolves the grounded crouching
       // route before the plain mapping: Down + relative Back asks for the approved
       // sweep, plain Down keeps the shared ungranted crouch kick.
-      if (this.declares(s, 'shot')) return button === 'leadKick' ? officerKickCommand(held, p.facing, grounded) : officerButton(button);
+      if (this.declares(s, 'shot')) return button === 'leadKick' ? officerKickCommand(held, p.facing, grounded) : officerButton(button, grounded && held.down);
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);
@@ -394,7 +394,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight', 'officerSweep'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerSweep'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);

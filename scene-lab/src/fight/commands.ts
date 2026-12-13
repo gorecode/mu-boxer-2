@@ -147,11 +147,12 @@ export function lightKindOf(hand: LightHand, officer: boolean): Attack {
 /**
  * The Officer's plain buttons: the raw kinds the shared gate authorizes per grant,
  * read without opening a chord window (#636). The heavy button names the approved
- * baton single (#654); the light button resolves through the shared hand
- * alternation to the approved left/right standalone lights (#651).
+ * baton single (#654), or the approved crouching launcher while down is held
+ * (#675); the light button resolves through the shared hand alternation to the
+ * approved left/right standalone lights (#651).
  */
-export function officerButton(button: PressButton): Attack | 'light' {
-  return button === 'light' ? 'light' : button === 'heavy' ? 'baton' : button === 'leadKick' ? 'leadKick' : 'rearKick';
+export function officerButton(button: PressButton, down = false): Attack | 'light' {
+  return button === 'light' ? 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'rearKick';
 }
 
 /**
@@ -183,5 +184,5 @@ export function officerCommand(state: CommandState, input: Input, facing: number
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
     return aim;
   }
-  return officerButton(button);
+  return officerButton(button, grounded && input.down);
 }

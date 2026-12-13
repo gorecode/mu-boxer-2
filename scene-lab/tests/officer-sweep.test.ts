@@ -113,8 +113,8 @@ test('the grounded sweep is one approved two-cel clip, one contact, and the prod
   for (const cel of sweep.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerSweep[cel.pose]);
   // The production declaration: the semantic Lead Kick button and the sweep grant.
   assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'lightLeft', 'lightRight', 'officerSweep']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'lightLeft', 'lightRight', 'officerSweep']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerSweep']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerSweep']);
   assert.ok(fighterTouchInputs('officer').includes('leadKick'), 'the Officer touch panel keeps the shared Lead Kick button');
   assert.ok(!fighterTouchInputs('officer').includes('rearKick'), 'the ungranted rear kick stays off the panel');
   const manifest = validateSpriteManifest(manifestJson);
@@ -352,5 +352,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
 });
 
 test('the sweep integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 44, 'the Lead Kick route and its knockdown move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 45, 'the Lead Kick route and its knockdown move the rules identity');
 });
