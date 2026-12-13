@@ -54,6 +54,23 @@ concise English, including audit findings and follow-up tasks.
    unit для модели, браузер с настоящим вводом для управления, GIF/скриншот для
    графики. Проверки соразмерны задаче; обязательных мутаций и аудитов нет.
 
+### Move controller evidence
+
+For every attack, the task states the controllers and game contexts the move is
+intended to serve: human input, a named CPU policy (and its declared seats), the
+neutral default or a training dummy; story campaign, versus, practice or
+viewer/preview. A human-input or animation-viewer test proves only that
+human/preview slice. If the task is a human/preview slice of a move intended for
+a campaign opponent, name the companion CPU task or record the owner's explicit
+decision that the CPU will not use the move. A CPU-facing move needs a
+reproducible fixed-step case in acceptance that enters with its named production
+policy and observes the policy choose and start the action under legal
+conditions; check the policy's documented reachable abilities for the actions the
+change touches. Keep grants, live eligibility and policy-selected actions
+distinct; do not require the CPU to use every grant and do not add a parallel
+move catalog. Checklist and worked cases:
+[docs/FIGHTER_REGISTRY.md](../../../docs/FIGHTER_REGISTRY.md#move-controller-evidence).
+
 ## Назначение вёрстки и проверка макета
 
 Для задач вёрстки прочитай [памятку визуальной приёмки](references/visual-layout-acceptance.md).
@@ -121,9 +138,12 @@ Owner decision, reference, revision, relevant files, and observed behavior.
 
 ## Requirements
 Expected behavior, relevant boundaries, and scope.
+Move intent: <human | named CPU policy | neutral default/dummy> in <story/versus/practice/viewer>.
 
 ## Acceptance
 Steps, expected results, and required tests or visual evidence.
+CPU-facing move: one fixed-step case with <policy> observes it choose and start the move.
+Human-only move: human input/preview evidence plus the recorded no-CPU decision or companion task.
 ```
 
 Строку зависимости убери, если зависимостей нет; несколько зависимостей —

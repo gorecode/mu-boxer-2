@@ -279,6 +279,59 @@ and the move catalog); the fighter gains it by listing the ability in `grants`.
 Ownership (`fighterMoveSeat`), the ability gate, the codecs' attack-kind
 validation and the viewer's scene list all follow the declaration.
 
+### Move controller evidence
+
+Every attack task states which controllers and game contexts the move is meant
+to serve: human input, a named CPU policy (and its declared seats), the neutral
+default or a training dummy; story campaign, versus, practice or viewer/preview.
+A human-input or animation-viewer test proves only that human/preview slice. If
+the task is a human/preview slice of a move intended for a campaign opponent,
+name the companion CPU task or record the owner's explicit decision that the CPU
+will not use the move. A CPU-facing move needs at least one reproducible
+fixed-step case, using the existing `FightSession`/`PvPRound` entries and test
+fixtures, that enters with its named production policy and observes the policy
+choose and start the action under legal conditions — not a direct `attack`
+injection, a staged action or a preview scene. Check the policy's documented
+reachable abilities (`policyAbilities`, `OFFICER_POLICY_ABILITIES`,
+`WORKER_POLICY_ABILITIES`) against those cases for the actions the change
+touches. Keep the layers distinct: a grant says what the fighter may own, live
+eligibility says what the state allows now, and a policy-selected action says
+what that brain actually requests; `seatCanScore` and a policy declaration are
+not observed-start proof. Do not require the CPU to use every grant and do not
+add a parallel move catalog: the move still lives in the combat catalog, and the
+intent belongs to the task.
+
+**Worked case 1 — human-only move.**
+
+- Intent: the Boxer's attack kit belongs to the human controller. The story
+  campaign player is the Boxer; a CPU Boxer seat has no named policy and uses the
+  neutral default, which starts nothing.
+- Evidence: fixed-step human light input starts the jab; the guide/viewer scene
+  shows the move. No policy-start case is required.
+- Result: pass. The task records "CPU: not intended; no named policy in these
+  contexts". A future CPU Boxer jab is a new task with the CPU-facing acceptance
+  below.
+
+**Worked case 2 — campaign-opponent move.**
+
+- Intent: the Officer's `baton` is a story/versus move for the CPU opponent
+  under the named `officer` policy.
+- Human coverage at [`0763e30`](https://github.com/gorecode/mu-boxer-2/commit/0763e305cf0fc09f4320fa9d24be81a3cc12e003):
+  green (#654/#655 and #674/#675/#677–#681); the baton grant was live and human
+  input routed through `AbilityGate`.
+- Required CPU evidence: a fixed-step `FightSession` with
+  `controllers: {p1: 'human', p2: 'ai'}`, the named policy and a standing target
+  in legal range; observe the policy choose and start `baton`.
+- Result: fail. `OFFICER_POLICY_ABILITIES` is
+  `['walk', 'shot', 'shotDown', 'dogSummon']` and the brain has no baton
+  request, so no observed-start case exists. The existing `JABBER` fixture
+  (`scene-lab/tests/fixtures/proof-fighters.ts`) reproduces the shape: its `jab`
+  is granted and eligible at entry, the same `officer` policy is active, and 240
+  fixed steps start no action (`actionSeq` stays 0) because the policy declares
+  no jab. Fix: add the policy path and a fixed-step start case, or record the
+  owner's explicit decision that the CPU will not use the move. The human slice
+  alone cannot close it.
+
 **Adding a story chapter** — a stage is plain authored data in
 `game/route.ts`: an entry with `encounter: { kind: 'fight', opponent, character }`
 references a registered id and resolves through the same host construction as
