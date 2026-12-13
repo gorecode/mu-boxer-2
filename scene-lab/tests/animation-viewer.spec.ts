@@ -395,6 +395,49 @@ test('the Officer double plays from the picker as two landed contacts on the tim
   }
 });
 
+test('the Officer double note follows the selected outcome (#673)', async ({ page }) => {
+  const frame = page.locator('#viewer-canvas');
+  const note = page.locator('#viewer-note');
+  const marks = page.locator('#viewer-marks .mark-strike');
+  const phrases = { hit: 'без паузы', block: 'из буфера', whiff: 'правая не начинается' } as const;
+  // Each deep link reopens its own outcome: the note names that playback and the
+  // timeline carries its signature (two landed contacts, two guarded contacts,
+  // or only the opening swing).
+  for (const [outcome, phrase] of Object.entries(phrases)) {
+    await page.goto(`./animations.html?char=officer&id=light-double&out=${outcome}`);
+    await waitLoaded(page);
+    await expect(frame).toHaveAttribute('data-scene', `officer:light-double:${outcome}`);
+    await expect(note).toContainText(phrase);
+    await expect(marks).toHaveCount(outcome === 'whiff' ? 1 : 2);
+    const total = Number(await frame.getAttribute('data-total'));
+    await page.locator('#viewer-range').fill(String(total));
+    await expect(frame).toHaveAttribute('data-target-hp', outcome === 'hit' ? '181' : '200');
+    if (outcome === 'block') {
+      expect(Number(await frame.getAttribute('data-target-guard'))).toBeLessThan(100);
+    } else {
+      expect(Number(await frame.getAttribute('data-target-guard'))).toBe(100);
+    }
+  }
+
+  // Switching outcomes through the picker updates the note the same way.
+  await page.goto('./animations.html?char=officer&id=light-double&out=hit');
+  await waitLoaded(page);
+  await expect(note).toContainText(phrases.hit);
+  await page.locator('#viewer-outcome').selectOption('block');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:light-double:block');
+  await expect(note).toContainText(phrases.block);
+  await page.locator('#viewer-outcome').selectOption('whiff');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:light-double:whiff');
+  await expect(note).toContainText(phrases.whiff);
+
+  // Restart preserves the selected outcome and its note.
+  await page.locator('#viewer-restart').click();
+  await expect(frame).toHaveAttribute('data-playing', 'true');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:light-double:whiff');
+  await expect(note).toContainText(phrases.whiff);
+  await expect(marks).toHaveCount(1);
+});
+
 test('workspace keeps frame, transport, seek and selection inside the viewport', async ({ page }) => {
   const frame = page.locator('#viewer-canvas');
   const workspace = ['viewer-canvas', 'viewer-play', 'viewer-back', 'viewer-range', 'viewer-status', 'viewer-char', 'viewer-scene'];
