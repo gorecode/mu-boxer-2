@@ -37,7 +37,7 @@ const pick = async (page: Page, group: 'player' | 'dummy' | 'mode', value: strin
 const leftName = (page: Page) => page.locator('.fighter-hud.player-hud strong');
 const rightName = (page: Page) => page.locator('.fighter-hud.worker-hud strong');
 
-test('the Officer trains as the walk-only trainee: real canvas identity, real hits, quiet dummy and safe swap', async ({ page }, info) => {
+test('the Officer trains in the trainee seat: real canvas identity, real hits, quiet dummy and safe swap', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });

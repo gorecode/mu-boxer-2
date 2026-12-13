@@ -117,8 +117,8 @@ async function winFight(page: Page): Promise<void> {
 /**
  * The campaign CPU opens inside his shot band (#521): the pad Boxer parks in a
  * held guard and burns the six-cartridge magazine through blocked chips, with
- * short unguarded windows keeping the guard meter alive. The fight afterwards
- * is walk-only and the ordinary pad win applies.
+ * short unguarded windows keeping the guard meter alive. The spent close Officer
+ * then answers with his standing kit (#695) and the ordinary pad win applies.
  */
 async function drainOfficerMagazineByPad(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
