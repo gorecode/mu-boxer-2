@@ -125,9 +125,9 @@ test('the crouch kick is one authored two-cel clip with one low contact and the 
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
   assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick'], 'the Lead Kick button is declared');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchKick, [
@@ -247,14 +247,15 @@ test('the existing low guard blocks the crouch kick; a standing guard does not',
 });
 
 test('the specific Down + Back route stays distinct and the other ungranted sibling routes stay harmless', () => {
-  // Down + relative Back resolves the braced-sweep kind, which this officer has
-  // not been granted yet: no action, no execution id, no crouch kick.
+  // Down + relative Back resolves the specific grounded sweep (#681), never the
+  // plain crouch kick.
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
     const events = step(b, backKick(b.facing));
-    assert.equal(b.me.action, null, `${seat}: down + back + N starts nothing until the sweep grant arrives`);
-    assert.equal(b.s.actionSeq, 0, `${seat}: no execution id`);
-    assert.deepEqual(events.filter(event => event.type === 'hit'), [], 'the refused press emits no contact');
+    assert.equal(b.me.action?.kind, 'officerSweep', `${seat}: down + back + N starts the specific sweep`);
+    assert.equal(b.s.actionSeq, 1, `${seat}: one execution id`);
+    assert.deepEqual(events.filter(event => event.type === 'hit'), [], 'the start is not a contact');
+    for (let i = 0; i < 80 && b.me.action; i++) step(b, idle());
     b.round.dispose();
   }
   // The standing Lead Kick and the undeclared rear kick stay refused the same way.
@@ -443,5 +444,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 45, 'the Lead Kick crouch route and its measured contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 46, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
 });

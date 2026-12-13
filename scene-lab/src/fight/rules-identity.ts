@@ -165,8 +165,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * Kick button now resolves the grounded crouching route to the approved two-cel
  * low kick with its own measured contact, so a moment recorded before the change
  * replays with another command history and another contact result.
+ * Version 46 is that bump for the Officer's grounded crouching sweep (#681): the
+ * crouching route now resolves Down + relative Back to his approved two-cel sweep
+ * with the `down` knockdown instead of the ungranted braced sweep, so a moment
+ * recorded before the change replays with another command history and another
+ * contact result.
  */
-export const RULES_IDENTITY_VERSION = 45;
+export const RULES_IDENTITY_VERSION = 46;
 
 export interface RulesIdentity { version: number; digest: string }
 

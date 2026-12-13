@@ -198,7 +198,7 @@ test('the touch technique panel is owned per fighter so practice follows the dri
   // The per-fighter sets cover the whole markup: no orphan button, no missing arsenal.
   const boxer = fighterTouchInputs('boxer'), worker = fighterTouchInputs('worker'), officer = fighterTouchInputs('officer');
   assert.deepEqual([...byInput.keys()].sort(), [...new Set([...boxer, ...worker, ...officer])].sort());
-  assert.deepEqual([...officer], ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'shot', 'shotDown', 'dogSummon'], 'the Officer panel owns walking, the stances, the light punches, the heavy baton, the crouch kick button, both shots and the dog call (#569, #599, #522, #654, #651, #680)');
+  assert.deepEqual([...officer], ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'shot', 'shotDown', 'dogSummon'], 'the Officer panel owns walking, the stances, the light punches, the heavy baton, the declared crouch-route Lead Kick, both shots and the dog call (#569, #599, #522, #654, #651, #680, #681)');
   for (const input of ['rearKick', 'dodge', 'up']) {
     assert.ok(!officer.includes(input), `the Officer panel drops the ungranted ${input}`);
   }
