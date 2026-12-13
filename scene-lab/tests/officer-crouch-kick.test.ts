@@ -125,10 +125,10 @@ test('the crouch kick is one authored two-cel clip with one low contact and the 
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerRearKick']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick'], 'the Lead Kick button is declared');
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerRearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead and Rear Kick buttons are declared');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchKick, [
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
@@ -257,14 +257,19 @@ test('the specific Down + Back route stays distinct and the other ungranted sibl
     assert.deepEqual(events.filter(event => event.type === 'hit'), [], 'the refused press emits no contact');
     b.round.dispose();
   }
-  // The standing Lead Kick and the undeclared rear kick stay refused the same way.
-  for (const press of [frame({}, [{ type: 'press', button: 'leadKick' }]), frame({ down: true }, [{ type: 'press', button: 'rearKick' }])]) {
+  // The standing Lead Kick stays refused while its standing clip is not granted;
+  // the granted Rear Kick button answers a distinct action of its own (#679).
+  for (const press of [frame({}, [{ type: 'press', button: 'leadKick' }])]) {
     const b = branch('p1');
     step(b, press);
-    assert.equal(b.me.action, null, 'an ungranted sibling button starts nothing');
+    assert.equal(b.me.action, null, 'the ungranted standing front kick starts nothing');
     assert.equal(b.s.actionSeq, 0, 'no execution id');
     b.round.dispose();
   }
+  const rear = branch('p1');
+  step(rear, frame({}, [{ type: 'press', button: 'rearKick' }]));
+  assert.equal(rear.me.action?.kind, 'officerRearKick', 'the granted Rear Kick button owns its standing kick');
+  rear.round.dispose();
 });
 
 test('the firearm chords, the dog chord, the baton, the crouching launcher and the lights keep their precedence', () => {
@@ -415,10 +420,11 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
   for (const character of ['worker', 'boxer'] as const) {
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerCrouchKick'), `${character} keeps no crouch-kick row`);
   }
-  // The touch panel reaches the declared Lead Kick button on the Officer row.
+  // The touch panel reaches the declared Lead Kick button on the Officer row;
+  // the granted standing rear kick owns its own declared button too (#679).
   const panel = fighterTouchInputs('officer');
   assert.ok(panel.includes('leadKick'), 'the Officer panel prints the Lead Kick button');
-  assert.ok(!panel.includes('rearKick'), 'the ungranted rear kick stays off the panel');
+  assert.ok(panel.includes('rearKick'), 'the granted rear kick prints its own button');
   // The DEV viewer card carries the approved copy and the real scene.
   const card = referenceTarget('officer', 'officerCrouchKick');
   assert.equal(card?.scene.move, 'officerCrouchKick');
@@ -443,5 +449,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 45, 'the Lead Kick crouch route and its measured contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 46, 'the standing rear kick moves the rules identity after the crouch route');
 });
