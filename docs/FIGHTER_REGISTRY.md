@@ -322,15 +322,17 @@ intent belongs to the task.
 - Required CPU evidence: a fixed-step `FightSession` with
   `controllers: {p1: 'human', p2: 'ai'}`, the named policy and a standing target
   in legal range; observe the policy choose and start `baton`.
-- Result: fail. `OFFICER_POLICY_ABILITIES` is
-  `['walk', 'shot', 'shotDown', 'dogSummon']` and the brain has no baton
-  request, so no observed-start case exists. The existing `JABBER` fixture
-  (`scene-lab/tests/fixtures/proof-fighters.ts`) reproduces the shape: its `jab`
-  is granted and eligible at entry, the same `officer` policy is active, and 240
-  fixed steps start no action (`actionSeq` stays 0) because the policy declares
-  no jab. Fix: add the policy path and a fixed-step start case, or record the
-  owner's explicit decision that the CPU will not use the move. The human slice
-  alone cannot close it.
+- Result: pass in `tests/officer-policy-melee.test.ts` (#695).
+  `OFFICER_POLICY_ABILITIES` now declares the standing kit
+  (`lightLeft`, `lightRight`, `baton`, `batonReturn`, `batonUpperStand`,
+  `officerLeadKick`, `officerRearKick`) and the brain requests it through the
+  same gate. Fixed-step cases enter both seats and both facings with the named
+  policy and observe the chosen start: `baton` at 360 px, `batonUpperStand` at
+  220, `officerLeadKick` at 250, alternating lights at 280, `officerRearKick` at
+  460, plus the landed `light-double` and `baton-return` links. A block or whiff
+  starts no link, and `JABBER` (granted `jab`, same policy) still starts no
+  action because the policy declares no jab path. Grants, live eligibility and
+  policy-selected starts stay distinct.
 
 **Adding a story chapter** — a stage is plain authored data in
 `game/route.ts`: an entry with `encounter: { kind: 'fight', opponent, character }`

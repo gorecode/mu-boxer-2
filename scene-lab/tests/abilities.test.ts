@@ -146,8 +146,8 @@ test('a buffered request refused by a stun starts on the first eligible fixed st
   s.phase = 'fighting'; s.countdown = 0;
   s.player.x = 760; s.worker.x = 960;
   s.player.facing = 1; s.worker.facing = -1;
-  // The subject is the p1 buffer corridor, not the Officer's shot: his magazine
-  // is spent, so the campaign CPU stays walk-only while the stun resolves.
+  // The subject is the p1 buffer corridor: the Officer's spent magazine and his
+  // own close answer stay out of the assertion, which reads the p1 action id.
   s.shot.ammo.worker = 0;
   const session = new FightSession('street', false, s);
   const dt = 1 / 120;
