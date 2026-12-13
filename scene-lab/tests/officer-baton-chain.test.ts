@@ -107,8 +107,8 @@ test('the linked return is one authored three-key continuation with one active c
   assert.equal(combatData.commands.combo.recipes.filter(entry => entry.moves[0] === 'baton' && entry.moves[1] === 'batonReturn').length, 1);
   assert.equal(combatData.commands.combo.recipes.some(entry => entry.moves.length > 2 && entry.moves[0] === 'baton' && entry.moves[1] === 'batonReturn'), false, 'no third link exists');
   // The production grant and the registered drawings.
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick']);
   assert.equal(FIGHTERS.descriptor('officer').poseLimit, 31);
   const manifest = validateSpriteManifest(manifestJson);
   for (const index of [24, 25, 26]) {

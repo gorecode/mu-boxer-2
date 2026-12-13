@@ -4,16 +4,16 @@
   "after": 240
  },
  "tipWhiff": {
-  "gap": 390.70000000000005,
+  "gap": 382.70000000000005,
   "before": 240,
   "after": 240
  },
  "hit": {
-  "gap": 366.70000000000005,
+  "gap": 358.70000000000005,
   "before": 240,
   "after": 225,
-  "beforeX": 803.3,
-  "afterX": 803.3,
+  "beforeX": 811.3,
+  "afterX": 811.3,
   "reaction": "heavy",
   "y": 0,
   "poses": [
@@ -29,15 +29,15 @@
  },
  "wrongButtons": {
   "crouchRoute": "officerCrouchKick",
-  "crouchAfter": 212,
-  "rearAction": null,
+  "crouchAfter": 191,
+  "rearRoute": "officerRearKick",
   "before": 225
  },
  "p2": {
   "before": 240,
   "after": 225,
-  "beforeX": 1266.1,
-  "afterX": 1266.1,
+  "beforeX": 1365.4,
+  "afterX": 1365.4,
   "reaction": "heavy",
   "poses": [
    0,
@@ -52,16 +52,16 @@
  "clip": {
   "p1": {
    "frames": 43,
-   "before": 212,
-   "after": 197,
-   "beforeX": 902.8,
+   "before": 191,
+   "after": 176,
+   "beforeX": 1020.1,
    "releasePose": "1"
   },
   "p2": {
    "frames": 43,
    "before": 225,
    "after": 210,
-   "beforeX": 1313.3,
+   "beforeX": 1385,
    "releasePose": "1"
   }
  }

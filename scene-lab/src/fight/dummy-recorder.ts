@@ -168,6 +168,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   officerCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   officerSweep: [relDir(REL_DOWN_BACK), relPress('leadKick')],
   officerLeadKick: [relPress('leadKick')],
+  officerRearKick: [relPress('rearKick')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

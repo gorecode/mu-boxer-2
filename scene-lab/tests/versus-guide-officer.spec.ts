@@ -96,6 +96,6 @@ test.describe('touch-only versus guide', () => {
     // the grounded sweep (#681), the crouching uppercut (#675)
     // and the crouch kick (#680) have no direct panel buttons, so their rows
     // quote the panel chords.
-    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР → УДАР', 'ПЕРЕДНЯЯ НОГА', '↓ + ← + ПЕРЕДНЯЯ НОГА', 'СИЛЬНЫЙ', '↓ + СИЛЬНЫЙ', '↓ + ПЕРЕДНЯЯ НОГА', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
+    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР → УДАР', 'ПЕРЕДНЯЯ НОГА', '↓ + ← + ПЕРЕДНЯЯ НОГА', 'СИЛЬНЫЙ', '↓ + СИЛЬНЫЙ', '↓ + ПЕРЕДНЯЯ НОГА', 'ЗАДНЯЯ НОГА', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
   });
 });

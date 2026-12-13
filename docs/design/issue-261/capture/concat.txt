@@ -1,0 +1,15 @@
+file 'after-01-dig.png'
+duration 0.55
+file 'after-02-release-flight.png'
+duration 0.55
+file 'after-03-flight-apex.png'
+duration 0.4
+file 'after-04-flight-descent.png'
+duration 0.4
+file 'after-05-face-hit.png'
+duration 0.7
+file 'after-06-pursue.png'
+duration 0.4
+file 'after-07-strike-attempt.png'
+duration 0.6
+file 'after-07-strike-attempt.png'

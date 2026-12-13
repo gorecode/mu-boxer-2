@@ -85,8 +85,9 @@ test('the summon timing, the balance and the reserved production grant match the
   assert.equal(combatData.cooldowns.dogSummon, 8, 'the repeatable call waits out the 8 s playtest wait (#644)');
   assert.ok(!('calls' in combatData.dogSummon), 'the catalog carries no call count (#644)');
   assert.ok(RULES_IDENTITY_VERSION >= 39, 'the cap removal and the baton single bump the rules identity');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick'], 'the production grants own the call alongside the approved state art, the baton pair, both lights, the crouch kick and the sweep (#521, #569, #599, #522, #654, #651, #680, #681)');
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick'], 'the call is not a catalog action');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick'], 'the production grants own the call alongside the approved state art, the baton pair, both lights, the crouch kick, the sweep and both standing kicks (#521, #569, #599, #522, #654, #651, #680, #681, #678, #679)');
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick'], 'the call is not a catalog action');
+
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState('street', false, { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } }), 'p2', 'dogSummon'), false, 'a fresh round still starts in countdown, not fighting');
   assert.equal(gate.allows(createFightState(), 'p1', 'dogSummon'), false, 'the default Boxer owns no call');

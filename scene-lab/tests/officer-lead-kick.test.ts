@@ -113,11 +113,11 @@ test('the standing kick is one approved two-cel clip, one mid contact, and the p
   assert.equal(combatData.geometry.officerLeadKick.length, 2);
   for (const cel of kick.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerLeadKick[cel.pose]);
   // The production declaration: the semantic Lead Kick button and the kick grant.
-  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick']);
   assert.ok(fighterTouchInputs('officer').includes('leadKick'), 'the Officer touch panel keeps the shared Lead Kick button');
-  assert.ok(!fighterTouchInputs('officer').includes('rearKick'), 'the ungranted rear kick stays off the panel');
+  assert.ok(fighterTouchInputs('officer').includes('rearKick'), 'the declared Rear Kick button is on the Officer panel for its own kick (#679)');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerLeadKick.map(entry => entry.anchorX), [466, 466]);
   for (const entry of manifest.officerLeadKick) assert.deepEqual({ width: entry.width, height: entry.height, anchorX: entry.anchorX, anchorY: entry.anchorY, scale: entry.scale },
@@ -239,10 +239,12 @@ test('the crouching command and the wrong buttons never trigger the standing kic
     for (let i = 0; i < 80 && back.me.action; i++) step(back, idle());
     back.round.dispose();
 
-    // The undeclared rear kick starts nothing; Light and Heavy keep their own moves.
+    // The rear kick owns its own Rear Kick button (#679); Light and Heavy keep their own moves.
     const wrong = branch(seat, 270);
     step(wrong, frame({}, [press('rearKick')]));
-    assert.equal(wrong.me.action, null, `${seat}: M starts nothing`);
+    const rear = wrong.me.action as { kind: string } | null;
+    assert.equal(rear?.kind, 'officerRearKick', `${seat}: M starts its own rear kick, never the front kick`);
+    for (let i = 0; i < 80 && wrong.me.action; i++) step(wrong, idle());
     step(wrong, frame({}, [press('light')]));
     const left = wrong.me.action as { kind: string } | null;
     assert.equal(left?.kind, 'lightLeft', `${seat}: plain Light keeps the left punch`);
@@ -362,5 +364,5 @@ test('the firearm chords, the dog chord and the granted melee buttons keep their
 });
 
 test('the lead kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 47, 'the standing Lead Kick grant and its mid contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 48, 'the standing Lead Kick grant and its mid contact move the rules identity');
 });

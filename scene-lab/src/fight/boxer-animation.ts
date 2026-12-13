@@ -107,7 +107,8 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     : f.action?.kind === 'lightRight' ? 'lightRight' as const
     : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
     : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
-    : f.action?.kind === 'officerLeadKick' ? 'officerLeadKick' as const : null;
+    : f.action?.kind === 'officerLeadKick' ? 'officerLeadKick' as const
+    : f.action?.kind === 'officerRearKick' ? 'officerRearKick' as const : null;
   if (attack) {
     // The light punches own a separate approved five-cel set (#651); the
     // grounded sweep (#681), the crouch kick (#680) and the standing lead
@@ -116,7 +117,8 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     const category: SpriteCategory = attack === 'lightLeft' || attack === 'lightRight' ? 'officerLight'
       : attack === 'officerCrouchKick' ? 'officerCrouchKick'
       : attack === 'officerSweep' ? 'officerSweep'
-      : attack === 'officerLeadKick' ? 'officerLeadKick' : art.spriteSet;
+      : attack === 'officerLeadKick' ? 'officerLeadKick'
+      : attack === 'officerRearKick' ? 'officerRearKick' : art.spriteSet;
     return { category, index: celAt(attack, f.action!.time, catalog).cel.pose };
   }
   const state = idleFallbackStatePose(character, f, fighters);

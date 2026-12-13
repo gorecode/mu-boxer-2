@@ -155,20 +155,28 @@ test('the campaign Officer answers his chord, the plain light punches and the pl
     return { session: new FightSession('street', false, s), s };
   };
 
-  // Plain Heavy starts the granted baton; a plain Lead Kick starts the granted
-  // standing kick (#678); the undeclared rear kick starts nothing and is never
-  // buffered.
+  const declared = FIGHTERS.descriptor('officer').commands;
+  assert.deepEqual(declared, ['light', 'heavy', 'leadKick', 'rearKick'], 'the leg buttons are declared before their grants gate them');
+
+  // Both declared leg buttons answer their own granted standing kick: the Lead
+  // Kick starts the approved front-leg kick (#678), the Rear Kick the approved
+  // rear-leg straight (#679); neither borrows the other's move.
+  const lead = officerRound();
+  lead.session.stepFrame(frame({}, [...dirs(), press('leadKick')]));
+  assert.equal(kindOf(lead.s.player), 'officerLeadKick', 'a plain leadKick press starts the standing front kick (#678)');
+  assert.equal(lead.s.actionSeq, 1);
+  lead.session.dispose();
+  const rear = officerRound();
+  rear.session.stepFrame(frame({}, [...dirs(), press('rearKick')]));
+  assert.equal(kindOf(rear.s.player), 'officerRearKick', 'the granted Rear Kick starts its standing kick');
+  assert.equal(rear.s.actionSeq, 1);
+  rear.session.dispose();
+
+  // Plain Heavy starts the granted baton.
   const quiet = officerRound();
-  quiet.session.stepFrame(frame({}, [...dirs(), press('leadKick')]));
-  assert.equal(kindOf(quiet.s.player), 'officerLeadKick', 'a plain leadKick press starts the standing kick (#678)');
-  for (let i = 0; i < 60 && kindOf(quiet.s.player); i++) quiet.session.stepFrame(frame());
-  quiet.session.stepFrame(frame({}, [...dirs(), press('rearKick')]));
-  assert.equal(kindOf(quiet.s.player), null, 'a plain rearKick press starts nothing');
-  assert.equal(quiet.s.buffered, null, 'a plain rearKick press is never buffered');
-  assert.equal(quiet.s.actionSeq, 1);
   quiet.session.stepFrame(frame({}, [...dirs(), press('heavy')]));
   assert.equal(kindOf(quiet.s.player), 'baton', 'plain Heavy starts the granted baton single (#654)');
-  assert.equal(quiet.s.actionSeq, 2);
+  assert.equal(quiet.s.actionSeq, 1);
   quiet.session.dispose();
 
   // Plain Light starts the approved left light from a fresh stance (#651); the

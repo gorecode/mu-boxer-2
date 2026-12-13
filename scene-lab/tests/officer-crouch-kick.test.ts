@@ -125,10 +125,10 @@ test('the crouch kick is one authored two-cel clip with one low contact and the 
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick'], 'the Lead Kick button is declared');
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead Kick button is declared');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchKick, [
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
@@ -258,15 +258,17 @@ test('the specific Down + Back route stays distinct and the plain standing press
     for (let i = 0; i < 80 && b.me.action; i++) step(b, idle());
     b.round.dispose();
   }
-  // The plain standing press starts its own standing kick (#678); the undeclared
-  // rear kick stays refused the same way as every ungranted button.
-  for (const [press, owned] of [[frame({}, [{ type: 'press', button: 'leadKick' }]), 'officerLeadKick'], [frame({ down: true }, [{ type: 'press', button: 'rearKick' }]), null]] as const) {
-    const b = branch('p1');
-    step(b, press);
-    assert.equal(b.me.action?.kind ?? null, owned, owned ? 'the standing press starts the standing kick' : 'an ungranted sibling button starts nothing');
-    for (let i = 0; i < 80 && b.me.action; i++) step(b, idle());
-    b.round.dispose();
-  }
+  // The plain standing press starts its own standing kick (#678); the Rear
+  // Kick button below starts its own rear kick (#679).
+  const plain = branch('p1');
+  step(plain, frame({}, [{ type: 'press', button: 'leadKick' }]));
+  assert.equal(plain.me.action?.kind, 'officerLeadKick', 'the standing press starts the standing kick');
+  for (let i = 0; i < 80 && plain.me.action; i++) step(plain, idle());
+  plain.round.dispose();
+  const rear = branch('p1');
+  step(rear, frame({}, [{ type: 'press', button: 'rearKick' }]));
+  assert.equal(rear.me.action?.kind, 'officerRearKick', 'the granted Rear Kick button owns its standing kick');
+  rear.round.dispose();
 });
 
 test('the firearm chords, the dog chord, the baton, the crouching launcher and the lights keep their precedence', () => {
@@ -424,7 +426,7 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
   // The touch panel reaches the declared Lead Kick button on the Officer row.
   const panel = fighterTouchInputs('officer');
   assert.ok(panel.includes('leadKick'), 'the Officer panel prints the Lead Kick button');
-  assert.ok(!panel.includes('rearKick'), 'the ungranted rear kick stays off the panel');
+  assert.ok(panel.includes('rearKick'), 'the granted rear kick prints its own button');
   // The DEV viewer card carries the approved copy and the real scene.
   const card = referenceTarget('officer', 'officerCrouchKick');
   assert.equal(card?.scene.move, 'officerCrouchKick');
@@ -449,5 +451,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 47, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 48, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
 });

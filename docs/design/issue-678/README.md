@@ -99,10 +99,19 @@ policy stays untouched (no campaign AI behavior in this issue).
   whiff keeps the target untouched.
 - [`shots/versus-p1-down-route.png`](shots/versus-p1-down-route.png) — held Down
   turns the same press into the crouch kick, never the standing kick;
-  [`shots/versus-p1-rear-inert.png`](shots/versus-p1-rear-inert.png) — the
-  undeclared rear kick starts nothing.
+  [`shots/versus-p1-rear-route.png`](shots/versus-p1-rear-route.png) — the Rear
+  Kick button keeps starting its own rear kick (#679), never the front kick.
 - [`shots/practice-guide.png`](shots/practice-guide.png) — the practice guide
   row with the plain button; [`shots/practice-officer-contact.png`](shots/practice-officer-contact.png)
   — the practice seat's contact frame.
 - [`shots/evidence.json`](shots/evidence.json) — the observed ledger: gaps,
   health before/after, reactions, planted roots and pose ladders.
+
+## Merge note
+
+The standing rear kick (#679) landed on `main` in parallel and is merged into
+this branch: both leg buttons are declared (`light`, `heavy`, `leadKick`,
+`rearKick`), both standing kicks are granted, and each plain press resolves
+its own kick. The merged rules identity moves to 48; the coverage counts
+(viewer cards 12, guide rows, grant lists) and the routing tests include both
+moves.

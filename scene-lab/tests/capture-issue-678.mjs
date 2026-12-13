@@ -206,11 +206,11 @@ await finishAction('player');
 await page.keyboard.up('KeyS');
 await sleep(120);
 await tapKey('KeyM');
+await waitFor('player', 'action', 'officerRearKick');
 await sleep(60);
-const rearAction = await attr('player-action');
-if (rearAction !== '') throw new Error(`the undeclared rear kick started ${rearAction}`);
-await shot('versus-p1-rear-inert');
-ledger.wrongButtons = { crouchRoute: 'officerCrouchKick', crouchAfter: await hp('worker'), rearAction: rearAction || null, before: crouchHp };
+await shot('versus-p1-rear-route');
+await finishAction('player');
+ledger.wrongButtons = { crouchRoute: 'officerCrouchKick', crouchAfter: await hp('worker'), rearRoute: 'officerRearKick', before: crouchHp };
 await sleep(120);
 
 // The mirrored left-facing seat.
