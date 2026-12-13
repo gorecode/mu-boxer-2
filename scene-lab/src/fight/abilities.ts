@@ -44,10 +44,10 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // start the standing clip, so the press waits for the stance like every gated move.
   // The standing baton uppercut (#674) is a standing launcher for the same reason.
   if ((ability === 'lightLeft' || ability === 'lightRight' || ability === 'batonUpperStand') && p.crouch) return false;
-  // The Officer's standing lead kick (#678) is a standing kick: it starts from
-  // the stance, never out of the held crouch — the crouch press has its own
-  // declared crouch-kick route (#680).
-  if (ability === 'officerLeadKick' && p.crouch) return false;
+  // The Officer's standing kicks (#678, #679) start from the stance, never out
+  // of the held crouch — the front-leg crouch press has its own declared
+  // crouch-kick route (#680), and the Rear Kick button owns no crouching route.
+  if ((ability === 'officerLeadKick' || ability === 'officerRearKick') && p.crouch) return false;
   const a = p.action;
   if (!a) return true;
   const move = catalog[a.kind];

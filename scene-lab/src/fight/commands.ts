@@ -172,12 +172,14 @@ export function officerKickCommand(input: Input, facing: number, grounded: boole
  * resolves through the shared hand alternation to the approved left/right
  * standalone lights (#651) — neither launcher press is a light hand, so neither
  * advances that alternation; the Rear Kick button names the approved standing
- * rear-leg straight (#679). Down is more specific than up, exactly like the
+ * rear-leg straight (#679). That standing kick owns no crouching route, so the
+ * same button held Down answers nothing: `null` is the refused press, which never
+ * reaches the buffer (#688). Down stays more specific than up, exactly like the
  * Boxer's stance uppercut grammar. The human recognizer resolves the Lead Kick
  * press through `officerKickCommand`.
  */
-export function officerButton(button: PressButton, down = false, up = false): Attack | 'light' {
-  return button === 'light' ? down ? 'officerCrouchPunch' : up ? 'batonUpperStand' : 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'officerRearKick';
+export function officerButton(button: PressButton, down = false, up = false): Attack | 'light' | null {
+  return button === 'light' ? down ? 'officerCrouchPunch' : up ? 'batonUpperStand' : 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : down ? null : 'officerRearKick';
 }
 
 /**
@@ -187,9 +189,10 @@ export function officerButton(button: PressButton, down = false, up = false): At
  * shared gate refuses for a fighter that declares nothing behind them. The grammar
  * mirrors the Worker's special moves, so the pad reaches both shots through the same
  * semantic buttons and the touch panel keeps its dedicated direct buttons. No existing
- * mapping changes: a chord is answered only by a seat whose character declares that aim.
+ * mapping changes: a chord is answered only by a seat whose character declares that aim,
+ * and it keeps precedence over a plain standing-only press.
  */
-export function officerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack | 'light' {
+export function officerCommand(state: CommandState, input: Input, facing: number, now: number, grounded: boolean, button: PressButton): Attack | 'light' | null {
   const aim = officerChordAim(state, input, facing, now, grounded);
   if (aim) {
     state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;

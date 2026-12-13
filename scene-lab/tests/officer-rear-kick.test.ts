@@ -6,9 +6,10 @@ import { combatData, ATTACK_IDS, OFFICER_ATTACK_IDS } from '../src/fight/combat-
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { FIGHTERS, fighterAttackGrants, defineFighterRegistry } from '../src/fight/fighters.ts';
 import { celAt, moves, strikeAt } from '../src/fight/moves.ts';
-import { createFightState, directionFrame, idleInput, legacyMatch } from '../src/fight/state.ts';
+import { createFightState, directionFrame, idleInput, legacyMatch, seatRuntime } from '../src/fight/state.ts';
 import { stepFight, type Fight } from '../src/fight/model.ts';
 import { FightSession } from '../src/fight/session.ts';
+import { AbilityGate } from '../src/fight/abilities.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { actorSprite } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
@@ -344,6 +345,69 @@ test('the firearm chords, the dog chord, the baton, the crouching launcher, the 
   standing.round.dispose();
 });
 
+test('a held crouch refuses the rear kick in both seats and leaves no buffered kick', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const b = branch(seat);
+    const crouch = frame({ down: true });
+    step(b, crouch);
+    assert.equal(b.me.crouch, true, `${seat}: Down holds the Officer in the crouch stance`);
+    const seq = b.s.actionSeq;
+    const pressed = step(b, frame({ down: true }, [press('rearKick')]));
+    assert.equal(b.me.action, null, `${seat}: a Rear Kick press held Down starts no action`);
+    assert.equal(b.s.actionSeq, seq, `${seat}: the refused press issues no execution id`);
+    assert.equal(seatRuntime(b.s, seat).buffered, null, `${seat}: the refused press leaves no buffered kick`);
+    assert.deepEqual(pressed.filter(event => event.type === 'hit' || event.type === 'miss'), [], `${seat}: the refused press resolves no contact`);
+    // Releasing Down without a fresh press starts nothing, even after the
+    // buffered-request window has passed.
+    for (let i = 0; i < 30; i++) step(b, idle());
+    assert.equal(b.me.crouch, false, `${seat}: releasing Down stands the Officer back up`);
+    assert.equal(b.me.action, null, `${seat}: the release never starts a stored kick`);
+    assert.equal(b.s.actionSeq, seq, `${seat}: the release still issues no execution id`);
+    // The very same button from the stance starts the kick and lands one 21-HP mid hit.
+    step(b, kick());
+    assert.equal(kindOf(b.me), 'officerRearKick', `${seat}: a fresh standing press starts the rear kick`);
+    const done = finish(b);
+    const hits = done.events.filter(event => event.type === 'hit');
+    assert.equal(hits.length, 1, `${seat}: the fresh standing press lands exactly one hit`);
+    assert.equal(hits[0]!.attack, 'officerRearKick');
+    assert.equal(hits[0]!.power, 21, `${seat}: the clean hit keeps the 21-HP mid damage`);
+    assert.equal(b.other.hp, 200 - 21, `${seat}: one fresh hit takes 21`);
+    assert.equal(b.me.crouch, false, `${seat}: the standing kick finishes in the stance`);
+    b.round.dispose();
+  }
+});
+
+test('the held crouch keeps its own Lead Kick routes while the gate refuses the standing pair', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const crouchKick = branch(seat);
+    step(crouchKick, frame({ down: true }, [press('leadKick')]));
+    assert.equal(crouchKick.me.action?.kind, 'officerCrouchKick', `${seat}: Down + Lead Kick keeps the crouch kick`);
+    for (let i = 0; i < 80 && crouchKick.me.action; i++) step(crouchKick, frame({ down: true }));
+    crouchKick.round.dispose();
+
+    const sweep = branch(seat);
+    step(sweep, frame(sweep.facing === 1 ? { down: true, left: true } : { down: true, right: true }, [press('leadKick')]));
+    assert.equal(sweep.me.action?.kind, 'officerSweep', `${seat}: Down + Back + Lead Kick keeps the sweep`);
+    for (let i = 0; i < 80 && sweep.me.action; i++) step(sweep, frame({ down: true }));
+    sweep.round.dispose();
+  }
+});
+
+test('the shared gate refuses the standing rear kick out of a held crouch', () => {
+  const gate = new AbilityGate();
+  const state = createFightState('street', true, { p1: 'officer', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+  state.phase = 'fighting'; state.countdown = 0;
+  state.player.crouch = true;
+  assert.equal(gate.declares('officer', 'officerRearKick'), true, 'the Officer declares the rear kick');
+  assert.equal(gate.eligible(state, 'p1', 'officerRearKick'), false, 'a held crouch is not a standing stance');
+  assert.equal(gate.allows(state, 'p1', 'officerRearKick'), false, 'the crouched seat cannot start the standing kick');
+  let started = 0;
+  assert.equal(gate.request(state, 'p1', 'officerRearKick', () => { started++; }), false, 'the refused request runs no activation');
+  assert.equal(started, 0, 'no start happens behind the refusal');
+  state.player.crouch = false;
+  assert.equal(gate.allows(state, 'p1', 'officerRearKick'), true, 'the stance restores the standing kick');
+});
+
 test('hitstop holds the contact drawing and pause freezes the kick', () => {
   const b = branch('p1', 340);
   step(b, kick());
@@ -445,5 +509,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the re
 });
 
 test('the rear kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 54, 'the declared standing kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 55, 'the standing requirement of the rear kick moves the rules identity (#688)');
 });

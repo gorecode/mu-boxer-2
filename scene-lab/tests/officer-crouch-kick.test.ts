@@ -452,5 +452,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 54, 'the declared standing kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 55, 'the current rules identity version is pinned');
 });
