@@ -433,6 +433,7 @@ export const hud = {
     shotDown: 'ВЫСТРЕЛ ВНИЗ',
     baton: 'ДУБИНКА',
     batonReturn: 'ОБРАТНЫЙ УДАР ДУБИНКОЙ',
+    batonUpper: 'ДУБИНКА СНИЗУ ВВЕРХ',
     lightLeft: 'ЛЕВЫЙ ЛЁГКИЙ',
     lightRight: 'ПРАВЫЙ ЛЁГКИЙ',
   },

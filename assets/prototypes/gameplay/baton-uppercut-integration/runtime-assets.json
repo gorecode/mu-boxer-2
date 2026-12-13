@@ -1,0 +1,172 @@
+[
+ {
+  "key": "officer",
+  "index": 27,
+  "id": "baton-upper-rise",
+  "source": "handoff/precinct-graphics/baton-uppercuts/frames/rise.png",
+  "source_revision": "ce9a12bd7a9211bc329ba1531eaff6ae007d0088",
+  "source_sha256": "cd71ec31abfecf681d41395221ba7a7221c849175b46a241969f4311f60c51aa",
+  "runtime": "public/art/fight/officer-27.webp",
+  "runtime_sha256": "19a72577b13267613e58a2218e7054c76d0016c8834e1877ed52a88ac66916db",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1,
+  "measured_crown": 476.2,
+  "envelopes": [
+   {
+    "left": -163.7,
+    "bottom": 0,
+    "right": 265.4,
+    "top": 192.6
+   },
+   {
+    "left": -144.5,
+    "bottom": 192.6,
+    "right": 202.2,
+    "top": 476.2
+   }
+  ]
+ },
+ {
+  "key": "officer",
+  "index": 28,
+  "id": "baton-upper-rise-sweep",
+  "source": "handoff/precinct-graphics/baton-uppercuts/frames/rise-sweep.png",
+  "source_revision": "ce9a12bd7a9211bc329ba1531eaff6ae007d0088",
+  "source_sha256": "cfb7eb0483780f9db7125cb69cfbeb4f9e6915ee61dbaae714cf13662602d94c",
+  "runtime": "public/art/fight/officer-28.webp",
+  "runtime_sha256": "3773407624ea0816759f4cf701318206da4fb57b65a2f23ae095185bea61d1da",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1,
+  "measured_crown": 486.9,
+  "envelopes": [
+   {
+    "left": -157.3,
+    "bottom": 0,
+    "right": 170.1,
+    "top": 192.6
+   },
+   {
+    "left": -139.1,
+    "bottom": 192.6,
+    "right": 264.3,
+    "top": 486.9
+   }
+  ]
+ },
+ {
+  "key": "officer",
+  "index": 29,
+  "id": "baton-upper-rise-finish",
+  "source": "handoff/precinct-graphics/baton-uppercuts/frames/rise-finish.png",
+  "source_revision": "ce9a12bd7a9211bc329ba1531eaff6ae007d0088",
+  "source_sha256": "b8227ba13080aa7cb19a7c70e1a1ced76be0725a4333b336398f6c3ce7db6c49",
+  "runtime": "public/art/fight/officer-29.webp",
+  "runtime_sha256": "236d0420630ef90104cd4d5d4c11c2db72b5b50baf8b322133601c069a7e03aa",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1,
+  "measured_crown": 547.8,
+  "envelopes": [
+   {
+    "left": -157.3,
+    "bottom": 0,
+    "right": 166.9,
+    "top": 192.6
+   },
+   {
+    "left": -150.9,
+    "bottom": 192.6,
+    "right": 173.3,
+    "top": 547.8
+   }
+  ]
+ },
+ {
+  "key": "officer",
+  "index": 30,
+  "id": "baton-upper-rise-stow",
+  "source": "handoff/precinct-graphics/baton-uppercuts/frames/rise-stow.png",
+  "source_revision": "ce9a12bd7a9211bc329ba1531eaff6ae007d0088",
+  "source_sha256": "f5e94c16dc3d2ac4e51c5929e677b540fd0ea23b675b5bde38f334cf6bae4555",
+  "runtime": "public/art/fight/officer-30.webp",
+  "runtime_sha256": "4cbc119c0fe5137c61a2e2ae5f01e8a4f7a9244aac883235d1f83c46a1f709ca",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1,
+  "measured_crown": 550.0,
+  "envelopes": [
+   {
+    "left": -157.3,
+    "bottom": 0,
+    "right": 166.9,
+    "top": 192.6
+   },
+   {
+    "left": -135.9,
+    "bottom": 192.6,
+    "right": 111.3,
+    "top": 550.0
+   }
+  ]
+ },
+ {
+  "key": "officer",
+  "index": 31,
+  "id": "baton-upper-upright",
+  "source": "handoff/precinct-graphics/baton-uppercuts/frames/upright.png",
+  "source_revision": "ce9a12bd7a9211bc329ba1531eaff6ae007d0088",
+  "source_sha256": "c553a5dfaba10ae1fd71cfd7fbd2714485fbfbf9f24d84e54cfad2d6a5c482d3",
+  "runtime": "public/art/fight/officer-31.webp",
+  "runtime_sha256": "43b41f26f4b6fafa4972ad011c31dc9d2fe8bac22b43648084366c82825512a5",
+  "registration": {
+   "width": 692,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1,
+  "measured_crown": 557.5,
+  "envelopes": [
+   {
+    "left": -157.3,
+    "bottom": 0,
+    "right": 166.9,
+    "top": 192.6
+   },
+   {
+    "left": -143.4,
+    "bottom": 192.6,
+    "right": 140.2,
+    "top": 557.5
+   }
+  ]
+ }
+]

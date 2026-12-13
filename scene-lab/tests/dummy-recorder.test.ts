@@ -172,7 +172,7 @@ test('every attack injection is stored as the semantic command of its move, neve
     heelSlide: 'leadKick', crouchKick: 'leadKick', crouchSweep: 'leadKick', poke: 'light',
     shove: 'heavy', sweep: 'leadKick', overhead: 'rearKick', lowHigh: 'heavy',
     thrust: 'light', spin: 'heavy', dirtFlick: 'light', baton: 'heavy', batonReturn: 'heavy',
-    lightLeft: 'light', lightRight: 'light',
+    batonUpper: 'heavy', lightLeft: 'light', lightRight: 'light',
   };
   // The Officer shots (#520, #522) ship without a command mapping on purpose: their activation
   // boundary is the shared gate/session request until the input integration lands, so
@@ -214,6 +214,7 @@ test('the encoded commands match the recognizer: taps, back-forward and holds la
   assert.deepEqual(encoded('overhand'), [ev(), ev({ up: true }), pr('heavy')]);
   assert.deepEqual(encoded('jab'), [ev(), pr('light')]);
   assert.deepEqual(encoded('lowHigh'), [ev(), ev({ down: true }), pr('heavy')]);
+  assert.deepEqual(encoded('batonUpper'), [ev(), ev({ down: true }), pr('heavy')]);
 });
 
 test('an attack injection the model blocked stores nothing instead of inventing a move', () => {

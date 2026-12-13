@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
-import { spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
+import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
 import { SpriteManifestError, poseLimit as setPoseLimit, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
@@ -42,7 +42,7 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.ok(!('dirtClod' in combatData.geometry));
   assert.equal(setPoseLimit(false), 27);
   assert.equal(setPoseLimit(true), 26);
-  assert.equal(spriteSets.officer.count, 27);
+  assert.equal(spriteSets.officer.count, 32);
   assert.equal(spriteSets.dog.count, 17);
   const idle = { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 };
   const walk = { width: 620, height: 648, anchorX: 310, anchorY: 608, scale: 1.07 };
@@ -50,7 +50,7 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   const fall = { width: 640, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 };
   const baton = { width: 692, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 };
   assert.deepEqual(manifest.officer,
-    [idle, idle, walk, walk, walk, walk, walk, walk, shot, shot, shot, idle, idle, idle, idle, fall, fall, idle, idle, shot, baton, baton, baton, baton, baton, baton, baton]);
+    [idle, idle, walk, walk, walk, walk, walk, walk, shot, shot, shot, idle, idle, idle, idle, fall, fall, idle, idle, shot, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton, baton]);
   // The shepherd is one registered 1.189 frame table for every approved cel.
   assert.equal(manifest.dog.length, 17);
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });
@@ -59,6 +59,8 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.equal(combatData.geometry.officerShot.length, 3);
   assert.equal(combatData.geometry.officerShotDown.length, 1);
   assert.equal(combatData.geometry.officerBaton.length, 4);
+  assert.equal(combatData.geometry.officerBatonReturn.length, 3);
+  assert.equal(combatData.geometry.officerBatonUpper.length, 5);
   // The Officer light punches (#651): five approved cels in one separately
   // registered set, with the per-cel anchors that carry the approved step.
   assert.equal(spriteSets.officerLight.count, 5);
@@ -79,11 +81,16 @@ test('fighter selections resolve to a registered drawing for every move cel and 
   const fight = createFight('street', true, moves);
   fight.phase = 'fighting';
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), fighter = worker ? fight.worker : fight.player;
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind);
+    const fighter = worker ? fight.worker : fight.player;
     let time = 0;
     for (const cel of moves[kind].cels) {
       fighter.action = { kind, time: time + cel.duration / 2, connected: false };
-      const { category, index } = spriteSelection(fighter, worker, false, moves);
+      // The Officer resolves his approved clips through the idle-fallback drawing
+      // (#543); the Boxer and Worker keep the shared pose selection.
+      const { category, index } = officer
+        ? idleFallbackSprite('officer', fighter, time, undefined, moves)
+        : spriteSelection(fighter, worker, false, moves);
       assert.ok(index >= 0 && index < spriteSets[category].count, `${kind}: ${category}[${index}]`);
       assert.ok(manifest[category][index], `${kind}: ${category}[${index}] has no drawing`);
       time += cel.duration;

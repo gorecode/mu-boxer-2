@@ -430,6 +430,7 @@ export const hud = {
     shotDown: 'DOWN SHOT',
     baton: 'BATON',
     batonReturn: 'BATON RETURN',
+    batonUpper: 'BATON UPPERCUT',
     lightLeft: 'LEFT LIGHT',
     lightRight: 'RIGHT LIGHT',
   },

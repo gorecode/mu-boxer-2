@@ -162,6 +162,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   shotDown: [...FORWARD_BACK, relPress('light')],
   baton: [relPress('heavy')],
   batonReturn: [relPress('heavy')],
+  batonUpper: [relDir(REL_DOWN), relPress('heavy')],
   lightLeft: [relPress('light')],
   lightRight: [relPress('light')],
 };

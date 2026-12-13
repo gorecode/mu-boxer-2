@@ -157,8 +157,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * the approved planted right through the finite light-double recipe, so a moment
  * recorded before the change replays with another command history and another
  * contact result.
+ * Version 44 is that bump for the Officer's crouching baton uppercut (#675): the
+ * catalog gains the approved five-key rise, its one measured contact and the
+ * crouch-route mapping of the heavy button, so a moment recorded before the
+ * change replays with another command history and another contact result.
  */
-export const RULES_IDENTITY_VERSION = 43;
+export const RULES_IDENTITY_VERSION = 44;
 
 export interface RulesIdentity { version: number; digest: string }
 
