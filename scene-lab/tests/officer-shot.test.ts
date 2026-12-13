@@ -129,8 +129,9 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.deepEqual(downMove.cels.map(cel => cel.pose), [8, 9, 19, 19, 9, 8], 'the down cels reuse B\'s draw and holster keys around the approved down-aim key');
   for (const cel of downMove.cels) assert.deepEqual(cel.hit, [], 'the ranged active cel carries no melee strike zone');
   assert.deepEqual(combatData.geometry.officerShotDown.length, 1, 'one measured envelope for the down-aim key');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch'], 'the production Officer owns the walk, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the grounded sweep (#521, #569, #599, #522, #654, #651, #675, #680, #681)');
-  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'], 'the production Officer owns the walk, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the grounded sweep (#521, #569, #599, #522, #654, #651, #675, #680, #681)');
+  assert.deepEqual(fighterAttackGrants('officer', FIGHTERS), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+
   const gate = new AbilityGate();
   assert.equal(gate.allows(createFightState(), 'p1', 'shot'), false, 'the default lineup sits the Boxer, who owns no shot');
 });
@@ -1021,10 +1022,13 @@ test('the Officer chord routes through the shared command path while other seats
   const frame = (held: Partial<DirectionFrame>, events: InputEvent[] = []): FightInput =>
     ({ held: { ...directionFrame(idleInput()), ...held }, events, jump: false, dodge: false });
   const dirFrame = (held: Partial<DirectionFrame>): InputEvent[] => [{ type: 'directions', frame: { ...directionFrame(idleInput()), ...held } }];
-  // A plain leg press is undeclared and starts nothing.
-  session.stepFrame(frame({}, [...dirFrame({}), { type: 'press', button: 'leadKick' }]));
+  // A plain leg press resolves its own granted standing kick (#678), and the
+  // rear-kick press its own (#679): the chord below must still reach its aim.
+  session.stepFrame(frame({}, [...dirFrame({}), { type: 'press', button: 'rearKick' }]));
+  assert.equal(slot(s, 'p1').action?.kind, 'officerRearKick', 'a plain rear-kick press starts its own standing kick');
+  for (let i = 0; i < 80 && slot(s, 'p1').action; i++) session.stepFrame(frame({}, dirFrame({})));
+  assert.equal(slot(s, 'p1').action, null, 'the rear kick finishes before the chord');
   session.stepFrame(frame({}, dirFrame({})));
-  assert.equal(slot(s, 'p1').action, null, 'an undeclared press never invents a move');
   // Back → forward + light is the chord both the keyboard and the pad answer.
   session.stepFrame(frame(back, dirFrame(back)));
   session.stepFrame(frame({}, dirFrame({})));

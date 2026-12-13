@@ -51,8 +51,8 @@ test('the registry is the one declaration of identity, vitals, art and capabilit
   assert.equal(characterHp('officer'), combatData.fighters.worker.hp);
   assert.equal(characterWalkSpeed('officer'), combatData.fighters.worker.walk);
   assert.equal(characterWalkSpeed('boxer'), combatData.fighters.player.walk);
-  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the plain light punches, the heavy baton and the declared crouch-route Lead Kick answer; up + heavy stays the dog chord');
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch'], 'the approved walk C, stances, shot B, down-aim, dog call, baton pair, uppercut, both lights, the crouch kick and the sweep stay declared (#504, #521, #569, #599, #522, #654, #651, #675, #680, #681)');
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the plain light punches, the heavy baton and both declared leg buttons answer; up + heavy stays the dog chord');
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'], 'the approved walk C, stances, shot B, down-aim, dog call, baton pair, both uppercuts, both lights, the crouch kick, the sweep and both standing kicks stay declared (#504, #521, #569, #599, #522, #654, #651, #675, #674, #680, #681, #678, #679)');
   assert.deepEqual(FIGHTERS.descriptor('officer').art.states, { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 }, 'the approved crouch, guards, hit, fall and ground poses stay declared (#599, #600)');
   const officerWalk = FIGHTERS.descriptor('officer').art.walk;
   assert.deepEqual(officerWalk && [...officerWalk.poses], [2, 3, 4, 5, 6, 7], 'the signed walk C cels stay declared');
@@ -362,7 +362,9 @@ test('the gate keeps the grant and live eligibility split for registry character
   const gate = new AbilityGate();
   const state = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
   state.phase = 'fighting';
-  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch'], 'the Officer owns walking, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the sweep');
+  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'], 'the Officer owns walking, the guards, both shots, the dog call, the baton pair, the uppercut, both lights, the crouch kick and the sweep');
+
+
   assert.equal(gate.declares('officer', 'walk'), true, 'the declaration alone answers the walk');
   assert.equal(gate.declares('officer', 'crouch'), true, 'the declaration alone answers the crouch (#599)');
   assert.equal(gate.declares('officer', 'block'), true, 'the declaration alone answers the guard (#599)');
@@ -461,7 +463,9 @@ test('the rule-bearing descriptor slice feeds the rules identity projection', ()
   const data = ruleBearingFighterData();
   assert.deepEqual(Object.keys(data), FIGHTERS.ids);
   const officer = data.officer as Record<string, unknown>;
-  assert.deepEqual(officer.grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+  assert.deepEqual(officer.grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+
+
   assert.equal(officer.policy, 'officer');
   assert.equal('portrait' in officer, false, 'presentation-only data stays out of the identity');
   assert.equal('name' in officer, false);

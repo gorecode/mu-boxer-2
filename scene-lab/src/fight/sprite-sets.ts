@@ -1,4 +1,4 @@
-/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels, the approved baton return cels and the approved crouching uppercut cels; the light punches, the crouch kick and the grounded sweep own separately registered clip sets. */
+/** The two approved Officer idle cels, then the six approved walk C cels, the three approved shot B cels, the six state/reaction cels, the two summon cels, the approved down-aim cel, the approved baton single cels, the approved baton return cels and the approved crouching uppercut cels; the light punches, the crouch kick, the grounded sweep and the standing lead kick own separately registered clip sets. */
 export const officerIdleCount = 2;
 export const officerWalkBase = officerIdleCount;
 export const officerWalkCount = 6;
@@ -44,6 +44,8 @@ export const officerLightCount = officerLightLeftCount + officerLightRightCount;
 export const officerCrouchKickCount = 2;
 /** The approved Officer grounded sweep (#681): the crouched prepare and its contact, one clip set of two cels. */
 export const officerSweepCount = 2;
+/** The approved Officer standing lead kick (#678): the standing prepare and its contact, one clip set of two cels. */
+export const officerLeadKickCount = 2;
 /** The approved Officer standing rear kick (#679): the standing prepare and its extended contact, one clip set of two cels. */
 export const officerRearKickCount = 2;
 /** The approved Officer crouch punch (#677): the crouched prepare and its contact, one clip set of two cels. */
@@ -65,10 +67,11 @@ export const dogTugCount = 5;
  * state/reaction cels, the two summon cels, the approved down-aim cel, the four
  * baton single cels, the three baton return cels, the five crouching uppercut
  * cels and the five standing uppercut cels; the `officerLight` set owns the five
- * approved light-punch cels and the
- * `officerCrouchKick` set the two approved crouch-kick cels (#680) and the
+ * approved light-punch cels, the `officerCrouchKick` set the two approved
+ * crouch-kick cels (#680), the
  * `officerSweep` set the two approved grounded-sweep cels (#681), the
- * `officerRearKick` set the two approved standing rear-kick cels (#679), the
+ * `officerLeadKick` set the two approved standing front-kick cels (#678) and
+ * the `officerRearKick` set the two approved standing rear-kick cels (#679), the
  * `officerCrouchPunch` set the two approved crouching-punch cels (#677), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
@@ -88,6 +91,8 @@ export const spriteSets = {
   officerCrouchKick: { count: officerCrouchKickCount },
   /** The approved Officer grounded sweep (#681): the crouched prepare and its contact on the shared origin. */
   officerSweep: { count: officerSweepCount },
+  /** The approved Officer standing lead kick (#678): the standing prepare and its contact on the shared origin. */
+  officerLeadKick: { count: officerLeadKickCount },
   /** The approved Officer standing rear kick (#679): the standing prepare and its extended contact on the shared origin. */
   officerRearKick: { count: officerRearKickCount },
   /** The approved Officer crouch punch (#677): the crouched prepare and its contact on the shared origin. */

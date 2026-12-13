@@ -61,15 +61,19 @@ test('the worker pause guide does not promise boxer kicks', () => {
 
 test('the Officer pause guide shows both lights, the granted baton pair, both shots and the guards on both seats (#573, #599, #654, #675, #651)', () => {
   const entries = versusGuideEntries('officer');
-  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'officerCrouchPunch', 'officerSweep', 'baton', 'batonUpper', 'batonUpperStand', 'officerCrouchKick', 'officerRearKick', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the crouch punch, the grounded sweep, the baton pair, both launchers, the crouch kick, both shots, the dog call and the guards are the Officer guide’s rows');
-  const left = entries[0]!, right = entries[1]!, punch = entries[2]!, sweep = entries[3]!, baton = entries[4]!, upper = entries[5]!, standingUpper = entries[6]!, kick = entries[7]!, rear = entries[8]!, shot = entries[9]!, down = entries[10]!, dog = entries[11]!;
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'officerLeadKick', 'officerCrouchPunch', 'officerSweep', 'baton', 'batonUpper', 'batonUpperStand', 'officerCrouchKick', 'officerRearKick', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the standing kick, the crouch punch, the grounded sweep, the baton pair, the crouch kick, the rear kick, both shots, the dog call and the guards are the Officer guide’s rows');
+  const left = entries[0]!, right = entries[1]!, lead = entries[2]!, punch = entries[3]!, sweep = entries[4]!, baton = entries[5]!, upper = entries[6]!, standingUpper = entries[7]!, kick = entries[8]!, rear = entries[9]!, shot = entries[10]!, down = entries[11]!, dog = entries[12]!;
   // The plain Light button starts the approved standalone punches (#651); the
   // right's row teaches the chained double (#652): a second Light follows the landed left.
   assert.equal(versusEntryName(left, 'ru'), 'ЛЕВЫЙ ЛЁГКИЙ');
   assert.equal(versusEntryName(right, 'ru'), 'ПРАВЫЙ ЛЁГКИЙ');
   assert.equal(versusCommand(left, null, 'p1', 1, 'officer'), 'J');
   assert.equal(versusCommand(right, null, 'p2', -1, 'officer'), 'Num 7 → Num 7');
-  // Down + Light starts the crouching low punch on every device (#677).
+  // The standing kick row prints the plain declared Lead Kick (#678).
+  assert.equal(versusEntryName(lead, 'ru'), 'ПРЯМОЙ ПЕРЕДНЕЙ НОГОЙ');
+  assert.equal(versusCommand(lead, null, 'p1', 1, 'officer'), 'N');
+  assert.equal(versusCommand(lead, null, 'p2', -1, 'officer'), 'Num 1');
+  // The crouch punch row prints its Down + Light chord (#677).
   assert.equal(versusEntryName(punch, 'ru'), 'ПРЯМОЙ РУКОЙ ИЗ ПРИСЕДА');
   assert.equal(versusCommand(punch, null, 'p1', 1, 'officer'), '↓ + J');
   assert.equal(versusCommand(punch, null, 'p2', -1, 'officer'), '↓ + Num 7');
@@ -121,7 +125,7 @@ test('the Officer pause guide shows both lights, the granted baton pair, both sh
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'batonUpperStand'), `${character} keeps no standing launcher row`);
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerCrouchPunch'), `${character} keeps no crouch-punch row`);
     assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerCrouchKick'), `${character} keeps no crouch-kick row`);
-    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerRearKick'), `${character} keeps no rear-kick row`);
+    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerLeadKick'), `${character} keeps no standing-kick row`);
   }
 });
 

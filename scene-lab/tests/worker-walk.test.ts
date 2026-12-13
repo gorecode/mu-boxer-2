@@ -600,7 +600,7 @@ test('every versus-only fighter walks by its profile and keeps idle-only request
           p2: seat === 'p2' ? seatFrame({}, [press(button)]) : seatFrame(),
         });
         const owned = character === 'officer'
-          ? button === 'heavy' ? 'baton' : button === 'light' ? 'lightLeft' : button === 'rearKick' ? 'officerRearKick' : null
+          ? button === 'heavy' ? 'baton' : button === 'light' ? 'lightLeft' : button === 'leadKick' ? 'officerLeadKick' : button === 'rearKick' ? 'officerRearKick' : null
           : null;
         assert.equal(me.action?.kind ?? null, owned, `${character} at ${seat}: ${button} answers its own declaration`);
         for (let i = 0; i < 80 && me.action !== null; i++) run(r, .02, {}, {});

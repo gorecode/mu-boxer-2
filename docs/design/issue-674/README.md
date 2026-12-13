@@ -85,7 +85,7 @@ Hitstop держит контактный рисунок, пауза замор�
 
 ## Проверки
 
-- `cd scene-lab && npm run check` — типы, lint, 1721 unit-тест и сборка.
+- `cd scene-lab && npm run check` — типы, lint, 1732 unit-теста и сборка.
 - `npx playwright test tests/officer-baton-upper-stand.spec.ts --project=desktop`
   — зеркало с двумя клавиатурными местами (промах на открытии, попадание,
   оба направления, стоячий блок, близкий промах, обычный лёгкий после удара),

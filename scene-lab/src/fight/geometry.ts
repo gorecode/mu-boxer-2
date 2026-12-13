@@ -50,13 +50,13 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // carries its own measured boxes, a live shot cel (#521, #522) its own per-key
   // envelope, the baton single (#654) its measured four-key envelope, the linked
   // return (#655) its own three-key envelope, the crouching uppercut (#675) its five
-  // measured keys, the standing uppercut (#674) its five measured keys, the light
-  // punches (#651) their measured five-cel set and the grounded sweep (#681) and
-  // the crouch punch (#677) their two-cel crouched sets. All use the registered anchor,
-  // scale and facing, and the same passive reactions and ending keep
-  // the idle envelope. The baton is his only melee strike; the shots carry no strike
-  // art, so their hit side stays empty. The family — declared in the descriptor
-  // registry — selects this resolver.
+  // measured keys, the standing baton uppercut (#674) its five measured keys, the
+  // light punches (#651) their measured five-cel set, the grounded sweep (#681),
+  // the standing kicks (#678, #679) and the crouch punch (#677) their two-cel
+  // sets. All use the registered anchor, scale and facing, and the same passive
+  // reactions and ending keep the idle envelope. The baton is his only melee
+  // strike; the shots carry no strike art, so their hit side stays empty. The
+  // family — declared in the descriptor registry — selects this resolver.
   if (fighterGeometryFamily(character, fighters) === 'officer') {
     const clip = f.action?.kind === 'shot' ? 'shot' as const
       : f.action?.kind === 'shotDown' ? 'shotDown' as const
@@ -68,6 +68,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
       : f.action?.kind === 'lightRight' ? 'lightRight' as const
       : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
       : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
+      : f.action?.kind === 'officerLeadKick' ? 'officerLeadKick' as const
       : f.action?.kind === 'officerRearKick' ? 'officerRearKick' as const
       : f.action?.kind === 'officerCrouchPunch' ? 'officerCrouchPunch' as const : null;
     const cel = clip ? celAt(clip, f.action!.time, catalog).cel : null;

@@ -136,9 +136,10 @@ test('the rear kick is one authored two-cel clip with one mid contact and the pr
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher, the lights, the crouch kick and the grounded sweep.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerCrouchPunch']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+
   assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Rear Kick button is declared');
   assert.ok(!FIGHTERS.descriptor('officer').grants.includes('leadKick'), 'the standing front kick stays ungranted');
   const manifest = validateSpriteManifest(manifestJson);
@@ -259,15 +260,18 @@ test('a held mid guard blocks the rear kick without health damage, and a clean h
   }
 });
 
-test('the rear kick works while the front kick is ungranted, and a seat without the grant stays harmless', () => {
-  // The production Officer owns the rear kick but not the standing Lead Kick.
+test('the rear kick works beside the granted front kick, and a seat without the grant stays harmless', () => {
+  // The production Officer owns both standing kicks; the rear kick still starts
+  // with the front kick granted, and the plain Lead Kick press keeps its own
+  // standing front kick instead of the rear route.
   const b = branch('p1', 340);
   step(b, frame({}, [press('leadKick')]));
-  assert.equal(b.me.action, null, 'the ungranted standing front kick starts nothing');
+  assert.equal(kindOf(b.me), 'officerLeadKick', 'the granted standing front kick starts its own kick');
+  for (let i = 0; i < 80 && b.me.action; i++) step(b, idle());
   step(b, kick());
-  assert.equal(kindOf(b.me), 'officerRearKick', 'the rear kick still starts without the front-kick grant');
+  assert.equal(kindOf(b.me), 'officerRearKick', 'the rear kick still starts beside the front-kick grant');
   const done = finish(b);
-  assert.equal(done.events.filter(event => event.type === 'hit').length, 1, 'the ungranted sibling never blocks the rear kick');
+  assert.equal(done.events.filter(event => event.type === 'hit').length, 1, 'the sibling kick never blocks the rear kick');
   b.round.dispose();
 
   // A staged descriptor without the rear-kick grant refuses the same button with
@@ -333,7 +337,8 @@ test('the firearm chords, the dog chord, the baton, the crouching launcher, the 
   assert.equal(standing.me.action?.kind, 'officerRearKick', 'the Rear Kick button starts the rear kick');
   finish(standing);
   step(standing, frame({}, [press('leadKick')]));
-  assert.equal(standing.me.action, null, 'the standing Lead Kick still starts nothing');
+  assert.equal(standing.me.action?.kind, 'officerLeadKick', 'the standing Lead Kick keeps its own front kick');
+  for (let i = 0; i < 80 && standing.me.action; i++) step(standing, idle());
   step(standing, frame({ down: true }, [press('leadKick')]));
   assert.equal(kindOf(standing.me), 'officerCrouchKick', 'Down + Lead Kick keeps the crouch kick');
   standing.round.dispose();
@@ -440,5 +445,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the re
 });
 
 test('the rear kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 49, 'the Rear Kick route and its measured contact move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 50, 'the Rear Kick route and its measured contact move the rules identity');
 });
