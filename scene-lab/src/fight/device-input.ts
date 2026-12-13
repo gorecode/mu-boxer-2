@@ -2,8 +2,10 @@ import type { FightInput } from './control-input.ts';
 import { neutralDirections, pad } from '../input/gamepad.ts';
 import { cutsceneSpaceLatched } from '../game/cutscene-hold.ts';
 import { PadFightInput, padHeldButtons, type PadFightButton, type PadFightPoll } from './pad-input.ts';
+import { isScrollableTechniqueButton, TechniqueTaps } from '../input/tap-gesture.ts';
 import type { LatencyPress } from './input-latency.ts';
 import { directionFrame, idleInput, type Attack, type Input, type InputEvent, type PressButton } from './model.ts';
+import type { DirectionFrame } from './types.ts';
 
 export type Button = Exclude<keyof Input, 'attackPressed' | 'attackPresses' | 'events'>;
 const DEFAULT_BINDINGS: Record<string, Button> = {
@@ -61,6 +63,10 @@ export function createDeviceInput(
 ): DeviceInput {
   const keys = new Map<string, Button>();
   const pointers = new Map<number, { action: Button; button: HTMLButtonElement }>();
+  /** Scrollable technique presses: the pointer is down, the move waits for a clean tap. */
+  const taps = new TechniqueTaps<{
+    action: Button; button: HTMLButtonElement; context: DirectionFrame; duplicate: boolean; trace?: number;
+  }>();
   const padInput = new PadFightInput(pad);
   let pendingJump = false;
   let pendingDodge = false;
@@ -75,6 +81,7 @@ export function createDeviceInput(
       try { held.button.releasePointerCapture(id); } catch { /* Capture already released. */ }
     }
     pointers.clear();
+    taps.clear();
     root.querySelectorAll('.touch-controls .active').forEach(button => button.classList.remove('active'));
   }
   function padInputHeld(): Input {
@@ -123,26 +130,36 @@ export function createDeviceInput(
     pendingEvents.push({ type: 'directions', frame: directionFrame(heldInput()) });
   }
   /** True when the event entered the queue; false means the queue refused it and it never reaches the model. */
-  function notePress(button: PressButton, trace?: number): boolean {
+  function notePress(button: PressButton, trace?: number, context?: DirectionFrame): boolean {
     if (pressLimitReached()) return false;
-    noteDirections();
-    pendingEvents.push(trace === undefined ? { type: 'press', button } : { type: 'press', button, trace });
+    // A deferred tap captured its chord at pointerdown: the strike resolves
+    // against that frame while the command history keeps reading real changes.
+    if (context === undefined) noteDirections();
+    if (context === undefined) {
+      pendingEvents.push(trace === undefined ? { type: 'press', button } : { type: 'press', button, trace });
+    } else {
+      pendingEvents.push(trace === undefined ? { type: 'press', button, context } : { type: 'press', button, trace, context });
+    }
     return true;
   }
-  function noteAttack(kind: Attack, trace?: number): boolean {
+  function noteAttack(kind: Attack, trace?: number, context?: DirectionFrame): boolean {
     if (pressLimitReached()) return false;
-    noteDirections();
-    pendingEvents.push(trace === undefined ? { type: 'attack', kind } : { type: 'attack', kind, trace });
+    if (context === undefined) noteDirections();
+    if (context === undefined) {
+      pendingEvents.push(trace === undefined ? { type: 'attack', kind } : { type: 'attack', kind, trace });
+    } else {
+      pendingEvents.push(trace === undefined ? { type: 'attack', kind, context } : { type: 'attack', kind, trace, context });
+    }
     return true;
   }
   /** Records the button; `false` reports an attack receipt the queue refused. */
-  function noteBinding(action: Button, duplicate = false, trace?: number): boolean {
+  function noteBinding(action: Button, duplicate = false, trace?: number, context?: DirectionFrame): boolean {
     if ((action as string) === 'dogSummon') { if (!duplicate) pendingDog = true; }
     else if (action === 'jump') { if (!duplicate) pendingJump = true; }
     else if (action === 'dodge') { if (!duplicate) pendingDodge = true; }
     else if (directionButtons.has(action)) noteDirections();
-    else if (attackButtons.has(action)) return !duplicate && notePress(action as PressButton, trace);
-    else if (directButtons.has(action)) return noteAttack(action as Attack, trace);
+    else if (attackButtons.has(action)) return !duplicate && notePress(action as PressButton, trace, context);
+    else if (directButtons.has(action)) return noteAttack(action as Attack, trace, context);
     return true;
   }
   /** Diagnostic id stamped onto the recorded receipt and its input event; absent without a latency sink. */
@@ -194,14 +211,28 @@ export function createDeviceInput(
       if (!active()) return;
       event.preventDefault();
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
-      pointers.set(event.pointerId, { action, button });
       const duplicate = padDuplicate(action);
       const trace = latencyRecords(action, duplicate) ? traceId() : undefined;
       if (trace !== undefined) latency?.press({ source: 'touch', request: action, at: performance.now(), eventAt: event.timeStamp, trace });
-      if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
+      // A technique of a panel that can scroll waits for the lift: the
+      // pointerdown only records the finger and the chord it was made in.
+      const deferred = isScrollableTechniqueButton(button);
+      const context = deferred ? directionFrame(heldInput()) : undefined;
+      pointers.set(event.pointerId, { action, button });
+      if (context !== undefined) taps.press(event.pointerId, { action, button, context, duplicate, trace }, event.clientX, event.clientY);
+      else if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
       button.classList.add('active');
     }, { signal });
+    button.addEventListener('pointermove', event => {
+      const scrolled = taps.move(event.pointerId, event.clientX, event.clientY);
+      if (scrolled) scrolled.button.classList.remove('active');
+    }, { signal });
     const release = (event: PointerEvent) => {
+      const tap = taps.release(event.pointerId);
+      if (tap && tap.tap && event.type === 'pointerup' && active()) {
+        const { action: released, context, duplicate, trace } = tap.value;
+        if (!noteBinding(released, duplicate, trace, context)) latency?.refuse(trace, 'queue-full', performance.now());
+      }
       pointers.delete(event.pointerId); if (directionButtons.has(action)) noteDirections();
       button.classList.toggle('active', [...Array.from(pointers.values(), held => held.action)].includes(button.dataset.input as Button));
     };

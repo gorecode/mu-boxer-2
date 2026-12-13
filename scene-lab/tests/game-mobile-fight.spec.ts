@@ -147,9 +147,10 @@ test('primary touch actions combine, rotate and pause inside the compact landsca
     let recognized = false;
     for (let attempt = 0; attempt < 3 && !recognized; attempt++) {
       expect(await runUntil(page, 2500, idle), 'the fighter is ready for the next action').toBe(true);
+      // A technique of the scrollable list commits on the clean lift, not on touch-down.
       await page.dispatchEvent(primary(leg), 'pointerdown', pointer(21));
-      recognized = await runUntil(page, 500, async () => await arena(page).getAttribute('data-player-action') === leg);
       await page.dispatchEvent(primary(leg), 'pointerup', pointer(21));
+      recognized = await runUntil(page, 500, async () => await arena(page).getAttribute('data-player-action') === leg);
       if (!recognized) await page.clock.runFor(600);
     }
     expect(recognized, `${leg} is recognized from the compact panel`).toBe(true);
