@@ -216,13 +216,13 @@ const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
   'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist'];
 /** The Worker panel: the same semantic core plus its own recipe macros (#303) and the shared dash (#441). */
 const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
-/** The Officer panel (#521, #569, #599, #522, #654, #655, #651, #680): ground walking, the crouch and guard stances, the light punches, the heavy baton with its return link, the declared Lead Kick button of the grounded crouch kick, both shots and the direct shepherd call button. */
-const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'shot', 'shotDown', 'dogSummon'];
+/** The Officer panel (#521, #569, #599, #522, #654, #655, #651, #680, #679): ground walking, the crouch and guard stances, the light punches, the heavy baton with its return link, the declared Lead and Rear Kick buttons of the grounded crouch kick and the standing rear kick, both shots and the direct shepherd call button. */
+const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'shot', 'shotDown', 'dogSummon'];
 
 /** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. */
 export function fighterTouchInputs(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly string[] {
   const fighter = source.descriptor(character);
-  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn' || grant === 'batonUpper' || grant === 'lightLeft' || grant === 'lightRight' || grant === 'officerCrouchKick')) {
+  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn' || grant === 'batonUpper' || grant === 'lightLeft' || grant === 'lightRight' || grant === 'officerCrouchKick' || grant === 'officerRearKick')) {
     return OFFICER_TOUCH_INPUTS;
   }
   if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block')) return SHARED_TOUCH_INPUTS;

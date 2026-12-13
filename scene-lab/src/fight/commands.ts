@@ -163,11 +163,12 @@ export function officerKickCommand(input: Input, facing: number, grounded: boole
  * read without opening a chord window (#636). The heavy button names the approved
  * baton single (#654), or the approved crouching launcher while down is held
  * (#675); the light button resolves through the shared hand alternation to the
- * approved left/right standalone lights (#651). The human recognizer resolves the
+ * approved left/right standalone lights (#651); the Rear Kick button names the
+ * approved standing rear-leg straight (#679). The human recognizer resolves the
  * Lead Kick press through `officerKickCommand`.
  */
 export function officerButton(button: PressButton, down = false): Attack | 'light' {
-  return button === 'light' ? 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'rearKick';
+  return button === 'light' ? 'light' : button === 'heavy' ? down ? 'batonUpper' : 'baton' : button === 'leadKick' ? 'leadKick' : 'officerRearKick';
 }
 
 /**

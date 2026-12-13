@@ -107,6 +107,9 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   // The crouch kick (#680) draws the approved two-cel set on the shared
   // registered origin; each pose carries its own measured crouched envelope.
   if (kind === 'officerCrouchKick') return combatData.geometry.officerCrouchKick[pose] ?? standing;
+  // The standing rear kick (#679) draws its own approved two-cel set on the same
+  // origin; each pose carries the measured standing envelope of that art.
+  if (kind === 'officerRearKick') return combatData.geometry.officerRearKick[pose] ?? standing;
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }

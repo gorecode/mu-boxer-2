@@ -1,0 +1,52 @@
+[
+ {
+  "key": "officerRearKick",
+  "index": 0,
+  "id": "officer-rear-kick-rear-kick-prepare",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/rear-kick-prepare.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "28ef9c014a382ba05dc61c34188c2d1fc9ed24021791ccba6cf265a5a1eec956",
+  "runtime": "public/art/fight/officer-rear-kick-0.webp",
+  "runtime_sha256": "7c134923b0e2d0cd4621a0437fa2c1b5d08f8773703795a51ba74bc7ca3ee540",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "support": {
+   "front": [
+    343,
+    570
+   ]
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ },
+ {
+  "key": "officerRearKick",
+  "index": 1,
+  "id": "officer-rear-kick-rear-kick-contact",
+  "source": "handoff/precinct-graphics/grounded-normals/frames/rear-kick-contact.png",
+  "source_revision": "795199eb7bc21d71647e1e83cc6110f95dcfbafb",
+  "source_sha256": "5f59670fc4a0091f7baf6715cf1d29efc39bcffd9ac22342c30ada938f4ce96c",
+  "runtime": "public/art/fight/officer-rear-kick-1.webp",
+  "runtime_sha256": "6857672ad5ef51f52cca43698627a9e6808461af0306f0284bd66e986e9104fa",
+  "registration": {
+   "width": 760,
+   "height": 590,
+   "anchorX": 466,
+   "anchorY": 570,
+   "scale": 1.07
+  },
+  "support": {
+   "front": [
+    343,
+    570
+   ]
+  },
+  "rgba_matches_source": true,
+  "sole_above_anchor": 1
+ }
+]
