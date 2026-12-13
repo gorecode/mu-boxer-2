@@ -108,6 +108,17 @@ const dummyFrame = (input: Input, events: readonly InputEvent[] = []): FightInpu
 
 const phaseNames = { windup: 'Замах', active: 'Контакт', settle: 'Выдержка', recovery: 'Возврат' } as const;
 
+/**
+ * The staged double's note follows the resolved outcome (#673): the same two
+ * scripted presses play an uninterrupted chain on a hit, a buffered standalone
+ * right after a blocked left, and no right at all after a whiff.
+ */
+const seriesNotes: Record<OutcomeId, string> = {
+  hit: 'Двойка: левая → правая, вторая начинается из достигнутой стойки без паузы.',
+  block: 'Двойка: блок гасит левую, звено не начинается — правая начинается позже отдельным одиночным приёмом из буфера.',
+  whiff: 'Двойка: левая промахивается, звено не начинается — правая не начинается.',
+};
+
 /** The registered call cel of the viewed idle-fallback actor; other fighters keep their ordinary drawing. */
 function summonCelOf(fight: Fight, actor: Fighter, scene: Scene): number | null {
   if (scene.source.descriptor(scene.character).art.spriteSet !== 'officer') return null;
@@ -151,8 +162,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
   return {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,
-    note: meta.series
-      ? 'Двойка: левая → правая, вторая начинается из достигнутой стойки без паузы.'
+    note: meta.series ? seriesNotes[outcome]
       : `${meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : ''}`,
     setup(): Fight {
       const fight = previewFight(character, matchup, source);
