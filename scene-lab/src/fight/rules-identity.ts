@@ -170,8 +170,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * with the `down` knockdown instead of the ungranted braced sweep, so a moment
  * recorded before the change replays with another command history and another
  * contact result.
+ * Version 47 is that bump for the Officer's standing rear kick (#679): the
+ * declared Rear Kick button now resolves the approved two-cel standing rear-leg
+ * straight with its own measured mid contact, so a moment recorded before the
+ * change replays with another command history and another contact result.
  */
-export const RULES_IDENTITY_VERSION = 46;
+export const RULES_IDENTITY_VERSION = 47;
 
 export interface RulesIdentity { version: number; digest: string }
 

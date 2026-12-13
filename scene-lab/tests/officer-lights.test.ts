@@ -109,9 +109,9 @@ test('the two lights are one approved five-cel set, one contact each, and the pr
   for (const cel of left.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerLight[cel.pose]);
   for (const cel of right.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerLight[cel.pose]);
   // The production declaration and the shared Light button.
-  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
   assert.ok(fighterTouchInputs('officer').includes('light'), 'the Officer touch panel keeps the plain Light button');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerLight.map(entry => entry.anchorX), [309.5, 305.5, 292, 326, 326]);

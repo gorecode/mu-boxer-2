@@ -39,9 +39,9 @@ test('worker cards select the existing worker move, not the boxer scene with the
 
 test(`the officer's owned moves yield exactly their cards`, () => {
   const officer = referenceEntries(characterById('officer'));
-  assert.equal(officer.length, 10);
+  assert.equal(officer.length, 11);
   assert.deepEqual(officer.map(entry => entry.scene.id),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'light-double']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'light-double']);
   assert.equal(referenceTarget('officer', 'shot')?.scene.move, 'shot');
   assert.equal(referenceTarget('officer', 'shotDown')?.scene.move, 'shotDown');
   assert.equal(referenceTarget('officer', 'baton')?.scene.move, 'baton');
@@ -57,6 +57,7 @@ test(`the officer's owned moves yield exactly their cards`, () => {
   assert.ok(referenceTarget('officer', 'officerCrouchKick')!.use.length > 0, 'the crouch kick card explains its use');
   assert.ok(referenceTarget('officer', 'lightLeft')!.use.length > 0, 'the left light card explains its use');
   assert.ok(referenceTarget('officer', 'officerSweep')!.use.length > 0, 'the sweep card explains its use');
+  assert.ok(referenceTarget('officer', 'officerRearKick')!.use.length > 0, 'the rear kick card explains its use');
   assert.ok(referenceTarget('officer', 'light-double')!.use.length > 0, 'the double card explains the transition');
   assert.equal(referenceTarget('officer', 'idle'), null, 'state scenes are not cards');
 });

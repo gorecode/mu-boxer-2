@@ -155,17 +155,25 @@ test('the campaign Officer answers his chord, the plain light punches and the pl
     return { session: new FightSession('street', false, s), s };
   };
   const declared = FIGHTERS.descriptor('officer').commands;
+  assert.deepEqual(declared, ['light', 'heavy', 'leadKick', 'rearKick'], 'the leg buttons are declared before their grants gate them');
 
-  // Plain Heavy starts the granted baton; the other undeclared buttons start nothing
-  // and are never buffered.
+  // The declared leg buttons answer their own routes: the standing Lead Kick is
+  // not granted yet, so it starts nothing and waits in the buffer; the granted
+  // Rear Kick starts its own approved standing action (#679, #680).
+  const lead = officerRound();
+  lead.session.stepFrame(frame({}, [...dirs(), press('leadKick')]));
+  assert.equal(kindOf(lead.s.player), null, 'an ungranted standing Lead Kick starts nothing');
+  assert.ok(lead.s.buffered, 'the declared Lead Kick press waits in the buffer');
+  assert.equal(lead.s.actionSeq, 0);
+  lead.session.dispose();
+  const rear = officerRound();
+  rear.session.stepFrame(frame({}, [...dirs(), press('rearKick')]));
+  assert.equal(kindOf(rear.s.player), 'officerRearKick', 'the granted Rear Kick starts its standing kick');
+  assert.equal(rear.s.actionSeq, 1);
+  rear.session.dispose();
+
+  // Plain Heavy starts the granted baton.
   const quiet = officerRound();
-  for (const button of ['leadKick', 'rearKick'] as const) {
-    for (let i = 0; i < 20; i++) quiet.session.stepFrame(frame());
-    quiet.session.stepFrame(frame({}, [...dirs(), press(button)]));
-    assert.equal(kindOf(quiet.s.player), null, `a plain ${button} press starts nothing`);
-    if (!declared.includes(button)) assert.equal(quiet.s.buffered, null, `a plain ${button} press is never buffered`);
-  }
-  assert.equal(quiet.s.actionSeq, 0);
   quiet.session.stepFrame(frame({}, [...dirs(), press('heavy')]));
   assert.equal(kindOf(quiet.s.player), 'baton', 'plain Heavy starts the granted baton single (#654)');
   assert.equal(quiet.s.actionSeq, 1);

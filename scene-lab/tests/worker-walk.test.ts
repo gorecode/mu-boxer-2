@@ -579,7 +579,7 @@ test('every versus-only fighter walks by its profile and keeps idle-only request
     const profile = humanProfile(character);
     // The walk stays real: the versus-only fighter moves at its declared speed.
     assert.ok(Number.isFinite(profile.walkSpeed) && profile.walkSpeed > 0, `${character}: positive finite walk speed`);
-    assert.deepEqual([...profile.buttons], ['light', 'heavy', 'leadKick'], `${character}: the Light punches, the Heavy baton and the declared crouch-route Lead Kick answer (#651, #680, #681)`);
+    assert.deepEqual([...profile.buttons], ['light', 'heavy', 'leadKick', 'rearKick'], `${character}: the Light punches, the Heavy baton and the declared crouch-route Lead Kick answer (#651, #680, #681)`);
     for (const seat of ['p1', 'p2'] as const) {
       const matchup: RoundMatchup = seat === 'p1' ? { p1: character, p2: 'boxer' } : { p1: 'boxer', p2: character };
       const { round: r, s } = round(matchup);
@@ -600,7 +600,7 @@ test('every versus-only fighter walks by its profile and keeps idle-only request
           p2: seat === 'p2' ? seatFrame({}, [press(button)]) : seatFrame(),
         });
         const owned = character === 'officer'
-          ? button === 'heavy' ? 'baton' : button === 'light' ? 'lightLeft' : null
+          ? button === 'heavy' ? 'baton' : button === 'light' ? 'lightLeft' : button === 'rearKick' ? 'officerRearKick' : null
           : null;
         assert.equal(me.action?.kind ?? null, owned, `${character} at ${seat}: ${button} answers its own declaration`);
         for (let i = 0; i < 80 && me.action !== null; i++) run(r, .02, {}, {});

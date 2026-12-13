@@ -125,7 +125,7 @@ test('the states the Officer does not declare stay refused in a live seat', () =
 });
 
 test('the officer panel and idle adapter agree with the declarations', () => {
-  assert.deepEqual([...fighterTouchInputs('officer')], ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'shot', 'shotDown', 'dogSummon']);
+  assert.deepEqual([...fighterTouchInputs('officer')], ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'shot', 'shotDown', 'dogSummon']);
   // The idle adapter reads the same declared clip the presentation draws.
   assert.ok(officerIdleIndex(0.1) === 0 || officerIdleIndex(0.1) === 1);
 });

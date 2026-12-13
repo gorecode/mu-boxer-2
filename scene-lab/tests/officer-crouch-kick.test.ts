@@ -125,10 +125,10 @@ test('the crouch kick is one authored two-cel clip with one low contact and the 
   // The production grant list keeps the standing pair, both shots, the dog call,
   // the crouching launcher and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
   assert.deepEqual(fighterAttackGrants('officer'),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick'], 'the Lead Kick button is declared');
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead Kick button is declared');
   const manifest = validateSpriteManifest(manifestJson);
   assert.deepEqual(manifest.officerCrouchKick, [
     { width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 },
@@ -258,14 +258,19 @@ test('the specific Down + Back route stays distinct and the other ungranted sibl
     for (let i = 0; i < 80 && b.me.action; i++) step(b, idle());
     b.round.dispose();
   }
-  // The standing Lead Kick and the undeclared rear kick stay refused the same way.
-  for (const press of [frame({}, [{ type: 'press', button: 'leadKick' }]), frame({ down: true }, [{ type: 'press', button: 'rearKick' }])]) {
+  // The standing Lead Kick stays refused while its standing clip is not granted;
+  // the separately granted Rear Kick button answers a distinct action (#679).
+  for (const press of [frame({}, [{ type: 'press', button: 'leadKick' }])]) {
     const b = branch('p1');
     step(b, press);
-    assert.equal(b.me.action, null, 'an ungranted sibling button starts nothing');
+    assert.equal(b.me.action, null, 'the ungranted standing front kick starts nothing');
     assert.equal(b.s.actionSeq, 0, 'no execution id');
     b.round.dispose();
   }
+  const rear = branch('p1');
+  step(rear, frame({}, [{ type: 'press', button: 'rearKick' }]));
+  assert.equal(rear.me.action?.kind, 'officerRearKick', 'the granted Rear Kick button owns its standing kick');
+  rear.round.dispose();
 });
 
 test('the firearm chords, the dog chord, the baton, the crouching launcher and the lights keep their precedence', () => {
@@ -419,7 +424,7 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
   // The touch panel reaches the declared Lead Kick button on the Officer row.
   const panel = fighterTouchInputs('officer');
   assert.ok(panel.includes('leadKick'), 'the Officer panel prints the Lead Kick button');
-  assert.ok(!panel.includes('rearKick'), 'the ungranted rear kick stays off the panel');
+  assert.ok(panel.includes('rearKick'), 'the granted rear kick prints its own button');
   // The DEV viewer card carries the approved copy and the real scene.
   const card = referenceTarget('officer', 'officerCrouchKick');
   assert.equal(card?.scene.move, 'officerCrouchKick');
@@ -444,5 +449,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 46, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 47, 'the Lead Kick crouch routes and their measured contacts move the rules identity');
 });
