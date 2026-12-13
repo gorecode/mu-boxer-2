@@ -104,8 +104,8 @@ test('the crouching uppercut is one authored five-key clip with one active conta
   for (const cel of m.cels) assert.deepEqual(cel.hurt, measured[cel.pose - 27]);
   // The production grant list keeps the standing pair, both shots, the dog call and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick']);
   assert.equal(FIGHTERS.descriptor('officer').poseLimit, 31, 'the approved upright finish ends the officer set');
   const manifest = validateSpriteManifest(manifestJson);
   for (const [index, id] of [[27, 'rise'], [28, 'rise-sweep'], [29, 'rise-finish'], [30, 'rise-stow'], [31, 'upright']] as const) {

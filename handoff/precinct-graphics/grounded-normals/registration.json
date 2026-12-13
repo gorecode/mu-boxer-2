@@ -1,0 +1,274 @@
+{
+  "canvas": [
+    760,
+    590
+  ],
+  "anchor": [
+    466,
+    570
+  ],
+  "scale": 1.07,
+  "facing": "left",
+  "timelines": {
+    "crouch-punch": [
+      [
+        "crouch",
+        540
+      ],
+      [
+        "crouch-punch-prepare",
+        60
+      ],
+      [
+        "crouch-punch-contact",
+        70
+      ],
+      [
+        "crouch-punch-prepare",
+        50
+      ],
+      [
+        "crouch",
+        840
+      ]
+    ],
+    "lead-kick": [
+      [
+        "idle",
+        540
+      ],
+      [
+        "lead-kick-prepare",
+        80
+      ],
+      [
+        "lead-kick-contact",
+        90
+      ],
+      [
+        "lead-kick-prepare",
+        60
+      ],
+      [
+        "idle",
+        840
+      ]
+    ],
+    "rear-kick": [
+      [
+        "idle",
+        540
+      ],
+      [
+        "rear-kick-prepare",
+        110
+      ],
+      [
+        "rear-kick-contact",
+        110
+      ],
+      [
+        "rear-kick-prepare",
+        70
+      ],
+      [
+        "idle",
+        840
+      ]
+    ],
+    "crouch-kick": [
+      [
+        "crouch",
+        540
+      ],
+      [
+        "crouch-kick-prepare",
+        80
+      ],
+      [
+        "crouch-kick-contact",
+        80
+      ],
+      [
+        "crouch-kick-prepare",
+        60
+      ],
+      [
+        "crouch",
+        840
+      ]
+    ],
+    "sweep": [
+      [
+        "crouch",
+        540
+      ],
+      [
+        "sweep-prepare",
+        110
+      ],
+      [
+        "sweep-contact",
+        100
+      ],
+      [
+        "sweep-prepare",
+        90
+      ],
+      [
+        "crouch",
+        840
+      ]
+    ]
+  },
+  "measurements": {
+    "crouch-punch-prepare": {
+      "support": {
+        "front": [
+          346,
+          570
+        ],
+        "rear": [
+          574,
+          564
+        ]
+      },
+      "bbox": [
+        306,
+        176,
+        614,
+        570
+      ]
+    },
+    "crouch-punch-contact": {
+      "support": {
+        "front": [
+          346,
+          570
+        ],
+        "rear": [
+          574,
+          564
+        ]
+      },
+      "bbox": [
+        250,
+        183,
+        614,
+        570
+      ]
+    },
+    "lead-kick-prepare": {
+      "support": {
+        "rear": [
+          585,
+          566
+        ]
+      },
+      "bbox": [
+        427,
+        57,
+        676,
+        566
+      ]
+    },
+    "lead-kick-contact": {
+      "support": {
+        "rear": [
+          586,
+          566
+        ]
+      },
+      "bbox": [
+        266,
+        57,
+        682,
+        566
+      ]
+    },
+    "rear-kick-prepare": {
+      "support": {
+        "front": [
+          343,
+          570
+        ]
+      },
+      "bbox": [
+        232,
+        58,
+        514,
+        570
+      ]
+    },
+    "rear-kick-contact": {
+      "support": {
+        "front": [
+          343,
+          570
+        ]
+      },
+      "bbox": [
+        60,
+        57,
+        545,
+        570
+      ]
+    },
+    "crouch-kick-prepare": {
+      "support": {
+        "rear": [
+          575,
+          564
+        ]
+      },
+      "bbox": [
+        295,
+        174,
+        613,
+        564
+      ]
+    },
+    "crouch-kick-contact": {
+      "support": {
+        "rear": [
+          574,
+          564
+        ]
+      },
+      "bbox": [
+        187,
+        174,
+        613,
+        564
+      ]
+    },
+    "sweep-prepare": {
+      "support": {
+        "rear": [
+          574,
+          564
+        ]
+      },
+      "bbox": [
+        355,
+        229,
+        611,
+        567
+      ]
+    },
+    "sweep-contact": {
+      "support": {
+        "rear": [
+          573,
+          564
+        ]
+      },
+      "bbox": [
+        198,
+        242,
+        712,
+        564
+      ]
+    }
+  }
+}

@@ -21,7 +21,7 @@ export type VoluntaryAbility =
   | 'leadKick' | 'rearKick' | 'crouchKick' | 'crouchSweep' | 'doublePiston' | 'heelSlide' | 'rising' | 'long'
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'baton' | 'batonReturn' | 'batonUpper'
-  | 'dogSummon' | 'lightLeft' | 'lightRight';
+  | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -103,7 +103,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'dogSummon', 'lightLeft', 'lightRight'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -307,6 +307,9 @@ const WORKER: FighterDescriptor = {
  * rises through the baton uppercut and finishes standing. The light button
  * starts the approved standalone left and right (#651) through the shared
  * hand alternation; with up held Heavy stays the dog chord's press on every device.
+ * The declared Lead Kick button answers the grounded crouching route (#680):
+ * Down without relative Back starts the approved short low kick, and Down with
+ * relative Back keeps the more specific sweep route distinct.
  */
 const OFFICER: FighterDescriptor = {
   id: 'officer',
@@ -320,8 +323,8 @@ const OFFICER: FighterDescriptor = {
     reactions: 'idle',
     states: { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 },
   },
-  commands: ['light', 'heavy'],
-  grants: ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight'],
+  commands: ['light', 'heavy', 'leadKick'],
+  grants: ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'lightLeft', 'lightRight', 'officerCrouchKick'],
   policy: 'officer',
   getup: 'natural',
   roster: false,
