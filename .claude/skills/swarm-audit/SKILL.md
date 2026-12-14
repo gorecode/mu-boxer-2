@@ -8,7 +8,7 @@ description: Audit unaudited merged swarm work in gorecode/mu-boxer-2 for implem
 From the mu-boxer-2 checkout on the designated factory host, run:
 
 ```sh
-python3 scripts/factory/swarm_audit.py --swarm
+python3 scripts/factory/audit_runner.py --mode manual
 ```
 
 This is the complete one-command audit. The launcher uses the current GitHub main
@@ -19,7 +19,7 @@ publishes a receipt only when that PR's technical and browser review is complete
 and its confirmed defect tasks are recorded. A range review reports each merged
 PR and each direct main change as its own entry; every entry needs its own exact
 revision and evidence, and a blocked entry leaves the others independently
-completable. Use `--swarm --status` for a preview with no GitHub writes. The
+completable. Use `--mode manual --status` for a preview with no GitHub writes. The
 designated host has the shared lock, the old audit journal, an
 authenticated `gh` session as `enikey87`, Codex CLI, Node 24, Git LFS, and Chrome.
 
