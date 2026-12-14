@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/factory'))
 import swarm_audit as audit
@@ -449,6 +449,106 @@ class DeliveryTest(unittest.TestCase):
 REAL_DELIVER = audit.deliver
 REAL_REVIEW = audit.review
 REAL_REVIEW_RANGE = audit.review_range
+
+
+class AuditScratchTest(unittest.TestCase):
+    def setUp(self):
+        storage = tempfile.TemporaryDirectory()
+        self.addCleanup(storage.cleanup)
+        self.directory = Path(storage.name)
+
+    def test_completed_and_failed_reviews_remove_build_data_and_keep_bounded_trace(self):
+        for failure in (False, True):
+            with self.subTest(failure=failure):
+                def reviewer(scratch, schema, output, prompt, lock):
+                    (scratch / 'dist').mkdir()
+                    (scratch / 'dist' / 'app.js').write_text('build')
+                    (scratch / 'transcript.log').write_bytes(b'x' * audit.TRANSCRIPT_TAIL + b'end')
+                    (directory / 'candidate.json').write_text('report')
+                    if failure:
+                        raise ValueError('review failed')
+
+                directory = self.directory / f'run-{failure}'
+                directory.mkdir()
+                with patch.object(audit, 'run_codex', side_effect=reviewer):
+                    if failure:
+                        with self.assertRaisesRegex(ValueError, 'review failed'):
+                            audit.review({'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}, directory, 3)
+                    else:
+                        audit.review({'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}, directory, 3)
+                self.assertEqual(list(directory.glob('scratch-*')), [])
+                self.assertEqual((directory / 'candidate.json').read_text(), 'report')
+                trace = directory / 'transcript-tail.log'
+                self.assertEqual(trace.stat().st_size, audit.TRANSCRIPT_TAIL)
+                self.assertTrue(trace.read_bytes().endswith(b'end'))
+
+    def test_range_reviews_isolate_scratch_and_keep_the_schema_evidence(self):
+        def reviewer(scratch, schema, output, prompt, lock):
+            (scratch / 'build').mkdir()
+            (scratch / 'build' / 'out.js').write_text('build')
+            (scratch / 'transcript.log').write_bytes(b'log')
+            (directory / 'candidate.json').write_text('{"entries": []}')
+
+        directory = self.directory / 'range'
+        directory.mkdir()
+        items = [{'kind': 'pr', 'pr': 99, 'issue': 98, 'head': HEAD}]
+        with patch.object(audit, 'run_codex', side_effect=reviewer):
+            self.assertEqual(audit.review_range({'base': BASE, 'head': HEAD}, items,
+                                                directory, 3), {'entries': []})
+        self.assertEqual(list(directory.glob('scratch-*')), [])
+        self.assertTrue((directory / 'report-schema.json').exists())
+        self.assertTrue((directory / 'transcript-tail.log').exists())
+
+    def test_unexpected_git_or_object_storage_is_preserved(self):
+        for storage_path in ('source/.git/lfs', 'alternate/objects'):
+            with self.subTest(storage_path=storage_path):
+                def reviewer(scratch, schema, output, prompt, lock):
+                    storage = scratch / storage_path
+                    storage.mkdir(parents=True)
+                    (storage / 'sentinel').write_text('preserve')
+
+                with patch.object(audit, 'run_codex', side_effect=reviewer), \
+                     self.assertRaisesRegex(RuntimeError, 'preserved'):
+                    audit.review({'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD},
+                                 self.directory, 3)
+                self.assertIn('preserve', [p.read_text()
+                                           for p in self.directory.glob(f'scratch-*/{storage_path}/sentinel')])
+
+    def test_reviewer_runs_in_isolated_scratch_with_a_bounded_environment(self):
+        batch = {'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}
+        observed = {}
+
+        def record(args, **kwargs):
+            scratch = Path(args[args.index('-C') + 1])
+            observed['scratch'] = scratch
+            observed['env'] = kwargs['env']
+            observed['transcript'] = (scratch / 'transcript.log').exists()
+            return Mock(returncode=0)
+
+        with patch.object(audit.subprocess, 'Popen', side_effect=record):
+            audit.review(batch, self.directory, 3)
+        self.assertTrue(observed['transcript'])
+        self.assertIn(str(self.directory), str(observed['scratch']))
+        self.assertEqual(observed['env']['TMPDIR'], str(observed['scratch']))
+        self.assertEqual(observed['env']['npm_config_cache'],
+                         str(observed['scratch'] / 'npm-cache'))
+        self.assertEqual(observed['env']['GIT_LFS_SKIP_SMUDGE'], '1')
+        self.assertIn('scratch data is removed when the reviewer exits',
+                      ' '.join(REAL_PROMPT(batch).split()))
+        self.assertEqual(list(self.directory.glob('scratch-*')), [])
+
+
+def REAL_PROMPT(batch):
+    """Rebuild the single-PR review prompt to keep the scratch rules pinned."""
+    captured = {}
+
+    def reviewer(scratch, schema, output, prompt, lock):
+        captured['prompt'] = prompt
+
+    with tempfile.TemporaryDirectory() as directory, \
+         patch.object(audit, 'run_codex', side_effect=reviewer):
+        audit.review(batch, Path(directory), 3)
+    return captured['prompt']
 
 
 class SwarmSelectionTest(unittest.TestCase):

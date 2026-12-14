@@ -264,7 +264,11 @@ python3 scripts/factory/swarm_watch.py \
 ## Периодический аудит
 
 `scripts/factory/swarm_audit.py` запускается каждые шесть часов на одном
-назначенном хосте. На текущем VPS он работает под `enikey`. Состояние всех
+назначенном хосте. The versioned entry point for this audit and for the manual
+mode is `scripts/factory/audit_runner.py`; its update contract and the host
+activation commands are in the
+[audit pack section](#audit-pack-entry-point-and-host-updates) below. На
+текущем VPS он работает под `enikey`. Состояние всех
 сессий лидера хранится в `~/projects/mu-boxer-workers/ops/audit`. С других
 хостов обращайтесь к этому запуску и его результатам. `--status` сверяет
 опубликованный диапазон. `--initialize <полный SHA>` однократно задаёт уже
@@ -294,7 +298,7 @@ Run `$swarm-audit` in Codex or `/swarm-audit` in Claude on the designated factor
 The same audit runs from the repository root with:
 
 ```sh
-python3 scripts/factory/swarm_audit.py --swarm
+python3 scripts/factory/audit_runner.py --mode manual
 ```
 
 The command selects merged factory PRs from main, even when Pages is behind.
@@ -305,8 +309,47 @@ still count. History through `b8cc0411d058b3d504e70ef911ebd1093646724a` is the
 original initialized audit baseline. The launcher checks the main history
 against that baseline, so a failed scan cannot silently skip merges.
 
-Use `--swarm --status` to list pending PRs without GitHub writes. Logs and saved
+Use `--mode manual --status` to list pending PRs without GitHub writes. Logs and saved
 reports for this mode are under `audit/prs/<PR>-<merge SHA>/` in the same factory
 state directory. Direct main changes without a PR keep their report under
 `audit/direct/<merge SHA>/`. An incomplete review leaves its own PR eligible for a
 later run without blocking other merged PRs or a blocked publication range.
+
+## Audit pack entry point and host updates
+
+`scripts/factory/audit_runner.py` is the one versioned entry point for both audit
+modes. It reports the resolved launcher/skill revision, state compatibility, the
+real mode and the busy/completed disposition. Both modes use the existing audit
+state directory and the shared `audit.lock`; the state layout version is recorded
+in `state_format.json`, and each pack declares the formats it accepts in
+`scripts/factory/pack.json`.
+
+```sh
+python3 scripts/factory/audit_runner.py --version           # installed pack report
+python3 scripts/factory/audit_runner.py --mode scheduled    # published-range audit (cron semantics)
+python3 scripts/factory/audit_runner.py --mode manual       # manual swarm audit
+python3 scripts/factory/audit_runner.py --mode manual --status
+python3 scripts/factory/audit_runner.py --update --dry-run  # rehearse a pack switch
+python3 scripts/factory/audit_runner.py --update [main|SHA] # authorized host activation
+```
+
+An update verifies the prepared revision as a unit — manifest, launchers, skills,
+state compatibility and the prepared pack's own factory tests — then takes the
+audit lock briefly and switches the operational checkout with LFS smudge disabled.
+Failure rolls back to the previous revision; the old working pack, every pending
+run and every receipt stay untouched, and each attempt is appended to
+`updates.jsonl` in the state directory. A held audit lock reports `busy` (exit 3)
+and preserves the installed pack. Exit codes: 0 completed, 1 failed, 2 refused by
+contract, 3 busy. A locally present revision can be restored offline with
+`--update <revision>`.
+
+Host activation is a separate owner action, never part of a code delivery. After
+an authorized rehearsal on the designated host, the owner points the cron line at
+the entry point once, keeping the interval and the state location stable:
+
+```cron
+0 0,12 * * * /usr/bin/env PATH=/home/enikey/.n/bin:/home/enikey/.opencode/bin:/usr/local/bin:/usr/bin:/bin /usr/bin/python3 /home/enikey/projects/mu-boxer-gameplay/.workspaces/mu-boxer-2-audit-ops/scripts/factory/audit_runner.py --mode scheduled >> /home/enikey/projects/mu-boxer-workers/ops/audit/scheduler.log 2>&1
+```
+
+Updates never delete checkouts, `.git/lfs`, `/var/lib/lfs`, or any other Git LFS
+storage, and they never remove untracked user files.
