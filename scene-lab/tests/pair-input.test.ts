@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { createPairInput, settleMenuPulses, type PairEvent, type PairInputAdapter } from '../src/input/pair-input.ts';
 import { devicesEqual, freeSeat, keyboardAction, KEY_GROUPS, P1_KEYS, P2_KEYS, SEATS } from '../src/input/pair-seats.ts';
 import { armPadCapture, padCaptureActive } from '../src/input/pad-capture.ts';
+import { TAP_SLOP_PX } from '../src/input/tap-gesture.ts';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, KEYBOARD_ACTIONS, keyboardCodeMap, normalizePadProfile } from '../src/game/controls.ts';
 import { type Attack } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
@@ -1549,6 +1550,9 @@ test('a pending technique tap gates the resume and a pause invalidates it (#472)
   adapter.claimTouch('p1');
   adapter.drainEvents();
   const attacks = (result: ReturnType<Rig['input']>): unknown[] => result.events.filter(event => event.type === 'attack');
+  // The layer records the frame at the original contact; with no other finger
+  // down it is neutral, and the strike resolves against it explicitly (#725).
+  const neutralChord = { left: false, right: false, down: false, up: false, block: false };
 
   // The technique press records its pointer at once and commits only on a clean release.
   adapter.touchTapDown(1, 'crouchKick');
@@ -1556,7 +1560,7 @@ test('a pending technique tap gates the resume and a pause invalidates it (#472)
   assert.equal(adapter.resumeSafe(), false, 'the pending tap keeps the release gate closed');
   assert.equal(adapter.handsReleased(), false);
   adapter.touchTapUp(1);
-  assert.deepEqual(attacks(input('p1')), [{ type: 'attack', kind: 'crouchKick' }], 'the clean release commits exactly one move');
+  assert.deepEqual(attacks(input('p1')), [{ type: 'attack', kind: 'crouchKick', context: neutralChord }], 'the clean release commits exactly one move with its contact chord');
   assert.equal(adapter.resumeSafe(), true, 'the released pointer opens the gate');
   adapter.touchTapDown(2, 'leadKick');
   adapter.touchTapUp(2);
@@ -1583,7 +1587,7 @@ test('a pending technique tap gates the resume and a pause invalidates it (#472)
   // A fresh tap after the resume is one intended move.
   adapter.touchTapDown(4, 'crouchKick');
   adapter.touchTapUp(4);
-  assert.deepEqual(attacks(input('p1')), [{ type: 'attack', kind: 'crouchKick' }]);
+  assert.deepEqual(attacks(input('p1')), [{ type: 'attack', kind: 'crouchKick', context: neutralChord }]);
 
   // A cancelled pointer frees the gate and queues nothing.
   adapter.touchTapDown(5, 'crouchKick');
@@ -1605,6 +1609,81 @@ test('a pending technique tap gates the resume and a pause invalidates it (#472)
   adapter.touchTapUp(7);
   assert.deepEqual(input('p1').events, [], 'the cleared tap leaves nothing behind');
   assert.equal(adapter.resumeSafe(), true);
+});
+
+test('a deferred panel tap completes once inside its owner scope (#725)', () => {
+  const { adapter, input } = fixture();
+  adapter.claimTouch('p1');
+  adapter.drainEvents();
+  const buttons = (result: ReturnType<Rig['input']>): string[] =>
+    result.events.flatMap(event => event.type === 'press' ? [event.button] : []);
+  const attacks = (result: ReturnType<Rig['input']>): unknown[] => result.events.filter(event => event.type === 'attack');
+
+  // Two fingers lift in either order: both intended technique presses commit
+  // exactly once, and a repeated lift of the same pointer adds nothing.
+  for (const order of [[1, 2], [2, 1]] as const) {
+    const expected = order[0] === 1 ? ['leadKick', 'heavy'] : ['heavy', 'leadKick'];
+    adapter.touchTapDown(1, 'leadKick');
+    adapter.touchTapDown(2, 'heavy');
+    adapter.touchTapUp(order[0]);
+    adapter.touchTapUp(order[1]);
+    adapter.touchTapUp(order[0]);
+    assert.deepEqual(buttons(input('p1')), expected, `lift order ${order.join(' then ')} commits both once`);
+    assert.deepEqual(buttons(input('p1')), [], 'the completed taps replay nothing');
+  }
+
+  // A drag out and back is a scroll for good: the shared layer reports the
+  // crossing once and the lift on the button again commits nothing.
+  adapter.touchTapDown(3, 'crouchKick', undefined, { x: 10, y: 10 });
+  assert.equal(adapter.touchTapMove(3, 10 + TAP_SLOP_PX + 1, 10), true, 'past the slop the gesture is a drag');
+  assert.equal(adapter.touchTapMove(3, 10, 10), false, 'coming back does not re-arm the tap');
+  adapter.touchTapUp(3);
+  assert.deepEqual(attacks(input('p1')), [], 'the drag-out-and-back commits nothing');
+  assert.equal(adapter.resumeSafe(), true, 'the lift still frees the gate');
+
+  // A cancellation is idempotent: neither the cancel nor a late lift asks for the call.
+  adapter.touchTapDown(4, 'dogSummon');
+  adapter.touchTapCancel(4);
+  adapter.touchTapCancel(4);
+  assert.equal(input('p1').dog, undefined, 'the cancelled tap requests nothing');
+  adapter.touchTapUp(4);
+  assert.equal(input('p1').dog, undefined, 'a late lift of the cancelled pointer requests nothing');
+
+  // Pause and resume: the pending technique is retired, its pointer still gates
+  // the resume, and the release after the resume strikes in neither round.
+  adapter.touchTapDown(5, 'crouchKick');
+  adapter.suspend();
+  adapter.setCombat(false);
+  adapter.setMenu(true);
+  assert.equal(adapter.resumeSafe(), false, 'the pending tap keeps the gate closed');
+  adapter.setCombat(true);
+  adapter.setMenu(false);
+  adapter.touchTapUp(5);
+  assert.deepEqual(attacks(input('p1')), [], 'the old completion never strikes in the resumed round');
+  assert.equal(adapter.resumeSafe(), true);
+
+  // A seat switch is the same scope change: the press belonged to the ownership
+  // that ended, so the lift under the reclaimed panel commits nothing.
+  adapter.touchTapDown(6, 'leadKick');
+  adapter.setCpuSeat('p1');
+  assert.equal(adapter.touchSeat(), null);
+  adapter.setCpuSeat(null);
+  adapter.touchTapUp(6);
+  assert.equal(adapter.claimTouch('p1'), true);
+  adapter.touchTapUp(6);
+  assert.deepEqual(buttons(input('p1')), [], 'a completion from the previous seat never reaches the new one');
+
+  // The host's blur and reset path is a clear: the pending press dies with it.
+  adapter.touchTapDown(7, 'leadKick');
+  adapter.clear();
+  adapter.touchTapUp(7);
+  assert.deepEqual(buttons(input('p1')), [], 'the blurred press commits nothing');
+
+  // One fresh tap in the current scope still commits exactly once.
+  adapter.touchTapDown(8, 'leadKick');
+  adapter.touchTapUp(8);
+  assert.deepEqual(buttons(input('p1')), ['leadKick']);
+  assert.deepEqual(buttons(input('p1')), []);
 });
 
 /**
