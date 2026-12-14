@@ -549,6 +549,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
     canvas.dataset.workerBlocking = String(view.worker.blocking);
+    // Case Closed's observable pass (#733): the live folder and its world point, the
+    // same diagnostic contract the solo fight host keeps.
+    const folder = view.folder.active[0];
+    canvas.dataset.folders = String(view.folder.active.length);
+    canvas.dataset.folderOwner = folder?.owner ?? '';
+    canvas.dataset.folderX = folder ? folder.x.toFixed(1) : '';
+    canvas.dataset.folderY = folder ? folder.y.toFixed(1) : '';
+    canvas.dataset.folderAge = folder ? folder.age.toFixed(3) : '';
     // The dash diagnostics (#441/#447), the same contract the solo fight host keeps: the
     // phase of a dash in flight and the cooldown, for both seats.
     canvas.dataset.playerDash = view.player.dash ? `${dashPhase(view.player.dash)}@${view.player.dash.time.toFixed(3)}` : '';

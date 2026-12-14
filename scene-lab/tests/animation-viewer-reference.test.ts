@@ -39,12 +39,14 @@ test('worker cards select the existing worker move, not the boxer scene with the
 
 test(`the officer's owned moves yield exactly their cards`, () => {
   const officer = referenceEntries(characterById('officer'));
-  assert.equal(officer.length, 15);
+  assert.equal(officer.length, 16);
   assert.deepEqual(officer.map(entry => entry.scene.id),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'light-double']);
+    ['shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'light-double']);
 
   assert.equal(referenceTarget('officer', 'shot')?.scene.move, 'shot');
   assert.equal(referenceTarget('officer', 'shotDown')?.scene.move, 'shotDown');
+  assert.equal(referenceTarget('officer', 'folder')?.scene.move, 'folder');
+  assert.ok(referenceTarget('officer', 'folder')!.use.length > 0 && referenceTarget('officer', 'folder')!.limit.length > 0, 'the folder card explains its use and counterplay');
   assert.equal(referenceTarget('officer', 'baton')?.scene.move, 'baton');
   assert.equal(referenceTarget('officer', 'batonReturn')?.scene.move, 'batonReturn');
   assert.equal(referenceTarget('officer', 'batonUpper')?.scene.move, 'batonUpper');

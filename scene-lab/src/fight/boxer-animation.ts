@@ -100,6 +100,7 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
   const art = fighters.descriptor(character).art;
   const attack = f.action?.kind === 'shot' ? 'shot' as const
     : f.action?.kind === 'shotDown' ? 'shotDown' as const
+    : f.action?.kind === 'folder' ? 'folder' as const
     : f.action?.kind === 'baton' ? 'baton' as const
     : f.action?.kind === 'batonReturn' ? 'batonReturn' as const
     : f.action?.kind === 'batonUpper' ? 'batonUpper' as const
@@ -113,12 +114,13 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     : f.action?.kind === 'officerRearKick' ? 'officerRearKick' as const
     : f.action?.kind === 'officerCrouchPunch' ? 'officerCrouchPunch' as const : null;
   if (attack) {
-    // The light punches own a separate approved five-cel set (#651); the
-    // grounded sweep (#681), the crouch kick (#680), the standing kicks
-    // (#678, #679) and the crouch punch (#677) own separate two-cel sets; the
-    // shot, baton, both baton uppercuts and summon clips draw their registered
-    // cels from the base set.
-    const category: SpriteCategory = attack === 'lightLeft' || attack === 'lightRight' ? 'officerLight'
+    // The light punches own a separate approved five-cel set (#651); the Case
+    // Closed folder throw (#733) reuses that set's approved windup, release and
+    // recover keys; the grounded sweep (#681), the crouch kick (#680), the
+    // standing kicks (#678, #679) and the crouch punch (#677) own separate
+    // two-cel sets; the shot, baton, both baton uppercuts and summon clips draw
+    // their registered cels from the base set.
+    const category: SpriteCategory = attack === 'lightLeft' || attack === 'lightRight' || attack === 'folder' ? 'officerLight'
       : attack === 'officerCrouchKick' ? 'officerCrouchKick'
       : attack === 'officerSweep' ? 'officerSweep'
       : attack === 'officerLeadKick' ? 'officerLeadKick'

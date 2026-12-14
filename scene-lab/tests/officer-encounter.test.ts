@@ -42,7 +42,8 @@ test('the story route selects the Worker then the Officer, and the precinct stub
 test('the Officer walks in, takes a passive hit and answers at standing reach', () => {
   const s = officerFight();
   const session = new FightSession('street', false, s);
-  s.player.x = 400; s.worker.x = 1200;
+  // The walk runs beyond the Case Closed band too (#733): the whole arena is open.
+  s.player.x = 215; s.worker.x = 1385;
   s.shot.ammo.worker = 0; // The walk and melee contract runs on a spent magazine; the shot has its own coverage.
   session.start();
   // Out of range he closes the distance on his approved walk and keeps full HP.

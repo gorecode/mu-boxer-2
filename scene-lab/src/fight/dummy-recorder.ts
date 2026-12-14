@@ -156,6 +156,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   sweep: [relPress('leadKick')], overhead: [relPress('rearKick')],
   lowHigh: [relDir(REL_DOWN), relPress('heavy')],
   thrust: [...DOUBLE_FORWARD, relPress('light')],
+  folder: [...DOUBLE_FORWARD, relPress('light')],
   spin: [...DOUBLE_FORWARD, relPress('heavy')],
   dirtFlick: [...BACK_FORWARD, relPress('light')],
   shot: [...BACK_FORWARD, relPress('light')],

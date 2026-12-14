@@ -130,7 +130,10 @@ test('the close fallback waits for legal reach, grants and a standing stance', (
   far.officer.x = 300; far.opponent.x = 1300;
   const startX = far.officer.x;
   for (let i = 0; i < 90; i++) far.session.step(idleInput(), dt);
-  assert.equal(far.officer.action, null, 'outside the closing lunge reach the CPU approaches');
+  // The walk owns everything beyond the Case Closed band (#733); once he closes
+  // into that band the approved folder throw is the medium-range opening, never
+  // a lunge that cannot arrive.
+  assert.ok(far.officer.action === null || far.officer.action.kind === 'folder', 'outside the closing lunge reach the CPU approaches or opens the folder band');
   assert.ok(far.officer.x > startX, 'the Officer closes the distance on the walk');
 
   // Missing grant: the same named policy cannot invent an ungranted standing move.

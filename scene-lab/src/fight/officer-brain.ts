@@ -5,6 +5,7 @@ import { comboWindup, continuesRecipe, lightHandOf, lightKindOf, maxChain, start
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { startDogSummon } from './dog.ts';
+import { folderReady, folderReach, startFolder } from './folder.ts';
 import { specialReady } from './cooldowns.ts';
 import type { Attack } from './moves.ts';
 import { shotAmmo, shotDownInRange, shotInRange, startShot } from './shot.ts';
@@ -31,7 +32,7 @@ export const officerRetreatBelow = 300;
  * recipe.
  */
 export const OFFICER_POLICY_PATHS: readonly (readonly VoluntaryAbility[])[] = [
-  ['walk'], ['crouch'], ['shot'], ['shotDown'], ['dogSummon'],
+  ['walk'], ['crouch'], ['shot'], ['shotDown'], ['folder'], ['dogSummon'],
   ['lightLeft'], ['lightRight'], ['baton'], ['baton', 'batonReturn'],
   ['crouch', 'batonUpper'], ['batonUpperStand'], ['batonLunge'],
   ['crouch', 'officerCrouchPunch'], ['crouch', 'officerCrouchKick'], ['crouch', 'officerSweep'],
@@ -41,10 +42,11 @@ export const OFFICER_POLICY_PATHS: readonly (readonly VoluntaryAbility[])[] = [
 /**
  * Every voluntary ability this policy can request for its seat, derived from
  * its paths: walking, the held crouch of the close melee answer, both approved
- * shots, the repeatable shepherd call and the melee kit he owns — the standing
- * kit (#695) and the crouching low/launcher kit (#696). The tied-round rule
- * intersects this declaration with the fighter's grants (#626) and keeps a
- * dependent request reachable only through its whole path (#709).
+ * shots, the Case Closed folder throw, the repeatable shepherd call and the
+ * melee kit he owns — the standing kit (#695) and the crouching low/launcher
+ * kit (#696). The tied-round rule intersects this declaration with the
+ * fighter's grants (#626) and keeps a dependent request reachable only through
+ * its whole path (#709).
  */
 export const OFFICER_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(OFFICER_POLICY_PATHS.flat())];
 
@@ -71,6 +73,26 @@ export function officerShotDownOpportunity(context: CombatContext, seat: Seat): 
   const s = context.state, p = s[seatSlot[opponentSeat(seat)]];
   if (shotAmmo(s, seat) <= 0 || !shotDownInRange(context, seat)) return false;
   return p.hp > 0 && p.y === 0 && p.crouch && p.reaction === null && p.invulnerable <= 0;
+}
+
+/**
+ * Whether the medium band beyond the closing lunge (#733) offers the Case Closed
+ * throw: a grounded standing opponent whose center is outside the lunge's authored
+ * strike plus slide reach, still inside the folder's own release point plus travel,
+ * neither down, invulnerable nor already beaten, and no folder of this very seat in
+ * the air. The gun keeps its own priority above this band; the gate revalidates the
+ * grant, the stance and the one-live limit at the request itself.
+ */
+export function officerFolderOpportunity(context: CombatContext, seat: Seat): boolean {
+  const s = context.state, f = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]];
+  const lunge = context.moves.batonLunge;
+  const lungeReach = lunge.range + (lunge.slide?.distance ?? 0);
+  const gap = (p.x - f.x) * f.facing;
+  // A live shepherd of this seat owns its own exchange (#713): the folder is not
+  // stacked on the same bite, so the approved Warmup timeline keeps its window.
+  if (s.dogSummon.active[seatSlot[seat]] !== null) return false;
+  if (!folderReady(s, seat) || gap <= lungeReach || gap > folderReach) return false;
+  return p.hp > 0 && p.y === 0 && !p.crouch && p.reaction === null && p.invulnerable <= 0;
 }
 
 /**
@@ -149,17 +171,20 @@ function officerCrouchChoice(context: CombatContext, seat: Seat, gap: number): A
  * still reaches. Beyond the standing kit's close reach the same choice opens
  * the approved sliding baton lunge (#734) inside the authored strike plus slide
  * reach, so a mid-range target meets a grounded closing thrust instead of a
- * forever walk; farther out the unchanged approach still owns the step.
- * Against a crouching opponent the same fallback deliberately enters the held
- * crouch through that gate first and then plays the crouching low, sweep or
- * launcher chosen by guard and reach (#696); the launcher rises and finishes
- * upright, and every other crouching clip recovers into the held crouch until
- * the crouching situation ends. The repeatable shepherd call (#569, #644) also
- * rides the shared gate: a grounded opponent is the moment, and a live wait
- * simply refuses. The passive components still process damage, hitstop,
- * displacement, HP and the round result on the ordinary path. The policy runs
- * in either seat (#544): body, magazine, cooldown, call, walk and crouch grants
- * are all read by the seat it was built for.
+ * forever walk. Beyond the lunge the same spent-specials step opens Case Closed
+ * (#733): the folder flies one high forward pass, so the band up to the release
+ * point plus its authored travel answers with the throw; farther out the
+ * unchanged approach still owns the step. Against a crouching opponent the same
+ * fallback deliberately enters the held crouch through that gate first and then
+ * plays the crouching low, sweep or launcher chosen by guard and reach (#696);
+ * the launcher rises and finishes upright, and every other crouching clip
+ * recovers into the held crouch until the crouching situation ends. The
+ * repeatable shepherd call (#569, #644) also rides the shared gate: a grounded
+ * opponent is the moment, and a live wait simply refuses. The passive components
+ * still process damage, hitstop, displacement, HP and the round result on the
+ * ordinary path. The policy runs in either seat (#544): body, magazine,
+ * cooldown, call, walk, folder and crouch grants are all read by the seat it was
+ * built for.
  */
 export class OfficerBrain implements CpuPolicy {
   private readonly context: CombatContext;
@@ -262,6 +287,12 @@ export class OfficerBrain implements CpuPolicy {
         : officerShotOpportunity(this.context, this.seat) && startShot(this.context, this.seat);
       if (fired) return;
     }
+    // Case Closed (#733): with the gun and the call out of the way, the medium band
+    // beyond the lunge's own reach opens the folder throw; the close standing kit
+    // below keeps every band inside its own reach, so the two openings never
+    // overlap. A live folder of this seat keeps its request refused in the gate,
+    // and the ordinary walk still answers while the pass travels.
+    if (officerFolderOpportunity(this.context, this.seat) && startFolder(this.context, this.seat)) return;
     const gap = Math.abs(p.x - me.x);
     // The close-range standing answer (#695): once neither special can act and
     // the boxes are inside real standing reach, the Officer plants and swings

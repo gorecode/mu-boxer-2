@@ -216,8 +216,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * thrust from mid range, the guarded contact stops the slide and the same
  * policy answers that band, so a moment recorded before the change replays with
  * another command history, another policy decision and another contact result.
+ * Version 58 is that bump for Case Closed (#733): the forward → forward chord
+ * with the light button now starts a folder throw, the catalog carries its clip,
+ * release window, high flight and ordinary block rule, and the production policy
+ * answers the band beyond the lunge, so a moment recorded before the change
+ * replays with another command history, another projectile and another decision.
  */
-export const RULES_IDENTITY_VERSION = 57;
+export const RULES_IDENTITY_VERSION = 58;
 
 export interface RulesIdentity { version: number; digest: string }
 

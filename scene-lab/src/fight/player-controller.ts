@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { startDash } from './dash.ts';
@@ -163,9 +163,11 @@ export class PlayerCommandSource {
       // front-leg kick when granted, the generic standing kick of an existing shot profile.
       if (this.declares(s, 'shot')) {
         if (button !== 'leadKick') {
-          // The forward → forward chord opens the closing baton lunge (#734) for a
-          // seat that owns it; every other seat and an unopened window keep the
-          // plain heavy mapping below, so the baton single never changes.
+          // The forward → forward chord opens Case Closed for the light button and
+          // the closing baton lunge for the heavy button (#733, #734); every other
+          // seat and an unopened window keep the plain button mapping below, so the
+          // light alternation and the baton single never change.
+          if (button === 'light' && this.declares(s, 'folder') && officerFolderChord(rt.commands, held, p.facing, s.time, grounded)) return 'folder';
           if (button === 'heavy' && this.declares(s, 'batonLunge') && officerLungeChord(rt.commands, held, p.facing, s.time, grounded)) return 'batonLunge';
           return officerButton(button, grounded && held.down, grounded && held.up);
         }

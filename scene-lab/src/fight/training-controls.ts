@@ -5,6 +5,7 @@ import { commandState } from './commands.ts';
 import { fighterMoveSeat } from './fighters.ts';
 import { idleInput } from './state.ts';
 import { resetShotState } from './shot.ts';
+import { resetFolderState } from './folder.ts';
 import { resetDogSummonState } from './dog.ts';
 import { resetCooldownState } from './cooldowns.ts';
 import { STEP_SECONDS } from './time.ts';
@@ -146,6 +147,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.dirtFlick.active.length = 0;
   s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;
   resetShotState(s);
+  resetFolderState(s);
   resetDogSummonState(s);
   resetCooldownState(s);
   s.training.firstHit = false; s.training.gap = false;

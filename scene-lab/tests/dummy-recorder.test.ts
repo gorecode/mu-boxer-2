@@ -171,7 +171,7 @@ test('every attack injection is stored as the semantic command of its move, neve
     counter: 'light', leadKick: 'leadKick', rearKick: 'rearKick', doublePiston: 'leadKick',
     heelSlide: 'leadKick', crouchKick: 'leadKick', crouchSweep: 'leadKick', poke: 'light',
     shove: 'heavy', sweep: 'leadKick', overhead: 'rearKick', lowHigh: 'heavy',
-    thrust: 'light', spin: 'heavy', dirtFlick: 'light', baton: 'heavy', batonReturn: 'heavy',
+    thrust: 'light', spin: 'heavy', dirtFlick: 'light', folder: 'light', baton: 'heavy', batonReturn: 'heavy',
     batonUpper: 'heavy', batonUpperStand: 'light', batonLunge: 'heavy', lightLeft: 'light', lightRight: 'light', officerCrouchKick: 'leadKick', officerSweep: 'leadKick', officerRearKick: 'rearKick', officerLeadKick: 'leadKick', officerCrouchPunch: 'light',
 
   };
