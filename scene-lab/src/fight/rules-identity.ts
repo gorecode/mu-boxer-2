@@ -1,5 +1,5 @@
 import { combatData } from './combat-data.ts';
-import { ruleBearingFighterData } from './fighters.ts';
+import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
 
 /**
  * Identity of the simulation rules behind a training moment.
@@ -253,6 +253,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * the aimed pose before either release and waits longer after a committed shot,
  * so a moment recorded before the change replays with another aim clock and
  * another request cadence and stays rejected.
+ *
+ * Seat binding (#719) does not bump this version. A new moment digests the two
+ * recorded seats and the validated move profile (`momentRulesIdentity`), not the
+ * whole default registry. `currentRulesIdentity` stays the full-registry token of
+ * this version so a stock moment recorded before the binding still loads. A custom
+ * moment that only carries that token cannot prove the rules it was played under.
  */
 export const RULES_IDENTITY_VERSION = 63;
 
@@ -285,8 +291,58 @@ export function currentRulesData(): Record<string, unknown> {
 }
 
 let cachedDigest: string | null = null;
-/** The identity the current build stores in a new moment file and checks imports against. */
+/**
+ * The full-registry token of this mechanics version. Stock moments recorded before
+ * seat binding (#719) carry it. A new moment stores `momentRulesIdentity` instead.
+ */
 export function currentRulesIdentity(): RulesIdentity {
   cachedDigest ??= rulesDigest(currentRulesData());
   return { version: RULES_IDENTITY_VERSION, digest: cachedDigest };
+}
+
+/** One validated cel the moment identity covers: timing, pose and the hit boxes that contact reads. */
+export interface MomentProfileCel {
+  phase: string;
+  duration: number;
+  pose: number;
+  hit: readonly { readonly left: number; readonly bottom: number; readonly right: number; readonly top: number }[];
+}
+export type MomentProfile = Readonly<Record<string, readonly MomentProfileCel[]>>;
+
+/** The contact-bearing slice of a validated profile. Derived hurt stays out: the pose already names it. */
+function ruleBearingProfile(profile: MomentProfile): unknown {
+  return Object.fromEntries(Object.keys(profile).map(kind => [kind, profile[kind]!.map(cel => ({
+    phase: cel.phase,
+    duration: cel.duration,
+    pose: cel.pose,
+    hit: cel.hit.map(box => ({ left: box.left, bottom: box.bottom, right: box.right, top: box.top })),
+  }))]));
+}
+
+/**
+ * The rules a moment was actually played under (#719): the catalog, the two recorded
+ * seats (policy, commands, grants, movement and the pose bindings that contact reads)
+ * and the validated move profile. An unused registered fighter, a label or a portrait
+ * is not part of the payload. The mechanics version stays beside the digest.
+ */
+export function momentRulesData(
+  fighters: FighterRegistry,
+  match: { readonly p1: string; readonly p2: string },
+  profile: MomentProfile,
+): Record<string, unknown> {
+  const slice = ruleBearingFighterData(fighters);
+  return {
+    catalog: combatData,
+    seats: { p1: slice[match.p1], p2: slice[match.p2] },
+    profile: ruleBearingProfile(profile),
+  };
+}
+
+/** The identity a new moment stores and a re-import under the same rules must match. */
+export function momentRulesIdentity(
+  fighters: FighterRegistry,
+  match: { readonly p1: string; readonly p2: string },
+  profile: MomentProfile,
+): RulesIdentity {
+  return { version: RULES_IDENTITY_VERSION, digest: rulesDigest(momentRulesData(fighters, match, profile)) };
 }

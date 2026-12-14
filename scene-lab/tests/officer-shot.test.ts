@@ -762,7 +762,7 @@ test('a moment saved before the release restores the armed window and fires exac
   const registry = fixtureRegistry();
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(session.state, { speed: 1, hitboxes: false }), { fighters: registry });
   assert.equal(snapshot.state.shot.ammo.player, 6, 'no spend happened before the boundary');
-  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const restored = restoreTrainingSnapshot(snapshot);
   const rs = restored as unknown as Fight;
   assert.equal(rs.shot.ammo.player, 6, 'the restore neither refunds nor spends early');
   assert.equal(rs.shot.pending.player && rs.shot.pending.player.owner, 'player');
@@ -796,7 +796,7 @@ test('a moment saved in flight resumes to the same contact without spending or f
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(session.state, { speed: 1, hitboxes: false }), { fighters: registry });
   assert.equal(snapshot.state.shot.active.length, 1, 'the moment carries the live flight');
   assert.deepEqual({ ...snapshot.state.shot.active[0]! }, flight, 'the restored flight is the same flight');
-  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const restored = restoreTrainingSnapshot(snapshot);
   const rs = restored as unknown as Fight;
   assert.equal(rs.shot.ammo.player, 5, 'the spent cartridge stays spent');
   assert.equal(rs.shot.pending.player, null);
@@ -838,7 +838,7 @@ test('a pre-shot moment file loads full and unarmed through the optional-field p
     'a file written before the shot loads full, unarmed and without flights');
   assert.deepEqual(parsed.state.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } },
     'a file written before the cooldowns loads every seat ready');
-  const restored = restoreTrainingSnapshot(parsed, registry);
+  const restored = restoreTrainingSnapshot(parsed);
   assert.deepEqual((restored as unknown as Fight).shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null }, active: [] });
   assert.deepEqual((restored as unknown as Fight).cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } });
   session.dispose();
@@ -1153,7 +1153,7 @@ test('a cancelled windup cannot spend after restore, and a released execution ca
   assert.throws(() => parseTrainingSnapshot(JSON.stringify(wrongSeat), { fighters: registry }), /нет выстрела/);
 
   s.player.action = null;
-  const cancelled = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }), registry);
+  const cancelled = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }));
   const cancelledState = cancelled as unknown as Fight;
   let releases = 0;
   for (let i = 1; i <= 40; i++) {
@@ -1209,7 +1209,7 @@ test('Warmup and Street restore the catalog gun release and the shared cooldown 
     assert.equal(released, true, `${difficulty} releases on the catalog boundary`);
     assert.ok(Math.abs(s.time - started - release) <= step + 1e-9, `${difficulty} release time follows shot.release`);
     assert.ok(Math.abs(s.cooldowns.shot.player - (s.time + wait)) < 1e-6, `${difficulty} cooldown is the shared gun wait`);
-    const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }), registry);
+    const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }));
     const rs = restored as unknown as Fight;
     assert.equal(rs.cooldowns.shot.player, s.cooldowns.shot.player);
     assert.equal(rs.shot.ammo.player, s.shot.ammo.player);

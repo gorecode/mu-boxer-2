@@ -342,7 +342,7 @@ test('a moment saved inside the standing launcher restores the same move and lan
   assert.equal(state.player.action?.kind, 'batonUpperStand', 'the saved moment sits inside the draw');
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   assert.equal(snapshot.state.player.action?.kind, 'batonUpperStand', 'the file carries the live launcher');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   assert.equal(restored.player.action?.kind, 'batonUpperStand', 'the restored moment keeps the same launcher');
   let hits = 0;
   for (let i = 0; i < 160; i++) {

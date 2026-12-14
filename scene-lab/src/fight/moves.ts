@@ -193,6 +193,10 @@ export function deriveHurt(kind: Attack, pose: number): Box[] {
 export function snapshotCels(catalog: MoveCatalog = moves): CelsSnapshot {
   return Object.fromEntries(Object.entries(catalog).map(([kind, move]) => [kind, structuredClone(move.cels) as Cel[]])) as CelsSnapshot;
 }
+/** The shipping cel profile, independent of live editor edits. Moment compatibility compares imports against it. */
+export function baselineCelsSnapshot(): CelsSnapshot {
+  return Object.fromEntries(Object.entries(defaults).map(([kind, cels]) => [kind, structuredClone(cels) as Cel[]])) as CelsSnapshot;
+}
 export function applyCels(snapshot: CelsSnapshot, catalog: EditableMoveCatalog): void {
   for (const kind of Object.keys(catalog) as Attack[]) {
     const cels = snapshot[kind];

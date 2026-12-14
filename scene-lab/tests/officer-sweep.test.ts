@@ -355,7 +355,7 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
   assert.equal(state.player.action?.kind, 'officerSweep', 'the saved moment sits inside the sweep');
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   assert.equal(snapshot.state.player.action?.kind, 'officerSweep', 'the file carries the live sweep');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   let hits = 0;
   for (let i = 0; i < 120; i++) {
     stepFight(restored, idleInput(), dt);

@@ -321,7 +321,7 @@ test('pause, hitstop and a restored moment keep the slide and its one contact', 
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   assert.equal(snapshot.state.player.action?.kind, 'batonLunge');
   assert.ok(Math.abs((snapshot.state.player.action?.slide ?? 0) - used) < 1e-6, 'the file keeps the spent slide distance');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   let hits = 0;
   for (let i = 0; i < 240; i++) {
     stepFight(restored, idleInput(), dt);

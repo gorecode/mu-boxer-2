@@ -314,7 +314,7 @@ test('a moment saved inside the linked turn restores the return and lands it onc
   assert.equal(state.player.action?.chain, 1);
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   assert.equal(snapshot.state.player.action?.kind, 'batonReturn', 'the file carries the live return action');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   assert.equal(restored.player.action?.kind, 'batonReturn', 'the restored moment keeps the linked return');
   let hits = 0;
   for (let i = 0; i < 120; i++) {

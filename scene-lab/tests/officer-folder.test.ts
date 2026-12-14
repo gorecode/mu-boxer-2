@@ -446,7 +446,7 @@ test('facing, pause/hitstop and an in-flight restore keep one forward pass', () 
   assert.equal(snapshot.state.folder.active.length, 1, 'the file keeps the flying folder');
   assert.ok(Math.abs(snapshot.state.folder.active[0]!.x - saved.x) < 1e-6);
   assert.ok(Math.abs(snapshot.state.folder.active[0]!.age - saved.age) < 1e-6);
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   let hits = 0;
   for (let i = 0; i < 200; i++) {
     stepFight(restored, idleInput(), dt);

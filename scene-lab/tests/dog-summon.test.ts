@@ -371,7 +371,7 @@ test('a moment saved inside the call restores the same call and never starts a s
   assert.equal(s.dogSummon.active.player?.phase, 'call');
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(s, options), { fighters: registry });
   assert.deepEqual(snapshot.state.dogSummon, s.dogSummon, 'the file carries the call phase');
-  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const restored = restoreTrainingSnapshot(snapshot);
   const rs = restored as unknown as Fight;
   assert.deepEqual(rs.dogSummon, s.dogSummon);
   assert.equal(sessionOf(restored).requestDogSummon('p1'), false, 'the live call refuses a second dog');
@@ -399,7 +399,7 @@ test('a moment saved inside the tug restores the hold and releases once, without
   assert.equal(s.worker.hp, s.worker.maxHp - s.worker.maxHp * .15);
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(s, options), { fighters: registry });
   assert.deepEqual(snapshot.state.dogSummon, s.dogSummon);
-  const restored = restoreTrainingSnapshot(snapshot, registry);
+  const restored = restoreTrainingSnapshot(snapshot);
   const rs = restored as unknown as Fight;
   assert.equal(rs.dogSummon.active.player?.phase, 'hold', 'the tug clock and phase survive the file');
   assert.equal(rs.worker.hp, s.worker.hp, 'the bite damage is not refunded');
@@ -427,7 +427,7 @@ test('a moment file written before the dog loads full and idle, and a bad sectio
   delete legacy.state.dogSummon;
   const parsed = parseTrainingSnapshot(JSON.stringify(legacy), { fighters: registry });
   assert.deepEqual(parsed.state.dogSummon, initialDogSummonState(), 'a pre-dog file loads full and idle');
-  const restored = restoreTrainingSnapshot(parsed, registry) as unknown as Fight;
+  const restored = restoreTrainingSnapshot(parsed) as unknown as Fight;
   assert.deepEqual(restored.dogSummon, initialDogSummonState());
   type DogFileSummon = { owner: string; target: string; phase: string; time: number; callTime: number; x: number; facing: number; committed: boolean; outcome: string | null };
   type DogFile = { active: { player: DogFileSummon | null; worker: DogFileSummon | null } };
@@ -515,7 +515,7 @@ test('a live summon is refused when the saved lineup grants no call to its owner
       /нет способности «dogSummon»/, `the ungranted hero seat refuses the ${phase}`);
   }
   // A granted moment still restores the live summon.
-  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(withLiveSummon(officerHero.text, 'player', 'hold'), { fighters: registry }), registry) as unknown as Fight;
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(withLiveSummon(officerHero.text, 'player', 'hold'), { fighters: registry })) as unknown as Fight;
   assert.equal(restored.dogSummon.active.player?.phase, 'hold');
   // A compatible file without the section still restores with idle summons.
   const withoutSection = JSON.parse(shipped.text) as { state: Record<string, unknown> };

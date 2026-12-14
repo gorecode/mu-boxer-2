@@ -317,7 +317,7 @@ test('a moment saved inside the left restores the same punch and finishes on its
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   const parsed = snapshot.state.player.action;
   assert.equal(parsed?.kind, 'lightLeft', 'the file carries the live left light');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   const restoredStart = restored.player.x;
   let hits = 0;
   for (let i = 0; i < 120; i++) {
