@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -98,11 +99,76 @@ def gh_login():
     return login
 
 
-def ssh_login():
-    result = run(['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', 'git@github.com'])
+@dataclass(frozen=True)
+class SshTransport:
+    source: str
+    command: str
+    shell: bool
+
+
+SSH_OPTIONS = ('-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', 'git@github.com')
+
+
+def git_config(key):
+    result = run(['git', 'config', '--get', key])
+    if result.returncode == 1:
+        return None
+    if result.returncode:
+        raise IdentityError(f'Cannot read Git configuration {key}')
+    return result.stdout.rstrip('\n')
+
+
+def ssh_transport(environ=None):
+    environ = os.environ if environ is None else environ
+    command = environ.get('GIT_SSH_COMMAND')
+    if command is not None:
+        if not command.strip():
+            raise IdentityError('GIT_SSH_COMMAND is empty; cannot verify the SSH transport')
+        return SshTransport('GIT_SSH_COMMAND', command, True)
+    command = git_config('core.sshCommand')
+    if command is not None:
+        if not command.strip():
+            raise IdentityError('core.sshCommand is empty; cannot verify the SSH transport')
+        return SshTransport('core.sshCommand', command, True)
+    command = environ.get('GIT_SSH')
+    if command is not None:
+        if not command.strip():
+            raise IdentityError('GIT_SSH is empty; cannot verify the SSH transport')
+        return SshTransport('GIT_SSH', command, False)
+    return SshTransport('default', 'ssh', False)
+
+
+def checked_ssh_variant(transport, environ=None):
+    environ = os.environ if environ is None else environ
+    variant = environ.get('GIT_SSH_VARIANT')
+    if variant is None:
+        variant = git_config('ssh.variant')
+    if variant is not None:
+        variant = variant.lower()
+    if variant in (None, 'auto', 'ssh'):
+        return
+    raise IdentityError(f'{transport.source} uses ssh.variant={variant}; '
+                        'the push actor cannot be verified')
+
+
+def ssh_login(environ=None):
+    transport = ssh_transport(environ)
+    checked_ssh_variant(transport, environ)
+    try:
+        if transport.shell:
+            result = run(['/bin/sh', '-c', ' '.join((transport.command, *SSH_OPTIONS))])
+        else:
+            program = shlex.split(transport.command)
+            if not program:
+                raise IdentityError('transport has no command')
+            result = run([*program, *SSH_OPTIONS])
+    except IdentityError as error:
+        raise IdentityError(f'{transport.source} transport could not be verified: {error}') from error
     match = SSH_GREETING.search(result.stdout + result.stderr)
     if not match:
-        raise IdentityError('SSH could not authenticate to github.com')
+        if transport.source == 'default':
+            raise IdentityError('SSH could not authenticate to github.com')
+        raise IdentityError(f'{transport.source} transport could not be verified against github.com')
     return match.group(1)
 
 
@@ -134,9 +200,9 @@ def https_login():
     return login
 
 
-def git_login(url):
+def git_login(url, environ=None):
     if SSH_REMOTE.fullmatch(url):
-        return ssh_login()
+        return ssh_login(environ)
     if HTTPS_REMOTE.fullmatch(url):
         return https_login()
     raise IdentityError('Git push URL must use github.com SSH or HTTPS')
@@ -156,9 +222,10 @@ def evaluate(expected, gh, git, repository_name, owner=OWNER):
 
 
 def verify(mode='auto', expected=None, remote='origin', environ=None):
+    environ = os.environ if environ is None else environ
     _, expected = configured(mode, expected, environ)
     url = push_url(remote)
-    return evaluate(expected, gh_login(), git_login(url), repository(url))
+    return evaluate(expected, gh_login(), git_login(url, environ), repository(url))
 
 
 def rehearse(fixture):
