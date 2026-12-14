@@ -19,7 +19,8 @@ import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './m
 import { applyHudFighters, applyTouchFighter, fighterTouchInputs } from './shell.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
-import { versusGuideEntries, versusGuideRow } from '../game/versus-guide.ts';
+import { versusChordActions, versusGuideEntries, versusGuideRow } from '../game/versus-guide.ts';
+import '../guide-rows.css';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
 import { FIGHTERS, fighterIds, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId } from './types.ts';
@@ -230,7 +231,14 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     const needed = new Set(choice === 'free'
       ? fighterTouchInputs(fighter, fighters)
       : lessonControls[choice]);
-    for (const button of controls) button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
+    // The chord buttons come from the same rows the guide prints (#723): a
+    // command that holds two touch actions at once pins every button it names,
+    // so the group stays co-visible inside the gameplay area (#726).
+    const chords = versusChordActions(versusGuideEntries(fighter, fighters), fighter, fighters);
+    for (const button of controls) {
+      button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
+      button.dataset.touchChord = String(chords.has(button.dataset.input ?? ''));
+    }
   }
   // Free practice setup (#285): composition and dummy behavior change through the
   // pause as a clean rebuild; the guide repeats the chosen fighter's real commands.
@@ -358,7 +366,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   freeGuideName.id = 'practice-free-guide-name';
   const freeGuideList = document.createElement('div');
   freeGuideList.id = 'practice-free-guide-list';
-  freeGuideList.className = 'practice-free-guide';
+  freeGuideList.className = 'practice-free-guide combat-guide-list';
   freeGuideList.hidden = true;
   freeSetup.append(freeGuideToggle, freeGuideName, freeGuideList);
   pauseCard?.insertBefore(freeSetup, pausePicker);
@@ -502,7 +510,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     }
     freeGuideList.replaceChildren(...rows.map(row => {
       const item = document.createElement('div');
-      item.className = 'practice-free-guide-item';
+      item.className = 'practice-free-guide-item combat-guide-row';
       const move = document.createElement('span');
       move.textContent = row.name;
       const command = document.createElement('span');
