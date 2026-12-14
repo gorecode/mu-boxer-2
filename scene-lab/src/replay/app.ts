@@ -25,6 +25,7 @@ const restartButton = must<HTMLButtonElement>('replay-restart');
 const seek = must<HTMLInputElement>('replay-seek');
 const seekStep = must<HTMLInputElement>('replay-seek-step');
 const status = must<HTMLParagraphElement>('replay-status');
+const arenaStatus = must<HTMLParagraphElement>('replay-arena-status');
 const summary = must<HTMLParagraphElement>('replay-summary');
 const details = must<HTMLUListElement>('replay-details');
 const progress = must<HTMLOutputElement>('replay-progress');
@@ -44,7 +45,8 @@ const seats = {
   },
 } as const;
 
-const ART_STATUS = 'Готовим двор и бойцов.';
+const ARENA_LOADING = 'Готовим арену: рисунки боя загружаются.';
+const ARENA_READY = 'Арена готова: воспроизведение доступно.';
 const FILE_STATUS = 'Читаем файл боя.';
 const IDLE_STATUS = 'Выберите файл боя.';
 
@@ -90,6 +92,12 @@ function disposeRunner(target: FightReplayRunner | null): void {
 function setStatus(state: string, text: string): void {
   status.dataset.state = state;
   status.textContent = text;
+}
+
+/** Arena readiness has its own line: a late art failure never replaces the file result. */
+function setArenaStatus(state: string, text: string): void {
+  arenaStatus.dataset.state = state;
+  arenaStatus.textContent = text;
 }
 
 function stop(): void {
@@ -357,34 +365,29 @@ function attachRenderer(loaded: Assets): void {
   renderer.clear();
 }
 
-/** Arena readiness follows the renderer. Import status changes only while it still belongs to the art load. */
-function publishArt(): void {
-  const artStatus = status.dataset.state === 'loading' && status.textContent === ART_STATUS;
-  if (replay) {
-    if (artStatus) runCheck();
-    syncControls();
-  } else if (artStatus) {
-    // A file error or an in-flight file read shown while the art was loading stays visible.
-    setStatus('idle', IDLE_STATUS);
-  } else syncControls();
-  dirty = true;
-  draw();
-}
-
+/**
+ * The arena line owns every art outcome. The file line keeps the latest import
+ * or validation result, so a late manifest failure cannot hide it; Play and
+ * restart stay tied to the renderer through syncControls.
+ */
 async function load(): Promise<void> {
   const token = ++artToken;
-  setStatus('loading', ART_STATUS);
+  setArenaStatus('loading', ARENA_LOADING);
   try {
     const loaded = await loadAssets();
     if (token !== artToken) return;
     attachRenderer(loaded);
-    publishArt();
+    setArenaStatus('ready', ARENA_READY);
+    syncControls();
+    dirty = true;
+    draw();
   } catch (error) {
     if (token !== artToken) return;
-    const message = `${error instanceof Error ? error.message : 'Не удалось подготовить рисунки.'} Проверка файла без проигрывания доступна.`;
-    // A file result or a file still being read keeps the import status; play stays tied to art.
-    if (status.dataset.state === 'loading' && status.textContent === ART_STATUS) setStatus('error', message);
+    const message = error instanceof Error ? error.message : 'Не удалось подготовить рисунки.';
+    setArenaStatus('error', `${message} Арена не готова, поэтому проигрывание недоступно; проверка файла работает.`);
     syncControls();
+    dirty = true;
+    draw();
   }
 }
 
