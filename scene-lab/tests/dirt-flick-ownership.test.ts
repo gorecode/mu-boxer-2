@@ -11,6 +11,7 @@ import type { FightInput } from '../src/fight/control-input.ts';
 import type { DirectionFrame, InputEvent, PressButton, Seat } from '../src/fight/types.ts';
 import type { FighterId } from '../src/fight/context.ts';
 import { versusCommand, versusGuideEntries } from '../src/game/versus-guide.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
 
 const dt = STEP_SECONDS;
 const tuning = combatData.projectile.dirtFlick;
@@ -364,9 +365,9 @@ test('an interrupt hits only its owner in PvP: the other worker keeps the charge
 });
 
 test('the worker guide prints the recipe with the existing device labels', () => {
-  const entry = versusGuideEntries('worker').find(candidate => candidate.move === 'dirtFlick');
+  const entry = versusGuideEntries('worker', FIGHTERS).find(candidate => candidate.move === 'dirtFlick');
   assert.ok(entry, 'the guide has a dirtFlick card');
   assert.deepEqual(entry!.steps, [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }]);
-  assert.equal(versusCommand(entry!, null, 'p1', 1, 'worker'), '← › → + J');
-  assert.equal(versusCommand(entry!, null, 'p2', -1, 'worker'), '→ › ← + Num 7');
+  assert.equal(versusCommand(entry!, null, 'p1', 1, 'worker', FIGHTERS), '← › → + J');
+  assert.equal(versusCommand(entry!, null, 'p2', -1, 'worker', FIGHTERS), '→ › ← + Num 7');
 });

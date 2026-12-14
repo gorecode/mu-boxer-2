@@ -1,7 +1,7 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import type { CombatContext } from './context.ts';
 import { CPU_POLICY_KEYS, type CpuPolicyKey } from './cpu-policy-keys.ts';
-import { FIGHTERS, fighterScoringGrants, type FighterRegistry } from './fighters.ts';
+import { fighterScoringGrants, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, ControllerKind, Seat } from './types.ts';
 import { WORKER_POLICY_PATHS, WorkerBrain } from './worker-brain.ts';
 import { OFFICER_POLICY_PATHS, OfficerBrain } from './officer-brain.ts';
@@ -104,7 +104,7 @@ export function policyAbilities(key: string | undefined, seat: Seat): readonly V
  * stance grant is missing is no path over the round (#709). The neutral
  * default requests nothing.
  */
-export function seatCanScore(id: CharacterId, seat: Seat, controller: ControllerKind, source: FighterRegistry = FIGHTERS): boolean {
+export function seatCanScore(id: CharacterId, seat: Seat, controller: ControllerKind, source: FighterRegistry): boolean {
   const scoring = fighterScoringGrants(id, source);
   if (controller === 'human') return scoring.length > 0;
   const descriptor = source.descriptor(id);

@@ -4,11 +4,13 @@ import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import {
   createVersusMatch,
   reduceVersusMatch,
-  type VersusMatchConfig,
+  resolveVersusMatchup,
+  type VersusLineup,
   type VersusMatchEvent,
   type VersusMatchState,
 } from '../src/game/versus-match.ts';
-import { defineFighterRegistry, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
+import type { ControllerKind } from '../src/fight/types.ts';
+import { FIGHTERS, defineFighterRegistry, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
 import { policyAbilities, policyPaths, seatCanScore } from '../src/fight/cpu-policy.ts';
 import { OFFICER_POLICY_ABILITIES } from '../src/fight/officer-brain.ts';
 import { continuesRecipe } from '../src/fight/commands.ts';
@@ -60,17 +62,19 @@ interface Host {
   launchId: number | null;
   apply(event: VersusMatchEvent): void;
 }
-/** The minimum a versus host does: own the reducer, build each launched round, report its fade. */
-function hostMatch(config: VersusMatchConfig, fighters: FighterRegistry = FIXTURES): Host {
-  let match = createVersusMatch({ ...config, fighters });
+/** The minimum a versus host does: resolve the matchup once, own the reducer, build each launched round, report its fade. */
+function hostMatch(config: { lineup: VersusLineup; p2Controller?: ControllerKind }, fighters: FighterRegistry = FIXTURES): Host {
+  let matchup = resolveVersusMatchup({ lineup: config.lineup, p2Controller: config.p2Controller, fighters });
+  let match = createVersusMatch(matchup);
   let round: PvPRound | null = null;
   let launchId: number | null = null;
   const apply = (event: VersusMatchEvent): void => {
-    const step = reduceVersusMatch(match, event, fighters);
+    const step = reduceVersusMatch(match, event, matchup);
     match = step.state;
     if (step.intent?.type === 'launch') {
+      matchup = step.intent.matchup;
       round?.dispose();
-      round = createPvPRound({ p1: step.intent.lineup.p1, p2: step.intent.lineup.p2, p2Controller: step.intent.p2Controller }, fighters);
+      round = createPvPRound({ p1: matchup.lineup.p1, p2: matchup.lineup.p2, p2Controller: matchup.p2Controller }, matchup.fighters);
       round.start();
       launchId = step.intent.launchId;
     }
@@ -136,7 +140,7 @@ test('the tied-round rule counts a policy path only with its starter and stance 
   // Adding the required starter or stance grant opens the same path.
   assert.equal(seatCanScore(BATON_CAPABLE.id, 'p2', 'ai', FIXTURES), true, 'the baton starter opens the return');
   assert.equal(seatCanScore(CROUCH_PUNCH_CAPABLE.id, 'p2', 'ai', FIXTURES), true, 'the crouch entry opens the low punch');
-  assert.equal(seatCanScore('officer', 'p2', 'ai'), true, 'the production Officer kit keeps its complete paths');
+  assert.equal(seatCanScore('officer', 'p2', 'ai', FIGHTERS), true, 'the production Officer kit keeps its complete paths');
 });
 
 test('a baton-return-only CPU times out and the tie reaches the 0–0 draw board', () => {

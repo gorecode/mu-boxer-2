@@ -15,6 +15,7 @@ import { FighterEntity } from './fighter.ts';
 import { PlayerCommandSource } from './player-controller.ts';
 import { createCpuPolicy, NeutralCpuPolicy, type CpuPolicy } from './cpu-policy.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { resolveMatchup, type ResolvedMatchup } from './matchup.ts';
 import { applyTrainingDummyRecipe } from './dummy-recipe.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { AbilityGate } from './abilities.ts';
@@ -45,6 +46,13 @@ export class FightSession {
   private readonly abilities: AbilityGate;
   /** The descriptor registry this session resolves both seats by. */
   readonly fighters: FighterRegistry;
+  /**
+   * The session's own resolved matchup (#715): both registered seats, the
+   * resolved controller of each seat and the registry every rule read here
+   * resolves by, frozen against later mutation. The moment codec reads the
+   * same context instead of re-deriving the session's rules.
+   */
+  readonly matchup: ResolvedMatchup;
   /** The CPU policy of each seat; null while that seat's human command path owns it. */
   private readonly policyP1: CpuPolicy | null;
   private readonly policyP2: CpuPolicy | null;
@@ -61,6 +69,8 @@ export class FightSession {
     // character is a named error before the world is touched.
     fighters.descriptor(this.mutable.match.p1);
     fighters.descriptor(this.mutable.match.p2);
+    // The one resolved matchup the whole session reads its rules through (#715).
+    this.matchup = resolveMatchup({ p1: this.mutable.match.p1, p2: this.mutable.match.p2, controllers: this.mutable.match.controllers }, fighters);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
     const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, dogsOf = () => this.dogs;

@@ -433,12 +433,12 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
   assert.equal(state.player.action?.kind, 'officerCrouchPunch', 'the practice seat plays the granted punch');
   session.dispose();
   // The pause guide keeps one Officer row with the Down + Light recipe.
-  const guide = versusGuideEntries('officer');
+  const guide = versusGuideEntries('officer', FIGHTERS);
   const row = guide.find(entry => entry.move === 'officerCrouchPunch');
   assert.ok(row, 'the pause guide lists the crouch punch');
   assert.deepEqual(row!.steps, [{ hold: ['down'], button: 'light' }]);
   for (const character of ['worker', 'boxer'] as const) {
-    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerCrouchPunch'), `${character} keeps no crouch-punch row`);
+    assert.ok(!versusGuideEntries(character, FIGHTERS).some(entry => entry.move === 'officerCrouchPunch'), `${character} keeps no crouch-punch row`);
   }
   // The shared touch panel already carries the Light and Down buttons.
   const panel = fighterTouchInputs('officer');

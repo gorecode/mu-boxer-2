@@ -1,6 +1,6 @@
-import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { seatCanScore } from '../fight/cpu-policy.ts';
 import type { RoundOutcome } from '../fight/pvp.ts';
+import type { FighterRegistry } from '../fight/fighters.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 
 /** MK3-style match length for the first local versus. */
@@ -9,6 +9,41 @@ export const VERSUS_TARGET_WINS = 2;
 export interface VersusLineup {
   p1: CharacterId;
   p2: CharacterId;
+}
+
+/**
+ * One resolved Versus matchup (#715): the immutable context a whole match binds
+ * to once at its combat entry. It owns both registered seats, the resolved
+ * controller of seat p2 and the source registry — the effective rule references
+ * the round, scoring, HUD and guide read. The entry adapter owns the stock
+ * registry default; a rematch and every internal event reuse this context, and
+ * only a new accepted selection resolves a new one.
+ */
+export interface VersusMatchup {
+  readonly lineup: VersusLineup;
+  readonly p2Controller: ControllerKind;
+  readonly fighters: FighterRegistry;
+}
+
+export interface VersusMatchupSource {
+  lineup: VersusLineup;
+  /** Controller of seat p2; a missing answer is the two-human game. */
+  p2Controller?: ControllerKind;
+  /** The descriptor registry both seats resolve by. Required: no internal Versus call may fall back to a fresh default (#715). */
+  fighters: FighterRegistry;
+}
+
+/**
+ * Resolves the matchup once: both seats are registered names, the controller is
+ * the resolved kind, and the whole context is frozen — a later mutation of the
+ * registration input cannot change the active match.
+ */
+export function resolveVersusMatchup(source: VersusMatchupSource): VersusMatchup {
+  return Object.freeze({
+    lineup: Object.freeze(assertLineup(source.lineup, source.fighters)),
+    p2Controller: controllerOf(source.p2Controller),
+    fighters: source.fighters,
+  });
 }
 
 /** Device labels remembered across a fighter change; the reducer never reads them as input. */
@@ -51,22 +86,13 @@ export type VersusMatchEvent =
   | { type: 'confirm'; lineup: VersusLineup; p2Controller?: ControllerKind };
 
 export type VersusMatchIntent =
-  | { type: 'launch'; launchId: number; lineup: VersusLineup; p2Controller: ControllerKind; releaseHeld: true }
+  | { type: 'launch'; launchId: number; matchup: VersusMatchup; releaseHeld: true }
   | { type: 'exit' }
   | { type: 'select' };
 
 export interface VersusMatchStep {
   state: VersusMatchState;
   intent: VersusMatchIntent | null;
-}
-
-export interface VersusMatchConfig {
-  lineup: VersusLineup;
-  /** Controller of seat p2; defaults to 'human'. 'ai' requires the seat character's AI profile. */
-  p2Controller?: ControllerKind;
-  /** The descriptor registry the lineup resolves against; defaults to the built-in one (#517). */
-  fighters?: FighterRegistry;
-  devices?: Partial<VersusDevices>;
 }
 
 const SEATS: readonly Seat[] = ['p1', 'p2'];
@@ -95,7 +121,7 @@ function devicesOf(devices: Partial<VersusDevices> | undefined): VersusDevices {
 }
 
 /**
- * Resolves the p2 controller of a lineup: a missing answer is the two-human game and
+ * Resolves the p2 controller of a matchup: a missing answer is the two-human game and
  * an unknown kind is a clear rejection. Every registered fighter may sit the device-free
  * CPU seat: the session starts the seat character's named policy, or the generic neutral
  * policy for a fighter without one (#510/#512).
@@ -108,19 +134,18 @@ function controllerOf(kind: ControllerKind | undefined): ControllerKind {
   return resolved;
 }
 
-export function createVersusMatch(config: VersusMatchConfig): VersusMatchState {
-  const fighters = config.fighters ?? FIGHTERS;
-  const lineup = assertLineup(config.lineup, fighters);
+/** Opens the match from the one resolved context; the state mirrors it as plain data. */
+export function createVersusMatch(matchup: VersusMatchup, devices?: Partial<VersusDevices>): VersusMatchState {
   return {
-    lineup,
-    p2Controller: controllerOf(config.p2Controller),
+    lineup: matchup.lineup,
+    p2Controller: matchup.p2Controller,
     score: emptyScore(),
     targetWins: VERSUS_TARGET_WINS,
     phase: 'between',
     launchId: null,
     nextLaunchId: 1,
     ready: true,
-    devices: devicesOf(config.devices),
+    devices: devicesOf(devices),
     suspended: null,
     disconnected: null,
   };
@@ -130,12 +155,13 @@ function idle(state: VersusMatchState): VersusMatchStep {
   return { state, intent: null };
 }
 
-function launch(state: VersusMatchState, lineup: VersusLineup, score: Record<Seat, number>): VersusMatchStep {
+function launch(state: VersusMatchState, matchup: VersusMatchup, score: Record<Seat, number>): VersusMatchStep {
   const launchId = state.nextLaunchId;
   return {
     state: {
       ...state,
-      lineup,
+      lineup: matchup.lineup,
+      p2Controller: matchup.p2Controller,
       score,
       phase: 'round',
       launchId,
@@ -144,7 +170,7 @@ function launch(state: VersusMatchState, lineup: VersusLineup, score: Record<Sea
       suspended: null,
       disconnected: null,
     },
-    intent: { type: 'launch', launchId, lineup, p2Controller: state.p2Controller, releaseHeld: true },
+    intent: { type: 'launch', launchId, matchup, releaseHeld: true },
   };
 }
 
@@ -155,7 +181,7 @@ function outcomeError(outcome: RoundOutcome | undefined): string | null {
   return null;
 }
 
-function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent, { type: 'presented' }>, fighters: FighterRegistry): VersusMatchStep {
+function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent, { type: 'presented' }>, matchup: VersusMatchup): VersusMatchStep {
   if (state.phase !== 'round' || state.suspended || event.launchId !== state.launchId) return idle(state);
   if (!STAGES.has(event.stage)) throw new RangeError(`Invalid ending stage: ${JSON.stringify(event.stage)}`);
   // Raw KO and the fall/KO poses are not a match point. The host reports fade
@@ -173,15 +199,15 @@ function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent
     // ability its active policy can request for that seat (#626); the neutral
     // default requests nothing. Capable pairs keep the ordinary repeat: they
     // can still settle it.
-    const p1CanScore = seatCanScore(state.lineup.p1, 'p1', 'human', fighters);
-    const p2CanScore = seatCanScore(state.lineup.p2, 'p2', state.p2Controller, fighters);
+    const p1CanScore = seatCanScore(state.lineup.p1, 'p1', 'human', matchup.fighters);
+    const p2CanScore = seatCanScore(state.lineup.p2, 'p2', state.p2Controller, matchup.fighters);
     if (!p1CanScore && !p2CanScore) {
       return { state: { ...state, phase: 'result', launchId: null }, intent: null };
     }
-    return launch(state, state.lineup, state.score);
+    return launch(state, matchup, state.score);
   }
   const score = { ...state.score, [winner]: state.score[winner] + 1 };
-  if (score[winner] < state.targetWins) return launch(state, state.lineup, score);
+  if (score[winner] < state.targetWins) return launch(state, matchup, score);
   return {
     state: { ...state, score, phase: 'result', launchId: null },
     intent: null,
@@ -196,13 +222,20 @@ function suspend(state: VersusMatchState, kind: 'pause' | 'focus' | 'disconnect'
   };
 }
 
-export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEvent, fighters: FighterRegistry = FIGHTERS): VersusMatchStep {
+/**
+ * Reduces one Versus match event under the live matchup context. The context is
+ * required explicitly: an internal call without it is a type error, never a
+ * silent fresh default (#715). The bound registry answers lineup validation and
+ * tied-round scoring, and a stale round result is ignored by the current
+ * launch identity.
+ */
+export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEvent, matchup: VersusMatchup): VersusMatchStep {
   switch (event.type) {
     case 'start':
       if (state.phase !== 'between' || !state.ready || state.suspended) return idle(state);
-      return launch(state, state.lineup, state.score);
+      return launch(state, matchup, state.score);
     case 'presented':
-      return applyPresented(state, event, fighters);
+      return applyPresented(state, event, matchup);
     case 'pause':
       return suspend(state, 'pause', null);
     case 'focus':
@@ -229,7 +262,7 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
       };
     case 'rematch':
       if (state.phase !== 'result') return idle(state);
-      return launch(state, state.lineup, emptyScore());
+      return launch(state, matchup, emptyScore());
     case 'reselect':
       if (state.phase !== 'result') return idle(state);
       return {
@@ -238,8 +271,10 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
       };
     case 'confirm': {
       if (state.phase !== 'select' || state.suspended) return idle(state);
-      const lineup = assertLineup(event.lineup, fighters);
-      return launch({ ...state, p2Controller: controllerOf(event.p2Controller) }, lineup, emptyScore());
+      // A new accepted selection resolves a new context under the same source
+      // registry: no internal event reaches for a fresh default (#715).
+      const next = resolveVersusMatchup({ lineup: event.lineup, p2Controller: event.p2Controller, fighters: matchup.fighters });
+      return launch(state, next, emptyScore());
     }
     default: {
       const unexpected: never = event;

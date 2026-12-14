@@ -4,10 +4,12 @@ import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import {
   createVersusMatch,
   reduceVersusMatch,
-  type VersusMatchConfig,
+  resolveVersusMatchup,
+  type VersusLineup,
   type VersusMatchEvent,
   type VersusMatchState,
 } from '../src/game/versus-match.ts';
+import type { ControllerKind } from '../src/fight/types.ts';
 import { defineFighterRegistry, FIGHTERS, type FighterDescriptor } from '../src/fight/fighters.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 import { STEP_SECONDS } from '../src/fight/time.ts';
@@ -70,28 +72,31 @@ const press = (button: PressButton): InputEvent => ({ type: 'press', button });
 const dirs = (held: Partial<ReturnType<typeof neutral>> = {}): InputEvent => ({ type: 'directions', frame: { ...neutral(), ...held } });
 
 /**
- * The minimum a versus host does (see game/versus-fight.ts): it owns the match reducer,
- * creates each round from the launch intent and reports the finished outcome back.
+ * The minimum a versus host does (see game/versus-fight.ts): it resolves the matchup
+ * once, owns the match reducer, creates each round from the launched context and
+ * reports the finished outcome back.
  */
-function hostMatch(config: VersusMatchConfig, fighters = FIGHTERS): {
+function hostMatch(config: { lineup: VersusLineup; p2Controller?: ControllerKind }, fighters = FIGHTERS): {
   state: VersusMatchState;
   round: PvPRound | null;
   launchId: number | null;
   apply(event: VersusMatchEvent): void;
 } {
-  let match = createVersusMatch({ ...config, fighters });
+  let matchup = resolveVersusMatchup({ lineup: config.lineup, p2Controller: config.p2Controller, fighters });
+  let match = createVersusMatch(matchup);
   let round: PvPRound | null = null;
   let launchId: number | null = null;
   const apply = (event: VersusMatchEvent): void => {
-    const step = reduceVersusMatch(match, event, fighters);
+    const step = reduceVersusMatch(match, event, matchup);
     match = step.state;
     if (step.intent?.type === 'launch') {
+      matchup = step.intent.matchup;
       round?.dispose();
       round = createPvPRound({
-        p1: step.intent.lineup.p1,
-        p2: step.intent.lineup.p2,
-        p2Controller: step.intent.p2Controller,
-      }, fighters);
+        p1: matchup.lineup.p1,
+        p2: matchup.lineup.p2,
+        p2Controller: matchup.p2Controller,
+      }, matchup.fighters);
       round.start();
       launchId = step.intent.launchId;
     }
