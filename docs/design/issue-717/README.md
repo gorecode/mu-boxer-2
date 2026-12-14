@@ -75,16 +75,22 @@ candidate SHA.
 
 ## Observed wall times (pull_request path, delivery PR run)
 
-Recorded from the delivery PR's own CI run on ubuntu-latest runners
-(GitHub-hosted, 4-core). Fill the table from the run before merging.
+Recorded from the delivery PR's green run on ubuntu-latest hosted runners
+(GitHub-hosted 4-core, run 49358885199, PR head `81b0088`, merge commit
+`64d7533`):
 
 | Dimension | Check run | Wall time |
 | --- | --- | --- |
-| classification | `Candidate classification` | pending first run |
-| shard 1 (core checks + browser + packaging) | `check (1)` | pending first run |
-| shards 2–4 (browser) | `check (2)`..`check (4)` | pending first run |
-| LFS gate | `LFS objects available` | pending first run |
-| aggregate | `Contract verdict` | pending first run |
+| classification | `Candidate classification` | 47 s |
+| shard 1 (core checks + browser + packaging) | `check (1)` | 24 m 37 s |
+| shards 2–4 (browser) | `check (2)` 13 m 33 s, `check (3)` 18 m 55 s, `check (4)` 11 m 44 s | slowest 18 m 55 s |
+| LFS gate | `LFS objects available` | 53 s |
+| aggregate | `Contract verdict` | 58 s |
+
+The verdict summary reports the same numbers from the check-runs API, with
+source app `github-actions` per check, the LFS pointer count verified against
+the verified target base, and the Versus route record
+(`browser-shard-report-2`, status `expected`) bound to the merge commit.
 
 ## Owner-side activation prerequisites (not part of this change)
 
