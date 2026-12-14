@@ -1,7 +1,11 @@
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt } from './moves.ts';
+import type { Box } from './moves.ts';
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterIdleClip, fighterIdlePose, fighterWalkClip, type FighterRegistry, type WalkClip } from './fighters.ts';
+import {
+  PoseRegistrationError, poseContactBoxes, registeredClipPose, registeredPose, type PoseBinding,
+} from './pose-registration.ts';
 import { officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
@@ -88,6 +92,50 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
   return null;
 }
 
+/** One registered pose result: the drawing, its pose identity and the same pose's contact geometry. */
+export interface RegisteredDraw {
+  readonly category: SpriteCategory;
+  readonly index: number;
+  readonly pose: number;
+  readonly hurt: readonly Box[];
+  readonly hit: readonly Box[];
+}
+
+/**
+ * The one pose result of a registered fighter (#722): the frame set and frame
+ * the actor presents, the pose identity behind them and the measured contact
+ * geometry of that same drawing, plus the live strike zones of the same cel.
+ * Actor presentation, the Canvas draw list, preview crops and the geometry
+ * query all read this result, so a displayed crouch, guard or launcher frame
+ * always collides with its own registered envelope. A fighter without a
+ * registration keeps the control-family fallback and returns `null`.
+ */
+export function registeredDraw(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): RegisteredDraw | null {
+  const descriptor = fighters.descriptor(character);
+  const registration = descriptor.art.poses;
+  if (!registration) return null;
+  const bind = (binding: PoseBinding, hit: readonly Box[] = []): RegisteredDraw =>
+    ({ category: binding.set, index: binding.frame, pose: binding.pose, hurt: poseContactBoxes(binding.contact), hit });
+  const action = f.action;
+  if (action) {
+    const { cel } = celAt(action.kind, action.time, catalog);
+    const live = strikeAt(action.kind, action.time, catalog) >= 0;
+    return bind(registeredClipPose(registration, action.kind, cel.pose), live ? cel.hit : []);
+  }
+  const state = idleFallbackStatePose(character, f, fighters);
+  if (state !== null) return bind(registeredPose(registration, state));
+  const walk = idleFallbackWalkDraw(character, f, fighters);
+  if (walk !== null) {
+    const binding = registeredPose(registration, walk);
+    const walkSet = descriptor.art.walk!.set ?? descriptor.art.spriteSet;
+    if (binding.set !== walkSet) {
+      throw new PoseRegistrationError(`${character}: walk pose ${walk} draws ${binding.set} but the clip declares ${walkSet}`);
+    }
+    return bind(binding);
+  }
+  return bind(registeredPose(registration, fighterIdlePose(character, time, fighters)));
+}
+
 /**
  * The live drawing of an idle-fallback fighter, resolved as a sprite set and
  * index together (#543): a walk cycle draws from the declared walk clip's own
@@ -97,6 +145,8 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
  * so the drawn image, its frame registration and the silhouette agree.
  */
 export function idleFallbackSprite(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+  const registered = registeredDraw(character, f, time, fighters, catalog);
+  if (registered) return { category: registered.category, index: registered.index };
   const art = fighters.descriptor(character).art;
   const attack = f.action?.kind === 'shot' ? 'shot' as const
     : f.action?.kind === 'shotDown' ? 'shotDown' as const
