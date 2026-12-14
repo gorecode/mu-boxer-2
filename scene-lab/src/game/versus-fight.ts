@@ -33,7 +33,7 @@ import {
 import { useGameFullscreen } from './fullscreen.ts';
 import { settings } from './settings-store.ts';
 import { SettingsScreen } from './settings-screen.tsx';
-import { versusCommand, versusEntryName, versusGuideEntries } from './versus-guide.ts';
+import { versusGuideEntries, versusGuideRow } from './versus-guide.ts';
 
 function VersusPauseSettings({ onBack, padSnapshotOf }: {
   onBack: () => void;
@@ -145,6 +145,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let loadGeneration = 0;
   let guideSeat: Seat = 'p1';
   let guideOpen = false;
+  /** Rendered row text of the guide list; equal text skips the DOM rebuild. */
+  let guideToken = '';
   let panel: 'menu' | 'guide' | 'devices' | 'settings' = 'menu';
   // Touch pointers held on combat controls when the pause opened. Each release
   // synthesizes a trusted click at the finger with this pointer id, and the
@@ -335,28 +337,44 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     for (const seat of ['p1', 'p2'] as const) {
       const button = query(`versus-guide-${seat}`);
       if (!button) continue;
-      button.textContent = i18n.t(`game:versus.seat.${seat}`);
-      button.setAttribute('aria-pressed', String(guideSeat === seat));
+      const label = i18n.t(`game:versus.seat.${seat}`);
+      if (button.textContent !== label) button.textContent = label;
+      const pressed = String(guideSeat === seat);
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
     }
-    guideName.textContent = seatName(character, matchup.fighters);
+    const name = seatName(character, matchup.fighters);
+    if (guideName.textContent !== name) guideName.textContent = name;
     const list = query('versus-guide-list');
     if (!list) return;
-    list.replaceChildren();
+    // Every row is the shared projection (#723): the seated fighter's entry,
+    // the seat's own device command and the touch actions it needs together.
+    // The rendered text is the change token: a stationary pause frame rebuilds
+    // no rows, while a device, binding, lineup, facing or locale change does.
+    const rows = versusGuideEntries(character, matchup.fighters).map(entry =>
+      versusGuideRow(entry, {
+        seat: guideSeat,
+        device: deviceOf(guideSeat),
+        facing,
+        character,
+        registry: matchup.fighters,
+        language: i18n.language,
+      }));
+    const token = rows.map(row => `${row.name}\n${row.command}`).join('\u0000');
+    if (token === guideToken) return;
+    guideToken = token;
     // The rows and the device commands resolve against the live matchup's
     // registry (#580, #715): a registered fighter the shared catalog does not
     // know renders its own repertoire, an empty grants list keeps a valid
     // empty guide.
-    for (const entry of versusGuideEntries(character, matchup.fighters)) {
+    list.replaceChildren(...rows.map(row => {
       const item = document.createElement('li');
-      const name = versusEntryName(entry, i18n.language);
-      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing, character, matchup.fighters);
       const title = document.createElement('span');
-      title.textContent = name;
+      title.textContent = row.name;
       const command = document.createElement('span');
-      command.textContent = keys;
+      command.textContent = row.command;
       item.append(title, command);
-      list.append(item);
-    }
+      return item;
+    }));
   }
 
   function closeSettings(): void {
@@ -438,8 +456,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     }
     paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
     paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
-    score.textContent = `${match.score.p1}–${match.score.p2}`;
+    const scoreText = `${match.score.p1}–${match.score.p2}`;
+    if (score.textContent !== scoreText) score.textContent = scoreText;
     const paintPips = (holder: HTMLElement, wins: number): void => {
+      // The painted result is the token: a stationary frame rebuilds no pips.
+      const next = String(wins);
+      if (holder.dataset.wins === next) return;
+      holder.dataset.wins = next;
       holder.replaceChildren();
       for (let index = 0; index < 2; index += 1) {
         const pip = document.createElement('i');

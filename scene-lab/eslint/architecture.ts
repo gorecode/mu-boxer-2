@@ -299,6 +299,7 @@ const VERSUS_CONTEXT_ARITY: Readonly<Record<string, number>> = {
   versusGuideEntries: 2,
   versusRecipeLabels: 5,
   versusCommand: 6,
+  versusGuideRow: 2,
 };
 
 interface ArchitectureOptions {

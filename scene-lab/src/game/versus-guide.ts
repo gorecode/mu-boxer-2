@@ -9,6 +9,7 @@ import {
   padLabels,
   seriesRecipeMoves,
   type GuideButton,
+  type GuideDirection,
   type GuideEntry,
   type GuideStep,
   type RecipeLabels,
@@ -184,4 +185,78 @@ export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, se
  */
 export function versusEntryName(entry: GuideEntry, language: string): string {
   return entry.move ? i18n.t(`hud:moves.${entry.move}`) : guideCopy(entry, language).label;
+}
+
+/**
+ * The live state one guide row resolves against (#723): the seated fighter of
+ * that seat, the device that currently owns it, the fighter's facing and the
+ * resolved registry — read at the same moment the active controls are.
+ */
+export interface GuideRowContext {
+  readonly seat: Seat;
+  readonly device: PairDeviceId | null;
+  readonly facing: 1 | -1;
+  readonly character: CharacterId;
+  readonly registry: FighterRegistry;
+  readonly language: string;
+}
+
+/** One projected guide row: the localized name, the device command and the row's touch group. */
+export interface GuideRow {
+  readonly entry: GuideEntry;
+  readonly name: string;
+  readonly command: string;
+  /**
+   * Touch panel actions the row's command needs available at the same time
+   * (#723): held and tapped directions map to their panel buttons — a relative
+   * forward or back needs both side buttons — and a direct shot, down shot or
+   * shepherd call quotes that button alone. The group is the touch panel's own
+   * vocabulary for this fighter, whatever device the seat currently uses;
+   * panel layout consumers compose the groups from these (#726).
+   */
+  readonly touchActions: readonly string[];
+}
+
+/** Panel actions of one command direction; the relative pair needs both sides. */
+const directionActions: Record<GuideDirection, readonly string[]> = {
+  forward: ['left', 'right'],
+  back: ['left', 'right'],
+  up: ['up'],
+  down: ['down'],
+};
+
+/**
+ * The touch actions one row needs together, read from the same steps the
+ * command formats: the vocabulary is the panel's own semantic inputs, so a
+ * layout consumer composes the group without re-parsing the printed command.
+ */
+export function rowTouchActions(entry: GuideEntry, character: CharacterId, source: FighterRegistry): readonly string[] {
+  const inputs = fighterTouchInputs(character, source);
+  // A direct touch command replaces the chord: the row needs that button alone.
+  if (entry.move === 'shot' && inputs.includes('shot')) return ['shot'];
+  if (entry.move === 'shotDown' && inputs.includes('shotDown')) return ['shotDown'];
+  if (entry.id === 'dogSummon' && inputs.includes('dogSummon')) return ['dogSummon'];
+  const actions = new Set<string>();
+  for (const step of entry.steps) {
+    for (const dir of step.hold ?? []) for (const action of directionActions[dir]) actions.add(action);
+    for (const tap of step.seq ?? []) for (const action of directionActions[tap.dir]) actions.add(action);
+    if (step.button) actions.add(step.button);
+  }
+  return [...actions];
+}
+
+/**
+ * One guide row projected from the same resolved bindings the active controls
+ * use (#723): the entry's localized name, the device command of the seat's own
+ * labels, and the touch actions the command needs simultaneously. Versus and
+ * Free Practice render this projection; neither re-derives labels through its
+ * own lookup path.
+ */
+export function versusGuideRow(entry: GuideEntry, context: GuideRowContext): GuideRow {
+  return {
+    entry,
+    name: versusEntryName(entry, context.language),
+    command: versusCommand(entry, context.device, context.seat, context.facing, context.character, context.registry),
+    touchActions: rowTouchActions(entry, context.character, context.registry),
+  };
 }
