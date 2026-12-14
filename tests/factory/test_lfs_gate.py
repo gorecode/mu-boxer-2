@@ -135,5 +135,41 @@ class PublishTest(unittest.TestCase):
         return events
 
 
+class MergeGroupRangeTest(unittest.TestCase):
+    """A merge group verifies pointers across the complete group, not per PR."""
+
+    def test_group_range_catches_an_asset_introduced_by_the_earlier_pr(self):
+        with tempfile.TemporaryDirectory() as location:
+            repo = Path(location)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=repo, stderr=subprocess.PIPE, text=True)
+
+            git("init", "--quiet")
+            git("config", "user.name", "Factory Test")
+            git("config", "user.email", "factory@example.test")
+            (repo / "rounds.ts").write_text("export const rounds = 3;\n")
+            git("add", ".")
+            git("commit", "--quiet", "-m", "verified target base")
+            base = git("rev-parse", "HEAD").strip()
+            # PR 1 of the group: introduces a new pointer asset.
+            (repo / "worker-dirt.webp").write_text(pointer(NEW, 8))
+            git("add", ".")
+            git("commit", "--quiet", "-m", "PR 1 adds the asset")
+            # PR 2 of the group: code only, stacked on PR 1; it never touches the asset.
+            (repo / "rounds.ts").write_text("export const rounds = 5;\n")
+            git("add", ".")
+            git("commit", "--quiet", "-m", "PR 2 changes code")
+            head = git("rev-parse", "HEAD").strip()
+            original_dir = Path.cwd()
+            try:
+                os.chdir(repo)
+                result = gate.changed_pointers(base, head)
+            finally:
+                os.chdir(original_dir)
+            self.assertEqual([(item.oid, item.size) for item in result], [(NEW, 8)])
+            self.assertEqual(result[0].path, "worker-dirt.webp")
+
+
 if __name__ == "__main__":
     unittest.main()
