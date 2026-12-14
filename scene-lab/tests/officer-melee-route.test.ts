@@ -219,6 +219,23 @@ test('the committed touch chord launches in every release order (#471, #716)', (
   finish(mirror, frame({}));
   assert.equal(mirror.me.crouch, false, 'the released Down does not resume the crouch');
   mirror.round.dispose();
+
+  // The technique-first order (#689): the tap commits while the stance is held
+  // and the same sample releases Down; the committed chord still launches.
+  const techniqueFirst = branch('p1', 300);
+  techniqueFirst.step(frame({ down: true }));
+  assert.equal(techniqueFirst.me.crouch, true, 'the held stance is live before the commit');
+  techniqueFirst.step(frame({}, [{ type: 'press', button: 'heavy', context: chordFrame(true) }]));
+  assert.equal(techniqueFirst.me.action?.kind, 'batonUpper', 'the committed chord survives the same-step release');
+  finish(techniqueFirst, frame({}));
+  techniqueFirst.round.dispose();
+
+  // The same committed order for the crouch kick keeps its Lead Kick route (#477).
+  const kickRoute = branch('p1', 340);
+  kickRoute.step(frame({ down: true }));
+  kickRoute.step(frame({}, [{ type: 'press', button: 'leadKick', context: chordFrame(true) }]));
+  assert.equal(kickRoute.me.action?.kind, 'officerCrouchKick', 'the committed Lead Kick chord keeps its crouch route');
+  kickRoute.round.dispose();
 });
 
 test('a committed chord the body cannot honor right now starts nothing', () => {

@@ -154,14 +154,15 @@ export class PlayerCommandSource {
    * route launches from the held crouch: a chord without Down carries no crouch
    * intent and is refused before the buffer — the mirror of the standing-only
    * press (#688) — while the Down chord of a committed touch tap (#471)
-   * authorizes the stance through the real crouch rules for this step. A body
-   * that cannot crouch right now simply leaves the request to the live stance
-   * at its start. Trusted fixture staging answers no route contract, and every
-   * other command buffers unchanged.
+   * authorizes the stance through the real crouch rules for this step, whether
+   * the stance is already held or the same sample releases it. A body that
+   * cannot crouch right now simply leaves the request to the live stance at its
+   * start. Trusted fixture staging answers no route contract, and every other
+   * command buffers unchanged.
    */
   private acceptResolved(s: Fight, command: Attack | 'light' | 'jump' | 'dodge', strike: DirectionFrame, trace: number | null, trusted: boolean): void {
     const route = command !== 'light' && command !== 'jump' && command !== 'dodge' ? meleeRoute(command) : null;
-    if (!trusted && route && route.stance === 'crouched' && !this.me(s).crouch) {
+    if (!trusted && route && route.stance === 'crouched') {
       if (!strike.down) { this.dropTrace(trace, 'crouching-only'); return; }
       this.context.abilities.request(s, this.seat, 'crouch', () => { this.crouchIntent = true; });
     }
