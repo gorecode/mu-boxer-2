@@ -1,0 +1,12 @@
+/*
+ * One combat guide row for the two pause shells (#726): Free Practice and
+ * Versus render the same projection (#723), so one contract carries the wrap
+ * behavior. The command drops below the name when the pair does not fit,
+ * either text wraps inside its own cell, and nothing scrolls sideways. Each
+ * shell keeps its approved skin — colors, fonts, separators, row rhythm — in
+ * its own stylesheet.
+ */
+.combat-guide-list { min-width: 0; min-height: 0; }
+.combat-guide-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; min-width: 0; font-size: 16px; }
+.combat-guide-row > span { min-width: 0; overflow-wrap: break-word; }
+.combat-guide-row > span:last-child { margin-left: auto; text-align: right; }
