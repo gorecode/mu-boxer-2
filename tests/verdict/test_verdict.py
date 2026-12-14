@@ -547,6 +547,19 @@ class EvaluateTest(unittest.TestCase):
             self.assertEqual(seen["args"], (BASE, OTHER))
             self.assertEqual(verdict["lfs"], {"base": BASE, "head": OTHER, "changedPointers": 0})
 
+    def test_check_runs_attach_to_the_pr_head_while_evidence_binds_the_merge_commit(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA)
+            write_classification(evidence, classification_artifact("full", ["README.md", "scene-lab/src/fight/x.ts"]))
+            runs = full_mode_check_runs(OTHER)
+            verdict = evaluate_full(evidence, check_sha=OTHER, check_runs_payload=runs)
+            self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
+            self.assertTrue(all(record["headSha"] == OTHER for record in verdict["checks"]))
+            # Without the check-run domain override the same check runs fail closed.
+            verdict = evaluate_full(evidence, check_runs_payload=runs)
+            self.assertEqual(verdict["verdict"], "fail")
+            self.assertTrue(all(reason.startswith("mismatched: mandatory check") for reason in verdict["reasons"]), verdict["reasons"])
+
 
 class WallSecondsTest(unittest.TestCase):
     def test_wall_seconds_between_two_iso_timestamps(self):

@@ -145,8 +145,11 @@ Recorded from the delivery PR's own CI run on ubuntu-latest runners
   list (produced by `verdict.py classify` in the same run) and re-validates it
   against the exclusion rules; the diff itself is computed once per run on the
   verified base.
-- On `pull_request` events `GITHUB_SHA` is the PR head commit while the
-  workspace checks out the merge commit: check runs and shard evidence bind to
-  the PR head SHA, the tree recorded by the classification is the merge tree,
-  and the LFS pointer verification runs on the workspace HEAD (the merge
-  result, exactly what the LFS gate job verifies) via `--lfs-head`.
+- On `pull_request` events there are two identity domains: check runs attach
+  to the PR head commit (`github.event.pull_request.head.sha`, passed to the
+  verdict as `--check-sha`), while the workflow's own evidence — shard
+  reports and the classification artifact — binds to the merge commit
+  `GITHUB_SHA` that the workspace checks out. The tree recorded by the
+  classification is the merge tree, and the LFS pointer verification runs on
+  the workspace HEAD (the merge result, exactly what the LFS gate job
+  verifies) via `--lfs-head`.

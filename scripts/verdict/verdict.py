@@ -112,7 +112,12 @@ def read_check_runs(payload):
 
 
 def evaluate_check_runs(payload, expected_names, expected_sha, source_app=SOURCE_APP_SLUG):
-    """Judge the candidate's check runs against the mandatory name set."""
+    """Judge the candidate's check runs against the mandatory name set.
+
+    `expected_sha` is the commit the check runs attach to. On pull_request
+    events that is the PR head, while the workflow's own evidence artifacts
+    bind to the merge commit GITHUB_SHA; the caller passes both domains.
+    """
     reasons, records = [], []
     try:
         runs = list(read_check_runs(payload))
@@ -349,14 +354,18 @@ def evaluate(
     source_app=SOURCE_APP_SLUG,
     shard_count=SHARD_COUNT,
     lfs_head=None,
+    check_sha=None,
 ):
     """Produce the fail-closed verdict record for one candidate.
 
-    `sha` is the candidate identity the check runs and shard evidence bind to
-    (on pull_request events that is the PR head). `lfs_head` overrides the
-    commit whose pointer diff is verified; on pull_request the workspace is
-    the merge commit and the PR head object is not fetched, so the workflow
-    passes the workspace HEAD there.
+    `sha` is the candidate identity the workflow's own evidence binds to: on
+    pull_request events that is the merge commit GITHUB_SHA (shard reports and
+    the classification artifact carry it, and the workspace checks it out).
+    `check_sha` overrides the commit the check runs attach to, which for
+    pull_request events is the PR head instead of that merge commit.
+    `lfs_head` overrides the commit whose pointer diff is verified; on
+    pull_request the workspace is the merge commit and the PR head object is
+    not fetched, so the workflow passes the workspace HEAD there.
     """
     reasons = []
     if mode not in EVENT_MODES:
@@ -368,7 +377,9 @@ def evaluate(
         )
         reasons.extend(classification_reasons)
     manifest = manifest_for(mode, require_lfs, classification_mode)
-    check_reasons, check_records = evaluate_check_runs(check_runs_payload, manifest.required_names(), sha, source_app)
+    check_reasons, check_records = evaluate_check_runs(
+        check_runs_payload, manifest.required_names(), check_sha if check_sha is not None else sha, source_app
+    )
     reasons.extend(check_reasons)
     shard_reports = []
     versus_route = []
@@ -418,6 +429,8 @@ def write_summary(verdict, path):
         if verdict["verdict"] == "pass" else "❌ **fail**"
     lines.append(f"- verdict: {state}")
     lines.append(f"- candidate: mode `{verdict['mode']}`, SHA `{verdict['sha'][:12]}`, tree `{verdict['tree'][:12]}`, base `{verdict['base'][:12]}`")
+    if verdict["checks"] and verdict["checks"][0].get("headSha") and verdict["checks"][0]["headSha"] != verdict["sha"]:
+        lines.append(f"- check-run commit: `{verdict['checks'][0]['headSha'][:12]}` (PR head; evidence binds the merge commit)")
     lines.append(f"- fast path: {'docs-only' if verdict['fastPath'] else 'not taken'}")
     if verdict["lfs"] is not None:
         if verdict["lfs"].get("verified") is False:
@@ -528,6 +541,7 @@ def command_evaluate(args):
         lfs_verify=None if args.no_lfs_verify else real_lfs_verify,
         source_app=args.source_app,
         lfs_head=args.lfs_head,
+        check_sha=args.check_sha,
     )
     if payload is None:
         verdict["reasons"].insert(0, pre_reason)
@@ -581,6 +595,7 @@ def main(argv=None):
     evaluate_cmd.add_argument("--source-app", default=SOURCE_APP_SLUG)
     evaluate_cmd.add_argument("--no-lfs-verify", action="store_true", help="rehearsal only: skip the live pointer verification")
     evaluate_cmd.add_argument("--lfs-head", default=None, help="commit whose pointer diff is verified (defaults to --sha; pass the workspace HEAD on pull_request)")
+    evaluate_cmd.add_argument("--check-sha", default=None, help="commit the check runs attach to (defaults to --sha; pass the PR head on pull_request)")
     evaluate_cmd.add_argument("--summary", default="-", help="append the markdown summary to this file ('-' prints to stdout)")
 
     args = parser.parse_args(argv)

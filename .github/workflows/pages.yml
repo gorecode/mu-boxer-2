@@ -189,12 +189,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
+          CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REQUIRE_LFS: ${{ github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'main' }}
         run: |
           deadline=$((SECONDS + 600))
           while :; do
             gh api --slurp --paginate \
-              "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs" > check-runs.json
+              "repos/${{ github.repository }}/commits/${CHECK_SHA}/check-runs" > check-runs.json
             pending="$(python3 scripts/verdict/verdict.py pending-names \
               --mode "$EVENT_NAME" --evidence-dir evidence \
               --check-runs check-runs.json \
@@ -215,12 +216,14 @@ jobs:
           GIT_TERMINAL_PROMPT: '0'
           EVENT_NAME: ${{ github.event_name }}
           CANDIDATE_SHA: ${{ github.sha }}
+          CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           VERIFIED_BASE: ${{ steps.base.outputs.base }}
           REQUIRE_LFS: ${{ github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'main' }}
         run: |
           python3 scripts/verdict/verdict.py evaluate \
             --mode "$EVENT_NAME" \
             --sha "$CANDIDATE_SHA" \
+            --check-sha "$CHECK_SHA" \
             --tree "$(git rev-parse 'HEAD^{tree}')" \
             --base "$VERIFIED_BASE" \
             --lfs-head "$(git rev-parse HEAD)" \
