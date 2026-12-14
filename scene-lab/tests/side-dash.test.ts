@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
 import { dashPhase, dashTravelSeconds } from '../src/fight/dash.ts';
-import { copyTraining, createFight, idleInput, moves, stepFight, type Fight, type Input } from '../src/fight/model.ts';
+import { copyTraining, createFight, idleInput, moves, sessionOf, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { createPvPRound } from '../src/fight/pvp.ts';
 import { SETTLE_SPEED } from '../src/fight/contacts.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
-import { RULES_IDENTITY_VERSION, currentRulesIdentity } from '../src/fight/rules-identity.ts';
+import { RULES_IDENTITY_VERSION, momentRulesIdentity } from '../src/fight/rules-identity.ts';
 import { checkFightReplay, FightReplayRecorder, parseFightReplay, serializeFightReplay } from '../src/fight/replay.ts';
 
 const dt = 1 / 120;
@@ -439,7 +439,7 @@ test('a training moment keeps a dash in flight and the rules identity names the 
   const parsed = parseTrainingSnapshot(text);
   assert.equal(parsed.rules.version, RULES_IDENTITY_VERSION);
   assert.ok(RULES_IDENTITY_VERSION >= 32, 'the rules identity moves with the mechanics');
-  assert.equal(parsed.rules.digest, currentRulesIdentity().digest);
+  assert.equal(parsed.rules.digest, momentRulesIdentity(sessionOf(s).fighters, s.match, sessionOf(s).profile()).digest);
   assert.notEqual(parsed.state.player.dash, null);
   const restored = restoreTrainingSnapshot(parsed);
   assert.deepEqual(restored.player.dash, s.player.dash);

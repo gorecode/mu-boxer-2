@@ -1,6 +1,6 @@
 import { FightSession, sessionOf } from './session.ts';
 import { checkSharedActionFacts, pendingShotFault, type ActionFactFault } from './action-facts.ts';
-import { createMoveCatalog } from './moves.ts';
+import { baselineCelsSnapshot, createMoveCatalog } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
@@ -10,11 +10,11 @@ import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
-import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
+import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import { createFightState, initialDogSummonState, legacyMatch } from './state.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
 import { initialShotState } from './shot.ts';
-import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
+import { RULES_IDENTITY_VERSION, canonicalRulesText, currentRulesIdentity, momentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
 /**
  * Training snapshot codec: one training moment as a portable JSON file.
@@ -30,11 +30,19 @@ import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
  * another schema is rejected as a whole, never loaded partially.
  *
  * The moment also carries the identity of the simulation rules it was captured with
- * (`rules-identity.ts`): the mechanics version plus a canonical digest of the rule-bearing
- * catalog. Import refuses a file whose identity names other rules — other damage,
- * strikes, commands, difficulty, geometry, a different mechanics version — or an old
- * file without the identity: its balance is unconfirmed and no silent migration is
- * attempted. Re-export such a moment on the current build.
+ * (`rules-identity.ts`): the mechanics version plus a digest of the rules the two
+ * recorded seats actually ran — the catalog, their policy, commands, grants, movement
+ * and contact-bearing pose bindings, and the validated move profile (#719). Import
+ * checks that digest in the registry it was given and builds the restore candidate
+ * there. Restore uses that bound registry and no other. A different policy, a
+ * contact-bearing stance pose or a different profile refuses the whole file. A label,
+ * a portrait or an unused registered fighter does not. A stock moment recorded before
+ * seat binding still carries the full-registry token of this mechanics version and
+ * loads when the recorded seats still match that token. A custom moment that only
+ * carries the token cannot prove its rules and is refused with that reason. An old
+ * file without an identity is refused too: its balance is unconfirmed and no silent
+ * migration is attempted. Re-export such a moment on the current build. Replay keeps
+ * its own build check and is not part of this identity.
  *
  * Never stored: held/pressed input, command history, the input buffer, the queued chain
  * and events. They are reset on restore, so the restored moment has no ghost press,
@@ -108,8 +116,15 @@ export interface SnapshotState {
 }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
 export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
-/** A parsed and fully validated snapshot; nothing is applied until the caller does it. */
-export interface TrainingSnapshot { options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot; rules: RulesIdentity; match: MatchConfig }
+/**
+ * A parsed and fully validated snapshot; nothing is applied until the caller does it.
+ * `fighters` is the registry the rules were checked against. Restore consumes this
+ * candidate and does not take another registry (#719).
+ */
+export interface TrainingSnapshot {
+  options: SnapshotOptions; state: SnapshotState; profile: CelsSnapshot; rules: RulesIdentity; match: MatchConfig;
+  fighters: FighterRegistry;
+}
 /** Registry the stored composition and seat contracts resolve against; the built-in one by default (#517). */
 export interface ParseSnapshotOptions { fighters?: FighterRegistry }
 
@@ -805,23 +820,48 @@ const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
   active: d.active.map(clod => ({ ...clod })),
   faceStun: { player: d.faceStun.player ? { ...d.faceStun.player } : null, worker: d.faceStun.worker ? { ...d.faceStun.worker } : null },
 });
-/** The stored identity must name the rules the current build runs; a file without it predates the check. */
-function parseRulesIdentity(raw: unknown): RulesIdentity {
+/** The stored identity must be present and well formed. Compatibility is decided once the seats and profile are known. */
+function readRulesIdentity(raw: unknown): RulesIdentity {
   if (raw === undefined) {
     throw new SnapshotError('Снимок: в файле нет идентификатора правил; файл создан до проверки совместимости, его баланс не подтверждён. Экспортируйте момент заново на текущей сборке.');
   }
   const s = scope('Снимок: правила'), v = s.object(raw, 'идентификатор');
   s.keys(v, ['version', 'digest']);
   const version = s.int(v.version, 1, 1e9, 'version');
-  if (typeof v.digest !== 'string' || !/^[0-9a-f]{16}$/.test(v.digest)) s.bad('digest');
-  const current = currentRulesIdentity();
-  if (version !== current.version) {
-    throw new SnapshotError(`Снимок: момент записан другими правилами боя — версия механики ${version} вместо ${current.version}.`);
+  const digest = v.digest;
+  if (typeof digest !== 'string' || !/^[0-9a-f]{16}$/.test(digest)) {
+    throw new SnapshotError('Снимок: правила: недопустимое поле «digest».');
   }
-  if (v.digest !== current.digest) {
-    throw new SnapshotError('Снимок: момент записан другими правилами боя — урон, приёмы, команды, сложность или геометрия изменились после записи.');
+  return { version, digest };
+}
+/** The recorded seats still carry the stock descriptors the full-registry token was taken over. */
+function seatsMatchStock(fighters: FighterRegistry, match: MatchConfig): boolean {
+  const stock = ruleBearingFighterData(FIGHTERS);
+  const bound = ruleBearingFighterData(fighters);
+  return [match.p1, match.p2].every(id => FIGHTERS.has(id) && canonicalRulesText(bound[id]) === canonicalRulesText(stock[id]));
+}
+/**
+ * Accepts the file only when its digest names the rules of these seats and this profile.
+ * A stock file from before seat binding may still carry the full-registry token. Anything
+ * else — another policy, another contact pose, another profile, another mechanics version —
+ * refuses the file before a live session changes.
+ */
+function assertBoundRules(rules: RulesIdentity, match: MatchConfig, fighters: FighterRegistry, profile: CelsSnapshot): void {
+  const bound = momentRulesIdentity(fighters, match, profile);
+  if (rules.version === bound.version && rules.digest === bound.digest) return;
+  const legacy = currentRulesIdentity();
+  if (rules.version === legacy.version && rules.digest === legacy.digest) {
+    if (seatsMatchStock(fighters, match)) return;
+    throw new SnapshotError('Снимок: момент записан до привязки правил к составу; правила этого состава нельзя подтвердить. Экспортируйте момент заново на текущей сборке.');
   }
-  return { version, digest: v.digest };
+  if (rules.version !== bound.version) {
+    throw new SnapshotError(`Снимок: момент записан другими правилами боя — версия механики ${rules.version} вместо ${bound.version}.`);
+  }
+  const baseline = momentRulesIdentity(fighters, match, baselineCelsSnapshot());
+  if (rules.digest === baseline.digest) {
+    throw new SnapshotError('Снимок: профиль приёмов в файле не совпадает с правилами, под которыми момент записан.');
+  }
+  throw new SnapshotError('Снимок: момент записан другими правилами боя — урон, приёмы, команды, сложность или геометрия изменились после записи.');
 }
 
 const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}) });
@@ -853,8 +893,10 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
   };
-  const profile = JSON.parse(serializeMovesProfile(sessionOf(s).profile())) as MovesProfile;
-  return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION, rules: currentRulesIdentity(),
+  const session = sessionOf(s);
+  const profile = JSON.parse(serializeMovesProfile(session.profile())) as MovesProfile;
+  return JSON.stringify({ kind: SNAPSHOT_KIND, version: SNAPSHOT_VERSION,
+    rules: momentRulesIdentity(session.fighters, copy.match, session.profile()),
     match: { p1: copy.match.p1, p2: copy.match.p2, controllers: { ...copy.match.controllers } },
     options: { ...options }, profile, state }, null, 2);
 }
@@ -872,16 +914,24 @@ export function parseTrainingSnapshot(text: string, options: ParseSnapshotOption
   s.keys(v, ['kind', 'version', 'rules', 'match', 'options', 'profile', 'state']);
   if (v.kind !== SNAPSHOT_KIND) throw new SnapshotError('Это не файл момента тренировки.');
   if (v.version !== SNAPSHOT_VERSION) throw new SnapshotError(`Неподдерживаемая версия снимка: ${String(v.version)}.`);
-  const rules = parseRulesIdentity(v.rules);
+  const rules = readRulesIdentity(v.rules);
+  // An older mechanics version is refused before the profile. Those files predate moves the
+  // current profile requires, and the refusal names the two versions.
+  if (rules.version !== RULES_IDENTITY_VERSION) {
+    throw new SnapshotError(`Снимок: момент записан другими правилами боя — версия механики ${rules.version} вместо ${RULES_IDENTITY_VERSION}.`);
+  }
   const profile = validateMovesProfile(v.profile);
   // A file before #516 carries no composition: it predates registered lineups and
   // keeps the legacy default pair under the same version and rules checks.
   const match = v.match === undefined ? legacyMatch() : parseMatch(v.match, fighters);
-  return { options: parseOptions(v.options), state: parseState(v.state, profile, match, fighters), profile, rules, match };
+  // The candidate is sealed to this registry. A later restore cannot swap the policy
+  // or the contact geometry in through another registry argument.
+  assertBoundRules(rules, match, fighters, profile);
+  return { options: parseOptions(v.options), state: parseState(v.state, profile, match, fighters), profile, rules, match, fighters };
 }
 /** Builds a training fight in the fighting phase from a validated snapshot; input, buffer, chain queue, commands and events start empty. */
-export function restoreTrainingSnapshot(snapshot: TrainingSnapshot, fighters: FighterRegistry = FIGHTERS): Fight {
-  const { state, match } = snapshot;
+export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
+  const { state, match, fighters } = snapshot;
   // The seats rebuild by the recorded identities: the same fighters sit in the same
   // slots, with the vitals, policies and wake-up their descriptors declare (#516).
   const s = createFightState(state.difficulty, true, match, fighters);

@@ -325,7 +325,7 @@ test('a moment saved inside the chained right restores the link and lands it onc
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   assert.equal(snapshot.state.player.action?.kind, 'lightRight', 'the file carries the live right link');
   assert.deepEqual(snapshot.state.series, ['lightLeft', 'lightRight'], 'the file carries the landed series with the live link');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   assert.equal(restored.player.action?.kind, 'lightRight', 'the restored moment keeps the linked right');
   let hits = 0;
   for (let i = 0; i < 120; i++) {

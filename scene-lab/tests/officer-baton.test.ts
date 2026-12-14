@@ -261,7 +261,7 @@ test('a moment saved inside the baton windup restores the same single and lands 
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   const parsed = snapshot.state.player.action;
   assert.equal(parsed?.kind, 'baton', 'the file carries the live baton action');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   assert.equal(restored.player.action?.kind, 'baton', 'the restored moment keeps the same single');
   let hits = 0;
   for (let i = 0; i < 120; i++) {

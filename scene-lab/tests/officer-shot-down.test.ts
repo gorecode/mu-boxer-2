@@ -328,7 +328,7 @@ test('both aims consume the same magazine, and a moment taken around the release
   for (let i = 0; i < 15; i++) session.stepFrame(idle());
   assert.ok(s.player.action !== null && s.player.action.kind === 'shotDown' && s.shot.pending.player !== null, 'the descending window is armed');
   const inMemory = copyTraining(s);
-  const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }), registry);
+  const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }));
   const branches: Fight[] = [s, inMemory, fromFile];
   const released: Array<{ kind: string; ammo: number } | null> = [null, null, null];
   const resolvedMiss: Array<{ kind: string; outcome: string; reason: string } | null> = [null, null, null];

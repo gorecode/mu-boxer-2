@@ -304,7 +304,7 @@ test('a moment saved inside the kick restores the same action and lands once', (
   assert.equal(state.player.action?.kind, 'officerLeadKick', 'the saved moment sits inside the kick windup');
   const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
   assert.equal(snapshot.state.player.action?.kind, 'officerLeadKick', 'the file carries the live kick');
-  const restored = restoreTrainingSnapshot(snapshot, FIGHTERS);
+  const restored = restoreTrainingSnapshot(snapshot);
   let hits = 0;
   for (let i = 0; i < 120; i++) {
     stepFight(restored, idleInput(), dt);
