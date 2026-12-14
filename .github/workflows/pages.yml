@@ -164,14 +164,12 @@ jobs:
         run: python3 -m unittest discover -s tests/verdict -v
       - name: Download the classification evidence
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
-        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: verdict-classification
           path: evidence/classification
       - name: Download the shard evidence
         if: ${{ needs.classify.outputs.mode != 'docs-only' }}
-        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           pattern: 'browser-shard-report-*'

@@ -79,6 +79,7 @@ test('one shard owns typecheck, lint and unit tests while every shard builds the
   assert.match(workflow, /^on:$/m);
   assert.match(workflow, /^ {2}push:\n {4}branches: \[main\]$/m);
   assert.match(workflow, /^ {2}pull_request:$/m);
+  assert.match(workflow, /^ {2}merge_group:\n {4}types: \[checks_requested\]$/m);
   assert.match(workflow, /^ {2}workflow_dispatch:$/m);
 
   const check = jobBlock('check');
@@ -172,16 +173,25 @@ test('a failed, cancelled or skipped check keeps deploy closed', () => {
   const deploy = jobBlock('deploy');
   const deployProps = jobProps(deploy);
 
-  assert.equal(jobProps(check).get('if'), undefined);
+  // The shard matrix is skipped only by the docs-only fast path. The
+  // classification job never runs on `push`, so the main deployment path
+  // always builds every shard.
+  assert.equal(jobProps(check).get('if'), "${{ needs.classify.outputs.mode != 'docs-only' }}");
+  assert.equal(jobProps(jobBlock('classify')).get('if'), "${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}");
   assert.equal(deployProps.get('needs'), 'check');
   assert.equal(deployProps.get('if'), "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'");
 
   // GitHub only starts a job whose needs are all `success`; a matrix job is
   // `failure`/`cancelled` when any leg is. No status function in deploy may
-  // override that default, and no step result may be swallowed.
+  // override that default, and no step result may be swallowed anywhere.
   assert.doesNotMatch(deploy, /always\(|failure\(|cancelled\(/);
   assert.doesNotMatch(workflow, /continue-on-error/);
   assert.match(deploy, /uses: actions\/deploy-pages@v4/);
+
+  // The aggregate verdict joins the same run, consumes the shard evidence and
+  // still runs on failure paths.
+  assert.equal(jobProps(jobBlock('verdict')).get('needs'), '[classify, check]');
+  assert.equal(jobProps(jobBlock('verdict')).get('if'), '${{ !cancelled() }}');
 });
 
 test('permissions stay minimal', () => {
