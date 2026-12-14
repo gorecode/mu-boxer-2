@@ -143,9 +143,7 @@ def checked_ssh_variant(transport, environ=None):
     variant = environ.get('GIT_SSH_VARIANT')
     if variant is None:
         variant = git_config('ssh.variant')
-    if variant is not None:
-        variant = variant.lower()
-    if variant in (None, 'auto', 'ssh'):
+    if not variant or variant.lower() in ('auto', 'ssh'):
         return
     raise IdentityError(f'{transport.source} uses ssh.variant={variant}; '
                         'the push actor cannot be verified')
