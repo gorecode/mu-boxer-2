@@ -364,5 +364,5 @@ test('the firearm chords, the dog chord and the granted melee buttons keep their
 });
 
 test('the lead kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 60, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 61, 'the current rules identity version is pinned');
 });

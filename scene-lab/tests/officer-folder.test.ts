@@ -170,7 +170,7 @@ test('Case Closed is one approved composite clip, one ranged pass and the produc
   assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer', FIGHTERS), '← ×2 + Num 7');
   assert.equal(versusCommand(guide!, { kind: 'pad', uid: 0 }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + A/×');
   assert.equal(versusCommand(guide!, { kind: 'touch' }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + УДАР');
-  assert.equal(RULES_IDENTITY_VERSION, 60);
+  assert.equal(RULES_IDENTITY_VERSION, 61);
 });
 
 test('the forward-forward light chord throws on both seats and facings; every other route stays', () => {
@@ -483,6 +483,70 @@ test('a pre-release interruption cancels the throw without a folder or a spend',
   assert.equal(events2.find(event => event.type === 'folder' && event.folder?.phase === 'cancel')?.folder?.reason, 'replaced');
   assert.equal(replaced.s.folder.active.length, 0);
   replaced.round.dispose();
+});
+
+test('a folder released on the hitstop step waits for the thaw before it lands', () => {
+  // Two-human Officer vs Boxer at 140 px (#746): the Boxer's jab lands exactly on
+  // the folder release step and opens the hitstop. The age-zero pass overlaps the
+  // Boxer during the freeze and must not resolve there; the resumed simulation
+  // lands it once on the first eligible thawed step.
+  const probe = branch('p1', 140);
+  chord(probe);
+  let release = -1;
+  for (let i = 0; i < 120 && release < 0; i++) {
+    if (step(probe, idleFightInput()).some(event => event.type === 'folder' && event.folder?.phase === 'release')) release = i;
+  }
+  probe.round.dispose();
+  assert.ok(release >= 0, 'the probe finds the folder release step');
+
+  const b = branch('p1', 140);
+  const boxerHp = b.other.hp, officerHp = b.me.hp;
+  // The Boxer presses Light so the jab contact lands exactly on the release step:
+  // the probe measured the release 10 fixed steps after the jab's press, counted
+  // like the probe, from the step after the chord.
+  chord(b);
+  let jabbed = false, released = -1, jabLanded = -1;
+  for (let i = 0; i < 120 && released < 0; i++) {
+    const boxer = !jabbed && i === release - 10 ? (jabbed = true, frame({}, [press('light')])) : idleFightInput();
+    const events = step(b, idleFightInput(), boxer);
+    if (events.some(event => event.type === 'folder' && event.folder?.phase === 'release')) released = i;
+    if (events.some(event => event.type === 'hit' && event.target === 'player')) jabLanded = i;
+  }
+  assert.ok(released >= 0, 'the folder releases on its boundary');
+  assert.equal(jabLanded, released, 'the jab contact lands on the very release step');
+  const pass = folderLive(b.s, 'p1');
+  assert.ok(pass, 'the release spawned the live pass');
+  assert.equal(pass!.age, 0, 'the pass is age zero when the fight freezes');
+  assert.ok(b.s.hitstop > 0, 'the simultaneous contact opened the hitstop');
+  assert.ok(b.me.hp < officerHp, 'the jab cost the Officer health');
+  assert.equal(b.other.hp, boxerHp, 'the Boxer is still untouched');
+
+  const frozenTime = b.s.time;
+  let frozenSteps = 0;
+  for (let i = 0; i < 60 && b.s.hitstop > 0; i++) {
+    const events = step(b, idleFightInput(), idleFightInput());
+    frozenSteps++;
+    assert.equal(b.s.time, frozenTime, 'the fight time stays frozen');
+    assert.equal(b.other.hp, boxerHp, 'the frozen pass takes no Boxer health');
+    assert.ok(!events.some(event => event.type === 'folder' && (event.folder?.phase === 'contact' || event.folder?.phase === 'expire')),
+      'no folder contact or expiry event during the hitstop');
+    assert.equal(events.filter(event => event.type === 'hit').length, 0, 'no hit event during the hitstop');
+    const live = folderLive(b.s, 'p1')!;
+    assert.ok(live, 'the pass stays live through the freeze');
+    assert.equal(live.age, 0, 'the age-zero pass does not age on the frozen clock');
+    assert.equal(live.x, pass!.x, 'the frozen pass does not move');
+  }
+  assert.ok(frozenSteps > 0, 'the hitstop actually held frozen steps');
+
+  // The first eligible thawed step resolves the waiting pass once: the idle Boxer
+  // still overlaps the sweep, so the contact lands with the catalog damage.
+  const thaw = step(b, idleFightInput(), idleFightInput());
+  const contacts = thaw.filter(event => event.type === 'folder' && event.folder?.phase === 'contact');
+  assert.equal(contacts.length, 1, 'the resumed simulation lands the waiting pass once');
+  assert.equal(contacts[0]!.folder?.outcome, 'hit');
+  assert.equal(b.other.hp, boxerHp - 18, 'the thawed pass costs the catalog damage');
+  assert.equal(folderLive(b.s, 'p1'), null, 'the contact consumes the pass');
+  b.round.dispose();
 });
 
 test('the throw draws the approved windup, release and recover keys of one registered set', () => {
