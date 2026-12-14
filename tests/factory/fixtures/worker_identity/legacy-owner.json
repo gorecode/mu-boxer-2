@@ -1,0 +1,7 @@
+{
+  "expected": "enikey87",
+  "gh": "enikey87",
+  "git": "enikey87",
+  "repository": "gorecode/mu-boxer-2",
+  "steps": ["claim", "pr", "merge", "handoff"]
+}

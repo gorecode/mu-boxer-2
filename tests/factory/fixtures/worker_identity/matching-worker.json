@@ -1,0 +1,7 @@
+{
+  "expected": "worker-test",
+  "gh": "worker-test",
+  "git": "worker-test",
+  "repository": "gorecode/mu-boxer-2",
+  "steps": ["claim", "pr", "merge", "handoff"]
+}
