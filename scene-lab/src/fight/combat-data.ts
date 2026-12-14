@@ -4,12 +4,12 @@ import { officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, off
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
-export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'] as const;
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'] as const;
 export type Attack = typeof ATTACK_IDS[number];
 /** Moves whose drawings live in the Worker's base pose set; the Officer's moves own their separately registered clips. */
 export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
 /** The Officer's melee and firearm clips, drawn from his own measured art rather than the Worker pose set. */
-export const OFFICER_ATTACK_IDS: readonly Attack[] = ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'];
+export const OFFICER_ATTACK_IDS: readonly Attack[] = ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'];
 /** Ranged narrow metadata: the launch resolves through the projectile or the hitscan, so an active cel carries no strike zone. */
 export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotDown'];
 
@@ -344,7 +344,7 @@ export function validateCombatData(value: unknown): CombatData {
   } };
   const kinds = ATTACK_IDS;
   const rawMoves = object(v.moves, kinds, 'moves');
-  const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', 'advance', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
+  const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', 'advance', 'slide', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
     if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
     const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? spriteSets.officer.count - 1 : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
@@ -362,6 +362,18 @@ export function validateCombatData(value: unknown): CombatData {
       });
       if (!advance.some(value => value > 0)) return fail('advance zero');
     }
+    // Optional continuous grounded slide (#734): one distance spent evenly across
+    // the named cels, which carry the body forward before and through the contact.
+    let slide: Move['slide'];
+    if (m.slide !== undefined) {
+      if (advance) return fail('advance/slide');
+      const raw = object(m.slide, ['distance', 'cels'], 'slide');
+      if (!Array.isArray(raw.cels) || !raw.cels.length || raw.cels.length > 8) return fail('slide.cels');
+      const indices = raw.cels.map(entry => integer(entry, 'slide.cels', 0, cels.length - 1));
+      if (indices.some((cel, index) => index > 0 && cel !== indices[index - 1]! + 1)) return fail('slide.cels order');
+      if (indices.some(index => cels[index]!.phase === 'recovery')) return fail('slide.cels phase');
+      slide = { distance: num(raw.distance, 'slide.distance', 1, 600), cels: indices };
+    }
     let travel: Move['travel'];
     if (id === 'thrust') {
       const raw = object(m.travel, ['slide', 'follow', 'slideCel', 'followCel'], 'thrust.travel');
@@ -378,7 +390,7 @@ export function validateCombatData(value: unknown): CombatData {
         return Object.fromEntries(Object.keys(patch).map(key => [key, validated[key as keyof typeof validated]]));
       });
     }
-    return [id, { ...data, cels, ...(strikes ? { strikes } : {}), ...(travel ? { travel } : {}), ...(advance ? { advance } : {}) }];
+    return [id, { ...data, cels, ...(strikes ? { strikes } : {}), ...(travel ? { travel } : {}), ...(advance ? { advance } : {}), ...(slide ? { slide } : {}) }];
   })) as CombatData['moves'];
   const reach = (id: Attack) => Math.max(0, ...moves[id].cels.flatMap(cel => cel.hit.map(box => box.right))) + 65;
   const thrustLimit = reach('thrust') + (moves.thrust.travel?.slide ?? 0);

@@ -33,7 +33,7 @@ export const officerRetreatBelow = 300;
 export const OFFICER_POLICY_PATHS: readonly (readonly VoluntaryAbility[])[] = [
   ['walk'], ['crouch'], ['shot'], ['shotDown'], ['dogSummon'],
   ['lightLeft'], ['lightRight'], ['baton'], ['baton', 'batonReturn'],
-  ['crouch', 'batonUpper'], ['batonUpperStand'],
+  ['crouch', 'batonUpper'], ['batonUpperStand'], ['batonLunge'],
   ['crouch', 'officerCrouchPunch'], ['crouch', 'officerCrouchKick'], ['crouch', 'officerSweep'],
   ['officerLeadKick'], ['officerRearKick'],
 ];
@@ -77,26 +77,33 @@ export function officerShotDownOpportunity(context: CombatContext, seat: Seat): 
  * The standing melee choice of the close-range fallback, read from real attack
  * reach (#695): close launchers first, alternating standing lights inside their
  * own reach, then the short baton swing, with the rear straight as the long
- * standing kick. Each band is inside the chosen move's catalog reach, so the
- * body never commits to a swing that cannot arrive.
+ * standing kick. The closing baton lunge opens the band beyond the rear kick
+ * (#734): its reach is the authored strike plus the declared slide distance, so
+ * the policy only commits when the lunge can actually arrive. Each band is
+ * inside the chosen move's catalog reach, so the body never commits to a swing
+ * that cannot arrive.
  */
 function officerMeleeChoice(context: CombatContext, seat: Seat, gap: number): Attack | null {
   const s = context.state, rt = seatRuntime(s, seat);
   const light = lightKindOf(rt.lightHand, true);
+  // The one move that declares a slide; every other standing move's reach is
+  // its authored zone, so only the lunge gains its closing distance here.
+  const reach = (kind: Attack): number => context.moves[kind].range + (context.moves[kind].slide?.distance ?? 0);
   const band = gap <= 240 ? 'batonUpperStand' as const
     : gap <= 265 ? 'officerLeadKick' as const
     : gap <= context.moves.lightRight.range ? light
     : gap <= context.moves.lightLeft.range ? light === 'lightLeft' ? 'lightLeft' as const : 'baton' as const
     : gap <= context.moves.baton.range ? 'baton' as const
     : gap <= context.moves.officerRearKick.range ? 'officerRearKick' as const
+    : gap <= reach('batonLunge') ? 'batonLunge' as const
     : null;
   // A band whose move is not granted or live right now falls back to another
   // granted standing option still inside its own reach; a partial kit stays quiet
   // rather than borrowing a move the fighter does not own.
   const available = context.abilities.available(s, seat);
-  const order: readonly Attack[] = [band, 'batonUpperStand', 'officerLeadKick', 'lightLeft', 'lightRight', 'baton', 'officerRearKick']
+  const order: readonly Attack[] = [band, 'batonUpperStand', 'officerLeadKick', 'lightLeft', 'lightRight', 'baton', 'officerRearKick', 'batonLunge']
     .filter((kind): kind is Attack => kind !== null);
-  return order.find(kind => gap <= context.moves[kind].range && available.includes(kind)) ?? null;
+  return order.find(kind => gap <= reach(kind) && available.includes(kind)) ?? null;
 }
 
 /** Close crouch bands (#696): each band sits inside the chosen low clip's catalog reach. */
@@ -139,7 +146,10 @@ function officerCrouchChoice(context: CombatContext, seat: Seat, gap: number): A
  * reach instead of retreating forever; a special the seated fighter does not own
  * never defers that melee (#708). The landed light and baton single continue
  * through the ordinary hit-confirm and link windows only when the next link
- * still reaches.
+ * still reaches. Beyond the standing kit's close reach the same choice opens
+ * the approved sliding baton lunge (#734) inside the authored strike plus slide
+ * reach, so a mid-range target meets a grounded closing thrust instead of a
+ * forever walk; farther out the unchanged approach still owns the step.
  * Against a crouching opponent the same fallback deliberately enters the held
  * crouch through that gate first and then plays the crouching low, sweep or
  * launcher chosen by guard and reach (#696); the launcher rises and finishes
@@ -258,13 +268,16 @@ export class OfficerBrain implements CpuPolicy {
     // instead of backing off forever. The shared gate revalidates the grant, the
     // stance and the live state at the request itself; the choice only reads the
     // distance and the existing light-hand alternation.
+    // A live dog owns its own exchange (#713): while the seat's shepherd works,
+    // the Officer holds instead of stacking a closing lunge on the same bite.
     // The standing kit answers a standing opponent; a held crouch keeps the
     // descending shot / retreat branch and belongs to the crouching kit (#696).
+    const dogClear = s.dogSummon.active[slot] === null;
     const standingTarget = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
     const canStand = me.hp > 0 && me.y === 0 && !me.blocking && !me.crouch && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash;
     // A landed close exchange re-opens the preferred space before the next one:
     // the seat's own hit memory already tracks it, so no decision state is added.
-    if (standingTarget && canStand && rt.comboTime <= 0 && this.specialsUnavailable(s)) {
+    if (dogClear && standingTarget && canStand && rt.comboTime <= 0 && this.specialsUnavailable(s)) {
       const kind = officerMeleeChoice(this.context, this.seat, gap);
       if (kind) {
         if (this.start(kind, 0, lightHandOf(kind) ?? undefined)) return;
@@ -281,7 +294,7 @@ export class OfficerBrain implements CpuPolicy {
     // target gets the fast punch, the short low kick or the outer sweep.
     const crouchingTarget = p.hp > 0 && p.y === 0 && p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
     const crouchReady = me.hp > 0 && me.y === 0 && !me.blocking && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash;
-    const crouchKind = crouchingTarget && crouchReady && rt.comboTime <= 0 && this.specialsUnavailable(s)
+    const crouchKind = dogClear && crouchingTarget && crouchReady && rt.comboTime <= 0 && this.specialsUnavailable(s)
       ? officerCrouchChoice(this.context, this.seat, gap) : null;
     if (crouchKind) {
       if (!me.crouch) { if (this.enterCrouch(dt)) return; }

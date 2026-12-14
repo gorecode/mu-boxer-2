@@ -1,15 +1,18 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, thrustPlan } from './moves.ts';
+import { celAt, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
 const BODY_GAP = 140;
 
 /**
- * Physical approach of the Worker's thrust and spin, shared by every controller of a
- * worker seat. Thrust distance comes from combat data: the slide budget is spent only
- * while the slide cel is playing and the strike has not connected; a hit may add the
- * follow budget afterwards. A step never replays distance the body or the wall refused.
+ * Physical approach of the Worker's thrust and spin, the Officer's closing baton
+ * slide and the lights' approved steps, shared by every controller of a worker
+ * seat. Distances come from combat data: the thrust slide is spent only while its
+ * slide cel plays and the strike has not connected; the lunge spends one eased
+ * slide across its declared cels and a guarded contact stops it; a light advances
+ * to each cel's cumulative offset once. A step never replays distance the body or
+ * the wall refused.
  */
 export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: number): void {
   const s: Fight = context.state, moves = context.moves;
@@ -43,6 +46,23 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const t = w.action.time, m = moves.spin;
     const travelTime = Math.max(0, Math.min(t, m.windup + m.active) - Math.max(t - dt, m.windup));
     if (travelTime > 0) context.fighter(id).motion.move(w.facing * 720, travelTime);
+  }
+  // The Officer's closing baton lunge (#734) slides on one continuous ease
+  // across its declared cels: a guarded contact stops the travel where the guard
+  // met the thrust, and the body gap and the arena wall cap every step.
+  const slide = w.action ? moves[w.action.kind].slide : undefined;
+  if (w.action && slide && dt > 0 && s.phase === 'fighting') {
+    const action = w.action, used = action.slide ?? 0;
+    const target = action.result === 'block' ? used : slideTravel(action.kind, action.time, moves);
+    const other = s[id === 'player' ? 'worker' : 'player'];
+    const gap = (other.x - w.x) * w.facing;
+    const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+    if (Number.isFinite(delta) && delta > 0) {
+      const before = w.x;
+      context.fighter(id).motion.move(w.facing * delta / dt, dt);
+      const applied = (w.x - before) * w.facing;
+      if (applied > 0) action.slide = used + applied;
+    }
   }
   // The Officer's left light (#651) accounts for its approved step once: the
   // cel's cumulative offset is the target, the body only covers the ground it

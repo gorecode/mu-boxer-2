@@ -92,10 +92,11 @@ test('the keyboard route: the campaign CPU fires into a held guard and spends th
   expect(await holsteredWorker(page)).toBe(true);
 
   // The magazine drains against the held guard keys — each covered shot breaks the
-  // guard outright (#642) — and the CPU stops trying. Since the
-  // dog call (#569) opens a hit window the guard cannot cover, a round may end
-  // before the last cartridge; the drain-to-empty and no-overdraw contract is
-  // covered by `versus-officer-ammo.spec.ts`, and the restart refills the seat.
+  // guard outright (#642) — and the spent seat keeps answering on its shared
+  // standing gate (#695, #734). Since that answer can now open at mid range, a
+  // round may end before the last cartridge; the drain-to-empty and no-overdraw
+  // contract is covered by `versus-officer-ammo.spec.ts`, and the restart refills
+  // the seat.
   for (let i = 0; i < 600 && Number(await ammo(page, 'worker')) > 0 && (await attr(page, 'phase')) === 'fighting'; i++) {
     await page.clock.runFor(80);
   }
@@ -104,10 +105,18 @@ test('the keyboard route: the campaign CPU fires into a held guard and spends th
     await expect(page.locator('#worker-ammo-value')).toHaveText('0');
     const emptyRow = await page.evaluate(() => document.querySelector('#worker-ammo')?.parentElement?.classList.contains('empty-ammo'));
     expect(emptyRow, 'the empty magazine reads in the empty state').toBe(true);
-    const hpAfter = Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
-    await page.clock.runFor(2000);
+    // The empty magazine stays empty and the spent seat switches to the shared
+    // standing answer instead of freezing; its guard-break contacts need not leave
+    // the parked Boxer at full health.
+    const standing = ['lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpperStand', 'officerLeadKick', 'officerRearKick', 'batonLunge'];
+    let answer = '';
+    for (let i = 0; i < 80 && answer === '' && (await attr(page, 'phase')) === 'fighting'; i++) {
+      await page.clock.runFor(25);
+      const action = await attr(page, 'worker-action');
+      if (standing.includes(action)) answer = action;
+    }
+    expect(answer, 'the spent seat answers a standing guard on the shared gate').not.toBe('');
     await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
-    expect(Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim())).toBe(hpAfter);
     await page.locator('#pause').click();
     await page.locator('#pause-restart').click();
   } else {

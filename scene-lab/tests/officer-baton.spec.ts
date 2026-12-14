@@ -61,6 +61,9 @@ async function closeToBatonRange(page: Page, target = 380): Promise<void> {
     await page.keyboard.up('KeyD');
   }
   await page.clock.runFor(120);
+  // The walk bursts are forward taps: let the shared double-forward window
+  // expire so the next plain Heavy keeps its standalone single (#734).
+  await page.clock.runFor(320);
   expect(await gap(page), 'P1 walked inside the baton band').toBeLessThanOrEqual(target + 1);
 }
 

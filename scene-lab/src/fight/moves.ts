@@ -11,7 +11,9 @@ export interface Cel { phase: CelPhase; duration: number; pose: number; hurt: Bo
 export interface ThrustTravel { slide: number; follow: number; slideCel: number; followCel: number }
 /** One cumulative forward offset per cel, in arena pixels; the shared controller travel reads it. */
 export type MoveAdvance = readonly number[];
-export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel; advance?: MoveAdvance }
+/** One continuous grounded root slide: the distance is spent across the named cels, in arena pixels. */
+export interface MoveSlide { distance: number; cels: readonly number[] }
+export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
 export type EditableMoveCatalog = Record<Attack, Move>;
 export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
@@ -79,6 +81,23 @@ export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): num
   const ease = (from: number, to: number) => 1 - (1 - Math.max(0, Math.min(1, (time - from) / (to - from)))) ** 2;
   return 160 * ease(start, start + cels[1].duration * 5 / 12) + 60 * ease(start + cels[1].duration / 2, end);
 }
+/**
+ * Cumulative sliding distance of a move at `time` (#734): one eased slide across
+ * the declared cels, matching the approved preview's decelerating 1.37 curve.
+ * The slide runs from the start of its first cel through the end of its last;
+ * a move without a declared slide never travels.
+ */
+export function slideTravel(kind: Attack, time: number, catalog: MoveCatalog = moves): number {
+  const slide = catalog[kind].slide;
+  if (!slide) return 0;
+  const cels = catalog[kind].cels;
+  const start = cels.slice(0, slide.cels[0]!).reduce((sum, cel) => sum + cel.duration, 0);
+  const end = cels.slice(0, slide.cels.at(-1)! + 1).reduce((sum, cel) => sum + cel.duration, 0);
+  const span = end - start;
+  if (!(span > 0)) return slide.distance;
+  const progress = Math.max(0, Math.min(1, (time - start) / span));
+  return slide.distance * (1 - (1 - progress) ** 1.37);
+}
 export const boxerHurtByPose = combatData.geometry.boxer;
 const workerHurtByPose = combatData.geometry.worker;
 function hurtForPose(kind: string, pose: number): readonly Box[] {
@@ -104,6 +123,16 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   // The standing baton uppercut (#674) draws its four action keys and the idle
   // stance it recovers into from the officer set, each with its own envelope.
   if (kind === 'batonUpperStand') return combatData.geometry.officerBatonUpperStand[pose - officerBatonUpperStandBase] ?? standing;
+  // The closing baton lunge (#734) reuses four approved baton keys around its own
+  // low slide key and its idle finish, so each drawn pose keeps the measured
+  // envelope of the approved set it comes from.
+  if (kind === 'batonLunge') {
+    const envelope = pose === 27 ? combatData.geometry.officerBatonUpper[0]
+      : pose === 24 ? combatData.geometry.officerBatonReturn[0]
+      : pose === 1 ? combatData.geometry.officer
+      : combatData.geometry.officerBaton[pose - officerBatonBase];
+    return envelope ?? standing;
+  }
   // The light punches (#651) draw the approved five-cel set; each pose carries
   // its own measured silhouette relative to that cel's registered anchor.
   if (kind === 'lightLeft' || kind === 'lightRight') return combatData.geometry.officerLight[pose] ?? standing;
@@ -202,7 +231,8 @@ export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMo
       stop: [...data.stop], reaction: data.reaction, lift: data.lift,
       ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}),
       ...(data.travel ? { travel: { ...data.travel } } : {}),
-      ...(data.advance ? { advance: [...data.advance] } : {}), range: data.range,
+      ...(data.advance ? { advance: [...data.advance] } : {}),
+      ...(data.slide ? { slide: { distance: data.slide.distance, cels: [...data.slide.cels] } } : {}), range: data.range,
     })];
   })) as EditableMoveCatalog;
 }

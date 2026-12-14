@@ -14,13 +14,14 @@ const walkCel = async (page: Page) => (await arena(page).getAttribute('data-work
 const workerAction = async (page: Page) => (await arena(page).getAttribute('data-worker-action')) ?? '';
 const phase = (page: Page) => arena(page).getAttribute('data-phase');
 
-/** The standing melee kit the campaign policy can answer with at close range (#695). */
-const STANDING = ['lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpperStand', 'officerLeadKick', 'officerRearKick'];
+/** The standing melee kit the campaign policy can answer with, including the mid-range closing lunge (#695, #734). */
+const STANDING = ['lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpperStand', 'officerLeadKick', 'officerRearKick', 'batonLunge'];
 /** The crouching kit the campaign policy can answer a held crouch with (#696). */
 const CROUCHING = ['officerCrouchPunch', 'officerCrouchKick', 'officerSweep', 'batonUpper'];
 /** The committed evidence of this task when the capture run asks for it. */
 const shots = path.resolve(process.cwd(), '../docs/design/issue-695/shots');
 const crouchShots = path.resolve(process.cwd(), '../docs/design/issue-696/shots');
+const lungeShots = path.resolve(process.cwd(), '../docs/design/issue-734/shots');
 const CAPTURED = new Set(['officer-walk-approach', 'officer-shot-story-holstered', 'officer-melee-answer']);
 
 /** The longest uninterrupted forward walk C run in the collected cel labels. */
@@ -109,6 +110,12 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
     ammo: await arena(page).getAttribute('data-worker-ammo'),
     time: await number(page, 'time'), phase: await phase(page),
   }, null, 1));
+  if (process.env.CAPTURE_OFFICER_LUNGE === '1' && name === 'story-policy-lunge') {
+    mkdirSync(lungeShots, { recursive: true });
+    for (const suffix of ['.png', '-full.png', '-canvas.png', '.json']) {
+      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(lungeShots, `${name}${suffix}`));
+    }
+  }
   if (process.env.CAPTURE_OFFICER_MELEE === '1' && CAPTURED.has(name)) {
     mkdirSync(shots, { recursive: true });
     const suffixes = name === 'officer-melee-answer' ? ['.png', '-full.png', '-canvas.png', '.json'] : ['.png', '-full.png', '.json'];
@@ -126,17 +133,26 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
  * breaks the guard outright for zero HP — the parked Boxer finishes the magazine
  * untouched. The spent close answer is the standing melee kit (#695).
  */
-async function burnCpuMagazine(page: Page, info: TestInfo | null): Promise<number> {
+async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () => Promise<void>): Promise<number> {
   const startAmmo = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
   await page.keyboard.down('KeyL');
   let released = 0;
   let captured = false;
+  let lunge = false;
   let ammo = startAmmo;
   // The readable Warmup shepherd call holds the seat before the shot drill
   // (#713), so the same six releases need a longer observation budget.
   for (let i = 0; i < 1400 && ammo > 0; i++) {
     // Short slices catch the 50 ms flash on the release frame itself.
     await page.clock.runFor(16);
+    // The mid-range opening of the named policy (#734): once the shot cooldown
+    // runs, the spent-lull window starts its closing lunge; capture that move
+    // while the held guard is still up, so the frame is the real policy start.
+    if (!lunge && onLunge && (await arena(page).getAttribute('data-worker-action')) === 'batonLunge') {
+      lunge = true;
+      await onLunge();
+      continue;
+    }
     const next = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
     if (next < ammo) {
       released++;
@@ -219,7 +235,11 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
 
   // The Boxer parks in a facing guard and burns the CPU magazine through blocked
   // chips; the sighting, the release and the fast holster play on the approved clip.
-  const hpAfterMagazine = await burnCpuMagazine(page, info);
+  const hpAfterMagazine = await burnCpuMagazine(page, info, async () => {
+    await page.clock.runFor(340);
+    expect(await arena(page).getAttribute('data-worker-action'), 'the captured frame belongs to the policy lunge').toBe('batonLunge');
+    await capture(page, info, 'story-policy-lunge');
+  });
   // Covered shots break the guard outright for zero HP (#642): the parked Boxer
   // finishes the magazine intact apart from any earlier shepherd contact.
   expect(hpAfterMagazine).toBeGreaterThan(0);
@@ -229,9 +249,10 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
   expect(await walkCel(page)).toBe('');
   await capture(page, info, 'officer-shot-story-holstered');
 
-  // Close range with the magazine spent: the named policy keeps the gun and the
-  // dog ahead of the walk, but now answers the closing Boxer with the standing
-  // melee kit (#695) instead of retreating forever. Nobody feeds the CPU seat.
+  // Mid and close range with the magazine spent: the named policy keeps the gun
+  // and the dog ahead of the walk, but answers the closing Boxer with its own
+  // standing kit instead of retreating forever (#695). Its mid-range opening is
+  // captured separately while the magazine is being spent (#734).
   await page.keyboard.down('KeyD');
   let melee = '';
   for (let i = 0; i < 200 && melee === ''; i++) {

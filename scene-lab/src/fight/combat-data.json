@@ -751,6 +751,25 @@
         {"phase":"recovery","duration":0.18,"pose":36,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-143.4,"bottom":192.6,"right":140.2,"top":481.5},{"left":-53.5,"bottom":481.5,"right":44.9,"top":557.5}]}
       ]
     },
+    "batonLunge": {
+      "damage": 22,
+      "level": "mid",
+      "push": 140,
+      "hitstun": 0.46,
+      "stop": [0.07,0.095],
+      "reaction": "heavy",
+      "lift": 0,
+      "slide": {"distance":246,"cels":[2,3]},
+      "cels": [
+        {"phase":"windup","duration":0.1,"pose":20,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-134.8,"bottom":192.6,"right":111.3,"top":481.5},{"left":-33.2,"bottom":481.5,"right":56.7,"top":552.1}]},
+        {"phase":"windup","duration":0.085,"pose":21,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-143.4,"bottom":192.6,"right":135.9,"top":481.5},{"left":-35.3,"bottom":481.5,"right":54.6,"top":551.1}]},
+        {"phase":"windup","duration":0.147,"pose":27,"hit":[],"hurt":[{"left":-163.7,"bottom":0,"right":265.4,"top":192.6},{"left":-144.5,"bottom":192.6,"right":202.2,"top":476.2}]},
+        {"phase":"active","duration":0.157,"pose":22,"hit":[{"left":55,"bottom":390,"right":359.5,"top":500}],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-144.5,"bottom":192.6,"right":359.5,"top":481.5},{"left":-23.5,"bottom":481.5,"right":359.5,"top":546.8}]},
+        {"phase":"recovery","duration":0.096,"pose":24,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-190.5,"bottom":192.6,"right":111.3,"top":481.5},{"left":-56.7,"bottom":481.5,"right":38.5,"top":561.8}]},
+        {"phase":"recovery","duration":0.106,"pose":23,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-135.9,"bottom":192.6,"right":111.3,"top":481.5},{"left":-32.1,"bottom":481.5,"right":58.9,"top":553.2}]},
+        {"phase":"recovery","duration":0.344,"pose":1,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-143.4,"bottom":192.6,"right":159.4,"top":481.5},{"left":-78.1,"bottom":481.5,"right":62.1,"top":558.5}]}
+      ]
+    },
     "officerCrouchKick": {
       "damage": 13,
       "level": "low",
