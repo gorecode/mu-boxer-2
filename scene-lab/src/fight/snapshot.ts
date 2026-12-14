@@ -3,7 +3,7 @@ import { checkSharedActionFacts, pendingShotFault, type ActionFactFault } from '
 import { createMoveCatalog } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
-import { dogCallTiming } from './difficulty.ts';
+import { dogCallTiming, shotPressure } from './difficulty.ts';
 import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
@@ -127,7 +127,7 @@ const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action', 'dash', 'dashCooldown'] as const;
-const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'observedOutcome', 'observedExec', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
@@ -210,7 +210,7 @@ function rejectActionFact(s: Scope, fault: ActionFactFault): never {
   }
   return s.bad(fault.field);
 }
-function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: CelsSnapshot): SnapshotAction {
+function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: CelsSnapshot, aimHoldMax: number): SnapshotAction {
   s.keys(v, ACTION_FIELDS);
   const kind = parseAttack(s, v.kind, allowed), cels = profile[kind];
   const time = s.num(v.time, 0, Number.MAX_SAFE_INTEGER, 'time');
@@ -225,6 +225,11 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   if (launched !== undefined && kind !== 'shot' && kind !== 'shotDown') {
     throw new SnapshotError('Снимок: запущенный снаряд указан у приёма, который его не выпускает.');
   }
+  // Files written before the Warmup gun hold (#712) carry no aimHold. A hold is
+  // legal only on a story-CPU shot whose difficulty actually arms one, and only
+  // for the seconds that profile still has left.
+  const aimHold = v.aimHold === undefined ? undefined : s.num(v.aimHold, 0, Math.max(aimHoldMax, 0), 'aimHold');
+  if (aimHold !== undefined && (aimHold <= 0 || aimHold > aimHoldMax || (kind !== 'shot' && kind !== 'shotDown'))) s.bad('aimHold');
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, HANDS.hand, 'hand');
   const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels);
   if (fault) rejectActionFact(s, fault);
@@ -237,6 +242,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(v.exec === undefined ? {} : { exec: s.int(v.exec, 1, 1e9, 'exec') }),
     ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
     ...(launched === undefined ? {} : { launched }),
+    ...(aimHold === undefined ? {} : { aimHold }),
   };
 }
 /**
@@ -256,7 +262,7 @@ function checkVoluntaryState(where: string, f: SnapshotFighter, seat: SeatContra
   if (f.dash && !seat.grants.includes('dash')) fail('dash', 'активный рывок');
   if (f.walk !== null && !seat.grants.includes('walk')) fail('walk', 'состояние ходьбы');
 }
-function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsSnapshot): SnapshotFighter {
+function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsSnapshot, aimHoldMax: number): SnapshotFighter {
   const s = scope(where);
   s.keys(v, FIGHTER_FIELDS);
   if (v.maxHp !== seat.maxHp) s.bad('maxHp');
@@ -270,7 +276,7 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     // The dash in flight (#441); a file written before it carries no field and loads without one.
     dash: v.dash === undefined || v.dash === null ? null : parseDash(v.dash, s),
     dashCooldown: v.dashCooldown === undefined ? 0 : s.num(v.dashCooldown, 0, combatData.dash.cooldown, 'dashCooldown'),
-    action: v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), seat.attacks, profile),
+    action: v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), seat.attacks, profile, aimHoldMax),
     travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, seat.walkBound, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
     stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
@@ -362,10 +368,12 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
   s.keys(v, STATE_FIELDS);
   // The seats validate against the fighters the file names, not the legacy defaults:
   // the reference state supplies only match-independent bounds (the round seconds).
+  const difficulty = s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty');
   const model = createFightState('street', true, match, fighters);
   const hero = seatContract(match.p1, fighters), dummy = seatContract(match.p2, fighters);
-  const player = parseFighter('Снимок: Боксёр', s.object(v.player, 'Боксёр'), hero, profile);
-  const worker = parseFighter('Снимок: Рабочий', s.object(v.worker, 'Рабочий'), dummy, profile);
+  const aimHoldMax = (seat: 'p1' | 'p2'): number => shotPressure(difficulty, match.controllers[seat] === 'ai').aimHold;
+  const player = parseFighter('Снимок: Боксёр', s.object(v.player, 'Боксёр'), hero, profile, aimHoldMax('p1'));
+  const worker = parseFighter('Снимок: Рабочий', s.object(v.worker, 'Рабочий'), dummy, profile, aimHoldMax('p2'));
   const transfer = v.transfer === null ? null : parseTransfer(s.object(v.transfer, 'перелёт'));
   const victim = transfer?.victim === 'player' ? player : transfer ? worker : null;
   if (victim && (victim.action !== null || victim.reaction !== 'down')) throw new SnapshotError('Снимок: состояние жертвы перелёта противоречит полёту.');
@@ -416,7 +424,6 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
   const actionSeq = v.actionSeq === undefined ? issued : s.int(v.actionSeq, issued, 1e9, 'actionSeq');
   // Files written before #461 carry no leftover-overlap marker: the pair loads as already apart.
   const dashResidual = v.dashResidual === undefined ? false : s.bool(v.dashResidual, 'dashResidual');
-  const difficulty = s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty');
   return {
     difficulty, time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),

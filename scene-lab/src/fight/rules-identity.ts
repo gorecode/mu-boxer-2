@@ -249,8 +249,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * the registered frame set is refused before it can draw, and the registration
  * and the declared state poses join the rule-bearing slice — so a pose-dependent
  * contact change always moves the identity.
+ * Version 63 is that bump for the readable Warmup gun (#712): the story CPU holds
+ * the aimed pose before either release and waits longer after a committed shot,
+ * so a moment recorded before the change replays with another aim clock and
+ * another request cadence and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 62;
+export const RULES_IDENTITY_VERSION = 63;
 
 export interface RulesIdentity { version: number; digest: string }
 

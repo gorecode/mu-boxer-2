@@ -111,10 +111,11 @@ export function officerReach(context: CombatContext, kind: Attack): number {
 
 /**
  * Whether the forward situation offers the paced CPU a useful straight shot
- * (#521): a standing opponent inside the authored band, neither crouching under
- * the high line nor down, invulnerable or already beaten. The gate revalidates
- * grant, stance and magazine at the request itself; this read only chooses the
- * moment.
+ * (#521, #712): a standing opponent inside the authored band, neither crouching
+ * under the high line nor down, invulnerable or already beaten. Warmup stretches
+ * the aimed pose and the committed wait inside the same request, so this route
+ * reads only the shared gate's readiness. The gate revalidates grant, stance and
+ * magazine at the request itself; this read only chooses the moment.
  */
 export function officerShotOpportunity(context: CombatContext, seat: Seat): boolean {
   const s = context.state, p = s[seatSlot[opponentSeat(seat)]];
