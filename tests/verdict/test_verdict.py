@@ -532,6 +532,21 @@ class EvaluateTest(unittest.TestCase):
             self.assertEqual(verdict["requiredChecks"], engine.shard_job_names())
             self.assertIsNone(verdict["lfs"])
 
+    def test_the_lfs_verification_head_can_differ_from_the_candidate_sha(self):
+        seen = {}
+
+        def spy(base, head):
+            seen["args"] = (base, head)
+            return {"base": base, "head": head, "changedPointers": 0}
+
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA)
+            write_classification(evidence, classification_artifact("full", ["README.md", "scene-lab/src/fight/x.ts"]))
+            verdict = evaluate_full(evidence, lfs_verify=spy, lfs_head=OTHER)
+            self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
+            self.assertEqual(seen["args"], (BASE, OTHER))
+            self.assertEqual(verdict["lfs"], {"base": BASE, "head": OTHER, "changedPointers": 0})
+
 
 class WallSecondsTest(unittest.TestCase):
     def test_wall_seconds_between_two_iso_timestamps(self):

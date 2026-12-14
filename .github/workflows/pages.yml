@@ -225,6 +225,7 @@ jobs:
             --sha "$CANDIDATE_SHA" \
             --tree "$(git rev-parse 'HEAD^{tree}')" \
             --base "$VERIFIED_BASE" \
+            --lfs-head "$(git rev-parse HEAD)" \
             --require-lfs "$REQUIRE_LFS" \
             --evidence-dir evidence \
             --check-runs check-runs.json \

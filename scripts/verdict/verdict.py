@@ -348,8 +348,16 @@ def evaluate(
     lfs_verify=real_lfs_verify,
     source_app=SOURCE_APP_SLUG,
     shard_count=SHARD_COUNT,
+    lfs_head=None,
 ):
-    """Produce the fail-closed verdict record for one candidate."""
+    """Produce the fail-closed verdict record for one candidate.
+
+    `sha` is the candidate identity the check runs and shard evidence bind to
+    (on pull_request events that is the PR head). `lfs_head` overrides the
+    commit whose pointer diff is verified; on pull_request the workspace is
+    the merge commit and the PR head object is not fetched, so the workflow
+    passes the workspace HEAD there.
+    """
     reasons = []
     if mode not in EVENT_MODES:
         reasons.append(f"mismatched: unknown event mode {mode!r}")
@@ -376,7 +384,7 @@ def evaluate(
             lfs = {"verified": False, "note": "live pointer verification skipped for the rehearsal (--no-lfs-verify)"}
         else:
             try:
-                lfs = lfs_verify(base, sha)
+                lfs = lfs_verify(base, lfs_head if lfs_head is not None else sha)
             except Exception as error:  # noqa: BLE001 - any gate failure must fail the verdict
                 reasons.append(f"failed: LFS pointer verification error: {error}")
     return {
@@ -519,6 +527,7 @@ def command_evaluate(args):
         check_runs_payload=payload,
         lfs_verify=None if args.no_lfs_verify else real_lfs_verify,
         source_app=args.source_app,
+        lfs_head=args.lfs_head,
     )
     if payload is None:
         verdict["reasons"].insert(0, pre_reason)
@@ -571,6 +580,7 @@ def main(argv=None):
     evaluate_cmd.add_argument("--check-runs", required=True)
     evaluate_cmd.add_argument("--source-app", default=SOURCE_APP_SLUG)
     evaluate_cmd.add_argument("--no-lfs-verify", action="store_true", help="rehearsal only: skip the live pointer verification")
+    evaluate_cmd.add_argument("--lfs-head", default=None, help="commit whose pointer diff is verified (defaults to --sha; pass the workspace HEAD on pull_request)")
     evaluate_cmd.add_argument("--summary", default="-", help="append the markdown summary to this file ('-' prints to stdout)")
 
     args = parser.parse_args(argv)
