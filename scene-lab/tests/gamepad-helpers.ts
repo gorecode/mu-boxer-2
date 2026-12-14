@@ -84,6 +84,35 @@ export async function openGame(page: Page): Promise<void> {
   await page.clock.pauseAt(new Date('2026-01-01T10:00:00Z'));
 }
 
+/**
+ * The precinct Officer opens in his shot band. A one-frame tap never arrives,
+ * and soaking the travelling shots on a held guard leaves too little health.
+ * Walking in with the light released for 48 ms and held for 256 ms chains the
+ * cross and wins after the gun has fired (#732). Short holds and the 30/180 ms
+ * worker cadence sit on a razor margin that headless Chrome loses.
+ */
+export async function beatOfficerWithPad(page: Page): Promise<void> {
+  for (let i = 0; i < 160; i++) {
+    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    await page.evaluate(([left, right]) => {
+      const pad = (window as unknown as PadWindow).__pad;
+      pad.setButton(14, (left as number) < 0);
+      pad.setButton(15, (right as number) > 0);
+      pad.setButton(0, false);
+    }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
+    await page.clock.runFor(48);
+    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
+    await page.clock.runFor(256);
+  }
+  await page.evaluate(() => {
+    const pad = (window as unknown as PadWindow).__pad;
+    for (const index of [0, 14, 15]) pad.setButton(index, false);
+  });
+  await page.clock.runFor(3000);
+}
+
 export async function winWithPad(page: Page): Promise<void> {
   for (let i = 0; i < 220; i++) {
     if (await arena(page).getAttribute('data-phase') !== 'fighting') break;

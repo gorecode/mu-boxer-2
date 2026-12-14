@@ -168,7 +168,9 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   const arena = page.locator('#arena');
   // The CPU dummy is the Officer: his own policy walks him while the moment runs.
   await page.locator('#training-dummy').selectOption('cpu');
-  await page.clock.runFor(700);
+  // A longer run lets the Officer finish his first specials and walk his band; the
+  // shot's travel keeps the folder and the approach in the same window.
+  await page.clock.runFor(1600);
   await page.locator('#training-freeze').click();
   await expect(arena).toHaveAttribute('data-frozen', 'true');
   expect(Number(await attr(page, 'worker-x'))).not.toBe(1170);

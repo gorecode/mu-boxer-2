@@ -4,7 +4,7 @@ import { createMoveCatalog } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type FolderFlight, type FolderPending, type FolderState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
+import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
@@ -13,6 +13,7 @@ import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from '
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import { createFightState, initialDogSummonState, legacyMatch } from './state.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
+import { initialShotState } from './shot.ts';
 import { currentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
 /**
@@ -126,7 +127,7 @@ const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action', 'dash', 'dashCooldown'] as const;
-const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'observedOutcome', 'observedExec', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
@@ -220,6 +221,10 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   const connected = s.bool(v.connected, 'connected');
   const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'], 'result');
   const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'], 'opening');
+  const launched = v.launched === undefined ? undefined : s.bool(v.launched, 'launched');
+  if (launched !== undefined && kind !== 'shot' && kind !== 'shotDown') {
+    throw new SnapshotError('Снимок: запущенный снаряд указан у приёма, который его не выпускает.');
+  }
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, HANDS.hand, 'hand');
   const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels);
   if (fault) rejectActionFact(s, fault);
@@ -231,6 +236,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
     ...(v.exec === undefined ? {} : { exec: s.int(v.exec, 1, 1e9, 'exec') }),
     ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
+    ...(launched === undefined ? {} : { launched }),
   };
 }
 /**
@@ -429,7 +435,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     dirtFlick: parseDirtFlick(v.dirtFlick),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     // A window that still names a live aim must match that execution; a released aim cannot rearm (#721).
-    shot: bindShotWindows(player, worker, hero, dummy, parseShot(v.shot)),
+    shot: bindShotWindows(player, worker, hero, dummy, parseShot(v.shot, { player: hero, worker: dummy })),
     // Files written before Case Closed (#733) carry no folder field: no window and no pass are live.
     folder: parseFolder(v.folder, { player: hero, worker: dummy }),
     // Files written before the dog (#568) carry no field: no dog is live.
@@ -581,15 +587,20 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
   return { pending, active, faceStun: { player: slot(stunRaw.player, 'player'), worker: slot(stunRaw.worker, 'worker') } };
 }
 /**
- * The per-seat shot state (#520): the cartridges left in each magazine and the armed
- * release windows, each tied to the execution id that opened it (#575). Files written
- * before the shot carry no field and load full and unarmed, so a pre-shot moment stays
- * compatible through the established optional-field path. A moment taken before its
- * release restores the armed window with its execution, so the boundary fires exactly
- * once — never refunded, never duplicated; a moment taken after it restores the already
- * spent magazine. A restored window whose execution is gone disarms on the next step
- * without a spend. The shared cooldown readiness (#641) rides in its own `cooldowns`
- * section, not here. Wrong volumes, owners, ids or remaining times reject the whole file.
+ * The per-seat shot state (#520): the cartridges left in each magazine, the armed
+ * release windows, each tied to the execution id that opened it (#575), and the
+ * released flights of the visible projectile (#732). Files written before the shot
+ * carry no field and load full and unarmed, so a pre-shot moment stays compatible
+ * through the established optional-field path. A moment taken before its release
+ * restores the armed window with its execution, so the boundary fires exactly once —
+ * never refunded, never duplicated; a moment taken after it restores the already
+ * spent magazine. A moment inside a flight restores the same position, distance and
+ * originating execution, so the bullet continues to the same contact or miss without
+ * spending or flashing again. A restored window whose execution is gone disarms on
+ * the next step without a spend. The shared cooldown readiness (#641) rides in its
+ * own `cooldowns` section, not here. Wrong volumes, owners, ids, aims, positions,
+ * distances or remaining times reject the whole file, and so does a live window or
+ * flight of a seat that does not grant the aim.
  */
 function bindShotWindows(
   player: SnapshotFighter, worker: SnapshotFighter, hero: SeatContract, dummy: SeatContract, shot: ShotState,
@@ -602,10 +613,15 @@ function bindShotWindows(
   }
   return shot;
 }
-function parseShot(raw: unknown): ShotState {
-  if (raw === undefined) return { ammo: { player: combatData.shot.magazine, worker: combatData.shot.magazine }, pending: { player: null, worker: null } };
+function parseShot(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): ShotState {
+  const grants = (owner: 'player' | 'worker', kind: 'shot' | 'shotDown'): void => {
+    if (!seats[owner].grants.includes(kind)) {
+      throw new SnapshotError(`Снимок: выстрел: ${owner}: у бойца «${seats[owner].id}» нет способности «${kind}», поэтому выстрел невозможен.`);
+    }
+  };
+  if (raw === undefined) return initialShotState();
   const s = scope('Снимок: выстрел'), d = s.object(raw, 'shot');
-  s.keys(d, ['ammo', 'pending']);
+  s.keys(d, ['ammo', 'pending', 'active']);
   const ammoRaw = s.object(d.ammo, 'ammo'), ammoScope = scope('Снимок: выстрел: магазин');
   ammoScope.keys(ammoRaw, ['player', 'worker']);
   const ammo = {
@@ -622,8 +638,29 @@ function parseShot(raw: unknown): ShotState {
     if (named !== owner) inner.bad('owner');
     return { owner: named, exec: inner.int(p.exec, 1, 1e9, 'exec'), remaining: inner.num(p.remaining, 0, Math.max(combatData.shot.release, combatData.shot.down.release), 'remaining') };
   };
+  const pending = { player: window(pendingRaw.player, 'player'), worker: window(pendingRaw.worker, 'worker') };
+  const activeRaw = d.active === undefined ? [] : d.active;
+  if (!Array.isArray(activeRaw) || activeRaw.length > 2) s.bad('active');
+  const active = (activeRaw as unknown[]).map(entry => {
+    const p = s.object(entry, 'active'), inner = scope('Снимок: выстрел: полёт');
+    inner.keys(p, ['id', 'owner', 'exec', 'kind', 'facing', 'x', 'y', 'distance']);
+    const owner = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    const kind = inner.oneOf(p.kind, ['shot', 'shotDown'] as const, 'kind');
+    grants(owner, kind);
+    const x = inner.num(p.x, 0, combatData.arena.width, 'x');
+    const y = inner.num(p.y, 0, combatData.arena.height, 'y');
+    const distance = inner.num(p.distance, 0, combatData.shot.range, 'distance');
+    return {
+      id: inner.int(p.id, 1, 1e9, 'id'), owner, exec: inner.int(p.exec, 1, 1e9, 'exec'), kind,
+      facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'), x, y, distance,
+    } satisfies ShotFlight;
+  });
+  const ids = active.map(flight => flight.id);
+  if (new Set(ids).size !== ids.length) s.bad('active');
+  const perOwner = (owner: 'player' | 'worker') => active.filter(flight => flight.owner === owner).length;
+  if ((['player', 'worker'] as const).some(owner => pending[owner] && perOwner(owner) > 0 || perOwner(owner) > 1)) s.bad('active');
   return {
-    ammo, pending: { player: window(pendingRaw.player, 'player'), worker: window(pendingRaw.worker, 'worker') },
+    ammo, pending, active,
   };
 }
 /**
@@ -786,6 +823,7 @@ const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.
 const copyShot = (shot: ShotState): ShotState => ({
   ammo: { ...shot.ammo },
   pending: { player: shot.pending.player ? { ...shot.pending.player } : null, worker: shot.pending.worker ? { ...shot.pending.worker } : null },
+  active: shot.active.map(flight => ({ ...flight })),
 });
 const copyFolder = (folder: FolderState): FolderState => ({
   pending: { player: folder.pending.player ? { ...folder.pending.player } : null, worker: folder.pending.worker ? { ...folder.pending.worker } : null },

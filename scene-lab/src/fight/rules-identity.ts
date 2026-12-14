@@ -232,8 +232,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * landed starter, and the one authorized start releases the launcher's crouch,
  * so a moment recorded before the change replays with another command history
  * and another contact result.
+ * Version 60 is that bump for the travelling Officer shots (#732): both aims now
+ * release one visible fixed-direction projectile that resolves its contact against
+ * the target's pose and guard at arrival instead of the release step, the state
+ * carries the flights and the catalog carries their speed, so a moment recorded
+ * before the change replays with another launch-to-contact timing and outcome.
  */
-export const RULES_IDENTITY_VERSION = 59;
+export const RULES_IDENTITY_VERSION = 60;
 
 export interface RulesIdentity { version: number; digest: string }
 

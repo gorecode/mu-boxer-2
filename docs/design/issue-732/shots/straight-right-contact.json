@@ -1,0 +1,13 @@
+{
+  "name": "flight-straight-right",
+  "kind": "shot",
+  "owner": "player",
+  "gapAtRelease": 740,
+  "releaseTime": 0.45000000000000057,
+  "contactTime": 0.9166666666666659,
+  "launchX": 608.8,
+  "launchY": 461.2,
+  "ticks": 56,
+  "facing": 1,
+  "targetHp": 150
+}

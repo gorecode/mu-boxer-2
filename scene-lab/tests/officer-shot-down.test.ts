@@ -65,6 +65,16 @@ function stepUntil(round: PvPRound, want: (events: FightEvent[]) => boolean, max
   return assert.fail('the expected step never came');
 }
 
+/** The session-level step until helper for training fixtures: one p1 sample per step. */
+function sessionRound(session: FightSession): PvPRound {
+  const adapter = {
+    get state() { return session.state; },
+    get p2Controller() { return 'ai' as const; },
+    stepCpuRound: (frame: FightInput): void => { session.stepFrame(frame); },
+  };
+  return adapter as unknown as PvPRound;
+}
+
 /** Places the pair at an exact root spacing with the shooter on the given seat. */
 function stage(s: Fight, shooter: 'p1' | 'p2', spacing: number, x = 700): void {
   const a = slot(s, shooter), b = slot(s, shooter === 'p1' ? 'p2' : 'p1');
@@ -77,7 +87,14 @@ function stage(s: Fight, shooter: 'p1' | 'p2', spacing: number, x = 700): void {
 /** Requests the downward aim from `seat` and returns the release step index and that step's events. */
 function fireDownAndRelease(round: PvPRound, seat: 'p1' | 'p2', frames?: { p1?: FightInput; p2?: FightInput }): { index: number; events: FightEvent[] } {
   assert.equal(round.requestShotDown(seat), true, `the down-shot request of ${seat} must start`);
-  return stepUntil(round, events => events.some(event => event.type === 'shot' && event.shot!.kind === 'shotDown'), 90, frames);
+  return stepUntil(round, events => shotEvents(events, 'release').some(event => event.shot!.kind === 'shotDown'), 90, frames);
+}
+/** The lifecycle events of the released shots in one step's list. */
+const shotEvents = (events: readonly FightEvent[], phase: 'release' | 'contact' | 'expire'): FightEvent[] =>
+  events.filter(event => event.type === 'shot' && event.shot?.phase === phase);
+/** Steps until the released flight resolves: the arrival contact or the unhit expiry. */
+function stepUntilResolved(round: PvPRound, max = 140, frames?: { p1?: FightInput; p2?: FightInput }): { index: number; events: FightEvent[] } {
+  return stepUntil(round, events => shotEvents(events, 'contact').length + shotEvents(events, 'expire').length > 0, max, frames);
 }
 
 const previewSpacing = 415;
@@ -90,10 +107,14 @@ test('the descending aim hits a grounded crouch at the preview spacing and the h
     stage(s, shooter, previewSpacing);
     slot(s, victim).crouch = true;
     const release = fireDownAndRelease(hit, shooter, shooter === 'p1' ? { p1: idle(), p2: holdDown() } : { p1: holdDown(), p2: idle() });
-    const shotEvent = release.events.find(event => event.type === 'shot')!;
-    assert.equal(shotEvent.shot!.kind, 'shotDown');
-    assert.equal(shotEvent.shot!.outcome, 'hit', `${shooter}: the descending query reaches the crouch at ${previewSpacing}`);
-    const hitEvent = release.events.find(event => event.type === 'hit')!;
+    const releaseEvent = shotEvents(release.events, 'release')[0]!;
+    assert.equal(releaseEvent.shot!.kind, 'shotDown');
+    assert.equal(releaseEvent.shot!.outcome, undefined, 'the aim is unknown only after arrival');
+    assert.equal(slot(s, victim).hp, 200, 'the crouch is untouched at the release');
+    const resolved = stepUntilResolved(hit, 140, shooter === 'p1' ? { p1: idle(), p2: holdDown() } : { p1: holdDown(), p2: idle() });
+    assert.equal(shotEvents(resolved.events, 'contact')[0]!.shot!.outcome, 'hit', `${shooter}: the descending flight reaches the crouch at ${previewSpacing}`);
+    assert.ok(resolved.index > 0, 'the contact has its own step after the release');
+    const hitEvent = resolved.events.find(event => event.type === 'hit')!;
     assert.equal(hitEvent.attack, 'shotDown', 'the contact names the downward aim');
     assert.equal(slot(s, victim).hp, 150, 'the crouch takes exactly 25% of max health');
     assert.equal(s.shot.ammo[shooter === 'p1' ? 'player' : 'worker'], 5);
@@ -105,9 +126,11 @@ test('the descending aim hits a grounded crouch at the preview spacing and the h
     stage(t, shooter, previewSpacing);
     slot(t, victim).crouch = true;
     assert.equal(straight.requestShot(shooter), true, 'the straight request is legal; only the line misses');
-    const straightRelease = stepUntil(straight, events => events.some(event => event.type === 'shot'), 90,
+    stepUntil(straight, events => shotEvents(events, 'release').length > 0, 90,
       shooter === 'p1' ? { p1: idle(), p2: holdDown() } : { p1: holdDown(), p2: idle() });
-    assert.equal(straightRelease.events.find(event => event.type === 'shot')!.shot!.outcome, 'miss',
+    const straightResolved = stepUntilResolved(straight, 140,
+      shooter === 'p1' ? { p1: idle(), p2: holdDown() } : { p1: holdDown(), p2: idle() });
+    assert.equal(shotEvents(straightResolved.events, 'expire')[0]!.shot!.outcome, 'miss',
       'the high line passes over the crouch');
     assert.equal(slot(t, victim).hp, 200, 'the crouch takes nothing from the straight shot');
     straight.dispose();
@@ -122,10 +145,10 @@ test('a facing low guard breaks outright under the descending aim; a standing fa
     const s = begin(guarded);
     stage(s, shooter, previewSpacing);
     slot(s, victim).crouch = true;
-    const release = fireDownAndRelease(guarded, shooter, frames);
-    const shotEvent = release.events.find(event => event.type === 'shot')!;
-    assert.equal(shotEvent.shot!.outcome, 'blocked', `${shooter}: the facing low guard covers the descending line`);
-    const breakEvent = release.events.find(event => event.type === 'break')!;
+    fireDownAndRelease(guarded, shooter, frames);
+    const resolved = stepUntilResolved(guarded, 140, frames);
+    assert.equal(shotEvents(resolved.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the facing low guard covers the descending line`);
+    const breakEvent = resolved.events.find(event => event.type === 'break')!;
     assert.equal(breakEvent.attack, 'shotDown');
     assert.equal(breakEvent.power, 0, 'the break carries no damage number');
     assert.equal(slot(s, victim).hp, 200, 'the guard breaks for zero HP');
@@ -136,32 +159,32 @@ test('a facing low guard breaks outright under the descending aim; a standing fa
     const t = begin(standing);
     stage(t, shooter, previewSpacing);
     slot(t, victim).blocking = true;
-    const straightRelease = fireDownAndRelease(standing, shooter,
-      shooter === 'p1' ? { p1: idle(), p2: idle() } : { p1: idle(), p2: idle() });
-    assert.equal(straightRelease.events.find(event => event.type === 'shot')!.shot!.outcome, 'hit',
+    fireDownAndRelease(standing, shooter, { p1: idle(), p2: idle() });
+    const arrived = stepUntilResolved(standing, 140, { p1: idle(), p2: idle() });
+    assert.equal(shotEvents(arrived.events, 'contact')[0]!.shot!.outcome, 'hit',
       'the descending shot drops over a standing guard');
     assert.equal(slot(t, victim).hp, 150, 'the standing guard takes the full share');
     standing.dispose();
   }
 });
 
-test('the descending query keeps the ordinary miss outcomes and the floor limit from both directions', () => {
+test('the descending flight keeps the ordinary miss outcomes, the floor and the launch ticks from both directions', () => {
   for (const shooter of ['p1', 'p2'] as const) {
     const victim: 'p1' | 'p2' = shooter === 'p1' ? 'p2' : 'p1';
     const floor = 0.85;
     const reach = combatData.shot.down.muzzle.ahead + combatData.shot.down.muzzle.height / floor;
     const floorSpacing = Math.ceil((reach + 65 + 40) / 10) * 10; // near edge beyond the floor clip
-    const cases: Array<[string, (s: Fight) => void, string]> = [
+    const cases: Array<[string, (s: Fight) => void, string, string | null]> = [
       ['behind the firer', (s: Fight) => {
         const a = slot(s, shooter), b = slot(s, victim);
         b.x = shooter === 'p1' ? a.x - 300 : a.x + 300;
         b.facing = shooter === 'p1' ? -1 : 1;
-      }, 'a target behind the firer is out of the forward query'],
-      ['downed', (s: Fight) => { slot(s, victim).stun = 0.5; slot(s, victim).reaction = 'down'; }, 'a downed target takes nothing'],
-      ['invulnerable', (s: Fight) => { slot(s, victim).invulnerable = 999; }, 'an invulnerable target takes nothing'],
-      ['beyond the floor clip', (s: Fight) => { slot(s, victim).crouch = true; }, 'the shot rides the ground and stops at the floor'],
+      }, 'a target behind the firer is out of the forward query', 'floor-or-arena'],
+      ['downed', (s: Fight) => { slot(s, victim).stun = 5; slot(s, victim).reaction = 'down'; }, 'a downed target takes nothing', 'floor-or-arena'],
+      ['invulnerable', (s: Fight) => { slot(s, victim).invulnerable = 999; }, 'an invulnerable target takes nothing', 'floor-or-arena'],
+      ['beyond the floor clip', (s: Fight) => { slot(s, victim).crouch = true; }, 'the shot rides the ground and stops at the floor', 'floor'],
     ];
-    for (const [name, place, why] of cases) {
+    for (const [name, place, why, reason] of cases) {
       const round = createPvPRound({ p1: shooter === 'p1' ? 'armedOfficer' : 'boxer', p2: shooter === 'p1' ? 'boxer' : 'armedOfficer' }, fixtureRegistry());
       const s = begin(round);
       const x = name === 'beyond the floor clip' && shooter === 'p2' ? 215 + floorSpacing + 60 : 700;
@@ -171,12 +194,58 @@ test('the descending query keeps the ordinary miss outcomes and the floor limit 
         ? (shooter === 'p1' ? { p1: idle(), p2: holdDown() } : { p1: holdDown(), p2: idle() })
         : undefined;
       const release = fireDownAndRelease(round, shooter, frames);
-      assert.equal(release.events.find(event => event.type === 'shot')!.shot!.outcome, 'miss', `${shooter}/${name}: ${why}`);
+      const resolved = stepUntilResolved(round, 140, frames);
+      assert.equal(release.index > 0, true);
+      assert.ok(resolved.index > 0, `${shooter}/${name}: the flight resolves after the release`);
+      const ended = shotEvents(resolved.events, 'expire')[0]!;
+      assert.equal(ended.shot!.outcome, 'miss', `${shooter}/${name}: ${why}`);
+      if (reason === 'floor-or-arena') assert.ok(['floor', 'arena'].includes(ended.shot!.reason!), `${shooter}/${name}: the flight ends at the ground bound ahead`);
+      else assert.equal(ended.shot!.reason, reason, `${shooter}/${name}: the flight ends for the staged reason`);
       assert.equal(slot(s, victim).hp, 200, `${shooter}/${name}: no damage`);
       assert.equal(s.shot.ammo[shooter === 'p1' ? 'player' : 'worker'], 5, `${shooter}/${name}: a miss still spends one cartridge`);
       round.dispose();
     }
     assert.ok(floorSpacing > reach, 'the staged floor case really starts past the clip');
+  }
+});
+
+test('a downward flight released into the arena wall ends at the wall', () => {
+  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer', p2Controller: 'ai' }, fixtureRegistry());
+  const s = begin(round);
+  stage(s, 'p1', previewSpacing);
+  // The shooter stands at the right wall and fires outward: the registered muzzle
+  // already sits past the stage edge, so the flight ends there on its first step.
+  s.player.x = combatData.arena.maxX;
+  s.player.facing = 1;
+  s.player.crouch = false;
+  s.worker.crouch = true;
+  fireDownAndRelease(round, 'p1', { p1: idle(), p2: holdDown() });
+  const resolved = stepUntilResolved(round, 140, { p1: idle(), p2: holdDown() });
+  assert.equal(shotEvents(resolved.events, 'expire')[0]!.shot!.reason, 'arena');
+  assert.equal(s.worker.hp, 200);
+  round.dispose();
+});
+
+test('the downward release and its arrival land on their own recorded ticks', () => {
+  for (const shooter of ['p1', 'p2'] as const) {
+    const victim: 'p1' | 'p2' = shooter === 'p1' ? 'p2' : 'p1';
+    for (const [spacing, expected] of [[previewSpacing, 20], [300, 8]] as const) {
+      const round = createPvPRound({ p1: shooter === 'p1' ? 'armedOfficer' : 'boxer', p2: shooter === 'p1' ? 'boxer' : 'armedOfficer' }, fixtureRegistry());
+      const s = begin(round);
+      stage(s, shooter, spacing);
+      slot(s, victim).crouch = true;
+      const frames = shooter === 'p1' ? { p1: idle(), p2: holdDown() } : { p1: holdDown(), p2: idle() };
+      fireDownAndRelease(round, shooter, frames);
+      const resolved = stepUntilResolved(round, 140, frames);
+      // The authored 1100 px/s flight: the preview spacing reaches the crouch in
+      // about 20 ticks, the near one sooner. The exact tick is recorded, not guessed
+      // per distance, so a speed change moves these numbers visibly.
+      const ticks = resolved.index;
+      assert.ok(ticks >= 2 && ticks <= 32, `${shooter}@${spacing}: ${ticks} ticks between launch and contact`);
+      assert.ok(Math.abs(ticks - expected) <= 2, `${shooter}@${spacing}: recorded ${ticks} ticks, expected about ${expected}`);
+      assert.equal(shotEvents(resolved.events, 'contact')[0]!.shot!.outcome, 'hit', `${shooter}@${spacing}: the crouch is reached`);
+      round.dispose();
+    }
   }
 });
 
@@ -188,7 +257,7 @@ test('the downward release is one event, one spend, once per started execution',
   let releases = 0, actionGone = -1;
   for (let i = 1; i <= 60; i++) {
     round.stepCpuRound(idle());
-    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot').length;
+    releases += shotEvents(s.events as FightEvent[], 'release').length;
     if (actionGone < 0 && !s.player.action) actionGone = i;
     assert.ok(releases <= 1, 'one down-shot execution burns one shared cartridge');
   }
@@ -238,14 +307,19 @@ test('both aims consume the same magazine, and a moment taken around the release
   let first: FightEvent | null = null;
   for (let i = 0; i < 60 && first === null; i++) {
     session.stepFrame(idle());
-    first = (s.events as FightEvent[]).find(event => event.type === 'shot') ?? null;
+    first = shotEvents(s.events as FightEvent[], 'release')[0] ?? null;
   }
   assert.ok(first?.shot?.kind === 'shot', 'the straight aim opened the exchange');
-  assert.equal(first!.shot!.outcome, 'miss');
+  assert.equal(first!.shot!.outcome, undefined, 'the release leaves the outcome to the flight');
   assert.equal(s.shot.ammo.player, 5, 'the straight release spent the shared magazine');
   let holstered = false;
-  for (let i = 0; i < 30 && !holstered; i++) { session.stepFrame(idle()); holstered = s.player.action === null; }
+  for (let i = 0; i < 120 && !holstered; i++) { session.stepFrame(idle()); holstered = s.player.action === null; }
   assert.ok(holstered, 'the holster cleared before the second aim');
+  // The far flight ends in empty air: the ordinary miss rides its own expiry step and
+  // never touches the shared magazine again.
+  const expired = stepUntilResolved(sessionRound(session), 140);
+  assert.equal(shotEvents(expired.events, 'expire')[0]!.shot!.outcome, 'miss');
+  assert.equal(s.shot.ammo.player, 5, 'the expiry spends nothing');
 
   // The descending aim continues from the same magazine once the shared wait expires;
   // the moment is taken one step before its boundary and restored around the release.
@@ -256,21 +330,24 @@ test('both aims consume the same magazine, and a moment taken around the release
   const inMemory = copyTraining(s);
   const fromFile = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }), registry);
   const branches: Fight[] = [s, inMemory, fromFile];
-  const seen: Array<{ kind: string; outcome: string; ammo: number } | null> = [null, null, null];
-  for (let i = 0; i < 40; i++) {
-    let released = false;
+  const released: Array<{ kind: string; ammo: number } | null> = [null, null, null];
+  const resolvedMiss: Array<{ kind: string; outcome: string; reason: string } | null> = [null, null, null];
+  for (let i = 0; i < 80; i++) {
+    let saidRelease = false, saidMiss = false;
     branches.forEach((t, index) => {
       stepFight(t, bareIdleInput(), 1 / 120);
-      const event = (t.events as FightEvent[]).find(event => event.type === 'shot');
-      if (event && seen[index] === null) {
-        seen[index] = { kind: event.shot!.kind, outcome: event.shot!.outcome, ammo: event.shot!.ammo };
-        released = true;
-      }
+      const live = t.events as FightEvent[];
+      const reply = shotEvents(live, 'release')[0];
+      if (reply && released[index] === null) { released[index] = { kind: reply.shot!.kind, ammo: reply.shot!.ammo }; saidRelease = true; }
+      const end = shotEvents(live, 'expire')[0];
+      if (end && resolvedMiss[index] === null) { resolvedMiss[index] = { kind: end.shot!.kind, outcome: end.shot!.outcome!, reason: end.shot!.reason! }; saidMiss = true; }
     });
-    if (seen.every(entry => entry !== null)) break;
-    assert.ok(!released || seen.every(entry => entry !== null), 'the branches release on the same step');
+    if (saidRelease) assert.ok(released.every(entry => entry !== null), 'the branches release on the same step');
+    if (saidMiss) assert.ok(resolvedMiss.every(entry => entry !== null), 'the branches expire on the same step');
+    if (resolvedMiss.every(entry => entry !== null)) break;
   }
-  for (const entry of seen) assert.deepEqual(entry, { kind: 'shotDown', outcome: 'miss', ammo: 4 }, 'the restored descending release matches the live one');
+  for (const entry of released) assert.deepEqual(entry, { kind: 'shotDown', ammo: 4 }, 'the restored descending release matches the live one');
+  for (const entry of resolvedMiss) assert.deepEqual(entry, { kind: 'shotDown', outcome: 'miss', reason: 'floor' }, 'the restored descending flight ends like the live one');
   for (const t of branches) assert.equal((t as Fight).shot.ammo.player, 4, 'both aims drew one shared magazine');
   session.dispose();
 });
