@@ -21,13 +21,15 @@ const TICK = 1 / combatData.simulationHz;
 
 /**
  * Chosen on the fixed-step story spacing (Boxer 430, Officer 1170, idle or guard):
- * the aimed cel holds 0.5 s, and the shared wait after either release is 3.3 s
+ * the aimed cel holds 0.25 s, and the shared wait after either release is 2.5 s
  * instead of Street's 2.2 s. The aimed pose is the existing shot key. A passive
- * Warmup round still ends in a gun KO; a walk-in answer after the blocked shot
- * lands before the next Warmup release, while Street has already fired again.
+ * Warmup round still ends in a gun KO, later than Street. From the blocked
+ * contact to the next release the player has 304 ticks instead of Street's 238.
+ * A full walk-in jab from this spacing still meets that second Warmup shot.
+ * A 0.5 s hold left the story wall camp low enough that the close ended the round.
  */
-const AIM_HOLD = 0.5;
-const RECOVER = 3.3;
+const AIM_HOLD = 0.25;
+const RECOVER = 2.5;
 
 interface Mark { step: number; phase: 'release' | 'contact'; kind: string; outcome: string | null }
 interface StoryRun { marks: Mark[]; ko: number | null; hp: number; moved: boolean }
@@ -84,12 +86,12 @@ test('Street keeps the post-projectile gun timeline and Warmup opens a larger wi
   assert.deepEqual(releases(street), [64, 362, 682], 'Street releases stay on the measured projectile cadence');
   assert.deepEqual(contacts(street).map(mark => mark.step), [119, 393, 709]);
   assert.equal(street.ko, 709);
-  assert.deepEqual(releases(warmup), [184, 776, 1288], 'Warmup releases later and repeats more slowly');
-  assert.deepEqual(contacts(warmup).map(mark => mark.step), [239, 796, 1316]);
-  assert.equal(warmup.ko, 1316);
+  assert.deepEqual(releases(warmup), [154, 518, 893], 'Warmup releases later and repeats more slowly');
+  assert.deepEqual(contacts(warmup).map(mark => mark.step), [209, 549, 913]);
+  assert.equal(warmup.ko, 946);
   // Street's first release is step 64. Warmup's longer dog call already pushed the
-  // old gun to step 124; the 0.5 s aim hold adds the next 60 ticks, to 184.
-  assert.equal(releases(warmup)[0]! - releases(street)[0]!, 120);
+  // old gun to step 124; the 0.25 s aim hold adds the next 30 ticks, to 154.
+  assert.equal(releases(warmup)[0]! - releases(street)[0]!, 90);
   assert.ok(releases(warmup)[1]! - releases(warmup)[0]! > releases(street)[1]! - releases(street)[0]! + Math.round((RECOVER - combatData.cooldowns.shot) / TICK));
   assert.equal(contacts(street)[0]!.outcome, 'hit');
   assert.equal(contacts(warmup)[0]!.outcome, 'hit');
@@ -100,7 +102,7 @@ test('Street keeps the post-projectile gun timeline and Warmup opens a larger wi
   assert.ok(streetDown.marks.every(mark => mark.kind === 'shotDown'));
   assert.ok(warmupDown.marks.every(mark => mark.kind === 'shotDown'));
   assert.deepEqual(releases(streetDown).slice(0, 3), [114, 412, 709]);
-  assert.deepEqual(releases(warmupDown).slice(0, 3), [234, 723, 1235]);
+  assert.deepEqual(releases(warmupDown).slice(0, 3), [204, 567, 930]);
   const streetGap = releases(streetDown)[1]! - releases(streetDown)[0]!;
   const downGap = releases(warmupDown)[1]! - releases(warmupDown)[0]!;
   assert.ok(downGap >= Math.round(RECOVER / TICK), 'a downward repeat cannot skip the shared Warmup wait');
@@ -113,23 +115,25 @@ test('a facing guard and a walk-in answer see the larger Warmup opening', () => 
   assert.equal(contacts(street)[0]!.outcome, 'blocked');
   assert.equal(contacts(warmup)[0]!.outcome, 'blocked');
   assert.equal(contacts(street)[0]!.step, 119);
-  assert.equal(contacts(warmup)[0]!.step, 239);
+  assert.equal(contacts(warmup)[0]!.step, 209);
   assert.ok(warmup.hp > street.hp, 'the same guard soaks fewer Warmup arrivals in the same span');
   assert.equal(street.ko, null);
   assert.equal(warmup.ko, null);
 
-  const respond = (difficulty: Difficulty): { hit: number | null; next: number | null; hp: number } => {
+  const respond = (difficulty: Difficulty): { hit: number | null; next: number | null; hp: number; hpAtStreetHit: number } => {
     const session = new FightSession(difficulty, false, createFightState(difficulty, false, STORY));
     session.start();
     const s = session.state as unknown as Fight;
     for (let i = 0; i < 240 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
     stage(s);
-    let blockedAt: number | null = null, hit: number | null = null, next: number | null = null;
+    let blockedAt: number | null = null, hit: number | null = null, next: number | null = null, hpAtStreetHit = s.player.hp;
     for (let step = 0; step < 1600 && s.phase === 'fighting' && (hit === null || next === null); step++) {
       const input: FightInput = blockedAt !== null
         ? { ...idle(), held: { left: false, right: true, down: false, up: false, block: false }, events: step % 18 === 0 ? [{ type: 'press', button: 'light' }] : [] }
         : guard();
       session.stepFrame(input);
+      // Street's walk-in jab is pinned at this step; compare health on that shared clock.
+      if (step === 499) hpAtStreetHit = s.player.hp;
       for (const event of s.events as FightEvent[]) {
         if (blockedAt === null && event.type === 'shot' && event.shot?.phase === 'contact' && event.shot.outcome === 'blocked') blockedAt = step;
         if (blockedAt !== null && step > blockedAt && next === null && event.type === 'shot' && event.shot?.phase === 'release') next = step;
@@ -138,16 +142,21 @@ test('a facing guard and a walk-in answer see the larger Warmup opening', () => 
     }
     const hp = s.player.hp;
     session.dispose();
-    return { hit, next, hp };
+    return { hit, next, hp, hpAtStreetHit };
   };
   const streetAnswer = respond('street');
   const warmupAnswer = respond('warmup');
   assert.equal(streetAnswer.hit, 499);
   assert.equal(streetAnswer.next, 357, 'Street fires again before the walk-in jab lands');
   assert.ok(streetAnswer.next! < streetAnswer.hit!);
-  assert.equal(warmupAnswer.hit, 728);
-  assert.ok(warmupAnswer.next === null || warmupAnswer.next > warmupAnswer.hit!, 'the Warmup answer lands before the next release');
-  assert.ok(warmupAnswer.hp > streetAnswer.hp);
+  assert.equal(warmupAnswer.hit, 792);
+  assert.equal(warmupAnswer.next, 513, 'the second Warmup shot still leaves before this full walk-in jab');
+  const streetWindow = streetAnswer.next! - contacts(street)[0]!.step;
+  const warmupWindow = warmupAnswer.next! - contacts(warmup)[0]!.step;
+  assert.equal(streetWindow, 238);
+  assert.equal(warmupWindow, 304);
+  assert.ok(warmupWindow > streetWindow, 'the blocked Warmup shot leaves a longer gap before the next release');
+  assert.ok(warmupAnswer.hpAtStreetHit > streetAnswer.hpAtStreetHit, 'at the Street jab the Warmup round has taken less damage');
 });
 
 test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round keep the one gun clock', () => {
@@ -161,7 +170,7 @@ test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round k
     session.stepFrame(idle());
     if ((s.events as FightEvent[]).some(event => event.type === 'shot' && event.shot?.phase === 'release')) release = step;
   }
-  assert.equal(release, 184);
+  assert.equal(release, 154);
   const ammo = s.shot.ammo.worker;
   const armed = s.cooldowns.shot.worker - s.time;
   assert.ok(Math.abs(armed - RECOVER) < 0.05, 'the release itself arms the long shared wait, hit or miss');
@@ -215,7 +224,7 @@ test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round k
   held.dispose();
 
   const again = story('warmup', () => idle());
-  assert.equal(releases(again)[0], 184, 'a new round starts the same Warmup clock');
+  assert.equal(releases(again)[0], 154, 'a new round starts the same Warmup clock');
   const fresh = new FightSession('warmup', false, createFightState('warmup', false, STORY));
   fresh.start();
   const fs = fresh.state as unknown as Fight;

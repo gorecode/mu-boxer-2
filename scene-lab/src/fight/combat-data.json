@@ -100,14 +100,14 @@
       "approachSpeed": 0,
       "damageScale": 0.65,
       "passivePoseWaiting": true,
-    "dogSummon": {
-      "turn": 0.6,
-      "runSpeed": 600
-    },
-    "shot": {
-      "aimHold": 0.5,
-      "recover": 3.3
-    },
+      "dogSummon": {
+        "turn": 0.6,
+        "runSpeed": 600
+      },
+      "shot": {
+        "aimHold": 0.25,
+        "recover": 2.5
+      },
       "thrust": {
         "minGap": 320,
         "maxGap": 600,
