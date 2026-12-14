@@ -60,7 +60,7 @@ class RangeTest(unittest.TestCase):
         self.collect = patch.object(
             audit, 'collect_range', side_effect=lambda base, head: self.commits).start()
         self.lookup = patch.object(
-            audit, 'swarm_pr', side_effect=lambda sha: self.associations.get(sha)).start()
+            audit, 'published_pr', side_effect=lambda sha: self.associations.get(sha)).start()
         patch.object(audit, 'receipts', side_effect=lambda: self.recorded).start()
         self.review = patch.object(audit, 'review_range', side_effect=self.review_entries).start()
         self.deliver_control = patch.object(audit, 'deliver', return_value=[])
@@ -91,15 +91,48 @@ class RangeTest(unittest.TestCase):
 
 
 class PublishedAuditTest(RangeTest):
-    def test_mixed_range_fixture_receipts_only_the_complete_pr(self):
+    def test_mixed_range_keeps_each_pr_receipt_and_direct_completion_separate(self):
         fixture = load_fixture('audit_range/mixed-range.json')
         self.use_range(fixture['commits'], fixture['pull_requests'])
         self.entries = fixture['entries']
+        audit.run(self.state)
+        self.assertEqual([call.args[0]['pr'] for call in self.publish.call_args_list], [99, 100])
+        self.assertEqual([call.args[0]['head'] for call in self.publish.call_args_list],
+                         [HEAD, SECOND])
+        self.assertEqual([call.args[0]['issue'] for call in self.publish.call_args_list],
+                         [98, None])
+        self.assertEqual([call.args[1]['browser'] for call in self.publish.call_args_list],
+                         [fixture['entries'][0]['browser'], fixture['entries'][1]['browser']])
+        self.assertEqual([call.args[3].name for call in self.publish.call_args_list],
+                         [f'99-{HEAD}', f'100-{SECOND}'])
+        for number, head in ((99, HEAD), (100, SECOND)):
+            directory = self.state / 'prs' / f'{number}-{head}'
+            self.assertTrue((directory / 'result.json').exists())
+            self.assertFalse((directory / 'complete.json').exists())
+        direct = self.state / 'direct' / DIRECT
+        self.assertTrue((direct / 'result.json').exists())
+        self.assertTrue((direct / 'complete.json').exists())
+        record = json.loads((self.state / 'runs' / DIRECT / 'complete.json').read_text())
+        self.assertEqual(record['items'], [f'PR #99 at {HEAD}', f'PR #100 at {SECOND}',
+                                           f'direct {DIRECT}'])
+        self.assertFalse((self.state / 'pending.json').exists())
+        self.assertEqual(json.loads((self.state / 'checkpoint.json').read_text())['revision'], DIRECT)
+
+    def test_blocked_unlinked_pr_gets_no_receipt_and_keeps_siblings_independent(self):
+        self.associations = {HEAD: dict(PR_A), SECOND: {**PR_B, 'issue': None}, DIRECT: None}
+        self.entries = [pr_entry(HEAD, 99),
+                        pr_entry(SECOND, 100, complete=False, browser='',
+                                 blocked='No player run'),
+                        direct_entry(DIRECT)]
         with self.assertRaisesRegex(RuntimeError, r'PR #100'):
             audit.run(self.state)
         self.assertEqual([call.args[0]['pr'] for call in self.publish.call_args_list], [99])
+        directory = self.state / 'prs' / f'100-{SECOND}'
+        self.assertFalse((directory / 'result.json').exists())
+        error = json.loads((directory / 'last-incomplete.json').read_text())
+        self.assertEqual(error['blocked'], 'No player run')
+        self.assertFalse(error['complete'])
         self.assertTrue((self.state / 'direct' / DIRECT / 'complete.json').exists())
-        self.assertFalse((self.state / 'prs' / f'100-{SECOND}' / 'result.json').exists())
         self.assertTrue((self.state / 'pending.json').exists())
         self.assertEqual(json.loads((self.state / 'checkpoint.json').read_text())['revision'], BASE)
 
@@ -342,7 +375,7 @@ class DeliveryTest(unittest.TestCase):
         self.report = {'revision': HEAD, 'complete': True, 'browser': 'Verified in Chrome',
                        'technical': 'Verified with tests', 'findings': [dict(FINDING)]}
         self.receipts = patch.object(audit, 'receipts', return_value=set()).start()
-        self.swarm_pr = patch.object(audit, 'swarm_pr', return_value=None).start()
+        self.published_pr = patch.object(audit, 'published_pr', return_value=None).start()
         self.published = patch.object(audit, 'published_base', return_value=HEAD).start()
         self.collect = patch.object(audit, 'collect_range', return_value=[{'sha': HEAD}]).start()
         self.review = patch.object(audit, 'review', side_effect=self.write_report).start()
@@ -373,6 +406,18 @@ class DeliveryTest(unittest.TestCase):
         self.assertEqual([line for line in body.splitlines() if line.startswith('## ')],
                          ['## Observed behavior', '## Fix', '## Acceptance'])
         self.assertIn(f'<!-- swarm-audit:{HEAD}:one -->', body)
+
+    def test_unlinked_published_pr_finding_has_no_task_reference(self):
+        url = f'https://github.com/{audit.REPO}/issues/1'
+        batch = {'pr': 100, 'issue': None, 'head': HEAD,
+                 'started': '2026-12-08T00:00:00+00:00'}
+        with patch.object(audit, 'command', side_effect=[audit.OWNER, url]) as cli, \
+             patch.object(audit, 'gh_json', return_value=[[]]):
+            self.assertEqual(REAL_DELIVER(self.report, batch, self.state), [url])
+        args = cli.call_args.args[0]
+        body = Path(args[args.index('--body-file') + 1]).read_text()
+        self.assertIn('Source: PR #100.\n', body)
+        self.assertNotIn('task #', body)
 
     def test_review_requests_english_task_titles_and_bodies(self):
         batch = {'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}
@@ -448,6 +493,43 @@ class SwarmSelectionTest(unittest.TestCase):
                   dict(comment, body='quoted\n' + comment['body'])]
         with patch.object(audit, 'gh_json', return_value=[others, [comment]]):
             self.assertEqual(audit.receipts(), {(99, HEAD)})
+
+    def test_published_range_resolves_any_merged_pr_at_the_exact_merge_sha(self):
+        worker = {'number': 99, 'merged_at': '2026-12-10', 'merge_commit_sha': HEAD,
+                  'base': {'ref': 'main'},
+                  'head': {'ref': 'feature/agent-issue-98', 'repo': {'full_name': audit.REPO}}}
+        manual = dict(worker, number=100,
+                      head={'ref': 'feature/manual-selector',
+                            'repo': {'full_name': audit.REPO}})
+        fork = dict(worker, number=101,
+                    head={'ref': 'feature/agent-issue-98',
+                          'repo': {'full_name': 'someone/fork'}})
+        unrelated = [dict(manual, merged_at=None), dict(manual, merge_commit_sha=BASE),
+                     dict(manual, base={'ref': 'other'})]
+        with patch.object(audit, 'gh_json', side_effect=[[[manual]], [unrelated],
+                                                        [[worker]], [[manual]], [[fork]]]):
+            self.assertEqual(audit.published_pr(HEAD), {'pr': 100, 'issue': None, 'head': HEAD})
+            self.assertIsNone(audit.published_pr(HEAD))
+            self.assertEqual(audit.published_pr(HEAD), {'pr': 99, 'issue': 98, 'head': HEAD})
+            self.assertIsNone(audit.swarm_pr(HEAD))
+            self.assertEqual(audit.published_pr(HEAD), {'pr': 101, 'issue': None, 'head': HEAD})
+
+    def test_range_discovery_reserves_direct_for_commits_without_a_merged_pr(self):
+        manual = {'number': 100, 'merged_at': '2026-12-10', 'merge_commit_sha': HEAD,
+                  'base': {'ref': 'main'},
+                  'head': {'ref': 'feature/manual-selector', 'repo': {'full_name': audit.REPO}}}
+        worker = dict(manual, number=99, merge_commit_sha=DIRECT,
+                      head={'ref': 'feature/agent-issue-98',
+                            'repo': {'full_name': audit.REPO}})
+        unmerged = dict(manual, merged_at=None, merge_commit_sha=SECOND)
+        with patch.object(audit, 'gh_json', side_effect=[[[manual]], [[unmerged]],
+                                                        [[worker]]]):
+            self.assertEqual(audit.discover_items([{'sha': HEAD, 'message': 'fix: manual'},
+                                                   {'sha': SECOND, 'message': 'docs: direct'},
+                                                   {'sha': DIRECT, 'message': 'feat: worker'}]),
+                             [{'kind': 'pr', 'pr': 100, 'issue': None, 'head': HEAD},
+                              {'kind': 'direct', 'head': SECOND},
+                              {'kind': 'pr', 'pr': 99, 'issue': 98, 'head': DIRECT}])
 
 
 class ManualAuditTest(unittest.TestCase):

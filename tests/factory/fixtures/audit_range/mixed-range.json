@@ -2,8 +2,8 @@
   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "published": "dddddddddddddddddddddddddddddddddddddddd",
   "commits": [
-    {"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "message": "feat: first merged PR"},
-    {"sha": "cccccccccccccccccccccccccccccccccccccccc", "message": "feat: second merged PR"},
+    {"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "message": "feat: worker merged PR"},
+    {"sha": "cccccccccccccccccccccccccccccccccccccccc", "message": "fix: non-worker merged PR"},
     {"sha": "dddddddddddddddddddddddddddddddddddddddd", "message": "docs: direct main change"}
   ],
   "pull_requests": {
@@ -14,7 +14,7 @@
     },
     "cccccccccccccccccccccccccccccccccccccccc": {
       "pr": 100,
-      "issue": 97,
+      "issue": null,
       "head": "cccccccccccccccccccccccccccccccccccccccc"
     },
     "dddddddddddddddddddddddddddddddddddddddd": null
@@ -25,18 +25,17 @@
       "pr": 99,
       "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "complete": true,
-      "browser": "Played the merged route in Chrome at this revision.",
-      "technical": "Targeted tests and the build passed at this revision.",
+      "browser": "Played the worker route in Chrome at this revision.",
+      "technical": "Targeted tests and the build passed for the worker change.",
       "findings": []
     },
     {
       "kind": "pr",
       "pr": 100,
       "revision": "cccccccccccccccccccccccccccccccccccccccc",
-      "complete": false,
-      "blocked": "The player route could not be checked in this run.",
-      "browser": "",
-      "technical": "Type checks passed, browser evidence is missing.",
+      "complete": true,
+      "browser": "Played the non-worker route in Chrome at this revision.",
+      "technical": "Targeted tests and the build passed for the non-worker change.",
       "findings": []
     },
     {
