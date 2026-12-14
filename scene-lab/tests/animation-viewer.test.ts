@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moves, type Attack } from '../src/fight/moves.ts';
 import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescriptor } from '../src/fight/fighters.ts';
-import { viewerCharacters, characterById, copyFor, sceneById, supportsOutcome, type CharacterCatalog, type OutcomeId, type SceneMeta } from '../src/animation-viewer/catalog.ts';
+import { viewerCharacters, characterById, copyFor, retainedOutcome, sceneById, supportsOutcome, type CharacterCatalog, type OutcomeId, type SceneMeta } from '../src/animation-viewer/catalog.ts';
+import { describeLightDoubleOutcome, OutcomeContractError, recordSceneFacts } from '../src/animation-viewer/outcome-contract.ts';
 import { buildScene, describeInfo, resolveScene, STEP } from '../src/animation-viewer/scenarios.ts';
 import { PreviewPlayer } from '../src/animation-viewer/player.ts';
 import { parseView, serializeView } from '../src/animation-viewer/url.ts';
@@ -272,7 +273,7 @@ test('the Officer double is one selectable scene: landed left into the reached r
   }
 });
 
-test('the Officer double note follows the resolved outcome (#673)', () => {
+test('the Officer double note is the copy of the validated recording (#673, #724)', () => {
   const officer = characterById('officer');
   const meta = officer.scenes.find(scene => scene.id === 'light-double')!;
   const run = (outcome: OutcomeId) => {
@@ -300,6 +301,11 @@ test('the Officer double note follows the resolved outcome (#673)', () => {
       if (step < scene.steps) stepIsolatedScene(fight, scene, step);
     }
     const strikes = new PreviewPlayer(scene).marks().filter(mark => mark.kind === 'strike').length;
+    const facts = recordSceneFacts(scene);
+    const described = describeLightDoubleOutcome(outcome, facts);
+    assert.equal(scene.note, described.note, `${outcome}: the displayed note is the validated variant's copy`);
+    assert.equal(described.outcome, outcome);
+    assert.deepEqual(facts.contacts, contacts);
     return { note: scene.note, contacts, actions, strikes, hp: victim.hp, maxHp: victim.maxHp };
   };
   const hit = run('hit');
@@ -328,6 +334,29 @@ test('the Officer double note follows the resolved outcome (#673)', () => {
 
   assert.notEqual(hit.note, block.note);
   assert.notEqual(block.note, whiff.note);
+
+  const mislabeled = recordSceneFacts(buildScene('officer', meta, 'hit'));
+  assert.ok(mislabeled.damage > 0, 'the fixture that claims a whiff actually deals damage');
+  assert.throws(() => describeLightDoubleOutcome('whiff', mislabeled), (error: unknown) => {
+    assert.ok(error instanceof OutcomeContractError, 'a damaging whiff is an outcome contract failure');
+    assert.match((error as OutcomeContractError).message, /Whiff variant dealt \d+ damage/);
+    return true;
+  });
+});
+
+test('a scene without an outcome keeps the last choice only for a compatible move (#724)', () => {
+  const officer = characterById('officer');
+  const idle = sceneById(officer, 'idle');
+  const double = sceneById(officer, 'light-double');
+  const light = sceneById(officer, 'lightLeft');
+  assert.equal(supportsOutcome(idle), false);
+  assert.equal(retainedOutcome('whiff', idle), 'whiff', 'idle keeps the choice selected on the previous move');
+  assert.equal(retainedOutcome('whiff', double), 'whiff', 'returning to the double restores the compatible whiff');
+  assert.equal(retainedOutcome('block', light), 'block', 'the standalone punch accepts the same block choice');
+  const bare: FighterDescriptor = { ...(FIGHTERS.descriptor('worker') as FighterDescriptor), id: 'bare', grants: ['walk'], policy: undefined };
+  const source = defineFighterRegistry([FIGHTERS.descriptor('boxer') as FighterDescriptor, bare]);
+  const jab = viewerCharacters(source).find(character => character.id === 'boxer')!.scenes.find(scene => scene.move === 'jab')!;
+  assert.equal(retainedOutcome('block', jab), 'hit', 'a move that cannot block does not restore the block choice');
 });
 
 test('heavy punch shows a different approved key per hand at contact', () => {

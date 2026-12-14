@@ -274,3 +274,13 @@ export function copyFor(character: CharacterCatalog, meta: SceneMeta): MoveCopy 
 export function supportsOutcome(meta: SceneMeta): boolean {
   return meta.kind === 'attack' || meta.kind === 'summon';
 }
+
+/**
+ * The outcome to keep when the viewer leaves a scene and comes back.
+ * A scene with no outcome controls keeps the previous choice. A scene that
+ * lists outcomes keeps that choice only when it is one of its own outcomes.
+ */
+export function retainedOutcome(previous: OutcomeId, meta: SceneMeta): OutcomeId {
+  if (!supportsOutcome(meta) || meta.outcomes.length === 0) return previous;
+  return meta.outcomes.includes(previous) ? previous : meta.outcomes[0]!;
+}
