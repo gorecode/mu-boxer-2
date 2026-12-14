@@ -267,9 +267,10 @@ export class OfficerBrain implements CpuPolicy {
       this.context.fighter(slot).motion.move(0, dt);
       return;
     }
-    // The shot (#521, #522): requested only while the grant, the magazine, the live
+    // The shot (#521, #522, #712): requested only while the grant, the magazine, the live
     // state and the seat's own shared cooldown answer together, and never
-    // mid-recovery. A crouching target the descending query reaches gets the downward
+    // mid-recovery. Warmup stretches the aimed pose and the committed wait inside
+    // that same request; this policy does not add a second gun clock. A crouching target the descending query reaches gets the downward
     // aim; every ordinary standing target keeps the horizontal choice, at the same
     // spacing. The cooldown is the gate's one readiness rule (#641), the same for the
     // human and this policy: a refused wait invents nothing, and the melee below still

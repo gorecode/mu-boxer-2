@@ -140,9 +140,9 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () =
   let captured = false;
   let lunge = false;
   let ammo = startAmmo;
-  // The readable Warmup shepherd call holds the seat before the shot drill
-  // (#713), so the same six releases need a longer observation budget.
-  for (let i = 0; i < 1400 && ammo > 0; i++) {
+  // The Warmup shepherd call (#713), the 0.25 s aimed hold and the 2.5 s shared
+  // wait (#712) sit between the six releases. 16 ms slices still catch the flash.
+  for (let i = 0; i < 2400 && ammo > 0; i++) {
     // Short slices catch the 50 ms flash on the release frame itself.
     await page.clock.runFor(16);
     // The mid-range opening of the named policy (#734): once the shot cooldown
@@ -245,6 +245,9 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
   expect(hpAfterMagazine).toBeGreaterThan(0);
   expect(hpAfterMagazine).toBeLessThanOrEqual(200);
   // The holster is fast: the officer is back on his idle cel right after the last one.
+  // Keep the guard up through that slice. The longer Warmup cadence (#712) can
+  // still have the shepherd in the bite when the last cartridge leaves.
+  await page.keyboard.down('KeyL');
   await page.clock.runFor(400);
   expect(await walkCel(page)).toBe('');
   await capture(page, info, 'officer-shot-story-holstered');
@@ -253,11 +256,39 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
   // and the dog ahead of the walk, but answers the closing Boxer with its own
   // standing kit instead of retreating forever (#695). Its mid-range opening is
   // captured separately while the magazine is being spent (#734).
-  await page.keyboard.down('KeyD');
-  let melee = '';
-  for (let i = 0; i < 200 && melee === ''; i++) {
+  // The longer Warmup gun (#712) leaves the shepherd more of this corner camp.
+  // Cover a live bite, then close: the standing kit starts once the dog is done.
+  const hpNow = async () => Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
+  const coverBite = async (melee: string): Promise<string> => {
+    await page.keyboard.up('KeyD');
+    await page.keyboard.down('KeyL');
+    let calm = 0;
+    for (let g = 0; g < 120 && calm < 16 && melee === '' && await phase(page) === 'fighting'; g++) {
+      const before = await hpNow();
+      await page.clock.runFor(50);
+      const action = await workerAction(page);
+      if (STANDING.includes(action)) melee = action;
+      calm = (await hpNow()) >= before ? calm + 1 : 0;
+    }
+    await page.keyboard.up('KeyL');
+    return melee;
+  };
+  let melee = await coverBite('');
+  let hp = await hpNow();
+  if (melee === '' && await phase(page) === 'fighting') await page.keyboard.down('KeyD');
+  for (let i = 0; i < 400 && melee === '' && await phase(page) === 'fighting'; i++) {
+    const now = await hpNow();
+    if (now < hp) {
+      melee = await coverBite(melee);
+      hp = await hpNow();
+      if (melee !== '' || await phase(page) !== 'fighting') break;
+      await page.keyboard.down('KeyD');
+      continue;
+    }
+    hp = now;
     await page.clock.runFor(50);
-    melee = await workerAction(page);
+    const action = await workerAction(page);
+    if (STANDING.includes(action)) melee = action;
   }
   await page.keyboard.up('KeyD');
   expect(melee, 'the spent close Officer starts a genuine standing melee action').not.toBe('');

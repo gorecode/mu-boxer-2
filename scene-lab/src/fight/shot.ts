@@ -1,7 +1,8 @@
 import { combatData } from './combat-data.ts';
+import { shotPressure } from './difficulty.ts';
 import { fighterGeometry } from './geometry.ts';
 import { entryT } from './projectiles.ts';
-import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import { opponentSeat, seatController, seatRuntime, seatSlot } from './state.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Fight, FightEvent, Seat, ShotFlight, ShotOutcome } from './types.ts';
@@ -189,8 +190,15 @@ export class Shots {
     if (!OWNERS.includes(owner)) throw new RangeError(`Unknown shot owner: ${String(owner)}`);
     const kind = shotKindOf(this.context.state[owner].action?.kind ?? 'shot') ?? 'shot';
     const boundary = kind === 'shot' ? combatData.shot.release : combatData.shot.down.release;
+    const s = this.context.state;
     const remaining = Math.max(0, boundary - Math.max(0, startedAt));
-    this.context.state.shot.pending[owner] = { owner, exec, remaining };
+    s.shot.pending[owner] = { owner, exec, remaining };
+    // The readable Warmup aim (#712) is armed with the action. The pose clock
+    // spends it on the aimed cel; this window follows that clock, so the bullet
+    // still leaves on the catalog release. Human and Street shots arm none.
+    const hold = shotPressure(s.difficulty, seatController(s, seatOf(owner)) === 'ai').aimHold;
+    const action = s[owner].action;
+    if (hold > 0 && action && (action.kind === 'shot' || action.kind === 'shotDown')) action.aimHold = hold;
   }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the
@@ -236,7 +244,11 @@ export class Shots {
         || kind === null || action.exec !== pending.exec) {
         s.shot.pending[owner] = null; continue;
       }
-      pending.remaining -= dt;
+      // The window is the catalog release minus the pose clock. A Warmup aim
+      // hold freezes that clock, so pause, hitstop and the hold all keep the
+      // muzzle on the aimed cel (#712). A frozen step passes dt 0 and stays put.
+      const boundary = kind === 'shot' ? combatData.shot.release : combatData.shot.down.release;
+      pending.remaining = Math.max(0, boundary - action.time);
       if (pending.remaining <= 0) {
         s.shot.pending[owner] = null;
         this.release(owner, kind, pending.exec);

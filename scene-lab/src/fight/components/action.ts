@@ -1,5 +1,5 @@
 import type { Fighter, FightEvent } from '../types.ts';
-import { risingHop, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -32,7 +32,33 @@ export class ActionComponent {
   advance(dt: number, emit: (type: FightEvent['type']) => void): void {
     const f = this.state;
     if (!f.action) return;
-    f.action.time += dt;
+    // A Warmup story-CPU shot holds the aimed cel before the catalog release (#712).
+    // The release window follows action.time, so the muzzle, the sound and the
+    // bullet stay on that same boundary. Street and human shots carry no hold.
+    let motion = dt;
+    const aimHold = f.action.aimHold ?? 0;
+    if (aimHold > 0 && (f.action.kind === 'shot' || f.action.kind === 'shotDown')) {
+      const start = shotAimPoseStart(f.action.kind, this.moves);
+      if (f.action.time < start) {
+        const approach = start - f.action.time;
+        if (motion <= approach) {
+          f.action.time += motion;
+          motion = 0;
+        } else {
+          f.action.time = start;
+          motion -= approach;
+        }
+      }
+      const left = f.action.aimHold ?? 0;
+      if (motion > 0 && left > 0 && f.action.time >= start - 1e-12) {
+        const spent = Math.min(left, motion);
+        const next = left - spent;
+        if (next <= 1e-12) delete f.action.aimHold;
+        else f.action.aimHold = next;
+        motion -= spent;
+      }
+    }
+    f.action.time += motion;
     if (f.action.kind === 'rising') {
       const before = f.y;
       f.y = risingHop(f.action.time, this.moves); f.vy = 0;

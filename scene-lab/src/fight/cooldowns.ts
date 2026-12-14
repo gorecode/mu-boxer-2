@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { shotPressure } from './difficulty.ts';
 import { seatSlot } from './state.ts';
 import type { Fight, Seat } from './types.ts';
 
@@ -25,9 +26,16 @@ export function specialReady(s: Fight, seat: Seat, special: CooldownSpecial): bo
   return s.time >= s.cooldowns[special][seatSlot[seat]];
 }
 
-/** Starts the seat's special cooldown at the caller's own commit point. */
+/**
+ * Starts the seat's special cooldown at the caller's own commit point.
+ * Both shot aims share the `shot` timer. A Warmup story CPU waits the longer
+ * readable recover; a human shot and every Street shot keep the catalog wait (#712).
+ */
 export function startSpecialCooldown(s: Fight, seat: Seat, special: CooldownSpecial): void {
-  s.cooldowns[special][seatSlot[seat]] = s.time + combatData.cooldowns[special];
+  const wait = special === 'shot'
+    ? shotPressure(s.difficulty, s.match.controllers[seat] === 'ai').recover
+    : combatData.cooldowns[special];
+  s.cooldowns[special][seatSlot[seat]] = s.time + wait;
 }
 
 /** Fresh cooldown state: both specials of both seats ready (#641). */

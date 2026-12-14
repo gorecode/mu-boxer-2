@@ -16,6 +16,18 @@ export interface DogCallTimingOverride {
 }
 
 /**
+ * Readable Warmup gun timing of the story CPU (#712). The aimed pose holds
+ * before the shared release, and the committed cooldown after either aim is
+ * longer. Street and every human shot keep the catalog release and the 2.2 s wait.
+ */
+export interface ShotPressureOverride {
+  /** Extra seconds the aimed cel holds before the catalog release. */
+  aimHold: number;
+  /** Seconds after a committed release before either aim may start again. */
+  recover: number;
+}
+
+/**
  * Explicit behavior profile of the Worker for one difficulty level.
  *
  * Difficulty changes only these behavior parameters. Damage values, animation speeds,
@@ -65,6 +77,11 @@ export interface DifficultyProfile {
    * on Street and on every human caller, which keep the base catalog schedule.
    */
   dogSummon?: DogCallTimingOverride;
+  /**
+   * Warmup-only readable timing of the story CPU's gun (#712). Absent on Street
+   * and on every human shot, which keep the catalog release and shared wait.
+   */
+  shot?: ShotPressureOverride;
 }
 
 /** Repeat recognition of the confirmed hit history (#407). */
@@ -136,4 +153,19 @@ const dogCallTimelines = Object.fromEntries((Object.keys(difficultyProfiles) as 
  */
 export function dogCallTiming(difficulty: Difficulty, cpuCaller: boolean): DogSummonTuning {
   return cpuCaller ? dogCallTimelines[difficulty] : combatData.dogSummon;
+}
+
+/** Catalog gun timing: the release boundary and the committed wait shared by both aims. */
+export interface ShotPressure { aimHold: number; recover: number }
+
+/**
+ * The gun timeline of one shooter (#712). The Warmup profile applies to the story
+ * CPU only, so a human shot and every Street shot keep the catalog release and wait.
+ * Both aims read this one pair: swapping aims cannot skip the hold or the wait.
+ */
+export function shotPressure(difficulty: Difficulty, cpuShooter: boolean): ShotPressure {
+  const base = { aimHold: 0, recover: combatData.cooldowns.shot };
+  if (!cpuShooter) return base;
+  const override = difficultyProfiles[difficulty].shot;
+  return override ? { aimHold: override.aimHold, recover: override.recover } : base;
 }
