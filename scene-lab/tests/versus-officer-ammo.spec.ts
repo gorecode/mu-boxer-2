@@ -17,6 +17,8 @@ const origin = harness.previewBase;
 const magazine = combatData.shot.magazine;
 // The Officer inherits the worker vitals (fighters.ts `vitals: 'worker'`): 240 hp in either seat.
 const officerMaxHp = combatData.fighters.worker.hp;
+// The Boxer keeps the player vitals: 200 hp in either seat.
+const boxerMaxHp = combatData.fighters.player.hp;
 const shotHitDamage = Math.round(officerMaxHp * combatData.shot.hitShare);
 const bandFar = combatData.shot.muzzle.ahead + combatData.shot.range;
 const arena = (page: Page) => page.locator('#arena');
@@ -177,6 +179,33 @@ test('a miss still spends the firing seat alone and zero stays visible', async (
   // No mid-round refill: the magazine stays empty while the round runs.
   await page.clock.runFor(2000);
   expect(await ammo(page, 'player')).toBe('0');
+});
+
+test('a close guarded shot breaks the facing guard for zero HP damage (#762)', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'keyboard seats are set explicitly');
+  test.setTimeout(180_000);
+  await openLineup(page, 'ru', 'officer', 'boxer');
+  // Fine taps: the muzzle-inside band is narrow — past the defender's center
+  // (188.32 ahead) yet still inside the standing envelope, which reaches about
+  // 47 px past it at the muzzle height (#762).
+  for (let i = 0; i < 100 && (await gap(page)) > 170; i++) {
+    await page.keyboard.down('KeyD');
+    await page.clock.runFor(50);
+    await page.keyboard.up('KeyD');
+  }
+  const closeGap = await gap(page);
+  expect(closeGap, 'the muzzle sits past the defender center: a start-side facing test reverses here').toBeLessThan(combatData.shot.muzzle.ahead);
+  expect(closeGap, 'the muzzle still overlaps the standing hurt envelope').toBeGreaterThan(combatData.shot.muzzle.ahead - 47);
+  // The Boxer holds the standing guard through the windup and the arrival: the
+  // break keeps the HP, and the close release still spends its cartridge.
+  await page.keyboard.down('Numpad5');
+  await fireP1(page);
+  await recover(page);
+  await page.keyboard.up('Numpad5');
+  expect(await ammo(page, 'player'), 'the guarded close release spends one cartridge').toBe(String(magazine - 1));
+  await expect(page.locator('#worker-ammo'), 'the Boxer owns no shot and paints no magazine').toBeHidden();
+  expect(await hp(page, 'worker'), 'the facing guard breaks for zero HP damage').toBe(boxerMaxHp);
+  expect(await hp(page, 'player')).toBe(officerMaxHp);
 });
 
 test('only shot-capable seats show ammunition in mixed and CPU lineups', async ({ page }, info) => {

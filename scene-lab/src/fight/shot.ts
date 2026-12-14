@@ -86,11 +86,14 @@ const sweepContact = (context: CombatContext, shot: ShotFlight,
     if (t !== null && (best === null || t < best)) best = t;
   }
   if (best === null) return null;
-  // The guard faces the incoming line by its own launch-time direction: B's high
-  // line is covered by a standing facing guard and slips under a crouch, the
-  // descending line is covered by a crouching facing guard and drops over a
-  // standing one (#522, #642).
-  const guarded = victim.blocking && (fromX - victim.x) * victim.facing > 0
+  // The guard faces the incoming line by the flight's fixed travel direction,
+  // not by where the swept segment starts: a close release with the muzzle
+  // inside the far half of the hurtbox begins past the defender's center and
+  // must not reverse the facing test there (#762). B's high line is covered by
+  // a standing facing guard and slips under a crouch, the descending line is
+  // covered by a crouching facing guard and drops over a standing one
+  // (#522, #642).
+  const guarded = victim.blocking && victim.facing === -shot.facing
     && (shot.kind === 'shot' ? !victim.crouch : !!victim.crouch);
   return {
     owner: shot.owner, victim: victimId, outcome: guarded ? 'blocked' : 'hit', kind: shot.kind, exec: shot.exec,
