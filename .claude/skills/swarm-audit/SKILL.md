@@ -16,8 +16,11 @@ history, owner-authored receipts on merged PRs, and completed ranges from the
 existing factory journal. It examines factory branches named
 `feature/agent-issue-N`. It includes merged work awaiting Pages deployment and
 publishes a receipt only when that PR's technical and browser review is complete
-and its confirmed defect tasks are recorded. Use `--swarm --status` for a
-preview with no GitHub writes. The designated host has the shared lock, the old audit journal, an
+and its confirmed defect tasks are recorded. A range review reports each merged
+PR and each direct main change as its own entry; every entry needs its own exact
+revision and evidence, and a blocked entry leaves the others independently
+completable. Use `--swarm --status` for a preview with no GitHub writes. The
+designated host has the shared lock, the old audit journal, an
 authenticated `gh` session as `enikey87`, Codex CLI, Node 24, Git LFS, and Chrome.
 
 Allow the command to finish. If review is blocked, report the PR and evidence
