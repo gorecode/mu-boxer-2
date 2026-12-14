@@ -577,7 +577,7 @@ def run_swarm(state, lock, *, status, held=frozenset()):
         directory = pr_directory(state, batch)
         directory.mkdir(parents=True, exist_ok=True)
         metadata = read_item(directory) or {}
-        batch = {**batch, **{key: metadata[key] for key in ('started', 'main') if key in metadata}}
+        batch = {**batch, **{key: metadata[key] for key in ('started', 'main') if metadata.get(key)}}
         if 'started' not in batch:
             batch['started'] = now()
         write_item(directory, batch)
