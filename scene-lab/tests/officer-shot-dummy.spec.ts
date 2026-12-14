@@ -48,8 +48,15 @@ test('a dummy switch after the release keeps the spent round and the landed dama
     await page.clock.runFor(25);
   }
   expect(await attr(arena, 'worker-ammo')).toBe('5');
-  await expect(page.locator('#player-hp')).toHaveText('150 / 200');
+  // The switch lands while the released bullet is still in the air: the fixed
+  // flight is independent of the aiming pose and still arrives (#732).
   await page.locator('#training-dummy').selectOption('idle');
+  await expect(arena).toHaveAttribute('data-worker-action', '');
+  for (let i = 0; i < 120; i++) {
+    if ((await page.locator('#player-hp').textContent())?.startsWith('150 /') === true) break;
+    await page.clock.runFor(25);
+  }
+  await expect(page.locator('#player-hp')).toHaveText('150 / 200');
   await page.clock.runFor(1200);
   await expect(arena).toHaveAttribute('data-worker-ammo', '5');
   await expect(page.locator('#player-hp')).toHaveText('150 / 200');

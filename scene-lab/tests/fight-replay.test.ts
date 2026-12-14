@@ -394,7 +394,9 @@ test('a Boxer-versus-Officer recording replays the recorded identities and their
   const recorded = startedMatch(match);
   advance(recorded, 200);
   const officerStartX = recorded.session.state.worker.x;
-  for (let index = 0; index < 90; index++) advance(recorded, 1, frameInput({ right: true }));
+  // The shorter approach keeps the distance inside the Officer's own advance band while
+  // his first shot is still travelling; a longer advance lets him hold at mid range.
+  for (let index = 0; index < 60; index++) advance(recorded, 1, frameInput({ right: true }));
   advance(recorded, 1, frameInput({}, [directions({ right: true }), press('light')]));
   for (let index = 0; index < 150; index++) advance(recorded, 1, frameInput());
   assert.equal(recorded.session.state.phase, 'fighting');

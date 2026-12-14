@@ -88,6 +88,8 @@ test('the CPU Officer answers a steady crouch with the downward shot in both fac
   await page.keyboard.down('KeyS');
   await captureDownRelease(page, info, 'officer-shot-down-left-release');
   await expect(arenaLocator(page)).toHaveAttribute('data-worker-facing', '-1');
+  // The visible flight resolves on its own arrival step: wait for the crouch to take it.
+  await pollUntil(page, async () => await hp(page, 'player') === 150);
   await expect(page.locator('#player-hp')).toHaveText('150 / 200');
   expect(await holsteredWorker(page)).toBe(true);
 
@@ -108,9 +110,9 @@ test('the CPU Officer answers a steady crouch with the downward shot in both fac
   await page.keyboard.down('KeyS');
   await captureDownRelease(page, info, 'officer-shot-down-right-release');
   await expect(arenaLocator(page)).toHaveAttribute('data-worker-facing', '1');
-  // The second descending hit landed on the crouch; the exact shares are the model
+  // The second descending flight lands on the crouch; the exact shares are the model
   // suite's business — here the facing and the aim choice carry the demonstration.
-  await expect.poll(async () => await hp(page, 'player'), { timeout: 5000 }).toBeLessThan(150);
+  await pollUntil(page, async () => await hp(page, 'player') < 150);
   expect(await holsteredWorker(page)).toBe(true);
   await page.keyboard.up('KeyS');
   expect(errors).toEqual([]);
@@ -200,6 +202,7 @@ test('the forward-back chord fires the downward aim; both aims draw one HUD maga
   await downChord(page);
   await page.clock.runFor(220);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-ammo', '4');
+  await pollUntil(page, async () => (await page.locator('#worker-hp').textContent())?.startsWith('150 /') === true);
   await expect(page.locator('#worker-hp')).toHaveText('150 / 200');
   await page.clock.runFor(500);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
@@ -211,6 +214,7 @@ test('the forward-back chord fires the downward aim; both aims draw one HUD maga
   await straightChord(page);
   await page.clock.runFor(220);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-ammo', '3');
+  await pollUntil(page, async () => (await page.locator('#worker-hp').textContent())?.startsWith('100 /') === true);
   await expect(page.locator('#worker-hp')).toHaveText('100 / 200');
   await page.clock.runFor(500);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
@@ -231,18 +235,20 @@ test('the touch panel owns the direct down-shot button', async ({ page }) => {
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
 });
 
-test('the facing low guard breaks outright under the descending aim', async ({ page }) => {
+test('the dummy drops its low crouch with the aim clip, so the descending flight drops over the standing guard', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await openTraining(page, 'guard');
-  // The guard dummy holds block, and the low-level descending aim crouches it under
-  // the shot: the facing low guard covers the line and breaks outright for no HP (#642).
+  // The guard dummy's crouch follows the shooter's low-level clip; the 330 ms
+  // holster releases it before the descending projectile arrives. The arrival
+  // pose is then a standing facing guard, which the low line drops over: the
+  // full share lands instead of a low-guard break (#732).
   await walkToGap(page, gap => gap <= 520, 'KeyD');
   await downChord(page);
   await page.clock.runFor(220);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-ammo', '5');
-  await expect(page.locator('#worker-hp')).toHaveText('200 / 200');
-  await expect(arenaLocator(page)).toHaveAttribute('data-worker-guard', '0');
-  await expect(arenaLocator(page)).toHaveAttribute('data-worker-reaction', 'heavy');
+  await pollUntil(page, async () => (await page.locator('#worker-hp').textContent())?.startsWith('150 /') === true);
+  await expect(page.locator('#worker-hp')).toHaveText('150 / 200');
+  await expect(arenaLocator(page)).toHaveAttribute('data-worker-guard', '100');
   await page.clock.runFor(500);
   await expect(arenaLocator(page)).toHaveAttribute('data-player-action', '');
   expect(errors).toEqual([]);

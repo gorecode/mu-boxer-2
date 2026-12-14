@@ -607,14 +607,34 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
   const fixture = officerReplayFixture();
   const data = JSON.parse(fixture.buffer.toString('utf8'));
   expect(data.steps).toBe(431);
+  // One recorded step per drawn frame (#667). A batched frame keeps a muzzle
+  // flash at full brightness for every step it grouped, while a seek ages that
+  // flash, so the pixel compare is not stable across hosts unless playback
+  // draws the checkpoint on its own step. The bullet is still in flight here:
+  // the flash has expired and the impact has not happened.
+  const checkpoint = officerReleaseEvent().step + 20;
+  await page.addInitScript(() => {
+    const slots: FrameRequestCallback[] = [];
+    let now = 0;
+    window.requestAnimationFrame = callback => { slots.push(callback); return slots.length; };
+    (window as unknown as { __frameStep: (ms: number) => void }).__frameStep = (ms: number) => {
+      now += ms;
+      slots.shift()?.(now);
+    };
+  });
+  const frameStep = (ms: number): Promise<void> =>
+    page.evaluate(explicit => (window as unknown as { __frameStep: (ms: number) => void }).__frameStep(explicit), ms);
+  const pump = async (done: () => Promise<boolean>, limit = 800): Promise<void> => {
+    for (let i = 0; i < limit && !await done(); i++) await frameStep(1000 / 120);
+  };
 
-  await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
   await page.goto('./replay.html');
   await page.locator('#replay-file').setInputFiles(fixture);
   const arena = page.locator('#replay-arena');
   const seek = page.locator('#replay-seek');
   const seekStep = page.locator('#replay-seek-step');
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await pump(async () => (await arena.getAttribute('data-ready')) === 'true');
   await expect(arena).toHaveAttribute('data-ready', 'true');
   await expect(arena).toHaveAttribute('data-total', String(data.steps));
   await expect(seek).toBeEnabled();
@@ -632,7 +652,7 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
 
   // Sequential playback is the reference for the recorded final checkpoint.
   await page.locator('#replay-play').click();
-  await page.clock.runFor(6000);
+  await pump(async () => (await arena.getAttribute('data-done')) === 'true', data.steps + 30);
   await expect(arena).toHaveAttribute('data-done', 'true');
   const sequentialFinal = await replayState(page);
   const sequentialFinalArt = await canvasArt(page);
@@ -647,13 +667,17 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
   await expect(seekStep).toHaveValue('0');
 
   // Sequential playback to an intermediate checkpoint the seek must reproduce.
+  // The checkpoint sits between the release and the arrival: the in-flight bullet
+  // is state-drawn, while the host's flash and impact bursts belong to their own
+  // frames and are not replay state.
   await page.locator('#replay-play').click();
-  await page.clock.runFor(2600);
+  await pump(async () => Number(await arena.getAttribute('data-step')) >= checkpoint);
   await page.locator('#replay-play').click();
   await expect(page.locator('#replay-play')).toHaveText('ИГРАТЬ');
   const sequentialMid = await replayState(page);
   const mid = Number(sequentialMid.step);
-  expect(mid).toBeGreaterThan(280);
+  expect(mid).toBe(checkpoint);
+  expect(mid).toBeGreaterThan(255);
   expect(mid).toBeLessThan(data.steps - 40);
   expect(sequentialMid.phase).toBe('fighting');
   const sequentialMidArt = await canvasArt(page);
@@ -708,11 +732,11 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
   await expect(arena).toHaveAttribute('data-step', String(mid));
   await page.locator('#replay-play').click();
   await expect(arena).toHaveAttribute('data-playing', 'true');
-  await page.clock.runFor(100);
+  await pump(async () => Number(await arena.getAttribute('data-step')) > mid, 8);
   const resumed = Number(await arena.getAttribute('data-step'));
   expect(resumed, 'playback starts from the selected step, not from zero').toBeGreaterThan(mid);
   expect(resumed).toBeLessThan(data.steps);
-  await page.clock.runFor(6000);
+  await pump(async () => (await arena.getAttribute('data-done')) === 'true', data.steps + 30);
   await expect(arena).toHaveAttribute('data-done', 'true');
   expect(await replayState(page)).toEqual(sequentialFinal);
   expect(await canvasArt(page)).toBe(sequentialFinalArt);
@@ -742,7 +766,9 @@ test('a replay seek ages the Officer muzzle flash exactly like playback (#663, #
   const fixture = officerReplayFixture();
   const release = officerReleaseEvent();
   const muzzle = { x: release.x, y: combatData.arena.ground - release.y };
-  const core = () => flashCorePixels(page, muzzle, 80, '#replay-arena');
+  // A tight square around the muzzle counts the flash core only: the released
+  // bullet's tracer leaves it within the 42 ms fade this test compares (#732).
+  const core = () => flashCorePixels(page, muzzle, 24, '#replay-arena');
 
   await page.goto('./replay.html');
   await page.locator('#replay-file').setInputFiles(fixture);

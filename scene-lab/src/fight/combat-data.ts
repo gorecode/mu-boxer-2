@@ -77,16 +77,17 @@ export interface ProjectileTuning {
   damage: number; faceStun: number; level: Move['level']; maxActivePerOwner: number;
 }
 /**
- * Tuning of the limited-ammo Officer shot (#520). `release` is the one release boundary
+ * Tuning of the limited-ammo Officer shot (#520, #732). `release` is the one release boundary
  * of the unfrozen fight clock and the windup of the `shot` clip; `range` is the one authored
- * forward reach from the muzzle; `muzzle` is the pose-relative origin of the pinned shot-b
+ * forward reach from the muzzle; `speed` is the fixed forward flight speed of the visible
+ * projectile released there; `muzzle` is the pose-relative origin of the pinned shot-b
  * registration (anchor [364,570], muzzle [188,139], scale 1.07). `down` is the downward aim
  * profile (#522): its own release boundary, authored muzzle (anchor [364,570], muzzle
- * [205,273]) and data-defined drop slope, while range, magazine and damage shares stay shared
- * with B and its `shotDown` clip reuses B's draw and holster cels around the down-aim key.
+ * [205,273]) and data-defined drop slope, while range, speed, magazine and damage shares stay
+ * shared with B and its `shotDown` clip reuses B's draw and holster cels around the down-aim key.
  */
 export interface ShotTuning {
-  release: number; range: number; magazine: number;
+  release: number; range: number; speed: number; magazine: number;
   /** Max-health share of a clean hit; a guarded shot deals none and breaks the guard. */
   hitShare: number;
   muzzle: { ahead: number; height: number };
@@ -94,7 +95,7 @@ export interface ShotTuning {
    * The downward aim profile (#522): the same clip timing and release boundary as B,
    * a data-defined drop of `slope` world pixels per forward world pixel from its own
    * authored muzzle (anchor [364,570], muzzle [205,273], scale 1.07). The query shares
-   * B's `range`, magazine and damage shares; only the path and the origin differ.
+   * B's `range`, `speed`, magazine and damage shares; only the path and the origin differ.
    */
   down: { release: number; slope: number; muzzle: { ahead: number; height: number } };
 }
@@ -415,11 +416,12 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  const shotRaw = object(v.shot, ['release', 'range', 'hitShare', 'magazine', 'muzzle', 'down'], 'shot');
+  const shotRaw = object(v.shot, ['release', 'range', 'speed', 'hitShare', 'magazine', 'muzzle', 'down'], 'shot');
   const muzzleRaw = object(shotRaw.muzzle, ['ahead', 'height'], 'shot.muzzle');
   const shot = {
     release: num(shotRaw.release, 'shot.release', 1 / simulationHz, 10),
     range: num(shotRaw.range, 'shot.range', 1, 2000),
+    speed: num(shotRaw.speed, 'shot.speed', 1, 5000),
     hitShare: num(shotRaw.hitShare, 'shot.hitShare', 0, 1),
     magazine: integer(shotRaw.magazine, 'shot.magazine', 1, 99),
     muzzle: { ahead: num(muzzleRaw.ahead, 'shot.muzzle.ahead', 0, 2000), height: num(muzzleRaw.height, 'shot.muzzle.height', 0, 2000) },

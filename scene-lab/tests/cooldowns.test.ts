@@ -36,7 +36,7 @@ function officerTraining(): { session: FightSession; s: Fight } {
 function sessionRelease(session: FightSession, s: Fight, owner: 'player' | 'worker'): FightEvent {
   for (let i = 0; i < 120; i++) {
     session.stepFrame(idle());
-    const event = (s.events as FightEvent[]).find(current => current.type === 'shot' && current.shot?.owner === owner);
+    const event = (s.events as FightEvent[]).find(current => current.type === 'shot' && current.shot?.phase === 'release' && current.shot?.owner === owner);
     if (event) return event;
   }
   return assert.fail('the expected release never came');
@@ -93,8 +93,8 @@ function place(s: Fight, p1X: number, p2X: number): void {
 /** Requests the seat's straight shot and steps to its one release; returns the release event. */
 function fireAndRelease(round: PvPRound, seat: 'p1' | 'p2', p2: FightInput = idle()): FightEvent {
   assert.equal(round.requestShot(seat), true, `the shot request of ${seat} must start`);
-  const events = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.owner === (seat === 'p1' ? 'player' : 'worker')), 600, p2);
-  return events.find(event => event.type === 'shot')!;
+  const events = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.phase === 'release' && event.shot?.owner === (seat === 'p1' ? 'player' : 'worker')), 600, p2);
+  return events.find(event => event.type === 'shot' && event.shot?.phase === 'release')!;
 }
 const slotOf = (seat: 'p1' | 'p2'): 'player' | 'worker' => seat === 'p1' ? 'player' : 'worker';
 /** Steps the round until the seat's timer expires on the unfrozen clock. */
@@ -181,13 +181,15 @@ test('each seat owns its timers: one seat\'s release leaves the other seat ready
   place(s, 200, 1200);
   assert.deepEqual(round.shotOf('p2'), { ammo: combatData.shot.magazine, available: true });
   const first = fireAndRelease(round, 'p1');
-  assert.equal(first.shot!.outcome, 'miss', 'the far release missed');
+  assert.equal(first.shot!.outcome, undefined, 'the release leaves the outcome to the flight');
+  const farEnd = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.phase === 'expire'));
+  assert.equal(farEnd.find(event => event.type === 'shot')!.shot!.outcome, 'miss', 'the far flight missed');
   assert.ok(s.cooldowns.shot.player > s.time, 'the shooting seat waits');
   assert.equal(s.cooldowns.shot.worker, 0, 'the other seat carries no wait');
   assert.equal(round.shotOf('p2').available, true, 'the other seat may ask at once');
   assert.equal(round.requestShot('p2'), true, 'the other seat\'s request is granted');
-  const second = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.owner === 'worker'));
-  assert.equal(second.find(event => event.shot?.owner === 'worker')!.shot!.ammo, combatData.shot.magazine - 1);
+  const second = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.phase === 'release' && event.shot?.owner === 'worker'));
+  assert.equal(second.find(event => event.shot?.phase === 'release' && event.shot?.owner === 'worker')!.shot!.ammo, combatData.shot.magazine - 1);
   assert.ok(s.cooldowns.shot.worker > s.time, 'the second seat armed its own wait');
   round.dispose();
 });
@@ -224,15 +226,19 @@ test('a hit, a guarded shot and a miss each count after their commit', () => {
   // A guarded shot counts: the boxer holds a facing guard and takes the break.
   const guardAmmo = ammoAt();
   const guarded = fireAndRelease(round, 'p1', holdBlock());
-  assert.equal(guarded.shot!.outcome, 'blocked', 'the facing guard met the high line');
-  assert.ok((s.events as FightEvent[]).some(event => event.type === 'break'), 'the guard took the break');
+  assert.equal(guarded.shot!.outcome, undefined, 'the guard state is read at arrival');
+  const guardedArrival = stepUntil(round, current => current.some(event => event.type === 'break'), 200, holdBlock());
+  assert.equal(guardedArrival.find(event => event.type === 'shot' && event.shot?.phase === 'contact')!.shot!.outcome, 'blocked', 'the facing guard met the high line');
+  assert.ok(guardedArrival.some(event => event.type === 'break'), 'the guard took the break');
   assert.equal(ammoAt(), guardAmmo - 1, 'the guarded release still spent one cartridge');
   assert.ok(s.cooldowns.shot.player > s.time, 'the guarded release armed the wait');
   waitOut(round, s, 'p1', 'shot');
   // A miss counts: the crouch slips under the high line.
   const missAmmo = ammoAt();
   const missed = fireAndRelease(round, 'p1', holdDown());
-  assert.equal(missed.shot!.outcome, 'miss', 'the crouch slipped under the high line');
+  assert.equal(missed.shot!.outcome, undefined, 'the crouch is read at arrival');
+  const crouchEnd = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.phase === 'expire'), 200, holdDown());
+  assert.equal(crouchEnd.find(event => event.type === 'shot' && event.shot?.phase === 'expire')!.shot!.outcome, 'miss', 'the crouch slipped under the high line');
   assert.equal(ammoAt(), missAmmo - 1, 'the missed release still spent one cartridge');
   assert.ok(s.cooldowns.shot.player > s.time, 'the miss armed the wait');
   round.dispose();
@@ -328,7 +334,7 @@ test('the CPU repositions while its special is unavailable and fires again only 
   let releases = 0;
   for (let i = 0; i < 90 && s.cooldowns.shot.worker > s.time; i++) {
     round.stepCpuRound(idle());
-    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot' && event.shot?.owner === 'worker').length;
+    releases += (s.events as FightEvent[]).filter(event => event.type === 'shot' && event.shot?.phase === 'release' && event.shot?.owner === 'worker').length;
   }
   assert.equal(releases, 0, 'the CPU invented no release inside the wait');
   assert.notEqual(s.worker.x, before, 'the CPU kept repositioning while the special was unavailable');
@@ -336,8 +342,8 @@ test('the CPU repositions while its special is unavailable and fires again only 
   // After expiry the special is reachable again: restore the band, the CPU releases.
   s.player.invulnerable = 0;
   place(s, s.worker.x - 420, s.worker.x);
-  const events = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.owner === 'worker'), 600);
-  assert.ok(events.some(event => event.type === 'shot'), 'the expired wait answers the CPU request again');
+  const events = stepUntil(round, current => current.some(event => event.type === 'shot' && event.shot?.phase === 'release' && event.shot?.owner === 'worker'), 600);
+  assert.ok(events.some(event => event.type === 'shot' && event.shot?.phase === 'release'), 'the expired wait answers the CPU request again');
   round.dispose();
 });
 

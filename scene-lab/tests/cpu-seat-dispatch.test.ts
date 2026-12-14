@@ -121,7 +121,7 @@ test('the CPU Officer in seat p1 fires from his own magazine on his own cadence'
   let released = false;
   for (let i = 0; i < 120 && !released; i++) {
     session.stepRound({ p1: frame({ left: true }, [{ type: 'press', button: 'heavy' }]), p2: idle });
-    released = s.events.some(event => event.type === 'shot' && event.shot?.owner === 'player');
+    released = s.events.some(event => event.type === 'shot' && event.shot?.phase === 'release' && event.shot?.owner === 'player');
   }
   assert.ok(released, 'the CPU seat p1 releases its own shot');
   assert.equal(session.shotOf('p1').ammo, combatData.shot.magazine - 1, 'the shot spends the seat\'s own magazine');
@@ -130,7 +130,10 @@ test('the CPU Officer in seat p1 fires from his own magazine on his own cadence'
   assert.equal(s.cooldowns.shot.worker, 0);
   assert.ok(s.cooldowns.dogSummon.player > s.time, 'the CPU call armed its own dog timer');
   assert.notEqual(s.cooldowns.dogSummon.player, s.cooldowns.shot.player, 'the two timers stay independent');
-  assert.ok(s.worker.hp < s.worker.maxHp, 'the release lands on the opposing body');
+  for (let i = 0; i < 140 && s.worker.hp === s.worker.maxHp; i++) {
+    session.stepRound({ p1: frame({}, []), p2: idle });
+  }
+  assert.ok(s.worker.hp < s.worker.maxHp, 'the travelled release lands on the opposing body');
   session.dispose();
 });
 

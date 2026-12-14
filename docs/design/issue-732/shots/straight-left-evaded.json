@@ -1,0 +1,14 @@
+{
+  "name": "flight-straight-left",
+  "kind": "shot",
+  "owner": "worker",
+  "gapAtRelease": 740,
+  "releaseTime": 0.5500000000000005,
+  "facing": -1,
+  "launchX": 972.5,
+  "launchY": 461.2,
+  "contactTime": 1.0916666666666652,
+  "ticks": 65,
+  "ducked": true,
+  "targetHp": 200
+}

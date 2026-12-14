@@ -97,6 +97,9 @@ export class FightAudio {
   }
 
   event(event: FightEvent, cast?: SoundCast): void {
+    // A shot sounds once, at its release: the contact and expiry lifecycle events
+    // ride the ordinary hit/block/break/miss feedback instead (#732).
+    if (event.type === 'shot' && event.shot?.phase !== 'release') return;
     // The summon's one whistle sounds at the fingers-to-lips boundary (#569). The
     // model emits `whistle` once per call; a pause, a resume, an interrupted call
     // or a restored moment emits no second one, so the sound never replays. The

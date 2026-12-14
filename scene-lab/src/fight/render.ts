@@ -475,6 +475,45 @@ export class FightRenderer {
     c.beginPath(); c.arc(1, 0, 11, 0, Math.PI * 2); c.fill();
     c.restore();
   }
+  /**
+   * The released Officer shot in flight (#732): a warm tracer streak along its fixed
+   * launch line — level for B, descending for the down aim — with a bright head, drawn
+   * from the readonly state so pause, hitstop and a restored moment show it exactly
+   * where the model keeps it. Reduced motion keeps the head as a plain dot without the
+   * streak, so the bullet stays readable with the sound off.
+   */
+  private shotTracers(s: Fight): void {
+    if (!s.shot.active.length) return;
+    const c = this.ctx;
+    for (const shot of s.shot.active) {
+      const x = shot.x, y = combatData.arena.ground - shot.y;
+      const drop = shot.kind === 'shot' ? 0 : combatData.shot.down.slope;
+      const norm = Math.hypot(1, drop);
+      const dx = shot.facing / norm, dy = drop / norm;
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.atan2(dy, dx));
+      if (!this.reducedMotion) {
+        c.globalCompositeOperation = 'lighter';
+        const trail = c.createLinearGradient(-32, 0, 2, 0);
+        trail.addColorStop(0, 'rgba(255,170,80,0)');
+        trail.addColorStop(.65, 'rgba(255,186,96,.55)');
+        trail.addColorStop(1, 'rgba(255,228,160,.9)');
+        c.fillStyle = trail;
+        c.beginPath(); c.moveTo(-32, 0); c.lineTo(2, -2.6); c.lineTo(2, 2.6); c.closePath(); c.fill();
+      }
+      c.globalCompositeOperation = 'lighter';
+      const head = c.createRadialGradient(1, 0, 0, 1, 0, this.reducedMotion ? 5 : 7);
+      head.addColorStop(0, '#fffdf0');
+      head.addColorStop(.5, '#ffe6a2');
+      head.addColorStop(1, 'rgba(255,190,90,0)');
+      c.fillStyle = head;
+      c.beginPath(); c.arc(1, 0, this.reducedMotion ? 5 : 7, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff6cf';
+      c.beginPath(); c.arc(1, 0, 2.2, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+  }
   private boxes(s: Fight): void {
     const c = this.ctx;
     c.save(); c.lineWidth = 2;
@@ -593,6 +632,7 @@ export class FightRenderer {
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
     this.folders(s);
+    this.shotTracers(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
     glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');

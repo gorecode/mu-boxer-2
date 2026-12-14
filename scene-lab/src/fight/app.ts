@@ -748,6 +748,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('folderX', flight ? flight.x.toFixed(1) : '');
     hud.dataset('folderY', flight ? flight.y.toFixed(1) : '');
     hud.dataset('folderAge', flight ? flight.age.toFixed(3) : '');
+    // The released shot's diagnostic contract (#732): the live bullet, its aim and point.
+    const bullet = fight.shot.active[0];
+    hud.dataset('shots', String(fight.shot.active.length));
+    hud.dataset('shotOwner', bullet?.owner ?? '');
+    hud.dataset('shotKind', bullet?.kind ?? '');
+    hud.dataset('shotX', bullet ? bullet.x.toFixed(1) : '');
+    hud.dataset('shotY', bullet ? bullet.y.toFixed(1) : '');
+    hud.dataset('shotDistance', bullet ? bullet.distance.toFixed(1) : '');
     const p = fight.player;
     let guardState = 'idle', guardText = '';
     if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }

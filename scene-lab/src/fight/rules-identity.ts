@@ -232,13 +232,18 @@ import { ruleBearingFighterData } from './fighters.ts';
  * landed starter, and the one authorized start releases the launcher's crouch,
  * so a moment recorded before the change replays with another command history
  * and another contact result.
- * Version 60 is that bump for holding the Officer's folder through the hitstop
+ * Version 60 is that bump for the travelling Officer shots (#732): both aims now
+ * release one visible fixed-direction projectile that resolves its contact against
+ * the target's pose and guard at arrival instead of the release step, the state
+ * carries the flights and the catalog carries their speed, so a moment recorded
+ * before the change replays with another launch-to-contact timing and outcome.
+ * Version 61 is that bump for holding the Officer's folder through the hitstop
  * (#746): a frozen step no longer sweeps the live passes, so a pass released on
  * the step that opened the hitstop waits for the thaw instead of landing its
  * contact through a degenerate standing sweep, and a moment recorded before the
  * change replays with another contact result.
  */
-export const RULES_IDENTITY_VERSION = 60;
+export const RULES_IDENTITY_VERSION = 61;
 
 export interface RulesIdentity { version: number; digest: string }
 

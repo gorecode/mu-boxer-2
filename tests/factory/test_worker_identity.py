@@ -1,15 +1,19 @@
 import io
 import json
+import os
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/factory'))
 import worker_identity as identity
 
 FIXTURES = Path(__file__).resolve().parent / 'fixtures/worker_identity'
+STUBS = FIXTURES / 'stubs'
 SSH_REMOTE = 'git@github.com:gorecode/mu-boxer-2.git'
 HTTPS_REMOTE = 'https://github.com/gorecode/mu-boxer-2.git'
 TOKEN = 'fixture-token-that-must-not-be-printed'
@@ -93,15 +97,109 @@ class BoundaryTest(unittest.TestCase):
 
 
 class TransportTest(unittest.TestCase):
-    def test_ssh_greeting_identifies_the_push_actor(self):
+    def test_default_transport_probes_plain_ssh(self):
         greeting = '\nHi worker-test! You\'ve successfully authenticated, but GitHub does not provide shell access.\n'
-        with patch.object(identity, 'run', return_value=completed(['ssh'], code=1, stderr=greeting)):
-            self.assertEqual(identity.ssh_login(), 'worker-test')
+        calls = []
+
+        def reply(args):
+            calls.append(args)
+            if args[:2] == ['git', 'config']:
+                return completed(args, code=1)
+            return completed(args, code=1, stderr=greeting)
+
+        with patch.object(identity, 'run', side_effect=reply):
+            self.assertEqual(identity.ssh_login(environ={}), 'worker-test')
+        self.assertEqual(calls[-1], ['ssh', *identity.SSH_OPTIONS])
+
+    def test_configured_ssh_command_replaces_plain_ssh(self):
+        greeting = '\nHi worker-test! You\'ve successfully authenticated, but GitHub does not provide shell access.\n'
+        calls = []
+
+        def reply(args):
+            calls.append(args)
+            if args[-1] == 'core.sshCommand':
+                return completed(args, stdout='/stub/ssh -i /stub/key\n')
+            if args[:2] == ['git', 'config']:
+                return completed(args, code=1)
+            return completed(args, code=1, stderr=greeting)
+
+        with patch.object(identity, 'run', side_effect=reply):
+            self.assertEqual(identity.ssh_login(environ={}), 'worker-test')
+        self.assertEqual(calls[-1][0], '/bin/sh')
+        self.assertIn('/stub/ssh -i /stub/key -T', calls[-1][2])
+        self.assertFalse(any(args[0] == 'ssh' for args in calls))
+
+    def test_environment_ssh_command_wins_over_configuration(self):
+        greeting = '\nHi worker-test!\n'
+        with patch.object(identity, 'run', return_value=completed([], code=1, stderr=greeting)) as run:
+            self.assertEqual(identity.ssh_login(environ={'GIT_SSH_COMMAND': '/stub/env-ssh'}), 'worker-test')
+        self.assertFalse(any(call.args[0][-1] == 'core.sshCommand' for call in run.call_args_list))
+        self.assertEqual(run.call_args.args[0][0], '/bin/sh')
+        self.assertIn('/stub/env-ssh -T', run.call_args.args[0][2])
+
+    def test_git_ssh_program_is_probed_with_its_own_argv(self):
+        greeting = '\nHi worker-test!\n'
+        calls = []
+
+        def reply(args):
+            calls.append(args)
+            if args[:2] == ['git', 'config']:
+                return completed(args, code=1)
+            return completed(args, code=1, stderr=greeting)
+
+        with patch.object(identity, 'run', side_effect=reply):
+            self.assertEqual(identity.ssh_login(environ={'GIT_SSH': '/stub/git-ssh'}), 'worker-test')
+        self.assertEqual(calls[-1], ['/stub/git-ssh', *identity.SSH_OPTIONS])
 
     def test_ssh_without_the_greeting_is_not_an_identity(self):
-        with patch.object(identity, 'run', return_value=completed(['ssh'], code=255, stderr='Permission denied')):
+        def reply(args):
+            if args[:2] == ['git', 'config']:
+                return completed(args, code=1)
+            return completed(args, code=255, stderr='Permission denied')
+
+        with patch.object(identity, 'run', side_effect=reply):
             with self.assertRaisesRegex(identity.IdentityError, 'SSH could not authenticate'):
-                identity.ssh_login()
+                identity.ssh_login(environ={})
+
+    def test_configured_transport_without_the_greeting_is_unverifiable(self):
+        def reply(args):
+            if args[-1] == 'core.sshCommand':
+                return completed(args, stdout='/stub/proxy\n')
+            if args[:2] == ['git', 'config']:
+                return completed(args, code=1)
+            return completed(args, code=0, stdout='proxied\n')
+
+        with patch.object(identity, 'run', side_effect=reply):
+            with self.assertRaisesRegex(identity.IdentityError, 'core.sshCommand transport could not be verified'):
+                identity.ssh_login(environ={})
+
+    def test_empty_configured_transport_fails_before_a_probe(self):
+        with patch.object(identity, 'run') as run:
+            with self.assertRaisesRegex(identity.IdentityError, 'GIT_SSH_COMMAND is empty'):
+                identity.ssh_login(environ={'GIT_SSH_COMMAND': ''})
+        run.assert_not_called()
+
+    def test_non_openssh_variant_is_unverifiable(self):
+        with patch.object(identity, 'run', return_value=completed([], code=1)) as run:
+            with self.assertRaisesRegex(identity.IdentityError, 'ssh.variant=plink'):
+                identity.ssh_login(environ={'GIT_SSH_VARIANT': 'plink'})
+        self.assertFalse(any(args.args[0][0] == 'ssh' for args in run.call_args_list))
+
+    def test_configured_variant_is_read_from_git_configuration(self):
+        def reply(args):
+            if args[-1] == 'ssh.variant':
+                return completed(args, stdout='plink\n')
+            return completed(args, code=1)
+
+        with patch.object(identity, 'run', side_effect=reply) as run:
+            with self.assertRaisesRegex(identity.IdentityError, 'ssh.variant=plink'):
+                identity.ssh_login(environ={})
+        self.assertFalse(any(args.args[0][0] == 'ssh' for args in run.call_args_list))
+
+    def test_unreadable_git_configuration_fails_closed(self):
+        with patch.object(identity, 'run', return_value=completed(['git'], code=2)):
+            with self.assertRaisesRegex(identity.IdentityError, 'Cannot read Git configuration'):
+                identity.ssh_login(environ={})
 
     def test_https_credential_is_resolved_to_its_github_login(self):
         credential = f'protocol=https\nhost=github.com\nusername=worker-test\npassword={TOKEN}\n'
@@ -126,6 +224,106 @@ class TransportTest(unittest.TestCase):
     def test_unsupported_push_url_is_refused(self):
         with self.assertRaisesRegex(identity.IdentityError, 'SSH or HTTPS'):
             identity.git_login('file:///tmp/mu-boxer-2')
+
+
+class ConfiguredTransportTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo = Path(self.temp.name)
+        subprocess.run(['git', 'init', '--quiet', str(self.repo)], check=True)
+        self.old_cwd = Path.cwd()
+        os.chdir(self.repo)
+        self.addCleanup(os.chdir, self.old_cwd)
+        saved = {key: os.environ.pop(key) for key in ('GIT_SSH_COMMAND', 'GIT_SSH', 'GIT_SSH_VARIANT')
+                 if key in os.environ}
+        self.addCleanup(os.environ.update, saved)
+        isolated = patch.dict(os.environ, {
+            'GIT_CONFIG_GLOBAL': os.devnull,
+            'GIT_CONFIG_SYSTEM': os.devnull,
+            'GIT_CONFIG_NOSYSTEM': '1',
+        })
+        isolated.start()
+        self.addCleanup(isolated.stop)
+
+    def configure(self, stub):
+        subprocess.run(['git', 'config', 'core.sshCommand', str(STUBS / stub)], check=True)
+
+    def verify(self):
+        with patch.object(identity, 'push_url', return_value=SSH_REMOTE), \
+                patch.object(identity, 'gh_login', return_value='worker-test'):
+            return identity.verify('worker', 'worker-test', environ={})
+
+    def test_default_ssh_transport_uses_the_ssh_program_from_path(self):
+        bin_dir = self.repo / 'bin'
+        bin_dir.mkdir()
+        ssh = bin_dir / 'ssh'
+        ssh.write_text('#!/bin/sh\n'
+                       'printf "Hi worker-test! You have successfully authenticated.\\n" >&2\n'
+                       'exit 1\n')
+        ssh.chmod(0o755)
+        old_path = os.environ['PATH']
+        os.environ['PATH'] = f'{bin_dir}:{old_path}'
+        self.addCleanup(os.environ.__setitem__, 'PATH', old_path)
+        self.assertEqual(identity.ssh_login(), 'worker-test')
+
+    def test_matching_configured_transport_passes(self):
+        self.configure('ssh-worker')
+        self.assertEqual(identity.ssh_login(), 'worker-test')
+        self.assertIn('git=worker-test', self.verify().summary())
+
+    def test_mismatched_configured_transport_is_refused(self):
+        self.configure('ssh-owner')
+        self.assertEqual(identity.ssh_login(), identity.OWNER)
+        calls = []
+        real_run = identity.run
+
+        def recording(args, **kwargs):
+            calls.append(args)
+            return real_run(args, **kwargs)
+
+        with patch.object(identity, 'run', side_effect=recording):
+            with self.assertRaisesRegex(identity.IdentityError, 'git push actor enikey87'):
+                self.verify()
+        self.assertFalse(any(args[:2] == ['git', 'credential'] for args in calls))
+
+    def test_unverifiable_configured_transport_is_refused_before_credentials(self):
+        self.configure('ssh-silent')
+        calls = []
+        real_run = identity.run
+
+        def recording(args, **kwargs):
+            calls.append(args)
+            return real_run(args, **kwargs)
+
+        with patch.object(identity, 'run', side_effect=recording):
+            with self.assertRaisesRegex(identity.IdentityError, 'core.sshCommand transport could not be verified'):
+                self.verify()
+        self.assertFalse(any(args[:2] == ['git', 'credential'] for args in calls))
+        self.assertFalse(any(str(STUBS / 'ssh-owner') in ' '.join(args) for args in calls))
+
+    def test_legacy_preflight_refuses_a_configured_worker_transport(self):
+        self.configure('ssh-worker')
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(identity, 'push_url', return_value=SSH_REMOTE), \
+                patch.object(identity, 'gh_login', return_value=identity.OWNER), \
+                redirect_stdout(out), redirect_stderr(err):
+            code = identity.main(['check'])
+        self.assertEqual(code, 2)
+        self.assertIn('git push actor worker-test', err.getvalue())
+        self.assertEqual(out.getvalue(), '')
+
+    def test_refused_check_exits_2_without_write_steps(self):
+        self.configure('ssh-silent')
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(identity, 'push_url', return_value=SSH_REMOTE), \
+                patch.object(identity, 'gh_login', return_value='worker-test'), \
+                redirect_stdout(out), redirect_stderr(err):
+            code = identity.main(['check', '--mode', 'worker', '--expected', 'worker-test'])
+        self.assertEqual(code, 2)
+        self.assertEqual(out.getvalue(), '')
+        self.assertIn('worker-identity:', err.getvalue())
+        self.assertNotIn('step=', out.getvalue() + err.getvalue())
 
 
 class WritePathRehearsalTest(unittest.TestCase):

@@ -44,7 +44,9 @@ export class ActionComponent {
       f.action.time = Math.max(f.action.time, m.windup + m.active + m.cels[5].duration);
     }
     if (f.action.time >= m.windup + m.active + m.recovery) {
-      if (!f.action.connected) emit('miss');
+      // A launched shot owns its outcome: the flight reports contact or the miss
+      // on its own step, so the holstered clip never adds a second whiff (#732).
+      if (!f.action.connected && !f.action.launched) emit('miss');
       f.action = null;
     }
   }

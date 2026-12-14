@@ -1,0 +1,12 @@
+{
+  "name": "flight-down-left",
+  "kind": "shotDown",
+  "owner": "worker",
+  "facing": -1,
+  "releaseTime": 0.9666666666666657,
+  "contactTime": 1.2999999999999978,
+  "launchX": 857.4,
+  "ticks": 40,
+  "muzzleHeight": 310,
+  "targetHp": 150
+}

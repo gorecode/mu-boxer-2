@@ -1,0 +1,11 @@
+{
+  "name": "flight-down-left-guard",
+  "kind": "shotDown",
+  "owner": "worker",
+  "facing": -1,
+  "releaseTime": 0.9666666666666657,
+  "breakTime": 1.2999999999999978,
+  "ticks": 40,
+  "targetHp": 200,
+  "guardAfter": 0
+}

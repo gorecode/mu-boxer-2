@@ -1,0 +1,11 @@
+{
+  "name": "flight-straight-left-guard",
+  "kind": "shot",
+  "owner": "worker",
+  "facing": -1,
+  "releaseTime": 0.5500000000000005,
+  "breakTime": 0.9999999999999989,
+  "ticks": 54,
+  "targetHp": 200,
+  "guardAfter": 0
+}
