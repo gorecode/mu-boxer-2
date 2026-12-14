@@ -139,8 +139,15 @@ export interface DogSummonState {
 }
 /** Outcome of one shot release as the bounded query resolved it (#520). */
 export type ShotOutcome = 'hit' | 'blocked' | 'miss';
-/** Readonly payload of the release event; `target` is the shooting seat's slot and `ammo` the shared magazine after the spend. `kind` names the aim that fired (#522). */
-export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outcome: ShotOutcome; ammo: number; kind: 'shot' | 'shotDown' }
+/**
+ * Readonly payload of the release event; `target` is the shooting seat's slot and `ammo` the shared
+ * magazine after the spend. `kind` names the aim that fired (#522). `facing` is the shooter's facing
+ * at the release, so a later turn cannot move the muzzle flash (#727).
+ */
+export interface ShotEvent {
+  phase: 'release'; owner: 'player' | 'worker'; outcome: ShotOutcome; ammo: number;
+  kind: 'shot' | 'shotDown'; facing: 1 | -1;
+}
 /**
  * One armed release window: the boundary waits on the unfrozen fight clock, frozen by pause and hitstop.
  * `exec` names the shot execution that armed it; clearing or replacing that action before the boundary

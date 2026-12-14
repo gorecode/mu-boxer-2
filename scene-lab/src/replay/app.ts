@@ -205,9 +205,10 @@ function resetRunner(play: boolean): void {
 /**
  * Rebuilds the requested position from the recording itself: a fresh runner replays
  * the file up to the selected step, and the renderer consumes the same per-step effect
- * stream as sequential playback, so positions, vitals and art agree with it. A flash
- * the rebuild hid ages by the rebuilt time, so an expired release never redraws at
- * the target. Playback then continues from the selected step instead of restarting.
+ * stream as sequential playback, so positions, vitals and art agree with it. Each
+ * release is stamped with the runner step that produced it; the seek then shows that
+ * flash from the shared age at the target, so an expired release never redraws.
+ * Playback then continues from the selected step instead of restarting.
  */
 function seekTo(target: number): void {
   if (!mounted || !replay) return;
@@ -219,10 +220,10 @@ function seekTo(target: number): void {
   runner = rebuilt;
   renderer?.clear();
   rebuilt.runTo(step, () => {
-    renderer?.events(rebuilt.fight.events, rebuilt.fight);
+    renderer?.events(rebuilt.fight.events, rebuilt.fight, rebuilt.stepIndex);
     renderer?.update(REPLAY_STEP);
   });
-  renderer?.ageUnshownFlashes();
+  renderer?.syncReplayFlashes(rebuilt.stepIndex, 'seek');
   seek.value = String(rebuilt.stepIndex);
   seekStep.value = String(rebuilt.stepIndex);
   dirty = true;
@@ -334,9 +335,10 @@ function frame(now: number): void {
     let steps = 0;
     while (accumulator >= REPLAY_STEP && steps < 8 && !runner.done) {
       runner.step(); accumulator -= REPLAY_STEP; steps++;
-      renderer?.events(runner.fight.events, runner.fight);
+      renderer?.events(runner.fight.events, runner.fight, runner.stepIndex);
       renderer?.update(REPLAY_STEP);
     }
+    if (steps > 0) renderer?.syncReplayFlashes(runner.stepIndex, 'playback');
     dirty = true;
     if (runner.done) {
       stop();
