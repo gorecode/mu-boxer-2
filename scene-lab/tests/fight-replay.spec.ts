@@ -555,13 +555,16 @@ test('seeking rebuilds recorded positions, vitals and art, and playback continue
   await expect(seekStep).toHaveValue('0');
 
   // Sequential playback to an intermediate checkpoint the seek must reproduce.
+  // The checkpoint sits between the release and the arrival: the in-flight bullet
+  // is state-drawn, while the host's flash and impact bursts belong to their own
+  // frames and are not replay state.
   await page.locator('#replay-play').click();
-  await page.clock.runFor(2600);
+  await page.clock.runFor(2250);
   await page.locator('#replay-play').click();
   await expect(page.locator('#replay-play')).toHaveText('ИГРАТЬ');
   const sequentialMid = await replayState(page);
   const mid = Number(sequentialMid.step);
-  expect(mid).toBeGreaterThan(280);
+  expect(mid).toBeGreaterThan(255);
   expect(mid).toBeLessThan(data.steps - 40);
   expect(sequentialMid.phase).toBe('fighting');
   const sequentialMidArt = await canvasArt(page);
@@ -650,7 +653,9 @@ test('a replay seek ages the Officer muzzle flash exactly like playback (#663, #
   const fixture = officerReplayFixture();
   const release = officerReleaseEvent();
   const muzzle = { x: release.x, y: combatData.arena.ground - release.y };
-  const core = () => flashCorePixels(page, muzzle, 80, '#replay-arena');
+  // A tight square around the muzzle counts the flash core only: the released
+  // bullet's tracer leaves it within the 42 ms fade this test compares (#732).
+  const core = () => flashCorePixels(page, muzzle, 24, '#replay-arena');
 
   await page.goto('./replay.html');
   await page.locator('#replay-file').setInputFiles(fixture);

@@ -34,7 +34,7 @@ function stepUntil(round: PvPRound, want: (events: FightEvent[]) => boolean, max
   return assert.fail('the expected step never came');
 }
 
-const released = (events: FightEvent[]): boolean => events.some(event => event.type === 'shot');
+const released = (events: FightEvent[]): boolean => events.some(event => event.type === 'shot' && event.shot?.phase === 'release');
 
 /** The cues the events of one step carry, mapped exactly as the renderer maps them. */
 function cuesOf(events: readonly FightEvent[], s: Fight): Cue[] {
@@ -103,14 +103,20 @@ test('one release of either seat and either aim maps to exactly one cue with muz
   down.dispose();
 });
 
-test('only the release event carries a cue; the contact events of the same step carry none', () => {
+test('only the release event carries a cue; the later contact and expiry events carry none', () => {
   const round = createPvPRound({ p1: 'officer', p2: 'boxer' });
   const s = begin(round);
   assert.equal(round.requestShot('p1'), true);
   const release = stepUntil(round, released);
-  assert.ok(release.some(event => event.type === 'hit'), 'the fixture produced an ordinary contact next to the release');
+  assert.ok(release.some(event => event.type === 'shot' && event.shot?.phase === 'release'), 'the fixture released a flight');
   for (const event of release) {
-    assert.equal(cueFromEvent(event, s) !== null, event.type === 'shot', `event ${event.type}`);
+    assert.equal(cueFromEvent(event, s) !== null, event.type === 'shot', `release event ${event.type}`);
+  }
+  // The contact and the unhit expiry of the same flight are their own steps and
+  // carry no second muzzle flash: the flash belongs to the release alone (#732).
+  const contact = stepUntil(round, events => events.some(event => event.type === 'shot' && event.shot?.phase === 'contact'), 200);
+  for (const event of contact) {
+    assert.equal(cueFromEvent(event, s) !== null, false, `contact-step event ${event.type}`);
   }
   round.dispose();
 });

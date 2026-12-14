@@ -94,6 +94,10 @@ test('practice: every completed release flashes, an interrupted windup does not'
   const hitCore = await flashCorePixels(page, straightMuzzle(officerX, facing));
   expect(hitCore, 'the completed straight release shows the bright core').toBeGreaterThan(250);
   await canvasShot(page, info, 'practice-straight-hit-release-canvas');
+  // The flight resolves on its own arrival step, after the release flash.
+  for (let i = 0; i < 80 && Number((await page.locator('#worker-hp').textContent())?.split('/')[0]?.trim()) >= hpBefore; i++) {
+    await page.clock.fastForward(20);
+  }
   expect(Number((await page.locator('#worker-hp').textContent())?.split('/')[0]?.trim())).toBeLessThan(hpBefore);
   await recover(page);
 

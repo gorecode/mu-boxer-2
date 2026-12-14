@@ -58,7 +58,7 @@ export interface Fighter {
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
   // `exec` identifies one started move execution (#446): the id is issued when the action begins,
   // so an execution that never makes contact is one identifiable execution too; the hit history groups by it (#410).
-  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number } | null;
+  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number; launched?: boolean } | null;
   /**
    * The side-change dash in flight (#441): elapsed time, the committed travel window and the
    * direction it moves in. `null` outside the dash; a taken hit, a guard break and the round end clear it.
@@ -137,10 +137,27 @@ export interface DogSummonState {
   /** The live summon of each seat; a seat owns at most one. */
   active: { player: DogSummon | null; worker: DogSummon | null };
 }
-/** Outcome of one shot release as the bounded query resolved it (#520). */
+/** Outcome of one shot flight, resolved against the target's pose and guard where it arrived (#520, #732). */
 export type ShotOutcome = 'hit' | 'blocked' | 'miss';
-/** Readonly payload of the release event; `target` is the shooting seat's slot and `ammo` the shared magazine after the spend. `kind` names the aim that fired (#522). */
-export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outcome: ShotOutcome; ammo: number; kind: 'shot' | 'shotDown' }
+/**
+ * Readonly lifecycle payload of a shot (#520, #732): `release` at the armed muzzle
+ * boundary, `contact` with the resolved outcome where the projectile met the target,
+ * and `expire` of a flight that ended unhit at its range, the floor or the arena edge.
+ * `target` is the shooting seat's slot on release/expire and the struck fighter on
+ * contact; `ammo` is the shared magazine after the spend; `kind` names the aim.
+ */
+export interface ShotEvent {
+  phase: 'release' | 'contact' | 'expire';
+  owner: 'player' | 'worker';
+  ammo: number;
+  kind: 'shot' | 'shotDown';
+  /** Stable per-session id of the released flight. */
+  id: number;
+  /** Present on `contact` and on an unhit `expire` (a miss); never known at release. */
+  outcome?: ShotOutcome;
+  /** Why an unhit flight ended. */
+  reason?: 'range' | 'floor' | 'arena';
+}
 /**
  * One armed release window: the boundary waits on the unfrozen fight clock, frozen by pause and hitstop.
  * `exec` names the shot execution that armed it; clearing or replacing that action before the boundary
@@ -148,14 +165,27 @@ export interface ShotEvent { phase: 'release'; owner: 'player' | 'worker'; outco
  */
 export interface ShotPending { owner: 'player' | 'worker'; exec: number; remaining: number }
 /**
- * Session-owned shot state (#520): a per-seat magazine plus at most one armed release
- * window per seat. The shared readiness between releases (#641) lives in `Fight.cooldowns`,
- * not here.
+ * One flying shot: a stable per-session id, the launch-time facing and aim, the
+ * originating execution and the world position with the forward distance it has
+ * travelled. The motion is fixed at the release and never follows the shooter (#732).
+ */
+export interface ShotFlight {
+  id: number; owner: 'player' | 'worker'; exec: number; kind: 'shot' | 'shotDown'; facing: 1 | -1;
+  x: number; y: number;
+  /** Forward world pixels travelled since the registered muzzle. */
+  distance: number;
+}
+/**
+ * Session-owned shot state (#520): a per-seat magazine, at most one armed release
+ * window per seat and the flights of released shots. The shared readiness between
+ * releases (#641) lives in `Fight.cooldowns`, not here.
  */
 export interface ShotState {
   /** Remaining shots of each seat; refilled by a new round and the explicit practice reset. */
   ammo: { player: number; worker: number };
   pending: { player: ShotPending | null; worker: ShotPending | null };
+  /** Released shots in flight, in release order; independent of the shooter once launched (#732). */
+  active: ShotFlight[];
 }
 /** Outcome of one folder pass (#733): a clean hit or a facing standing guard meeting the papers. */
 export type FolderOutcome = 'hit' | 'blocked';
