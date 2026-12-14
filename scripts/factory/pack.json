@@ -1,0 +1,13 @@
+{
+  "pack": "mu-boxer-2-audit",
+  "contract": 1,
+  "stateFormats": [1],
+  "launchers": [
+    "scripts/factory/audit_runner.py",
+    "scripts/factory/swarm_audit.py",
+    "scripts/factory/swarm_watch.py"
+  ],
+  "skills": [
+    ".claude/skills/swarm-audit/SKILL.md"
+  ]
+}

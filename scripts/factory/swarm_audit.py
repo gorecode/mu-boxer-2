@@ -14,8 +14,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
+import tempfile
 from urllib.request import urlopen
 
 from swarm_watch import OWNER, REPO, ROOT, command, gh_json, now
@@ -29,6 +31,7 @@ LEGACY_BASELINE = 'b8cc0411d058b3d504e70ef911ebd1093646724a'
 RECEIPT = re.compile(r'^<!-- swarm-audit-pr:v1:([1-9][0-9]*):([a-f0-9]{40}) -->$')
 SWARM_BRANCH = re.compile(r'feature/agent-issue-([1-9][0-9]*)')
 BUSY_EXIT = 3
+TRANSCRIPT_TAIL = 256 * 1024
 
 
 def write_json(path, value):
@@ -36,6 +39,38 @@ def write_json(path, value):
     temporary = path.with_suffix('.tmp')
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
     temporary.replace(path)
+
+
+def remove_scratch(path):
+    def fail_walk(error):
+        raise error
+
+    for root, dirs, files in os.walk(path, onerror=fail_walk, followlinks=False):
+        names = set(dirs) | set(files)
+        if names & {'.git', 'lfs', 'objects'}:
+            raise RuntimeError(f'Audit scratch contains Git or object storage; preserved {path}')
+        if os.path.ismount(root):
+            raise RuntimeError(f'Audit scratch contains a mount; preserved {path}')
+    shutil.rmtree(path)
+
+
+def keep_transcript_tail(scratch, directory):
+    """Retain a bounded trace of the review; scratch contents stay temporary."""
+    trace = scratch / 'transcript.log'
+    if trace.is_file() and not trace.is_symlink():
+        with trace.open('rb') as stream:
+            stream.seek(max(0, trace.stat().st_size - TRANSCRIPT_TAIL))
+            (directory / 'transcript-tail.log').write_bytes(stream.read(TRANSCRIPT_TAIL))
+
+
+def run_isolated(directory, lock, invoke):
+    """Run one review in isolated scratch and keep only bounded evidence."""
+    scratch = Path(tempfile.mkdtemp(prefix='scratch-', dir=directory))
+    try:
+        invoke(scratch)
+    finally:
+        keep_transcript_tail(scratch, directory)
+        remove_scratch(scratch)
 
 
 def revision(value):
@@ -292,9 +327,14 @@ current main before proposing a new task. Pages URL: {PAGES}.
     prompt = f"""{scope}
 Use this review checklist:
 {checklist}
-Work from {ROOT} only for read-only Git inspection. Write files and build only
-under {directory}. Do not fetch full PNG archives. For a local game build, use
-the repository's documented Node and Git LFS setup to hydrate required assets.
+Work from {ROOT} only for read-only Git inspection; do not clone, initialize a
+repository, create a worktree or populate an LFS store for an audit. Write files
+and build only under the isolated scratch given with -C. Do not fetch full PNG
+archives; prefer verified Pages or its package for runtime art, and hydrate only
+required assets as ordinary scratch files. For a local game build, use the
+repository's documented Node and Git LFS setup with smudge disabled. Stop any
+preview servers you started before returning; scratch data is removed when the
+reviewer exits and only bounded evidence is kept.
 Do not post to GitHub or run workers. The launcher handles all delivery.
 Use English for all report text and follow-up tasks, including titles and bodies.
 Return JSON only. Set revision to the full merge or publication SHA.
@@ -317,7 +357,11 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
     }
     write_json(schema, {'type': 'object', 'properties': properties,
                         'required': list(properties), 'additionalProperties': False})
-    run_codex(directory, schema, output, prompt, lock)
+
+    def invoke(scratch):
+        run_codex(scratch, schema, output, prompt, lock)
+
+    run_isolated(directory, lock, invoke)
 
 
 def review_range(batch, items, directory, lock):
@@ -372,19 +416,25 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
             'additionalProperties': False,
         }},
     }, 'required': ['entries'], 'additionalProperties': False})
-    run_codex(directory, schema, output, prompt, lock)
+
+    def invoke(scratch):
+        run_codex(scratch, schema, output, prompt, lock)
+
+    run_isolated(directory, lock, invoke)
     return json.loads(output.read_text())
 
 
-def run_codex(directory, schema, output, prompt, lock):
+def run_codex(scratch, schema, output, prompt, lock):
     args = ['codex', '-a', 'never', 'exec', '--sandbox', 'danger-full-access',
-            '--skip-git-repo-check', '--ephemeral', '--json', '-C', str(directory),
+            '--skip-git-repo-check', '--ephemeral', '--json', '-C', str(scratch),
             '--output-schema', str(schema), '-o', str(output), '-']
     descriptor = lock if isinstance(lock, int) else lock.fileno()
-    with (directory / 'transcript.jsonl').open('a') as log:
+    with (scratch / 'transcript.log').open('w') as log:
         process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
                                    text=True, start_new_session=True, pass_fds=(descriptor,),
-                                   env={**os.environ, 'GIT_LFS_SKIP_SMUDGE': '1'})
+                                   env={**os.environ, 'GIT_LFS_SKIP_SMUDGE': '1',
+                                        'TMPDIR': str(scratch),
+                                        'npm_config_cache': str(scratch / 'npm-cache')})
         try:
             process.communicate(prompt, timeout=3600)
         except subprocess.TimeoutExpired:

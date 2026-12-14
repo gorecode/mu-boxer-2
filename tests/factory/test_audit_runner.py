@@ -1,0 +1,340 @@
+import fcntl
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/factory'))
+import audit_runner as runner
+import swarm_audit as audit
+
+MANIFEST = {
+    'pack': 'mu-boxer-2-audit', 'contract': 1, 'stateFormats': [1],
+    'launchers': ['scripts/factory/audit_runner.py', 'scripts/factory/swarm_audit.py'],
+    'skills': ['.claude/skills/swarm-audit/SKILL.md'],
+}
+FAILING_TEST = ('import unittest\n\n\nclass BrokenPackTest(unittest.TestCase):\n'
+                '    def test_broken(self):\n        self.fail("broken pack")\n')
+
+
+def run_git(root, *args, check=True):
+    result = subprocess.run(['git', *args], cwd=str(root), text=True, capture_output=True)
+    if check and result.returncode:
+        raise AssertionError(f"git {' '.join(args)} failed: {result.stderr}")
+    return result.stdout.strip()
+
+
+def events(stream):
+    return [json.loads(line) for line in stream.getvalue().splitlines()]
+
+
+def journal(state):
+    path = state / 'updates.jsonl'
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+class PackFixture(unittest.TestCase):
+    """A real git checkout with a minimal valid pack and a bare origin."""
+
+    def setUp(self):
+        storage = tempfile.TemporaryDirectory()
+        self.addCleanup(storage.cleanup)
+        self.base = Path(storage.name)
+        self.root = self.base / 'checkout'
+        self.root.mkdir()
+        run_git(self.root, 'init', '-q', '-b', 'main')
+        self.write_pack(self.root)
+        self.first = commit_all(self.root, 'pack v1')
+        run_git(self.base, 'clone', '-q', '--bare', self.root.name, 'origin.git')
+        run_git(self.root, 'remote', 'add', 'origin', str(self.base / 'origin.git'))
+        self.state = self.base / 'state'
+        self.state.mkdir()
+
+    def write_pack(self, root, version='v1', manifest=None, test_body=None):
+        scripts = root / 'scripts/factory'
+        scripts.mkdir(parents=True, exist_ok=True)
+        (scripts / 'pack.json').write_text(json.dumps(manifest or MANIFEST, indent=2) + '\n')
+        (scripts / 'audit_runner.py').write_text('#!/usr/bin/env python3\n"""Entry stub."""\n')
+        (scripts / 'swarm_audit.py').write_text(f'AUDIT_STUB = {version!r}\n')
+        skill = root / '.claude/skills/swarm-audit'
+        skill.mkdir(parents=True, exist_ok=True)
+        (skill / 'SKILL.md').write_text('# Swarm audit skill stub\n')
+        tests = root / 'tests/factory'
+        tests.mkdir(parents=True, exist_ok=True)
+        (tests / 'test_pack_stub.py').write_text(test_body or (
+            'import unittest\n\n\nclass PackStubTest(unittest.TestCase):\n'
+            '    def test_stub_passes(self):\n        self.assertTrue(True)\n'))
+
+    def upgrade_origin(self, message='pack upgrade', **overrides):
+        self.write_pack(self.root, **overrides)
+        sha = commit_all(self.root, message)
+        run_git(self.root, 'push', '-q', 'origin', 'main')
+        run_git(self.root, 'checkout', '-q', '--detach', self.first)
+        return sha
+
+
+def commit_all(root, message):
+    run_git(root, 'add', '-A')
+    run_git(root, '-c', 'user.email=pack@example.com', '-c', 'user.name=pack',
+            'commit', '-q', '-m', message)
+    return run_git(root, 'rev-parse', 'HEAD')
+
+
+class InstalledPackTest(PackFixture):
+    def test_both_modes_report_the_same_installed_revision(self):
+        seen = []
+        for mode in ('scheduled', 'manual'):
+            with patch.object(runner, 'audit_run', return_value='done') as run_audit:
+                stream = io.StringIO()
+                with redirect_stdout(stream):
+                    self.assertEqual(runner.run_mode(mode, self.root, self.state), 0)
+                self.assertEqual(run_audit.call_args.kwargs['swarm'], mode == 'manual')
+            report = next(event for event in events(stream) if event['event'] == 'report')
+            self.assertEqual(report['revision'], self.first)
+            seen.append(report['revision'])
+        self.assertEqual(seen[0], seen[1])
+        marker = json.loads((self.state / runner.STATE_MARKER).read_text())
+        self.assertEqual(marker, {'format': 1})
+
+    def test_report_covers_revision_state_compatibility_and_real_mode(self):
+        with patch.object(runner, 'audit_run', return_value='done'):
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                runner.run_mode('manual', self.root, self.state)
+        report = next(event for event in events(stream) if event['event'] == 'report')
+        self.assertEqual(report['mode'], {'requested': 'manual', 'resolved': 'manual'})
+        self.assertEqual(report['state']['compatible'], True)
+        self.assertEqual(report['modified'], [])
+        self.assertEqual(report['manifest']['contract'], 1)
+        disposition = events(stream)[-1]
+        self.assertEqual(disposition['disposition'], 'completed')
+
+    def test_status_reports_a_read_only_resolved_mode(self):
+        with patch.object(runner, 'audit_run', return_value='done') as run_audit:
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                self.assertEqual(runner.run_mode('scheduled', self.root, self.state,
+                                                 status=True), 0)
+        run_audit.assert_called_once()
+        report = next(event for event in events(stream) if event['event'] == 'report')
+        self.assertEqual(report['mode'], {'requested': 'scheduled', 'resolved': 'scheduled-status'})
+        self.assertFalse((self.state / runner.STATE_MARKER).exists())
+
+    def test_busy_and_failed_audits_map_to_distinguishable_exits(self):
+        with patch.object(runner, 'audit_run', return_value='busy'):
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                self.assertEqual(runner.run_mode('manual', self.root, self.state),
+                                 audit.BUSY_EXIT)
+        self.assertEqual(events(stream)[-1]['disposition'], 'busy')
+        with patch.object(runner, 'audit_run', side_effect=RuntimeError('review failed')):
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                self.assertEqual(runner.run_mode('manual', self.root, self.state), 1)
+        last = events(stream)[-1]
+        self.assertEqual(last['disposition'], 'failed')
+        self.assertIn('review failed', last['error'])
+
+    def test_incompatible_state_refuses_the_run_without_writes(self):
+        marker = self.state / runner.STATE_MARKER
+        marker.write_text('{"format": 2}\n')
+        with patch.object(runner, 'audit_run') as run_audit:
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                self.assertEqual(runner.run_mode('scheduled', self.root, self.state), 2)
+            run_audit.assert_not_called()
+        self.assertEqual(marker.read_text(), '{"format": 2}\n')
+        self.assertEqual(events(stream)[-1]['event'], 'refused')
+
+    def test_invalid_installed_manifest_refuses(self):
+        (self.root / 'scripts/factory/pack.json').write_text('{broken')
+        with patch.object(runner, 'audit_run') as run_audit:
+            self.assertEqual(runner.run_mode('scheduled', self.root, self.state), 2)
+            run_audit.assert_not_called()
+
+    def test_manual_mode_delegates_the_blocked_publication_contract(self):
+        audit.write_json(self.state / 'pending.json', {
+            'base': 'a' * 40, 'head': 'b' * 40, 'started': '2026-12-14T00:00:00+00:00',
+            'commits': [], 'items': []})
+        with patch.object(runner, 'audit_run', return_value='done') as run_audit:
+            runner.run_mode('manual', self.root, self.state)
+        run_audit.assert_called_once_with(self.state, status=False, initialize=None, swarm=True)
+        self.assertTrue((self.state / 'pending.json').exists())
+
+
+class VersionReportTest(PackFixture):
+    def test_version_reports_the_installed_pack_without_writes(self):
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            self.assertEqual(runner.version_report(self.root, self.state), 0)
+        report = events(stream)[-1]
+        self.assertEqual(report['revision'], self.first)
+        self.assertEqual(report['mode'], {'requested': 'version', 'resolved': 'version'})
+        self.assertEqual(report['state']['format'], 1)
+        self.assertEqual(report['state']['recorded'], False)
+        self.assertEqual(list(self.state.iterdir()), [])
+
+    def test_version_refuses_an_invalid_manifest(self):
+        (self.root / 'scripts/factory/pack.json').write_text('{"pack": "other"}')
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            self.assertEqual(runner.version_report(self.root, self.state), 2)
+        self.assertIn('Unknown pack', events(stream)[-1]['error'])
+
+
+class UpdateTest(PackFixture):
+    def test_update_switches_the_prepared_pack_as_a_unit(self):
+        second = self.upgrade_origin('pack v2', version='v2')
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            self.assertEqual(runner.update_pack(self.root, self.state, None, False), 0)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), second)
+        self.assertIn("'v2'", (self.root / 'scripts/factory/swarm_audit.py').read_text())
+        self.assertEqual(run_git(self.root, 'symbolic-ref', '-q', 'HEAD', check=False), '')
+        last = events(stream)[-1]
+        self.assertEqual(last['disposition'], 'switched')
+        self.assertEqual((last['from'], last['to']), (self.first, second))
+        self.assertEqual([(line['result'], line['from'], line['to']) for line in journal(self.state)],
+                         [('switched', self.first, second)])
+
+    def test_dry_run_rehearses_the_switch_without_switching_or_journaling(self):
+        second = self.upgrade_origin('pack v2', version='v2')
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            self.assertEqual(runner.update_pack(self.root, self.state, None, True), 0)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertEqual(events(stream)[-1]['disposition'], 'dry-run')
+        self.assertEqual(journal(self.state), [])
+
+    def test_already_current_pack_needs_no_switch(self):
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            self.assertEqual(runner.update_pack(self.root, self.state, None, False), 0)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertEqual(events(stream)[-1]['disposition'], 'already-current')
+        self.assertEqual(journal(self.state), [])
+
+    def test_invalid_prepared_pack_is_refused_and_preserves_the_installed_version(self):
+        cases = ({'manifest': {**MANIFEST, 'contract': 2}},
+                 {'manifest': {**MANIFEST, 'skills': ['.claude/skills/other/SKILL.md']}},
+                 {'test_body': FAILING_TEST})
+        for overrides in cases:
+            with self.subTest(overrides=sorted(overrides)):
+                self.upgrade_origin('broken pack', **overrides)
+                stream = io.StringIO()
+                with redirect_stdout(stream):
+                    self.assertEqual(runner.update_pack(self.root, self.state, None, False), 2)
+                self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+                self.assertEqual(events(stream)[-1]['event'], 'refused')
+                self.assertEqual(journal(self.state), [])
+
+    def test_incompatible_state_blocks_the_switch(self):
+        self.upgrade_origin('pack v2', version='v2')
+        marker = self.state / runner.STATE_MARKER
+        marker.write_text('{"format": 2}\n')
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            self.assertEqual(runner.update_pack(self.root, self.state, None, False), 2)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertEqual(marker.read_text(), '{"format": 2}\n')
+        self.assertEqual(journal(self.state), [])
+
+    def test_busy_audit_lock_preserves_the_installed_version_and_journal(self):
+        second = self.upgrade_origin('pack v2', version='v2')
+        with (self.state / 'audit.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                self.assertEqual(runner.update_pack(self.root, self.state, None, False),
+                                 audit.BUSY_EXIT)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertEqual(events(stream)[-1]['disposition'], 'busy')
+        self.assertEqual([line['result'] for line in journal(self.state)], ['busy'])
+
+    def test_dry_run_reports_busy_without_journaling(self):
+        self.upgrade_origin('pack v2', version='v2')
+        with (self.state / 'audit.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertEqual(runner.update_pack(self.root, self.state, None, True),
+                             audit.BUSY_EXIT)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertEqual(journal(self.state), [])
+
+    def test_conflicting_working_tree_fails_without_losing_the_installed_version(self):
+        second = self.upgrade_origin('pack v2', version='v2')
+        (self.root / 'scripts/factory/swarm_audit.py').write_text('LOCAL_EDIT\n')
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            self.assertEqual(runner.update_pack(self.root, self.state, None, False), 1)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertEqual(events(stream)[-1]['disposition'], 'failed')
+        self.assertEqual([line['result'] for line in journal(self.state)], ['failed'])
+
+    def test_interrupted_verification_rolls_back_to_the_installed_version(self):
+        second = self.upgrade_origin('pack v2', version='v2')
+        with patch.object(runner, 'read_manifest', side_effect=runner.PackError('boom')):
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                self.assertEqual(runner.update_pack(self.root, self.state, None, False), 1)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertIn("'v1'", (self.root / 'scripts/factory/swarm_audit.py').read_text())
+        self.assertEqual([line['result'] for line in journal(self.state)], ['rolled-back'])
+        self.assertEqual(events(stream)[-1]['disposition'], 'failed')
+
+    def test_prepared_tests_can_read_the_packed_skills(self):
+        second = self.upgrade_origin('pack with skill assertion', test_body=(
+            'import unittest\nfrom pathlib import Path\n\n\nclass SkillTest(unittest.TestCase):\n'
+            '    def test_skill_is_packed(self):\n'
+            '        self.assertTrue(Path(".claude/skills/swarm-audit/SKILL.md").exists())\n'))
+        self.assertEqual(runner.update_pack(self.root, self.state, None, False), 0)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), second)
+
+    def test_recorded_revision_rolls_back_offline_by_explicit_sha(self):
+        self.upgrade_origin('pack v2', version='v2')
+        self.assertEqual(runner.update_pack(self.root, self.state, None, False), 0)
+        run_git(self.root, 'remote', 'set-url', 'origin', str(self.base / 'missing.git'))
+        self.assertEqual(runner.update_pack(self.root, self.state, self.first, False), 0)
+        self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+        self.assertEqual([line['result'] for line in journal(self.state)],
+                         ['switched', 'switched'])
+
+
+class RunnerMainTest(PackFixture):
+    def test_argument_guards(self):
+        for argv in (['--dry-run'], ['--update', '--status'], ['--update', '--version'],
+                     ['--initialize', 'a' * 40, '--mode', 'manual'], ['--status', '--initialize'],
+                     ['--version', '--status']):
+            with self.subTest(argv=argv):
+                with self.assertRaises(SystemExit):
+                    runner.main(argv)
+
+    def test_main_runs_the_requested_mode_with_fixture_paths(self):
+        with patch.object(runner, 'run_mode', return_value=0) as run_mode:
+            self.assertEqual(runner.main(['--root', str(self.root), '--state-dir', str(self.state),
+                                         '--mode', 'manual']), 0)
+        self.assertEqual(run_mode.call_args.args, ('manual', self.root, self.state))
+        self.assertEqual(run_mode.call_args.kwargs, {'status': False, 'initialize': None})
+
+    def test_main_update_passes_the_target_and_dry_run(self):
+        with patch.object(runner, 'update_pack', return_value=0) as update:
+            self.assertEqual(runner.main(['--root', str(self.root), '--state-dir', str(self.state),
+                                         '--update', '--dry-run']), 0)
+        self.assertEqual(update.call_args.args, (self.root, self.state, 'main', True))
+
+    def test_main_version_reports_without_running(self):
+        with patch.object(runner, 'run_mode') as run_mode, \
+             patch.object(runner, 'audit_run') as run_audit:
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                self.assertEqual(runner.main(['--root', str(self.root), '--state-dir',
+                                              str(self.state), '--version']), 0)
+        run_mode.assert_not_called()
+        run_audit.assert_not_called()
+        self.assertEqual(events(stream)[-1]['event'], 'report')
