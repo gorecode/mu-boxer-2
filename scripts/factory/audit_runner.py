@@ -11,9 +11,12 @@ Update contract (--update [BRANCH|SHA], --dry-run): fetch the target revision,
 verify the prepared pack as a unit (manifest, launchers, skills, state
 compatibility and the prepared pack's factory tests), then switch the
 operational checkout under a short exclusive audit lock with LFS smudge
-disabled. Failure rolls back to the previous revision; the old pack, the state
-journal and every pending run and receipt stay untouched. The switch never
-deletes checkouts, Git LFS storage or untracked files.
+disabled. A target that is already installed still validates the installed
+manifest and the selected state's compatibility before reporting
+already-current; that compatible no-op does not change the checkout. Failure
+rolls back to the previous revision; the old pack, the state journal and every
+pending run and receipt stay untouched. The switch never deletes checkouts,
+Git LFS storage or untracked files.
 
 Both modes share the existing audit state directory and audit lock. The state
 layout version is recorded in ``state_format.json``; a pack refuses to run or
@@ -276,10 +279,7 @@ def run_prepared_tests(root, sha):
 
 def verify_prepared(root, sha, state_dir):
     manifest = prepared_manifest(root, sha)
-    fmt, _ = state_format(state_dir)
-    if fmt not in manifest['stateFormats']:
-        raise PackError(f"Prepared pack supports state formats {manifest['stateFormats']}, "
-                        f'the installed state has format {fmt}')
+    state_compatibility(manifest, state_dir, 'Prepared')
     run_prepared_tests(root, sha)
     return manifest
 
@@ -291,9 +291,29 @@ def journal_append(state_dir, entry):
         out.write(json.dumps({'at': now(), **entry}, ensure_ascii=False, sort_keys=True) + '\n')
 
 
+def state_compatibility(manifest, state_dir, source):
+    fmt, _ = state_format(state_dir)
+    if fmt not in manifest['stateFormats']:
+        raise PackError(f"{source} pack supports state formats {manifest['stateFormats']}, "
+                        f'the installed state has format {fmt}')
+
+
+def assert_current_target(root, sha, state_dir):
+    """Refuse an already-current target that cannot run the selected state.
+
+    The installed working tree and the target revision are both validated.
+    A compatible result writes nothing and does not switch the checkout.
+    """
+    installed = read_manifest(root)
+    state_compatibility(installed, state_dir, 'Installed')
+    prepared = prepared_manifest(root, sha)
+    state_compatibility(prepared, state_dir, 'Prepared')
+
+
 def switch_pack(root, sha, state_dir, *, dry_run=False):
     previous = git(root, 'rev-parse', 'HEAD')
     if previous == sha:
+        assert_current_target(root, sha, state_dir)
         return {'disposition': 'already-current', 'from': previous, 'to': sha}
     manifest = verify_prepared(root, sha, state_dir)
     state_dir.mkdir(parents=True, exist_ok=True)
