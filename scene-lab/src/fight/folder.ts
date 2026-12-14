@@ -113,40 +113,46 @@ export class Folders {
   }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the
-   * world, so the flights and their windows never move on wall-clock time. An
-   * interrupted owner, or an owner whose arming execution was cleared or replaced,
-   * loses its window before the boundary: a pre-release interruption cancels the
-   * throw and no folder spawns.
+   * world, so the flights and their windows never move on wall-clock time. A frozen
+   * step only runs the window bookkeeping below: the live passes neither move,
+   * collide nor expire on the stopped clock, so a pass released on the very step
+   * that opened the hitstop waits for the thaw. An interrupted owner, or an owner
+   * whose arming execution was cleared or replaced, loses its window before the
+   * boundary: a pre-release interruption cancels the throw and no folder spawns.
    */
   step(dt: number): void {
     const s = this.context.state, tuning = combatData.folder;
     // The live passes first: exactly one straight forward sweep per step, tested
-    // against the victim's current world-space hurt geometry.
-    const remaining: FolderFlight[] = [];
-    for (const folder of s.folder.active) {
-      folder.age += dt;
-      const fromY = folderHeight(folder.age - dt);
-      const nextX = folder.x + folder.facing * tuning.speed * dt;
-      const nextY = folderHeight(folder.age);
-      const contact = this.contact(folder, { fromX: folder.x, fromY, toX: nextX, toY: nextY });
-      if (contact) {
-        this.gathered.push(contact);
-        s.events.push({
-          type: 'folder', target: contact.victim, x: contact.x, y: contact.y, power: 0, attack: 'folder',
-          direction: contact.direction, folder: { phase: 'contact', owner: contact.owner, outcome: contact.outcome },
-        });
-        continue;
+    // against the victim's current world-space hurt geometry. Hitstop passes 0 and
+    // skips the sweep outright — an age-zero pass overlapping the victim at the
+    // freeze must not resolve as a contact through a degenerate standing sweep.
+    if (dt > 0) {
+      const remaining: FolderFlight[] = [];
+      for (const folder of s.folder.active) {
+        folder.age += dt;
+        const fromY = folderHeight(folder.age - dt);
+        const nextX = folder.x + folder.facing * tuning.speed * dt;
+        const nextY = folderHeight(folder.age);
+        const contact = this.contact(folder, { fromX: folder.x, fromY, toX: nextX, toY: nextY });
+        if (contact) {
+          this.gathered.push(contact);
+          s.events.push({
+            type: 'folder', target: contact.victim, x: contact.x, y: contact.y, power: 0, attack: 'folder',
+            direction: contact.direction, folder: { phase: 'contact', owner: contact.owner, outcome: contact.outcome },
+          });
+          continue;
+        }
+        folder.x = nextX; folder.y = nextY;
+        if (folder.age >= folderFlightSeconds - 1e-9) {
+          this.expire(folder, 'range');
+        } else if (folder.x < combatData.arena.minX || folder.x > combatData.arena.maxX) {
+          this.expire(folder, 'arena');
+        } else {
+          remaining.push(folder);
+        }
       }
-      folder.x = nextX; folder.y = nextY;
-      if (folder.age >= folderFlightSeconds - 1e-9) {
-        this.expire(folder, 'range');
-      } else if (folder.x < combatData.arena.minX || folder.x > combatData.arena.maxX) {
-        this.expire(folder, 'arena');
-      } else {
-        remaining.push(folder);
-      }
+      s.folder.active = remaining;
     }
-    s.folder.active = remaining;
     // The armed windows after the flight: a folder released at this boundary
     // appears at its approved hand point and starts travelling on the next step.
     for (const owner of OWNERS) {
