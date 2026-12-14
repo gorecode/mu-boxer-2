@@ -207,8 +207,12 @@ import { ruleBearingFighterData } from './fighters.ts';
  * (#688): a Rear Kick press held Down now answers no command and leaves no
  * buffered kick, and the shared gate refuses the standing kick out of the crouch,
  * so a moment recorded before the change replays with another command history.
+ * Version 56 is that bump for the readable Warmup shepherd call (#713): the story
+ * CPU's call cue holds longer and its dog runs slower before first contact, so a
+ * moment recorded mid-call or mid-run replays with another call clock and stays
+ * rejected unless it was recorded under the same Warmup timeline.
  */
-export const RULES_IDENTITY_VERSION = 55;
+export const RULES_IDENTITY_VERSION = 56;
 
 export interface RulesIdentity { version: number; digest: string }
 

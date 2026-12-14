@@ -132,7 +132,9 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null): Promise<numbe
   let released = 0;
   let captured = false;
   let ammo = startAmmo;
-  for (let i = 0; i < 800 && ammo > 0; i++) {
+  // The readable Warmup shepherd call holds the seat before the shot drill
+  // (#713), so the same six releases need a longer observation budget.
+  for (let i = 0; i < 1400 && ammo > 0; i++) {
     // Short slices catch the 50 ms flash on the release frame itself.
     await page.clock.runFor(16);
     const next = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);

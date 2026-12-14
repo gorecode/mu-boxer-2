@@ -1,5 +1,6 @@
-import { combatData } from './combat-data.ts';
-import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import { combatData, type DogSummonTuning } from './combat-data.ts';
+import { dogCallTiming } from './difficulty.ts';
+import { opponentSeat, seatController, seatRuntime, seatSlot } from './state.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { DogEvent, DogOutcome, DogSummon, Fight, FightEvent, Seat } from './types.ts';
@@ -20,12 +21,18 @@ import type { DogEvent, DogOutcome, DogSummon, Fight, FightEvent, Seat } from '.
  */
 const OWNERS = ['player', 'worker'] as const;
 const seatOf = (id: FighterId): Seat => id === 'player' ? 'p1' : 'p2';
-const callEnd = (): number => {
-  const t = combatData.dogSummon;
-  return t.turn + t.whistle + t.return;
-};
+const callEnd = (timing: DogSummonTuning): number =>
+  timing.turn + timing.whistle + timing.return;
 const entryX = (facing: 1 | -1): number =>
   facing === 1 ? -combatData.dogSummon.entry : combatData.arena.width + combatData.dogSummon.entry;
+
+/**
+ * The call timeline of one seat (#713): the readable Warmup profile belongs to
+ * the story CPU, so a human call and every Street call keep the base schedule.
+ */
+function seatDogCallTiming(s: Fight, seat: Seat): DogSummonTuning {
+  return dogCallTiming(s.difficulty, seatController(s, seat) === 'ai');
+}
 
 /** The live summon of a seat, if any. */
 export const dogActive = (s: Fight, seat: Seat): DogSummon | null => s.dogSummon.active[seatSlot[seat]];
@@ -37,7 +44,7 @@ export const dogActive = (s: Fight, seat: Seat): DogSummon | null => s.dogSummon
  */
 export function dogSummonCalling(s: Fight, seat: Seat): boolean {
   const dog = dogActive(s, seat);
-  return !!dog && dog.owner === seatSlot[seat] && dog.callTime < callEnd();
+  return !!dog && dog.owner === seatSlot[seat] && dog.callTime < callEnd(seatDogCallTiming(s, seat));
 }
 
 /**
@@ -83,10 +90,11 @@ export class DogSummons {
    * the dog coming.
    */
   step(dt: number): void {
-    const s = this.context.state, tuning = combatData.dogSummon, end = callEnd();
+    const s = this.context.state;
     for (const owner of OWNERS) {
       const dog = s.dogSummon.active[owner];
       if (!dog) continue;
+      const tuning = seatDogCallTiming(s, seatOf(owner)), end = callEnd(tuning);
       if (!dog.committed) {
         const caller = s[owner];
         if (caller.hp <= 0 || caller.stun > 0 || caller.reaction !== null) {
@@ -115,14 +123,14 @@ export class DogSummons {
       }
       dog.time += dt;
       if (dog.phase === 'run') {
-        this.run(owner, dog, dt);
+        this.run(owner, dog, dt, tuning);
       } else if (dog.phase === 'snap') {
         if (dog.time >= tuning.snap) {
           dog.phase = 'leave'; dog.time = 0;
           emit(s, 'release', owner, dog.target, dog.outcome ?? 'guard');
         }
       } else if (dog.phase === 'hold') {
-        this.hold(dog);
+        this.hold(dog, tuning);
         if (dog.time >= tuning.hold) {
           dog.phase = 'leave'; dog.time = 0;
           emit(s, 'release', owner, dog.target, dog.outcome ?? 'bite');
@@ -142,8 +150,8 @@ export class DogSummons {
     s.dogSummon.active.player = null; s.dogSummon.active.worker = null;
   }
   /** The running dog closes on the opposing seat; who it meets is the seat, never the camera's view. */
-  private run(owner: FighterId, dog: DogSummon, dt: number): void {
-    const s = this.context.state, victim = s[dog.target], tuning = combatData.dogSummon;
+  private run(owner: FighterId, dog: DogSummon, dt: number, tuning: DogSummonTuning): void {
+    const s = this.context.state, victim = s[dog.target];
     dog.x += dog.facing * tuning.runSpeed * dt;
     const gap = (victim.x - dog.x) * dog.facing;
     if (gap > tuning.reach) return;
@@ -162,11 +170,11 @@ export class DogSummons {
       return;
     }
     dog.phase = 'hold'; dog.time = 0; dog.outcome = 'bite';
-    this.bite(owner, dog);
+    this.bite(owner, dog, tuning);
   }
   /** The first unblocked bite takes the catalog share once and holds the opponent until the tug ends. */
-  private bite(owner: FighterId, dog: DogSummon): void {
-    const s = this.context.state, victim = s[dog.target], tuning = combatData.dogSummon;
+  private bite(owner: FighterId, dog: DogSummon, tuning: DogSummonTuning): void {
+    const s = this.context.state, victim = s[dog.target];
     const damage = victim.maxHp * tuning.hitShare;
     this.context.fighter(dog.target).vitality.damage(damage, s.training.enabled);
     victim.stun = Math.max(victim.stun, tuning.hold);
@@ -180,8 +188,8 @@ export class DogSummons {
     s.events.push({ type: 'hit', target: dog.target, x: dog.x, y: 0, power: damage, direction: dog.facing });
   }
   /** Keeps the grabbed opponent held exactly until the tug's release. */
-  private hold(dog: DogSummon): void {
-    const s = this.context.state, victim = s[dog.target], tuning = combatData.dogSummon;
+  private hold(dog: DogSummon, tuning: DogSummonTuning): void {
+    const s = this.context.state, victim = s[dog.target];
     const remaining = Math.max(0, tuning.hold - dog.time);
     victim.stun = Math.max(victim.stun, remaining);
     victim.velocity = 0;

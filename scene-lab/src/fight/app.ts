@@ -732,6 +732,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Dodge`, String(fighter.dodge));
       hud.dataset(`${name}Dash`, fighter.dash ? `${dashPhase(fighter.dash)}@${fighter.dash.time.toFixed(3)}` : '');
       hud.dataset(`${name}DashCooldown`, fighter.dashCooldown.toFixed(2));
+      const dog = fight.dogSummon.active[name];
+      hud.dataset(`${name}Dog`, dog ? `${dog.phase}@${dog.callTime.toFixed(3)}${dog.outcome ? `:${dog.outcome}` : ''}` : '');
     }
     // The dirt clod's diagnostic contract (#261): the flying projectile and the confirmed face effect.
     const clod = fight.dirtFlick.active[0];

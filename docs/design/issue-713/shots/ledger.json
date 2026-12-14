@@ -1,0 +1,50 @@
+{
+  "chosen": {
+    "warmup": {
+      "cue": 600,
+      "entry": 760,
+      "contact": 2760,
+      "press": 300
+    },
+    "street": {
+      "cue": 100,
+      "entry": 260,
+      "contact": 1510,
+      "press": 60
+    }
+  },
+  "runs": {
+    "warmup": {
+      "soundEnabled": false,
+      "startHp": 200,
+      "guard": {
+        "cueDog": "call@0.325",
+        "entryDog": "run@0.775",
+        "guardDog": "snap@0.840:guard",
+        "guardedHp": 200,
+        "guardWhistles": 0
+      },
+      "miss": {
+        "missDog": "hold@0.840:bite",
+        "startHp": 200,
+        "afterHp": 120
+      }
+    },
+    "street": {
+      "soundEnabled": true,
+      "startHp": 200,
+      "guard": {
+        "cueDog": "call@0.083",
+        "entryDog": "run@0.292",
+        "guardDog": "snap@0.340:guard",
+        "guardedHp": 200,
+        "guardWhistles": 2
+      },
+      "miss": {
+        "missDog": "hold@0.340:bite",
+        "startHp": 200,
+        "afterHp": 120
+      }
+    }
+  }
+}

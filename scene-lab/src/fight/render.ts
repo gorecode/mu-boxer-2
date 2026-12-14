@@ -6,6 +6,7 @@ import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEve
 import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
 import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
+import { dogCallTiming } from './difficulty.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type MuzzleFlashEffect } from './cues.ts';
 import { drawSpriteDraw } from './presentation.ts';
@@ -491,7 +492,8 @@ export class FightRenderer {
       const descriptor = this.fighters.descriptor(drawn.character);
       const caller = s[drawn.slot];
       const summonCel = descriptor.art.spriteSet === 'officer' && caller.hp > 0 && caller.stun <= 0 && !caller.reaction
-        ? officerSummonCel(s.dogSummon, drawn.slot) : null;
+        ? officerSummonCel(s.dogSummon, drawn.slot,
+          dogCallTiming(s.difficulty, s.match.controllers[drawn.slot === 'player' ? 'p1' : 'p2'] === 'ai')) : null;
       this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel);
     }
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);

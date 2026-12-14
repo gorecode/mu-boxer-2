@@ -1,4 +1,4 @@
-import { combatData } from './combat-data.ts';
+import { combatData, type DogSummonTuning } from './combat-data.ts';
 import {
   dogLanding, dogLunge, dogRunCount, dogTugBase, dogTugCount, officerSummonBase,
   type SpriteFrame, type SpriteManifest,
@@ -96,14 +96,16 @@ export function dogDrawShift(dog: DogSummon, victim: DogGripTarget): number {
 export function dogFrameOf(manifest: SpriteManifest): SpriteFrame { return manifest.dog[0]!; }
 
 /**
- * The officer's registered call drawing: turn (100 ms), whistle (160 ms) and the
- * turn back (80 ms) on the unfrozen fight clock. A caller in a passive reaction
- * keeps the ordinary idle fallback; the spent call itself never re-renders.
+ * The officer's registered call drawing: turn, whistle (160 ms) and the turn
+ * back (80 ms) on the unfrozen fight clock, read from the caller's own timeline
+ * (#713). A caller in a passive reaction keeps the ordinary idle fallback; the
+ * spent call itself never re-renders.
  */
-export function officerSummonCel(dogs: DogSummonState, seat: 'player' | 'worker'): number | null {
+export function officerSummonCel(dogs: DogSummonState, seat: 'player' | 'worker',
+  tuning: DogSummonTuning = combatData.dogSummon): number | null {
   const dog = dogs.active[seat];
   if (!dog || dog.owner !== seat) return null;
-  const tuning = combatData.dogSummon, end = tuning.turn + tuning.whistle + tuning.return;
+  const end = tuning.turn + tuning.whistle + tuning.return;
   if (dog.callTime < tuning.turn) return officerSummonBase;
   if (dog.callTime < tuning.turn + tuning.whistle) return officerSummonBase + 1;
   if (dog.callTime < end) return officerSummonBase;
