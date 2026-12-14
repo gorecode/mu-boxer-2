@@ -214,7 +214,7 @@ export class Shots {
     s.events.push({
       type: 'shot', target: owner, x: f.x + f.facing * tuning.muzzle.ahead,
       y: f.y + tuning.muzzle.height, power: 0,
-      shot: { phase: 'release', owner, outcome: contact.outcome, ammo: s.shot.ammo[owner], kind },
+      shot: { phase: 'release', owner, outcome: contact.outcome, ammo: s.shot.ammo[owner], kind, facing: f.facing },
     });
     if (contact.outcome !== 'miss') {
       this.gathered.push({

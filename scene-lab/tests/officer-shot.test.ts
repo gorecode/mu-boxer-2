@@ -164,7 +164,7 @@ test('a clean hit takes 25% of the target max health from either seat and facing
   const release = fireAndRelease(right, 'p1');
   assert.ok(release.index >= 20 && release.index <= 26, 'the release lands at the 190 ms boundary of fixed steps');
   const shotEvent = release.events.find(event => event.type === 'shot')!;
-  assert.deepEqual(shotEvent.shot, { phase: 'release', owner: 'player', outcome: 'hit', ammo: 5, kind: 'shot' });
+  assert.deepEqual(shotEvent.shot, { phase: 'release', owner: 'player', outcome: 'hit', ammo: 5, kind: 'shot', facing: 1 });
   assert.equal(shotEvent.target, 'player');
   assert.equal(sr.worker.hp, 150, '200 max health lose exactly 50');
   assert.equal(sr.shot.ammo.player, 5);
@@ -181,7 +181,7 @@ test('a clean hit takes 25% of the target max health from either seat and facing
   const sl = begin(left);
   const releaseLeft = fireAndRelease(left, 'p2');
   const shotEventLeft = releaseLeft.events.find(event => event.type === 'shot')!;
-  assert.deepEqual(shotEventLeft.shot, { phase: 'release', owner: 'worker', outcome: 'hit', ammo: 5, kind: 'shot' });
+  assert.deepEqual(shotEventLeft.shot, { phase: 'release', owner: 'worker', outcome: 'hit', ammo: 5, kind: 'shot', facing: -1 });
   assert.equal(sl.player.hp, 150, 'the mirrored seat applies the same share');
   assert.ok(shotEventLeft.x < sl.worker.x, 'the muzzle sits ahead of the left-facing shooter');
   left.dispose();

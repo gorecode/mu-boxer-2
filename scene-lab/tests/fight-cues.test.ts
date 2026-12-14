@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CueRegistry, MUZZLE_FLASH_SECONDS, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type Cue, type MuzzleFlashEffect } from '../src/fight/cues.ts';
+import { CueRegistry, MUZZLE_FLASH_SECONDS, MUZZLE_FLASH_VISIBLE_STEPS, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, muzzleFlashLifeAt, type Cue, type MuzzleFlashEffect } from '../src/fight/cues.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
@@ -79,6 +79,12 @@ test('one release of either seat and either aim maps to exactly one cue with muz
   });
   assert.equal(event.x, sr.player.x + combatData.shot.muzzle.ahead, 'the cue carries the released muzzle');
   assert.equal(event.y, combatData.shot.muzzle.height);
+  assert.equal(event.shot?.facing, 1, 'the release payload keeps the facing it fired with');
+  // A later pose cannot move the cue: position, aim and facing stay on the release.
+  sr.player.facing = -1;
+  sr.player.x += 400;
+  assert.deepEqual(cueFromEvent(event, sr), cues[0], 'a later pose does not replace the released muzzle or facing');
+  assert.deepEqual(cueFromEvent(event, sr, 40), { ...cues[0], step: 40 }, 'the host stamps the recording step onto the same payload');
   right.dispose();
 
   // Seat p2 firing left: the mirrored facing, the same level aim.
@@ -146,6 +152,18 @@ test('an interrupted windup spends no cartridge and carries no cue', () => {
   round.dispose();
 });
 
+test('a 50 ms flash is visible from its release step through five later steps and gone on the sixth', () => {
+  assert.equal(MUZZLE_FLASH_VISIBLE_STEPS, 6, '120 Hz keeps a 50 ms flash for six steps');
+  assert.equal(muzzleFlashLifeAt(80, 79), 0, 'the step before the release shows nothing');
+  assert.equal(muzzleFlashLifeAt(80, 80), MUZZLE_FLASH_SECONDS, 'the release step is the full flash');
+  assert.ok(muzzleFlashLifeAt(80, 81) > 0 && muzzleFlashLifeAt(80, 81) < MUZZLE_FLASH_SECONDS, 'one step later has started to fade');
+  const fade = muzzleFlashLifeAt(80, 85);
+  assert.ok(fade > 0, 'release+5 is still inside the 50 ms interval');
+  assert.equal(fade, muzzleFlashLifeAt(10, 15), 'the same age is the same life at any recording position');
+  assert.equal(muzzleFlashLifeAt(80, 86), 0, 'release+6 is the first absent step');
+  assert.equal(muzzleFlashLifeAt(80, 200), 0, 'a later step does not bring the flash back');
+});
+
 test('one release emits one flash at the registered muzzle, along the aim and mirrored with the facing', () => {
   const level = host();
   level.handler({ name: SHOT_RELEASE, x: 700, y: 120, facing: 1, aim: { kind: 'shot', run: 1, fall: 0 } });
@@ -173,6 +191,11 @@ test('one release emits one flash at the registered muzzle, along the aim and mi
   calm.handler({ name: SHOT_RELEASE, x: 700, y: 120, facing: 1, aim: { kind: 'shot', run: 1, fall: 0 } });
   assert.equal(calm.flashes.length, 1, 'reduced motion keeps one readable flash');
   assert.equal(calm.flashes[0]!.size, .55, 'the reduced-motion flash is smaller, not silent');
+
+  const stamped = host();
+  stamped.handler({ name: SHOT_RELEASE, x: 700, y: 120, facing: 1, aim: { kind: 'shot', run: 1, fall: 0 }, step: 80 });
+  assert.equal(stamped.flashes[0]!.releaseStep, 80, 'a recorded release keeps the step the host stamped');
+  assert.equal(stamped.flashes[0]!.life, MUZZLE_FLASH_SECONDS, 'stamping the step does not age the effect by itself');
 });
 
 test('a reset or a seek leaves nothing behind: the path holds no cue state and re-fed events present again', () => {

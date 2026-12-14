@@ -8,7 +8,7 @@ import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
-import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type MuzzleFlashEffect } from './cues.ts';
+import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, muzzleFlashLifeAt, type MuzzleFlashEffect } from './cues.ts';
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw } from './presentation.ts';
@@ -173,14 +173,23 @@ export class FightRenderer {
     // The muzzle flash travels the shared cue path; its effect joins the renderer's own
     // list, which keeps owning the clock (`update`) and the reset (`clear`).
     this.cues.register(SHOT_RELEASE, muzzleFlashHandler({
-      spawnFlash: flash => this.flashes.push({ ...flash, fresh: true, pending: 0, pastSpawn: false }),
+      spawnFlash: flash => {
+        // A second delivery of the same recorded release replaces the first, so a
+        // restart or a repeated seek cannot stack a lasting flash (#727).
+        if (flash.releaseStep !== undefined) {
+          this.flashes = this.flashes.filter(existing =>
+            existing.releaseStep !== flash.releaseStep || existing.x !== flash.x || existing.y !== flash.y
+            || existing.dx !== flash.dx || existing.dy !== flash.dy);
+        }
+        this.flashes.push({ ...flash, fresh: true, pending: 0, pastSpawn: false });
+      },
       reducedMotion: this.reducedMotion,
     }));
   }
   clear(): void { this.particles = []; this.papers = []; this.flashes = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
   /** Есть ли временные эффекты, из-за которых кадр меняется без шага модели. */
   get animating(): boolean { return this.particles.length > 0 || this.papers.length > 0 || this.flashes.length > 0 || this.tags.length > 0 || this.shake > 0 || this.flash > 0; }
-  events(events: readonly DeepReadonly<FightEvent>[], s: Fight): void {
+  events(events: readonly DeepReadonly<FightEvent>[], s: Fight, step?: number): void {
     for (const event of events) {
       const f = s[event.target];
       let y = combatData.arena.ground - event.y;
@@ -209,7 +218,7 @@ export class FightRenderer {
       if (event.type === 'folder' && event.folder?.phase === 'contact') {
         this.paperBurst(event.x, combatData.arena.ground - event.y, event.folder.outcome === 'blocked');
       }
-      const cue = cueFromEvent(event, s);
+      const cue = cueFromEvent(event, s, step);
       if (cue) this.cues.dispatch(cue);
     }
   }
@@ -294,30 +303,35 @@ export class FightRenderer {
     // spawn step's own update is not hidden time (#667): sequential playback draws
     // the release frame at full life and starts the fade with the next step.
     for (const flash of this.flashes) {
+      // A recorded release is aged from its step in syncReplayFlashes. The live
+      // clock must not expire it early or keep it past the shared interval.
+      if (flash.releaseStep !== undefined) continue;
       if (flash.fresh) {
         if (flash.pastSpawn) flash.pending += dt;
         else flash.pastSpawn = true;
         if (flash.pending > FRESH_FLASH_LIMIT) flash.life = 0;
       } else flash.life -= dt;
     }
-    this.flashes = this.flashes.filter(flash => flash.life > 0);
+    this.flashes = this.flashes.filter(flash => flash.releaseStep !== undefined || flash.life > 0);
     for (const tag of this.tags) { tag.life -= dt; tag.y -= dt * 45; }
     this.tags = this.tags.filter(tag => tag.life > 0);
   }
   /**
-   * Ages every flash by the replay steps its seek rebuilt after the release (#663,
-   * #667): the spawn step's own update is not hidden time, so a seek to the release
-   * draws it at the full first-draw life and one inside the lifetime shows the same
-   * remainder sequential playback does. Live frames keep the fresh first-draw
-   * protection — their batches reach a draw within one frame budget.
+   * Shows every recorded muzzle flash from one age at `step` (#727). A seek uses
+   * that age directly. Playback may keep the first draw at full brightness only
+   * while the step is still inside the same visibility interval; an expired
+   * release stays gone and the boost never applies to a seek.
    */
-  ageUnshownFlashes(): void {
+  syncReplayFlashes(step: number, mode: 'playback' | 'seek'): void {
     for (const flash of this.flashes) {
-      flash.life -= flash.pending;
-      flash.fresh = false;
+      if (flash.releaseStep === undefined) continue;
+      const life = muzzleFlashLifeAt(flash.releaseStep, step);
+      const firstBatch = mode === 'playback' && flash.fresh && life > 0;
+      flash.life = firstBatch ? flash.max : life;
       flash.pending = 0;
+      if (!firstBatch) flash.fresh = false;
     }
-    this.flashes = this.flashes.filter(flash => flash.life > 0);
+    this.flashes = this.flashes.filter(flash => flash.releaseStep === undefined || flash.life > 0);
   }
   /** Screen-space camera shake for the current visual time; zero with reduced motion. */
   shakeOffset(): { x: number; y: number } {
