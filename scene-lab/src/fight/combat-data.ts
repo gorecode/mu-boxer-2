@@ -251,11 +251,18 @@ export function validateCombatData(value: unknown): CombatData {
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {
-    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dogSummon', 'dirtFlick', 'thrust', 'hitMemory', 'dash'], id);
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dogSummon', 'shot', 'dirtFlick', 'thrust', 'hitMemory', 'dash'], id);
     // The readable Warmup call (#713) belongs to Warmup alone: Street keeps the
     // base schedule, and the whistle stays the catalog's committed boundary.
     const dogRaw = d.dogSummon === undefined ? undefined : object(d.dogSummon, ['turn', 'runSpeed'], `${id}.dogSummon`);
     if (dogRaw && id !== 'warmup') return fail(`${id}.dogSummon`);
+    // The readable Warmup gun (#712) belongs to Warmup alone. Both aims share it.
+    const shotRaw = d.shot === undefined ? undefined : object(d.shot, ['aimHold', 'recover'], `${id}.shot`);
+    if (shotRaw && id !== 'warmup') return fail(`${id}.shot`);
+    const shot = shotRaw && {
+      aimHold: num(shotRaw.aimHold, `${id}.shot.aimHold`, 1 / simulationHz, 2),
+      recover: num(shotRaw.recover, `${id}.shot.recover`, 1 / simulationHz, 8),
+    };
     const dogSummon = dogRaw && {
       turn: num(dogRaw.turn, `${id}.dogSummon.turn`, 1 / simulationHz, 2),
       runSpeed: num(dogRaw.runSpeed, `${id}.dogSummon.runSpeed`, 1, 5000),
@@ -304,7 +311,7 @@ export function validateCombatData(value: unknown): CombatData {
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
       actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
       approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
-      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), ...(dogSummon ? { dogSummon } : {}), dirtFlick, thrust, hitMemory, dash: dashPolicy };
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), ...(dogSummon ? { dogSummon } : {}), ...(shot ? { shot } : {}), dirtFlick, thrust, hitMemory, dash: dashPolicy };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap
@@ -461,6 +468,9 @@ export function validateCombatData(value: unknown): CombatData {
     shot: num(cooldownRaw.shot, 'cooldowns.shot', 1 / simulationHz, 30),
     dogSummon: num(cooldownRaw.dogSummon, 'cooldowns.dogSummon', 1 / simulationHz, 30),
   };
+  // The story CPU's Warmup gun must actually open a larger window than Street (#712).
+  const warmupShot = difficulties.warmup.shot;
+  if (!warmupShot || warmupShot.recover <= cooldowns.shot) return fail('warmup.shot.recover');
   const dogRaw = object(v.dogSummon, ['turn', 'whistle', 'return', 'entry', 'runSpeed', 'reach', 'snap', 'hold', 'hitShare'], 'dogSummon');
   const dogSummon: DogSummonTuning = {
     turn: num(dogRaw.turn, 'dogSummon.turn', 1 / simulationHz, 2),
