@@ -234,7 +234,15 @@ export function validateCombatData(value: unknown): CombatData {
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {
-    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dirtFlick', 'thrust', 'hitMemory', 'dash'], id);
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dogSummon', 'dirtFlick', 'thrust', 'hitMemory', 'dash'], id);
+    // The readable Warmup call (#713) belongs to Warmup alone: Street keeps the
+    // base schedule, and the whistle stays the catalog's committed boundary.
+    const dogRaw = d.dogSummon === undefined ? undefined : object(d.dogSummon, ['turn', 'runSpeed'], `${id}.dogSummon`);
+    if (dogRaw && id !== 'warmup') return fail(`${id}.dogSummon`);
+    const dogSummon = dogRaw && {
+      turn: num(dogRaw.turn, `${id}.dogSummon.turn`, 1 / simulationHz, 2),
+      runSpeed: num(dogRaw.runSpeed, `${id}.dogSummon.runSpeed`, 1, 5000),
+    };
     const thrustRaw = object(d.thrust, ['minGap', 'maxGap', 'closeMin', 'closeMax', 'pressure', 'recoverAfter', 'retreatSpeed', 'retreat', 'cooldown'], `${id}.thrust`);
     const minGap = num(thrustRaw.minGap, `${id}.thrust.minGap`, 100, 2000);
     const maxGap = num(thrustRaw.maxGap, `${id}.thrust.maxGap`, 100, 2000);
@@ -279,7 +287,7 @@ export function validateCombatData(value: unknown): CombatData {
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
       actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
       approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
-      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), dirtFlick, thrust, hitMemory, dash: dashPolicy };
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), ...(dogSummon ? { dogSummon } : {}), dirtFlick, thrust, hitMemory, dash: dashPolicy };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap

@@ -1,7 +1,8 @@
 import { FightSession, sessionOf } from './session.ts';
 import { createMoveCatalog, strikeStarts } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
-import { combatData } from './combat-data.ts';
+import { combatData, type DogSummonTuning } from './combat-data.ts';
+import { dogCallTiming } from './difficulty.ts';
 import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
@@ -401,8 +402,9 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
   const actionSeq = v.actionSeq === undefined ? issued : s.int(v.actionSeq, issued, 1e9, 'actionSeq');
   // Files written before #461 carry no leftover-overlap marker: the pair loads as already apart.
   const dashResidual = v.dashResidual === undefined ? false : s.bool(v.dashResidual, 'dashResidual');
+  const difficulty = s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty');
   return {
-    difficulty: s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty'), time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
+    difficulty, time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
     // Files written before #183 carry no series damage or link pause: they load with zero.
@@ -420,7 +422,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     shot: parseShot(v.shot),
     // Files written before the dog (#568) carry no field: no dog is live.
-    dogSummon: parseDogSummon(v.dogSummon, { player: hero, worker: dummy }),
+    dogSummon: parseDogSummon(v.dogSummon, { player: hero, worker: dummy }, owner =>
+      dogCallTiming(difficulty, match.controllers[owner === 'player' ? 'p1' : 'p2'] === 'ai')),
     // Files written before #641 carry no cooldown field: every seat loads ready.
     cooldowns: parseCooldowns(v.cooldowns),
     actionSeq, dashResidual,
@@ -630,9 +633,12 @@ const DOG_OUTCOMES = ['guard', 'bite', 'cleared'] as const;
  * uncommitted dog past the whistle, or a phase without its outcome — reject the
  * whole file. A live summon also needs the call among its own seat's declared
  * grants (#602): a fighter without `dogSummon` can never have a dog on the
- * field, so such a file is refused before anything is adopted.
+ * field, so such a file is refused before anything is adopted. The call clocks
+ * validate against the timeline its own caller runs (#713): the readable Warmup
+ * CPU profile or the base schedule, chosen by the stored difficulty and controller.
  */
-function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): DogSummonState {
+function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: SeatContract },
+  timingOf: (owner: 'player' | 'worker') => DogSummonTuning): DogSummonState {
   if (raw === undefined) return initialDogSummonState();
   const s = scope('Снимок: собака'), d = s.object(raw, 'dogSummon');
   s.keys(d, ['active']);
@@ -653,9 +659,10 @@ function parseDogSummon(raw: unknown, seats: { player: SeatContract; worker: Sea
     const phase = inner.oneOf(p.phase, DOG_PHASES, 'phase');
     const committed = inner.bool(p.committed, 'committed');
     const outcome = p.outcome === null ? null : inner.oneOf(p.outcome, DOG_OUTCOMES, 'outcome');
-    const callTime = inner.num(p.callTime, 0, combatData.dogSummon.turn + combatData.dogSummon.whistle + combatData.dogSummon.return, 'callTime');
+    const timing = timingOf(owner);
+    const callTime = inner.num(p.callTime, 0, timing.turn + timing.whistle + timing.return, 'callTime');
     const entered = phase !== 'call';
-    if (entered !== (callTime >= combatData.dogSummon.turn + combatData.dogSummon.whistle) || entered && !committed) inner.bad('phase');
+    if (entered !== (callTime >= timing.turn + timing.whistle) || entered && !committed) inner.bad('phase');
     const outcomeFits = phase === 'call' || phase === 'run' ? outcome === null
       : phase === 'snap' ? outcome === 'guard'
         : phase === 'hold' ? outcome === 'bite'

@@ -1,6 +1,19 @@
-import { combatData } from './combat-data.ts';
+import { combatData, freeze, type DogSummonTuning } from './combat-data.ts';
 /** The two existing levels; the Worker's personality and the approved HP phases are shared by both. */
 export type Difficulty = 'warmup' | 'street';
+
+/**
+ * Readable Warmup call timing of the story CPU's shepherd (#713). Only the
+ * visible fingers-to-lips cue and the dog's run speed differ: the whistle keeps
+ * its committed 160 ms boundary, Street keeps the base catalog schedule, and a
+ * human caller keeps the base schedule on both difficulties.
+ */
+export interface DogCallTimingOverride {
+  /** Seconds the visible turn to camera holds before the whistle. */
+  turn: number;
+  /** Dog run speed in px/s from the screen edge; slower widens entry-to-contact. */
+  runSpeed: number;
+}
 
 /**
  * Explicit behavior profile of the Worker for one difficulty level.
@@ -47,6 +60,11 @@ export interface DifficultyProfile {
   hitMemory: HitMemoryPolicyParams;
   /** Escape choice of the CPU Worker (#441): when being pinned makes it try the shared side-change dash. */
   dash: DashPolicyParams;
+  /**
+   * Warmup-only readable timing of the story CPU's shepherd call (#713). Absent
+   * on Street and on every human caller, which keep the base catalog schedule.
+   */
+  dogSummon?: DogCallTimingOverride;
 }
 
 /** Repeat recognition of the confirmed hit history (#407). */
@@ -105,3 +123,17 @@ export interface DirtFlickPolicyParams {
 }
 
 export const difficultyProfiles = combatData.difficulties;
+
+/** One call timeline per difficulty with its Warmup override laid over the base catalog. */
+const dogCallTimelines = Object.fromEntries((Object.keys(difficultyProfiles) as Difficulty[]).map(id => {
+  const override = difficultyProfiles[id].dogSummon;
+  return [id, override ? freeze({ ...combatData.dogSummon, turn: override.turn, runSpeed: override.runSpeed }) : combatData.dogSummon];
+})) as Record<Difficulty, DogSummonTuning>;
+
+/**
+ * The shepherd call timeline of one caller (#713): the Warmup profile applies to
+ * the story CPU only, so a human call and every Street call keep the base schedule.
+ */
+export function dogCallTiming(difficulty: Difficulty, cpuCaller: boolean): DogSummonTuning {
+  return cpuCaller ? dogCallTimelines[difficulty] : combatData.dogSummon;
+}

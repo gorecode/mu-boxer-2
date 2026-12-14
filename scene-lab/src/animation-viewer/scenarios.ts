@@ -9,6 +9,7 @@ import {
 } from '../fight/scene-preview.ts';
 import { STEP_SECONDS } from '../fight/time.ts';
 import { officerSummonCel } from '../fight/dog-animation.ts';
+import { dogCallTiming } from '../fight/difficulty.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { characterById, foreignMoveFor, sceneById, type OutcomeId, type SceneMeta, type SceneMatchup } from './catalog.ts';
 import type { CharacterId, InputEvent, Seat } from '../fight/types.ts';
@@ -123,7 +124,8 @@ const seriesNotes: Record<OutcomeId, string> = {
 function summonCelOf(fight: Fight, actor: Fighter, scene: Scene): number | null {
   if (scene.source.descriptor(scene.character).art.spriteSet !== 'officer') return null;
   if (actor.hp <= 0 || actor.stun > 0 || actor.reaction) return null;
-  return officerSummonCel(fight.dogSummon, scene.actorSeat === 'p1' ? 'player' : 'worker');
+  return officerSummonCel(fight.dogSummon, scene.actorSeat === 'p1' ? 'player' : 'worker',
+    dogCallTiming(fight.difficulty, fight.match.controllers[scene.actorSeat] === 'ai'));
 }
 
 function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId, matchup: SceneMatchup, source: FighterRegistry): Scene {
