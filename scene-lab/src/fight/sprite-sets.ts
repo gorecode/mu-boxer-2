@@ -109,6 +109,24 @@ export const spriteSets = {
 
 export type SpriteCategory = keyof typeof spriteSets;
 export const spriteCategories = Object.keys(spriteSets) as SpriteCategory[];
+/**
+ * The registered frame set of every separately drawn Officer clip. A move
+ * listed here indexes its cel poses in that set instead of the base `officer`
+ * set, so a pose outside the clip's own drawings is a registration error rather
+ * than a missing frame. The base-set clips (the shots, the baton pair, both
+ * uppercuts, the lunge and the summon) stay absent and draw the base set.
+ */
+export const officerClipSets = {
+  lightLeft: 'officerLight', lightRight: 'officerLight', folder: 'officerLight',
+  officerCrouchKick: 'officerCrouchKick', officerSweep: 'officerSweep',
+  officerLeadKick: 'officerLeadKick', officerRearKick: 'officerRearKick',
+  officerCrouchPunch: 'officerCrouchPunch',
+} as const satisfies Readonly<Record<string, SpriteCategory>>;
+/** Highest drawing index a registered Officer clip draws: its own frame set, else the base `officer` set. */
+export function officerClipPoseLimit(kind: string): number {
+  const set = (officerClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'officer';
+  return spriteSets[set].count - 1;
+}
 /** The base set that owns pose indices and pose-indexed hurt geometry of a fighter. */
 export const fighterSet = (worker: boolean): 'boxer' | 'worker' => worker ? 'worker' : 'boxer';
 /** Highest pose index a fighter set draws: its drawings are exactly `0 .. count - 1`. */

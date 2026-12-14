@@ -1,0 +1,214 @@
+import { combatData } from './combat-data.ts';
+import { spriteSets, type SpriteCategory } from './sprite-sets.ts';
+import type { Box } from './moves.ts';
+
+/**
+ * Explicit pose registration (#722): every drawn pose of a migrated fighter is
+ * bound once to its frame set, its frame and the measured contact geometry of
+ * that same drawing. Actor presentation and geometry both read this one
+ * registration, so a crouch, a guard or a launcher frame can never display one
+ * drawing while colliding with another pose's envelope. Authored reuse — a move
+ * that redraws an approved set, or a guard that keeps the idle silhouette — is
+ * an explicit `alias` or contact reference, never an implicit fallback chain.
+ *
+ * A pose outside its registered frame set, a frame beyond the set's registered
+ * drawings, a missing contact zone and an alias cycle are registration errors:
+ * authoring fails at `defineFighterRegistry`, and an edited catalog/profile pose
+ * is refused by `poseValid` before any action can draw or collide.
+ */
+
+/** The measured contact tables a registered pose may reference. */
+export type PoseContactTable =
+  | 'officer' | 'officerStates' | 'officerWalk' | 'officerShot' | 'officerShotDown'
+  | 'officerBaton' | 'officerBatonReturn' | 'officerBatonUpper' | 'officerBatonUpperStand'
+  | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
+  | 'officerRearKick' | 'officerCrouchPunch';
+
+/** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
+export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
+
+/** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
+export interface PoseBinding {
+  /** Pose identity: the base-set drawing index, or the clip-local index inside a separately registered set. */
+  readonly pose: number;
+  /** The frame set that owns the drawing; its manifest frame supplies the registration transform. */
+  readonly set: SpriteCategory;
+  /** The drawing index inside `set`. */
+  readonly frame: number;
+  /** The measured contact geometry of that same drawing. */
+  readonly contact: PoseContactRef;
+}
+/** A clip either draws its own registered frame set or explicitly reuses another registration. */
+export type ClipPoseRegistration =
+  | { readonly alias: string }
+  | { readonly set: SpriteCategory; readonly poses: readonly PoseBinding[] };
+/** The pose registration of one fighter: base-set poses plus the registered clips addressed by move kind. */
+export interface PoseRegistration {
+  /** The base set that owns the base-set pose identities and action drawings. */
+  readonly baseSet: SpriteCategory;
+  /** Bindings of the base-set poses: idle cels, walk drawings, state poses and base-set action keys. */
+  readonly base: readonly PoseBinding[];
+  /** Registered clips by move kind; `alias: 'base'` draws the base-set bindings. */
+  readonly clips: Readonly<Record<string, ClipPoseRegistration>>;
+}
+/** The reserved alias that makes a clip draw its fighter's base-set registration. */
+export const BASE_CLIP = 'base';
+
+export class PoseRegistrationError extends Error {}
+
+type ContactSource = readonly (readonly Box[])[] | Readonly<Partial<Record<number, readonly Box[]>>>;
+const contactSource = (table: PoseContactTable): ContactSource => combatData.geometry[table] as ContactSource;
+const entryBoxes = (source: ContactSource, entry: number): readonly Box[] | undefined =>
+  (source as Readonly<Record<number, readonly Box[] | undefined>>)[entry];
+const entryValid = (source: ContactSource, entry: number): boolean => {
+  const boxes = Number.isInteger(entry) ? entryBoxes(source, entry) : undefined;
+  return Array.isArray(boxes) && boxes.length > 0;
+};
+
+/** The measured contact boxes of one reference; a missing table or entry is a named error. */
+export function poseContactBoxes(reference: PoseContactRef): readonly Box[] {
+  const source = contactSource(reference.table);
+  if (!source) throw new PoseRegistrationError(`Contact table ${JSON.stringify(reference.table)} is not registered`);
+  if (reference.table === 'officer') {
+    const boxes = source as unknown as readonly Box[];
+    if (reference.entry !== undefined) throw new PoseRegistrationError('The flat idle envelope takes no entry');
+    if (!boxes.length) throw new PoseRegistrationError('The idle envelope is empty');
+    return boxes;
+  }
+  if (reference.entry === undefined || !entryValid(source, reference.entry)) {
+    throw new PoseRegistrationError(`Contact table ${JSON.stringify(reference.table)} has no measured entry ${String(reference.entry)}`);
+  }
+  return entryBoxes(source, reference.entry)!;
+}
+
+function validatedBinding(binding: PoseBinding, where: string): PoseBinding {
+  if (!Number.isInteger(binding.pose) || binding.pose < 0) throw new PoseRegistrationError(`${where}: pose identity must be a non-negative integer`);
+  if (!Object.hasOwn(spriteSets, binding.set)) throw new PoseRegistrationError(`${where}: unknown frame set ${JSON.stringify(binding.set)}`);
+  const count = spriteSets[binding.set].count;
+  if (!Number.isInteger(binding.frame) || binding.frame < 0 || binding.frame >= count) {
+    throw new PoseRegistrationError(`${where}: frame ${String(binding.frame)} is outside the registered ${binding.set} drawings 0..${count - 1}`);
+  }
+  poseContactBoxes(binding.contact);
+  return binding;
+}
+
+/** Validates a registration and returns it unchanged; any missing binding, frame or zone is named. */
+export function validatePoseRegistration(registration: PoseRegistration): PoseRegistration {
+  if (!Object.hasOwn(spriteSets, registration.baseSet)) throw new PoseRegistrationError(`Unknown base frame set ${JSON.stringify(registration.baseSet)}`);
+  const ids = new Set<number>();
+  for (const binding of registration.base) {
+    validatedBinding(binding, `base pose ${binding.pose}`);
+    if (ids.has(binding.pose)) throw new PoseRegistrationError(`base: pose ${binding.pose} is registered twice`);
+    ids.add(binding.pose);
+    if (binding.set !== registration.baseSet) {
+      throw new PoseRegistrationError(`base pose ${binding.pose}: set ${binding.set} does not match the declared base set ${registration.baseSet}`);
+    }
+  }
+  for (const [kind, clip] of Object.entries(registration.clips)) {
+    if ('alias' in clip) {
+      if (typeof clip.alias !== 'string' || !clip.alias.length) throw new PoseRegistrationError(`${kind}: an alias must name a registered clip`);
+      continue;
+    }
+    const poses = new Set<number>();
+    for (const binding of clip.poses) {
+      validatedBinding(binding, `${kind} pose ${binding.pose}`);
+      if (poses.has(binding.pose)) throw new PoseRegistrationError(`${kind}: pose ${binding.pose} is registered twice`);
+      poses.add(binding.pose);
+      if (binding.set !== clip.set) throw new PoseRegistrationError(`${kind} pose ${binding.pose}: set ${binding.set} does not match the clip set ${clip.set}`);
+    }
+  }
+  // Every alias must resolve to a real clip or to the base set, and the chain may not loop.
+  for (const kind of Object.keys(registration.clips)) registeredClip(registration, kind);
+  return registration;
+}
+
+/** The bindings a clip draws: its own registered poses, another clip's, or the base-set registration. */
+export function registeredClip(registration: PoseRegistration, kind: string): { readonly set: SpriteCategory; readonly poses: readonly PoseBinding[] } {
+  let name = kind;
+  for (let depth = 0; depth <= Object.keys(registration.clips).length; depth++) {
+    if (name === BASE_CLIP) return { set: registration.baseSet, poses: registration.base };
+    const clip = registration.clips[name];
+    if (!clip) throw new PoseRegistrationError(`No registered clip for ${JSON.stringify(name)}`);
+    if (!('alias' in clip)) return clip;
+    name = clip.alias;
+  }
+  throw new PoseRegistrationError(`Alias cycle while resolving ${JSON.stringify(kind)}`);
+}
+
+/** The registered binding of one base-set pose identity; an unknown pose is a named error. */
+export function registeredPose(registration: PoseRegistration, pose: number): PoseBinding {
+  const binding = registration.base.find(entry => entry.pose === pose);
+  if (!binding) throw new PoseRegistrationError(`Pose ${pose} has no registered frame and contact geometry`);
+  return binding;
+}
+
+/** The registered binding of one clip pose; a pose outside the clip's frame set is a named error. */
+export function registeredClipPose(registration: PoseRegistration, kind: string, pose: number): PoseBinding {
+  const clip = registeredClip(registration, kind);
+  const binding = clip.poses.find(entry => entry.pose === pose);
+  if (!binding) throw new PoseRegistrationError(`${kind} draws pose ${pose} outside its registered ${clip.set} set`);
+  return binding;
+}
+
+const officer = (pose: number, table: PoseContactTable, entry?: number): PoseBinding =>
+  ({ pose, set: 'officer', frame: pose, contact: entry === undefined ? { table } : { table, entry } });
+/** One contiguous approved base-set clip: every drawing keeps its own table entry. */
+const span = (from: number, count: number, table: PoseContactTable): PoseBinding[] =>
+  Array.from({ length: count }, (_, index) => officer(from + index, table, table === 'officer' ? undefined : index));
+/** One approved separately registered clip set: pose identity and frame are the set-local drawing index. */
+const clipSet = (set: SpriteCategory): ClipPoseRegistration => ({
+  set,
+  poses: Array.from({ length: spriteSets[set].count }, (_, pose) => ({ pose, set, frame: pose, contact: { table: set as PoseContactTable, entry: pose } })),
+});
+
+/**
+ * The pilot registration of the campaign Officer (#722): the standing idle,
+ * walk C, both stances, the guards and reactions, the shot B clips, both baton
+ * uppercuts, the baton pair, the lunge and the separately registered light,
+ * kick, sweep and punch sets. The crouch A and low guard A carry their own
+ * measured state envelopes; the high guard, the hit flash, the falling and the
+ * grounded drawings, the summon cels and the lunge's idle key explicitly keep
+ * the idle envelope instead of inventing a zone. The lunge redraws approved
+ * baton and uppercut keys, so it aliases the base set; the folder throw redraws
+ * the approved light set, so it aliases the light clip.
+ */
+export const OFFICER_POSE_REGISTRATION: PoseRegistration = {
+  baseSet: 'officer',
+  base: [
+    ...span(0, 2, 'officer'),
+    ...span(2, 6, 'officerWalk'),
+    ...span(8, 3, 'officerShot'),
+    officer(11, 'officerStates', 11),
+    officer(12, 'officer'),
+    officer(13, 'officerStates', 13),
+    officer(14, 'officer'),
+    officer(15, 'officer'),
+    officer(16, 'officer'),
+    ...span(17, 2, 'officer'),
+    ...span(19, 1, 'officerShotDown'),
+    ...span(20, 4, 'officerBaton'),
+    ...span(24, 3, 'officerBatonReturn'),
+    ...span(27, 5, 'officerBatonUpper'),
+    ...span(32, 5, 'officerBatonUpperStand'),
+  ],
+  clips: {
+    shot: { alias: BASE_CLIP }, shotDown: { alias: BASE_CLIP },
+    baton: { alias: BASE_CLIP }, batonReturn: { alias: BASE_CLIP },
+    batonUpper: { alias: BASE_CLIP }, batonUpperStand: { alias: BASE_CLIP },
+    batonLunge: { alias: BASE_CLIP },
+    lightLeft: clipSet('officerLight'), lightRight: clipSet('officerLight'),
+    folder: { alias: 'lightLeft' },
+    officerCrouchKick: clipSet('officerCrouchKick'), officerSweep: clipSet('officerSweep'),
+    officerLeadKick: clipSet('officerLeadKick'), officerRearKick: clipSet('officerRearKick'),
+    officerCrouchPunch: clipSet('officerCrouchPunch'),
+  },
+};
+
+/**
+ * The measured contact geometry of one Officer clip pose: the same registration
+ * the actor presentation draws. Used by the editor/profile derivation, so an
+ * imported pose can never carry another drawing's envelope.
+ */
+export function officerPoseContact(registration: PoseRegistration, kind: string, pose: number): readonly Box[] {
+  return poseContactBoxes(registeredClipPose(registration, kind, pose).contact);
+}

@@ -1,6 +1,6 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move } from './moves.ts';
-import { officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets } from './sprite-sets.ts';
+import { officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
@@ -370,7 +370,7 @@ export function validateCombatData(value: unknown): CombatData {
   const rawMoves = object(v.moves, kinds, 'moves');
   const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', 'advance', 'slide', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
     if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
-    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? spriteSets.officer.count - 1 : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
+    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id) : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
     // Optional cumulative forward step: one arena-pixel offset per cel, never
     // decreasing. The left light uses it to account for its approved advance

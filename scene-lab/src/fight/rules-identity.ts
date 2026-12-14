@@ -242,12 +242,19 @@ import { ruleBearingFighterData } from './fighters.ts';
  * the step that opened the hitstop waits for the thaw instead of landing its
  * contact through a degenerate standing sweep, and a moment recorded before the
  * change replays with another contact result.
- * Version 62 is that bump for the readable Warmup gun (#712): the story CPU holds
+ * Version 62 is that bump for resolving every migrated Officer pose through one
+ * explicit registration (#722): the crouch, both guards, the walk drawings, the
+ * launcher and every other Officer clip bind a pose identity to its frame set,
+ * frame and measured contact envelope once, an editor or profile pose outside
+ * the registered frame set is refused before it can draw, and the registration
+ * and the declared state poses join the rule-bearing slice — so a pose-dependent
+ * contact change always moves the identity.
+ * Version 63 is that bump for the readable Warmup gun (#712): the story CPU holds
  * the aimed pose before either release and waits longer after a committed shot,
  * so a moment recorded before the change replays with another aim clock and
  * another request cadence and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 62;
+export const RULES_IDENTITY_VERSION = 63;
 
 export interface RulesIdentity { version: number; digest: string }
 

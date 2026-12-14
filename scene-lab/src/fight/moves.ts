@@ -1,6 +1,7 @@
 import { combatData, freeze, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { officerBatonBase, officerBatonReturnBase, officerBatonUpperBase, officerBatonUpperStandBase, officerShotBase, officerShotDownBase, poseLimit as fighterPoseLimit, spriteSets } from './sprite-sets.ts';
+import { officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { OFFICER_POSE_REGISTRATION, officerPoseContact } from './pose-registration.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -21,9 +22,12 @@ export type CelsSnapshot = Record<Attack, Cel[]>;
 /** Limits shared by the cel editor and the move profile codec. */
 export const celLimits = { minDuration: 1 / combatData.simulationHz, maxDuration: 2, minX: -600, maxX: 600, minY: 0, maxY: 800 } as const;
 export function poseLimit(kind: Attack): number {
-  // The Officer's moves own the officer set (or their separately registered clips);
-  // the Boxer and Worker kinds keep their control family's pose set.
-  if (OFFICER_ATTACK_IDS.includes(kind)) return spriteSets.officer.count - 1;
+  // An Officer move owns the frame set its clip was registered in (#722): the
+  // base officer set for the shots, the baton pair, both uppercuts and the
+  // lunge, a separately registered two- or five-cel set for the lights, the
+  // folder, the kicks, the sweep and the crouch punch. A pose beyond that set
+  // can never draw, so it is refused by the editor/profile validators.
+  if (OFFICER_ATTACK_IDS.includes(kind)) return officerClipPoseLimit(kind);
   return fighterPoseLimit(workerAttacks.includes(kind));
 }
 export function boxValid(b: Box): boolean {
@@ -101,55 +105,12 @@ export function slideTravel(kind: Attack, time: number, catalog: MoveCatalog = m
 export const boxerHurtByPose = combatData.geometry.boxer;
 const workerHurtByPose = combatData.geometry.worker;
 function hurtForPose(kind: string, pose: number): readonly Box[] {
-  // The shots' drawing keys are the Officer's approved clips (#521, #522): their
-  // pose-derived hurt is the measured per-key envelope, so profile edits and
-  // snapshot restores keep the same geometry the live resolver reads.
-  if (kind === 'shot') return combatData.geometry.officerShot[pose - officerShotBase] ?? standing;
-  // The down clip reuses B's draw and holster keys around its own aim key (#522),
-  // so its pose-derived hurt resolves the same way: the down-aim envelope for the
-  // aim key, B's measured envelopes for the shared keys.
-  if (kind === 'shotDown') {
-    return combatData.geometry.officerShotDown[pose - officerShotDownBase]
-      ?? combatData.geometry.officerShot[pose - officerShotBase] ?? standing;
-  }
-  // The baton single (#654) draws its four approved keys from the officer set;
-  // each cel has its own measured silhouette envelope. The linked return (#655)
-  // continues with its own turn, second-contact and closing-stow envelopes.
-  if (kind === 'baton') return combatData.geometry.officerBaton[pose - officerBatonBase] ?? standing;
-  if (kind === 'batonReturn') return combatData.geometry.officerBatonReturn[pose - officerBatonReturnBase] ?? standing;
-  // The crouching baton uppercut (#675) draws its four action keys and the
-  // upright finish from the officer set, each with its own measured envelope.
-  if (kind === 'batonUpper') return combatData.geometry.officerBatonUpper[pose - officerBatonUpperBase] ?? standing;
-  // The standing baton uppercut (#674) draws its four action keys and the idle
-  // stance it recovers into from the officer set, each with its own envelope.
-  if (kind === 'batonUpperStand') return combatData.geometry.officerBatonUpperStand[pose - officerBatonUpperStandBase] ?? standing;
-  // The closing baton lunge (#734) reuses four approved baton keys around its own
-  // low slide key and its idle finish, so each drawn pose keeps the measured
-  // envelope of the approved set it comes from.
-  if (kind === 'batonLunge') {
-    const envelope = pose === 27 ? combatData.geometry.officerBatonUpper[0]
-      : pose === 24 ? combatData.geometry.officerBatonReturn[0]
-      : pose === 1 ? combatData.geometry.officer
-      : combatData.geometry.officerBaton[pose - officerBatonBase];
-    return envelope ?? standing;
-  }
-  // The light punches (#651) draw the approved five-cel set; each pose carries
-  // its own measured silhouette relative to that cel's registered anchor.
-  if (kind === 'lightLeft' || kind === 'lightRight') return combatData.geometry.officerLight[pose] ?? standing;
-  // The Case Closed folder throw (#733) reuses the approved windup, release and
-  // recover keys of the same registered light set, so each drawn pose keeps its
-  // measured envelope and the thrower's stance never changes set mid-clip.
-  if (kind === 'folder') return combatData.geometry.officerLight[pose] ?? standing;
-  // The crouch kick (#680), the grounded sweep (#681) and the standing lead
-  // and rear kicks (#678, #679) draw their approved two-cel sets on the
-  // shared registered origin; each pose carries its own measured envelope.
-  if (kind === 'officerCrouchKick') return combatData.geometry.officerCrouchKick[pose] ?? standing;
-  if (kind === 'officerSweep') return combatData.geometry.officerSweep[pose] ?? standing;
-  if (kind === 'officerLeadKick') return combatData.geometry.officerLeadKick[pose] ?? standing;
-  if (kind === 'officerRearKick') return combatData.geometry.officerRearKick[pose] ?? standing;
-  // The crouch punch (#677) draws its own approved two-cel set on the shared
-  // origin; each pose carries its measured crouched envelope.
-  if (kind === 'officerCrouchPunch') return combatData.geometry.officerCrouchPunch[pose] ?? standing;
+  // Every Officer clip pose derives its hurt from the same explicit pose
+  // registration the live actor draws (#722): the base-set keys of the shots,
+  // the baton pair, both uppercuts and the lunge, and the separately registered
+  // light, kick, sweep and punch sets. A pose outside its registered frame set
+  // is a PoseRegistrationError, never another drawing's envelope.
+  if (OFFICER_ATTACK_IDS.includes(kind as Attack)) return officerPoseContact(OFFICER_POSE_REGISTRATION, kind, pose);
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }
