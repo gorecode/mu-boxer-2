@@ -104,6 +104,10 @@
         "turn": 0.6,
         "runSpeed": 600
       },
+      "shot": {
+        "aimHold": 0.25,
+        "recover": 2.5
+      },
       "thrust": {
         "minGap": 320,
         "maxGap": 600,

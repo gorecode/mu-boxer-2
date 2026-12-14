@@ -148,6 +148,20 @@ export function strikeStarts(kind: Attack, cels: readonly DeepReadonly<Cel>[]): 
   const first = active.find(index => cels[index]!.hit.length > 0);
   return first === undefined ? [] : [start(first)];
 }
+/**
+ * Start of the last windup cel: the aimed drawing a Warmup story-CPU shot holds
+ * (#712). A catalog whose windup already reaches the release has nothing to hold.
+ */
+export function shotAimPoseStart(kind: 'shot' | 'shotDown', catalog: MoveCatalog = moves): number {
+  const release = kind === 'shot' ? combatData.shot.release : combatData.shot.down.release;
+  let time = 0, start = 0;
+  for (const cel of catalog[kind].cels) {
+    if (cel.phase !== 'windup') break;
+    start = time;
+    time += cel.duration;
+  }
+  return start < release ? start : 0;
+}
 export function celAt(kind: Attack, time: number, catalog: MoveCatalog = moves): { cel: DeepReadonly<Cel>; index: number; elapsed: number } {
   const cels = catalog[kind].cels;
   let elapsed = Math.max(0, time);
