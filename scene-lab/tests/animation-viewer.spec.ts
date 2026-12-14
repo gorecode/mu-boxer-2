@@ -444,6 +444,29 @@ test('the Officer double note follows the selected outcome (#673)', async ({ pag
   await expect(frame).toHaveAttribute('data-scene', 'officer:light-double:whiff');
   await expect(note).toContainText(phrases.whiff);
   await expect(marks).toHaveCount(1);
+
+  // Seek stays on the same validated whiff: the note and the miss result agree.
+  const total = Number(await frame.getAttribute('data-total'));
+  await page.locator('#viewer-range').fill(String(Math.floor(total / 2)));
+  await expect(frame).toHaveAttribute('data-scene', 'officer:light-double:whiff');
+  await expect(note).toContainText(phrases.whiff);
+  await page.locator('#viewer-range').fill(String(total));
+  await expect(frame).toHaveAttribute('data-target-hp', '200');
+  await expect(page.locator('#viewer-outcome')).toHaveValue('whiff');
+
+  // Idle has no outcome of its own. Coming back restores the whiff on the double
+  // and on the neighboring single punch, which can show the same choice.
+  await page.locator('#viewer-scene').selectOption('idle');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:idle');
+  await expect(page.locator('#viewer-outcome-box')).toBeHidden();
+  await page.locator('#viewer-scene').selectOption('lightLeft');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:lightLeft:whiff');
+  await expect(page.locator('#viewer-marks .mark-strike')).toHaveCount(1);
+  await expect(note).not.toContainText(phrases.whiff);
+  await page.locator('#viewer-scene').selectOption('light-double');
+  await expect(frame).toHaveAttribute('data-scene', 'officer:light-double:whiff');
+  await expect(note).toContainText(phrases.whiff);
+  await expect(page.locator('#viewer-outcome')).toHaveValue('whiff');
 });
 
 test('workspace keeps frame, transport, seek and selection inside the viewport', async ({ page }) => {

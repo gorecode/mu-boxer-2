@@ -145,6 +145,8 @@ export type ShotOutcome = 'hit' | 'blocked' | 'miss';
  * and `expire` of a flight that ended unhit at its range, the floor or the arena edge.
  * `target` is the shooting seat's slot on release/expire and the struck fighter on
  * contact; `ammo` is the shared magazine after the spend; `kind` names the aim.
+ * `facing` is the shooter's facing at the release, so a later turn cannot move the
+ * muzzle flash (#727).
  */
 export interface ShotEvent {
   phase: 'release' | 'contact' | 'expire';
@@ -153,6 +155,8 @@ export interface ShotEvent {
   kind: 'shot' | 'shotDown';
   /** Stable per-session id of the released flight. */
   id: number;
+  /** Launch-time facing of the flight. */
+  facing: 1 | -1;
   /** Present on `contact` and on an unhit `expire` (a miss); never known at release. */
   outcome?: ShotOutcome;
   /** Why an unhit flight ended. */

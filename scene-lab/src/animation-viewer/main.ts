@@ -9,7 +9,7 @@ import { PreviewPlayer } from './player.ts';
 import { createPreviewJob, PreviewScheduler, type PreviewJob } from './preview-scheduler.ts';
 import { scenePreviewBounds } from './preview-frame.ts';
 import { fitPreviewCrop, type GuideCrop } from '../fight/guide-frame.ts';
-import { characterById, outcomeLabels, outcomeNote, supportsOutcome, viewerCharacters, type OutcomeId } from './catalog.ts';
+import { characterById, outcomeLabels, outcomeNote, retainedOutcome, supportsOutcome, viewerCharacters, type OutcomeId } from './catalog.ts';
 import { referenceEntries, referenceTarget, type ReferenceEntry } from './reference.ts';
 import { parseView, serializeView, speeds, zooms, type ViewState } from './url.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
@@ -104,10 +104,10 @@ function fillOutcomes(): void {
     option.value = outcome; option.textContent = outcomeLabels[outcome];
     return option;
   }));
-  // A state scene has no outcome controls: keep the last valid choice so an
-  // attack selected afterwards still demonstrates it (#553).
-  if (!meta.outcomes.length) return;
-  view.outcome = meta.outcomes.includes(view.outcome) ? view.outcome : meta.outcomes[0]!;
+  // A state scene has no outcome controls: keep the last valid choice so a
+  // compatible move selected afterwards still demonstrates it (#553, #724).
+  if (!supportsOutcome(meta)) return;
+  view.outcome = retainedOutcome(view.outcome, meta);
   outcomeSelect.value = view.outcome;
 }
 fillScenes();
@@ -268,7 +268,7 @@ function applyScene(patch: Partial<ViewState>): void {
     view.sceneId = characterById(view.char).scenes[0]!.id;
   }
   const meta = characterById(view.char).scenes.find(scene => scene.id === view.sceneId)!;
-  const outcome: OutcomeId | null = supportsOutcome(meta) && meta.outcomes.includes(view.outcome) ? view.outcome : supportsOutcome(meta) ? meta.outcomes[0]! : null;
+  const outcome: OutcomeId | null = supportsOutcome(meta) ? retainedOutcome(view.outcome, meta) : null;
   const wasPlaying = player.playing;
   view.t = 0;
   player.setScene(view.char, meta, outcome);

@@ -225,22 +225,38 @@ test('a whiffed first swing never chains', () => {
 
 test('a guarded return resolves without a second health loss', () => {
   // After a clean first hit the defender is still in heavy hitstun, so the return's
-  // own guard rule is staged through the trusted diagnostic injection: the same
-  // contact resolver, the real held guard and the same move.
-  for (const seat of ['p1', 'p2'] as const) {
-    const b = branch(seat);
-    const guard = frame({ block: true });
-    const injected = frame({}, [{ type: 'attack', kind: 'batonReturn' }]);
-    const events = step(b, injected, guard);
-    assert.equal(b.me.action?.kind, 'batonReturn');
-    events.push(...stepUntil(b, () => b.me.action === null, 120, idleFightInput(), guard));
-    const blocked = events.filter(event => event.type === 'block');
-    assert.equal(blocked.length, 1, `${seat}: the held guard stops the return once`);
-    assert.equal(blocked[0]!.attack, 'batonReturn');
-    assert.equal(events.filter(event => event.type === 'hit').length, 0, `${seat}: a guarded return deals no damage`);
-    assert.equal(b.other.hp, 200, `${seat}: the guard keeps full health`);
-    b.round.dispose();
+  // own guard rule has no legal live route: the diagnostic return action is staged
+  // on the officer body the trusted fixture way, the real contact resolver answers
+  // the real held guard, and the voluntary channel refuses the unearned link (#716).
+  const match = legacyMatch();
+  match.p1 = 'boxer'; match.p2 = 'officer';
+  match.controllers = { p1: 'human', p2: 'human' };
+  const s = createFightState('street', false, match, FIGHTERS);
+  s.phase = 'fighting'; s.countdown = 0;
+  s.player.x = 430; s.player.facing = 1;
+  s.worker.x = 770; s.worker.facing = -1;
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  // The voluntary return without its landed starter starts nothing: the request
+  // buffers like any ordinary one and the shared gate refuses the activation.
+  session.stepRound({ p1: idleFightInput(), p2: frame({}, [{ type: 'attack', kind: 'batonReturn' }]) });
+  assert.equal(s.worker.action, null, 'the voluntary return without its starter starts nothing');
+  assert.equal(s.actionSeq, 0, 'the refused link issues no execution id');
+  for (let i = 0; i < 20 && s.p2.buffered; i++) session.stepRound({ p1: idleFightInput(), p2: idleFightInput() });
+  assert.equal(s.p2.buffered, null, 'the refused link expires without an activation');
+  // The staged diagnostic action meets the real held guard on the contact resolver.
+  s.worker.action = { kind: 'batonReturn', time: moves.batonReturn.windup - .01, connected: false };
+  const events: FightEvent[] = [];
+  for (let i = 0; i < 120 && s.worker.action; i++) {
+    stepFight(s, { ...idleInput(), block: true }, dt);
+    events.push(...(s.events as FightEvent[]));
   }
+  assert.equal(s.worker.action, null, 'the staged return completes');
+  const blocked = events.filter(event => event.type === 'block');
+  assert.equal(blocked.length, 1, 'the held guard stops the return once');
+  assert.equal(blocked[0]!.attack, 'batonReturn');
+  assert.equal(events.filter(event => event.type === 'hit').length, 0, 'a guarded return deals no damage');
+  assert.equal(s.player.hp, s.player.maxHp, 'the guard keeps full health');
+  session.dispose();
 });
 
 test('a whiffed return resolves once without a second health loss', () => {

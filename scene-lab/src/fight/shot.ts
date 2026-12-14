@@ -217,7 +217,7 @@ export class Shots {
         this.gathered.push(contact);
         s.events.push({
           type: 'shot', target: contact.victim, x: contact.x, y: contact.y, power: 0,
-          shot: { phase: 'contact', owner: shot.owner, kind: shot.kind, ammo: s.shot.ammo[shot.owner], id: shot.id, outcome: contact.outcome },
+          shot: { phase: 'contact', owner: shot.owner, kind: shot.kind, ammo: s.shot.ammo[shot.owner], id: shot.id, outcome: contact.outcome, facing: shot.facing },
         });
         continue;
       }
@@ -269,7 +269,7 @@ export class Shots {
     s.shot.active.push(flight);
     s.events.push({
       type: 'shot', target: owner, x, y, power: 0,
-      shot: { phase: 'release', owner, kind, ammo: s.shot.ammo[owner], id: flight.id },
+      shot: { phase: 'release', owner, kind, ammo: s.shot.ammo[owner], id: flight.id, facing: f.facing },
     });
   }
   /**
@@ -281,7 +281,7 @@ export class Shots {
     const s = this.context.state, x = shot.x, y = Math.max(0, shot.y);
     s.events.push({
       type: 'shot', target: shot.owner, x, y, power: 0,
-      shot: { phase: 'expire', owner: shot.owner, kind: shot.kind, ammo: s.shot.ammo[shot.owner], id: shot.id, outcome: 'miss', reason },
+      shot: { phase: 'expire', owner: shot.owner, kind: shot.kind, ammo: s.shot.ammo[shot.owner], id: shot.id, outcome: 'miss', reason, facing: shot.facing },
     });
     s.events.push({ type: 'miss', target: shot.owner, x, y, power: 0, attack: shot.kind });
   }

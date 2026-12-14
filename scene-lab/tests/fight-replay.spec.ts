@@ -215,6 +215,15 @@ test('an impossible action checkpoint is refused at import instead of adopted (#
   await expect(page.locator('#replay-play')).toBeDisabled();
   await expect(page.locator('#replay-hud')).toBeHidden();
 
+  // One contact cannot carry two outcomes. The same fact is refused by the moment codec.
+  data.final.player.action = { kind: 'counter', time: 0.35, connected: true, contacts: [0], opening: 'block', result: 'hit' };
+  const twoOutcomes = info.outputPath('forged-action-outcomes.json');
+  await writeFile(twoOutcomes, JSON.stringify(data));
+  await page.locator('#replay-file').setInputFiles(twoOutcomes);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#replay-status')).toContainText('недопустимое поле «opening»');
+  await expect(page.locator('#replay-play')).toBeDisabled();
+
   // A legal time with connection data the model cannot produce is refused by its own field.
   data.final.player.action = { kind: 'jab', time: 0.1, connected: false, contacts: [0] };
   const contradictory = info.outputPath('forged-action-connection.json');
@@ -719,27 +728,84 @@ test('a replay seek ages the Officer muzzle flash exactly like playback (#663, #
   expect(playbackFade, 'one-step playback still fades visibly 41.7 ms after the release').toBeGreaterThan(NO_FLASH_MAX);
   expect(playbackFade, 'the 41.7 ms fade is well below the full flash').toBeLessThan(playbackRelease / 3);
 
-  // The seek paths answer the same way: the rebuilt steps age the flash only after
-  // its release, so the release frame keeps the full draw, a step inside the
-  // lifetime shows the same remainder playback does, and 50 ms and older show nothing.
-  await seekTo(release.step - 8);
-  expect(await core(), 'a seek before the release shows no flash').toBeLessThan(NO_FLASH_MAX);
-  await seekTo(release.step + 1);
-  expect(await core(), 'a seek inside the flash lifetime shows the aged flash').toBeGreaterThan(50);
+  // The seek paths answer with the same age rule: release−1 and +6 are empty,
+  // the release step is the full draw, and +1 and +5 match one-step playback.
+  const seekBar = page.locator('#replay-seek');
+  const playbackAt = async (delta: number): Promise<number> => {
+    await seekTo(release.step + delta - 1);
+    await playTo(release.step + delta);
+    return core();
+  };
+  await seekTo(release.step - 1);
+  expect(await core(), 'a seek to the step before the release shows no flash').toBeLessThan(NO_FLASH_MAX);
+  await expect(seekBar).toHaveValue(String(release.step - 1));
+  await expect(seekStep).toHaveValue(String(release.step - 1));
+  expect(await playbackAt(-1), 'playback of the step before the release shows no flash').toBeLessThan(NO_FLASH_MAX);
   await seekTo(release.step);
   expect(await core(), 'a seek to the release step keeps the full first draw').toBe(playbackRelease);
+  const playbackOne = await playbackAt(1);
+  await seekTo(release.step + 1);
+  const seekOne = await core();
+  expect(seekOne, 'a seek one step after the release shows the aged flash').toBeGreaterThan(NO_FLASH_MAX);
+  expect(seekOne, 'the one-step fade matches playback').toBe(playbackOne);
   await seekTo(release.step + 5);
   const seekFade = await core();
   expect(seekFade, 'a seek 41.7 ms after the release still fades visibly').toBeGreaterThan(NO_FLASH_MAX);
   expect(seekFade, 'the seek fade matches the playback fade at +41.7 ms').toBe(playbackFade);
+  expect(seekFade, 'the +5 fade is well below the full flash').toBeLessThan(playbackRelease / 3);
+  await seekTo(release.step);
+  const workerWhenFired = Number(await arena.getAttribute('data-worker-x'));
+  await seekTo(release.step + 5);
+  expect(await core(), 'a repeated seek keeps the same +5 fade at the released muzzle').toBe(seekFade);
+  const workerLater = Number(await arena.getAttribute('data-worker-x'));
+  if (Math.abs(workerLater - workerWhenFired) > 8) {
+    const followed = await flashCorePixels(page, { x: muzzle.x + (workerLater - workerWhenFired), y: muzzle.y }, 80, '#replay-arena');
+    expect(followed, 'the flash stays on the released muzzle after the shooter moves').toBeLessThan(NO_FLASH_MAX);
+  }
   await seekTo(release.step + 6);
   expect(await core(), 'a seek to 50 ms after the release shows nothing').toBeLessThan(NO_FLASH_MAX);
+  expect(await playbackAt(6), 'playback at release+6 shows nothing').toBeLessThan(NO_FLASH_MAX);
   await seekTo(release.step + 12);
   expect(await core(), 'a seek to 100 ms after the release agrees with playback').toBeLessThan(NO_FLASH_MAX);
   await seekTo(release.step + 18);
   expect(await core(), 'a seek 150 ms after the release stays clean').toBeLessThan(NO_FLASH_MAX);
 
-  // A restart clears the effect world with the runner.
+  // Pause holds the aged flash and the runner step; the slider stays with it.
+  await seekTo(release.step + 5);
+  const paused = await core();
+  for (let i = 0; i < 4; i++) await frameStep(16.8);
+  expect(await core(), 'pause does not age or clear the flash').toBe(paused);
+  await expect(arena).toHaveAttribute('data-step', String(release.step + 5));
+  await expect(arena).toHaveAttribute('data-playing', 'false');
+  await expect(seekBar).toHaveValue(String(release.step + 5));
+
+  // One pumped frame can cross the whole interval. The first-draw brightness
+  // rule must not resurrect a release the batch has already stepped past.
+  await seekTo(release.step - 1);
+  await play.click();
+  // stop() clears the playback clock, so the first pumped frame only arms it.
+  await frameStep(1);
+  await frameStep(80);
+  await play.click();
+  await expect(play).toHaveText('ИГРАТЬ');
+  const jumped = Number(await arena.getAttribute('data-step'));
+  expect(jumped, 'the long frame stepped past the flash interval').toBeGreaterThanOrEqual(release.step + 6);
+  expect(await core(), 'a batch that jumps past expiry draws no flash').toBeLessThan(NO_FLASH_MAX);
+
+  // Replacing the recording drops the previous presentation, including a live flash.
+  await seekTo(release.step);
+  expect(await core(), 'the release is visible again before the file is replaced').toBe(playbackRelease);
+  await page.locator('#replay-file').setInputFiles(fixture);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(arena).toHaveAttribute('data-step', '0');
+  expect(await core(), 'a replacement file does not keep the previous flash').toBeLessThan(NO_FLASH_MAX);
+
+  // A restart clears the effect world with the runner. The step field may still
+  // show the pre-replacement value, so commit a different step before seeking back.
+  await seekStep.fill('0');
+  await seekStep.press('Enter');
+  await expect(arena).toHaveAttribute('data-step', '0');
+  await seekTo(release.step);
   await page.locator('#replay-restart').click();
   await expect(arena).toHaveAttribute('data-step', '0');
   expect(await core(), 'a restart leaves no flash behind').toBeLessThan(NO_FLASH_MAX);

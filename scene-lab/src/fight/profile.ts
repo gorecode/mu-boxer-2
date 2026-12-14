@@ -79,24 +79,26 @@ function parseBox(value: unknown, where: string): Box {
 }
 const ms = (seconds: number): number => Math.round(seconds * 1000);
 /**
- * The Officer shot is one approved clip tied to one fixed release boundary (#577):
+ * Each Officer aim is one approved clip tied to one fixed release boundary (#577, #721):
  * the profile may carry the registered keys unchanged but never redefine them.
  * The expected pose, duration, contacts and the release clock come from the same
- * catalog definition and `shot` tuning the live renderer and release read, so a
+ * catalog definition and shot tuning the live renderer and release read, so a
  * conflicting import is refused before the active profile or a saved moment changes.
  */
-function assertApprovedShotCel(index: number, cel: Cel): void {
-  const approved = moves.shot.cels[index];
+function assertApprovedShotCel(kind: 'shot' | 'shotDown', index: number, cel: Cel): void {
+  const clip = moves[kind].cels;
+  const approved = clip[index];
   const same = approved !== undefined && cel.duration === approved.duration && cel.pose === approved.pose &&
     cel.hit.length === approved.hit.length && cel.hit.every((box, i) => box.left === approved.hit[i]!.left &&
       box.bottom === approved.hit[i]!.bottom && box.right === approved.hit[i]!.right && box.top === approved.hit[i]!.top);
   if (same) return;
-  const release = ms(combatData.shot.release);
-  const total = ms(moves.shot.cels.reduce((sum, entry) => sum + entry.duration, 0));
+  const release = ms(kind === 'shot' ? combatData.shot.release : combatData.shot.down.release);
+  const total = ms(clip.reduce((sum, entry) => sum + entry.duration, 0));
+  const aim = kind === 'shot' ? 'выстрел Участкового' : 'выстрел Участкового вниз';
   if (approved === undefined) {
-    throw new ProfileError(`Приём shot, фаза ${index + 1}: выстрел Участкового закреплён за утверждённым клипом (выпуск на ${release} мс, весь приём ${total} мс).`);
+    throw new ProfileError(`Приём ${kind}, фаза ${index + 1}: ${aim} закреплён за утверждённым клипом (выпуск на ${release} мс, весь приём ${total} мс).`);
   }
-  throw new ProfileError(`Приём shot, фаза ${index + 1}: выстрел Участкового закреплён за утверждённым клипом и не редактируется ` +
+  throw new ProfileError(`Приём ${kind}, фаза ${index + 1}: ${aim} закреплён за утверждённым клипом и не редактируется ` +
     `(выпуск на ${release} мс, весь приём ${total} мс); ожидались поза ${approved.pose} и ${ms(approved.duration)} мс, ` +
     `а профиль задаёт позу ${cel.pose} и ${ms(cel.duration)} мс.`);
 }
@@ -132,7 +134,7 @@ function parseMove(kind: Attack, entry: unknown, legacy: boolean): Cel[] {
     if (raw.hit.length && current.cels[index].phase !== 'active') throw new ProfileError(`${celWhere}: контакт допустим только в активной фазе.`);
     const hit = raw.hit.map((box, boxIndex) => parseBox(box, `${celWhere}, контакт ${boxIndex + 1}`));
     const cel: Cel = { phase: current.cels[index].phase, duration: raw.duration, pose: raw.pose, hurt: deriveHurt(kind, raw.pose), hit };
-    if (kind === 'shot') assertApprovedShotCel(index, cel);
+    if (kind === 'shot' || kind === 'shotDown') assertApprovedShotCel(kind, index, cel);
     return cel;
   });
 }

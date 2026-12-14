@@ -12,6 +12,7 @@ import { officerSummonCel } from '../fight/dog-animation.ts';
 import { dogCallTiming } from '../fight/difficulty.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { characterById, foreignMoveFor, sceneById, type OutcomeId, type SceneMeta, type SceneMatchup } from './catalog.ts';
+import { describeLightDoubleOutcome, recordSceneFacts } from './outcome-contract.ts';
 import type { CharacterId, InputEvent, Seat } from '../fight/types.ts';
 import type { FightInput } from '../fight/control-input.ts';
 
@@ -109,17 +110,6 @@ const dummyFrame = (input: Input, events: readonly InputEvent[] = []): FightInpu
 
 const phaseNames = { windup: 'Замах', active: 'Контакт', settle: 'Выдержка', recovery: 'Возврат' } as const;
 
-/**
- * The staged double's note follows the resolved outcome (#673): the same two
- * scripted presses play an uninterrupted chain on a hit, a buffered standalone
- * right after a blocked left, and no right at all after a whiff.
- */
-const seriesNotes: Record<OutcomeId, string> = {
-  hit: 'Двойка: левая → правая, вторая начинается из достигнутой стойки без паузы.',
-  block: 'Двойка: блок гасит левую, звено не начинается — правая начинается позже отдельным одиночным приёмом из буфера.',
-  whiff: 'Двойка: левая промахивается, звено не начинается — правая не начинается.',
-};
-
 /** The registered call cel of the viewed idle-fallback actor; other fighters keep their ordinary drawing. */
 function summonCelOf(fight: Fight, actor: Fighter, scene: Scene): number | null {
   if (scene.source.descriptor(scene.character).art.spriteSet !== 'officer') return null;
@@ -162,10 +152,9 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       + combatData.commands.combo.delay * (links.length - 1)
     : kind.windup + kind.active + kind.recovery;
   const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
-  return {
+  const staged: Scene = {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,
-    note: meta.series ? seriesNotes[outcome]
-      : `${meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : ''}`,
+    note: meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : '',
     setup(): Fight {
       const fight = previewFight(character, matchup, source);
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
@@ -189,6 +178,11 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     // boundary: one trusted injection for a single move, plain presses for a series.
     ...(actorLeads ? {} : { dummyInput: (step: number) => dummyFrame(idleInput(), scriptedEvents(step)) }),
   };
+  if (!meta.series) return staged;
+  // The double's sentence is the copy of the variant the recording actually
+  // produced. A script that does not match its advertised outcome fails here.
+  const described = describeLightDoubleOutcome(outcome, recordSceneFacts(staged));
+  return { ...staged, outcome: described.outcome, note: described.note };
 }
 
 const holdAt = (...keys: ('left' | 'right' | 'down' | 'block')[]) => (): Input => {

@@ -7,9 +7,10 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
+import { playMelee, requestMelee } from './abilities.ts';
 import { startDash } from './dash.ts';
 import { dogSummonCalling, startDogSummon } from './dog.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -37,6 +38,8 @@ export class PlayerCommandSource {
   /** Scripted `attack` injections are diagnostics, not voluntary requests: they bypass the ability gate. */
   private scriptedBuffered = false;
   private scriptedQueue: boolean[] = [];
+  /** The crouch the legal input path authorized for the current step (#716); it never survives a sample. */
+  private crouchIntent = false;
   private sampleFacing: number | null = null;
   private trace: TraceState = { started: null, replaced: [], blocked: [], dropped: [] };
   constructor(context: CombatContext, seat: Seat) {
@@ -75,6 +78,7 @@ export class PlayerCommandSource {
   /** Begins one consumed sample: fresh trace bookkeeping, stale shadow entries are discarded requests. */
   private beginSample(s: Fight): void {
     this.trace = { started: null, replaced: [], blocked: [], dropped: [] };
+    this.crouchIntent = false;
     const reason = this.sampleFacing !== null && this.me(s).facing !== this.sampleFacing ? 'facing' : 'input-cleared';
     const rt = this.rt(s);
     if (this.queueTraces.length !== rt.comboQueue.length) {
@@ -144,6 +148,25 @@ export class PlayerCommandSource {
     if (!a || a.kind !== 'baton' || (a.chain ?? 0) !== 0 || a.result === 'block') return false;
     const move = this.context.moves.baton;
     return a.time <= move.windup + move.active + combatData.commands.cancelWindow;
+  }
+  /**
+   * Buffers one resolved command under its own melee route (#716). A crouched
+   * route launches from the held crouch: a chord without Down carries no crouch
+   * intent and is refused before the buffer — the mirror of the standing-only
+   * press (#688) — while the Down chord of a committed touch tap (#471)
+   * authorizes the stance through the real crouch rules for this step, whether
+   * the stance is already held or the same sample releases it. A body that
+   * cannot crouch right now simply leaves the request to the live stance at its
+   * start. Trusted fixture staging answers no route contract, and every other
+   * command buffers unchanged.
+   */
+  private acceptResolved(s: Fight, command: Attack | 'light' | 'jump' | 'dodge', strike: DirectionFrame, trace: number | null, trusted: boolean): void {
+    const route = command !== 'light' && command !== 'jump' && command !== 'dodge' ? meleeRoute(command) : null;
+    if (!trusted && route && route.stance === 'crouched') {
+      if (!strike.down) { this.dropTrace(trace, 'crouching-only'); return; }
+      this.context.abilities.request(s, this.seat, 'crouch', () => { this.crouchIntent = true; });
+    }
+    this.acceptAttack(s, command, trace, trusted);
   }
   private commandFor(s: Fight, button: PressButton, held: Input): Attack | 'light' | null {
     const p = this.me(s), rt = this.rt(s), grounded = p.y === 0;
@@ -267,9 +290,11 @@ export class PlayerCommandSource {
         // all: it is refused before the buffer, so releasing the stance cannot
         // start a stored kick later (#688).
         if (command === null) { this.dropTrace(event.trace ?? null, 'standing-only'); continue; }
-        this.acceptAttack(s, command, event.trace ?? null, false);
+        this.acceptResolved(s, command, strike, event.trace ?? null, false);
       } else {
-        this.acceptAttack(s, event.kind, event.trace ?? null, trusted);
+        // A direct macro names its own move kind: the same resolved-command
+        // contract applies (#716), so a neutral macro carries no crouch of its own.
+        this.acceptResolved(s, event.kind, strike, event.trace ?? null, trusted);
       }
       accepted++;
     }
@@ -304,11 +329,11 @@ export class PlayerCommandSource {
       rt.comboQueue = [];
     }
   }
-  sample(frame: FightInput, dt: number): void {
+  sample(frame: FightInput, dt: number, trusted = false): void {
     const input = heldInput(frame), s = this.context.state;
     this.beginSample(s);
     this.prepare(input, dt);
-    this.consume(s, frame, input, false);
+    this.consume(s, frame, input, trusted);
     this.rt(s).held = input;
   }
   /** True when this step's held direction points at the opponent: the dash half of the dodge press. */
@@ -395,7 +420,8 @@ export class PlayerCommandSource {
     }
     // Held down changes the stance only where the declaration owns a crouch (#510);
     // hold-to-get-up reads the raw direction and stays independent of the stance.
-    p.crouch = this.declares(s, 'crouch') && input.down && p.y === 0;
+    // The crouch the legal input path authorized for this step (#716) counts as held.
+    p.crouch = (input.down || this.crouchIntent) && this.declares(s, 'crouch') && p.y === 0;
     if (input.block && p.y === 0 && !p.action) this.context.abilities.request(s, this.seat, 'block', () => { p.blocking = true; });
     else p.blocking = false;
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
@@ -434,15 +460,8 @@ export class PlayerCommandSource {
           const time = lead === undefined ? 0 : Math.max(0, this.context.moves[requested].windup - lead);
           const startedTrace = queued ? this.queueTraces[0] ?? null : this.bufferedTrace;
           const scripted = queued ? this.scriptedQueue[0] ?? false : this.scriptedBuffered;
-          const activate = (): void => {
-            const startedHand = lightHandOf(requested);
-            if (startedHand) rt.lightHand = startedHand === 'jab' ? 'cross' : 'jab';
-            if (requested === 'heavy') {
-              rt.heavyHand = rt.heavyHand === 'left' ? 'right' : 'left';
-            }
-            if (chain === 0) rt.series = startsRecipe([requested]) ? [requested] : [];
-            else rt.series = [...rt.series, requested];
-            this.entity().action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
+          const start = { chain, lunge, time, ...(hand ? { hand } : {}) };
+          const consume = (): void => {
             if (queued) {
               rt.comboQueue.shift();
               this.queueTraces.shift();
@@ -457,11 +476,37 @@ export class PlayerCommandSource {
             this.scriptedBuffered = false;
             rt.buffered = null;
           };
-          // The shared gate revalidates the grant and the live cancel corridor right
-          // before the action id is issued; a refusal leaves the buffer for a later step.
-          // An explicit scenario `attack` injection is a diagnostic, not a voluntary request.
-          if (scripted) activate();
-          else this.context.abilities.request(s, this.seat, requested, activate);
+          // The declared melee routes (#716) answer through the one authorized
+          // start: the shared gate revalidates the route's grant, stance and
+          // entry and the live cancel corridor right before the action id is
+          // issued, and the start performs exactly this kind — no caller
+          // callback can begin another action. A refusal leaves the buffer for
+          // a later step. The trusted fixture staging keeps its own diagnostic
+          // start without the gate; every other kind keeps the ordinary request
+          // path with its own activation callback. The Boxer's plain heavy
+          // alternates its hooks where it starts; the declared routes carry
+          // their own alternation and rise inside the shared start.
+          if (scripted) {
+            if (requested === 'heavy') rt.heavyHand = rt.heavyHand === 'left' ? 'right' : 'left';
+            playMelee(this.context, this.seat, requested, start);
+            consume();
+          }
+          else if (meleeRoute(requested)) {
+            if (requestMelee(this.context, this.seat, requested, start)) consume();
+          } else {
+            const activate = (): void => {
+              const startedHand = lightHandOf(requested);
+              if (startedHand) rt.lightHand = startedHand === 'jab' ? 'cross' : 'jab';
+              if (requested === 'heavy') {
+                rt.heavyHand = rt.heavyHand === 'left' ? 'right' : 'left';
+              }
+              if (chain === 0) rt.series = startsRecipe([requested]) ? [requested] : [];
+              else rt.series = [...rt.series, requested];
+              this.entity().action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
+              consume();
+            };
+            this.context.abilities.request(s, this.seat, requested, activate);
+          }
         }
       }
     }

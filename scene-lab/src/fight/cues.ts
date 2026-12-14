@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { STEP_SECONDS } from './time.ts';
 import type { DeepReadonly, FightEvent, FightView } from './types.ts';
 
 /**
@@ -35,10 +36,15 @@ interface CueContext {
   readonly facing: 1 | -1;
 }
 
-/** The released muzzle of one Officer shot: where it fired, which way the shooter faced and along which line. */
+/**
+ * The released muzzle of one Officer shot: where it fired, which way the shooter faced and along
+ * which line. `step`, when the host is a recording, is the runner step that owns the release.
+ */
 export interface ShotReleaseCue extends CueContext {
   readonly name: typeof SHOT_RELEASE;
   readonly aim: CueAim;
+  /** Recording step of this release. Live combat omits it and ages the flash on the host clock. */
+  readonly step?: number;
 }
 
 export type Cue = ShotReleaseCue;
@@ -70,7 +76,7 @@ export class CueRegistry {
  * every other event — including an interrupted windup that never released —
  * carries none.
  */
-export function cueFromEvent(event: DeepReadonly<FightEvent>, s: FightView): Cue | null {
+export function cueFromEvent(event: DeepReadonly<FightEvent>, _view: FightView, step?: number): Cue | null {
   const shot = event.shot;
   if (event.type !== 'shot' || shot?.phase !== 'release') return null;
   const down = shot.kind === 'shotDown';
@@ -79,13 +85,28 @@ export function cueFromEvent(event: DeepReadonly<FightEvent>, s: FightView): Cue
     name: SHOT_RELEASE,
     x: event.x,
     y: event.y,
-    facing: s[event.target].facing,
+    facing: shot.facing,
     aim: { kind: shot.kind, run: 1 / norm, fall: down ? combatData.shot.down.slope / norm : 0 },
+    ...(step !== undefined ? { step } : {}),
   };
 }
 
 /** Visual duration of the flash (#643): the 50 ms the approved previews hold it for. */
 export const MUZZLE_FLASH_SECONDS = 0.05;
+
+/**
+ * Steps a 50 ms flash stays up at the simulation rate (#727): the release step
+ * through five later steps. The next step, release+6 at 120 Hz, is already 50 ms
+ * and the flash is gone. Playback, a grouped batch and a seek all read this.
+ */
+export const MUZZLE_FLASH_VISIBLE_STEPS = Math.round(MUZZLE_FLASH_SECONDS / STEP_SECONDS);
+
+/** Remaining life at `targetStep`, or 0 when the release is not yet due or has expired. */
+export function muzzleFlashLifeAt(releaseStep: number, targetStep: number): number {
+  const age = targetStep - releaseStep;
+  if (age < 0 || age >= MUZZLE_FLASH_VISIBLE_STEPS) return 0;
+  return MUZZLE_FLASH_SECONDS - age * STEP_SECONDS;
+}
 
 /**
  * One muzzle flash effect the cue handler emits into the host's own effect list:
@@ -107,6 +128,12 @@ export interface MuzzleFlashEffect {
   max: number;
   /** Size multiplier: the approved flash, smaller in reduced motion. */
   size: number;
+  /**
+   * Recording step that owns the release (#727). Absent for live combat, which keeps
+   * aging this effect on the host clock. A recorded flash is shown from this step
+   * and the current runner step, not from later actor state.
+   */
+  releaseStep?: number;
 }
 
 export interface MuzzleFlashOptions {
@@ -133,6 +160,7 @@ export function muzzleFlashHandler(options: MuzzleFlashOptions): CueHandlers[typ
       life: MUZZLE_FLASH_SECONDS,
       max: MUZZLE_FLASH_SECONDS,
       size: options.reducedMotion ? .55 : 1,
+      ...(cue.step !== undefined ? { releaseStep: cue.step } : {}),
     });
   };
 }

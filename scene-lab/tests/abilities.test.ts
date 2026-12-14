@@ -34,7 +34,7 @@ test('grants are explicit per character: the Officer owns walking, the guards, b
   assert.equal(gate.allows(officer, 'p2', 'shot'), gate.allows(officer, 'p2', 'walk'), 'both grants read the same live state');
   assert.equal(gate.allows(officer, 'p2', 'shotDown'), true, 'the approved down-aim grants the descending shot (#522)');
   assert.equal(gate.allows(officer, 'p2', 'baton'), true, 'the approved baton single grants the plain heavy (#654)');
-  assert.equal(gate.allows(officer, 'p2', 'batonReturn'), true, 'the linked return is a granted continuation (#655)');
+  assert.equal(gate.allows(officer, 'p2', 'batonReturn'), false, 'the linked return is granted but never starts alone (#716)');
   assert.equal(gate.allows(officer, 'p2', 'lightLeft'), true, 'the approved left light is a granted standing punch (#651)');
   assert.equal(gate.allows(officer, 'p2', 'lightRight'), true, 'the approved right light is a granted standing punch (#651)');
   for (const ability of ['dash', 'poke', 'jab'] as const) {
@@ -64,11 +64,24 @@ test('the Officer reads walking, the guards, the shots and the baton as his avai
   // gap and a spent band simply misses (the band itself belongs to the CPU file).
   for (const gap of [100, 320, 700, 1000]) {
     s.worker.x = s.player.x + gap;
-    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'folder', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'], `gap ${gap}`);
+    // The neutral stance lists the standing routes only: the crouched kit waits
+    // for its held crouch and the linked return for its landed starter (#716).
+    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'folder', 'dogSummon', 'baton', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerRearKick', 'officerLeadKick'], `gap ${gap}`);
 
     assert.equal(gate.allows(s, 'p2', 'poke'), false);
     assert.equal(gate.allows(s, 'p2', 'walk'), true);
   }
+  // The held crouch opens the crouched kit and closes the standing routes (#716).
+  s.worker.x = s.player.x + 320;
+  s.worker.crouch = true;
+  assert.deepEqual(gate.available(s, 'p2').filter(ability => ability.startsWith('baton') || ability.startsWith('officer')),
+    ['batonUpper', 'officerCrouchKick', 'officerSweep', 'officerCrouchPunch'], 'the held crouch answers with the crouched kit');
+  s.worker.crouch = false;
+  // A landed baton prefix opens the return inside its own link window.
+  s.worker.action = { kind: 'baton', time: moves.baton.windup + moves.baton.active - 1e-9, connected: true, result: 'hit', exec: 1 };
+  s.p2.series = ['baton'];
+  assert.ok(gate.allows(s, 'p2', 'batonReturn'), 'the landed starter opens its link (#716)');
+  s.worker.action = null; s.p2.series = [];
   s.worker.x = s.player.x + 320;
   s.worker.stun = .2; s.worker.reaction = 'light';
   assert.deepEqual(gate.available(s, 'p2'), []);

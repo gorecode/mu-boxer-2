@@ -1,5 +1,6 @@
 import { FightSession, sessionOf } from './session.ts';
-import { createMoveCatalog, strikeStarts } from './moves.ts';
+import { checkSharedActionFacts, pendingShotFault, type ActionFactFault } from './action-facts.ts';
+import { createMoveCatalog } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming } from './difficulty.ts';
@@ -201,15 +202,22 @@ function parseAttack(s: Scope, value: unknown, allowed: readonly Attack[]): Atta
   if (typeof value !== 'string' || !allowed.includes(value as Attack)) throw new SnapshotError('Снимок: неизвестный или чужой приём в состоянии.');
   return value as Attack;
 }
+function rejectActionFact(s: Scope, fault: ActionFactFault): never {
+  if (fault.field === 'contacts' && fault.relation) throw new SnapshotError('Снимок: выполненные контакты не соответствуют моменту приёма.');
+  if (fault.field === 'hand') throw new SnapshotError('Снимок: рука указана у приёма без смены рук.');
+  if (fault.field === 'connected' || fault.field === 'result' || fault.field === 'opening') {
+    throw new SnapshotError('Снимок: результат приёма не соответствует выполненным контактам.');
+  }
+  return s.bad(fault.field);
+}
 function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: CelsSnapshot): SnapshotAction {
   s.keys(v, ACTION_FIELDS);
-  const kind = parseAttack(s, v.kind, allowed), cels = profile[kind], starts = strikeStarts(kind, cels);
-  const time = s.num(v.time, 0, cels.reduce((sum, cel) => sum + cel.duration, 0), 'time');
-  const contacts = v.contacts === undefined ? undefined : (Array.isArray(v.contacts) && v.contacts.length ? v.contacts : [undefined])
-    .map(strike => s.int(strike, 0, starts.length - 1, 'contacts'));
-  if (contacts?.some((strike, i) => i > 0 && strike <= contacts[i - 1]! || starts[strike]! > time + 1e-9)) {
-    throw new SnapshotError('Снимок: выполненные контакты не соответствуют моменту приёма.');
-  }
+  const kind = parseAttack(s, v.kind, allowed), cels = profile[kind];
+  const time = s.num(v.time, 0, Number.MAX_SAFE_INTEGER, 'time');
+  const contacts = v.contacts === undefined ? undefined : (Array.isArray(v.contacts) ? v.contacts : [undefined]).map(strike => {
+    if (typeof strike !== 'number' || !Number.isInteger(strike)) s.bad('contacts');
+    return strike;
+  });
   const connected = s.bool(v.connected, 'connected');
   const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'], 'result');
   const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'], 'opening');
@@ -217,17 +225,14 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   if (launched !== undefined && kind !== 'shot' && kind !== 'shotDown') {
     throw new SnapshotError('Снимок: запущенный снаряд указан у приёма, который его не выпускает.');
   }
-  const opened = contacts?.includes(0) ?? false;
-  if (connected !== !!contacts?.length || connected !== (result !== undefined) ||
-    ((kind === 'ram' || kind === 'counter') ? opened !== (opening !== undefined) : opening !== undefined)) {
-    throw new SnapshotError('Снимок: результат приёма не соответствует выполненным контактам.');
-  }
-  if (v.hand !== undefined && kind !== 'heavy') throw new SnapshotError('Снимок: рука указана у приёма без смены рук.');
+  const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, HANDS.hand, 'hand');
+  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels);
+  if (fault) rejectActionFact(s, fault);
   return {
     kind, time, connected,
     ...(v.chain === undefined ? {} : { chain: s.int(v.chain, 0, combatData.commands.maxChain, 'chain') }),
     ...(v.lunge === undefined ? {} : { lunge: s.num(v.lunge, 0, 120, 'lunge') }),
-    ...(v.hand === undefined ? {} : { hand: s.oneOf(v.hand, HANDS.hand, 'hand') }),
+    ...(hand === undefined ? {} : { hand }),
     ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
     ...(v.exec === undefined ? {} : { exec: s.int(v.exec, 1, 1e9, 'exec') }),
     ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
@@ -429,7 +434,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
     dirtFlick: parseDirtFlick(v.dirtFlick),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
-    shot: parseShot(v.shot, { player: hero, worker: dummy }),
+    // A window that still names a live aim must match that execution; a released aim cannot rearm (#721).
+    shot: bindShotWindows(player, worker, hero, dummy, parseShot(v.shot, { player: hero, worker: dummy })),
     // Files written before Case Closed (#733) carry no folder field: no window and no pass are live.
     folder: parseFolder(v.folder, { player: hero, worker: dummy }),
     // Files written before the dog (#568) carry no field: no dog is live.
@@ -596,16 +602,21 @@ function parseDirtFlick(raw: unknown): DirtFlickState {
  * distances or remaining times reject the whole file, and so does a live window or
  * flight of a seat that does not grant the aim.
  */
+function bindShotWindows(
+  player: SnapshotFighter, worker: SnapshotFighter, hero: SeatContract, dummy: SeatContract, shot: ShotState,
+): ShotState {
+  for (const owner of ['player', 'worker'] as const) {
+    const fighter = owner === 'player' ? player : worker;
+    const seat = owner === 'player' ? hero : dummy;
+    const fault = pendingShotFault({ owner, action: fighter.action, pending: shot.pending[owner], grants: seat.grants });
+    if (fault) throw new SnapshotError(fault);
+  }
+  return shot;
+}
 function parseShot(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): ShotState {
   const grants = (owner: 'player' | 'worker', kind: 'shot' | 'shotDown'): void => {
     if (!seats[owner].grants.includes(kind)) {
       throw new SnapshotError(`Снимок: выстрел: ${owner}: у бойца «${seats[owner].id}» нет способности «${kind}», поэтому выстрел невозможен.`);
-    }
-  };
-  /** An armed window does not store its aim, so either granted aim can legitimately own it. */
-  const grantsAim = (owner: 'player' | 'worker'): void => {
-    if (!seats[owner].grants.includes('shot') && !seats[owner].grants.includes('shotDown')) {
-      throw new SnapshotError(`Снимок: выстрел: ${owner}: у бойца «${seats[owner].id}» нет способности «shot», поэтому окно выпуска невозможно.`);
     }
   };
   if (raw === undefined) return initialShotState();
@@ -625,7 +636,6 @@ function parseShot(raw: unknown, seats: { player: SeatContract; worker: SeatCont
     inner.keys(p, ['owner', 'exec', 'remaining']);
     const named = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
     if (named !== owner) inner.bad('owner');
-    grantsAim(owner);
     return { owner: named, exec: inner.int(p.exec, 1, 1e9, 'exec'), remaining: inner.num(p.remaining, 0, Math.max(combatData.shot.release, combatData.shot.down.release), 'remaining') };
   };
   const pending = { player: window(pendingRaw.player, 'player'), worker: window(pendingRaw.worker, 'worker') };
