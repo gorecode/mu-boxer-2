@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Спецприёмы участкового</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #211a1b; color: #faebdc }
+  body { max-width: 1160px; margin: auto; padding: 28px clamp(14px, 3vw, 42px) 48px }
+  h1, h2, h3, p { margin: 0 }
+  h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.05; letter-spacing: -.038em }
+  header p { margin-top: 12px; color: #d7bcaf }
+  section { margin-top: 35px }
+  h2 { margin-bottom: 12px; font-size: 24px }
+  h3 { font-size: 17px }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px }
+  figure { margin: 0; overflow: hidden; border: 1px solid #6b4847; border-radius: 5px; background: #312323 }
+  img { display: block; width: 100%; height: auto; background: #725047 }
+  figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 14px }
+  a { color: #f3bf97; text-underline-offset: .2em; display: inline-flex; min-height: 44px; align-items: center }
+  a:focus-visible { outline: 2px solid #fbdbc1; outline-offset: 3px }
+  footer { margin-top: 22px }
+</style>
+</head>
+<body>
+<header>
+  <h1>Спецприёмы участкового</h1>
+  <p>Покадровые прототипы на игровых спрайтах. Обычная скорость и замедление ×4.</p>
+</header>
+<main>
+  <section aria-labelledby="shot">
+    <h2 id="shot">Выстрел со временем полёта</h2>
+    <div class="grid">
+      <figure><img src="shot-straight.gif" width="832" height="468" alt="После вспышки Боксёр приседает, и пуля проходит выше">
+        <figcaption><h3>Прямой</h3><div class="links"><a href="shot-straight.gif">GIF</a><a href="shot-straight-slow.gif">Замедление ×4</a></div></figcaption></figure>
+      <figure><img src="shot-down.gif" width="832" height="468" alt="Пуля летит вниз и достаёт присевшего Боксёра">
+        <figcaption><h3>Вниз</h3><div class="links"><a href="shot-down.gif">GIF</a><a href="shot-down-slow.gif">Замедление ×4</a></div></figcaption></figure>
+    </div>
+  </section>
+  <section aria-labelledby="folder">
+    <h2 id="folder">«Дело закрыто»</h2>
+    <div class="grid">
+      <figure><img src="folder-hit.gif" width="832" height="468" loading="lazy" alt="Участковый бросает вращающуюся папку, при попадании разлетаются листы">
+        <figcaption><h3>Попадание</h3><div class="links"><a href="folder-hit.gif">GIF</a><a href="folder-hit-slow.gif">Замедление ×4</a></div></figcaption></figure>
+      <figure><img src="folder-block.gif" width="832" height="468" loading="lazy" alt="Боксёр поднимает блок, папка раскрывается перед ним">
+        <figcaption><h3>Блок</h3><div class="links"><a href="folder-block.gif">GIF</a><a href="folder-block-slow.gif">Замедление ×4</a></div></figcaption></figure>
+    </div>
+  </section>
+  <section aria-labelledby="slide">
+    <h2 id="slide">«Пройдёмте»</h2>
+    <div class="grid">
+      <figure><img src="slide-hit.gif" width="832" height="468" loading="lazy" alt="Участковый скользит вперёд и попадает выпадающей дубинкой">
+        <figcaption><h3>Попадание</h3><div class="links"><a href="slide-hit.gif">GIF</a><a href="slide-hit-slow.gif">Замедление ×4</a></div></figcaption></figure>
+      <figure><img src="slide-block.gif" width="832" height="468" loading="lazy" alt="Боксёр блокирует удар, скольжение участкового заканчивается перед защитой">
+        <figcaption><h3>Блок</h3><div class="links"><a href="slide-block.gif">GIF</a><a href="slide-block-slow.gif">Замедление ×4</a></div></figcaption></figure>
+      <figure><img src="slide-whiff.gif" width="832" height="468" loading="lazy" alt="Боксёр успевает отойти за предел досягаемости выпада">
+        <figcaption><h3>Промах</h3><div class="links"><a href="slide-whiff.gif">GIF</a><a href="slide-whiff-slow.gif">Замедление ×4</a></div></figcaption></figure>
+    </div>
+  </section>
+</main>
+<footer><a href="contact-sheet.jpg">Контактный лист всех GIF</a></footer>
+</body>
+</html>
