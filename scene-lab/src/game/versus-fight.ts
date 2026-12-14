@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { applyDomTranslations, i18n, onLocaleChange } from '../i18n/index.ts';
 import { attachPairKeyboard, attachPairTouch, createPairInput, settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
-import { TAP_SLOP_PX } from '../input/tap-gesture.ts';
+import { TAP_SLOP_PX, TechniqueTaps } from '../input/tap-gesture.ts';
 import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type PairDeviceId } from '../input/pair-seats.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
@@ -692,6 +692,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     pair.setCpuSeat(next.p2Controller === 'ai' ? 'p2' : null);
     pair.clear();
     pauseTouchGates.clear();
+    pauseTaps.retire();
     camera.reset(round.state);
     driver.reset();
     paused = false;
@@ -738,6 +739,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       driver.reset();
     }
     paused = true;
+    // A chip press recorded before this scope opened cannot toggle the round on
+    // its lift: the pause itself is the new owner of the screen.
+    pauseTaps.retire();
     pair.setRebind(true);
     if (match.suspended !== kind) apply(kind === 'disconnect' && seat ? { type: 'disconnect', seat } : kind === 'focus' ? { type: 'focus' } : { type: 'pause' });
     else paintChrome();
@@ -752,6 +756,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     pauseTouchGates.clear();
     pair.setRebind(false);
     paused = false;
+    pauseTaps.retire();
     showGuide(false);
     audio.setEnabled(soundEnabled);
     audio.resume();
@@ -872,24 +877,24 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   // chip finger is still down — through the same togglePause the click and the
   // keyboard use. The tap's own click joins the release gate, so a lone finger
   // still pauses once; a drag off the chip or a cancelled gesture activates
-  // nothing and gates its click the way a held combat release does.
-  const pauseTaps = new Map<number, { x: number; y: number; cancelled: boolean }>();
+  // nothing and gates its click the way a held combat release does. The shared
+  // gesture layer owns its contact, slop and owner scope; opening or leaving the
+  // pause retires presses from the previous screen.
+  const pauseTaps = new TechniqueTaps<true>();
   pauseChip?.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') return;
-    pauseTaps.set(event.pointerId, { x: event.clientX, y: event.clientY, cancelled: false });
+    pauseTaps.press(event.pointerId, true, event.clientX, event.clientY);
   }, { signal });
-  pauseChip?.addEventListener('pointercancel', event => pauseTaps.delete(event.pointerId), { signal });
+  pauseChip?.addEventListener('pointercancel', event => pauseTaps.cancel(event.pointerId), { signal });
   // Implicit capture keeps the moves arriving at the chip after the finger has
   // left it. Past the shared tap slop the gesture is a drag for good: coming
   // back over the chip before lifting does not make it a tap again (#499).
   pauseChip?.addEventListener('pointermove', event => {
-    const tap = pauseTaps.get(event.pointerId);
-    if (tap && !tap.cancelled && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > TAP_SLOP_PX) tap.cancelled = true;
+    pauseTaps.move(event.pointerId, event.clientX, event.clientY);
   }, { signal });
   pauseChip?.addEventListener('pointerup', event => {
     if (event.pointerType === 'mouse') return;
-    const tap = pauseTaps.get(event.pointerId);
-    pauseTaps.delete(event.pointerId);
+    const tap = pauseTaps.release(event.pointerId);
     if (!tap) return;
     // Implicit capture still routes the lift to the chip after the finger has
     // left it, so the travel alone would pause from a slide off the edge
@@ -897,7 +902,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     // and the gesture must not have crossed the slop on the way there (#499).
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const overChip = !!hit && !!pauseChip && pauseChip.contains(hit);
-    const clean = !tap.cancelled && overChip && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= TAP_SLOP_PX && pauseTaps.size === 0;
+    const clean = tap.clean && overChip && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= TAP_SLOP_PX
+      && pauseTaps.pointerIds().length === 0;
     if (clean) togglePause();
     // After the toggle, which drops the gate sample: this tap's click (a lone
     // finger still synthesizes one) must not toggle a second time. A rejected

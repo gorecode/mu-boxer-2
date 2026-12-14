@@ -1,7 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, deriveHurt, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
-import { boxerPose, jabFrame, crossFrame, idleFallbackStatePose, idleFallbackWalkDraw, walkFrame, workerWalkFrame } from './boxer-animation.ts';
+import { boxerPose, jabFrame, crossFrame, idleFallbackStatePose, idleFallbackWalkDraw, registeredDraw, walkFrame, workerWalkFrame } from './boxer-animation.ts';
 import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
@@ -57,7 +57,18 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // reactions and ending keep the idle envelope. The baton is his only melee
   // strike; the shots carry no strike art, so their hit side stays empty. The
   // family — declared in the descriptor registry — selects this resolver.
+  // The Officer's registered poses (#722) resolve through one pose result:
+  // the drawing (frame set and frame) and the measured contact geometry of
+  // that same drawing come from a single registration, so the displayed
+  // crouch, low guard, walk, stance and every launcher cel collide with their
+  // own envelope. The registered walk C cel, the crouch A and low guard A
+  // envelopes and every action's measured keys are read from the registration;
+  // the high guard, the reactions and the summon explicitly keep the idle
+  // envelope. An officer family without a registration (a test fixture with a
+  // foreign walk set) keeps the former control-family fallback below.
   if (fighterGeometryFamily(character, fighters) === 'officer') {
+    const registered = registeredDraw(character, f, 0, fighters, catalog);
+    if (registered) return { hurt: registered.hurt.map(world), hit: registered.hit.map(world) };
     const clip = f.action?.kind === 'shot' ? 'shot' as const
       : f.action?.kind === 'shotDown' ? 'shotDown' as const
       : f.action?.kind === 'folder' ? 'folder' as const

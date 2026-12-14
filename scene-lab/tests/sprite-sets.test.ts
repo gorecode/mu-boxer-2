@@ -4,7 +4,7 @@ import { ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '.
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
 import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
-import { SpriteManifestError, poseLimit as setPoseLimit, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
+import { SpriteManifestError, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 type RawManifest = Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number }[]>;
@@ -26,11 +26,12 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   const manifest = validateSpriteManifest(runtimeManifest);
   for (const kind of ATTACK_IDS) {
     const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), category = officer ? 'officer' : worker ? 'worker' : 'boxer';
-    assert.equal(poseLimit(kind), officer ? spriteSets.officer.count - 1 : setPoseLimit(worker), kind);
-    assert.equal(poseLimit(kind), spriteSets[category].count - 1, kind);
+    const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer' : category;
+    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : setPoseLimit(worker), kind);
+    assert.equal(poseLimit(kind), spriteSets[clipCategory].count - 1, kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
-      assert.ok(manifest[category][cel.pose], `${kind}: pose ${cel.pose} has no drawing`);
+      assert.ok(manifest[clipCategory][cel.pose], `${kind}: pose ${cel.pose} has no drawing`);
     }
   }
   // The base pose sets are the only pose-indexed geometry; extra drawings have their own frame lists.

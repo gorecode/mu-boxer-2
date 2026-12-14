@@ -1,5 +1,9 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey } from './cpu-policy-keys.ts';
+import {
+  OFFICER_POSE_REGISTRATION, PoseRegistrationError, registeredClip, registeredPose,
+  validatePoseRegistration, type PoseRegistration,
+} from './pose-registration.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
 import type { CharacterId, GetupPolicy, MatchConfig, PressButton, Seat } from './types.ts';
 
@@ -81,6 +85,14 @@ export interface FighterDescriptor {
     readonly reactions: 'poses' | 'idle';
     /** Approved state poses by live stance; absent or partial maps keep the fighter's own fallback per state. */
     readonly states?: StatePoses;
+    /**
+     * The explicit pose registration (#722). When declared, every drawing of the
+     * fighter resolves through it: the idle cels, the walk clip, the state poses
+     * and every granted attack's cels bind their frame set, frame and measured
+     * contact geometry once, and presentation and geometry read the same result.
+     * Absent keeps the control-family pose fallback for fighters not yet migrated.
+     */
+    readonly poses?: PoseRegistration;
   };
   /** Buttons the seat's human command recognizer answers; empty is a complete idle-only fighter. */
   readonly commands: readonly PressButton[];
@@ -182,6 +194,42 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
     }
     states = freeze({ ...raw }) as StatePoses;
   }
+  // The explicit pose registration (#722) is validated before the descriptor is
+  // accepted: a missing binding, a frame outside its set, a missing measured
+  // zone or a cross-set walk/state/clip drawing is an authoring error, so a live
+  // actor can never draw one pose and collide with another.
+  let poses: PoseRegistration | undefined;
+  if (art.poses !== undefined) {
+    try {
+      poses = validatePoseRegistration(art.poses as PoseRegistration);
+      const idleBindings = idlePoses.map(pose => registeredPose(poses!, pose));
+      const idleContact = JSON.stringify(idleBindings[0]!.contact);
+      if (idleBindings.some(binding => binding.set !== set || JSON.stringify(binding.contact) !== idleContact)) {
+        return fail(id, 'art.poses', 'the idle clip drawings must register one shared base-set contact envelope');
+      }
+      if (walk) {
+        for (const pose of walk.poses) {
+          const binding = registeredPose(poses, pose);
+          if (binding.set !== walk.set) return fail(id, 'art.poses', `walk pose ${pose} draws ${binding.set} but the clip declares ${walk.set}`);
+        }
+      }
+      for (const [state, pose] of Object.entries(states ?? {})) {
+        if (registeredPose(poses, pose).set !== set) return fail(id, 'art.poses', `state ${state} draws outside the base set ${set}`);
+      }
+      for (const ability of d.grants as readonly VoluntaryAbility[]) {
+        if (NON_ATTACK_ABILITIES.includes(ability)) continue;
+        const clip = registeredClip(poses, ability);
+        for (const cel of combatData.moves[ability as Attack].cels) {
+          if (!clip.poses.some(binding => binding.pose === cel.pose)) {
+            return fail(id, 'art.poses', `move ${JSON.stringify(ability)} draws pose ${cel.pose} outside its registered ${clip.set} set`);
+          }
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof PoseRegistrationError)) throw error;
+      return fail(id, 'art.poses', error.message);
+    }
+  }
   if (!Array.isArray(d.commands) || d.commands.some(entry => !COMMAND_BUTTONS.includes(entry as PressButton))) {
     return fail(id, 'commands', `must list the answered buttons of ${COMMAND_BUTTONS.join(', ')}`);
   }
@@ -210,7 +258,7 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
   // The registry entry carries the validated, normalized art references, not the raw input.
   return freeze({
     ...(value as FighterDescriptor),
-    art: { spriteSet: set as SpriteCategory, idle, walk, reactions: art.reactions as 'poses' | 'idle', states },
+    art: { spriteSet: set as SpriteCategory, idle, walk, reactions: art.reactions as 'poses' | 'idle', states, poses },
     poseLimit,
   });
 }
@@ -333,6 +381,7 @@ const OFFICER: FighterDescriptor = {
     walk: { poses: [2, 3, 4, 5, 6, 7], stride: 389 },
     reactions: 'idle',
     states: { crouch: 11, blockHigh: 12, blockLow: 13, hurt: 14, falling: 15, down: 16 },
+    poses: OFFICER_POSE_REGISTRATION,
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
   grants: ['walk', 'crouch', 'block', 'shot', 'shotDown', 'folder', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'],
@@ -451,10 +500,12 @@ export function fighterIdlePose(id: CharacterId, time: number, source: FighterRe
 
 /**
  * The rule-bearing slice of the registry for the rules identity: capabilities,
- * vitals and geometry references, the policy keys and the declared walk clip
- * (#533) — its stride bounds the seat's walk phase and its drawings carry the
- * pose-bound contact geometry of that phase. Presentation-only data (roster
- * flag, name key, portrait, idle clip) stays out.
+ * vitals and geometry references, the policy keys, the declared walk clip
+ * (#533) and the pose-dependent art declarations (#722) — the state poses and
+ * the explicit pose registration bind a live pose to the hurt/contact geometry
+ * it collides with, so a registration change replays another contact.
+ * Presentation-only data (roster flag, name key, portrait, idle clip timing,
+ * idle drawing indices) stays out.
  */
 export function ruleBearingFighterData(source: FighterRegistry = FIGHTERS): Record<string, unknown> {
   return Object.fromEntries(source.ids.map(id => {
@@ -465,6 +516,8 @@ export function ruleBearingFighterData(source: FighterRegistry = FIGHTERS): Reco
       geometry: d.geometry,
       spriteSet: d.art.spriteSet,
       walk: d.art.walk ? { set: d.art.walk.set, poses: d.art.walk.poses, stride: d.art.walk.stride } : null,
+      states: d.art.states ?? null,
+      poses: d.art.poses ? { baseSet: d.art.poses.baseSet, base: d.art.poses.base, clips: d.art.poses.clips } : null,
       commands: d.commands,
       grants: d.grants,
       policy: d.policy ?? null,
