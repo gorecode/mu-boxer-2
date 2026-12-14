@@ -237,6 +237,24 @@ class PublishedAuditTest(RangeTest):
         self.publish.assert_called_once()
         self.assertEqual(json.loads((self.state / 'checkpoint.json').read_text())['revision'], HEAD)
 
+    def test_existing_manual_issue_marker_prevents_a_duplicate(self):
+        self.use_range([{'sha': HEAD, 'message': 'feat: a'}], {HEAD: dict(PR_A)})
+        self.entries = [pr_entry(HEAD, 99, findings=[FINDING])]
+        directory = self.state / 'prs' / f'99-{HEAD}'
+        directory.mkdir(parents=True)
+        audit.write_json(directory / 'item.json', {**PR_A, 'kind': 'pr',
+                                                   'started': '2026-12-13T00:00:00+00:00'})
+        url = f'https://github.com/{audit.REPO}/issues/1'
+        issue = {'user': {'login': audit.OWNER}, 'html_url': url,
+                 'body': f'<!-- swarm-audit:{HEAD}:one -->\n## Observed behavior\n'}
+        self.deliver_control.stop()
+        with patch.object(audit, 'command', return_value=audit.OWNER) as cli, \
+             patch.object(audit, 'gh_json', return_value=[[issue]]):
+            audit.run(self.state)
+        self.assertEqual([call.args[0] for call in cli.call_args_list],
+                         [['gh', 'api', 'user', '--jq', '.login']])
+        self.assertEqual(self.publish.call_args.args[2], [url])
+
     def test_interrupted_issue_creation_keeps_one_issue_and_one_retry(self):
         self.use_range([{'sha': HEAD, 'message': 'feat: a'}], {HEAD: dict(PR_A)})
         self.entries = [pr_entry(HEAD, 99, findings=[FINDING])]

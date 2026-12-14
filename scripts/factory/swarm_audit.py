@@ -536,7 +536,9 @@ def deliver_pr(batch, report, directory):
 
 
 def deliver_range_item(item, report, batch, directory):
-    delivery = {**item, 'started': batch['started'], 'main': batch.get('main')}
+    metadata = read_item(directory) or {}
+    delivery = {**item, 'started': metadata.get('started') or batch['started'],
+                'main': batch.get('main')}
     urls = deliver(report, delivery, directory) if report['findings'] else []
     if item['kind'] == 'pr':
         try:
