@@ -56,6 +56,11 @@ test('every covered rule section changes the digest while the same values keep i
     ['fighter geometry family', data => { data.fighters.worker!.geometry = 'boxer'; }],
     ['fighter walk stride', data => { (data.fighters.worker!.walk as { stride: number }).stride = 60; }],
     ['fighter policy', data => { data.fighters.worker!.policy = null; }],
+    ['fighter state poses', data => { (data.fighters.officer!.states as Record<string, number>).crouch = 12; }],
+    ['fighter pose contact', data => {
+      const poses = data.fighters.officer!.poses as { base: { contact: { table: string; entry?: number } }[] };
+      poses.base[11]!.contact = { table: 'officer' };
+    }],
   ];
   for (const [name, mutate] of sections) {
     const data = clonePayload();
@@ -68,10 +73,10 @@ test('presentation-only descriptor data stays outside the rules identity', () =>
   const current = currentRulesIdentity().digest;
   const data = JSON.parse(JSON.stringify(currentRulesData())) as Record<string, unknown>;
   assert.equal(rulesDigest(data), current);
-  // The descriptor slice itself carries no portrait, name or idle clip to mutate:
-  // the rule-bearing projection only names what moves the simulation.
+  // The descriptor slice itself carries no portrait, name or idle clip timing to
+  // mutate: the rule-bearing projection only names what moves the simulation.
   const fighter = (data.fighters as Record<string, Record<string, unknown>>).officer!;
-  assert.deepEqual(Object.keys(fighter).sort(), ['commands', 'control', 'geometry', 'getup', 'grants', 'policy', 'spriteSet', 'vitals', 'walk']);
+  assert.deepEqual(Object.keys(fighter).sort(), ['commands', 'control', 'geometry', 'getup', 'grants', 'policy', 'poses', 'spriteSet', 'states', 'vitals', 'walk']);
 });
 
 /** The identity payload of a registry: the catalog plus that registry's rule-bearing descriptor slice. */
@@ -97,7 +102,7 @@ test('the walk data that phases a cycle and carries pose geometry joins the rule
   }
 });
 
-test('portrait, localized name, roster flag and idle clip stay outside the rules identity (#533)', () => {
+test('portrait, localized name, roster flag and idle clip timing stay outside the rules identity (#533)', () => {
   const current = currentRulesIdentity().digest;
   const cosmetic = defineFighterRegistry(FIGHTERS.ids.map(id => {
     const d = FIGHTERS.descriptor(id);
@@ -106,7 +111,10 @@ test('portrait, localized name, roster flag and idle clip stay outside the rules
       roster: !d.roster,
       name: { key: `renamed-${d.name.key}` },
       portrait: `art/fight/renamed-${d.id}.webp`,
-      art: { ...d.art, idle: { poses: d.art.idle.poses.map(pose => pose + 1), durationsMs: d.art.idle.durationsMs.map(() => 500) } },
+      // The registered idle drawings share one contact envelope, so their order
+      // and the breathing durations are presentation; a drawing that moved the
+      // collision would be a registration error, not cosmetic data.
+      art: { ...d.art, idle: { poses: [...d.art.idle.poses].reverse(), durationsMs: d.art.idle.durationsMs.map(() => 500) } },
     } as FighterDescriptor;
   }));
   assert.equal(rulesDigest(payloadOf(cosmetic)), current);
