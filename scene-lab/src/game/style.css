@@ -1377,7 +1377,13 @@
   white-space: normal;
   touch-action: pan-y;
 }
-.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button:nth-child(-n+2) { position: sticky; top: 0; z-index: 1; background: #3a2732; }
+/* The leg pair stays pinned above the scrolling macros (#455) — they are
+   primary actions — and so does every button a chord row names (#726): the
+   pin set composes from the guide rows' own touch groups, so a group never
+   splits between the pinned base and the scrolled techniques. */
+.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button[data-input="leadKick"],
+.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button[data-input="rearKick"],
+.game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button[data-touch-chord="true"] { position: sticky; top: 0; z-index: 1; background: #3a2732; }
 /* The Worker macros belong to a worker seat: the panel follows the seat's fighter. */
 .game-fight:has(.versus-fight[data-touch-seat]) .technique-controls button[data-fighter] { display: block; }
 /* A paused match or a finished board owns the screen: the panel keeps its room
@@ -1505,8 +1511,9 @@
 .versus-fight #versus-pause-devices span:last-child { color: var(--p2); }
 .versus-fight #versus-moves, .versus-fight #versus-device-panel, .versus-fight #versus-settings-host { min-height: 0; flex: 1 1 auto; overflow: auto; }
 .versus-fight #versus-guide-list { margin: 8px 0; padding: 0; list-style: none; max-height: min(45vh, 320px); overflow: auto; font-family: Arial, sans-serif; font-weight: 700; font-style: normal; }
-.versus-fight #versus-guide-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 42px; padding: 7px 0; border-bottom: 1px solid #f3dec244; font-size: 16px; }
-.versus-fight #versus-guide-list li > :last-child { text-align: right; }
+/* The row layout contract is the shared combat-guide row (#726); the shell keeps
+   its approved skin: the centered pair, the separator rhythm and the row height. */
+.versus-fight #versus-guide-list li { align-items: center; min-height: 42px; padding: 7px 0; border-bottom: 1px solid #f3dec244; }
 .versus-fight #versus-guide-name { margin: 12px 0; color: var(--paper); font: inherit; font-size: 26px; text-transform: uppercase; }
 .versus-guide-seats { display: flex; gap: 8px; }
 .versus-fight .versus-guide-seats button { width: auto; flex: 1 1 0; min-width: 0; padding: 8px; text-align: center; }

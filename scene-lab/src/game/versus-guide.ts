@@ -260,3 +260,19 @@ export function versusGuideRow(entry: GuideEntry, context: GuideRowContext): Gui
     touchActions: rowTouchActions(entry, context.character, context.registry),
   };
 }
+
+/**
+ * Panel actions the repertoire needs together with another action (#726): a
+ * row whose touch group holds two or more actions pins every button it names,
+ * because that group must stay co-visible inside the gameplay area. Rows that
+ * quote a single direct button (the shots, the shepherd call, a lone leg)
+ * leave their button free to join the independently scrolled techniques.
+ */
+export function versusChordActions(entries: readonly GuideEntry[], character: CharacterId, source: FighterRegistry): ReadonlySet<string> {
+  const actions = new Set<string>();
+  for (const entry of entries) {
+    const group = rowTouchActions(entry, character, source);
+    if (group.length > 1) for (const action of group) actions.add(action);
+  }
+  return actions;
+}

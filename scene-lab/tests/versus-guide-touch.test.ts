@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changeLocale } from '../src/i18n/index.ts';
 import { FIGHTERS, UnknownFighterError, defineFighterRegistry, type FighterDescriptor } from '../src/fight/fighters.ts';
-import { versusCommand, versusGuideEntries, versusRecipeLabels } from '../src/game/versus-guide.ts';
+import { versusChordActions, versusCommand, versusGuideEntries, versusRecipeLabels } from '../src/game/versus-guide.ts';
 
 /** Command of one move card as a touch seat driving that fighter reads it. */
 const touchCommand = (character: 'boxer' | 'worker' | 'officer', move: string, facing: 1 | -1 = 1): string => {
@@ -137,4 +137,27 @@ test('a touch seat reads the labels of the registered control path (#580)', () =
   // fighter prints the worker panel names, the boxer one keeps the core.
   assert.equal(versusRecipeLabels({ kind: 'touch' }, 'p1', 1, 'digger', registry).buttons.leadKick, 'ПОДСЕЧКА');
   assert.equal(versusRecipeLabels({ kind: 'touch' }, 'p1', 1, 'scout', registry).buttons.leadKick, 'ПЕРЕДНЯЯ НОГА');
+});
+
+test('the chord actions name the touch buttons a command holds together (#726)', () => {
+  const chords = (character: 'boxer' | 'worker' | 'officer'): ReadonlySet<string> =>
+    versusChordActions(versusGuideEntries(character, FIGHTERS), character, FIGHTERS);
+  // The Officer sweep holds Down, both side buttons and the lead leg on one
+  // row, so all four pins ride the same chord set; the direct shot rows quote
+  // a single button and stay free for the independently scrolled techniques.
+  const officer = chords('officer');
+  for (const action of ['down', 'left', 'right', 'leadKick', 'up', 'light', 'heavy', 'block']) {
+    assert.ok(officer.has(action), `the Officer chord set pins ${action}`);
+  }
+  for (const action of ['shot', 'shotDown', 'dogSummon', 'rearKick', 'dodge']) {
+    assert.equal(officer.has(action), false, `the Officer solo row leaves ${action} unpinned`);
+  }
+  // The Worker's chords pair the shared buttons with the directions: the leg
+  // buttons belong to no chord row, so the panel's own leg pair keeps them.
+  const worker = chords('worker');
+  assert.deepEqual([...worker].sort(), ['block', 'dodge', 'down', 'heavy', 'left', 'light', 'right']);
+  assert.equal(worker.has('leadKick'), false);
+  assert.equal(worker.has('rearKick'), false);
+  // The Boxer's propped sweep needs the lead leg together with the directions.
+  assert.ok(chords('boxer').has('leadKick'));
 });
