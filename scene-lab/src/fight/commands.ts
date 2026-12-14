@@ -140,6 +140,20 @@ export function officerLungeChord(state: CommandState, input: Input, facing: num
   return true;
 }
 
+/**
+ * The Officer's forward → forward Case Closed window (#733): the same shared
+ * double-forward taps as the closing lunge, asked with the light button. The
+ * chord opens only without Down/Up, so the crouching punch and the standing
+ * baton launcher keep their plain routes; a resolved chord consumes the taps so
+ * one sequence starts one move.
+ */
+export function officerFolderChord(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || now - state.forwardDouble > combatData.commands.specialWindow) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
 /** Which aim the currently open chord window asks for; `null` when neither window is open (#627). */
 export function officerChordAim(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): 'shot' | 'shotDown' | null {
   if (!officerChordDown(state, input, facing, now, grounded) && !officerChord(state, input, facing, now, grounded)) return null;

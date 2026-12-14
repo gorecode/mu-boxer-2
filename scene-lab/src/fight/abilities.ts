@@ -3,6 +3,7 @@ import { continuesRecipe, lightHandOf, maxChain, meleeRoute, startsRecipe } from
 import { dashAvailable } from './dash.ts';
 import { specialReady } from './cooldowns.ts';
 import { dogSummonCalling } from './dog.ts';
+import { folderReady } from './folder.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
 import { seatRuntime, seatSlot } from './state.ts';
 import { FIGHTERS, type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from './fighters.ts';
@@ -14,7 +15,7 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch',
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch',
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
@@ -49,6 +50,10 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // for a button, a direct macro and a CPU request.
   const route = meleeRoute(ability);
   if (route && (route.stance === 'crouched' ? !p.crouch : p.crouch)) return false;
+  // Case Closed (#733) is a standing throw with its own one-live-folder limit:
+  // the held crouch cannot start it and a folder of this very seat still in the
+  // air keeps the next request refused, without touching the gun or the call cadence.
+  if (ability === 'folder' && (p.crouch || !folderReady(state, seat))) return false;
   const a = p.action;
   // A link-only route (#716) continues a landed recipe prefix: without a live
   // action there is no prefix, so the link is refused like any unowned start.

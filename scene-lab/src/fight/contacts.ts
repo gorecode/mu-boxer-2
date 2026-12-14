@@ -37,11 +37,14 @@ export class ContactResolver {
     // Shot contacts were gathered at their releases, before any damage of this step: a
     // simultaneous pair of releases resolves as one trade with the melee contacts (#520).
     const shots = this.context.shots.collect();
+    // The folder passes were swept at their own step, before any damage of this step: they join the same trade (#733).
+    const folders = this.context.folders.collect();
     const contacts = [this.contact(s, 'player', 'worker'), this.contact(s, 'worker', 'player')];
     // Both contacts exist before any damage: a trade lands for both seats or for neither.
     for (const contact of contacts) if (contact) this.applyContact(s, contact);
     for (const clod of clods) this.context.projectiles.apply(clod);
     for (const contact of shots) this.context.shots.apply(contact);
+    for (const contact of folders) this.context.folders.apply(contact);
     this.context.projectiles.expire();
   }
   private contact(s: Fight, from: Contact['from'], to: Contact['to']): Contact | null {

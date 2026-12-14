@@ -44,7 +44,7 @@ const NO_FIREARM = officerVariant('owned-specials-no-firearm', without('shot', '
 /** The stock melee kit without the dog call: the loaded gun is the one owned special. */
 const NO_DOG = officerVariant('owned-specials-no-dog', without('dogSummon'));
 /** The stock melee kit with neither special, the clean #708 fixture. */
-const NO_SPECIALS = officerVariant('owned-specials-none', without('shot', 'shotDown', 'dogSummon'));
+const NO_SPECIALS = officerVariant('owned-specials-none', without('shot', 'shotDown', 'folder', 'dogSummon'));
 
 type TargetStance = 'stand' | 'crouch';
 

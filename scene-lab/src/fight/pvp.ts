@@ -92,6 +92,10 @@ export class PvPRound {
   dogOf(seat: Seat): { available: boolean } { return this.session.dogOf(seat); }
   /** The seat's voluntary dog-call request: one shared-gate revalidation, then the call sequence (#568). */
   requestDogSummon(seat: Seat): boolean { return this.session.requestDogSummon(seat); }
+  /** The live Case Closed contract of one seat: whether the gate would start it and whether a pass is live (#733). */
+  folderOf(seat: Seat): { available: boolean; live: boolean } { return this.session.folderOf(seat); }
+  /** The seat's voluntary folder request: one shared-gate revalidation, then the throw (#733). */
+  requestFolder(seat: Seat): boolean { return this.session.requestFolder(seat); }
 }
 
 /** Convenience factory mirroring the ordinary host entry. */

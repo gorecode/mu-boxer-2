@@ -69,7 +69,7 @@ export interface Fighter {
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
 }
 export interface FightEvent {
-  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog';
+  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog' | 'folder';
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
   /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
   projectile?: ProjectileEvent;
@@ -77,6 +77,8 @@ export interface FightEvent {
   shot?: ShotEvent;
   /** Present only on `dog` events: one step of a seat's shepherd summon (#568). */
   dog?: DogEvent;
+  /** Present only on `folder` events: the release, contact, expiry or interruption of one folder pass (#733). */
+  folder?: FolderEvent;
 }
 export type DirtFlickOutcome = 'face' | 'body' | 'blocked';
 /** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
@@ -155,6 +157,37 @@ export interface ShotState {
   ammo: { player: number; worker: number };
   pending: { player: ShotPending | null; worker: ShotPending | null };
 }
+/** Outcome of one folder pass (#733): a clean hit or a facing standing guard meeting the papers. */
+export type FolderOutcome = 'hit' | 'blocked';
+/**
+ * Readonly lifecycle payload of the spinning folder (#733): `release` at the armed
+ * boundary, `contact` with the resolved outcome, `expire` of an unhit pass at the
+ * authored range or the arena edge, and `cancel` of a window an interruption or a
+ * replaced execution disarmed before the throw.
+ */
+export interface FolderEvent {
+  phase: 'release' | 'contact' | 'expire' | 'cancel';
+  owner: 'player' | 'worker';
+  outcome?: FolderOutcome;
+  reason?: 'range' | 'arena' | 'interrupted' | 'replaced';
+}
+/**
+ * One armed folder-release window: the boundary waits on the unfrozen fight clock,
+ * frozen by pause and hitstop. `exec` names the folder execution that armed it; a
+ * cleared or replaced execution disarms the window without spawning a folder.
+ */
+export interface FolderPending { owner: 'player' | 'worker'; exec: number; remaining: number }
+/** One flying folder: a stable per-session id, the launch-time facing and its world position and age. */
+export interface FolderFlight { id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1; x: number; y: number; age: number }
+/**
+ * Session-owned Case Closed state (#733): one armed release window per seat and at
+ * most one live folder per seat. A folder is independent of its thrower after the
+ * release and is consumed by its single contact, the authored range or the arena edge.
+ */
+export interface FolderState {
+  pending: { player: FolderPending | null; worker: FolderPending | null };
+  active: FolderFlight[];
+}
 /**
  * Session-owned readiness of the opt-in special cooldowns (#641): the fight-clock second
  * when each seat may ask for the special again, disarmed at 0. Both shot aims share the
@@ -210,6 +243,8 @@ export interface Fight {
   dirtFlick: DirtFlickState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
+  /** Armed folder-release windows and the live spinning folder of each seat (#733). */
+  folder: FolderState;
   /** Live dog summons of each seat (#568); idle until a seat owns the call. */
   dogSummon: DogSummonState;
   /** Per-seat readiness of the opt-in shared special cooldowns (#641); every seat starts ready. */

@@ -45,6 +45,13 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'batonUpper', group: 'punches', move: 'batonUpper', steps: [{ hold: ['down'], button: 'heavy' }], copy: blank('batonUpper') },
   { id: 'batonUpperStand', group: 'punches', move: 'batonUpperStand', steps: [{ hold: ['up'], button: 'light' }], copy: blank('batonUpperStand') },
   { id: 'batonLunge', group: 'punches', move: 'batonLunge', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }], copy: blank('batonLunge') },
+  {
+    id: 'folder', group: 'punches', move: 'folder', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'light' }],
+    copy: {
+      ru: { label: 'Дело закрыто', use: 'Папка летит вперёд по высокой линии и достаёт стоящего на средней дистанции; листы разлетаются на контакте.', limit: 'Одна живая папка на место: присевший уходит из-под линии, встречный стоячий блок принимает удар без урона. Патроны и вызов собаки не расходуются.' },
+      en: { label: 'Case Closed', use: 'The folder flies forward on a high line and reaches a standing target at medium range; the papers scatter at contact.', limit: 'One live folder per seat: a crouching target slips below the line and a facing standing guard takes it without health damage. Cartridges and the dog cadence stay untouched.' },
+    },
+  },
   { id: 'officerCrouchKick', group: 'punches', move: 'officerCrouchKick', steps: [{ hold: ['down'], button: 'leadKick' }], copy: blank('officerCrouchKick') },
   { id: 'officerRearKick', group: 'kicks', move: 'officerRearKick', steps: [{ button: 'rearKick' }], copy: blank('officerRearKick') },
   { id: 'lowHigh', group: 'punches', move: 'lowHigh', steps: [{ hold: ['down'], button: 'heavy' }], copy: blank('lowHigh') },

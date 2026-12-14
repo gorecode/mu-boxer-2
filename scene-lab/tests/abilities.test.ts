@@ -13,7 +13,7 @@ function fight(p2: MatchConfig['p2'] = 'worker'): Fight {
 }
 
 test('grants are explicit per character: the Officer owns walking, the guards, both shots, the dog call, both baton links and both lights, and a defined catalog move grants nothing', () => {
-  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+  assert.deepEqual(gate.granted('officer'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'folder', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
 
   assert.ok(gate.granted('boxer').includes('jab'));
   assert.ok(!gate.granted('boxer').includes('poke'));
@@ -66,7 +66,7 @@ test('the Officer reads walking, the guards, the shots and the baton as his avai
     s.worker.x = s.player.x + gap;
     // The neutral stance lists the standing routes only: the crouched kit waits
     // for its held crouch and the linked return for its landed starter (#716).
-    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerRearKick', 'officerLeadKick'], `gap ${gap}`);
+    assert.deepEqual(gate.available(s, 'p2'), ['walk', 'crouch', 'block', 'shot', 'shotDown', 'folder', 'dogSummon', 'baton', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerRearKick', 'officerLeadKick'], `gap ${gap}`);
 
     assert.equal(gate.allows(s, 'p2', 'poke'), false);
     assert.equal(gate.allows(s, 'p2', 'walk'), true);

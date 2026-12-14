@@ -60,6 +60,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   if (fighterGeometryFamily(character, fighters) === 'officer') {
     const clip = f.action?.kind === 'shot' ? 'shot' as const
       : f.action?.kind === 'shotDown' ? 'shotDown' as const
+      : f.action?.kind === 'folder' ? 'folder' as const
       : f.action?.kind === 'baton' ? 'baton' as const
       : f.action?.kind === 'batonReturn' ? 'batonReturn' as const
       : f.action?.kind === 'batonUpper' ? 'batonUpper' as const
