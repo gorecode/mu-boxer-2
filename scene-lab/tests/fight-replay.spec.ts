@@ -215,6 +215,15 @@ test('an impossible action checkpoint is refused at import instead of adopted (#
   await expect(page.locator('#replay-play')).toBeDisabled();
   await expect(page.locator('#replay-hud')).toBeHidden();
 
+  // One contact cannot carry two outcomes. The same fact is refused by the moment codec.
+  data.final.player.action = { kind: 'counter', time: 0.35, connected: true, contacts: [0], opening: 'block', result: 'hit' };
+  const twoOutcomes = info.outputPath('forged-action-outcomes.json');
+  await writeFile(twoOutcomes, JSON.stringify(data));
+  await page.locator('#replay-file').setInputFiles(twoOutcomes);
+  await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#replay-status')).toContainText('недопустимое поле «opening»');
+  await expect(page.locator('#replay-play')).toBeDisabled();
+
   // A legal time with connection data the model cannot produce is refused by its own field.
   data.final.player.action = { kind: 'jab', time: 0.1, connected: false, contacts: [0] };
   const contradictory = info.outputPath('forged-action-connection.json');

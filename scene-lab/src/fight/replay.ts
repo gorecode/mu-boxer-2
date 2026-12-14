@@ -1,4 +1,5 @@
-import { createMoveCatalog, moves, strikeStarts, type Attack, type CelsSnapshot, type MoveCatalog } from './moves.ts';
+import { checkSharedActionFacts, type ActionFactFault } from './action-facts.ts';
+import { createMoveCatalog, moves, type Attack, type CelsSnapshot, type MoveCatalog } from './moves.ts';
 import { maxChain } from './commands.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FightSession } from './session.ts';
@@ -24,7 +25,8 @@ import type { DirectionFrame, FightEvent, FightView, InputEvent, MatchConfig, Ph
  * embedded move profile and the recorded seat composition; files of another
  * format version or another build are rejected as a whole before a session is
  * created. A recorded action checkpoint must fit the embedded profile's move
- * duration, strike windows and the model's connection bookkeeping.
+ * duration, strike windows and the model's connection bookkeeping. Those shared
+ * facts are decided once in `action-facts.ts` and reused by the moment codec.
  *
  * The seat composition (#516) rides in `config.match`: the registered fighter in
  * each DTO slot and the controllers the fight ran with. Validation derives every
@@ -367,40 +369,27 @@ function parseInputEvent(raw: unknown, where: string, humanAttacks: readonly Att
   s.keys(v, ['type', 'kind']);
   return { type, kind: s.oneOf(v.kind, humanAttacks, 'kind') };
 }
+function rejectReplayAction(s: ReturnType<typeof scope>, fault: ActionFactFault): never {
+  if (fault.field === 'hand') throw new ReplayError('Файл боя: рука указана у приёма без смены рук.');
+  return s.bad(fault.field);
+}
 function parseAction(raw: unknown, actor: 'player' | 'worker', match: MatchConfig, fighters: FighterRegistry, catalog: MoveCatalog): ReplayActionState {
   const s = scope(`Файл боя: действие ${actor}`), v = s.object(raw, 'action');
   s.keys(v, ACTION_FIELDS);
   const kind = attackOf(actor, match, v.kind, fighters);
-  const move = catalog[kind], total = move.windup + move.active + move.recovery;
-  const time = s.num(v.time, 0, total, 'time');
-  // A live action ends on its total duration; a checkpoint at or past it cannot be observed.
-  if (time >= total) s.bad('time');
-  const starts = strikeStarts(kind, move.cels);
+  const move = catalog[kind];
+  const time = s.num(v.time, 0, Number.MAX_SAFE_INTEGER, 'time');
   const contacts = v.contacts === undefined ? undefined : (s.array(v.contacts, 'contacts', 8) as unknown[]).map((strike): number => {
-    if (typeof strike !== 'number' || !Number.isInteger(strike) || strike < 0 || strike >= starts.length) return s.bad('contacts');
+    if (typeof strike !== 'number' || !Number.isInteger(strike)) return s.bad('contacts');
     return strike;
   });
   const chain = v.chain === undefined ? undefined : s.int(v.chain, 0, maxChain, 'chain');
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, ['left', 'right'] as const, 'hand');
-  if (hand !== undefined && kind !== 'heavy') throw new ReplayError('Файл боя: рука указана у приёма без смены рук.');
   const connected = s.bool(v.connected, 'connected');
   const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'] as const, 'result');
   const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'] as const, 'opening');
-  if (contacts) {
-    if (!contacts.length) s.bad('contacts');
-    for (const [index, strike] of contacts.entries()) {
-      if ((index > 0 && strike <= contacts[index - 1]!) || starts[strike]! > time + 1e-6) s.bad('contacts');
-    }
-  }
-  // The model records a contact and the connection together; an opening exists only
-  // when the first strike of a ram/counter landed.
-  if (connected !== !!contacts?.length) s.bad('connected');
-  if ((result !== undefined) !== connected) s.bad('result');
-  const opened = contacts?.includes(0) ?? false;
-  if ((kind === 'ram' || kind === 'counter') ? opened !== (opening !== undefined) : opening !== undefined) s.bad('opening');
-  // `opening` stores strike 0's outcome and `result` the latest contact's. When strike 0
-  // is the only contact both name the same contact, so the model records one outcome (#579).
-  if (opening !== undefined && contacts?.length === 1 && opening !== result) s.bad('opening');
+  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'open' }, move.cels);
+  if (fault) rejectReplayAction(s, fault);
   return {
     kind, time, connected,
     ...(contacts ? { contacts } : {}),

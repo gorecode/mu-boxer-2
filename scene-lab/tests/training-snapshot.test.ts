@@ -582,3 +582,16 @@ test('an Officer moment refuses active states the seat cannot produce while real
   assert.equal(restored.worker.hp, s.worker.hp);
   assert.deepEqual(restored, reference(s), 'the untouched Officer reaction moment still round-trips');
 });
+
+test('one contact cannot record two outcomes, while a two-contact checkpoint still loads (#721)', () => {
+  const text = serializeTrainingSnapshot(training(), options);
+  const mismatched = JSON.parse(text) as SnapshotData;
+  mismatched.state.player.action = { kind: 'counter', time: 0.35, connected: true, contacts: [0], opening: 'block', result: 'hit' };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(mismatched)), /результат приёма не соответствует/);
+  const both = JSON.parse(text) as SnapshotData;
+  both.state.player.action = { kind: 'counter', time: 0.5, connected: true, contacts: [0, 1], opening: 'block', result: 'hit' };
+  const parsed = parseTrainingSnapshot(JSON.stringify(both));
+  assert.deepEqual(parsed.state.player.action?.contacts, [0, 1]);
+  assert.equal(parsed.state.player.action?.opening, 'block');
+  assert.equal(parsed.state.player.action?.result, 'hit');
+});
