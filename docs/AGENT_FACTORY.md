@@ -270,11 +270,23 @@ python3 scripts/factory/swarm_watch.py \
 опубликованный диапазон. `--initialize <полный SHA>` однократно задаёт уже
 проверенную ревизию.
 
+Единица работы — PR и точный merge SHA; тот же элемент используется ручным и
+периодическим поиском. Отчёт по диапазону может содержать несколько записей,
+и каждая проверяется отдельно: своя ревизия, технические и браузерные
+доказательства, причина блокировки и findings. Прямые изменения main без PR
+хранятся отдельно в `direct/<merge SHA>/`. Задача и PR-квитанция создаются
+только после готовности собственных доказательств этого элемента; заблокированный
+элемент остаётся доступным для следующего прохода и не мешает завершить соседние.
+Неоднозначная доставка задачи или комментария сверяется по стабильному маркеру
+до повтора.
+
 Блокировка удерживается от выбора опубликованной ревизии до отметки о завершении.
 Незавершённый аудит сохраняет диапазон. Готовый отчёт сохраняется перед публикацией
 задач и используется при повторном запуске. Метка в теле issue позволяет найти
 её по API даже после прерывания доставки. Контрольная отметка продвигается после
 публикации всех задач. Отчёт и ссылки лежат в `runs/<SHA>/` рядом с журналом прогона.
+Занятый общий lock печатает `Audit busy` и завершается кодом 3, отличимым от
+пустой очереди и от ошибки проверки.
 
 ## Manual audit of completed swarm tasks
 
@@ -295,4 +307,6 @@ against that baseline, so a failed scan cannot silently skip merges.
 
 Use `--swarm --status` to list pending PRs without GitHub writes. Logs and saved
 reports for this mode are under `audit/prs/<PR>-<merge SHA>/` in the same factory
-state directory. An incomplete review leaves its PR eligible for a later run.
+state directory. Direct main changes without a PR keep their report under
+`audit/direct/<merge SHA>/`. An incomplete review leaves its own PR eligible for a
+later run without blocking other merged PRs or a blocked publication range.

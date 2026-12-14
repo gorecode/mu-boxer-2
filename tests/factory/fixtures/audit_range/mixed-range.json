@@ -1,0 +1,51 @@
+{
+  "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "published": "dddddddddddddddddddddddddddddddddddddddd",
+  "commits": [
+    {"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "message": "feat: first merged PR"},
+    {"sha": "cccccccccccccccccccccccccccccccccccccccc", "message": "feat: second merged PR"},
+    {"sha": "dddddddddddddddddddddddddddddddddddddddd", "message": "docs: direct main change"}
+  ],
+  "pull_requests": {
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+      "pr": 99,
+      "issue": 98,
+      "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "cccccccccccccccccccccccccccccccccccccccc": {
+      "pr": 100,
+      "issue": 97,
+      "head": "cccccccccccccccccccccccccccccccccccccccc"
+    },
+    "dddddddddddddddddddddddddddddddddddddddd": null
+  },
+  "entries": [
+    {
+      "kind": "pr",
+      "pr": 99,
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "complete": true,
+      "browser": "Played the merged route in Chrome at this revision.",
+      "technical": "Targeted tests and the build passed at this revision.",
+      "findings": []
+    },
+    {
+      "kind": "pr",
+      "pr": 100,
+      "revision": "cccccccccccccccccccccccccccccccccccccccc",
+      "complete": false,
+      "blocked": "The player route could not be checked in this run.",
+      "browser": "",
+      "technical": "Type checks passed, browser evidence is missing.",
+      "findings": []
+    },
+    {
+      "kind": "direct",
+      "revision": "dddddddddddddddddddddddddddddddddddddddd",
+      "complete": true,
+      "browser": "Checked the nearest player-facing route at this revision.",
+      "technical": "The changed command and its tests passed at this revision.",
+      "findings": []
+    }
+  ]
+}

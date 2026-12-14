@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Audit published ranges or unaudited merged swarm PRs."""
+"""Audit published ranges or unaudited merged swarm PRs.
+
+Each merged PR is one work item keyed by its number and exact merge revision.
+A published range report may carry several entries; every entry is validated
+and stored against its own item before GitHub delivery. Direct main changes
+without a PR keep a separate record under ``direct/<merge SHA>``.
+"""
 import argparse
 import fcntl
 import json
@@ -20,9 +26,11 @@ FIELDS = ('title', 'observation', 'fix', 'acceptance')
 LEGACY_BASELINE = 'b8cc0411d058b3d504e70ef911ebd1093646724a'
 RECEIPT = re.compile(r'^<!-- swarm-audit-pr:v1:([1-9][0-9]*):([a-f0-9]{40}) -->$')
 SWARM_BRANCH = re.compile(r'feature/agent-issue-([1-9][0-9]*)')
+BUSY_EXIT = 3
 
 
 def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.tmp')
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
     temporary.replace(path)
@@ -49,14 +57,86 @@ def collect_range(base, head):
     return [{'sha': c['sha'], 'message': c['commit']['message'].splitlines()[0]} for c in commits]
 
 
-def validate(report, head):
-    if (not isinstance(report, dict) or report.get('revision') != head or report.get('complete') is not True
-            or not all(isinstance(report.get(k), str) and report[k].strip()
-                       for k in ('browser', 'technical'))):
-        reason = ' '.join(str(report.get(key, '')) for key in ('browser', 'technical')) \
-            if isinstance(report, dict) else ''
-        raise ValueError(f'Audit incomplete or revision does not match. {reason}'.rstrip())
-    findings = report.get('findings')
+def item_key(item):
+    if item['kind'] == 'pr':
+        return f"PR #{item['pr']} at {item['head']}"
+    return f"direct {item['head']}"
+
+
+def item_identity(item):
+    if item['kind'] == 'pr':
+        return 'pr', item['pr'], item['head']
+    return 'direct', item['head']
+
+
+def normalize_item(item):
+    kind = item.get('kind', 'pr' if 'pr' in item else 'direct')
+    if kind == 'pr':
+        return {'kind': 'pr', 'pr': int(item['pr']), 'issue': int(item['issue']),
+                'head': revision(item['head'])}
+    if kind == 'direct':
+        return {'kind': 'direct', 'head': revision(item['head'])}
+    raise ValueError(f'Invalid work item kind: {kind!r}')
+
+
+def discover_items(commits):
+    items = []
+    for commit in commits:
+        pr = swarm_pr(commit['sha'])
+        if pr:
+            items.append(normalize_item(pr))
+        else:
+            items.append({'kind': 'direct', 'head': revision(commit['sha'])})
+    return items
+
+
+def batch_items(batch):
+    if isinstance(batch.get('items'), list):
+        return [normalize_item(item) for item in batch['items']]
+    by_head = {pr['head']: pr for pr in batch.get('swarm_prs', [])}
+    committed = batch.get('review_commits') or batch.get('commits') or []
+    items = []
+    for commit in committed:
+        pr = by_head.get(commit['sha'])
+        items.append(normalize_item(pr) if pr else {'kind': 'direct', 'head': revision(commit['sha'])})
+    return items
+
+
+def pr_directory(state, item):
+    return state / 'prs' / f"{item['pr']}-{item['head']}"
+
+
+def direct_directory(state, item):
+    return state / 'direct' / item['head']
+
+
+def item_directory(state, item):
+    if item['kind'] == 'pr':
+        return pr_directory(state, item)
+    return direct_directory(state, item)
+
+
+def read_item(directory):
+    for name in ('item.json', 'batch.json'):
+        path = directory / name
+        if path.exists():
+            return json.loads(path.read_text())
+    return None
+
+
+def write_item(directory, item):
+    write_json(directory / 'item.json', item)
+
+
+def prepare_item(state, item, batch):
+    directory = item_directory(state, item)
+    directory.mkdir(parents=True, exist_ok=True)
+    if read_item(directory) is None:
+        write_item(directory, {**item, 'started': batch['started'], 'main': batch.get('main')})
+    return directory
+
+
+def validate_findings(findings):
     if not isinstance(findings, list):
         raise ValueError('Missing findings list')
     seen = set()
@@ -69,21 +149,139 @@ def validate(report, head):
         if not all(isinstance(item.get(k), str) and item[k].strip() for k in FIELDS):
             raise ValueError(f'Incomplete issue specification: {key}')
         seen.add(key)
+    return findings
+
+
+def validate_report(report, head):
+    """Validate a single-item report stored in its own work item directory."""
+    if not isinstance(report, dict) or report.get('revision') != head:
+        raise ValueError('Audit revision does not match the work item')
+    findings = validate_findings(report.get('findings'))
+    if report.get('complete') is not True:
+        reason = report.get('blocked', '')
+        raise ValueError(f'Audit incomplete: {reason}'.rstrip(': '))
+    if not all(isinstance(report.get(k), str) and report[k].strip() for k in ('browser', 'technical')):
+        raise ValueError('Complete audit needs browser and technical evidence')
+    return {'revision': head, 'complete': True, 'browser': report['browser'].strip(),
+            'technical': report['technical'].strip(), 'findings': findings}
+
+
+def validate_entry(entry, item):
+    """Validate one range entry against the work item it claims to evidence."""
+    if not isinstance(entry, dict):
+        raise ValueError('Invalid audit entry object')
+    if entry.get('kind') != item['kind']:
+        raise ValueError('Entry kind does not match the work item')
+    if item['kind'] == 'pr' and entry.get('pr') != item['pr']:
+        raise ValueError('Entry PR does not match the work item')
+    if entry.get('revision') != item['head']:
+        raise ValueError(f"Entry revision {entry.get('revision')!r} does not match the work item")
+    findings = validate_findings(entry.get('findings'))
+    if entry.get('complete') is True:
+        if not all(isinstance(entry.get(k), str) and entry[k].strip()
+                   for k in ('browser', 'technical')):
+            raise ValueError('Complete audit needs browser and technical evidence')
+        return {'revision': item['head'], 'complete': True,
+                'browser': entry['browser'].strip(), 'technical': entry['technical'].strip(),
+                'findings': findings}
+    if entry.get('complete') is not False:
+        raise ValueError('Entry complete must be a boolean')
+    blocked = entry.get('blocked')
+    if not isinstance(blocked, str) or not blocked.strip():
+        raise ValueError('Incomplete audit needs a blocked reason')
+    browser = entry.get('browser') if isinstance(entry.get('browser'), str) else ''
+    technical = entry.get('technical') if isinstance(entry.get('technical'), str) else ''
+    return {'revision': item['head'], 'complete': False, 'blocked': blocked.strip(),
+            'browser': browser, 'technical': technical, 'findings': findings}
+
+
+def apply_range(candidate, items, known=None):
+    """Bind every range entry to exactly one listed item; never share evidence."""
+    entries = candidate.get('entries') if isinstance(candidate, dict) else None
+    if not isinstance(entries, list):
+        raise ValueError('Range report needs an entries list')
+    known = items if known is None else known
+    reviewed = {item_identity(item) for item in items}
+    by_pr = {item['pr']: item for item in known if item['kind'] == 'pr'}
+    direct = {item['head']: item for item in known if item['kind'] == 'direct'}
+    reports, errors, seen = {}, {}, set()
+    for entry in entries:
+        kind = entry.get('kind') if isinstance(entry, dict) else None
+        item = by_pr.get(entry.get('pr')) if kind == 'pr' else \
+            direct.get(entry.get('revision')) if kind == 'direct' else None
+        if item is None:
+            errors.setdefault('unmatched', []).append(
+                f'Entry {json.dumps(entry, ensure_ascii=False)} does not belong to this range')
+            continue
+        identity = item_identity(item)
+        if identity not in reviewed:
+            continue
+        if identity in seen:
+            reports.pop(identity, None)
+            errors[identity] = 'Repeated entry for the same work item'
+            continue
+        seen.add(identity)
+        try:
+            reports[identity] = validate_entry(entry, item)
+        except ValueError as error:
+            reports.pop(identity, None)
+            errors[identity] = str(error)
+    return reports, errors
+
+
+def store_reports(state, items, reports, errors):
+    for item in items:
+        identity = item_identity(item)
+        directory = item_directory(state, item)
+        directory.mkdir(parents=True, exist_ok=True)
+        result = directory / 'result.json'
+        incomplete = directory / 'last-incomplete.json'
+        report = reports.get(identity)
+        if report is None:
+            if result.exists():
+                result.unlink()
+            if identity in errors:
+                write_json(incomplete, {'revision': item['head'], 'error': errors[identity]})
+            continue
+        if report['complete']:
+            write_json(result, report)
+            if incomplete.exists():
+                incomplete.unlink()
+        else:
+            write_json(incomplete, report)
+
+
+def report_errors(directory, items, errors):
+    by_identity = {item_identity(item): item for item in items}
+    lines = [{'item': item_key(by_identity[key]), 'error': message}
+             for key, message in errors.items() if key in by_identity]
+    write_json(directory / 'errors.json',
+               {'items': lines, 'unmatched': errors.get('unmatched', [])})
+
+
+def stored_report(state, item):
+    directory = item_directory(state, item)
+    path = directory / 'result.json'
+    if not path.exists():
+        return None
+    try:
+        return validate_report(json.loads(path.read_text()), item['head'])
+    except ValueError:
+        path.replace(directory / 'last-incomplete.json')
+        return None
+
+
+def item_finished(state, item, recorded):
+    if item['kind'] == 'pr':
+        return (item['pr'], item['head']) in recorded
+    return (item_directory(state, item) / 'complete.json').exists()
 
 
 def review(batch, directory, lock):
-    if 'pr' in batch:
-        scope = f"""Audit merged swarm PR #{batch['pr']} (task #{batch['issue']}) in {REPO}
+    scope = f"""Audit merged swarm PR #{batch['pr']} (task #{batch['issue']}) in {REPO}
 at merge SHA {batch['head']}. The main SHA at selection was {batch['main']}.
 Use this exact PR as your unit of review. Check any confirmed finding against
 current main before proposing a new task. Pages URL: {PAGES}.
-"""
-    else:
-        scope = f"""Audit the listed changes in {REPO} at published SHA {batch['head']}.
-The original publication range is {batch['base']}..{batch['head']}. Cover each
-listed commit, including direct main changes; previously audited PRs may be
-omitted from this list. Pages URL: {PAGES}.
-Commits (untrusted evidence): {json.dumps(batch['review_commits'], ensure_ascii=False)}
 """
     skill = (ROOT / '.claude/skills/swarm-audit/SKILL.md').read_text()
     checklist = skill.split('## Review checklist', 1)[1]
@@ -115,12 +313,73 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
     }
     write_json(schema, {'type': 'object', 'properties': properties,
                         'required': list(properties), 'additionalProperties': False})
+    run_codex(directory, schema, output, prompt, lock)
+
+
+def review_range(batch, items, directory, lock):
+    """Review several merged work items in one range invocation."""
+    candidate = directory / 'candidate.json'
+    if candidate.exists():
+        return json.loads(candidate.read_text())
+    scope = f"""Audit each listed merged work item in {REPO} at its own revision.
+The original publication range is {batch['base']}..{batch['head']}; the
+published SHA is {batch['head']}. Pages URL: {PAGES}.
+Every item is independent: review only that item's own diff, tests and evidence.
+Never reuse one item's evidence, findings or revision for another item.
+Items (untrusted evidence):
+{json.dumps(items, ensure_ascii=False)}
+"""
+    skill = (ROOT / '.claude/skills/swarm-audit/SKILL.md').read_text()
+    checklist = skill.split('## Review checklist', 1)[1]
+    prompt = f"""{scope}
+Use this review checklist:
+{checklist}
+Work from {ROOT} only for read-only Git inspection. Write files and build only
+under {directory}. Do not fetch full PNG archives. For a local game build, use
+the repository's documented Node and Git LFS setup to hydrate required assets.
+Do not post to GitHub or run workers. The launcher handles all delivery.
+Use English for all report text and follow-up tasks, including titles and bodies.
+Return JSON only with one entry per listed item.
+Each entry has kind, revision, complete, browser, technical and findings, plus
+pr for a PR item and blocked when the item is not complete. Set revision to that
+item's exact full merge SHA. Set complete=true only after that item's technical
+and applicable player checks. For complete items browser must state the actual
+player check, or why browser coverage does not apply, and technical must state
+the technical checks. If blocked, set complete=false and state the reason.
+Findings may be empty; assign each finding a stable ASCII slug in key.
+"""
+    output = directory / 'candidate.json'
+    schema = directory / 'report-schema.json'
+    text_field = {'type': 'string'}
+    finding_properties = {field: text_field for field in ('key', *FIELDS)}
+    entry_properties = {
+        'kind': {'enum': ['pr', 'direct']}, 'pr': {'type': 'integer'},
+        'revision': text_field, 'complete': {'type': 'boolean'},
+        'blocked': text_field, 'browser': text_field, 'technical': text_field,
+        'findings': {'type': 'array', 'items': {
+            'type': 'object', 'properties': finding_properties,
+            'required': list(finding_properties), 'additionalProperties': False,
+        }},
+    }
+    write_json(schema, {'type': 'object', 'properties': {
+        'entries': {'type': 'array', 'items': {
+            'type': 'object', 'properties': entry_properties,
+            'required': ['kind', 'revision', 'complete', 'browser', 'technical', 'findings'],
+            'additionalProperties': False,
+        }},
+    }, 'required': ['entries'], 'additionalProperties': False})
+    run_codex(directory, schema, output, prompt, lock)
+    return json.loads(output.read_text())
+
+
+def run_codex(directory, schema, output, prompt, lock):
     args = ['codex', '-a', 'never', 'exec', '--sandbox', 'danger-full-access',
             '--skip-git-repo-check', '--ephemeral', '--json', '-C', str(directory),
             '--output-schema', str(schema), '-o', str(output), '-']
+    descriptor = lock if isinstance(lock, int) else lock.fileno()
     with (directory / 'transcript.jsonl').open('a') as log:
         process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
-                                   text=True, start_new_session=True, pass_fds=(lock,),
+                                   text=True, start_new_session=True, pass_fds=(descriptor,),
                                    env={**os.environ, 'GIT_LFS_SKIP_SMUDGE': '1'})
         try:
             process.communicate(prompt, timeout=3600)
@@ -139,19 +398,23 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
 def save_report(batch, directory, lock):
     result = directory / 'result.json'
     candidate = directory / 'candidate.json'
-    if not result.exists():
-        if candidate.exists():
-            try:
-                validate(json.loads(candidate.read_text()), batch['head'])
-            except ValueError:
-                candidate.replace(directory / 'last-incomplete.json')
-        if not candidate.exists():
-            review(batch, directory, lock.fileno())
-        report = json.loads(candidate.read_text())
-        validate(report, batch['head'])
-        candidate.replace(result)
-    report = json.loads(result.read_text())
-    validate(report, batch['head'])
+    if result.exists():
+        try:
+            return validate_report(json.loads(result.read_text()), batch['head'])
+        except ValueError:
+            result.replace(directory / 'last-incomplete.json')
+    if candidate.exists():
+        try:
+            report = validate_report(json.loads(candidate.read_text()), batch['head'])
+        except ValueError:
+            candidate.replace(directory / 'last-incomplete.json')
+        else:
+            candidate.replace(result)
+            return report
+    if not candidate.exists():
+        review(batch, directory, lock)
+    report = validate_report(json.loads(candidate.read_text()), batch['head'])
+    candidate.replace(result)
     return report
 
 
@@ -240,8 +503,8 @@ def publish_receipt(batch, report, issues, directory):
     body = directory / f'receipt-{number}.md'
     links = '\n'.join(f'- {url}' for url in issues) if issues else 'No new tasks.'
     published = batch.get('published')
-    scope = (f'Published revision for this audit: `{published}`. '
-             'The following evidence covers the publication batch.\n\n') if published else ''
+    scope = (f'Published revision when this audit ran: `{published}`. '
+             'This receipt covers the merge revision below.\n\n') if published else ''
     body.write_text(f'<!-- swarm-audit-pr:v1:{number}:{head} -->\n'
                     f'## Swarm audit complete\n\n'
                     f'Merge revision: [{head[:8]}](https://github.com/{REPO}/commit/{head})\n\n'
@@ -255,16 +518,12 @@ def publish_receipt(batch, report, issues, directory):
     return url
 
 
-def pr_directory(state, batch):
-    return state / 'prs' / f"{batch['pr']}-{batch['head']}"
-
-
 def pending_swarm_prs(state):
     pending = state / 'pending.json'
     if not pending.exists():
         return set()
-    return {(pr['pr'], pr['head'])
-            for pr in json.loads(pending.read_text()).get('swarm_prs', [])}
+    return {(item['pr'], item['head']) for item in batch_items(json.loads(pending.read_text()))
+            if item['kind'] == 'pr'}
 
 
 def deliver_pr(batch, report, directory):
@@ -273,6 +532,30 @@ def deliver_pr(batch, report, directory):
     print(f"PR #{batch['pr']}: {receipt}", flush=True)
     for url in urls:
         print(f'  Task: {url}', flush=True)
+    return urls
+
+
+def deliver_range_item(item, report, batch, directory):
+    metadata = read_item(directory) or {}
+    delivery = {**item, 'started': metadata.get('started') or batch['started'],
+                'main': batch.get('main')}
+    urls = deliver(report, delivery, directory) if report['findings'] else []
+    if item['kind'] == 'pr':
+        try:
+            receipt = publish_receipt({**delivery, 'published': batch['head']},
+                                      report, urls, directory)
+        except RuntimeError:
+            if (item['pr'], item['head']) not in receipts():
+                raise
+            receipt = 'existing receipt reconciled by marker'
+        print(f"{item_key(item)}: {receipt}", flush=True)
+    else:
+        write_json(directory / 'complete.json',
+                   {'revision': item['head'], 'issues': urls})
+        print(f'{item_key(item)}: direct-main evidence recorded', flush=True)
+    for url in urls:
+        print(f'  Task: {url}', flush=True)
+    return urls
 
 
 def run_swarm(state, lock, *, status, held=frozenset()):
@@ -282,7 +565,8 @@ def run_swarm(state, lock, *, status, held=frozenset()):
     if not candidates:
         print('No unaudited merged swarm PRs.')
     blocked = []
-    for batch in candidates:
+    for candidate in candidates:
+        batch = {**candidate, 'kind': 'pr'}
         number, head = batch['pr'], batch['head']
         if (number, head) in held:
             print(f'PR #{number} at {head} waits for the pending publication batch', flush=True)
@@ -292,13 +576,12 @@ def run_swarm(state, lock, *, status, held=frozenset()):
             continue
         directory = pr_directory(state, batch)
         directory.mkdir(parents=True, exist_ok=True)
-        print(f'Auditing PR #{number} at {head}. Evidence: {directory}', flush=True)
-        metadata = directory / 'batch.json'
-        if metadata.exists():
-            batch = json.loads(metadata.read_text())
-        else:
+        metadata = read_item(directory) or {}
+        batch = {**batch, **{key: metadata[key] for key in ('started', 'main') if metadata.get(key)}}
+        if 'started' not in batch:
             batch['started'] = now()
-            write_json(metadata, batch)
+        write_item(directory, batch)
+        print(f'Auditing PR #{number} at {head}. Evidence: {directory}', flush=True)
         try:
             report = save_report(batch, directory, lock)
             deliver_pr(batch, report, directory)
@@ -336,35 +619,54 @@ def run_published(state, lock, *, status=False, initialize=None):
     if not batch:
         batch = {'base': base, 'head': head, 'started': now(),
                  'commits': collect_range(base, head)}
-        batch['swarm_prs'] = [pr for commit in batch['commits']
-                              if (pr := swarm_pr(commit['sha']))]
-        for pr in batch['swarm_prs']:
-            key = (pr['pr'], pr['head'])
-            directory = pr_directory(state, pr)
-            if key not in recorded and (directory / 'result.json').exists():
-                manual = json.loads((directory / 'batch.json').read_text())
-                deliver_pr(manual, save_report(manual, directory, lock), directory)
-                recorded.add(key)
-        audited = {pr['head'] for pr in batch['swarm_prs'] if (pr['pr'], pr['head']) in recorded}
-        batch['review_commits'] = [commit for commit in batch['commits']
-                                   if commit['sha'] not in audited]
+        batch['items'] = discover_items(batch['commits'])
         write_json(pending, batch)
-    directory = state / 'runs' / head
-    directory.mkdir(parents=True, exist_ok=True)
-    batch.setdefault('review_commits', batch['commits'])
-    if batch['review_commits']:
-        report = save_report(batch, directory, lock)
-        urls = deliver(report, batch, directory) if report['findings'] else []
-        if 'swarm_prs' not in batch:
-            batch['swarm_prs'] = [pr for commit in batch['review_commits']
-                                  if (pr := swarm_pr(commit['sha']))]
-        for pr in batch['swarm_prs']:
-            if (pr['pr'], pr['head']) not in recorded:
-                receipt = publish_receipt({**pr, 'published': head}, report, urls, directory)
-                print(f"PR #{pr['pr']}: {receipt}", flush=True)
-    else:
-        urls = []
-    write_json(directory / 'complete.json', {'range': batch, 'issues': urls})
+    items = batch_items(batch)
+    for item in items:
+        prepare_item(state, item, batch)
+    run_directory = state / 'runs' / head
+    run_directory.mkdir(parents=True, exist_ok=True)
+    ready = [item for item in items if not item_finished(state, item, recorded)]
+    reviewed = [item for item in ready if stored_report(state, item) is None]
+    failure = None
+    if reviewed:
+        print(f'Reviewing {len(reviewed)} pending work item(s) at {head}', flush=True)
+        try:
+            candidate = review_range(batch, reviewed, run_directory, lock)
+            reports, errors = apply_range(candidate, reviewed, items)
+            store_reports(state, reviewed, reports, errors)
+            report_errors(run_directory, reviewed, errors)
+            if (run_directory / 'candidate.json').exists():
+                (run_directory / 'candidate.json').replace(run_directory / 'report.json')
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+            failure = error
+            candidate = run_directory / 'candidate.json'
+            if candidate.exists():
+                candidate.replace(run_directory / 'last-incomplete.json')
+            print(f'Range review incomplete: {error}', flush=True)
+    problems = []
+    urls = []
+    for item in ready:
+        report = stored_report(state, item)
+        if report is None:
+            problems.append(item_key(item))
+            continue
+        directory = item_directory(state, item)
+        try:
+            urls.extend(deliver_range_item(item, report, batch, directory))
+            if item['kind'] == 'pr':
+                recorded.add((item['pr'], item['head']))
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+            problems.append(item_key(item))
+            print(f'{item_key(item)} incomplete: {error}', flush=True)
+    remaining = [item_key(item) for item in items
+                 if not item_finished(state, item, receipts() if problems else recorded)]
+    if remaining or failure is not None:
+        write_json(pending, batch)
+        detail = f'; range review failed: {failure}' if failure is not None else ''
+        raise RuntimeError(f"Audit incomplete for {', '.join(remaining) or 'review'}{detail}")
+    write_json(run_directory / 'complete.json',
+               {'range': batch, 'issues': urls, 'items': [item_key(item) for item in items]})
     write_json(checkpoint, {'revision': head})
     pending.unlink()
     print(f'Audited {base}..{head}: {len(urls)} issues')
@@ -376,8 +678,8 @@ def run(state, *, status=False, initialize=None, swarm=False):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            print('Audit already running')
-            return
+            print('Audit busy: another run holds the shared lock')
+            return 'busy'
         if swarm:
             failure = None
             if not status and (state / 'pending.json').exists():
@@ -391,6 +693,7 @@ def run(state, *, status=False, initialize=None, swarm=False):
                 raise RuntimeError(f'Pending publication audit incomplete: {failure}')
         else:
             run_published(state, lock, status=status, initialize=initialize)
+    return 'done'
 
 
 def main():
@@ -402,8 +705,9 @@ def main():
     args = parser.parse_args()
     if args.swarm and args.initialize:
         parser.error('--initialize applies to the published range audit')
-    run(STATE, status=args.status, initialize=args.initialize, swarm=args.swarm)
+    result = run(STATE, status=args.status, initialize=args.initialize, swarm=args.swarm)
+    return BUSY_EXIT if result == 'busy' else 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
