@@ -207,6 +207,30 @@ function batonUpperStandScene(): PreviewScene {
 }
 
 /**
+ * The Officer closing baton lunge scene (#734): the granted Officer stages the
+ * approved draw, the low forward slide, the extended contact and the recovery
+ * against a standing target beyond the stationary baton's reach, so a guide or
+ * DEV preview shows the closing slide and the measured contact like the fight does.
+ */
+function batonLungeScene(): PreviewScene {
+  const kind = moves.batonLunge;
+  const distance = Math.min(760, contactDistance('batonLunge') + 200);
+  return {
+    steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
+    input: () => idleInput(),
+    setup(): Fight {
+      const fight = createFight('street', true);
+      fight.phase = 'fighting';
+      fight.match.p1 = 'officer';
+      fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
+      fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
+      fight.player.action = { kind: 'batonLunge', time: 0, connected: false };
+      return fight;
+    },
+  };
+}
+
+/**
  * The Officer crouch kick scene (#680): the granted Officer stages the short
  * low kick from the held crouch against a standing target at its own contact
  * distance, so a guide or DEV preview shows the approved two keys, the measured
@@ -304,7 +328,7 @@ function officerCrouchPunchScene(): PreviewScene {
   };
 }
 
-/** A move preview, the standing-block preview, the dash preview or an Officer shot, baton, both uppercuts, crouch-kick, standing- and rear-kick or crouch-punch scene; the series card previews a jab. */
+/** A move preview, the standing-block preview, the dash preview or an Officer shot, baton, both uppercuts, the closing lunge, crouch-kick, standing- and rear-kick or crouch-punch scene; the series card previews a jab. */
 export function previewScene(id: string): PreviewScene {
   if (id === 'block') return blockScene();
   if (id === 'dash') return dashScene();
@@ -314,6 +338,7 @@ export function previewScene(id: string): PreviewScene {
   if (id === 'baton') return batonScene();
   if (id === 'batonUpper') return batonUpperScene();
   if (id === 'batonUpperStand') return batonUpperStandScene();
+  if (id === 'batonLunge') return batonLungeScene();
   if (id === 'officerCrouchKick') return officerCrouchKickScene();
   if (id === 'officerLeadKick') return officerLeadKickScene();
   if (id === 'officerRearKick') return officerRearKickScene();

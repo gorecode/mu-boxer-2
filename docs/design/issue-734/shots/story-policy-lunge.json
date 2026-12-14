@@ -1,0 +1,13 @@
+{
+ "playerX": 215,
+ "workerX": 585,
+ "workerFacing": -1,
+ "idleCel": "0",
+ "walkCel": "",
+ "pose": "22",
+ "action": "batonLunge",
+ "cameraScale": "1.0000",
+ "ammo": "4",
+ "time": 4.483333333333346,
+ "phase": "fighting"
+}

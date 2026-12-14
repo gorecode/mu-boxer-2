@@ -249,6 +249,13 @@ test('a repeated Warmup call and a fresh round use the same readable timeline', 
   const marks = first.marks;
   const second: Marks = {};
   let callStep: number | null = null;
+  // Between the two calls the spent Officer answers on the ground and moves the
+  // trainee; the repeated call is compared on the same spacing as the first, so
+  // re-stage the pair once the seat's wait has run out and nothing owns the body.
+  for (let step = 0; step < 1800 && !(first.s.cooldowns.dogSummon.worker <= first.s.time && first.s.worker.action === null); step++) {
+    first.session.stepFrame(idle());
+  }
+  stage(first.s, 430, 1170);
   for (let step = first.marks.contact! + 1; step < 1800 && second.contact === undefined; step++) {
     first.session.stepFrame(idle());
     for (const event of first.s.events as FightEvent[]) {

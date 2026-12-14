@@ -93,9 +93,10 @@ test.describe('touch-only versus guide', () => {
     // guards print their standing and low alternatives (#599). The right
     // light's row teaches the chained double (#652): a second УДАР follows
     // the landed left; the crouch punch (#677) holds the touch Down button and
-    // quotes the shared УДАР button. The grounded sweep (#681), the crouching
+    // quotes the shared УДАР button. The closing lunge (#734) quotes the doubled
+    // forward direction with the shared heavy panel button. The grounded sweep (#681), the crouching
     // uppercut (#675) and the crouch kick (#680) have no direct panel buttons,
     // so their rows quote the panel chords.
-    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР → УДАР', 'ПЕРЕДНЯЯ НОГА', '↓ + УДАР', '↓ + ← + ПЕРЕДНЯЯ НОГА', 'СИЛЬНЫЙ', '↓ + СИЛЬНЫЙ', '↑ + УДАР', '↓ + ПЕРЕДНЯЯ НОГА', 'ЗАДНЯЯ НОГА', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
+    expect(commands, 'the direct buttons print, not the chords').toEqual(['УДАР', 'УДАР → УДАР', 'ПЕРЕДНЯЯ НОГА', '↓ + УДАР', '↓ + ← + ПЕРЕДНЯЯ НОГА', 'СИЛЬНЫЙ', '↓ + СИЛЬНЫЙ', '↑ + УДАР', '→ ×2 + СИЛЬНЫЙ', '↓ + ПЕРЕДНЯЯ НОГА', 'ЗАДНЯЯ НОГА', 'ВЫСТРЕЛ', 'ВЫСТРЕЛ ВНИЗ', 'СОБАКА', 'БЛОК / ↓ + БЛОК']);
   });
 });

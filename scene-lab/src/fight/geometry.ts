@@ -64,6 +64,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
       : f.action?.kind === 'batonReturn' ? 'batonReturn' as const
       : f.action?.kind === 'batonUpper' ? 'batonUpper' as const
       : f.action?.kind === 'batonUpperStand' ? 'batonUpperStand' as const
+      : f.action?.kind === 'batonLunge' ? 'batonLunge' as const
       : f.action?.kind === 'lightLeft' ? 'lightLeft' as const
       : f.action?.kind === 'lightRight' ? 'lightRight' as const
       : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const

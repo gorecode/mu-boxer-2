@@ -348,6 +348,20 @@ intent belongs to the task.
   hitstop, recovery, missing grants, airborne states and the unchanged dog/shot
   priority. `OFFICER_POLICY_ABILITIES` declares exactly the requested paths.
 
+- Result for the closing baton lunge: pass in `tests/officer-baton-lunge.test.ts`
+  (#734). `OFFICER_POLICY_ABILITIES` declares `batonLunge` as its own neutral
+  path, and the brain chooses it after both specials are unavailable at the mid
+  band beyond the rear kick (authored zone plus the declared 246 px slide). The
+  fixed-step case enters with `createPvPRound({ p1: 'boxer', p2: 'officer',
+  p2Controller: 'ai' })` — the supported CPU Versus route — and observes the
+  policy itself start the lunge at 620 px with an empty magazine and a spent dog
+  timer; the same case resolves its one 22-damage contact. The close bands still
+  answer first inside their reach, and beyond the lunge reach the unchanged walk
+  still owns the step. Human coverage for the same move is the four-step
+  `→ → + K` chord in both seats and facings, with the plain single, the landed
+  `baton-return` recipe, both launchers, the dog chord and both firearm chords
+  kept by their own cases.
+
 **Adding a story chapter** — a stage is plain authored data in
 `game/route.ts`: an entry with `encounter: { kind: 'fight', opponent, character }`
 references a registered id and resolves through the same host construction as

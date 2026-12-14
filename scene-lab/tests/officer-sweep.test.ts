@@ -116,8 +116,8 @@ test('the grounded sweep is one approved two-cel clip, one contact, and the prod
   for (const cel of sweep.cels) assert.deepEqual(cel.hurt, combatData.geometry.officerSweep[cel.pose]);
   // The production declaration: the semantic Lead Kick button and the sweep grant.
   assert.deepEqual(FIGHTERS.descriptor('officer').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
-  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+  assert.deepEqual(FIGHTERS.descriptor('officer').grants, ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
 
   assert.ok(fighterTouchInputs('officer').includes('leadKick'), 'the Officer touch panel keeps the shared Lead Kick button');
   assert.ok(fighterTouchInputs('officer').includes('rearKick'), 'the separately granted rear kick prints its own panel button (#679)');
@@ -369,5 +369,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
 });
 
 test('the sweep integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 56, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 57, 'the current rules identity version is pinned');
 });

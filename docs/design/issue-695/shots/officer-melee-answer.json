@@ -1,13 +1,13 @@
 {
- "playerX": 250.5,
- "workerX": 732.7,
+ "playerX": 215,
+ "workerX": 517,
  "workerFacing": -1,
- "idleCel": "0",
+ "idleCel": "1",
  "walkCel": "",
- "pose": "0",
- "action": "officerRearKick",
+ "pose": "24",
+ "action": "batonReturn",
  "cameraScale": "1.0000",
  "ammo": "0",
- "time": 13.45833333333321,
+ "time": 15.44166666666643,
  "phase": "fighting"
 }

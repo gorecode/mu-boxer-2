@@ -113,21 +113,23 @@ test('a blocked or whiffed single never starts its linked follow-up', () => {
   assert.equal(firstAction(whiff), 'baton');
   whiff.opponent.x = whiff.officer.x + 900;
   const whiffSeen = new Set<string>();
+  let batonHits = 0;
   for (let i = 0; i < 120; i++) {
     whiff.session.step(idleInput(), dt);
     if (whiff.officer.action) whiffSeen.add(whiff.officer.action.kind);
+    batonHits += (whiff.state.events as { type: string; attack?: string }[]).filter(event => event.type === 'hit' && event.attack === 'baton').length;
   }
   assert.equal(whiffSeen.has('batonReturn'), false, 'a whiffed baton ends the link');
-  assert.equal(whiff.opponent.hp, whiff.opponent.maxHp, 'the whiff deals no damage');
+  assert.equal(batonHits, 0, 'the whiffed baton deals no damage');
 });
 
 test('the close fallback waits for legal reach, grants and a standing stance', () => {
   // Out of range: the same spent specials keep the approach, not a standing swing.
-  const far = officerFight('p2', 900);
-  far.officer.x = 300; far.opponent.x = 1200;
+  const far = officerFight('p2', 1000);
+  far.officer.x = 300; far.opponent.x = 1300;
   const startX = far.officer.x;
   for (let i = 0; i < 90; i++) far.session.step(idleInput(), dt);
-  assert.equal(far.officer.action, null, 'outside the rear-kick reach the CPU approaches');
+  assert.equal(far.officer.action, null, 'outside the closing lunge reach the CPU approaches');
   assert.ok(far.officer.x > startX, 'the Officer closes the distance on the walk');
 
   // Missing grant: the same named policy cannot invent an ungranted standing move.

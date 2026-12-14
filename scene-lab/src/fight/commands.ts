@@ -127,6 +127,19 @@ export function officerChordDown(state: CommandState, input: Input, facing: numb
   return grounded && !forward && now - state.forwardBack <= combatData.commands.specialWindow && state.forwardBack >= state.backForward;
 }
 
+/**
+ * The Officer's forward → forward closing lunge window (#734): the shared
+ * double-forward taps of the Worker's thrust and spin, asked with the heavy
+ * button. A seat that does not own the lunge keeps the plain heavy press; a
+ * resolved chord consumes the taps so one sequence starts one move.
+ */
+export function officerLungeChord(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || now - state.forwardDouble > combatData.commands.specialWindow) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
 /** Which aim the currently open chord window asks for; `null` when neither window is open (#627). */
 export function officerChordAim(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): 'shot' | 'shotDown' | null {
   if (!officerChordDown(state, input, facing, now, grounded) && !officerChord(state, input, facing, now, grounded)) return null;

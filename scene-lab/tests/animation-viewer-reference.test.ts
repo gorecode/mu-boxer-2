@@ -39,9 +39,9 @@ test('worker cards select the existing worker move, not the boxer scene with the
 
 test(`the officer's owned moves yield exactly their cards`, () => {
   const officer = referenceEntries(characterById('officer'));
-  assert.equal(officer.length, 14);
+  assert.equal(officer.length, 15);
   assert.deepEqual(officer.map(entry => entry.scene.id),
-    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'light-double']);
+    ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'light-double']);
 
   assert.equal(referenceTarget('officer', 'shot')?.scene.move, 'shot');
   assert.equal(referenceTarget('officer', 'shotDown')?.scene.move, 'shotDown');
@@ -49,6 +49,7 @@ test(`the officer's owned moves yield exactly their cards`, () => {
   assert.equal(referenceTarget('officer', 'batonReturn')?.scene.move, 'batonReturn');
   assert.equal(referenceTarget('officer', 'batonUpper')?.scene.move, 'batonUpper');
   assert.equal(referenceTarget('officer', 'batonUpperStand')?.scene.move, 'batonUpperStand');
+  assert.equal(referenceTarget('officer', 'batonLunge')?.scene.move, 'batonLunge');
   assert.equal(referenceTarget('officer', 'lightLeft')?.scene.move, 'lightLeft');
   assert.equal(referenceTarget('officer', 'lightRight')?.scene.move, 'lightRight');
   assert.equal(referenceTarget('officer', 'officerSweep')?.scene.move, 'officerSweep');
@@ -57,6 +58,7 @@ test(`the officer's owned moves yield exactly their cards`, () => {
     'the JJ card previews the real double');
   assert.ok(referenceTarget('officer', 'baton')!.use.length > 0, 'the baton card explains its use');
   assert.ok(referenceTarget('officer', 'batonUpper')!.use.length > 0, 'the crouching uppercut card explains its use');
+  assert.ok(referenceTarget('officer', 'batonLunge')!.use.length > 0, 'the closing lunge card explains its use');
   assert.ok(referenceTarget('officer', 'officerCrouchKick')!.use.length > 0, 'the crouch kick card explains its use');
   assert.ok(referenceTarget('officer', 'lightLeft')!.use.length > 0, 'the left light card explains its use');
   assert.ok(referenceTarget('officer', 'officerSweep')!.use.length > 0, 'the sweep card explains its use');

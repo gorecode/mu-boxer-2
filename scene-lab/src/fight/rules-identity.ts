@@ -211,8 +211,13 @@ import { ruleBearingFighterData } from './fighters.ts';
  * CPU's call cue holds longer and its dog runs slower before first contact, so a
  * moment recorded mid-call or mid-run replays with another call clock and stays
  * rejected unless it was recorded under the same Warmup timeline.
+ * Version 57 is that bump for the Officer's closing baton lunge (#734): the
+ * forward → forward chord with the heavy button now starts a sliding baton
+ * thrust from mid range, the guarded contact stops the slide and the same
+ * policy answers that band, so a moment recorded before the change replays with
+ * another command history, another policy decision and another contact result.
  */
-export const RULES_IDENTITY_VERSION = 56;
+export const RULES_IDENTITY_VERSION = 57;
 
 export interface RulesIdentity { version: number; digest: string }
 

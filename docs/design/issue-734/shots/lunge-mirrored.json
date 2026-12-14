@@ -1,0 +1,17 @@
+{
+ "playerX": "521.7",
+ "playerFacing": "",
+ "playerAction": "",
+ "playerCel": "",
+ "playerReaction": "heavy",
+ "workerX": "942.4",
+ "workerFacing": "",
+ "workerAction": "batonLunge",
+ "workerCel": "",
+ "workerReaction": "",
+ "workerBlocking": "false",
+ "playerHp": 178,
+ "workerHp": 240,
+ "phase": "fighting",
+ "time": "3.108"
+}
