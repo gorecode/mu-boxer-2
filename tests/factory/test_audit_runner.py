@@ -40,6 +40,11 @@ def journal(state):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
+def file_snapshot(root):
+    return sorted((path.relative_to(root).as_posix(), path.read_bytes())
+                  for path in root.rglob('*') if path.is_file())
+
+
 class PackFixture(unittest.TestCase):
     """A real git checkout with a minimal valid pack and a bare origin."""
 
@@ -220,6 +225,90 @@ class UpdateTest(PackFixture):
         self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
         self.assertEqual(events(stream)[-1]['disposition'], 'already-current')
         self.assertEqual(journal(self.state), [])
+
+    def plant_audit_records(self):
+        pending = self.state / 'pending.json'
+        pending.write_text('{"items": []}\n')
+        receipt = self.state / 'runs' / self.first / 'receipt.md'
+        receipt.parent.mkdir(parents=True)
+        receipt.write_text('receipt body\n')
+        return pending, receipt
+
+    def test_already_current_compatible_pack_preserves_records_and_checkout(self):
+        marker = self.state / runner.STATE_MARKER
+        marker.write_text('{"format": 1}\n')
+        self.plant_audit_records()
+        before_state = file_snapshot(self.state)
+        before_checkout = file_snapshot(self.root)
+        for dry_run in (True, False):
+            with self.subTest(dry_run=dry_run):
+                stream = io.StringIO()
+                with redirect_stdout(stream):
+                    self.assertEqual(runner.update_pack(self.root, self.state, self.first,
+                                                       dry_run), 0)
+                self.assertEqual(events(stream)[-1]['disposition'], 'already-current')
+                self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+                self.assertEqual(file_snapshot(self.state), before_state)
+                self.assertEqual(file_snapshot(self.root), before_checkout)
+                self.assertEqual(journal(self.state), [])
+
+    def test_already_current_refuses_unsupported_state_format(self):
+        marker = self.state / runner.STATE_MARKER
+        marker.write_text('{"format": 999}\n')
+        self.plant_audit_records()
+        before_state = file_snapshot(self.state)
+        before_checkout = file_snapshot(self.root)
+        for dry_run in (True, False):
+            with self.subTest(dry_run=dry_run):
+                stream = io.StringIO()
+                with redirect_stdout(stream):
+                    self.assertEqual(runner.update_pack(self.root, self.state, self.first,
+                                                       dry_run), 2)
+                refused = events(stream)[-1]
+                self.assertEqual(refused['event'], 'refused')
+                self.assertIn('format 999', refused['reason'])
+                self.assertIn('state formats', refused['reason'])
+                self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+                self.assertEqual(file_snapshot(self.state), before_state)
+                self.assertEqual(file_snapshot(self.root), before_checkout)
+
+    def test_already_current_refuses_invalid_installed_manifest(self):
+        manifest = self.root / 'scripts/factory/pack.json'
+        original = manifest.read_text()
+        manifest.write_text('{broken')
+        before_state = file_snapshot(self.state)
+        for dry_run in (True, False):
+            with self.subTest(dry_run=dry_run):
+                stream = io.StringIO()
+                with redirect_stdout(stream):
+                    self.assertEqual(runner.update_pack(self.root, self.state, self.first,
+                                                       dry_run), 2)
+                refused = events(stream)[-1]
+                self.assertEqual(refused['event'], 'refused')
+                self.assertIn('Invalid pack manifest', refused['reason'])
+                self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), self.first)
+                self.assertEqual(manifest.read_text(), '{broken')
+                self.assertEqual(file_snapshot(self.state), before_state)
+        manifest.write_text(original)
+
+    def test_already_current_refuses_invalid_target_manifest(self):
+        manifest = self.root / 'scripts/factory/pack.json'
+        manifest.write_text('{broken')
+        broken = commit_all(self.root, 'invalid installed manifest')
+        manifest.write_text(json.dumps(MANIFEST, indent=2) + '\n')
+        before_state = file_snapshot(self.state)
+        for dry_run in (True, False):
+            with self.subTest(dry_run=dry_run):
+                stream = io.StringIO()
+                with redirect_stdout(stream):
+                    self.assertEqual(runner.update_pack(self.root, self.state, broken,
+                                                       dry_run), 2)
+                refused = events(stream)[-1]
+                self.assertEqual(refused['event'], 'refused')
+                self.assertIn('does not parse', refused['reason'])
+                self.assertEqual(run_git(self.root, 'rev-parse', 'HEAD'), broken)
+                self.assertEqual(manifest.read_text(), json.dumps(MANIFEST, indent=2) + '\n')
+                self.assertEqual(file_snapshot(self.state), before_state)
 
     def test_invalid_prepared_pack_is_refused_and_preserves_the_installed_version(self):
         cases = ({'manifest': {**MANIFEST, 'contract': 2}},

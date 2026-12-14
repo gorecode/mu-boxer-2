@@ -336,6 +336,10 @@ python3 scripts/factory/audit_runner.py --update [main|SHA] # authorized host ac
 An update verifies the prepared revision as a unit — manifest, launchers, skills,
 state compatibility and the prepared pack's own factory tests — then takes the
 audit lock briefly and switches the operational checkout with LFS smudge disabled.
+When the target is already the installed revision, the updater still checks the
+installed manifest and the selected state's compatibility before reporting
+`already-current`. A compatible no-op leaves the checkout, receipts and pending
+state unchanged and does not rerun the prepared-pack tests.
 Failure rolls back to the previous revision; the old working pack, every pending
 run and every receipt stay untouched, and each attempt is appended to
 `updates.jsonl` in the state directory. A held audit lock reports `busy` (exit 3)
