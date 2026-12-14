@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, sessionOf, type DirectionFrame, type Fight, type InputEvent } from '../src/fight/model.ts';
-import { copyFightInput, type FightInput } from '../src/fight/control-input.ts';
+import { copyFightInput, fightInput, type FightInput } from '../src/fight/control-input.ts';
 import { STEP_SECONDS } from '../src/fight/time.ts';
 
 const neutral = (): DirectionFrame => ({ left: false, right: false, down: false, up: false, block: false });
@@ -98,4 +98,20 @@ test('a diagnostic trace id round-trips through copied input without changing be
   sessionOf(plain).stepFrame(frame(neutral(), [{ type: 'press', button: 'light' }, { type: 'attack', kind: 'upper' }]));
   assert.equal(plain.player.action?.kind, s.player.action?.kind);
   assert.deepEqual(structuredClone(plain), structuredClone(s));
+});
+
+test('the semantic constructor builds one legal frame and keeps the Dog call absent unless asked (#725)', () => {
+  const directions = neutral();
+  directions.down = true;
+  const events: InputEvent[] = [{ type: 'press', button: 'light' }];
+  const ordinary = fightInput({ held: directions, events });
+  directions.down = false;
+  events.push({ type: 'attack', kind: 'upper' });
+  assert.deepEqual(ordinary, { held: { ...neutral(), down: true }, events: [{ type: 'press', button: 'light' }], jump: false, dodge: false });
+  assert.equal('dog' in ordinary, false, 'an ordinary frame carries no dog key');
+  assert.deepEqual(copyFightInput(ordinary), ordinary, 'the model accepts the built frame unchanged');
+
+  const called = fightInput({ held: neutral(), jump: true, dodge: true, dog: true });
+  assert.deepEqual(called, { held: neutral(), events: [], jump: true, dodge: true, dog: true });
+  assert.equal(fightInput({ held: neutral(), dog: false }).dog, undefined, 'a false request stays absent, not discriminable');
 });

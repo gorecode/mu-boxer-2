@@ -237,12 +237,17 @@ import { ruleBearingFighterData } from './fighters.ts';
  * the target's pose and guard at arrival instead of the release step, the state
  * carries the flights and the catalog carries their speed, so a moment recorded
  * before the change replays with another launch-to-contact timing and outcome.
- * Version 61 is that bump for the readable Warmup gun (#712): the story CPU holds
+ * Version 61 is that bump for holding the Officer's folder through the hitstop
+ * (#746): a frozen step no longer sweeps the live passes, so a pass released on
+ * the step that opened the hitstop waits for the thaw instead of landing its
+ * contact through a degenerate standing sweep, and a moment recorded before the
+ * change replays with another contact result.
+ * Version 62 is that bump for the readable Warmup gun (#712): the story CPU holds
  * the aimed pose before either release and waits longer after a committed shot,
  * so a moment recorded before the change replays with another aim clock and
  * another request cadence and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 61;
+export const RULES_IDENTITY_VERSION = 62;
 
 export interface RulesIdentity { version: number; digest: string }
 

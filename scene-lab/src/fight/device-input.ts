@@ -1,4 +1,5 @@
 import type { FightInput } from './control-input.ts';
+import { fightInput } from './control-input.ts';
 import { neutralDirections, pad } from '../input/gamepad.ts';
 import { cutsceneSpaceLatched } from '../game/cutscene-hold.ts';
 import { PadFightInput, padHeldButtons, type PadFightButton, type PadFightPoll } from './pad-input.ts';
@@ -75,6 +76,20 @@ export function createDeviceInput(
   let pendingEvents: InputEvent[] = [];
   let padHeld = new Set<PadFightButton>();
   let padDirections = neutralDirections();
+  /** The active scope the pending taps were recorded in; a flip retires them. */
+  let scopeActive = active();
+
+  /**
+   * Samples the host scope on every read and touch event: leaving it retires
+   * the pending technique presses even when the host does not clear the input
+   * itself, so a tap from the paused fight cannot strike after the resume.
+   */
+  function syncScope(): boolean {
+    const now = active();
+    if (scopeActive && !now) retireTaps();
+    scopeActive = now;
+    return now;
+  }
 
   function releasePointers(): void {
     for (const [id, held] of pointers) {
@@ -83,6 +98,15 @@ export function createDeviceInput(
     pointers.clear();
     taps.clear();
     root.querySelectorAll('.touch-controls .active').forEach(button => button.classList.remove('active'));
+  }
+  /**
+   * A host-scope change (blur) retires the pending technique presses: their
+   * pointers stay recorded until the lift, which then commits nothing. The
+   * pressed styling drops with the scope.
+   */
+  function retireTaps(): void {
+    for (const tap of taps.pendingValues()) tap.button.classList.remove('active');
+    taps.retire();
   }
   function padInputHeld(): Input {
     const held = idleInput();
@@ -97,6 +121,7 @@ export function createDeviceInput(
     return held;
   }
   function input(): FightInput {
+    syncScope();
     const current = keyboardInput();
     const fromPad = padInputHeld();
     for (const key of ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'] as const) {
@@ -108,7 +133,7 @@ export function createDeviceInput(
     current.dodge = pendingDodge; pendingDodge = false;
     pendingDog = false;
     current.events = pendingEvents; pendingEvents = [];
-    return { held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge, dog };
+    return fightInput({ held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge, dog });
   }
   function heldInput(): Input {
     const held = keyboardInput();
@@ -208,7 +233,7 @@ export function createDeviceInput(
     }, { signal });
     button.addEventListener('blur', () => { keys.delete(key); if (directionButtons.has(action)) noteDirections(); button.classList.remove('active'); }, { signal });
     button.addEventListener('pointerdown', event => {
-      if (!active()) return;
+      if (!syncScope()) return;
       event.preventDefault();
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       const duplicate = padDuplicate(action);
@@ -228,9 +253,12 @@ export function createDeviceInput(
       if (scrolled) scrolled.button.classList.remove('active');
     }, { signal });
     const release = (event: PointerEvent) => {
-      const tap = taps.release(event.pointerId);
-      if (tap && tap.tap && event.type === 'pointerup' && active()) {
-        const { action: released, context, duplicate, trace } = tap.value;
+      // The scope is sampled before the record is consumed: a pause observed
+      // during the gesture retires it first, so this lift commits nothing.
+      syncScope();
+      const lift = taps.release(event.pointerId);
+      if (lift?.clean && event.type === 'pointerup' && scopeActive) {
+        const { action: released, context, duplicate, trace } = lift.value;
         if (!noteBinding(released, duplicate, trace, context)) latency?.refuse(trace, 'queue-full', performance.now());
       }
       pointers.delete(event.pointerId); if (directionButtons.has(action)) noteDirections();
@@ -238,9 +266,13 @@ export function createDeviceInput(
     };
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(name, release, { signal });
   }
+  // A blurred window is a scope change: a technique pressed in the lost focus
+  // cannot strike when the finger finally lifts.
+  window.addEventListener('blur', retireTaps, { signal });
   return {
     input,
     pollPad(playing: boolean): PadFightPoll {
+      syncScope();
       const result = padInput.poll(sourceHeld);
       padHeld = padHeldButtons(result.snapshot.actions);
       padDirections = result.directions;
@@ -265,6 +297,7 @@ export function createDeviceInput(
       pendingEvents = [];
       padHeld = new Set();
       padDirections = neutralDirections();
+      scopeActive = active();
       pad.suppressHeld();
     },
   };
