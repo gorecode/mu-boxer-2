@@ -273,12 +273,10 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 .practice-lessons-note[hidden] { display: none; }
 .practice-free-guide { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
 .practice-free-guide[hidden] { display: none; }
-/* A long localized name or command never widens the pause card: the command
-   drops below the name when the pair does not fit, and either text may wrap
-   inside its own cell instead of running under the card edge. */
-.practice-free-guide-item { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; font-size: 16px; line-height: 1.3; color: #edd1bb; }
-.practice-free-guide-item span:last-child { margin-left: auto; color: #c8a89c; text-align: right; }
-.practice-free-guide-item span { min-width: 0; overflow-wrap: break-word; }
+/* The row wrap contract is the shared combat-guide row (#726); the shell keeps
+   its approved skin: the baseline pair and the row colors. */
+.practice-free-guide-item { align-items: baseline; line-height: 1.3; color: #edd1bb; }
+.practice-free-guide-item span:last-child { color: #c8a89c; }
 #practice-free-guide-name { margin: 0; min-height: 1.2em; font-size: 11px; letter-spacing: .14em; color: #f0cba7; text-align: center; }
 .practice-free-actions { display: flex; flex-direction: column; gap: 4px; }
 .practice-free-actions[hidden] { display: none; }
@@ -373,6 +371,12 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 @media (max-width: 260px) {
   .practice-page .direction-controls,
   .practice-page .attack-controls { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
+  /* The 200% zoom fallback (#726): the resume floor and its side padding yield
+     to the narrow card, so the pause exit stays inside the card without
+     scrolling it sideways, and the picker keeps one column so the long
+     localized fighter names fit their cells. */
+  .practice-page .pause-card button.primary { min-width: 0; padding-left: 8px; padding-right: 8px; }
+  .practice-page .practice-pause-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .practice-page {

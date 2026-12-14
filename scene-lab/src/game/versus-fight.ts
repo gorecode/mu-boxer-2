@@ -33,7 +33,8 @@ import {
 import { useGameFullscreen } from './fullscreen.ts';
 import { settings } from './settings-store.ts';
 import { SettingsScreen } from './settings-screen.tsx';
-import { versusGuideEntries, versusGuideRow } from './versus-guide.ts';
+import { versusChordActions, versusGuideEntries, versusGuideRow } from './versus-guide.ts';
+import '../guide-rows.css';
 
 function VersusPauseSettings({ onBack, padSnapshotOf }: {
   onBack: () => void;
@@ -211,6 +212,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   guideBack.className = 'text-button';
   const guideList = document.createElement('ul');
   guideList.id = 'versus-guide-list';
+  guideList.className = 'combat-guide-list';
   moves.append(guideSeats, guideName, guideList, guideBack);
   page.append(devices);
   const deviceLines = document.createElement('div');
@@ -323,8 +325,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (!character) return;
     applyTouchFighter(page, character);
     const needed = new Set(fighterTouchInputs(character));
+    // The pinned buttons come from the same rows the pause guide prints (#723):
+    // a command that holds two touch actions at once pins every button it
+    // names, so the group stays co-visible inside the gameplay area (#726).
+    const chords = versusChordActions(versusGuideEntries(character, matchup.fighters), character, matchup.fighters);
     for (const button of touchPanel.querySelectorAll<HTMLElement>('[data-input]')) {
-      button.hidden = !needed.has(button.dataset.input ?? '');
+      const action = button.dataset.input ?? '';
+      button.hidden = !needed.has(action);
+      button.dataset.touchChord = String(chords.has(action));
     }
   }
 
@@ -368,6 +376,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     // empty guide.
     list.replaceChildren(...rows.map(row => {
       const item = document.createElement('li');
+      item.className = 'combat-guide-row';
       const title = document.createElement('span');
       title.textContent = row.name;
       const command = document.createElement('span');
