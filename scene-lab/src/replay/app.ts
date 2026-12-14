@@ -44,6 +44,10 @@ const seats = {
   },
 } as const;
 
+const ART_STATUS = 'Готовим двор и бойцов.';
+const FILE_STATUS = 'Читаем файл боя.';
+const IDLE_STATUS = 'Выберите файл боя.';
+
 let replay: FightReplay | null = null;
 let runner: FightReplayRunner | null = null;
 let assets: Assets | null = null;
@@ -54,6 +58,34 @@ let last = 0;
 let raf = 0;
 let dirty = true;
 let dragging = false;
+/** The mounted Replay document. Navigation retires it; a history return mounts it again. */
+let mounted = true;
+/**
+ * Selections and session retirement share one epoch. A read publishes only when
+ * its captured value is still current, so an older file cannot outlive a newer
+ * choice or a disposed session.
+ */
+let epoch = 0;
+let resumeStep = 0;
+let artToken = 0;
+const disposedRunners = new WeakSet<FightReplayRunner>();
+const pageRoot = must<HTMLElement>('replay-page');
+
+function isCurrent(generation: number): boolean {
+  return mounted && generation === epoch;
+}
+
+/** Disposes a runner that left the page. A second call is counted and does not touch the session again. */
+function disposeRunner(target: FightReplayRunner | null): void {
+  if (!target) return;
+  if (disposedRunners.has(target)) {
+    pageRoot.dataset.duplicateDispose = String(Number(pageRoot.dataset.duplicateDispose ?? 0) + 1);
+    return;
+  }
+  disposedRunners.add(target);
+  target.session.dispose();
+  pageRoot.dataset.disposedRunners = String(Number(pageRoot.dataset.disposedRunners ?? 0) + 1);
+}
 
 function setStatus(state: string, text: string): void {
   status.dataset.state = state;
@@ -144,9 +176,16 @@ function draw(): void {
   progress.textContent = `шаг ${runner.stepIndex} / ${runner.totalSteps} · ${fight.time.toFixed(2)} с`;
 }
 
+/** Play and restart follow the arena art; the check button follows the accepted recording. */
+function syncControls(): void {
+  checkButton.disabled = !replay;
+  playButton.disabled = !assets || !replay || replay.steps === 0;
+  restartButton.disabled = !assets || !replay;
+}
+
 /** Takes the ready runner instead of building one, so a refused file never reaches it. */
 function swapRunner(next: FightReplayRunner | null, play: boolean): void {
-  runner?.session.dispose();
+  disposeRunner(runner);
   runner = next;
   renderer?.clear();
   stop();
@@ -171,12 +210,12 @@ function resetRunner(play: boolean): void {
  * the target. Playback then continues from the selected step instead of restarting.
  */
 function seekTo(target: number): void {
-  if (!replay) return;
+  if (!mounted || !replay) return;
   const requested = Number.isFinite(target) ? Math.trunc(target) : 0;
   const step = Math.max(0, Math.min(replay.steps, requested));
   stop();
   const rebuilt = new FightReplayRunner(replay);
-  runner?.session.dispose();
+  disposeRunner(runner);
   runner = rebuilt;
   renderer?.clear();
   rebuilt.runTo(step, () => {
@@ -213,31 +252,39 @@ function runCheck(): void {
   }
 }
 
+function reportImportError(error: unknown): void {
+  setStatus('error', error instanceof Error ? error.message : 'Файл боя не подходит.');
+}
+
 /**
  * A replacement file is validated and its runner built before anything current is
- * touched: a refused import reports its reason while the accepted recording, its
- * playback position and the controls stay as they were.
+ * touched. The selection generation is checked again before that result is published:
+ * a stale success or failure leaves the accepted recording, its position and the
+ * controls alone, and a prepared runner that lost the race is disposed once.
  */
-function adoptFile(text: string): void {
+function publishImport(generation: number, text: string): void {
+  if (!isCurrent(generation)) return;
   let parsed: FightReplay;
   try {
     parsed = parseFightReplay(text, { build: BUILD_ID });
   } catch (error) {
-    setStatus('error', error instanceof Error ? error.message : 'Файл боя не подходит.');
+    if (isCurrent(generation)) reportImportError(error);
     return;
   }
   let next: FightReplayRunner;
   try {
     next = new FightReplayRunner(parsed);
   } catch (error) {
-    setStatus('error', error instanceof Error ? error.message : 'Файл боя не подходит.');
+    if (isCurrent(generation)) reportImportError(error);
+    return;
+  }
+  if (!isCurrent(generation)) {
+    disposeRunner(next);
     return;
   }
   replay = parsed;
   swapRunner(next, false);
-  checkButton.disabled = false;
-  playButton.disabled = !assets || parsed.steps === 0;
-  restartButton.disabled = !assets;
+  syncControls();
   summary.textContent = `Сборка ${parsed.build === 'local' ? 'local · SHA неизвестен' : parsed.build} · ${parsed.truncated ? 'запись ограничена по длительности · ' : ''}финал ${parsed.final.phase}`;
   runCheck();
   dirty = true;
@@ -246,9 +293,13 @@ function adoptFile(text: string): void {
 fileInput.addEventListener('change', () => {
   const file = fileInput.files?.[0];
   fileInput.value = '';
-  if (!file) return;
-  setStatus('loading', 'Читаем файл боя.');
-  void file.text().then(adoptFile, () => setStatus('error', 'Не удалось прочитать файл.'));
+  if (!file || !mounted) return;
+  const generation = ++epoch;
+  setStatus('loading', FILE_STATUS);
+  void file.text().then(
+    text => publishImport(generation, text),
+    () => { if (isCurrent(generation)) setStatus('error', 'Не удалось прочитать файл.'); },
+  );
 });
 // The HTML ships the picker disabled so a file cannot be chosen before this handler
 // exists; the arena art does not gate validation, so it is released here, not in load().
@@ -256,7 +307,7 @@ fileInput.disabled = false;
 
 checkButton.addEventListener('click', runCheck);
 playButton.addEventListener('click', () => {
-  if (!runner || !assets) return;
+  if (!mounted || !runner || !assets) return;
   if (runner.done) { resetRunner(true); return; }
   playing = !playing;
   accumulator = 0;
@@ -266,7 +317,7 @@ playButton.addEventListener('click', () => {
   dirty = true;
   draw();
 });
-restartButton.addEventListener('click', () => { resetRunner(false); draw(); });
+restartButton.addEventListener('click', () => { if (mounted) { resetRunner(false); draw(); } });
 seek.addEventListener('pointerdown', () => { dragging = true; });
 seek.addEventListener('pointerup', () => { dragging = false; });
 seek.addEventListener('pointercancel', () => { dragging = false; });
@@ -295,31 +346,77 @@ function frame(now: number): void {
   if (dirty) { draw(); dirty = false; }
 }
 
+function attachRenderer(loaded: Assets): void {
+  assets = loaded;
+  renderer = new FightRenderer(canvas, loaded, matchMedia('(prefers-reduced-motion: reduce)').matches, () => {
+    if (!runner) throw new Error('Нет записи боя.');
+    return runner.session.moves;
+  });
+  renderer.clear();
+}
+
+/** Arena readiness follows the renderer. Import status changes only while it still belongs to the art load. */
+function publishArt(): void {
+  const artStatus = status.dataset.state === 'loading' && status.textContent === ART_STATUS;
+  if (replay) {
+    if (artStatus) runCheck();
+    syncControls();
+  } else if (artStatus) {
+    // A file error or an in-flight file read shown while the art was loading stays visible.
+    setStatus('idle', IDLE_STATUS);
+  } else syncControls();
+  dirty = true;
+  draw();
+}
+
 async function load(): Promise<void> {
-  setStatus('loading', 'Готовим двор и бойцов.');
+  const token = ++artToken;
+  setStatus('loading', ART_STATUS);
   try {
-    assets = await loadAssets();
-    if (!assets) return;
-    renderer = new FightRenderer(canvas, assets, matchMedia('(prefers-reduced-motion: reduce)').matches, () => {
-      if (!runner) throw new Error('Нет записи боя.');
-      return runner.session.moves;
-    });
-    renderer.clear();
-    if (replay) {
-      runCheck();
-      playButton.disabled = replay.steps === 0;
-      restartButton.disabled = false;
-    } else if (status.dataset.state === 'loading') {
-      // A file error shown while the art was loading stays visible.
-      setStatus('idle', 'Выберите файл боя.');
-    }
-    dirty = true;
+    const loaded = await loadAssets();
+    if (token !== artToken) return;
+    attachRenderer(loaded);
+    publishArt();
   } catch (error) {
-    setStatus('error', `${error instanceof Error ? error.message : 'Не удалось подготовить рисунки.'} Проверка файла без проигрывания доступна.`);
+    if (token !== artToken) return;
+    const message = `${error instanceof Error ? error.message : 'Не удалось подготовить рисунки.'} Проверка файла без проигрывания доступна.`;
+    // A file result or a file still being read keeps the import status; play stays tied to art.
+    if (status.dataset.state === 'loading' && status.textContent === ART_STATUS) setStatus('error', message);
+    syncControls();
   }
+}
+
+/** Drops the mounted session so a late read cannot publish into a document that has navigated away. */
+function retireSession(): void {
+  if (!mounted) return;
+  mounted = false;
+  epoch += 1;
+  resumeStep = runner?.stepIndex ?? 0;
+  stop();
+  if (raf) cancelAnimationFrame(raf);
+  raf = 0;
+  const current = runner;
+  runner = null;
+  disposeRunner(current);
+}
+
+/** Restores playback after a back-forward cache return without reviving a read that started before the leave. */
+function resumeSession(): void {
+  if (mounted) return;
+  mounted = true;
+  if (!raf) raf = requestAnimationFrame(frame);
+  if (replay) seekTo(resumeStep);
+  if (status.dataset.state === 'loading' && status.textContent === FILE_STATUS) {
+    if (replay) runCheck();
+    else setStatus('idle', IDLE_STATUS);
+  }
+  syncControls();
+  dirty = true;
+  draw();
 }
 
 draw();
 void load();
 raf = requestAnimationFrame(frame);
-window.addEventListener('pagehide', () => { if (raf) cancelAnimationFrame(raf); raf = 0; runner?.session.dispose(); });
+window.addEventListener('pagehide', () => { retireSession(); });
+window.addEventListener('pageshow', event => { if (event.persisted) resumeSession(); });
