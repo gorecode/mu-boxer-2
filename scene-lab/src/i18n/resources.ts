@@ -514,6 +514,7 @@ export const practice = {
   stepsLabel: 'Шаги задания',
   pickInPause: 'СМЕНИТЬ УПРАЖНЕНИЕ',
   lessons: {
+    unavailable: 'Выбранной паре недоступно:',
     combo: 'Серия {{light}} → {{light}} → {{heavy}}',
     mixed: 'Серия {{light}} → {{light}} → {{leadKick}} → {{rearKick}}',
     ram: 'Таранный прямой',

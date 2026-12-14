@@ -511,6 +511,7 @@ export const practice = {
   stepsLabel: 'Task steps',
   pickInPause: 'CHANGE THE EXERCISE',
   lessons: {
+    unavailable: 'Unavailable to the staged pair:',
     combo: 'Combo {{light}} → {{light}} → {{heavy}}',
     mixed: 'Combo {{light}} → {{light}} → {{leadKick}} → {{rearKick}}',
     ram: 'Ram straight',

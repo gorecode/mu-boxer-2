@@ -5,7 +5,6 @@ import { type FightInput } from './control-input.ts';
 import { type DummyRecipe, dummyRecipeSupported, missingDummyRecipeAbilities } from './dummy-recipe.ts';
 import { DummyRecorder, DummyRecordingLimitError, MAX_DUMMY_RECORDING_STEPS, routedDummySeatInput } from './dummy-recorder.ts';
 import { FreePracticeTrainer, prepareFreePractice } from './free-practice.ts';
-import { commandText } from './guide.ts';
 import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
 import {
@@ -20,7 +19,7 @@ import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './m
 import { applyHudFighters, applyTouchFighter, fighterTouchInputs } from './shell.ts';
 import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
-import { versusCommand, versusEntryName, versusGuideEntries } from '../game/versus-guide.ts';
+import { versusGuideEntries, versusGuideRow } from '../game/versus-guide.ts';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
 import { FIGHTERS, fighterIds, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId } from './types.ts';
@@ -475,32 +474,39 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     freeGuideToggle.setAttribute('aria-expanded', String(open));
     const name = characterName(driven);
     if (freeGuideName.textContent !== name) freeGuideName.textContent = name;
-    const token = `${driven}|${i18n.language}|${device}|${facing}`;
-    if (!open || token === freeGuideToken) return;
+    if (!open) return;
+    // The solo seat's one device, and every row through the same shared
+    // projection Versus renders (#723): keyboard, pad and touch quote the
+    // bindings and panel names the active controls actually use.
+    const rows = versusGuideEntries(driven, fighters).map(entry => versusGuideRow(entry, {
+      seat: 'p1',
+      device: device === 'pad' ? { kind: 'pad', uid: 0 } : device === 'touch' ? { kind: 'touch' } : { kind: 'keys', group: 'keys-p1' },
+      facing,
+      character: driven,
+      registry: fighters,
+      language: i18n.language,
+    }));
+    // The rendered text is the change token: a stationary frame rebuilds no
+    // rows, while a device, binding, lineup, facing or locale change does.
+    const token = rows.map(row => `${row.name}\n${row.command}`).join('\u0000') || '\u0001';
+    if (token === freeGuideToken) return;
     freeGuideToken = token;
-    const entries = versusGuideEntries(driven, fighters);
     // An ability-less fighter owns no borrowed rows: the honest note explains
     // the empty catalog instead of a silent box (#513).
-    if (!entries.length) {
+    if (!rows.length) {
       const item = document.createElement('div');
       item.className = 'practice-free-guide-item';
       item.textContent = i18n.t('practice:free.guideEmpty');
       freeGuideList.replaceChildren(item);
       return;
     }
-    freeGuideList.replaceChildren(...entries.map(entry => {
+    freeGuideList.replaceChildren(...rows.map(row => {
       const item = document.createElement('div');
       item.className = 'practice-free-guide-item';
       const move = document.createElement('span');
-      move.textContent = versusEntryName(entry, i18n.language);
+      move.textContent = row.name;
       const command = document.createElement('span');
-      // The granted shots quote the versus guide's device command (#573, #522),
-      // and every touch row reads the fighter's own panel names, so a command
-      // names the control the player can find (#665); the keyboard and pad
-      // rows keep the solo seat's active binding labels.
-      command.textContent = device === 'touch' || entry.move === 'shot' || entry.move === 'shotDown'
-        ? versusCommand(entry, device === 'pad' ? { kind: 'pad', uid: 0 } : device === 'touch' ? { kind: 'touch' } : { kind: 'keys', group: 'keys-p1' }, 'p1', facing, driven, fighters)
-        : commandText(entry, device, facing);
+      command.textContent = row.command;
       item.append(move, command);
       return item;
     }));

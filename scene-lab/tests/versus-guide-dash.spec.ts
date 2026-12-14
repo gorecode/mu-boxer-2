@@ -128,7 +128,9 @@ test('the free practice list names the dash for the controlled fighter and follo
   // The controlled Boxer: distinct dash and block rows, the dash faces the dummy.
   if (desktop) {
     await expect(dashRow(list)).toHaveText(/Рывок со сменой сторон→ \+ U/);
-    await expect(blockRow(list).first()).toHaveText(/БлокL или ↓ \+ L/);
+    // The alternatives separator is the versus projection's own « / »: one
+    // lookup serves every device (#723), so the keyboard no longer spells «или».
+    await expect(blockRow(list).first()).toHaveText(/БлокL \/ ↓ \+ L/);
   } else {
     // Touch labels: the direction glyphs stay, the button is a localized word.
     await expect(dashRow(list)).toHaveText(/Рывок со сменой сторон→ \+ /);
@@ -164,7 +166,7 @@ test('the free practice list uses the English dash name', async ({ page }, info)
   const list = page.locator('#practice-free-guide-list');
   if (desktop) {
     await expect(dashRow(list)).toHaveText(/Side-change dash→ \+ U/);
-    await expect(blockRow(list).first()).toHaveText(/BlockL or ↓ \+ L/);
+    await expect(blockRow(list).first()).toHaveText(/BlockL \/ ↓ \+ L/);
   } else {
     await expect(dashRow(list)).toHaveText(/Side-change dash→ \+ /);
     await expect(blockRow(list).first()).toHaveText(/^Block/);
