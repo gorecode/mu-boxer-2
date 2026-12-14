@@ -216,8 +216,14 @@ import { ruleBearingFighterData } from './fighters.ts';
  * thrust from mid range, the guarded contact stops the slide and the same
  * policy answers that band, so a moment recorded before the change replays with
  * another command history, another policy decision and another contact result.
+ * Version 58 is that bump for the declared melee route contract (#716): a
+ * neutral direct crouching macro is refused before the buffer, the shared gate
+ * refuses a crouched route out of the stance and a link-only return without its
+ * landed starter, and the one authorized start releases the launcher's crouch,
+ * so a moment recorded before the change replays with another command history
+ * and another contact result.
  */
-export const RULES_IDENTITY_VERSION = 57;
+export const RULES_IDENTITY_VERSION = 58;
 
 export interface RulesIdentity { version: number; digest: string }
 

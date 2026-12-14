@@ -146,6 +146,57 @@ export function officerChordAim(state: CommandState, input: Input, facing: numbe
   return state.forwardBack >= state.backForward ? 'shotDown' : 'shot';
 }
 
+/**
+ * The stance a melee route starts from (#716): the held crouch or the stance.
+ */
+export type MeleeStance = 'standing' | 'crouched';
+/**
+ * How a melee route may enter: a `standalone` route opens its own series (and
+ * may still continue one when a recipe names it), a `link` route never starts
+ * alone — it continues a landed recipe prefix or nothing.
+ */
+export type MeleeEntry = 'standalone' | 'link';
+/**
+ * The stance change the route's own start performs: the crouching launcher
+ * rises out of the held crouch and finishes upright (#675), every other route
+ * holds the stance it started from.
+ */
+export type MeleeTransition = 'hold' | 'rise';
+/** The declared start contract of one Officer melee route (#716). */
+export interface MeleeRoute { stance: MeleeStance; entry: MeleeEntry; transition: MeleeTransition }
+
+/**
+ * The melee route table of the Officer kit (#716): the stance each route starts
+ * from, its standalone or link entry and the stance change its start performs.
+ * The human resolver, a direct macro and a CPU request answer the same table
+ * through one authorized start, and the shared gate revalidates it live. The
+ * standing lights (#651), the baton single (#654) and its linked return (#655),
+ * the standing baton uppercut (#674), the closing lunge (#734) and the standing
+ * kicks (#678, #679) keep the standing start their recognizers already assume;
+ * the crouching launcher (#675) and the crouching low kit (#677, #680, #681)
+ * launch from the held crouch, and the launcher's rise is the one start that
+ * releases it.
+ */
+const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
+  baton: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  batonReturn: { stance: 'standing', entry: 'link', transition: 'hold' },
+  batonUpper: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
+  batonUpperStand: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  batonLunge: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  lightLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  lightRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  officerCrouchPunch: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  officerCrouchKick: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  officerSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  officerLeadKick: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  officerRearKick: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+};
+
+/** The declared route of one melee kind, or `null` when the kind owns no route. */
+export function meleeRoute(kind: Attack): MeleeRoute | null {
+  return Object.hasOwn(MELEE_ROUTES, kind) ? MELEE_ROUTES[kind]! : null;
+}
+
 /** The two hand slots of the light alternation; the catalog kind that draws each one is per fighter. */
 export type LightHand = 'jab' | 'cross';
 /** The hand a light kind belongs to: the Boxer's jab/cross and the Officer's left/right share one state. */

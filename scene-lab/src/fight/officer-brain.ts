@@ -1,7 +1,8 @@
 import type { VoluntaryAbility } from './abilities.ts';
+import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { combatData } from './combat-data.ts';
-import { comboWindup, continuesRecipe, lightHandOf, lightKindOf, maxChain, startsRecipe } from './commands.ts';
+import { comboWindup, continuesRecipe, lightKindOf, maxChain } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { startDogSummon } from './dog.ts';
@@ -179,25 +180,18 @@ export class OfficerBrain implements CpuPolicy {
     const dogAvailable = declares('dogSummon') && specialReady(s, this.seat, 'dogSummon');
     return !gunAvailable && !dogAvailable;
   }
-  /** Starts one chosen melee move; the first link opens the seat's series for the real follow-up. */
-  private start(kind: Attack, chain: number, startedHand?: 'jab' | 'cross'): boolean {
-    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], rt = seatRuntime(s, this.seat);
+  /**
+   * Starts one chosen melee move through the one authorized route start (#716):
+   * the shared gate revalidates the grant, the route's stance and entry and the
+   * live state at the request itself, and the shared bookkeeping — the light
+   * alternation, the launcher's rise out of the held crouch (#675) and the
+   * series — performs exactly this kind. The first link opens the seat's series
+   * for the real follow-up.
+   */
+  private start(kind: Attack, chain: number): boolean {
     const lead = chain > 0 ? comboWindup(kind) : undefined;
     const time = lead === undefined ? 0 : Math.max(0, this.context.moves[kind].windup - lead);
-    return this.context.abilities.request(s, this.seat, kind, () => {
-      // The shared light alternation advances on every started light, exactly like
-      // the human command path; a launcher or kick leaves the hand untouched.
-      if (startedHand) rt.lightHand = startedHand === 'jab' ? 'cross' : 'jab';
-      rt.series = chain === 0
-        ? startsRecipe([kind]) ? [kind] : []
-        : [...rt.series, kind];
-      // The crouching launcher rises out of the held crouch and finishes upright
-      // (#675): the seat stops holding the crouch when the rise starts, so the
-      // upright recovery and the next decision read the standing stance. The low
-      // clips keep the held crouch their last cel recovers into.
-      if (kind === 'batonUpper') me.crouch = false;
-      this.context.fighter(slot).action.play(kind, { chain, time });
-    });
+    return requestMelee(this.context, this.seat, kind, { chain, time });
   }
   /** Enters the held crouch through the shared gate: one visible stance step before the crouching clip. */
   private enterCrouch(dt: number): boolean {
@@ -216,7 +210,7 @@ export class OfficerBrain implements CpuPolicy {
     const kind: Attack | null = a.kind === 'lightLeft' ? 'lightRight' : a.kind === 'baton' ? 'batonReturn' : null;
     if (!kind || !continuesRecipe(rt.series, kind) || gap > this.context.moves[kind].range) return false;
     if (p.hp <= 0 || p.y !== 0 || p.reaction === 'down' || p.reaction === 'getup') return false;
-    return this.start(kind, (a.chain ?? 0) + 1, lightHandOf(kind) ?? undefined);
+    return this.start(kind, (a.chain ?? 0) + 1);
   }
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
@@ -280,7 +274,7 @@ export class OfficerBrain implements CpuPolicy {
     if (dogClear && standingTarget && canStand && rt.comboTime <= 0 && this.specialsUnavailable(s)) {
       const kind = officerMeleeChoice(this.context, this.seat, gap);
       if (kind) {
-        if (this.start(kind, 0, lightHandOf(kind) ?? undefined)) return;
+        if (this.start(kind, 0)) return;
         this.context.fighter(slot).motion.move(0, dt);
         return;
       }

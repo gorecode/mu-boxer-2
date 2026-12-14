@@ -267,14 +267,16 @@ export class FightSession {
   /**
    * One training step of ordinary control with a given frame fed to the dummy seat
    * (#292 playback). Requires training and an AI dummy seat; both samples are validated
-   * and copied before the world changes, like stepRound.
+   * and copied before the world changes, like stepRound. `trusted` marks the diagnostic
+   * staging channel (#716): its `attack` injections are fixture operations, not
+   * voluntary device requests, and keep bypassing the ability gate.
    */
-  stepDummyPlayback(frames: { p1: FightInput; p2: FightInput }): void {
+  stepDummyPlayback(frames: { p1: FightInput; p2: FightInput }, trusted = false): void {
     const source = this.dummyGate();
     const i1 = copyFightInput(frames.p1), i2 = copyFightInput(frames.p2);
     this.advance(heldInput(i1), STEP_SECONDS, () => {
       this.commands?.sample(i1, STEP_SECONDS);
-      source.sample(i2, STEP_SECONDS);
+      source.sample(i2, STEP_SECONDS, trusted);
     }, heldInput(i2), (held, dt) => source.act(held, dt));
   }
   step(input: Input, dt: number): void {

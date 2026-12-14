@@ -36,10 +36,12 @@ export function stepIsolatedScene(fight: Fight, scene: IsolatedScene, step: numb
   const dummy = scene.dummyInput?.(step);
   if (!dummy) { stepFight(fight, scene.input(step), STEP_SECONDS); return; }
   const frame = scene.input(step);
+  // The viewer's staged injections are the trusted diagnostic channel on both
+  // seats (#716): the seated actor's `attack` staging keeps its fixture path.
   sessionOf(fight).stepDummyPlayback({
     p1: { held: directionFrame(frame), events: [], jump: !!frame.jump, dodge: !!frame.dodge },
     p2: dummy,
-  });
+  }, true);
 }
 
 /** Attacker stance of both previews; the pair is placed around it. */

@@ -180,6 +180,48 @@ test('the crouching launcher: entry, both facings, held and released crouch, gua
   expect(errors).toEqual([]);
 });
 
+test('the buffered launcher follows the single and the plain Heavy keeps its binding on the real keyboard route', async ({ page }, info: TestInfo) => {
+  test.skip(info.project.name !== 'desktop', 'two keyboard seats');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openMirror(page);
+  await closeToLauncherRange(page);
+  // The walk's forward taps keep the closing-lunge chord open for its window;
+  // the plain Heavy below answers only after the window has expired.
+  await page.clock.runFor(300);
+
+  // The plain Heavy starts the standing single.
+  await tapKey(page, 'KeyK');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'baton');
+
+  // Holding Down and tapping Heavy through the single's tail keeps the launcher
+  // buffered: the baton resolves straight into the rise with no idle gap, and
+  // the released stance never starts it.
+  await page.keyboard.down('KeyS');
+  const seen: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    await tapKey(page, 'KeyK');
+    const kind = await attr(page, 'player-action');
+    if (kind !== seen.at(-1)) seen.push(kind);
+    if (kind === 'batonUpper') break;
+  }
+  expect(seen, 'the single resolves straight into the buffered launcher').toEqual(['baton', 'batonUpper']);
+  const rise = await collectPoses(page, 'player');
+  expect(rise, 'the buffered launcher still plays the whole rise').toEqual([27, 28, 29, 30, 31]);
+  await finishAction(page, 'player');
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(120);
+  expect(['0', '1']).toContain(await attr(page, 'player-pose'));
+
+  // The plain Heavy keeps its registered binding after the launcher.
+  await tapKey(page, 'KeyK');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'baton');
+  await finishAction(page, 'player');
+
+  expect(errors).toEqual([]);
+});
+
 test('the standalone fight host answers the pad and a real multi-touch crouch + Heavy', async ({ page }, info: TestInfo) => {
   test.skip(info.project.name !== 'desktop', 'pointer and controlled pad routes');
   test.setTimeout(150_000);

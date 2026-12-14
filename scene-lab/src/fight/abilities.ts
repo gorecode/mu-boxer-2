@@ -1,5 +1,5 @@
 import { combatData } from './combat-data.ts';
-import { continuesRecipe, maxChain } from './commands.ts';
+import { continuesRecipe, lightHandOf, maxChain, meleeRoute, startsRecipe } from './commands.ts';
 import { dashAvailable } from './dash.ts';
 import { specialReady } from './cooldowns.ts';
 import { dogSummonCalling } from './dog.ts';
@@ -7,6 +7,7 @@ import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.t
 import { seatRuntime, seatSlot } from './state.ts';
 import { FIGHTERS, type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId, Fight, Fighter, Seat } from './types.ts';
+import type { CombatContext } from './context.ts';
 
 export type { VoluntaryAbility } from './fighters.ts';
 
@@ -40,17 +41,18 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // keep the common gate refused — the same readiness for the human and the CPU.
   if ((ability === 'shot' || ability === 'shotDown')
     && (p.crouch || state.shot.ammo[seatSlot[seat]] <= 0 || !specialReady(state, seat, 'shot'))) return false;
-  // The Officer's light punches (#651) are standing lights: a held crouch cannot
-  // start the standing clip, so the press waits for the stance like every gated move.
-  // The standing baton uppercut (#674) is a standing launcher for the same reason,
-  // and the closing baton lunge (#734) starts only from the stance.
-  if ((ability === 'lightLeft' || ability === 'lightRight' || ability === 'batonUpperStand' || ability === 'batonLunge') && p.crouch) return false;
-  // The Officer's standing kicks (#678, #679) start from the stance, never out
-  // of the held crouch — the front-leg crouch press has its own declared
-  // crouch-kick route (#680), and the Rear Kick button owns no crouching route.
-  if ((ability === 'officerLeadKick' || ability === 'officerRearKick') && p.crouch) return false;
+  // The declared melee routes (#716) own their stance: a crouched route (the
+  // crouching launcher #675 and the crouching low kit #677, #680, #681) launches
+  // only from the held crouch, and a standing route (the lights #651, the baton
+  // single #654 and its return #655, the standing uppercut #674, the lunge #734
+  // and the standing kicks #678, #679) only from the stance — the same contract
+  // for a button, a direct macro and a CPU request.
+  const route = meleeRoute(ability);
+  if (route && (route.stance === 'crouched' ? !p.crouch : p.crouch)) return false;
   const a = p.action;
-  if (!a) return true;
+  // A link-only route (#716) continues a landed recipe prefix: without a live
+  // action there is no prefix, so the link is refused like any unowned start.
+  if (!a) return !(route && route.entry === 'link');
   const move = catalog[a.kind];
   return a.result === 'hit'
     && a.time <= move.windup + move.active + combatData.commands.cancelWindow
@@ -128,4 +130,42 @@ export class AbilityGate {
     activate();
     return true;
   }
+}
+
+/** Start parameters of one authorized melee activation: the shared bookkeeping input. */
+export interface MeleeStart { chain?: number; lunge?: number; time?: number; hand?: 'left' | 'right' }
+
+/**
+ * The shared start bookkeeping of every authorized melee activation (#716): the
+ * light-hand alternation, the route's own rise out of the held crouch (#675),
+ * the series bookkeeping and the one action start. It performs exactly `kind` —
+ * a caller never hands it a callback that could begin another action.
+ */
+export function playMelee(context: CombatContext, seat: Seat, kind: Attack, start: MeleeStart = {}): void {
+  const s = context.state, slot = seatSlot[seat], rt = seatRuntime(s, seat);
+  const hand = lightHandOf(kind);
+  if (hand) rt.lightHand = hand === 'jab' ? 'cross' : 'jab';
+  if (meleeRoute(kind)?.transition === 'rise') s[slot].crouch = false;
+  rt.series = (start.chain ?? 0) > 0 ? [...rt.series, kind] : startsRecipe([kind]) ? [kind] : [];
+  context.fighter(slot).action.play(kind, {
+    chain: start.chain ?? 0,
+    ...(start.lunge !== undefined ? { lunge: start.lunge } : {}),
+    ...(start.time !== undefined ? { time: start.time } : {}),
+    ...(start.hand ? { hand: start.hand } : {}),
+  });
+}
+
+/**
+ * The one authorized Officer melee activation path (#716): the shared gate
+ * revalidates the grant, the route's stance and entry and the live cancel
+ * corridor at the very moment of the start, then the shared bookkeeping begins
+ * exactly this action. The human command path and a CPU policy both answer
+ * through it, so a button, a direct macro and an AI request obey the same
+ * stance and start contract; a refused request runs no activation and leaves
+ * the world untouched.
+ */
+export function requestMelee(context: CombatContext, seat: Seat, kind: Attack, start: MeleeStart = {}): boolean {
+  if (!context.abilities.allows(context.state, seat, kind)) return false;
+  playMelee(context, seat, kind, start);
+  return true;
 }
