@@ -139,7 +139,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
       if (!current()) return;
       const before = session().profile(); session().applyProfile(snapshot.profile); const changed = history.record(before);
       stop();
-      const restored = restoreTrainingSnapshot(snapshot, fighters);
+      const restored = restoreTrainingSnapshot(snapshot);
       dummy.value = restored.training.dummy; speed.value = String(snapshot.options.speed); hitboxes.checked = snapshot.options.hitboxes;
       host.replace(restored); fields();
       status.textContent = `Момент восстановлен из файла${changed ? ', профиль приёмов применён' : ''}. Выполните шаг или пустите бой.`;

@@ -203,6 +203,22 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   await page.clock.runFor(1000);
   expect(await moment(page)).toEqual(saved);
 
+  // A contact edit that keeps the recorded digest names a different profile. The live moment stays.
+  const mismatched = JSON.parse(await readFile(path, 'utf8')) as {
+    profile: { moves: { jab: { cels: Array<{ hit: Array<{ left: number; right: number }> }> } } };
+  };
+  const cel = mismatched.profile.moves.jab.cels.find(entry => entry.hit.length > 0);
+  if (!cel) throw new Error('the jab profile has no contact cel');
+  cel.hit[0]!.left += 1;
+  if (cel.hit[0]!.left >= cel.hit[0]!.right) throw new Error('the shifted hit box collapsed');
+  const mismatchedProfile = info.outputPath('mismatched-profile-moment.json');
+  await writeFile(mismatchedProfile, JSON.stringify(mismatched));
+  await pick(page, mismatchedProfile);
+  await expect(page.locator('#training-status')).toContainText('профиль приёмов');
+  await page.clock.runFor(500);
+  expect(await moment(page)).toEqual(saved);
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'officer');
+
   // Rejected content: an unregistered id, an unsupported controller pair and every
   // active state the Officer cannot produce refuse whole and leave the session intact.
   type Source = { match: { p2?: unknown; controllers: Record<string, unknown> }; state: { worker: Record<string, unknown> } };

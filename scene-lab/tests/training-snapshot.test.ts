@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { commandState } from '../src/fight/commands.ts';
 import { copyTraining, createFight, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
-import { applyCels, editCel, resetCels, snapshotCels, strikeMove } from '../src/fight/moves.ts';
+import { applyCels, baselineCelsSnapshot, editCel, resetCels, snapshotCels, strikeMove } from '../src/fight/moves.ts';
 import { recordOpponentHit } from '../src/fight/hit-memory.ts';
 import { ProfileError } from '../src/fight/profile.ts';
 import { combatData } from '../src/fight/combat-data.ts';
-import { fighterVitals } from '../src/fight/fighters.ts';
-import { FightSession } from '../src/fight/session.ts';
+import { FIGHTERS, defineFighterRegistry, fighterVitals, type FighterDescriptor } from '../src/fight/fighters.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
 import { createFightState, legacyMatch } from '../src/fight/state.ts';
-import { currentRulesData, currentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION, type RulesIdentity } from '../src/fight/rules-identity.ts';
+import { currentRulesData, currentRulesIdentity, momentRulesIdentity, rulesDigest, RULES_IDENTITY_VERSION, type RulesIdentity } from '../src/fight/rules-identity.ts';
 import type { MatchConfig } from '../src/fight/types.ts';
 import {
   MAX_SNAPSHOT_BYTES, SNAPSHOT_KIND, SNAPSHOT_VERSION, SnapshotError, parseTrainingSnapshot, restoreTrainingSnapshot,
@@ -331,8 +331,10 @@ test('the stored rules identity matches the current build and rejects other rule
   advance(s, .12, { light: true });
   const text = serializeTrainingSnapshot(s, options);
   const data = JSON.parse(text) as SnapshotData & { rules: { version: number; digest: string } };
-  assert.deepEqual(data.rules, currentRulesIdentity());
-  assert.deepEqual(parseTrainingSnapshot(text).rules, currentRulesIdentity());
+  const recorded = momentRulesIdentity(sessionOf(s).fighters, s.match, sessionOf(s).profile());
+  assert.deepEqual(data.rules, recorded);
+  assert.notEqual(data.rules.digest, currentRulesIdentity().digest, 'a new moment seals the recorded seats, not the whole registry');
+  assert.deepEqual(parseTrainingSnapshot(text).rules, recorded);
   const before = JSON.stringify(snapshotCels(moves));
   const catalog = () => JSON.parse(JSON.stringify(combatData)) as Record<string, unknown>;
   const cases: Array<[string, (file: typeof data) => void]> = [
@@ -400,23 +402,30 @@ test('a moment recorded before the walk data joined the rules identity is refuse
   file.rules = previous;
   assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)),
     new RegExp(`версия механики 27 вместо ${RULES_IDENTITY_VERSION}`), 'the refusal names both mechanics versions');
-  assert.deepEqual(parseTrainingSnapshot(text).rules, currentRulesIdentity(), 'the same moment on the current build still loads');
+  assert.deepEqual(parseTrainingSnapshot(text).rules, momentRulesIdentity(sessionOf(s).fighters, s.match, sessionOf(s).profile()), 'the same moment on the current build still loads');
 });
 
-test('edited cels travel with the moment while the rules identity stays the current one', () => {
+test('edited cels travel with the moment and the rules identity follows that profile', () => {
   try {
+    const stockText = serializeTrainingSnapshot(training(), options);
     editCel('jab', 0, { duration: .2, pose: 12 }, moves);
     const s = training();
     advance(s, .35, { light: true });
     assert.equal(s.worker.hp, s.worker.maxHp - moves.jab.damage, 'the long jab has landed');
     const text = serializeTrainingSnapshot(s, options);
     const parsed = parseTrainingSnapshot(text);
-    assert.deepEqual(parsed.rules, currentRulesIdentity());
+    const edited = momentRulesIdentity(sessionOf(s).fighters, s.match, sessionOf(s).profile());
+    assert.deepEqual(parsed.rules, edited);
+    assert.notEqual(edited.digest, momentRulesIdentity(FIGHTERS, s.match, baselineCelsSnapshot()).digest, 'the edited profile is part of the identity');
     assert.equal(parsed.profile.jab[0].duration, .2);
     assert.deepEqual(roundtrip(s), reference(s));
+    // The stock digest kept beside the edited profile names a different contact.
+    const mismatched = JSON.parse(stockText) as { profile: unknown };
+    mismatched.profile = (JSON.parse(text) as { profile: unknown }).profile;
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(mismatched)), /профиль приёмов/);
     resetCels(moves);
     const again = parseTrainingSnapshot(text);
-    assert.deepEqual(again.rules, currentRulesIdentity(), 'cel edits do not change the rules identity');
+    assert.deepEqual(again.rules, edited, 'the file keeps the profile it was recorded with');
     applyCels(again.profile, moves);
     assert.equal(moves.jab.cels[0].duration, .2);
     assert.equal(moves.jab.windup, .2);
@@ -449,7 +458,7 @@ test('the genuine pre-#426 moment is refused by its rules identity while a curre
   assert.equal(s.brain.prepared?.kind, 'lowHigh');
   assert.equal(s.brain.prepared?.level, 'overhead');
   const text = serializeTrainingSnapshot(s, options);
-  assert.deepEqual((JSON.parse(text) as { rules: RulesIdentity }).rules, currentRulesIdentity(), 'the export names the current rules identity');
+  assert.deepEqual((JSON.parse(text) as { rules: RulesIdentity }).rules, momentRulesIdentity(sessionOf(s).fighters, s.match, sessionOf(s).profile()), 'the export names the rules of the recorded seats');
   const restored = restoreTrainingSnapshot(parseTrainingSnapshot(text));
   assert.deepEqual(restored.brain.history, s.brain.history);
   assert.deepEqual(restored.brain.prepared, s.brain.prepared, 'the armed prepared defense survives the import');
@@ -511,8 +520,10 @@ test('alien identities, unsupported controllers and seat-impossible states are r
       (file.match as MatchConfig).p2 = 'officer';
       (file.state as { worker: { action: unknown } }).worker.action = { kind: 'poke', time: 0.05, connected: false };
     }, /чужой приём/],
-    // The vitals come from the named fighter, not from the stored state.
-    ['a seat whose vitals disagree', file => { (file.match as MatchConfig).p2 = 'boxer'; }, /maxHp/],
+    // The vitals come from the named fighter, not from the stored state. Swapping the
+    // occupant would already fail the seat digest, so this case keeps the officer and
+    // lies about his max health.
+    ['a seat whose vitals disagree', file => { (file.state as { worker: { maxHp: number } }).worker.maxHp = 1; }, /maxHp/],
   ];
   for (const [name, mutate, expected] of cases) {
     const file = source();
@@ -594,4 +605,74 @@ test('one contact cannot record two outcomes, while a two-contact checkpoint sti
   assert.deepEqual(parsed.state.player.action?.contacts, [0, 1]);
   assert.equal(parsed.state.player.action?.opening, 'block');
   assert.equal(parsed.state.player.action?.result, 'hit');
+});
+
+/** Stock fighters with one patched officer, plus any extra unused descriptors. */
+function officerRegistry(patch: (descriptor: FighterDescriptor) => FighterDescriptor, extra: FighterDescriptor[] = []) {
+  return defineFighterRegistry([
+    ...FIGHTERS.ids.map(id => id === 'officer' ? patch(FIGHTERS.descriptor(id)) : FIGHTERS.descriptor(id)),
+    ...extra,
+  ]);
+}
+
+test('a custom opponent moment replays only under the recorded seats (#719)', () => {
+  const recorded = officerRegistry(descriptor => descriptor);
+  const match: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };
+  const s = createFightState('street', true, match, recorded);
+  new FightSession('street', true, s, moves, undefined, recorded);
+  s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0; s.training.dummy = 'cpu';
+  s.player.x = 600; s.worker.x = 980;
+  assert.equal(until(s, () => s.worker.action !== null || s.cooldowns.shot.worker > s.time, 2400), true, 'the recorded policy reaches an action or a cooldown');
+  const savedAction = structuredClone(s.worker.action);
+  const savedCooldowns = structuredClone(s.cooldowns);
+  const text = serializeTrainingSnapshot(s, options);
+  const same = officerRegistry(descriptor => descriptor);
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(text, { fighters: same }));
+  assert.equal(sessionOf(restored).fighters, same, 'restore keeps the registry the file was validated against');
+  const steps = 40;
+  for (let i = 0; i < steps; i++) { stepFight(s, idleInput(), dt); stepFight(restored, idleInput(), dt); }
+  assert.deepEqual(restored.worker.action, s.worker.action, 'the same rules keep the active action');
+  assert.deepEqual(restored.cooldowns, s.cooldowns, 'the same rules keep the cooldown');
+  assert.equal(restored.player.hp, s.player.hp);
+  const hp = s.player.hp;
+
+  const neutral = officerRegistry(descriptor => ({ ...descriptor, policy: undefined }));
+  assert.throws(() => parseTrainingSnapshot(text, { fighters: neutral }), /изменились после записи/);
+  assert.equal(s.player.hp, hp, 'a rejected policy does not touch the live moment');
+
+  const crouched = officerRegistry(descriptor => ({
+    ...descriptor,
+    art: { ...descriptor.art, states: { ...descriptor.art.states, crouch: 0 } },
+  }));
+  assert.throws(() => parseTrainingSnapshot(text, { fighters: crouched }), /изменились после записи/);
+  assert.equal(s.player.hp, hp, 'a rejected stance pose does not touch the live moment');
+
+  const boxer = FIGHTERS.descriptor('boxer');
+  const spare: FighterDescriptor = { ...boxer, id: 'spare', roster: false, policy: 'officer', name: { key: 'spare' } };
+  const cosmetic = officerRegistry(descriptor => ({
+    ...descriptor,
+    roster: !descriptor.roster,
+    name: { key: 'renamed-officer' },
+    portrait: 'art/fight/officer-1.webp',
+    art: {
+      ...descriptor.art,
+      idle: { poses: [...descriptor.art.idle.poses].reverse(), durationsMs: descriptor.art.idle.durationsMs.map(() => 400) },
+    },
+  }), [spare]);
+  const displayed = restoreTrainingSnapshot(parseTrainingSnapshot(text, { fighters: cosmetic }));
+  for (let i = 0; i < steps; i++) stepFight(displayed, idleInput(), dt);
+  assert.deepEqual(displayed.worker.action, s.worker.action, 'a label, a portrait and an unused fighter stay outside the identity');
+  assert.deepEqual(displayed.cooldowns, s.cooldowns);
+  assert.equal(displayed.player.hp, s.player.hp);
+
+  const legacyStock = JSON.parse(text) as { rules: RulesIdentity };
+  legacyStock.rules = currentRulesIdentity();
+  const loaded = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(legacyStock), { fighters: recorded }));
+  assert.deepEqual(loaded.worker.action, savedAction, 'a stock moment that still carries the full-registry token loads');
+  assert.deepEqual(loaded.cooldowns, savedCooldowns);
+
+  const legacyCustom = JSON.parse(text) as { rules: RulesIdentity };
+  legacyCustom.rules = currentRulesIdentity();
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(legacyCustom), { fighters: neutral }), /нельзя подтвердить/);
+  assert.equal(s.player.hp, hp, 'an unverifiable custom moment does not touch the live moment');
 });

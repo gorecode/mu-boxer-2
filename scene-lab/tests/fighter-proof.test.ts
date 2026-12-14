@@ -221,7 +221,7 @@ test('a moment of a fixture session round-trips by identity through the real cod
   const file = serializeTrainingSnapshot(session.state, { speed: 1, hitboxes: false });
   const parsed = parseTrainingSnapshot(file, { fighters: idleRegistry });
   assert.deepEqual(parsed.match, { p1: 'scout', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } });
-  const restored = restoreTrainingSnapshot(parsed, idleRegistry);
+  const restored = restoreTrainingSnapshot(parsed);
   assert.equal(restored.match.p1, 'scout');
   assert.equal(restored.match.p2, 'boxer');
   assert.equal(sessionOf(restored).fighters, idleRegistry, 'the restored moment rebuilds its seats by the same registry');
