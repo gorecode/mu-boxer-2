@@ -216,13 +216,24 @@ import { ruleBearingFighterData } from './fighters.ts';
  * thrust from mid range, the guarded contact stops the slide and the same
  * policy answers that band, so a moment recorded before the change replays with
  * another command history, another policy decision and another contact result.
+ * Version 57 is that bump for the Officer's closing baton lunge (#734): the
+ * forward → forward chord with the heavy button now starts a sliding baton
+ * thrust from mid range, the guarded contact stops the slide and the same
+ * policy answers that band, so a moment recorded before the change replays with
+ * another command history, another policy decision and another contact result.
  * Version 58 is that bump for Case Closed (#733): the forward → forward chord
  * with the light button now starts a folder throw, the catalog carries its clip,
  * release window, high flight and ordinary block rule, and the production policy
  * answers the band beyond the lunge, so a moment recorded before the change
  * replays with another command history, another projectile and another decision.
+ * Version 59 is that bump for the declared melee route contract (#716): a
+ * neutral direct crouching macro is refused before the buffer, the shared gate
+ * refuses a crouched route out of the stance and a link-only return without its
+ * landed starter, and the one authorized start releases the launcher's crouch,
+ * so a moment recorded before the change replays with another command history
+ * and another contact result.
  */
-export const RULES_IDENTITY_VERSION = 58;
+export const RULES_IDENTITY_VERSION = 59;
 
 export interface RulesIdentity { version: number; digest: string }
 
