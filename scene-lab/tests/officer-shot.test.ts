@@ -4,7 +4,8 @@ import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { defineFighterRegistry, FIGHTERS, fighterAttackGrants, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
-import { FightSession } from '../src/fight/session.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
+import { dogCallTiming, difficultyProfiles } from '../src/fight/difficulty.ts';
 import { copyTraining, stepFight, type Fight, type FightEvent } from '../src/fight/model.ts';
 import { createFightState, legacyMatch, idleInput } from '../src/fight/state.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
@@ -938,6 +939,96 @@ test('the officer draws the approved shot keys and their measured envelopes per 
   session.dispose();
 });
 
+test('a cancelled windup cannot spend after restore, and a released execution cannot rearm (#721)', () => {
+  const { session, s } = fixtureTraining();
+  const registry = fixtureRegistry();
+  assert.equal(session.requestShot('p1'), true);
+  for (let i = 1; i <= 8; i++) session.stepFrame(idle());
+  assert.equal(s.player.action?.kind, 'shot');
+  assert.equal(s.shot.pending.player?.exec, s.player.action?.exec);
+  const armed = JSON.parse(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })) as {
+    state: { player: { action: { exec?: number } | null }; shot: { pending: { player: { exec: number } | null; worker: { owner: string; exec: number; remaining: number } | null } } };
+  };
+  const wrongExec = structuredClone(armed);
+  wrongExec.state.shot.pending.player = wrongExec.state.shot.pending.player && { ...wrongExec.state.shot.pending.player, exec: (wrongExec.state.player.action?.exec ?? 1) + 1 };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(wrongExec), { fighters: registry }), /окном его исполнения/);
+  const wrongSeat = structuredClone(armed);
+  wrongSeat.state.shot.pending.worker = { owner: 'worker', exec: 1, remaining: combatData.shot.release / 2 };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(wrongSeat), { fighters: registry }), /нет выстрела/);
+
+  s.player.action = null;
+  const cancelled = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }), registry);
+  const cancelledState = cancelled as unknown as Fight;
+  let releases = 0;
+  for (let i = 1; i <= 40; i++) {
+    stepFight(cancelled, idleInput(), 1 / combatData.simulationHz);
+    releases += cancelledState.events.filter(event => event.type === 'shot').length;
+  }
+  assert.equal(releases, 0, 'an aborted windup does not release after restore');
+  assert.equal(cancelledState.shot.ammo.player, combatData.shot.magazine);
+  assert.equal(cancelledState.shot.pending.player, null);
+  assert.equal(cancelledState.worker.hp, s.worker.hp);
+
+  for (let i = 1; i <= 5; i++) session.stepFrame(idle());
+  assert.equal(session.requestShot('p1'), true, 'the seat can aim again after the cancelled window is gone');
+  for (let i = 1; i <= 40 && s.shot.ammo.player === combatData.shot.magazine; i++) session.stepFrame(idle());
+  assert.ok(s.shot.ammo.player < combatData.shot.magazine, 'the new aim still releases once');
+  const releasedAction = (s.player as Fight['player']).action;
+  assert.equal(releasedAction?.connected, true, 'the released execution keeps its outcome');
+  const spent = JSON.parse(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })) as {
+    state: { player: { action: { exec?: number; result?: string } | null }; shot: { pending: { player: unknown } } };
+  };
+  assert.equal(spent.state.shot.pending.player, null);
+  spent.state.shot.pending.player = { owner: 'player', exec: spent.state.player.action?.exec ?? 1, remaining: combatData.shot.release };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(spent), { fighters: registry }), /нельзя снова поставить на взвод/);
+  session.dispose();
+});
+
+test('Warmup and Street restore the catalog gun release and the shared cooldown (#721)', () => {
+  const release = combatData.shot.release;
+  const wait = combatData.cooldowns.shot;
+  const step = 1 / combatData.simulationHz;
+  assert.notEqual(difficultyProfiles.warmup.decideEvery, difficultyProfiles.street.decideEvery);
+  assert.notEqual(dogCallTiming('warmup', true).turn, dogCallTiming('street', true).turn);
+  for (const difficulty of ['warmup', 'street'] as const) {
+    const match = legacyMatch();
+    match.p1 = 'armedOfficer';
+    match.p2 = 'boxer';
+    const registry = fixtureRegistry();
+    const session = new FightSession(difficulty, true, createFightState(difficulty, true, match, registry), undefined, undefined, registry);
+    session.start();
+    const s = session.state as unknown as Fight;
+    for (let i = 0; i < 200 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
+    const started = s.time;
+    assert.equal(session.requestShot('p1'), true);
+    let released = false;
+    for (let i = 1; i <= Math.ceil(release / step) + 3; i++) {
+      session.stepFrame(idle());
+      if (s.events.some(event => event.type === 'shot')) { released = true; break; }
+    }
+    assert.equal(released, true, `${difficulty} releases on the catalog boundary`);
+    assert.ok(Math.abs(s.time - started - release) <= step + 1e-9, `${difficulty} release time follows shot.release`);
+    assert.ok(Math.abs(s.cooldowns.shot.player - (s.time + wait)) < 1e-6, `${difficulty} cooldown is the shared gun wait`);
+    const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }), { fighters: registry }), registry);
+    const rs = restored as unknown as Fight;
+    assert.equal(rs.cooldowns.shot.player, s.cooldowns.shot.player);
+    assert.equal(rs.shot.ammo.player, s.shot.ammo.player);
+    assert.equal(rs.player.action?.result, s.player.action?.result);
+    assert.equal(sessionOf(restored).requestShot('p1'), false, `${difficulty} stays on cooldown after restore`);
+    const cap = Math.ceil(wait / step) + 40;
+    let extra = 0;
+    for (let i = 0; i < cap && rs.time < rs.cooldowns.shot.player; i++) {
+      stepFight(restored, idleInput(), step);
+      extra += rs.events.filter(event => event.type === 'shot').length;
+    }
+    assert.ok(rs.time >= rs.cooldowns.shot.player, `${difficulty} reaches the shared gun deadline`);
+    assert.equal(extra, 0, `${difficulty} cooldown adds no extra release`);
+    assert.equal(rs.player.action, null, `${difficulty} has finished the released clip before the next aim`);
+    assert.equal(sessionOf(restored).requestShot('p1'), true, `${difficulty} can fire again only after the shared wait`);
+    session.dispose();
+  }
+});
+
 test('a conflicting shot profile is refused before the active catalog or a moment changes', () => {
   const { session, s } = fixtureTraining();
   const before = serializeMovesProfile(session.profile());
@@ -970,6 +1061,16 @@ test('a conflicting shot profile is refused before the active catalog or a momen
   // The approved profile still applies and leaves the registered clip in place.
   session.applyProfile(approved);
   assert.deepEqual(parseMovesProfile(serializeMovesProfile(session.profile())).shot, approved.shot);
+
+  const down = session.profile();
+  down.shotDown[2] = { ...down.shotDown[2]!, duration: combatData.shot.down.release };
+  assert.throws(() => session.applyProfile(down), (error: unknown) => {
+    assert.ok(error instanceof ProfileError);
+    assert.match(error.message, /выстрел Участкового вниз/);
+    assert.match(error.message, new RegExp(`${Math.round(combatData.shot.down.release * 1000)} мс`));
+    return true;
+  });
+  assert.equal(serializeMovesProfile(session.profile()), before, 'a downward-aim edit cannot move the release clock');
   session.dispose();
 });
 
