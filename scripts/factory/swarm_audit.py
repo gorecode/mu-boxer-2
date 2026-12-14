@@ -3,8 +3,10 @@
 
 Each merged PR is one work item keyed by its number and exact merge revision.
 A published range report may carry several entries; every entry is validated
-and stored against its own item before GitHub delivery. Direct main changes
-without a PR keep a separate record under ``direct/<merge SHA>``.
+and stored against its own item before GitHub delivery. Published range merges
+resolve to a PR by exact merge revision and main base regardless of the head
+branch. Direct main changes without a merged PR keep a separate record under
+``direct/<merge SHA>``.
 """
 import argparse
 import fcntl
@@ -72,7 +74,9 @@ def item_identity(item):
 def normalize_item(item):
     kind = item.get('kind', 'pr' if 'pr' in item else 'direct')
     if kind == 'pr':
-        return {'kind': 'pr', 'pr': int(item['pr']), 'issue': int(item['issue']),
+        issue = item.get('issue')
+        return {'kind': 'pr', 'pr': int(item['pr']),
+                'issue': int(issue) if issue is not None else None,
                 'head': revision(item['head'])}
     if kind == 'direct':
         return {'kind': 'direct', 'head': revision(item['head'])}
@@ -82,7 +86,7 @@ def normalize_item(item):
 def discover_items(commits):
     items = []
     for commit in commits:
-        pr = swarm_pr(commit['sha'])
+        pr = published_pr(commit['sha'])
         if pr:
             items.append(normalize_item(pr))
         else:
@@ -428,7 +432,10 @@ def deliver(report, batch, directory):
     urls = []
     for item in report['findings']:
         marker = f"<!-- swarm-audit:{batch['head']}:{item['key']} -->"
-        source = f"Source: PR #{batch['pr']} (task #{batch['issue']}).\n\n" if 'pr' in batch else ''
+        source = ''
+        if 'pr' in batch:
+            task = f" (task #{batch['issue']})" if batch.get('issue') else ''
+            source = f"Source: PR #{batch['pr']}{task}.\n\n"
         url = next((i['html_url'] for i in existing if marker in (i.get('body') or '')), None)
         if url is None:
             body = directory / f"issue-{item['key']}.md"
@@ -468,15 +475,36 @@ def legacy_audited_shas(state):
             for commit in json.loads(path.read_text())['range']['commits']}
 
 
-def swarm_pr(head):
+def merged_prs(head):
+    """Yield PRs merged into main at exactly this revision."""
     pages = gh_json('api', '--paginate', '--slurp',
                     f'repos/{REPO}/commits/{head}/pulls?per_page=100')
     for pr in (pr for page in pages for pr in page):
-        branch = SWARM_BRANCH.fullmatch(pr['head']['ref'])
-        if (branch and pr['merged_at'] and pr['merge_commit_sha'] == head
-                and pr['base']['ref'] == 'main'
-                and (pr['head'].get('repo') or {}).get('full_name') == REPO):
-            return {'pr': pr['number'], 'issue': int(branch[1]), 'head': head}
+        if (pr['merged_at'] and pr['merge_commit_sha'] == head
+                and pr['base']['ref'] == 'main'):
+            yield pr
+
+
+def worker_issue(pr):
+    branch = SWARM_BRANCH.fullmatch(pr['head']['ref'])
+    if branch and (pr['head'].get('repo') or {}).get('full_name') == REPO:
+        return int(branch[1])
+    return None
+
+
+def published_pr(head):
+    """Resolve a published main merge to its PR without a branch filter."""
+    for pr in merged_prs(head):
+        return {'pr': pr['number'], 'issue': worker_issue(pr), 'head': head}
+    return None
+
+
+def swarm_pr(head):
+    """Resolve a merged worker-branch PR for manual swarm discovery."""
+    for pr in merged_prs(head):
+        issue = worker_issue(pr)
+        if issue is not None:
+            return {'pr': pr['number'], 'issue': issue, 'head': head}
     return None
 
 
