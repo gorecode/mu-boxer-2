@@ -61,8 +61,8 @@ test('the worker pause guide does not promise boxer kicks', () => {
 
 test('the Officer pause guide shows both lights, the granted baton pair, both shots and the guards on both seats (#573, #599, #654, #675, #651)', () => {
   const entries = versusGuideEntries('officer');
-  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'officerLeadKick', 'officerCrouchPunch', 'officerSweep', 'baton', 'batonUpper', 'batonUpperStand', 'batonLunge', 'officerCrouchKick', 'officerRearKick', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the standing kick, the crouch punch, the grounded sweep, the baton pair, the closing lunge, the crouch kick, the rear kick, both shots, the dog call and the guards are the Officer guide’s rows');
-  const left = entries[0]!, right = entries[1]!, lead = entries[2]!, punch = entries[3]!, sweep = entries[4]!, baton = entries[5]!, upper = entries[6]!, standingUpper = entries[7]!, lunge = entries[8]!, kick = entries[9]!, rear = entries[10]!, shot = entries[11]!, down = entries[12]!, dog = entries[13]!;
+  assert.deepEqual(entries.map(entry => entry.move ?? entry.id), ['lightLeft', 'lightRight', 'officerLeadKick', 'officerCrouchPunch', 'officerSweep', 'baton', 'batonUpper', 'batonUpperStand', 'batonLunge', 'folder', 'officerCrouchKick', 'officerRearKick', 'shot', 'shotDown', 'dogSummon', 'block'], 'both lights, the standing kick, the crouch punch, the grounded sweep, the baton pair, the closing lunge, the crouch kick, the rear kick, both shots, the dog call and the guards are the Officer guide’s rows');
+  const left = entries[0]!, right = entries[1]!, lead = entries[2]!, punch = entries[3]!, sweep = entries[4]!, baton = entries[5]!, upper = entries[6]!, standingUpper = entries[7]!, lunge = entries[8]!, folderRow = entries[9]!, kick = entries[10]!, rear = entries[11]!, shot = entries[12]!, down = entries[13]!, dog = entries[14]!;
   // The plain Light button starts the approved standalone punches (#651); the
   // right's row teaches the chained double (#652): a second Light follows the landed left.
   assert.equal(versusEntryName(left, 'ru'), 'ЛЕВЫЙ ЛЁГКИЙ');
@@ -103,6 +103,10 @@ test('the Officer pause guide shows both lights, the granted baton pair, both sh
   assert.equal(versusEntryName(lunge, 'ru'), 'ПРОЙДЁМТЕ');
   assert.equal(versusCommand(lunge, null, 'p1', 1, 'officer'), '→ ×2 + K');
   assert.equal(versusCommand(lunge, null, 'p2', -1, 'officer'), '← ×2 + Num 9');
+  // Forward, forward + Light starts Case Closed on every device (#733).
+  assert.equal(versusEntryName(folderRow, 'ru'), 'ДЕЛО ЗАКРЫТО');
+  assert.equal(versusCommand(folderRow, null, 'p1', 1, 'officer'), '→ ×2 + J');
+  assert.equal(versusCommand(folderRow, null, 'p2', -1, 'officer'), '← ×2 + Num 7');
   // Down + Lead Kick starts the crouch kick on every device (#680).
   assert.equal(versusEntryName(kick, 'ru'), 'ПРЯМОЙ ИЗ ПРИСЕДА');
   assert.equal(versusCommand(kick, null, 'p1', 1, 'officer'), '↓ + N');

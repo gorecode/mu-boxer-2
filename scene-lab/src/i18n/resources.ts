@@ -431,6 +431,7 @@ export const hud = {
     dirtFlick: 'ПОДБРОС ЗЕМЛИ',
     shot: 'ВЫСТРЕЛ',
     shotDown: 'ВЫСТРЕЛ ВНИЗ',
+    folder: 'ДЕЛО ЗАКРЫТО',
     baton: 'ДУБИНКА',
     batonReturn: 'ОБРАТНЫЙ УДАР ДУБИНКОЙ',
     batonUpper: 'ДУБИНКА СНИЗУ ВВЕРХ',

@@ -428,6 +428,7 @@ export const hud = {
     dirtFlick: 'DIRT FLICK',
     shot: 'SHOT',
     shotDown: 'DOWN SHOT',
+    folder: 'CASE CLOSED',
     baton: 'BATON',
     batonReturn: 'BATON RETURN',
     batonUpper: 'BATON UPPERCUT',

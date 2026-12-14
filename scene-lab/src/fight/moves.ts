@@ -136,6 +136,10 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   // The light punches (#651) draw the approved five-cel set; each pose carries
   // its own measured silhouette relative to that cel's registered anchor.
   if (kind === 'lightLeft' || kind === 'lightRight') return combatData.geometry.officerLight[pose] ?? standing;
+  // The Case Closed folder throw (#733) reuses the approved windup, release and
+  // recover keys of the same registered light set, so each drawn pose keeps its
+  // measured envelope and the thrower's stance never changes set mid-clip.
+  if (kind === 'folder') return combatData.geometry.officerLight[pose] ?? standing;
   // The crouch kick (#680), the grounded sweep (#681) and the standing lead
   // and rear kicks (#678, #679) draw their approved two-cel sets on the
   // shared registered origin; each pose carries its own measured envelope.

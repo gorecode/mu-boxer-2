@@ -110,14 +110,14 @@ test('the standing uppercut is one authored five-key clip with one active contac
   for (const cel of m.cels) assert.deepEqual(cel.hurt, measured[cel.pose - 32]);
   // The production grant list keeps the standing pair, both shots, the dog call and the lights.
   assert.deepEqual(FIGHTERS.descriptor('officer').grants,
-    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
-  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+    ['walk', 'crouch', 'block', 'shot', 'shotDown', 'folder', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
+  assert.deepEqual(fighterAttackGrants('officer'), ['shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch']);
   assert.equal(FIGHTERS.descriptor('officer').poseLimit, 36, 'the approved standing uppercut keys end the officer set');
   const manifest = validateSpriteManifest(manifestJson);
   for (const [index, id] of [[32, 'draw'], [33, 'stand-sweep'], [34, 'stand-finish'], [35, 'stow'], [36, 'idle']] as const) {
     assert.deepEqual(manifest.officer[index], { width: 692, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 }, id);
   }
-  assert.equal(RULES_IDENTITY_VERSION, 57, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 58, 'the current rules identity version is pinned');
 });
 
 test('the runtime assets are certified: five sources, lossless WebP, SHA-256, the planted footprint and the ledger', () => {

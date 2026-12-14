@@ -21,6 +21,7 @@ import { AbilityGate } from './abilities.ts';
 import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
 import { Shots, shotAmmo, startShot } from './shot.ts';
+import { Folders, folderReady, startFolder } from './folder.ts';
 import { DogSummons, startDogSummon } from './dog.ts';
 import { RoundLifecycle } from './round.ts';
 
@@ -51,6 +52,7 @@ export class FightSession {
   private readonly contacts: ContactResolver;
   private readonly projectiles: Projectiles;
   private readonly shots: Shots;
+  private readonly folders: Folders;
   private readonly dogs: DogSummons;
   private readonly round: RoundLifecycle;
   private disposed = false;
@@ -63,12 +65,13 @@ export class FightSession {
     fighters.descriptor(this.mutable.match.p2);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
-    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, dogsOf = () => this.dogs;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, foldersOf = () => this.folders, dogsOf = () => this.dogs;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
       abilities: this.abilities, fighters,
       fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
       get projectiles() { return projectilesOf(); }, get shots() { return shotsOf(); },
+      get folders() { return foldersOf(); },
       get dogs() { return dogsOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
@@ -92,6 +95,7 @@ export class FightSession {
     this.contacts = new ContactResolver(context); this.round = new RoundLifecycle(context);
     this.projectiles = new Projectiles(context);
     this.shots = new Shots(context);
+    this.folders = new Folders(context);
     this.dogs = new DogSummons(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
@@ -199,6 +203,20 @@ export class FightSession {
     this.alive();
     return startDogSummon(this.context, seat);
   }
+  /**
+   * The live Case Closed contract of one seat (#733): whether the shared gate would
+   * start the throw right now and whether a folder of this seat is still in flight.
+   */
+  folderOf(seat: Seat): { available: boolean; live: boolean } {
+    this.alive();
+    const s = this.mutable;
+    return { available: this.abilities.allows(s, seat, 'folder'), live: !folderReady(s, seat) };
+  }
+  /** The seat's voluntary folder request: one shared-gate revalidation, then the throw (#733). */
+  requestFolder(seat: Seat): boolean {
+    this.alive();
+    return startFolder(this.context, seat);
+  }
   /** Diagnostic: how the last consumed sample disposed every traced press; null before the first traced sample. */
   get inputTrace(): InputTraceReport | null { return this.commands?.lastTrace ?? null; }
   /** The same report for a specific seat; null while an AI drives that seat. */
@@ -304,6 +322,8 @@ export class FightSession {
     this.projectiles.step(frozen ? 0 : dt);
     // The shot window shares it too: pause and hitstop suspend the release boundary (#520).
     this.shots.step(frozen ? 0 : dt);
+    // The folder window and its passes ride the same unfrozen clock (#733).
+    this.folders.step(frozen ? 0 : dt);
     // Each seat's own command is bracketed, so the walk cycle can tell the ground that
     // command resolved from the passive displacement around it (#523).
     const acted = new Map<FighterId, { from: number; to: number }>();

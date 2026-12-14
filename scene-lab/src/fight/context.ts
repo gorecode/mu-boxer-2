@@ -4,6 +4,7 @@ import type { FighterEntity } from './fighter.ts';
 import type { ContactResolver } from './contacts.ts';
 import type { Projectiles } from './projectiles.ts';
 import type { Shots } from './shot.ts';
+import type { Folders } from './folder.ts';
 import type { DogSummons } from './dog.ts';
 import type { AbilityGate } from './abilities.ts';
 import type { FighterRegistry } from './fighters.ts';
@@ -17,6 +18,7 @@ export interface CombatContext {
   readonly contacts: ContactResolver;
   readonly projectiles: Projectiles;
   readonly shots: Shots;
+  readonly folders: Folders;
   readonly dogs: DogSummons;
   emit(type: FightEvent['type'], target: FighterId, power?: number): void;
 }
