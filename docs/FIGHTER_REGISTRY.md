@@ -115,7 +115,10 @@ declares the request paths its brain can take (`policyPaths`), and
 owns every grant on it, so a linked follow-up needs its landed starter and a
 crouching clip its held-crouch entry; `seatCanScore(id, seat, controller,
 source?)` reads only complete paths against the fighter's scoring grants for the
-versus tie rule (#626, #709). The declared keys
+versus tie rule (#626, #709). The Officer's paths are compiled from his installed
+route set (`fight/officer-routes.ts`): the same executable candidates the brain
+filters by static prerequisites and live state before its priority choice, so
+selection and draw reachability cannot drift (#720). The declared keys
 live in `src/fight/cpu-policy-keys.ts`, the one list the registry validates a
 descriptor's `policy` against and the table is typed by. `NeutralCpuPolicy` is
 the safe default for every descriptor without its own policy: it starts nothing
@@ -124,6 +127,14 @@ hitstop, displacement, HP and the round result. A CPU seat therefore works for
 every registered fighter — the practice and versus hosts never gate the CPU
 mode on a named policy (#512, #513); the practice UI only notes when the
 neutral default answers.
+
+The route audit (`policyRouteAudit`) names every scoring grant of a
+policy-bearing fighter that has no installed route or whose whole prerequisite
+chain is not owned; an intentional human-only action is recorded as an explicit
+`{ fighter, action, mode }` exception. A new attack or combo therefore needs a
+route and a fixed-step production-policy witness: the fixture stages only legal
+preconditions and observes the real brain start the action and reach its contact
+or intended outcome. A hand-staged action does not satisfy that witness.
 
 ## Practice seats and dummy recipes (#513)
 
@@ -304,7 +315,11 @@ eligibility says what the state allows now, and a policy-selected action says
 what that brain actually requests; `seatCanScore` and a policy declaration are
 not observed-start proof. Do not require the CPU to use every grant and do not
 add a parallel move catalog: the move still lives in the combat catalog, and the
-intent belongs to the task.
+intent belongs to the task. A policy-bearing fighter's newly published attack or
+combo also needs an installed route and a fixed-step production-policy witness
+bound to that fighter, policy and action (`policyRouteAudit` and
+`tests/officer-route-authority.test.ts`, #720); an action intended for the human
+only is recorded as an explicit fighter/action/mode exception.
 
 **Worked case 1 — human-only move.**
 
