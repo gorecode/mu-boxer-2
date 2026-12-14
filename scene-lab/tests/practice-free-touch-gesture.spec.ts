@@ -307,4 +307,113 @@ test.describe('free practice touch gestures', () => {
     expect(await runUntil(page, 800, async () => (await attr(page, 'player-action')) === 'officerRearKick'),
       'a fresh tap after the cancellation still starts the kick').toBe(true);
   });
+
+  test('a drag out and back over a technique retires it and the next tap starts one kick (#725)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport with touch emulation');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFreeOfficer(page);
+    await backToFight(page);
+    const cdp = await page.context().newCDPSession(page);
+    const finger = oneFinger(page, cdp);
+    await waitIdle(page);
+
+    // The gesture leaves the button past the tap slop and comes back before the
+    // lift: Chrome routes every move to the captured button, and the shared
+    // layer keeps it a drag for good (#725).
+    const centre = await reach(page, 'rearKick');
+    await finger.downAt(centre.x, centre.y);
+    await page.clock.runFor(80);
+    await finger.moveTo(centre.x + 36, centre.y);
+    await page.clock.runFor(40);
+    await finger.moveTo(centre.x, centre.y);
+    await page.clock.runFor(40);
+    await finger.up();
+    await page.clock.runFor(600);
+    expect(await attr(page, 'player-action'), 'the drag out and back starts nothing').toBe('');
+    expect(await attr(page, 'player-reaction'), 'the Officer stays ready').toBe('');
+    await expect(page.locator(button('rearKick'))).not.toHaveClass(/active/);
+
+    // The next ordinary tap is one intended kick, once.
+    const again = await reach(page, 'rearKick');
+    await finger.downAt(again.x, again.y);
+    await page.clock.runFor(80);
+    await finger.up();
+    expect(await runUntil(page, 800, async () => (await attr(page, 'player-action')) === 'officerRearKick'),
+      'the following tap still starts the kick').toBe(true);
+    await waitIdle(page);
+    let second = false;
+    for (let tick = 0; tick < 80 && !second; tick++) {
+      await page.clock.runFor(20);
+      second = (await attr(page, 'player-action')) !== '';
+    }
+    expect(second, 'one tap still queues exactly one kick').toBe(false);
+  });
+
+  test('a pause with a technique finger down retires it and the late lift starts nothing (#725)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport with touch emulation');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFreeOfficer(page);
+    await backToFight(page);
+    const cdp = await page.context().newCDPSession(page);
+    const finger = oneFinger(page, cdp);
+    await waitIdle(page);
+
+    // The finger stays down while the host pauses: the combat scope changed,
+    // so the pending technique is retired with its pointer kept for the gate.
+    const centre = await reach(page, 'rearKick');
+    await finger.downAt(centre.x, centre.y);
+    await page.clock.runFor(120);
+    await page.keyboard.press('Escape');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    // Resume from the keyboard: the practice host leaves the held finger to the
+    // release gate and replays nothing, so the round comes back fighting.
+    await page.keyboard.press('Escape');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
+
+    // The lift from the paused round queues nothing in the resumed one.
+    await finger.up();
+    await page.clock.runFor(600);
+    expect(await attr(page, 'player-action'), 'the release from the paused round starts nothing').toBe('');
+    expect(await attr(page, 'player-reaction'), 'the Officer stays ready after the lift').toBe('');
+
+    // A fresh tap after the resume is one intended kick.
+    const again = await reach(page, 'rearKick');
+    await finger.downAt(again.x, again.y);
+    await page.clock.runFor(80);
+    await finger.up();
+    expect(await runUntil(page, 800, async () => (await attr(page, 'player-action')) === 'officerRearKick'),
+      'a fresh tap after the pause still starts the kick').toBe(true);
+  });
+
+  test('the Officer Dog tap commits once and a normal follow-up still acts (#725)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport with touch emulation');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFreeOfficer(page);
+    await backToFight(page);
+    const cdp = await page.context().newCDPSession(page);
+    const finger = oneFinger(page, cdp);
+    await waitIdle(page);
+
+    // The direct call is a deferred technique of the list: nothing on contact,
+    // one voluntary request on the clean lift, and the arena runs the call.
+    const dog = await reach(page, 'dogSummon');
+    await finger.downAt(dog.x, dog.y);
+    await page.clock.runFor(120);
+    expect(await attr(page, 'player-dog'), 'the pending Dog tap requests nothing yet').toBe('');
+    await finger.up();
+    expect(await runUntil(page, 1200, async () => (await attr(page, 'player-dog')) !== ''),
+      'the clean tap asks for the seat call').toBe(true);
+
+    // The call itself holds the Officer until it leaves: a normal follow-up
+    // action is checked once the seat is free again.
+    expect(await runUntil(page, 6000, async () => (await attr(page, 'player-dog')) === ''),
+      'the dog call finishes and frees the seat').toBe(true);
+    await waitIdle(page);
+    const kick = await reach(page, 'rearKick');
+    await finger.downAt(kick.x, kick.y);
+    await page.clock.runFor(80);
+    await finger.up();
+    expect(await runUntil(page, 800, async () => (await attr(page, 'player-action')) === 'officerRearKick'),
+      'the follow-up kick still acts').toBe(true);
+  });
 });

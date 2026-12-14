@@ -22,6 +22,35 @@ export function idleFightInput(): FightInput {
   };
 }
 
+/** The parts a device adapter records for one simulation step. */
+export interface FightInputParts {
+  /** The directions and block still held at the sample. */
+  held: DirectionFrame;
+  /** Ordered presses and direction frames since the previous sample. */
+  events?: readonly InputEvent[];
+  /** One-shot movement requests of this step. */
+  jump?: boolean;
+  dodge?: boolean;
+  /** The voluntary dog call of the touch panel and direct macros (#569). */
+  dog?: boolean;
+}
+
+/**
+ * Builds the one legal frame both device adapters hand to the model: a copied
+ * held frame, the ordered events and the one-shot requests. The dog call stays
+ * absent unless it was asked for, so ordinary frames keep their established
+ * shape instead of carrying a discriminable `dog: false` (#569).
+ */
+export function fightInput(parts: FightInputParts): FightInput {
+  return {
+    held: { ...parts.held },
+    events: parts.events ? [...parts.events] : [],
+    jump: parts.jump === true,
+    dodge: parts.dodge === true,
+    ...(parts.dog === true ? { dog: true } : {}),
+  };
+}
+
 export function copyFightInput(value: FightInput): FightInput {
   const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
   const keys = (v: Record<string, unknown>, allowed: string[]) => Object.keys(v).every(key => allowed.includes(key));
