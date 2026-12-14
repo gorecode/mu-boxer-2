@@ -24,8 +24,10 @@ import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 import {
   createVersusMatch,
   reduceVersusMatch,
+  resolveVersusMatchup,
   type VersusLineup,
   type VersusMatchState,
+  type VersusMatchup,
   type VersusRoundStage,
 } from './versus-match.ts';
 import { useGameFullscreen } from './fullscreen.ts';
@@ -88,7 +90,7 @@ function shell(lineup: VersusLineup, fighters: FighterRegistry): HTMLElement {
   return view;
 }
 
-function seatName(character: CharacterId, fighters: FighterRegistry = FIGHTERS): string {
+function seatName(character: CharacterId, fighters: FighterRegistry): string {
   return fighterDisplayName(character, fighters);
 }
 
@@ -104,8 +106,15 @@ function mark(seat: Seat, character: CharacterId, fighters: FighterRegistry): st
  * the screen's own controls shows the panel of its fighter and drives it (#455).
  */
 export function createVersusFight(options: VersusFightOptions): VersusFight {
-  const fighters = options.fighters ?? FIGHTERS;
-  const page = shell(options.lineup, fighters);
+  // The entry adapter owns the stock registry default (#517); the whole match
+  // below reads the one matchup resolved here (#715). An unknown fighter or an
+  // unsupported controller is a named error before any live round changes.
+  const opened = resolveVersusMatchup({
+    lineup: options.lineup,
+    p2Controller: options.p2Controller,
+    fighters: options.fighters ?? FIGHTERS,
+  });
+  const page = shell(opened.lineup, opened.fighters);
   options.root.replaceChildren(page);
   const query = <T extends HTMLElement>(id: string): T | null => page.querySelector<T>(`#${id}`);
   const required = <T extends HTMLElement>(id: string): T => {
@@ -121,7 +130,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   const camera = new FightCamera({ enabled: options.cameraEnabled, reducedMotion });
   const driver = new FixedStepDriver();
   let soundEnabled = options.soundEnabled;
-  let match: VersusMatchState = createVersusMatch({ lineup: options.lineup, p2Controller: options.p2Controller, fighters });
+  // The live context of the match: adopted from every accepted launch intent,
+  // read by the round, scoring, HUD and guide — never a fresh default (#715).
+  let matchup: VersusMatchup = opened;
+  let match: VersusMatchState = createVersusMatch(opened);
   let round: PvPRound | undefined;
   let renderer: FightRenderer | undefined;
   let launchId: number | null = null;
@@ -272,7 +284,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   });
   // The CPU seat takes no device for the whole match: pads skip it, and only the
   // human seat owes presence and released input.
-  pair.setCpuSeat(options.p2Controller === 'ai' ? 'p2' : null);
+  pair.setCpuSeat(matchup.p2Controller === 'ai' ? 'p2' : null);
   if (!shared) attachPairKeyboard(document, pair, signal);
   attachPairTouch(page, pair, signal);
 
@@ -297,7 +309,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let touchToken = '';
   function syncTouchPanel(): void {
     const seat = pair.touchSeat();
-    const character = seat ? options.lineup[seat] : null;
+    const character = seat ? matchup.lineup[seat] : null;
     const token = `${seat ?? ''}|${character ?? ''}`;
     if (token === touchToken) return;
     touchToken = token;
@@ -315,7 +327,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   }
 
   function renderGuide(): void {
-    const lineup = round?.state.match ?? { ...options.lineup, controllers: { p1: 'human' as const, p2: 'human' as const } };
+    // The guide reads the live matchup: the seated identities and their
+    // repertoire resolve through the context the match owns (#715).
+    const lineup = round?.state.match ?? matchup.lineup;
     const character = guideSeat === 'p1' ? lineup.p1 : lineup.p2;
     const facing = guideSeat === 'p1' ? round?.state.player.facing ?? 1 : round?.state.worker.facing ?? -1;
     for (const seat of ['p1', 'p2'] as const) {
@@ -324,17 +338,18 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       button.textContent = i18n.t(`game:versus.seat.${seat}`);
       button.setAttribute('aria-pressed', String(guideSeat === seat));
     }
-    guideName.textContent = seatName(character, fighters);
+    guideName.textContent = seatName(character, matchup.fighters);
     const list = query('versus-guide-list');
     if (!list) return;
     list.replaceChildren();
-    // The rows and the device commands resolve against the host's registry (#580):
-    // a registered fighter the shared catalog does not know renders its own
-    // repertoire, an empty grants list keeps a valid empty guide.
-    for (const entry of versusGuideEntries(character, fighters)) {
+    // The rows and the device commands resolve against the live matchup's
+    // registry (#580, #715): a registered fighter the shared catalog does not
+    // know renders its own repertoire, an empty grants list keeps a valid
+    // empty guide.
+    for (const entry of versusGuideEntries(character, matchup.fighters)) {
       const item = document.createElement('li');
       const name = versusEntryName(entry, i18n.language);
-      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing, character, fighters);
+      const keys = versusCommand(entry, deviceOf(guideSeat), guideSeat, facing, character, matchup.fighters);
       const title = document.createElement('span');
       title.textContent = name;
       const command = document.createElement('span');
@@ -396,7 +411,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     updateInputMode();
     syncTouchPanel();
     const view = round?.state;
-    const lineup = view?.match ?? { p1: options.lineup.p1, p2: options.lineup.p2 };
+    const lineup = view?.match ?? { p1: matchup.lineup.p1, p2: matchup.lineup.p2 };
     const paintName = (node: Element | null, seat: Seat, character: CharacterId): void => {
       if (!node) return;
       node.replaceChildren();
@@ -405,7 +420,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       badge.textContent = i18n.t(`game:versus.seat.${seat}`);
       const name = document.createElement('span');
       name.className = 'versus-fighter-name';
-      name.textContent = seatName(character, fighters);
+      name.textContent = seatName(character, matchup.fighters);
       node.append(badge, document.createTextNode(' '), name);
     };
     // The four bars announce the fighters actually sitting in the seats (#395):
@@ -417,9 +432,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const marks = lineup.p1 === lineup.p2
         ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
         : undefined;
-      applyHudFighters(page, lineup.p1, lineup.p2, marks, fighters);
+      applyHudFighters(page, lineup.p1, lineup.p2, marks, matchup.fighters);
       // The canvas announces the same lineup through the same repaint (#417).
-      applyArenaCanvasName(page, lineup.p1, lineup.p2, marks, fighters);
+      applyArenaCanvasName(page, lineup.p1, lineup.p2, marks, matchup.fighters);
     }
     paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
     paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
@@ -500,7 +515,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     // fighter clears the fields so a reselect never leaves the last art behind.
     for (const [prefix, character, fighter] of [['player', lineup.p1, view.player], ['worker', lineup.p2, view.worker]] as const) {
       canvas.dataset[`${prefix}Character`] = character;
-      const draw = idleFallbackDrawData(character, fighter, view.time, fighters);
+      const draw = idleFallbackDrawData(character, fighter, view.time, matchup.fighters);
       if (draw) {
         canvas.dataset[`${prefix}IdleCel`] = draw.idleCel === null ? '' : String(draw.idleCel);
         canvas.dataset[`${prefix}WalkCel`] = draw.walkCel === null ? '' : String(draw.walkCel);
@@ -566,7 +581,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       // paint and arena observables the solo host keeps (#521).
       const seat: Seat = name === 'player' ? 'p1' : 'p2';
       const seated = lineup[seat];
-      const descriptor = fighters.descriptor(seated);
+      const descriptor = matchup.fighters.descriptor(seated);
       const ownsShot = descriptor.grants.includes('shot');
       const ammoRow = query(`${name}-ammo`);
       ammoRow?.toggleAttribute('hidden', !ownsShot);
@@ -575,7 +590,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
         const value = query(`${name}-ammo-value`);
         if (value) value.textContent = String(left);
         ammoRow.parentElement?.classList.toggle('empty-ammo', left <= 0);
-        ammoRow.setAttribute('aria-label', i18n.t('hud:ammo.aria', { name: fighterName(seated, fighters) }));
+        ammoRow.setAttribute('aria-label', i18n.t('hud:ammo.aria', { name: fighterName(seated, matchup.fighters) }));
       }
       canvas.dataset[`${name}Ammo`] = left !== undefined && ownsShot ? String(left) : '';
     }
@@ -583,14 +598,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');
     const callout = query('callout');
     if (callout) {
-      const names = i18n.t('game:versus.fightCallout', { p1: seatName(lineup.p1, fighters), p2: seatName(lineup.p2, fighters) });
+      const names = i18n.t('game:versus.fightCallout', { p1: seatName(lineup.p1, matchup.fighters), p2: seatName(lineup.p2, matchup.fighters) });
       callout.textContent = view.phase === 'countdown' && view.countdown > .55 ? names : view.phase === 'countdown' ? i18n.t('hud:callout.fight') : '';
     }
     const technique = (seat: Seat, fighter: FightView['player'], combo: number): string => {
       if (!fighter.action && combo <= 1) return '';
       const name = fighter.action ? i18n.t(`hud:moves.${fighter.action.kind}`) : '';
       const series = combo > 1 ? i18n.t('hud:callout.combo', { count: combo }) : '';
-      return [mark(seat, seat === 'p1' ? lineup.p1 : lineup.p2, fighters), name, series].filter(Boolean).join(' · ');
+      return [mark(seat, seat === 'p1' ? lineup.p1 : lineup.p2, matchup.fighters), name, series].filter(Boolean).join(' · ');
     };
     const tech = query('player-technique');
     const shown = [technique('p1', view.player, view.combo), technique('p2', view.worker, view.p2.combo)].filter(Boolean).join('  ');
@@ -605,7 +620,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     result.hidden = match.phase !== 'result';
     if (match.phase === 'result') {
       const leader = match.score.p1 === match.score.p2 ? null : match.score.p1 > match.score.p2 ? 'p1' : 'p2';
-      const leaderName = leader ? seatName(lineup[leader], fighters) : '';
+      const leaderName = leader ? seatName(lineup[leader], matchup.fighters) : '';
       resultTitle.textContent = leader
         ? i18n.t('game:versus.victory', { seat: i18n.t(`game:versus.seat.${leader}`) })
         : i18n.t('game:versus.drawStamp');
@@ -625,12 +640,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (fade) fade.style.opacity = String(ending?.stage === 'fade' ? Math.min(1, ending.elapsed / endingTiming.fade) * .92 : 0);
   }
 
-  function begin(nextLaunch: number, lineup: VersusLineup, p2Controller: ControllerKind): void {
+  function begin(nextLaunch: number, next: VersusMatchup): void {
+    // The accepted launch adopts its own resolved context: the round, the CPU
+    // seat and the chrome all read the same bound matchup (#715).
+    matchup = next;
     round?.dispose();
     reported.clear();
     launchId = nextLaunch;
-    round = createPvPRound({ p1: lineup.p1, p2: lineup.p2, p2Controller }, fighters);
+    round = createPvPRound({ p1: next.lineup.p1, p2: next.lineup.p2, p2Controller: next.p2Controller }, next.fighters);
     round.start();
+    pair.setCpuSeat(next.p2Controller === 'ai' ? 'p2' : null);
     pair.clear();
     pauseTouchGates.clear();
     camera.reset(round.state);
@@ -638,6 +657,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     paused = false;
     pair.setRebind(false);
     showGuide(false);
+    // Identical mirrored lineups only (#290): the plates answer «which one is mine».
+    if (renderer) renderer.seatMarkers = next.lineup.p1 === next.lineup.p2;
     if (inactive()) hold('focus');
     else {
       audio.setEnabled(soundEnabled);
@@ -651,12 +672,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   }
 
   function apply(event: Parameters<typeof reduceVersusMatch>[1]): void {
-    // The reducer resolves lineup validation and tied-round scoring against the
-    // same descriptors the live round uses (#633); the built-in registry would
-    // not know a host-supplied custom fighter.
-    const step = reduceVersusMatch(match, event, fighters);
+    // The reducer presents the live matchup explicitly: lineup validation and
+    // tied-round scoring run against the same descriptors the round uses
+    // (#633, #715) — an omitted context cannot reach a fresh default.
+    const step = reduceVersusMatch(match, event, matchup);
     match = step.state;
-    if (step.intent?.type === 'launch') begin(step.intent.launchId, step.intent.lineup, step.intent.p2Controller);
+    if (step.intent?.type === 'launch') begin(step.intent.launchId, step.intent.matchup);
     else if (step.intent?.type === 'exit') options.onQuit();
     else if (step.intent?.type === 'select') options.onReselect();
     else paintChrome();
@@ -889,9 +910,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     try {
       const assets = await loadAssets({ signal: loadAbort.signal });
       if (closed || generation !== loadGeneration) return;
-      renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale), fighters);
-      // Identical mirrored lineups only (#290): the plates answer «which one is mine».
-      renderer.seatMarkers = options.lineup.p1 === options.lineup.p2;
+      renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale), matchup.fighters);
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       if (status) status.hidden = true;
       applyTouchKeyHints(page);

@@ -6,9 +6,9 @@ import { versusCommand, versusGuideEntries, versusRecipeLabels } from '../src/ga
 
 /** Command of one move card as a touch seat driving that fighter reads it. */
 const touchCommand = (character: 'boxer' | 'worker' | 'officer', move: string, facing: 1 | -1 = 1): string => {
-  const entry = versusGuideEntries(character).find(candidate => candidate.id === move);
+  const entry = versusGuideEntries(character, FIGHTERS).find(candidate => candidate.id === move);
   assert.ok(entry, `${character} guide has a ${move} card`);
-  return versusCommand(entry, { kind: 'touch' }, 'p1', facing, character);
+  return versusCommand(entry, { kind: 'touch' }, 'p1', facing, character, FIGHTERS);
 };
 
 test('the touch guide quotes the Worker panel names in Russian (#463)', () => {
@@ -105,9 +105,9 @@ test('the guide resolves a registered fourth fighter against the supplied regist
   // empty repertoire renders, not an error.
   assert.deepEqual([...versusGuideEntries('scout', registry)], []);
   // The default registry keeps the built-in fighters' entries.
-  assert.ok(versusGuideEntries('boxer').some(entry => entry.id === 'jab'));
+  assert.ok(versusGuideEntries('boxer', FIGHTERS).some(entry => entry.id === 'jab'));
   assert.equal(
-    versusGuideEntries('boxer').filter(entry => entry.group === 'series').length, 4,
+    versusGuideEntries('boxer', FIGHTERS).filter(entry => entry.group === 'series').length, 4,
     'the Boxer grants every series recipe and keeps all cards',
   );
   // A series card stays only while the fighter grants every attack of its recipe.

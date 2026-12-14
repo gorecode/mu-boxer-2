@@ -14,7 +14,10 @@ const config: Linter.Config[] = [{
   files: ['**/*.ts', '**/*.tsx'],
   languageOptions: { parser: tseslint.parser, ecmaVersion: 2024, sourceType: 'module' },
   plugins: { architecture },
-  rules: { 'architecture/imports': ['error', { sourceRoot: fixtureRoot }] },
+  rules: {
+    'architecture/imports': ['error', { sourceRoot: fixtureRoot }],
+    'architecture/versus-context': ['error', { sourceRoot: fixtureRoot }],
+  },
 }];
 
 function lint(relativePath: string): Linter.LintMessage[] {
@@ -161,6 +164,15 @@ test('production cannot import tests', () => {
   const messages = lint('game/app.tsx');
   assert.deepEqual(messageIds(messages), ['layer']);
   assert.match(messageText(messages), /tests\/gamepad-helpers\.ts/);
+});
+
+test('internal versus calls must present their resolved matchup context (#715)', () => {
+  const messages = lint('game/versus-match.ts');
+  assert.deepEqual(messageIds(messages), ['context', 'context']);
+  const text = messageText(messages);
+  assert.match(text, /'reduceVersusMatch' is missing 1/);
+  assert.match(text, /'createVersusMatch' is missing 1/);
+  assert.match(text, /resolved matchup the live match owns/);
 });
 
 test('presentation cannot import DEV modules or page entries', () => {

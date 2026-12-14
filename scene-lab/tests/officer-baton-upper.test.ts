@@ -373,11 +373,11 @@ test('the Officer practice seat and the discovery paths offer the crouching laun
   assert.equal(state.player.action?.kind, 'batonUpper', 'the practice seat plays the granted rise');
   session.dispose();
   // The pause guide keeps one Officer row with the down + Heavy recipe.
-  const guide = versusGuideEntries('officer');
+  const guide = versusGuideEntries('officer', FIGHTERS);
   const row = guide.find(entry => entry.move === 'batonUpper');
   assert.ok(row, 'the pause guide lists the crouching launcher');
   assert.deepEqual(row!.steps, [{ hold: ['down'], button: 'heavy' }]);
-  assert.ok(!versusGuideEntries('worker').some(entry => entry.move === 'batonUpper'), 'the Worker keeps no launcher row');
+  assert.ok(!versusGuideEntries('worker', FIGHTERS).some(entry => entry.move === 'batonUpper'), 'the Worker keeps no launcher row');
   // The DEV viewer card carries the approved copy.
   const card = referenceTarget('officer', 'batonUpper');
   assert.equal(card?.scene.move, 'batonUpper');
