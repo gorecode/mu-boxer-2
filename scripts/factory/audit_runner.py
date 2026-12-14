@@ -172,7 +172,20 @@ def installed_pack(root, state_dir):
     return report
 
 
+def root_mismatch(root):
+    requested = Path(root).expanduser().resolve()
+    launcher = ROOT.resolve()
+    if requested != launcher:
+        return f'Requested root {requested} differs from the launcher checkout {launcher}'
+    return None
+
+
 def run_mode(mode, root, state_dir, *, status=False, initialize=None):
+    root = Path(root).expanduser().resolve()
+    mismatch = root_mismatch(root)
+    if mismatch is not None:
+        emit('refused', mode=mode, reason=mismatch)
+        return EXIT_REFUSED
     report = installed_pack(root, state_dir)
     reason = report['error'] or report.get('state', {}).get('error') \
         or (None if report.get('state', {}).get('compatible') else 'incompatible state')
