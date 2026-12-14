@@ -78,6 +78,8 @@
 - `folder-guard.png` — встречный стоячий блок: бумаги, без HP-урона.
 - `folder-crouch.png` — присед под линией: контакта нет, папка гаснет.
 - `folder-mirrored.png` — зеркальное место p2: тот же полёт и тот же контакт.
+- `folder-windup-closeup.png`, `folder-flight-closeup.png`, `folder-hit-closeup.png` —
+  нативные вырезки (renderScale=1) для чтения самой папки: хват, вращение и листы.
 
 ## Проверки
 

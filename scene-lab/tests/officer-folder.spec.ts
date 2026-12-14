@@ -14,7 +14,7 @@ import { harness } from '../browser-harness.ts';
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/design/issue-733/shots');
-const CAPTURED = new Set(['folder-windup', 'folder-flight', 'folder-hit', 'folder-guard', 'folder-crouch', 'folder-mirrored']);
+const CAPTURED = new Set(['folder-windup', 'folder-flight', 'folder-hit', 'folder-guard', 'folder-crouch', 'folder-mirrored', 'folder-windup-closeup', 'folder-flight-closeup', 'folder-hit-closeup']);
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const num = async (page: Page, key: string): Promise<number> => Number(await attr(page, key));
@@ -30,10 +30,10 @@ const settings = JSON.stringify({
 });
 
 /** One versus launch with an explicit lineup and two human keyboard seats on the fake clock. */
-async function openVersus(page: Page, p1: 'officer' | 'boxer', p2: 'officer' | 'boxer'): Promise<void> {
+async function openVersus(page: Page, p1: 'officer' | 'boxer', p2: 'officer' | 'boxer', renderScale = 0.25): Promise<void> {
   await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), settings);
   await page.clock.install({ time: new Date('2026-12-14T09:00:00Z') });
-  await page.goto(`${origin}/game.html?renderScale=0.25&lang=ru`);
+  await page.goto(`${origin}/game.html?renderScale=${renderScale}&lang=ru`);
   await page.clock.pauseAt(new Date('2026-12-14T10:00:00Z'));
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
@@ -127,6 +127,24 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   }
 }
 
+/** A native-raster crop around one world point: the prop and papers stay sharp for review. */
+async function closeup(page: Page, info: TestInfo, name: string, worldX: number, worldY: number): Promise<void> {
+  const box = await page.locator('#arena').boundingBox();
+  if (!box) throw new Error('The arena has no box');
+  const scaleX = box.width / 1600, scaleY = box.height / 900;
+  await page.screenshot({
+    path: info.outputPath(`${name}.png`),
+    clip: {
+      x: Math.max(0, box.x + (worldX - 260) * scaleX), y: Math.max(0, box.y + (worldY - 220) * scaleY),
+      width: Math.min(box.width, 560 * scaleX), height: Math.min(box.height, 420 * scaleY),
+    },
+  });
+  if (process.env.CAPTURE_OFFICER_FOLDER === '1' && CAPTURED.has(name)) {
+    mkdirSync(shots, { recursive: true });
+    copyFileSync(info.outputPath(`${name}.png`), path.join(shots, `${name}.png`));
+  }
+}
+
 test('the keyboard throw: readable windup, spin, clean hit and papers from the same distance', async ({ page }, info: TestInfo) => {
   test.skip(info.project.name !== 'desktop', 'two keyboard seats');
   test.setTimeout(240_000);
@@ -196,6 +214,25 @@ test('the keyboard throw: readable windup, spin, clean hit and papers from the s
   expect(await attr(page, 'worker-reaction'), 'the crouch-under gives no reaction').toBe('');
 
   expect(errors).toEqual([]);
+});
+
+test('the approved prop reads at the native raster', async ({ page }, info: TestInfo) => {
+  test.skip(info.project.name !== 'desktop', 'two keyboard seats');
+  test.setTimeout(180_000);
+  await openVersus(page, 'officer', 'boxer', 1);
+  await walkToGap(page, 700);
+  await throwFolder(page, 'p1');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'folder');
+  await expect(arena(page)).toHaveAttribute('data-player-pose', '3');
+  // The held folder sits at the approved hand point ahead of the thrower.
+  await closeup(page, info, 'folder-windup-closeup', (await num(page, 'player-x')) + 120, 820 - 421);
+  await waitFor(page, 'folders', '1');
+  await page.clock.runFor(140);
+  // The pass keeps its sharp silhouette on the high line.
+  await closeup(page, info, 'folder-flight-closeup', await num(page, 'folder-x'), 820 - (await num(page, 'folder-y')));
+  await waitFor(page, 'worker-reaction', 'light');
+  // The approved papers leave the folder at the physical contact.
+  await closeup(page, info, 'folder-hit-closeup', (await num(page, 'worker-x')) - 70, 820 - 445);
 });
 
 test('the mirrored seat throws the same approved pass', async ({ page }, info: TestInfo) => {
