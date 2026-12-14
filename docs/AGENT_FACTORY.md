@@ -113,6 +113,10 @@ GitHub comments, handoffs, and reports.
 Метки `task`, `blocked`, `idea`, `design` уже созданы в репозитории;
 свою `agent:<имя>` исполнитель создаёт при первом захвате.
 
+Worker mode changes only the writing actor: task authorship, operator direction
+and audit receipts stay with the owner. See
+[Worker identity and authorization boundary](#worker-identity-and-authorization-boundary).
+
 Все роли конкурируют за **одну** удалённую ветку `feature/agent-issue-N`.
 Первый обычный push пустого `claim:` от свежего `main` захватывает задачу;
 последний `claim:`/`adopt:` хранит UUID запуска. Аренда — 60 минут тишины
@@ -144,6 +148,61 @@ gh api --method PUT repos/gorecode/mu-boxer-2/interaction-limits \
 ```
 
 Основание: [GitHub — interaction limits](https://docs.github.com/en/communities/moderating-comments-and-conversations/limiting-interactions-in-your-repository).
+
+## Worker identity and authorization boundary
+
+Two entry modes share the same queue and ownership protocol:
+
+| Mode | Actor | Configuration |
+| --- | --- | --- |
+| `legacy` (default) | owner `enikey87` | none; the existing entry stays valid |
+| `worker` | operator-selected non-owner login | `MU_BOXER_WORKER_LOGIN` or `--expected` |
+
+The preflight is read-only and must pass before the first GitHub write:
+
+```sh
+python3 scripts/factory/worker_identity.py check                 # legacy owner
+MU_BOXER_WORKER_LOGIN=<login> python3 scripts/factory/worker_identity.py check --mode worker
+```
+
+Exit code 0 prints one receipt without credentials; a missing, invalid or
+mismatched identity exits 2 before any write path is used. `--mode legacy`
+refuses an ambient worker login, and `--mode worker` refuses the owner login:
+work under the owner identity cannot establish independent owner approval.
+
+The receipt names the two write boundaries separately:
+
+- `gh=<login>` comes from `gh api user`. It is the actor for issue and PR
+  comments, labels and merges.
+- `git=<login>` comes from the push URL, not the fetch URL. SSH remotes read the
+  GitHub greeting of `ssh -T git@github.com`; HTTPS remotes resolve the
+  configured credential through `api.github.com/user`. A verified gh login alone
+  does not prove who pushes; when the two actors differ the preflight stops.
+
+Both boundaries must also point at the `gorecode/mu-boxer-2` push URL.
+
+Worker mode changes the writing actor, not the owner contract:
+
+- Task selection stays owner-authored (`--author enikey87`); a non-owner issue
+  is not a task.
+- Operator direction and approval of human-only decisions, required verifiers,
+  protected checks, independent visual review requirements and repository
+  settings remain owner decisions (`enikey87`). A worker comment, label or
+  approval never substitutes for an owner decision.
+- Audit receipts and task-delivery receipts are accepted only from the owner;
+  worker comments never count.
+- A worker may claim, implement, open a PR and merge its own green PR under the
+  standing autonomy grant. It may not create tasks, renew or change the
+  interaction limit, add collaborators, or change `.github/` or protected
+  checks without a direct owner task.
+
+The interaction limit above also applies to worker mode: only actors with write
+access can comment, open PRs and merge. Granting that access is an owner action
+outside an agent task. Until a real owner-controlled trial verifies the account,
+push key, interaction-limit admission and merge permission, worker mode is
+prepared but not enforcement-active. The dry rollout, fixtures and rollback
+checklist are in
+[the worker identity rollout](design/issue-729/README.md).
 
 ## Рабочие копии и проверки
 

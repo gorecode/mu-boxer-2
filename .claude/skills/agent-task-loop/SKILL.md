@@ -12,7 +12,8 @@ GitHub comments, handoffs, and the final loop summary.
 Имя — `$ARGUMENTS`, имя из запроса или checkout. Без имени используй
 `worker-<короткий UUID>`, не спрашивай оператора. Прочитай `AGENTS.md`, `README.md`,
 [agent-task](../agent-task/SKILL.md) и [памятку](../../../docs/AGENT_FACTORY.md).
-Проверь репозиторий и учётную запись так же, как исполнитель.
+Проверь репозиторий и учётную запись так же, как исполнитель:
+`python3 scripts/factory/worker_identity.py check`.
 
 Создай маркер `<имя>-<случайный UUID>` на весь запуск. Работай в отдельном
 checkout/worktree; параллельные экземпляры одной роли допустимы. Цикл хранит
