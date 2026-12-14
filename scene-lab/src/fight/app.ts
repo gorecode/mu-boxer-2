@@ -741,6 +741,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('clodX', clod ? clod.x.toFixed(1) : '');
     hud.dataset('clodY', clod ? clod.y.toFixed(1) : '');
     hud.dataset('faceStun', fight.dirtFlick.faceStun.player ? fight.dirtFlick.faceStun.player.remaining.toFixed(2) : '');
+    // Case Closed's diagnostic contract (#733): the live pass and its world point.
+    const flight = fight.folder.active[0];
+    hud.dataset('folders', String(fight.folder.active.length));
+    hud.dataset('folderOwner', flight?.owner ?? '');
+    hud.dataset('folderX', flight ? flight.x.toFixed(1) : '');
+    hud.dataset('folderY', flight ? flight.y.toFixed(1) : '');
+    hud.dataset('folderAge', flight ? flight.age.toFixed(3) : '');
     const p = fight.player;
     let guardState = 'idle', guardText = '';
     if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }

@@ -9,6 +9,8 @@ import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, type MuzzleFlashEffect } from './cues.ts';
+import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
+import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw } from './presentation.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
@@ -112,6 +114,8 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
 }
 /** One presentation particle of the impact bursts the renderer owns. */
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
+/** One approved loose page of the Case Closed contact (#733): a small rotating sheet on its own clock. */
+interface Paper { x: number; y: number; vx: number; vy: number; rotation: number; spin: number; life: number; max: number; fill: string }
 
 /**
  * A spawned muzzle flash the renderer ages; `fresh` keeps its first draw a full
@@ -129,6 +133,7 @@ const FRESH_FLASH_LIMIT = 0.12;
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
+  private papers: Paper[] = [];
   private flashes: ActiveFlash[] = [];
   /** The shared one-shot cue path (#640): every host that draws through this renderer gets its cues without a screen edit. */
   private readonly cues = new CueRegistry();
@@ -172,9 +177,9 @@ export class FightRenderer {
       reducedMotion: this.reducedMotion,
     }));
   }
-  clear(): void { this.particles = []; this.flashes = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
+  clear(): void { this.particles = []; this.papers = []; this.flashes = []; this.tags = []; this.shake = 0; this.flash = 0; this.visualTime = 0; }
   /** Есть ли временные эффекты, из-за которых кадр меняется без шага модели. */
-  get animating(): boolean { return this.particles.length > 0 || this.flashes.length > 0 || this.tags.length > 0 || this.shake > 0 || this.flash > 0; }
+  get animating(): boolean { return this.particles.length > 0 || this.papers.length > 0 || this.flashes.length > 0 || this.tags.length > 0 || this.shake > 0 || this.flash > 0; }
   events(events: readonly DeepReadonly<FightEvent>[], s: Fight): void {
     for (const event of events) {
       const f = s[event.target];
@@ -198,6 +203,12 @@ export class FightRenderer {
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
       if (event.type === 'projectile' && event.projectile) this.dirtEvent(event, s[event.target].facing);
+      // Case Closed (#733): the approved loose pages leave the folder at its physical
+      // contact, lighter for a guard, and the ordinary hit/block feedback rides the
+      // same event batch — the move reads with the sound off.
+      if (event.type === 'folder' && event.folder?.phase === 'contact') {
+        this.paperBurst(event.x, combatData.arena.ground - event.y, event.folder.outcome === 'blocked');
+      }
       const cue = cueFromEvent(event, s);
       if (cue) this.cues.dispatch(cue);
     }
@@ -231,11 +242,53 @@ export class FightRenderer {
     if (clod.outcome === 'face' || clod.outcome === 'body') this.tags.push({ text: `−${event.power}`, x, y: y - 55, life: .6, color: face ? '#d8b28a' : '#ffb18a' });
     if (clod.outcome === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .5, color: '#d3d4ed' });
   }
+  /**
+   * The approved paper scatter of the Case Closed contact (#733): five loose
+   * sheets leave the hit point along the specials-v1 directions on the renderer's
+   * own clock. A guard scatters the same pages in the guard tone; the move never
+   * depends on sound to read.
+   */
+  private paperBurst(x: number, y: number, blocked: boolean): void {
+    if (this.reducedMotion) return;
+    const fill = blocked ? FOLDER_PAPER.blockedFill : FOLDER_PAPER.fill;
+    FOLDER_PAPER_BURST.velocity.forEach(([vx, vy], index) => {
+      const life = FOLDER_PAPER_BURST.seconds;
+      this.papers.push({ x, y, vx: vx * 1000, vy: vy * 1000, rotation: (22 + index * 68) * Math.PI / 180, spin: .56 * 1000 * Math.PI / 180, life, max: life, fill });
+    });
+  }
+  /** One approved folder drawing at a world point: the same polygons, palette and tumble as the handoff preview. */
+  private folderProp(x: number, y: number, facing: 1 | -1, angle: number, foreshorten: number): void {
+    const c = this.ctx;
+    c.save();
+    c.translate(x, y); c.scale(facing, 1); c.rotate(angle); c.scale(1, foreshorten);
+    c.translate(-FOLDER_PROP.width / 2, -FOLDER_PROP.height / 2);
+    for (const shape of FOLDER_SHAPES) {
+      c.beginPath();
+      shape.points.forEach(([px, py], index) => index ? c.lineTo(px, py) : c.moveTo(px, py));
+      if (shape.kind === 'polygon') c.closePath();
+      if (shape.fill) { c.fillStyle = shape.fill; c.fill(); }
+      if (shape.stroke) { c.strokeStyle = shape.stroke; c.lineWidth = shape.width ?? 1; c.stroke(); }
+    }
+    c.restore();
+  }
+  /** One approved loose page in the world, rotated by its own age. */
+  private paper(page: Paper): void {
+    const c = this.ctx;
+    c.save(); c.translate(page.x, page.y); c.rotate(page.rotation);
+    c.globalAlpha = Math.min(1, page.life / page.max * 1.6);
+    c.beginPath(); c.moveTo(1, 3); c.lineTo(16, 1); c.lineTo(18, 11); c.lineTo(4, 13); c.closePath();
+    c.fillStyle = page.fill; c.fill(); c.strokeStyle = FOLDER_PAPER.ink; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.moveTo(5, 6); c.lineTo(14, 4); c.moveTo(6, 9); c.lineTo(14, 7);
+    c.strokeStyle = FOLDER_PAPER.line; c.stroke();
+    c.restore();
+  }
   update(dt: number): void {
     this.visualTime += dt;
     this.shake = Math.max(0, this.shake - dt * 65); this.flash = Math.max(0, this.flash - dt);
     for (const p of this.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 500; }
     this.particles = this.particles.filter(p => p.life > 0);
+    for (const page of this.papers) { page.life -= dt; page.x += page.vx * dt; page.y += page.vy * dt; page.vy += 2600 * dt; page.rotation += page.spin * dt; }
+    this.papers = this.papers.filter(page => page.life > 0);
     // A flash that a multi-step frame spawned still gets its first full draw; only a
     // hidden replay without a draw for longer than a frame boundary loses it. The
     // spawn step's own update is not hidden time (#667): sequential playback draws
@@ -330,6 +383,25 @@ export class FightRenderer {
     c.closePath(); c.fill(); c.stroke(); c.restore();
   }
   /**
+   * Case Closed (#733): the held folder during the approved windup and every flying
+   * pass. Both read the readonly state, so pause, hitstop and a restored moment show
+   * the prop exactly where the model keeps it.
+   */
+  private folders(s: Fight): void {
+    for (const slot of ['player', 'worker'] as const) {
+      const f = s[slot], action = f.action;
+      if (action?.kind !== 'folder' || f.hp <= 0 || f.reaction) continue;
+      const { cel, elapsed } = celAt('folder', action.time, this.catalog());
+      if (cel.phase !== 'windup') continue;
+      const held = folderHeldPose(elapsed / cel.duration);
+      this.folderProp(f.x + f.facing * held.ahead, combatData.arena.ground - f.y - held.height, f.facing, held.angle, held.foreshorten);
+    }
+    for (const folder of s.folder.active) {
+      const spin = folderSpin(folder.age / folderFlightSeconds);
+      this.folderProp(folder.x, combatData.arena.ground - folder.y, folder.facing, spin.angle, spin.foreshorten);
+    }
+  }
+  /**
    * The flying dirt clod (#261): the approved standalone VFX sprite at its world position, mirrored
    * by the launch facing and tilted along the current velocity. Drawn from the readonly state, so
    * pause and mid-flight moments show it exactly where the model keeps it.
@@ -417,6 +489,13 @@ export class FightRenderer {
       c.arc(clod.x, combatData.arena.ground - clod.y, combatData.projectile.dirtFlick.radius, 0, Math.PI * 2);
       c.fill(); c.stroke();
     }
+    // The folder's real contact disc (#733), the same radius its sweep reads.
+    c.strokeStyle = '#d8b56a'; c.fillStyle = '#d8b56a22';
+    for (const folder of s.folder.active) {
+      c.beginPath();
+      c.arc(folder.x, combatData.arena.ground - folder.y, combatData.folder.radius, 0, Math.PI * 2);
+      c.fill(); c.stroke();
+    }
     c.font = 'bold 18px Arial'; c.textAlign = 'left';
     c.fillStyle = '#42e8ef'; c.fillText('ГОЛУБОЙ — УЯЗВИМОСТЬ', 48, 150);
     c.fillStyle = '#ff4264'; c.fillText('КРАСНЫЙ — УДАР', 48, 176);
@@ -499,6 +578,7 @@ export class FightRenderer {
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
+    this.folders(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
     const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
     glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');
@@ -514,6 +594,7 @@ export class FightRenderer {
       c.globalAlpha = p.life / p.max; c.fillStyle = p.color;
       c.fillRect(p.x, p.y, p.size * 2, p.size); c.globalAlpha = 1;
     }
+    for (const page of this.papers) this.paper(page);
     c.textAlign = 'center'; c.font = 'bold italic 24px Arial'; c.lineWidth = 4;
     for (const tag of this.tags) { c.globalAlpha = Math.min(1, tag.life * 4); c.strokeStyle = '#301c2a'; c.strokeText(tag.text, tag.x, tag.y); c.fillStyle = tag.color; c.fillText(tag.text, tag.x, tag.y); }
     c.globalAlpha = 1;

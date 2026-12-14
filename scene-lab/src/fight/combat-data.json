@@ -244,6 +244,16 @@
       "muzzle": { "ahead": 170.13, "height": 317.79 }
     }
   },
+  "folder": {
+    "release": 0.2,
+    "speed": 980,
+    "range": 660,
+    "arc": 13,
+    "launch": { "ahead": 138, "height": 431 },
+    "landingHeight": 449,
+    "radius": 30,
+    "maxActivePerOwner": 1
+  },
   "dogSummon": {
     "turn": 0.1,
     "whistle": 0.16,
@@ -768,6 +778,20 @@
         {"phase":"recovery","duration":0.096,"pose":24,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-190.5,"bottom":192.6,"right":111.3,"top":481.5},{"left":-56.7,"bottom":481.5,"right":38.5,"top":561.8}]},
         {"phase":"recovery","duration":0.106,"pose":23,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-135.9,"bottom":192.6,"right":111.3,"top":481.5},{"left":-32.1,"bottom":481.5,"right":58.9,"top":553.2}]},
         {"phase":"recovery","duration":0.344,"pose":1,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-143.4,"bottom":192.6,"right":159.4,"top":481.5},{"left":-78.1,"bottom":481.5,"right":62.1,"top":558.5}]}
+      ]
+    },
+    "folder": {
+      "damage": 18,
+      "level": "high",
+      "push": 60,
+      "hitstun": 0.36,
+      "stop": [0.05,0.08],
+      "reaction": "light",
+      "lift": 0,
+      "cels": [
+        {"phase":"windup","duration":0.2,"pose":3,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-123.1,"bottom":192.6,"right":111.3,"top":481.5},{"left":-74.9,"bottom":481.5,"right":34.2,"top":559.6}]},
+        {"phase":"active","duration":0.072,"pose":4,"hit":[],"hurt":[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-123.1,"bottom":192.6,"right":221.5,"top":481.5},{"left":-40.7,"bottom":481.5,"right":82.4,"top":561.8}]},
+        {"phase":"recovery","duration":0.088,"pose":2,"hit":[],"hurt":[{"left":-179.8,"bottom":0,"right":172.3,"top":192.6},{"left":-99.5,"bottom":192.6,"right":142.3,"top":481.5},{"left":-23.5,"bottom":481.5,"right":72.8,"top":547.8}]}
       ]
     },
     "officerCrouchKick": {
