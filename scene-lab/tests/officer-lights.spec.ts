@@ -61,7 +61,9 @@ async function closeToLightRange(page: Page, target = 380): Promise<void> {
     await page.clock.runFor(80);
     await page.keyboard.up('KeyD');
   }
-  await page.clock.runFor(120);
+  // The walk bursts are forward taps: let the shared forward-forward window
+  // expire so the next plain Light stays the standalone light (#733).
+  await page.clock.runFor(320);
   expect(await gap(page), 'P1 walked inside the light band').toBeLessThanOrEqual(target + 1);
 }
 

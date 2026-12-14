@@ -61,7 +61,9 @@ async function closeToDoubleRange(page: Page, target = 280): Promise<void> {
     await page.clock.runFor(60);
     await page.keyboard.up('KeyD');
   }
-  await page.clock.runFor(120);
+  // The walk bursts are forward taps: let the shared forward-forward window
+  // expire so the next plain Light starts the standalone left (#733).
+  await page.clock.runFor(320);
   expect(await gap(page), 'P1 walked inside the double band').toBeLessThanOrEqual(target + 1);
 }
 
@@ -131,7 +133,7 @@ test('the keyboard JJ: both hands chain on both facings, the right stays planted
     await page.clock.runFor(60);
     await page.keyboard.up('ArrowLeft');
   }
-  await page.clock.runFor(120);
+  await page.clock.runFor(320);
   const p2Hp = await hp(page, 'player');
   await tapKey(page, 'Numpad7');
   await expect(arena(page)).toHaveAttribute('data-worker-action', 'lightLeft');
