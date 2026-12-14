@@ -339,6 +339,7 @@ test('a delayed Replay module keeps the picker disabled and validation independe
   await page.goto('./replay.html', { waitUntil: 'commit' });
   const fileInput = page.locator('#replay-file');
   const status = page.locator('#replay-status');
+  const arenaStatus = page.locator('#replay-arena-status');
   const play = page.locator('#replay-play');
   const arena = page.locator('#replay-arena');
   await expect.poll(() => moduleRequests.length, { message: 'the Replay module request is held' }).toBe(1);
@@ -350,6 +351,7 @@ test('a delayed Replay module keeps the picker disabled and validation independe
   await expect(fileInput).toBeEnabled();
   await expect.poll(() => artRequests.length, { message: 'the arena art request is held' }).toBeGreaterThan(0);
   await expect(page.locator('#replay-check')).toBeDisabled();
+  await expect(arenaStatus, 'the arena line reports the art load').toHaveAttribute('data-state', 'loading');
 
   // A single valid selection validates while the art is still loading; playback waits for it.
   await fileInput.setInputFiles(fixture);
@@ -362,6 +364,9 @@ test('a delayed Replay module keeps the picker disabled and validation independe
   releaseArt();
   await expect(play, 'Play becomes available after the art loads').toBeEnabled();
   await expect(arena).toHaveAttribute('data-ready', 'true');
+  await expect(arenaStatus, 'the arena line reports the ready art').toHaveAttribute('data-state', 'ready');
+  await expect(arenaStatus).toContainText('воспроизведение доступно');
+  await expect(status, 'the arena load leaves the match result in place').toContainText('СОВПАЛО');
 
   // A malformed replacement reports its reason and leaves the accepted recording (#556).
   const malformed = JSON.parse(fixture.buffer.toString('utf8'));
@@ -377,20 +382,98 @@ test('a delayed Replay module keeps the picker disabled and validation independe
   expect(errors).toEqual([]);
 });
 
-test('a failed arena art load does not disable the Replay picker or validation (#671)', async ({ page }) => {
+test('a failed arena art load does not disable the Replay picker or validation (#671)', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/art/fight/**', route => route.abort());
   await page.goto('./replay.html');
   const fileInput = page.locator('#replay-file');
   const status = page.locator('#replay-status');
+  const arenaStatus = page.locator('#replay-arena-status');
+  const play = page.locator('#replay-play');
+  const arena = page.locator('#replay-arena');
   await expect(fileInput).toBeEnabled();
-  await expect(status).toHaveAttribute('data-state', 'error');
+  await expect(status, 'the arena failure leaves the file line idle').toHaveAttribute('data-state', 'idle');
+  await expect(arenaStatus).toHaveAttribute('data-state', 'error');
+  await expect(arenaStatus).toContainText('проверка файла работает');
   await fileInput.setInputFiles(officerReplayFixture());
   await expect(status).toHaveAttribute('data-state', 'match');
   await expect(page.locator('#replay-check')).toBeEnabled();
-  await expect(page.locator('#replay-play')).toBeDisabled();
-  await expect(page.locator('#replay-arena')).toHaveAttribute('data-ready', 'false');
+  await expect(play).toBeDisabled();
+  await expect(arena).toHaveAttribute('data-ready', 'false');
+  await expect(arenaStatus, 'the arena line keeps explaining the disabled playback').toHaveAttribute('data-state', 'error');
+
+  // A refused replacement keeps its own reason visible next to the arena failure.
+  const malformed = JSON.parse(officerReplayFixture().buffer.toString('utf8'));
+  malformed.config.match.p2 = 'bandit';
+  const malformedPath = info.outputPath('failed-art-malformed.json');
+  await writeFile(malformedPath, JSON.stringify(malformed));
+  await fileInput.setInputFiles(malformedPath);
+  await expect(status).toHaveAttribute('data-state', 'error');
+  await expect(status).toContainText('незарегистрированного бойца');
+  await expect(arenaStatus).toHaveAttribute('data-state', 'error');
+  expect(errors).toEqual([]);
+});
+
+test('a late arena failure after an accepted recording keeps the match result and explains disabled Play (#749)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const fixture = officerReplayFixture();
+  const data = JSON.parse(fixture.buffer.toString('utf8'));
+
+  // The manifest request is delayed rather than aborted so the import finishes first,
+  // then fails with the same non-OK answer a broken art deployment returns.
+  let releaseArt!: () => void;
+  const artGate = new Promise<void>(resolve => { releaseArt = resolve; });
+  const artRequests: string[] = [];
+  await page.route('**/art/fight/**', async route => {
+    artRequests.push(route.request().url());
+    await artGate;
+    if (route.request().url().endsWith('manifest.json')) {
+      await route.fulfill({ status: 500, contentType: 'text/plain', body: 'manifest unavailable' });
+    } else {
+      await route.abort();
+    }
+  });
+
+  await page.goto('./replay.html');
+  const fileInput = page.locator('#replay-file');
+  const status = page.locator('#replay-status');
+  const arenaStatus = page.locator('#replay-arena-status');
+  const play = page.locator('#replay-play');
+  const arena = page.locator('#replay-arena');
+  await expect.poll(() => artRequests.length, { message: 'the arena art request is held' }).toBeGreaterThan(0);
+  await expect(arenaStatus).toHaveAttribute('data-state', 'loading');
+
+  // The accepted recording validates while the art is still on its way.
+  await fileInput.setInputFiles(fixture);
+  await expect(status).toHaveAttribute('data-state', 'match');
+  await expect(status).toContainText('СОВПАЛО');
+  await expect(arena).toHaveAttribute('data-total', String(data.steps));
+  await expect(page.locator('#replay-check')).toBeEnabled();
+  await expect(play).toBeDisabled();
+  await expect(arenaStatus).toHaveAttribute('data-state', 'loading');
+
+  // The failure lands after the file result owns its line: the match survives,
+  // Check stays available, Play stays disabled and the arena line says why.
+  releaseArt();
+  await expect(arenaStatus).toHaveAttribute('data-state', 'error');
+  await expect(arenaStatus).toContainText('Не загрузился список рисунков.');
+  await expect(arenaStatus).toContainText('проигрывание недоступно');
+  await expect(status, 'the accepted match result is preserved').toHaveAttribute('data-state', 'match');
+  await expect(status).toContainText('СОВПАЛО');
+  await expect(page.locator('#replay-summary')).toContainText(`шагов ${data.steps}`);
+  await expect(page.locator('#replay-details')).toBeEmpty();
+  await expect(page.locator('#replay-check')).toBeEnabled();
+  await expect(play, 'playback still waits for the arena art').toBeDisabled();
+  await expect(arena).toHaveAttribute('data-ready', 'false');
+  await expect(arena).toHaveAttribute('data-total', String(data.steps));
+
+  // Check still re-runs against the preserved recording.
+  await page.locator('#replay-check').click();
+  await expect(status).toHaveAttribute('data-state', 'match');
+  await expect(status).toContainText('СОВПАЛО');
+  await expect(arenaStatus).toHaveAttribute('data-state', 'error');
   expect(errors).toEqual([]);
 });
 
