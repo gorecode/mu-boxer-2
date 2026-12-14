@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { arena, body, button, closeDistance, duration, installPad, openGame, press, winWithPad } from './gamepad-helpers.ts';
+import { arena, beatOfficerWithPad, body, button, closeDistance, duration, installPad, openGame, press, winWithPad } from './gamepad-helpers.ts';
 
 test('the main route is playable with the pad alone: intro, menu, loss, retry, two fights, five stubs and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop pad route');
@@ -94,9 +94,8 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, t
       await page.clock.runFor(1800);
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
       // The campaign CPU opens inside his shot band and fires while the pad
-      // Boxer wins the round (#521, #732). Soaking the travelling shots on a
-      // held guard spends the magazine and leaves too little health to win.
-      await winWithPad(page);
+      // Boxer wins the round (#521, #732).
+      await beatOfficerWithPad(page);
       await expect(arena(page)).toHaveAttribute('data-phase', 'win');
       await expect(arena(page)).not.toHaveAttribute('data-worker-ammo', '6');
       await press(page, 0);
