@@ -10,7 +10,7 @@
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `officer-brain`, `cpu-policy`, `cpu-policy-keys`, `fighters`, `abilities`, `dirt-flick-policy`, `contacts`, `shot`, `dog`, `projectiles`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `dummy-recipe`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `free-practice`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `controls`, `versus-select`, `versus-match`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `officer-brain`, `cpu-policy`, `cpu-policy-keys`, `fighters`, `matchup`, `abilities`, `dirt-flick-policy`, `contacts`, `shot`, `dog`, `projectiles`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `dummy-recipe`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `free-practice`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `controls`, `versus-select`, `versus-match`. | только `core` |
 | `shared` | Общая runtime-библиотека без DEV-страниц: `audio/synth.ts` — маршрутизация событий боя в звук и параметры голоса. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
@@ -164,7 +164,18 @@ flat-config-правило: оно резолвит импорт в файл и 
 - `game/versus-match.ts` — `core`-редьюсер локального матча до двух побед:
   счёт по Seat после fade, ничья без очка, один живой launch-токен, явный вид
   контроллера p2 с проверкой AI-профиля и намерения launch/select/exit.
-  Сессию боя и ввод устройств он не создаёт.
+  Сессию боя и ввод устройств он не создаёт. Матч связан с одним разрешённым
+  контекстом (`resolveVersusMatchup`): замороженные составы мест, контроллер p2
+  и реестр дескрипторов, который редьюсер требует явно — внутренний вызов без
+  контекста не откатывается к штатному реестру (#715); новое подтверждённое
+  событие confirm создаёт новый контекст, устаревший результат раунда отсекается
+  текущим launch-токеном. Правило `architecture/versus-context` проверяет
+  арность этих вызовов исполняемо.
+- `fight/matchup.ts` — `core`-резолвер одного матча боя: зарегистрированные
+  места, контроллер каждого места и реестр-источник правил, замороженные против
+  поздней мутации (#715). Его читает `FightSession.matchup` — тренировочная
+  сессия видит собственные разрешённые правила, и кодек момента позже
+  переиспользует тот же контекст.
 - `game/settings.ts` — `core`-модель версионированного снимка настроек: defaults,
   разбор, слияние и копирование без DOM и storage. `game/controls.ts` — чистые
   клавиатурные и пад-профили: стандартные раскладки P1/P2 обоих устройств,

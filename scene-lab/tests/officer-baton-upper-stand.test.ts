@@ -365,11 +365,11 @@ test('the Officer practice seat and the discovery paths offer the standing launc
   assert.equal(state.player.action?.kind, 'batonUpperStand', 'the practice seat plays the granted launcher');
   session.dispose();
   // The pause guide keeps one Officer row with the up + Light recipe.
-  const guide = versusGuideEntries('officer');
+  const guide = versusGuideEntries('officer', FIGHTERS);
   const row = guide.find(entry => entry.move === 'batonUpperStand');
   assert.ok(row, 'the pause guide lists the standing launcher');
   assert.deepEqual(row!.steps, [{ hold: ['up'], button: 'light' }]);
-  assert.ok(!versusGuideEntries('boxer').some(entry => entry.move === 'batonUpperStand'), 'the Boxer keeps no standing launcher row');
+  assert.ok(!versusGuideEntries('boxer', FIGHTERS).some(entry => entry.move === 'batonUpperStand'), 'the Boxer keeps no standing launcher row');
   // The DEV viewer card carries the approved copy.
   const card = referenceTarget('officer', 'batonUpperStand');
   assert.equal(card?.scene.move, 'batonUpperStand');

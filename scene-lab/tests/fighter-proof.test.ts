@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
-import { createVersusMatch, reduceVersusMatch, type VersusMatchEvent } from '../src/game/versus-match.ts';
+import { createVersusMatch, reduceVersusMatch, resolveVersusMatchup, type VersusMatchEvent } from '../src/game/versus-match.ts';
 import { createVersusSelectState, reduceVersusSelect, versusCharacter } from '../src/game/versus-select.ts';
 import { createScenarioFight, missingRequirements } from '../src/lab-common/scenario-script.ts';
 import { arena } from '../src/getup-lab/scenarios.ts';
@@ -142,12 +142,14 @@ test('the walk grant plays the owned clip in a real session, forward and in reve
 
 test('the versus match reducer accepts the fixture lineup for human and CPU seats', () => {
   for (const p2Controller of ['human', 'ai'] as const) {
-    const match = createVersusMatch({ lineup: { p1: SCOUT_ID, p2: 'boxer' }, p2Controller, fighters: idleRegistry });
-    const step = reduceVersusMatch(match, { type: 'start' } as VersusMatchEvent, idleRegistry);
+    const matchup = resolveVersusMatchup({ lineup: { p1: SCOUT_ID, p2: 'boxer' }, p2Controller, fighters: idleRegistry });
+    const match = createVersusMatch(matchup);
+    const step = reduceVersusMatch(match, { type: 'start' } as VersusMatchEvent, matchup);
     assert.equal(step.intent?.type, 'launch');
-    assert.deepEqual(step.intent && 'lineup' in step.intent ? step.intent.lineup : null, { p1: 'scout', p2: 'boxer' });
+    assert.deepEqual(step.intent && 'matchup' in step.intent ? step.intent.matchup.lineup : null, { p1: 'scout', p2: 'boxer' });
+    assert.equal(step.intent && 'matchup' in step.intent ? step.intent.matchup.fighters : null, idleRegistry);
   }
-  assert.throws(() => createVersusMatch({ lineup: { p1: SCOUT_ID, p2: 'boxer' } }),
+  assert.throws(() => resolveVersusMatchup({ lineup: { p1: SCOUT_ID, p2: 'boxer' }, fighters: FIGHTERS }),
     /Unknown versus lineup/, 'the same lineup under the built-in registry stays a named rejection');
 });
 

@@ -417,12 +417,12 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
   assert.equal(state.player.action?.kind, 'officerCrouchKick', 'the practice seat plays the granted kick');
   session.dispose();
   // The pause guide keeps one Officer row with the Down + Lead Kick recipe.
-  const guide = versusGuideEntries('officer');
+  const guide = versusGuideEntries('officer', FIGHTERS);
   const row = guide.find(entry => entry.move === 'officerCrouchKick');
   assert.ok(row, 'the pause guide lists the crouch kick');
   assert.deepEqual(row!.steps, [{ hold: ['down'], button: 'leadKick' }]);
   for (const character of ['worker', 'boxer'] as const) {
-    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'officerCrouchKick'), `${character} keeps no crouch-kick row`);
+    assert.ok(!versusGuideEntries(character, FIGHTERS).some(entry => entry.move === 'officerCrouchKick'), `${character} keeps no crouch-kick row`);
   }
   // The touch panel reaches the declared Lead Kick button on the Officer row.
   const panel = fighterTouchInputs('officer');

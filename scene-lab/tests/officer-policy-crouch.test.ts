@@ -4,6 +4,7 @@ import { createFightState, idleInput, opponentSeat, seatSlot } from '../src/figh
 import { FightSession } from '../src/fight/session.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
 import { OFFICER_POLICY_ABILITIES } from '../src/fight/officer-brain.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
 import { policyAbilities, seatCanScore } from '../src/fight/cpu-policy.ts';
 import { JABBER_ID, tiedProofRegistry } from './fixtures/proof-fighters.ts';
 
@@ -312,8 +313,8 @@ test('the policy declaration lists the crouching paths and the tied-round rule s
   }
   assert.deepEqual(policyAbilities('officer', 'p1'), OFFICER_POLICY_ABILITIES);
   assert.deepEqual(policyAbilities('officer', 'p2'), OFFICER_POLICY_ABILITIES);
-  assert.equal(seatCanScore('officer', 'p1', 'ai'), true);
-  assert.equal(seatCanScore('officer', 'p2', 'ai'), true);
+  assert.equal(seatCanScore('officer', 'p1', 'ai', FIGHTERS), true);
+  assert.equal(seatCanScore('officer', 'p2', 'ai', FIGHTERS), true);
 });
 
 test('deterministic stepping repeats the same crouching decision', () => {

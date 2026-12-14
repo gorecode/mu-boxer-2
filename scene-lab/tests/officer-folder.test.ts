@@ -162,14 +162,14 @@ test('Case Closed is one approved composite clip, one ranged pass and the produc
   assert.ok(fighterAttackGrants('officer').includes('folder'));
   assert.ok(fighterTouchInputs('officer').includes('light'), 'the touch panel keeps its plain Light button');
   for (const character of ['boxer', 'worker'] as const) {
-    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'folder'), `${character} keeps no folder row`);
+    assert.ok(!versusGuideEntries(character, FIGHTERS).some(entry => entry.move === 'folder'), `${character} keeps no folder row`);
   }
-  const guide = versusGuideEntries('officer').find(entry => entry.move === 'folder');
+  const guide = versusGuideEntries('officer', FIGHTERS).find(entry => entry.move === 'folder');
   assert.ok(guide, 'the Officer guide teaches the throw');
-  assert.equal(versusCommand(guide!, null, 'p1', 1, 'officer'), '→ ×2 + J');
-  assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer'), '← ×2 + Num 7');
-  assert.equal(versusCommand(guide!, { kind: 'pad', uid: 0 }, 'p1', 1, 'officer'), '→ ×2 + A/×');
-  assert.equal(versusCommand(guide!, { kind: 'touch' }, 'p1', 1, 'officer'), '→ ×2 + УДАР');
+  assert.equal(versusCommand(guide!, null, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + J');
+  assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer', FIGHTERS), '← ×2 + Num 7');
+  assert.equal(versusCommand(guide!, { kind: 'pad', uid: 0 }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + A/×');
+  assert.equal(versusCommand(guide!, { kind: 'touch' }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + УДАР');
   assert.equal(RULES_IDENTITY_VERSION, 58);
 });
 

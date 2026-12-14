@@ -9,6 +9,6 @@ export default tseslint.config(
   {
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     plugins: { architecture },
-    rules: { 'architecture/imports': 'error' },
+    rules: { 'architecture/imports': 'error', 'architecture/versus-context': 'error' },
   },
 );

@@ -134,12 +134,12 @@ test('the sliding lunge is one approved composite clip with one mid contact and 
   assert.ok(fighterTouchInputs('officer').includes('up'), 'the touch panel keeps the standing launcher direction');
   assert.ok(fighterTouchInputs('officer').includes('shot'), 'the touch panel keeps the direct shot buttons');
   for (const character of ['boxer', 'worker'] as const) {
-    assert.ok(!versusGuideEntries(character).some(entry => entry.move === 'batonLunge'), `${character} keeps no lunge row`);
+    assert.ok(!versusGuideEntries(character, FIGHTERS).some(entry => entry.move === 'batonLunge'), `${character} keeps no lunge row`);
   }
-  const guide = versusGuideEntries('officer').find(entry => entry.move === 'batonLunge');
+  const guide = versusGuideEntries('officer', FIGHTERS).find(entry => entry.move === 'batonLunge');
   assert.ok(guide, 'the Officer guide teaches the lunge');
-  assert.equal(versusCommand(guide!, null, 'p1', 1, 'officer'), '→ ×2 + K');
-  assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer'), '← ×2 + Num 9');
+  assert.equal(versusCommand(guide!, null, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + K');
+  assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer', FIGHTERS), '← ×2 + Num 9');
   assert.equal(RULES_IDENTITY_VERSION, 58);
 });
 

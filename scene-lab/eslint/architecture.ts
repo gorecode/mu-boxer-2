@@ -77,6 +77,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/lesson-demo.ts': 'core',
   'fight/moves.ts': 'core',
   'fight/input-latency.ts': 'core',
+  'fight/matchup.ts': 'core',
   'fight/profile.ts': 'core',
   'fight/replay.ts': 'core',
   'fight/result.ts': 'core',
@@ -288,6 +289,17 @@ function classifyRepoFile(file: string): Layer | undefined {
 function allowedList(layer: Layer): string {
   return [...ALLOWED[layer]].join(', ');
 }
+
+/** Helpers whose last argument is the resolved matchup context an internal Versus call must present (#715). */
+const VERSUS_CONTEXT_ARITY: Readonly<Record<string, number>> = {
+  resolveVersusMatchup: 1,
+  createVersusMatch: 1,
+  reduceVersusMatch: 3,
+  seatCanScore: 4,
+  versusGuideEntries: 2,
+  versusRecipeLabels: 5,
+  versusCommand: 6,
+};
 
 interface ArchitectureOptions {
   sourceRoot?: string;
@@ -585,6 +597,60 @@ export const architecturePlugin = {
             } else if (!EXEMPT_DYNAMIC_LAYERS.has(importer!)) {
               report(node, 'dynamicUnresolved', { importerLayer: importer! });
             }
+          },
+        };
+      },
+    },
+    'versus-context': {
+      meta: {
+        type: 'problem' as const,
+        docs: { description: 'Internal Versus calls must present the resolved matchup context (#715).' },
+        schema: [{
+          type: 'object',
+          properties: { sourceRoot: { type: 'string' } },
+          additionalProperties: false,
+        }],
+        messages: {
+          context: "'{{helper}}' is missing {{missing}} of its matchup-context argument(s): an internal Versus call cannot fall back to the stock registry, it presents the resolved matchup the live match owns.",
+        },
+      },
+      create(context: Rule.RuleContext) {
+        const filename = context.filename;
+        if (!path.isAbsolute(filename)) return {};
+        const options = context.options[0] as ArchitectureOptions | undefined;
+        const sourceRoot = path.resolve(options?.sourceRoot ?? DEFAULT_SOURCE_ROOT);
+        // The boundary guards the production Versus sources; tests stay free to stage their own inputs.
+        if (!relativeInside(sourceRoot, filename)) return {};
+
+        const sourceCode = context.sourceCode;
+        function importedContextHelper(callee: CheckedNode): string | null {
+          if (callee.type !== 'Identifier' || typeof callee.name !== 'string') return null;
+          const arity = VERSUS_CONTEXT_ARITY[callee.name];
+          if (arity === undefined) return null;
+          for (const scope of sourceCode.scopeManager.scopes) {
+            const reference = scope.references.find(entry => entry.identifier === callee);
+            if (!reference) continue;
+            const def = reference.resolved?.defs[0];
+            // Only the imported helper counts; a local namesake is the caller's own code.
+            if (!def || def.type !== 'ImportBinding') return null;
+            return callee.name;
+          }
+          return null;
+        }
+
+        return {
+          CallExpression(node: CheckedNode) {
+            if (!node.callee) return;
+            const helper = importedContextHelper(node.callee);
+            if (helper === null) return;
+            const arity = VERSUS_CONTEXT_ARITY[helper]!;
+            const missing = arity - (node.arguments?.length ?? 0);
+            if (missing <= 0) return;
+            context.report({
+              node: node as never,
+              messageId: 'context',
+              data: { helper, missing: String(missing) },
+            });
           },
         };
       },

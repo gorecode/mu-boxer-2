@@ -1,6 +1,6 @@
 import type { PairDeviceId } from '../input/pair-seats.ts';
 import { i18n } from '../i18n/index.ts';
-import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
+import type { FighterRegistry } from '../fight/fighters.ts';
 import {
   guideCopy,
   guideEntries,
@@ -75,11 +75,11 @@ const workerEntries: readonly GuideEntry[] = [
  * a valid empty repertoire, no borrowed entries (#580). The granted shot card
  * is the worker catalog's own row: the Officer's seat keeps it, the Worker's
  * prunes it (#573). The seat resolves
- * through the registry the host supplies: a host with its own registration
- * answers for its fighters, the shared default keeps the built-ins, and an id
+ * through the registry the host supplies: the resolved matchup of the live
+ * match answers for its fighters (#715), and an id
  * the registry does not declare stays the named error.
  */
-export function versusGuideEntries(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly GuideEntry[] {
+export function versusGuideEntries(character: CharacterId, source: FighterRegistry): readonly GuideEntry[] {
   const fighter = source.descriptor(character);
   const grants = new Set<string>(fighter.grants);
   return (fighter.control === 'worker' ? workerEntries : guideEntries).filter(entry => {
@@ -138,10 +138,10 @@ const touchLabels = (character: CharacterId, facing: 1 | -1, source: FighterRegi
  * the fighter sitting in the seat, and a keyboard seat prints its saved
  * profile's primary keycaps (the empty seat shows its keyboard group). Every
  * call reads the live settings snapshot, so a rebind reaches the pause
- * reference at the next render. The seated fighter resolves through the
- * registry the host supplies (#580).
+ * reference at the next render. The seated fighter resolves through
+ * the registry the host's resolved matchup supplies (#580, #715).
  */
-export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry = FIGHTERS): RecipeLabels {
+export function versusRecipeLabels(device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry): RecipeLabels {
   if (device?.kind === 'pad') return padLabels(facing, padButtonLabels(settings().controls.gamepad[seat]));
   if (device?.kind === 'touch') return touchLabels(character, facing, source);
   const profile = settings().controls.keyboard[seat];
@@ -162,7 +162,7 @@ function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string
  */
 const shotButtonName = (key: 'hud:touch.officerShot' | 'hud:touch.officerShotDown'): string => i18n.t(key).split(' · ')[0]!;
 
-export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry = FIGHTERS): string {
+export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry): string {
   // A touch panel with the direct Shot buttons (#573, #522) fires each granted
   // aim on that tap alone: the guide quotes the button, not the keyboard chord.
   if (device?.kind === 'touch' && (entry.move === 'shot' || entry.move === 'shotDown') &&

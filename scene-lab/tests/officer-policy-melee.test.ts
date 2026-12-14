@@ -4,6 +4,7 @@ import { createFightState, idleInput, opponentSeat, seatSlot } from '../src/figh
 import { FightSession } from '../src/fight/session.ts';
 import type { Fight, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
 import { OFFICER_POLICY_ABILITIES } from '../src/fight/officer-brain.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
 import { policyAbilities, seatCanScore } from '../src/fight/cpu-policy.ts';
 import { JABBER_ID, tiedProofRegistry } from './fixtures/proof-fighters.ts';
 
@@ -225,8 +226,8 @@ test('pause, hitstop and recovery never invent a link', () => {
 test('the policy declaration and tied-round reachability include the melee paths', () => {
   for (const kind of STANDING) assert.ok((OFFICER_POLICY_ABILITIES as readonly string[]).includes(kind), `${kind} is reachable by the policy`);
   assert.deepEqual(policyAbilities('officer', 'p1'), OFFICER_POLICY_ABILITIES);
-  assert.equal(seatCanScore('officer', 'p1', 'ai'), true);
-  assert.equal(seatCanScore('officer', 'p2', 'ai'), true);
+  assert.equal(seatCanScore('officer', 'p1', 'ai', FIGHTERS), true);
+  assert.equal(seatCanScore('officer', 'p2', 'ai', FIGHTERS), true);
 });
 
 test('deterministic stepping repeats the same standing decision', () => {
