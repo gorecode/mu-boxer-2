@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "candidate-classification",
+  "mode": "full",
+  "event": "merge_group",
+  "base": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "head": "ffffffffffffffffffffffffffffffffffffffff",
+  "sha": "ffffffffffffffffffffffffffffffffffffffff",
+  "tree": "1111111111111111111111111111111111111111",
+  "files": [
+    "assets/prototypes/gameplay/worker.webp",
+    "docs/AGENT_FACTORY.md",
+    "scene-lab/src/fight/rounds.ts"
+  ],
+  "excluded": {
+    "assets/prototypes/gameplay/worker.webp": "not a documentation file",
+    "scene-lab/src/fight/rounds.ts": "not a documentation file"
+  }
+}

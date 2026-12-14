@@ -1,0 +1,60 @@
+{
+  "total_count": 5,
+  "check_runs": [
+    {
+      "name": "check (1)",
+      "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      },
+      "started_at": "2026-12-14T10:00:00Z",
+      "completed_at": "2026-12-14T10:18:24Z"
+    },
+    {
+      "name": "check (2)",
+      "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      },
+      "started_at": "2026-12-14T10:00:00Z",
+      "completed_at": "2026-12-14T10:18:24Z"
+    },
+    {
+      "name": "check (3)",
+      "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      },
+      "started_at": "2026-12-14T10:00:00Z",
+      "completed_at": "2026-12-14T10:18:24Z"
+    },
+    {
+      "name": "check (4)",
+      "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      },
+      "started_at": "2026-12-14T10:00:00Z",
+      "completed_at": "2026-12-14T10:18:24Z"
+    },
+    {
+      "name": "LFS objects available",
+      "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      },
+      "started_at": "2026-12-14T10:00:00Z",
+      "completed_at": "2026-12-14T10:00:41Z"
+    }
+  ]
+}

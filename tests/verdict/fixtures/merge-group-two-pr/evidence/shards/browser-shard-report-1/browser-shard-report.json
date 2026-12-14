@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-14T10:00:00Z",
+  "sha": "ffffffffffffffffffffffffffffffffffffffff",
+  "runId": "123",
+  "runAttempt": "1",
+  "job": "check",
+  "shard": 1,
+  "shards": 4,
+  "workers": 2,
+  "tests": 40,
+  "planTests": 180,
+  "estimatedTestMs": 80000,
+  "estimatedWallMs": 40000,
+  "filesByProject": {
+    "desktop": [
+      "a.spec.ts"
+    ]
+  },
+  "fallbackTests": 0,
+  "staleTimings": 0,
+  "status": 0,
+  "resultsError": null,
+  "summary": {
+    "status": 0,
+    "wallMs": 90000,
+    "testMs": 80000,
+    "passed": 40,
+    "flaky": 0,
+    "failed": 0,
+    "skipped": 30,
+    "retries": 0,
+    "missing": 0,
+    "extra": 0,
+    "top": []
+  },
+  "actual": null
+}

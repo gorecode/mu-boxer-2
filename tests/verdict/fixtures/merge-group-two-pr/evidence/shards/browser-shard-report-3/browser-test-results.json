@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "kind": "browser-test-results",
+  "generatedAt": "2026-12-14T10:05:00Z",
+  "run": {
+    "sha": "ffffffffffffffffffffffffffffffffffffffff",
+    "runId": "123",
+    "runAttempt": "1",
+    "job": "check",
+    "shard": 3,
+    "shards": 4,
+    "workers": 2
+  },
+  "plan": {
+    "expectedTests": 1,
+    "expectedTestIds": [
+      "[desktop] fight-versus-acceptance.spec.ts \u203a the versus route launches boxer versus worker, accepts keyboard input and reaches a knockout"
+    ],
+    "fallbackTests": 0,
+    "staleTimings": 0,
+    "staleTimingIds": []
+  },
+  "summary": {
+    "status": 0,
+    "wallMs": 90000,
+    "testMs": 80000,
+    "passed": 1,
+    "flaky": 0,
+    "failed": 0,
+    "skipped": 0,
+    "retries": 0,
+    "missing": 0,
+    "extra": 0,
+    "top": []
+  },
+  "tests": [
+    {
+      "id": "[desktop] fight-versus-acceptance.spec.ts \u203a the versus route launches boxer versus worker, accepts keyboard input and reaches a knockout",
+      "project": "desktop",
+      "file": "fight-versus-acceptance.spec.ts",
+      "title": "the versus route launches boxer versus worker, accepts keyboard input and reaches a knockout",
+      "status": "expected",
+      "expectedStatus": "expected",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "expected",
+          "durationMs": 5000,
+          "workerIndex": 0,
+          "parallelIndex": 0
+        }
+      ],
+      "durationMs": 5000,
+      "retries": 0,
+      "workerIndex": 0,
+      "parallelIndex": 0
+    }
+  ],
+  "missingTestIds": [],
+  "extraTestIds": []
+}
