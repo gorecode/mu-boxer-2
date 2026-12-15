@@ -14,7 +14,7 @@ import { currentRulesIdentity } from '../src/fight/rules-identity.ts';
 import { i18n } from '../src/i18n/index.ts';
 import type { CharacterId, DirectionFrame } from '../src/fight/types.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
-import { encounterArena, fightArena, stageArena, stageById, type Stage } from '../src/game/route.ts';
+import { encounterArena, fightArena, stageArena, stageById, stubMessage, type Stage } from '../src/game/route.ts';
 import { createFlowState, reduceFlow, type VersusScreen } from '../src/game/flow.ts';
 import { createVersusMatch, reduceVersusMatch, resolveVersusMatchup } from '../src/game/versus-match.ts';
 import { FIGHTERS } from '../src/fight/fighters.ts';
@@ -32,7 +32,7 @@ const descriptor = (overrides: Partial<ArenaDescriptor> & Pick<ArenaDescriptor, 
 
 test('the shipped catalog declares the courtyard default and the precinct office with approved art and availability', () => {
   assert.equal(DEFAULT_ARENA_ID, 'courtyard');
-  assert.deepEqual(ARENAS.ids, ['courtyard', 'precinct-office']);
+  assert.deepEqual(ARENAS.ids, ['courtyard', 'precinct-office', 'shopfront']);
   assert.equal(new Set(ARENAS.ids).size, ARENAS.ids.length);
   const courtyard = defaultArena();
   assert.equal(ARENAS.resolve().id, DEFAULT_ARENA_ID);
@@ -61,17 +61,34 @@ test('the shipped catalog declares the courtyard default and the precinct office
   assert.equal(arenaImageUrl('precinct-office'), publicAssetUrl('art/fight/precinct-office.webp'));
   assert.equal(arenaThumbnailUrl('precinct-office'), publicAssetUrl('art/fight/precinct-office-thumb.webp'));
 
-  // Story and both Versus controllers see the office; solo modes keep the courtyard default.
-  assert.deepEqual(ARENAS.availableIn('story').map(entry => entry.id), ['courtyard', 'precinct-office']);
+  const shopfront = ARENAS.resolve('shopfront');
+  assert.equal(ARENAS.descriptor('shopfront'), shopfront);
+  assert.equal(shopfront.image, 'art/fight/shopfront.webp');
+  assert.equal(shopfront.thumbnail, 'art/fight/shopfront-thumb.webp');
+  assert.deepEqual(shopfront.availability.modes, ['story', 'versus']);
+  assert.deepEqual(shopfront.availability.versusControllers, ['human', 'ai']);
+  assert.equal(shopfront.extras, undefined, 'the shopfront draws only the shared layers, never the courtyard extras');
+  assert.ok(Object.isFrozen(shopfront) && Object.isFrozen(shopfront.availability));
+  assert.equal(arenaName('shopfront'), 'У магазина');
+  assert.equal(i18n.t('hud:arenas.shopfront', { lng: 'en' }), 'Outside the Shop');
+  assert.equal(arenaImageUrl('shopfront'), publicAssetUrl('art/fight/shopfront.webp'));
+  assert.equal(arenaThumbnailUrl('shopfront'), publicAssetUrl('art/fight/shopfront-thumb.webp'));
+
+  // Story and both Versus controllers see the office and the shopfront; solo modes keep the courtyard default.
+  assert.deepEqual(ARENAS.availableIn('story').map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront']);
   for (const controller of ['human', 'ai'] as const) {
-    assert.deepEqual(ARENAS.availableIn('versus', controller).map(entry => entry.id), ['courtyard', 'precinct-office']);
+    assert.deepEqual(ARENAS.availableIn('versus', controller).map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront']);
     assert.equal(ARENAS.resolveFor('versus', 'precinct-office', controller).id, 'precinct-office');
+    assert.equal(ARENAS.resolveFor('versus', 'shopfront', controller).id, 'shopfront');
   }
   assert.deepEqual(ARENAS.availableIn('practice').map(entry => entry.id), ['courtyard']);
   assert.deepEqual(ARENAS.availableIn('standalone').map(entry => entry.id), ['courtyard']);
   assert.equal(ARENAS.resolveFor('story', 'precinct-office').id, 'precinct-office');
+  assert.equal(ARENAS.resolveFor('story', 'shopfront').id, 'shopfront');
   assert.throws(() => ARENAS.resolveFor('practice', 'precinct-office'), ArenaUnavailableError);
   assert.throws(() => ARENAS.resolveFor('standalone', 'precinct-office'), ArenaUnavailableError);
+  assert.throws(() => ARENAS.resolveFor('practice', 'shopfront'), ArenaUnavailableError);
+  assert.throws(() => ARENAS.resolveFor('standalone', 'shopfront'), ArenaUnavailableError);
 });
 
 test('the courtyard entry uses the approved film-matched plate and thumbnail across every default consumer', () => {
@@ -192,7 +209,12 @@ test('story looks up the authored arena on both real fights and future stub enco
   assert.equal(stageArena(stageById('worker')), 'courtyard');
   assert.equal(stageArena(stageById('precinct')), 'precinct-office');
   for (const id of ['prologue', 'epilogue'] as const) assert.equal(stageArena(stageById(id)), null);
-  for (const id of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+  // The Animator encounter stays a stub, but its authored location is already the shopfront.
+  assert.equal(stageArena(stageById('animator')), 'shopfront');
+  assert.equal(encounterArena(stageById('animator').encounter!), 'shopfront');
+  assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
+  assert.equal(stageById('animator').next, 'slider', 'the stub continuation stays unchanged');
+  for (const id of ['slider', 'service', 'queue', 'bandit'] as const) {
     const stage = stageById(id);
     assert.equal(stage.encounter?.kind, 'stub');
     assert.equal(stageArena(stage), 'courtyard');
@@ -208,6 +230,7 @@ test('story looks up the authored arena on both real fights and future stub enco
   assert.equal(encounterArena(fixtureStub.encounter!), FIXTURE_ALLEY_ID);
   assert.equal(fightArena('worker'), 'courtyard');
   assert.equal(fightArena('precinct'), 'precinct-office');
+  assert.equal(fightArena('animator'), 'shopfront', 'a future real fight at the animator inherits the authored shopfront');
   assert.throws(() => fightArena('prologue'), /no encounter arena/);
 });
 
@@ -244,6 +267,22 @@ test('versus accepts an arena independent of lineup and controller and rejects u
       );
     }
   }
+
+  // The shipped shopfront runs a Versus match with any registered lineup, both controllers.
+  for (const controller of ['human', 'ai'] as const) {
+    for (const lineup of [
+      { p1: 'boxer', p2: 'worker' },
+      { p1: 'worker', p2: 'boxer' },
+      { p1: 'officer', p2: 'officer' },
+    ]) {
+      const matchup = resolveVersusMatchup({ lineup, p2Controller: controller, fighters: FIGHTERS, arena: 'shopfront' });
+      assert.equal(matchup.arena, 'shopfront');
+      assert.equal(matchup.arenas, ARENAS);
+      assert.deepEqual(createVersusMatch(matchup).arena, 'shopfront');
+    }
+  }
+  assert.equal(resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, fighters: FIGHTERS }).arena, 'courtyard',
+    'the shopfront never becomes an implicit default');
 
   // The catalog decides Versus eligibility, not the fighter registry or controller.
   const humanOnly = defineArenaRegistry([{
