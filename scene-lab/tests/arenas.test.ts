@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   ARENAS, ArenaDescriptorError, ArenaUnavailableError, DEFAULT_ARENA_ID, UnknownArenaError,
@@ -10,7 +12,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { fightReplayFinal } from '../src/fight/replay.ts';
 import { currentRulesIdentity } from '../src/fight/rules-identity.ts';
 import { i18n } from '../src/i18n/index.ts';
-import type { DirectionFrame } from '../src/fight/types.ts';
+import type { CharacterId, DirectionFrame } from '../src/fight/types.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 import { encounterArena, fightArena, stageArena, stageById, type Stage } from '../src/game/route.ts';
 import { createFlowState, reduceFlow, type VersusScreen } from '../src/game/flow.ts';
@@ -70,6 +72,53 @@ test('the shipped catalog declares the courtyard default and the precinct office
   assert.equal(ARENAS.resolveFor('story', 'precinct-office').id, 'precinct-office');
   assert.throws(() => ARENAS.resolveFor('practice', 'precinct-office'), ArenaUnavailableError);
   assert.throws(() => ARENAS.resolveFor('standalone', 'precinct-office'), ArenaUnavailableError);
+});
+
+test('the courtyard entry uses the approved film-matched plate and thumbnail across every default consumer', () => {
+  const runtimeArt = (file: string): Buffer => readFileSync(new URL(`../public/art/fight/${file}`, import.meta.url));
+  const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
+  const plate = runtimeArt('arena.webp');
+  const thumbnail = runtimeArt('arena-thumb.webp');
+  assert.equal(plate.subarray(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(plate.subarray(8, 12).toString('ascii'), 'WEBP');
+  assert.equal(thumbnail.subarray(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(thumbnail.subarray(8, 12).toString('ascii'), 'WEBP');
+  assert.equal(sha256(plate), '91764d476397806e65fea4c798772d87fae6f7fd218a5a26c0e36afb770421e2');
+  assert.equal(plate.length, 602602);
+  assert.equal(sha256(thumbnail), '321eb49affda5ffb21638b30ac3685dcfe78304576ddf7a88af921a5741d3ab8');
+  assert.equal(thumbnail.length, 71872);
+
+  assert.deepEqual(ARENAS.ids.filter(id => id === 'courtyard'), ['courtyard'], 'the catalog keeps one courtyard');
+  const courtyard = defaultArena();
+  assert.equal(courtyard.id, 'courtyard');
+  assert.equal(courtyard.image, 'art/fight/arena.webp');
+  assert.equal(courtyard.thumbnail, 'art/fight/arena-thumb.webp');
+  assert.equal(ARENAS.resolveFor('story', 'courtyard'), courtyard);
+  assert.equal(ARENAS.resolveFor('standalone'), courtyard);
+  assert.equal(ARENAS.resolveFor('practice'), courtyard);
+  for (const controller of ['human', 'ai'] as const) {
+    assert.equal(ARENAS.resolveFor('versus', 'courtyard', controller), courtyard);
+  }
+
+  const worker = stageById('worker');
+  assert.deepEqual(worker.encounter, { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: 'courtyard' });
+  assert.equal(stageArena(worker), courtyard.id);
+  assert.equal(fightArena('worker'), courtyard.id);
+  assert.equal(ARENAS.resolveFor('story', fightArena('worker')).image, courtyard.image);
+  assert.equal(arenaImageUrl(fightArena('worker')), publicAssetUrl(courtyard.image));
+
+  const lineups: readonly { p1: CharacterId; p2: CharacterId }[] = [
+    { p1: 'boxer', p2: 'worker' },
+    { p1: 'worker', p2: 'officer' },
+    { p1: 'officer', p2: 'boxer' },
+  ];
+  for (const controller of ['human', 'ai'] as const) {
+    for (const lineup of lineups) {
+      const matchup = resolveVersusMatchup({ lineup, p2Controller: controller, fighters: FIGHTERS, arena: courtyard.id });
+      assert.equal(matchup.arena, courtyard.id);
+      assert.equal(ARENAS.descriptor(matchup.arena).image, courtyard.image);
+    }
+  }
 });
 
 test('the catalog rejects duplicate ids and malformed descriptors', () => {
