@@ -295,9 +295,18 @@ export function reduceVersusSelect(
     if (!liveToken(seat, event.token)) return { state, launched: null };
     // A seat that leaves closes the CPU pick and any open arena step, so the
     // next Start needs a fresh seat recovery and no pending confirmation survives.
-    const cpuPick = state.mode === 'cpu' && event.seat === 'p1' ? false : state.cpuPick;
+    // Losing the CPU visit's only human device also drops the device-free
+    // seat's ready lock while its fighter cursor stays, so both fighters
+    // confirm again before the arena step returns (#803).
+    const unwound = state.mode === 'cpu' && event.seat === 'p1';
+    const cpuPick = unwound ? false : state.cpuPick;
+    const left = { ...seat, joined: false, token: null, sourceId: null, ready: false };
+    const seats: Record<Seat, VersusSeat> = unwound
+      ? { p1: left, p2: { ...state.seats.p2, ready: false } }
+      : { ...state.seats, [event.seat]: left };
     const next = {
-      ...replaceSeat(state, event.seat, { ...seat, joined: false, token: null, sourceId: null, ready: false }),
+      ...state,
+      seats,
       cpuPick,
       ...(state.arena ? { phase: 'select' as const, arena: null } : {}),
       lastConfirmed: state.lastConfirmed === event.seat ? null : state.lastConfirmed,

@@ -302,13 +302,17 @@ describe('versus arena step (#781)', () => {
     assert.equal(rejoined.state.seats.p2.sourceId, 'keys-p2');
     assert.equal(versusCharacter(rejoined.state, 'p2'), 'boxer');
 
-    // In the CPU visit losing P1 closes the CPU pick as well.
+    // In the CPU visit losing P1 closes the CPU pick as well, and the
+    // device-free seat's ready lock drops while its fighter cursor stays (#803).
     const cpu = cpuArena();
     const cpuLost = run([{ type: 'disconnect', seat: 'p1', token: 1 }], cpu);
     assert.equal(cpuLost.state.phase, 'select');
     assert.equal(cpuLost.state.arena, null);
     assert.equal(cpuLost.state.cpuPick, false);
     assert.equal(cpuLost.state.seats.p1.joined, false);
+    assert.equal(cpuLost.state.seats.p2.ready, false, 'the stale CPU ready lock cleared');
+    assert.equal(cpuLost.state.seats.p2.joined, false);
+    assert.equal(versusCharacter(cpuLost.state, 'p2'), 'worker', 'the CPU fighter cursor is preserved');
     assert.equal(cpuLost.state.launch, null);
     const noPending = run([
       { type: 'arena-confirm', seat: 'p1', token: 1 },
@@ -316,6 +320,32 @@ describe('versus arena step (#781)', () => {
       confirm('p2', 1),
     ], cpuLost.state);
     assert.equal(noPending.launched.length, 0);
+
+    // Reconnecting reopens the CPU pick with the previous fighter highlighted:
+    // both picks confirm again before the arena step returns (#803).
+    const reclaimed = run([join('p1', 2), confirm('p1', 2)], cpuLost.state);
+    assert.equal(reclaimed.state.phase, 'select');
+    assert.equal(reclaimed.state.cpuPick, true);
+    assert.equal(reclaimed.state.seats.p1.ready, true);
+    assert.equal(reclaimed.state.seats.p2.ready, false);
+    assert.equal(versusCharacter(reclaimed.state, 'p2'), 'worker', 'the previous CPU highlight remains');
+    assert.equal(reclaimed.state.launch, null);
+
+    // The reopened pick accepts a fresh choice, and its confirm rearms the
+    // arena step without launching; the new lineup starts the selected arena.
+    const moved = run([{ type: 'move', seat: 'p2', token: 2, delta: 1 }], reclaimed.state);
+    assert.equal(versusCharacter(moved.state, 'p2'), 'officer', 'directions choose a different opponent');
+    const picked = run([confirm('p2', 2)], moved.state);
+    assert.equal(picked.state.phase, 'arena');
+    assert.equal(picked.state.launch, null, 'no launch before the arena Start');
+    assert.deepEqual(picked.state.arena, { options: [FIXTURE_YARD_ID, FIXTURE_ALLEY_ID], cursor: 0 });
+    const started = run([{ type: 'arena-confirm', seat: 'p1', token: 2 }], picked.state);
+    assert.deepEqual(started.launched, [{
+      id: 1,
+      lineup: { p1: 'boxer', p2: 'officer' },
+      p2Controller: 'ai',
+      arena: FIXTURE_YARD_ID,
+    }]);
   });
 
   it('Random resolves one eligible arena once through the injected source and never re-rolls', () => {
