@@ -193,6 +193,8 @@ test('the versus loading card follows the Settings language while the art list i
   await expect(page.locator('#start')).toHaveText('LOADING ARTWORK…');
   await expect(page.locator('#start')).toBeDisabled();
   await expect(page.locator('#load-status')).toHaveText('Preparing the yard and the fighters.');
+  await expect(page.locator('#load-quit')).toBeVisible();
+  await expect(page.locator('#load-quit')).toHaveText('MENU');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.screenshot({ path: info.outputPath('versus-loading-en.png') });
 
