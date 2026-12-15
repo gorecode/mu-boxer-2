@@ -499,3 +499,123 @@ test('a recorded fight with a dash replays the same way on the current model', (
   assert.equal(check.ok, true, check.mismatches.join('; '));
   assert.equal(check.final.player.x, s.player.x); assert.equal(check.final.worker.x, s.worker.x);
 });
+
+/** The same fighting-phase arena, stepped through the real `FightInput` device path. */
+function deviceArena(facing: 1 | -1 = 1, distance = 264, x = facing === 1 ? 600 : 900): Fight {
+  const s = arena(facing, distance, x);
+  s.countdown = 0;
+  return s;
+}
+/** A fighting-phase arena with a human Worker seat in slot p1, stepped through the device path. */
+function deviceWorkerArena(facing: 1 | -1 = 1, distance = 264, x = facing === 1 ? 600 : 900): Fight {
+  const s = createFightState('street', false, { p1: 'worker', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } });
+  s.phase = 'fighting'; s.countdown = 0;
+  s.player.x = x; s.worker.x = x + facing * distance;
+  s.player.facing = facing; s.worker.facing = facing === 1 ? -1 : 1;
+  s.aiWait = 999; s.brain.timer = 999;
+  new FightSession('street', false, s);
+  return s;
+}
+const forwardOf = (facing: 1 | -1): FightInput['held'] => held(facing === -1, facing === 1);
+/** One fixed device step of the session behind `s`. */
+function deviceStep(s: Fight, input: FightInput): void { sessionOf(s).stepFrame(input); }
+
+test('a fresh dodge press classifies by the direction captured at its edge (#770)', () => {
+  for (const facing of [1, -1] as const) {
+    const forward = forwardOf(facing);
+    // (a) The press lands from neutral and the direction arrives before the next update:
+    // the Boxer's back dodge, never the side-change dash past the Worker.
+    const late = deviceArena(facing);
+    deviceStep(late, { held: forward, events: [{ type: 'directions', frame: forward }], jump: false, dodge: true, dodgeContext: held(false, false) });
+    assert.equal(late.player.dash, null, `facing ${facing}: the late direction does not turn the press into a dash`);
+    assert.ok(late.player.dodge > 0, `facing ${facing}: the press back-dodges`);
+    assert.equal(late.player.action, null, `facing ${facing}: no attack beside the dodge`);
+    assert.equal(order(late), facing, `facing ${facing}: no side change`);
+    for (let i = 0; i < 120; i++) deviceStep(late, idleFightInput());
+    assert.equal(late.player.dash, null, `facing ${facing}: the stale press never starts a dash on a later update`);
+    assert.equal(order(late), facing, `facing ${facing}: the back dodge leaves the side alone`);
+
+    // (b) The press is made while forward is held and the direction leaves before the
+    // next update: the side-change dash, never the back dodge.
+    const released = deviceArena(facing);
+    deviceStep(released, { held: held(false, false), events: [
+      { type: 'directions', frame: forward }, { type: 'directions', frame: held(false, false) },
+    ], jump: false, dodge: true, dodgeContext: forward });
+    assert.notEqual(released.player.dash, null, `facing ${facing}: the released direction does not turn the press into a back dodge`);
+    assert.equal(released.player.dodge, 0, `facing ${facing}: no back dodge beside the dash`);
+    for (let i = 0; i < 400 && released.player.dash; i++) deviceStep(released, idleFightInput());
+    assert.equal(order(released), -facing, `facing ${facing}: the dasher passed the opponent`);
+    assert.equal(released.player.facing, -facing); assert.equal(released.worker.facing, facing);
+    assert.equal(released.player.dash, null); assert.equal(released.player.reaction, null);
+
+    // (c) The passing control: the direction held through the update keeps the dash, and a
+    // frame without a captured context (the scenario and preview shape) classifies from its held frame.
+    const through = deviceArena(facing);
+    deviceStep(through, { held: forward, events: [{ type: 'directions', frame: forward }], jump: false, dodge: true, dodgeContext: forward });
+    assert.notEqual(through.player.dash, null, `facing ${facing}: the direction held through the update dashes`);
+    const plain = deviceArena(facing);
+    deviceStep(plain, { held: forward, events: [], jump: false, dodge: true });
+    assert.notEqual(plain.player.dash, null, `facing ${facing}: no captured context classifies from the held frame`);
+  }
+});
+
+test('the Worker answers a dodge press by its captured direction and a refused dash dies with its step (#770)', () => {
+  for (const facing of [1, -1] as const) {
+    const forward = forwardOf(facing);
+    // A neutral dodge press produces no action for the Worker seat.
+    const idle = deviceWorkerArena(facing);
+    deviceStep(idle, { held: held(false, false), events: [], jump: false, dodge: true, dodgeContext: held(false, false) });
+    assert.equal(idle.player.dash, null, `facing ${facing}: no dash away from the opponent`);
+    assert.equal(idle.player.dodge, 0, `facing ${facing}: the Worker keeps no back dodge`);
+    assert.equal(idle.player.action, null); assert.equal(idle.buffered, null, 'the Worker seat does not even buffer a back dodge');
+    // The captured direction still runs the Worker dash.
+    const dash = deviceWorkerArena(facing);
+    deviceStep(dash, { held: forward, events: [{ type: 'directions', frame: forward }], jump: false, dodge: true, dodgeContext: forward });
+    assert.notEqual(dash.player.dash, null, `facing ${facing}: the Worker runs the same dash`);
+
+    // No room behind the opponent: the attempt is refused and cannot fire on a later update.
+    const x = facing === 1 ? 1150 : 450;
+    const refused = deviceArena(facing, 140, x);
+    deviceStep(refused, { held: forward, events: [], jump: false, dodge: true, dodgeContext: forward });
+    assert.equal(refused.player.dash, null, `facing ${facing}: the landing is outside the arena`);
+    assert.equal(order(refused), facing, `facing ${facing}: no side change from a refused press`);
+    for (let i = 0; i < 90; i++) deviceStep(refused, { held: forward, events: [], jump: false, dodge: false });
+    assert.equal(refused.player.dash, null, `facing ${facing}: the refused request never resurrects on a later update`);
+    assert.equal(order(refused), facing, `facing ${facing}: the side stays through the later updates`);
+  }
+});
+
+test('a recording keeps the dodge press direction and replays the same actions (#770)', () => {
+  const session = new FightSession('street', true);
+  session.training.setDummy('idle');
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training: true, dummy: 'idle', build: 'dodge-order-test' }, session.profile());
+  session.start();
+  recorder.transition('start');
+  const forward: FightInput = { held: held(false, true), events: [], jump: false, dodge: false };
+  const idle = idleFightInput();
+  const step = (input: FightInput): void => { session.stepFrame(input); recorder.record(session.state, input); };
+  for (let i = 0; i < Math.round(1.7 / dt); i++) step(idle);
+  const s = session.state as unknown as Fight;
+  for (let i = 0; i < 600 && s.worker.x - s.player.x > 300; i++) step(forward);
+  assert.equal(s.phase, 'fighting');
+  // (a) The press is captured from neutral while forward arrives with the consuming sample.
+  step({ ...forward, dodge: true, dodgeContext: held(false, false), events: [{ type: 'directions', frame: held(false, true) }] });
+  assert.equal(s.player.dash, null, 'the recorded press back-dodges');
+  assert.ok(s.player.dodge > 0, 'the recorded press really dodges');
+  for (let i = 0; i < 60; i++) step(idle);
+  assert.equal(s.player.dodge, 0);
+  // (b) The press is captured forward and the direction leaves before the consuming sample.
+  for (let i = 0; i < 600 && s.worker.x - s.player.x > 300; i++) step(forward);
+  step({ held: held(false, false), events: [
+    { type: 'directions', frame: held(false, true) }, { type: 'directions', frame: held(false, false) },
+  ], jump: false, dodge: true, dodgeContext: held(false, true) });
+  assert.notEqual(s.player.dash, null, 'the recorded press dashes');
+  for (let i = 0; i < 200; i++) step(idle);
+  assert.equal(order(s), -1, 'the recorded dash passed the dummy');
+  const replay = parseFightReplay(serializeFightReplay(recorder.snapshot(s, session.profile())), { build: 'dodge-order-test' });
+  assert.deepEqual(replay.inputs.filter(entry => entry.dodge).map(entry => entry.dodgeContext ?? null),
+    [held(false, false), held(false, true)], 'the file carries the captured direction beside each press');
+  const check = checkFightReplay(replay, { build: 'dodge-order-test' });
+  assert.equal(check.ok, true, check.mismatches.join('; '));
+  assert.equal(check.final.player.x, s.player.x); assert.equal(check.final.worker.x, s.worker.x);
+});

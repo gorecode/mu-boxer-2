@@ -59,6 +59,8 @@ export interface ReplayInputStep {
   /** One-shot movement requests of this step; recorded only when true. */
   jump?: boolean;
   dodge?: boolean;
+  /** The directions the fresh dodge press captured at its edge (#770); recorded only beside `dodge`. */
+  dodgeContext?: DirectionFrame;
   /** Ordered device events of this step. */
   events?: InputEvent[];
 }
@@ -281,6 +283,7 @@ export class FightReplayRecorder {
     if (this.steps >= MAX_REPLAY_STEPS) { this.truncated = true; return; }
 
     const held = { ...input.held }, events = input.events.map(cloneEvent), jump = !!input.jump, dodge = !!input.dodge;
+    const dodgeContext = dodge && input.dodgeContext ? { ...input.dodgeContext } : null;
     const changed = !sameHeld(held, this.held);
     if (changed || jump || dodge || events.length) {
       this.inputs.push({
@@ -288,6 +291,7 @@ export class FightReplayRecorder {
         ...(changed ? { held } : {}),
         ...(jump ? { jump: true } : {}),
         ...(dodge ? { dodge: true } : {}),
+        ...(dodgeContext ? { dodgeContext } : {}),
         ...(events.length ? { events } : {}),
       });
       this.held = held;
@@ -324,6 +328,7 @@ export class FightReplayRecorder {
         ...(entry.held ? { held: { ...entry.held } } : {}),
         ...(entry.jump ? { jump: true } : {}),
         ...(entry.dodge ? { dodge: true } : {}),
+        ...(entry.dodgeContext ? { dodgeContext: { ...entry.dodgeContext } } : {}),
         ...(entry.events ? { events: entry.events.map(cloneEvent) } : {}),
       })),
       commands: this.commands.map(command => ({ ...command })),
@@ -456,13 +461,17 @@ function parseInputs(raw: unknown, steps: number, match: MatchConfig, fighters: 
   let previous = -1;
   return list.map((entry, index) => {
     const t = scope(`Файл боя: ввод ${index + 1}`), v = t.object(entry, 'input');
-    t.keys(v, ['step', 'held', 'jump', 'dodge', 'events']);
+    t.keys(v, ['step', 'held', 'jump', 'dodge', 'dodgeContext', 'events']);
     const step = t.int(v.step, 0, steps - 1, 'step');
     if (step <= previous) throw new ReplayError('Файл боя: шаги ввода идут не по порядку.');
     previous = step;
     const held = v.held === undefined ? undefined : parseDirectionFrame(v.held, `Файл боя: ввод ${index + 1}: удержания`);
     const jump = v.jump === undefined ? undefined : t.bool(v.jump, 'jump');
     const dodge = v.dodge === undefined ? undefined : t.bool(v.dodge, 'dodge');
+    // The dodge press context (#770) rides only beside its press: a lone frame is meaningless.
+    const dodgeContext = v.dodgeContext === undefined ? undefined
+      : parseDirectionFrame(v.dodgeContext, `Файл боя: ввод ${index + 1}: направление нажатия уклонения`);
+    if (dodgeContext && dodge !== true) throw new ReplayError('Файл боя: направление нажатия уклонения без нажатия уклонения.');
     // The human stream is seat p1: an attack macro must name a move its occupant grants.
     const events = v.events === undefined ? undefined : (t.array(v.events, 'events', 16) as unknown[]).map((event, eventIndex) =>
       parseInputEvent(event, `Файл боя: ввод ${index + 1}, событие ${eventIndex + 1}`, seatAttacks(match, 'player', fighters)));
@@ -472,6 +481,7 @@ function parseInputs(raw: unknown, steps: number, match: MatchConfig, fighters: 
       ...(held ? { held } : {}),
       ...(jump ? { jump: true } : {}),
       ...(dodge ? { dodge: true } : {}),
+      ...(dodgeContext ? { dodgeContext } : {}),
       ...(events?.length ? { events } : {}),
     };
   });
@@ -606,6 +616,7 @@ export class FightReplayRunner {
       events: (entry?.events ?? []).map(cloneEvent),
       jump: entry?.jump === true,
       dodge: entry?.dodge === true,
+      ...(entry?.dodgeContext ? { dodgeContext: { ...entry.dodgeContext } } : {}),
     };
   }
 

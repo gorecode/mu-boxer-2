@@ -78,6 +78,31 @@ test('both-held and neutral horizontal states survive the round trip instead of 
   assert.deepEqual(rec.sample(-1).held, neutral());
 });
 
+test('a dodge press keeps the directions captured at its edge across the semantic round trip (#770)', () => {
+  const rec = new DummyRecorder();
+  rec.startRecording('boxer');
+  // The press is made while forward is held and the direction leaves before the executed step.
+  rec.record({ held: neutral(), events: [dir(forward(1)), dir()], jump: false, dodge: true, dodgeContext: { ...neutral(), right: true } }, 1);
+  rec.finishRecording();
+  rec.startPlayback('boxer');
+  const played = rec.sample(1);
+  assert.equal(played.dodge, true);
+  assert.deepEqual(played.held, neutral(), 'the consuming step really holds no direction');
+  assert.deepEqual(played.dodgeContext, { left: false, right: true, down: false, up: false, block: false });
+  // The same slot on the other side keeps the edge forward: the press classifies the same way.
+  rec.startPlayback('boxer');
+  const mirrored = rec.sample(-1);
+  assert.equal(mirrored.dodge, true);
+  assert.deepEqual(mirrored.dodgeContext, { left: true, right: false, down: false, up: false, block: false });
+  // A press without a captured context stores none.
+  const plain = new DummyRecorder();
+  plain.startRecording('boxer');
+  plain.record(frame({}, [], false, true), 1);
+  plain.finishRecording();
+  plain.startPlayback('boxer');
+  assert.equal('dodgeContext' in plain.sample(1), false);
+});
+
 test('explicit operations gate every state; failed takes never damage the finished slot', () => {
   const rec = new DummyRecorder();
   assert.equal(rec.info.state, 'idle');

@@ -704,6 +704,68 @@ test('an imported 5s heavy at 0.6s still answers on the last live recovery step 
   }
 });
 
+test('an imported moment derives the counter from the observed execution and refuses a lower one (#773)', () => {
+  const time = 1.7583333333333295;
+  // The audited moment: Boxer and Worker 300px apart, two confirmed heavies (ids 1 and 2),
+  // a contactless heavy (id 3) at 0.6000000000000003s, a poke (id 4) that ends on the sixth
+  // step, and an armed heavy observation of execution 5. The brain is not due, and the
+  // punish deadline sits 0.06s ahead of the fight clock.
+  const s = cpuFight();
+  s.player.x = 600; s.worker.x = 900;
+  s.time = time;
+  recordOpponentHit(s, 'heavy', 'mid', 0, 1);
+  recordOpponentHit(s, 'heavy', 'mid', 0, 2);
+  s.player.action = { kind: 'heavy', time: 0.6000000000000003, connected: false, exec: 3 };
+  s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - 6 * dt + 1e-9, connected: false, exec: 4 };
+  s.brain.timer = 0.2;
+  s.brain.punishUntil = time + 0.06;
+  s.brain.observedAttack = 'heavy';
+  s.brain.observedOutcome = null;
+  s.brain.observedExec = 5;
+  s.brain.recovering = true;
+  assert.equal(preparedOf(s)?.kind, 'heavy', 'two confirmed heavies did not arm the defense');
+  const base = JSON.parse(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }));
+  const file = (actionSeq: number | undefined): string => {
+    const draft = structuredClone(base);
+    if (actionSeq === undefined) delete draft.state.actionSeq;
+    else draft.state.actionSeq = actionSeq;
+    return JSON.stringify(draft);
+  };
+  const pressHeavy = (fight: Fight): void => {
+    for (let i = 0; i < 5; i++) stepFight(fight, { ...idleInput() }, dt);
+    stepFight(fight, { ...idleInput(), heavy: true }, dt);
+  };
+  // A missing counter follows the observed id, so the fresh heavy is a different execution
+  // and the Worker keeps the prepared defense instead of answering.
+  const omitted = restoreTrainingSnapshot(parseTrainingSnapshot(file(undefined)));
+  assert.ok(omitted.actionSeq >= 5, 'a missing counter stayed behind the observed execution');
+  assert.equal(omitted.brain.observedExec, 5);
+  pressHeavy(omitted);
+  assert.equal(omitted.player.action?.kind, 'heavy', 'the fresh heavy did not start');
+  assert.equal(omitted.player.action!.time, 0, 'the fresh heavy did not start at time zero');
+  assert.notEqual(omitted.player.action!.exec, omitted.brain.observedExec, 'the fresh heavy reused the observed execution id');
+  assert.equal(omitted.worker.action, null, 'the Worker started a poke on the reused observation');
+  assert.equal(preparedOf(omitted)?.kind, 'heavy', 'the completion step spent the prepared defense');
+  // An explicit counter below the observed id is refused before anything is applied.
+  const active = cpuFight();
+  active.time = 3; active.player.x = 400;
+  const intact = { time: active.time, x: active.player.x, seq: active.actionSeq, prepared: active.brain.prepared };
+  let message = '';
+  try { parseTrainingSnapshot(file(4)); } catch (error) { message = (error as Error).message; }
+  assert.match(message, /actionSeq/, 'a counter of 4 was accepted');
+  assert.deepEqual({ time: active.time, x: active.player.x, seq: active.actionSeq, prepared: active.brain.prepared }, intact);
+  // The same file with the counter at the observed id imports and keeps that behavior.
+  const retry = restoreTrainingSnapshot(parseTrainingSnapshot(file(5)));
+  assert.equal(retry.actionSeq, 5);
+  pressHeavy(retry);
+  assert.equal(retry.player.action?.kind, 'heavy');
+  assert.equal(retry.player.action!.time, 0);
+  assert.equal(retry.player.action!.exec, 6, 'the counter of 5 did not issue the next id');
+  assert.notEqual(retry.player.action!.exec, retry.brain.observedExec);
+  assert.equal(retry.worker.action, null, 'the valid retry started a poke');
+  assert.equal(preparedOf(retry)?.kind, 'heavy', 'the valid retry spent the prepared defense');
+});
+
 test('every started execution carries its own id, contact or no contact (#446)', () => {
   const s = cpuFight();
   s.player.invulnerable = 999; s.worker.invulnerable = 999;

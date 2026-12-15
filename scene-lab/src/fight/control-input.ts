@@ -8,6 +8,12 @@ export interface FightInput {
   readonly events: readonly DeepReadonly<InputEvent>[];
   readonly jump: boolean;
   readonly dodge: boolean;
+  /**
+   * The directions the fresh dodge press captured at its edge (#770): the press is
+   * classified by this frame, not by the held frame of the consuming step. Absent
+   * without a fresh press, so ordinary frames keep their established shape.
+   */
+  readonly dodgeContext?: Readonly<DirectionFrame>;
   /** One-shot voluntary dog-call request of the touch panel and direct macros (#569). */
   readonly dog?: boolean;
 }
@@ -31,6 +37,8 @@ export interface FightInputParts {
   /** One-shot movement requests of this step. */
   jump?: boolean;
   dodge?: boolean;
+  /** The directions the fresh dodge press captured at its edge (#770). */
+  dodgeContext?: DirectionFrame;
   /** The voluntary dog call of the touch panel and direct macros (#569). */
   dog?: boolean;
 }
@@ -47,6 +55,7 @@ export function fightInput(parts: FightInputParts): FightInput {
     events: parts.events ? [...parts.events] : [],
     jump: parts.jump === true,
     dodge: parts.dodge === true,
+    ...(parts.dodgeContext && parts.dodge === true ? { dodgeContext: { ...parts.dodgeContext } } : {}),
     ...(parts.dog === true ? { dog: true } : {}),
   };
 }
@@ -58,8 +67,9 @@ export function copyFightInput(value: FightInput): FightInput {
     ['left', 'right', 'down', 'up', 'block'].every(key => typeof v[key] === 'boolean');
   const trace = (v: unknown): number | undefined | null => v === undefined ? undefined :
     typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
-  if (!record(value) || !keys(value, ['held', 'events', 'jump', 'dodge', 'dog']) || !directions(value.held) ||
+  if (!record(value) || !keys(value, ['held', 'events', 'jump', 'dodge', 'dodgeContext', 'dog']) || !directions(value.held) ||
     !Array.isArray(value.events) || typeof value.jump !== 'boolean' || typeof value.dodge !== 'boolean' ||
+    value.dodgeContext !== undefined && !directions(value.dodgeContext) ||
     value.dog !== undefined && typeof value.dog !== 'boolean') throw new RangeError('Invalid fight input');
   const events: InputEvent[] = value.events.map((event: unknown): InputEvent => {
     if (record(event)) {
@@ -86,5 +96,7 @@ export function copyFightInput(value: FightInput): FightInput {
   });
   // The one-shot dog request stays absent unless it was asked for, so frames keep their established shape.
   const dog = value.dog === true ? { dog: true } : {};
-  return { held: { ...value.held }, events, jump: value.jump, dodge: value.dodge, ...dog };
+  // The dodge press context rides only with a fresh press and is copied when present.
+  const dodgeContext = value.dodge && value.dodgeContext !== undefined ? { dodgeContext: { ...value.dodgeContext } } : {};
+  return { held: { ...value.held }, events, jump: value.jump, dodge: value.dodge, ...dodgeContext, ...dog };
 }

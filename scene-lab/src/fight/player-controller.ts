@@ -336,18 +336,22 @@ export class PlayerCommandSource {
     this.consume(s, frame, input, trusted);
     this.rt(s).held = input;
   }
-  /** True when this step's held direction points at the opponent: the dash half of the dodge press. */
-  private toward(s: Fight, input: Input): boolean {
+  /** True when the given directions point at the opponent: the dash half of the dodge press. */
+  private toward(s: Fight, directions: { left: boolean; right: boolean }): boolean {
     const facing = this.me(s).facing;
-    return facing === 1 ? input.right && !input.left : input.left && !input.right;
+    return facing === 1 ? directions.right && !directions.left : directions.left && !directions.right;
   }
   private consume(s: Fight, frame: FightInput, input: Input, trusted: boolean): void {
     if (frame.dog) this.rt(s).dogRequested = true;
     const accepted = this.readEvents(s, frame.events, input, trusted);
     if (frame.dodge) {
-      // One command, one action: toward the opponent the press asks for the dash, anywhere else
-      // for the Boxer's back dodge. The Worker has no back dodge, so its request fails safely.
-      if (this.toward(s, input)) this.rt(s).dashRequested = true;
+      // One command, one action. The fresh press is classified by the direction captured
+      // at its edge (#770), never by the held frame of the consuming step: toward the
+      // opponent the press asks for the dash, anywhere else for the Boxer's back dodge.
+      // The Worker has no back dodge, so its request fails safely. The eligibility rules
+      // keep reading the consuming step: the gate revalidates the dash, the buffer waits
+      // for the ordinary dodge start.
+      if (this.toward(s, frame.dodgeContext ?? input)) this.rt(s).dashRequested = true;
       else if (this.boxer(s)) this.acceptAttack(s, 'dodge');
       return;
     }
