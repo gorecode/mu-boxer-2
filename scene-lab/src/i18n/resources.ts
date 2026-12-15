@@ -262,6 +262,7 @@ export const hud = {
     'precinct-office': 'Кабинет участкового',
     shopfront: 'У магазина',
     underpass: 'Подземный переход',
+    'mfc-queue': 'Очередь в МФЦ',
   },
   guard: {
     label: 'ЗАЩИТА',
