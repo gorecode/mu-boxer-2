@@ -381,6 +381,26 @@ test('normal cutscene end and skip both launch the Officer fight in the office',
   }
 });
 
+test('the Slider chapter stays a stub on the authored underpass arena and continues to service', () => {
+  const animator = finishCutscene(winFight(precinctFight()));
+  assert.deepEqual(animator.screen, { kind: 'stub', stage: 'animator' });
+  const slider = act(animator, { type: 'stub-continue' });
+  assert.equal(slider.screen.kind, 'cutscene');
+  assert.equal(currentStage(slider), 'slider');
+
+  for (const transition of ['scene-end', 'scene-skip'] as const) {
+    const context = ready(slider);
+    assert.equal(context.screen.kind, 'cutscene');
+    const stub = act(context, { type: transition, token: token(context) });
+    assert.deepEqual(stub.screen, { kind: 'stub', stage: 'slider' });
+    assert.equal(currentStage(stub), 'slider');
+    assert.equal(fightArena('slider'), 'underpass');
+    const next = act(stub, { type: 'stub-continue' });
+    assert.equal(next.screen.kind, 'cutscene');
+    assert.equal(currentStage(next), 'service');
+  }
+});
+
 test('a fight waits for the result screen, then a win and the continue button before the next chapter', () => {
   const state = workerFight();
   assert.equal(state.screen.kind, 'fight');

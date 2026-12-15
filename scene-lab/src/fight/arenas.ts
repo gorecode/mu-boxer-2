@@ -216,8 +216,19 @@ const SHOPFRONT: ArenaDescriptor = {
   },
 };
 
+const UNDERPASS: ArenaDescriptor = {
+  id: 'underpass',
+  name: { key: 'underpass' },
+  image: 'art/fight/underpass.webp',
+  thumbnail: 'art/fight/underpass-thumb.webp',
+  availability: {
+    modes: ['story', 'versus'],
+    versusControllers: ['human', 'ai'],
+  },
+};
+
 /** The shipped arena catalog: the existing courtyard stays the default location. */
-export const ARENAS: ArenaRegistry = defineArenaRegistry([COURTYARD, PRECINCT_OFFICE, SHOPFRONT]);
+export const ARENAS: ArenaRegistry = defineArenaRegistry([COURTYARD, PRECINCT_OFFICE, SHOPFRONT, UNDERPASS]);
 
 /** The explicit default descriptor of a catalog; a catalog without it is a named error. */
 export function defaultArena(source: ArenaRegistry = ARENAS): RegisteredArena {
