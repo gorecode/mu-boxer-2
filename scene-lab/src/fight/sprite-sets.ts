@@ -50,6 +50,8 @@ export const officerLeadKickCount = 2;
 export const officerRearKickCount = 2;
 /** The approved Officer crouch punch (#677): the crouched prepare and its contact, one clip set of two cels. */
 export const officerCrouchPunchCount = 2;
+/** The approved passive story dummy (#791): the resting pose and the dedicated taking-hit pose. */
+export const storyDummyCount = 2;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -72,7 +74,8 @@ export const dogTugCount = 5;
  * `officerSweep` set the two approved grounded-sweep cels (#681), the
  * `officerLeadKick` set the two approved standing front-kick cels (#678) and
  * the `officerRearKick` set the two approved standing rear-kick cels (#679), the
- * `officerCrouchPunch` set the two approved crouching-punch cels (#677), and the
+ * `officerCrouchPunch` set the two approved crouching-punch cels (#677), the
+ * `storyDummy` set the two approved passive story-dummy cels (#791), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -97,6 +100,8 @@ export const spriteSets = {
   officerRearKick: { count: officerRearKickCount },
   /** The approved Officer crouch punch (#677): the crouched prepare and its contact on the shared origin. */
   officerCrouchPunch: { count: officerCrouchPunchCount },
+  /** The approved passive story dummy (#791): the rest pose and the body-hit reaction on the shared ground line. */
+  storyDummy: { count: storyDummyCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },

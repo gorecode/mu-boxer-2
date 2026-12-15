@@ -66,6 +66,15 @@ export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: numb
   return { x: f.x, y };
 }
 
+/**
+ * The shared fall tip of a fighter that declares no dedicated fall and ground
+ * cels (#791): the declared hit drawing rotates around its boot line while the
+ * silhouette foreshortens, so a knockdown and a grounded KO stay readable
+ * without inventing drawings and the fallen body keeps the composition band.
+ */
+const FALL_TIP = 1.45;
+const FALL_TIP_SQUASH = 0.45;
+
 /** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
 export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null): SpriteDraw[] {
   // The draw family is the character's, resolved through the registry: the
@@ -84,17 +93,35 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   // fighter inside, and the approved falling and grounded canvases keep their
   // full width around the shared anchor, so the drawn fall-back stays whole.
   if (fighters.descriptor(character).art.reactions === 'idle') {
+    const descriptor = fighters.descriptor(character);
+    const summon = summonCel !== null
+      ? { category: descriptor.art.spriteSet, index: summonCel }
+      : null;
+    const downed = f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup';
+    const states = descriptor.art.states;
+    // A fighter without declared fall and ground cels keeps the shared
+    // fall/ground rendering with its own art as the source (#791): the resolved
+    // hit drawing tips over around its boot line on the same fall clock, anchor
+    // slide and reduced-motion fallbacks every fighter uses, foreshortening as
+    // it lies down so the fallen body stays composed on the stage.
+    if (downed && !summon && states?.falling === undefined && states?.down === undefined) {
+      const { category, index } = idleFallbackSprite(character, f, time, fighters, catalog);
+      const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
+        : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
+      const eased = reducedMotion ? (f.y > 0 ? 0 : 1) : Math.min(1, progress * 1.3);
+      const tip = eased * FALL_TIP * (family ? 1 : -1);
+      const squash = 1 - (1 - FALL_TIP_SQUASH) * eased;
+      // The draw pivot sits 220 px above the feet; the feet point compensates,
+      // so the boot anchor stays on its ground line while the body rotates.
+      const x = fighterAnchor(f, ending, flight).x + facing * squash * 220 * Math.sin(tip);
+      const y = combatData.arena.ground - f.y + 220 * (1 - Math.cos(tip));
+      return [{ ...base(worker, category, index, 0, manifest[category][index], x, y, facing, hurt), squash, rotation: tip }];
+    }
     // The live walk drawing resolves as a sprite set and index together (#543):
     // the declared walk clip's set while a cycle is live, the declared base set
-    // for every stationary and passive drawing. The frame comes from the same
-    // set, so the Canvas op, the shared transforms and the preview crop follow
-    // the drawing actually resolved. The registered summon call (#569) is a
-    // base-set cel and owns the drawing while the call runs.
-    const summon = summonCel !== null
-      ? { category: fighters.descriptor(character).art.spriteSet, index: summonCel }
-      : null;
+    // for every stationary and passive drawing. The registered summon call
+    // (#569) is a base-set cel and owns the drawing while the call runs.
     const { category, index } = summon ?? idleFallbackSprite(character, f, time, fighters, catalog);
-    const downed = f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup';
     const x = downed ? fighterAnchor(f, ending, flight).x : f.x;
     return [{ ...base(worker, category, index, 0, manifest[category][index], x, combatData.arena.ground - f.y, facing, hurt) }];
   }

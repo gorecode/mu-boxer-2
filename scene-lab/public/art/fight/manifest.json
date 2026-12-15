@@ -935,6 +935,22 @@
       "scale": 1.07
     }
   ],
+  "storyDummy": [
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 473,
+      "anchorY": 1490,
+      "scale": 0.4024556616643929
+    },
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 473.5,
+      "anchorY": 1490,
+      "scale": 0.4024556616643929
+    }
+  ],
   "officerLeadKick": [
     {
       "width": 760,
