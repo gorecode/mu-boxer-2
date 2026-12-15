@@ -261,6 +261,7 @@ export const hud = {
     courtyard: 'Двор у участкового',
     'precinct-office': 'Кабинет участкового',
     shopfront: 'У магазина',
+    'dressing-room': 'Гримёрная Анжелики',
   },
   guard: {
     label: 'ЗАЩИТА',

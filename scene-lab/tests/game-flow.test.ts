@@ -89,6 +89,11 @@ test('route is the approved ordered chain with two real fights and five stubs', 
   assert.equal(animator?.kind, 'stub');
   assert.equal(animator?.kind === 'stub' ? animator.arena : null, 'shopfront');
   assert.equal(stageById('animator').next, 'slider');
+  // The Angelika encounter stays a stub and carries its authored dressing-room location.
+  const service = stageById('service').encounter;
+  assert.equal(service?.kind, 'stub');
+  assert.equal(service?.kind === 'stub' ? service.arena : null, 'dressing-room');
+  assert.equal(stageById('service').next, 'queue');
   assert.equal(stageById('prologue').encounter, null);
   assert.equal(stageById('epilogue').encounter, null);
   assert.equal(isStageId('intro'), false);
@@ -305,6 +310,20 @@ test('the Officer fight continues into the Animator chapter only from its win re
   const slider = act(animatorStub, { type: 'stub-continue' });
   assert.equal(slider.screen.kind, 'cutscene');
   assert.equal(currentStage(slider), 'slider');
+
+  // The same holds for the Angelika chapter: the stub screen continues to queue
+  // while the stage already carries the dressing room.
+  const sliderStub = finishCutscene(slider);
+  assert.deepEqual(sliderStub.screen, { kind: 'stub', stage: 'slider' });
+  const serviceCutscene = act(sliderStub, { type: 'stub-continue' });
+  assert.equal(serviceCutscene.screen.kind, 'cutscene');
+  assert.equal(currentStage(serviceCutscene), 'service');
+  const service = finishCutscene(serviceCutscene);
+  assert.deepEqual(service.screen, { kind: 'stub', stage: 'service' });
+  assert.equal(fightArena('service'), 'dressing-room');
+  const queue = act(service, { type: 'stub-continue' });
+  assert.equal(queue.screen.kind, 'cutscene');
+  assert.equal(currentStage(queue), 'queue');
 
   for (const outcome of ['loss', 'draw'] as const) {
     let lost = ready(precinctFight());
