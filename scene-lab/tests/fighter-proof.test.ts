@@ -312,7 +312,7 @@ test('story stays authored: the route data references registered ids and the sam
 });
 
 test('the fixture stays out of every built-in membership list', () => {
-  assert.deepEqual(fighterIds(), ['boxer', 'worker', 'officer']);
+  assert.deepEqual(fighterIds(), ['boxer', 'worker', 'officer', 'story-dummy']);
   assert.deepEqual(fighterRoster(), ['boxer', 'worker']);
 });
 

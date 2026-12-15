@@ -3,12 +3,15 @@ import { ARENAS, DEFAULT_ARENA_ID, type ArenaId, type ArenaRegistry } from '../f
 import { FIGHTERS } from '../fight/fighters.ts';
 
 /**
- * Playable roster of the local versus: every registered fighter, declaration
- * order, same list on both seats and the CPU pick (#512). The roster flag stays
- * a campaign picker concern; versus is the mode where the whole registry is
- * playable, including the campaign-only idle-only fighters.
+ * Playable roster of the local versus: every registered fighter the public
+ * picker offers, declaration order, same list on both seats and the CPU pick
+ * (#512). The roster flag stays a campaign picker concern; versus is the mode
+ * where the whole registry is playable, including the campaign-only idle-only
+ * fighters — except the identities a dedicated host supplies explicitly
+ * (#791), which keep their staging out of the public picker while every DEV
+ * surface that enumerates the registry still offers them.
  */
-export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.ids;
+export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.ids.filter(id => FIGHTERS.descriptor(id).picker !== false);
 
 export const VERSUS_SEATS: readonly Seat[] = ['p1', 'p2'];
 

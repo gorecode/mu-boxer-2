@@ -57,7 +57,10 @@ interface Hint { result: LessonResult; left: number }
  * exchange re-arms at a natural boundary without start, retry or a deadline.
  */
 export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FIGHTERS): PracticeTools {
-  const practiceIds = fighterIds(fighters);
+  // The free-practice picker keeps its existing fighter choices (#791): every
+  // registered fighter the public picker offers, the campaign Officer
+  // included, while identities a dedicated host supplies explicitly stay out.
+  const practiceIds = fighterIds(fighters).filter(id => fighters.descriptor(id).picker !== false);
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
   const select = get<HTMLSelectElement>('practice-lesson');
   const hint = get('practice-hint');
