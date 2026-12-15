@@ -297,7 +297,7 @@ test('story stays authored: the route data references registered ids and the sam
   const fixtureStage: Stage = {
     id: 'precinct',
     scene: 'precinct',
-    encounter: { kind: 'fight', opponent: 'Разведчик', character: SCOUT_ID },
+    encounter: { kind: 'fight', opponent: 'Разведчик', character: SCOUT_ID, arena: 'courtyard' },
     next: null,
   };
   assert.equal(fightOpponent(precinct), 'officer', 'the shipped chapter keeps its authored opponent');

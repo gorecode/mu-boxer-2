@@ -25,6 +25,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/cpu-policy.ts': 'core',
   'fight/cpu-policy-keys.ts': 'core',
   'fight/abilities.ts': 'core',
+  'fight/arenas.ts': 'core',
   'fight/action-facts.ts': 'core',
   'fight/officer-brain.ts': 'core',
   'fight/officer-routes.ts': 'core',

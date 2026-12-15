@@ -11,7 +11,8 @@ import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, muzzleFlashLifeAt, type MuzzleFlashEffect } from './cues.ts';
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
 import { folderFlightSeconds } from './folder.ts';
-import { drawSpriteDraw } from './presentation.ts';
+import { drawSpriteDraw, publicAssetUrl } from './presentation.ts';
+import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 
@@ -26,7 +27,13 @@ export const logicalArena = { width: combatData.arena.width, height: combatData.
 export type { ArenaSlot, ArenaSlotDraw, ArenaSlotPlan } from './slot-draw.ts';
 export { arenaSlotPlan } from './slot-draw.ts';
 export type SpriteImages = { [K in SpriteCategory]: HTMLImageElement[] };
-export interface Assets extends SpriteImages { arena: HTMLImageElement; manifest: SpriteManifest }
+export interface Assets extends SpriteImages {
+  /** The loaded full plate of the resolved arena. */
+  arena: HTMLImageElement;
+  /** The resolved arena identity and stage metadata the plate was loaded for. */
+  arenaEntry: RegisteredArena;
+  manifest: SpriteManifest;
+}
 const assetBase = `${import.meta.env.BASE_URL}art/fight/`;
 /** A cancelled load rejects with the caller's abort reason so the UI can tell timeout from error. */
 function abortReason(signal: AbortSignal): unknown {
@@ -62,6 +69,10 @@ function loadImage(url: string, signal: AbortSignal): Promise<HTMLImageElement> 
 export interface AssetLoadOptions {
   /** Cancels the manifest request and every unfinished image, releasing their handlers. */
   signal?: AbortSignal;
+  /** Arena requested for this fight; absent loads the explicit default courtyard. */
+  arena?: ArenaId;
+  /** Shared catalog used to resolve the arena; defaults to the shipped one. */
+  arenas?: ArenaRegistry;
 }
 /** Resource layout of the approved sets; the composition itself comes from `spriteSets`. */
 const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
@@ -84,6 +95,9 @@ interface LoadRequest { category: SpriteCategory; index: number; url: string }
 export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {
   const { signal } = options;
   if (signal?.aborted) throw abortReason(signal);
+  const arenas = options.arenas ?? ARENAS;
+  const arenaEntry = arenas.resolve(options.arena);
+  const arenaUrl = publicAssetUrl(arenaEntry.image);
   // The first failed resource cancels its siblings, so a retry never races a stale batch.
   const controller = new AbortController();
   const external = signal;
@@ -99,7 +113,7 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
       (_, index) => ({ category, index, url: assetBase + spriteFiles[category](index) })));
     const load = (url: string): Promise<HTMLImageElement> => loadImage(url, controller.signal)
       .catch((error: unknown) => { controller.abort(error); throw error; });
-    const [arena, ...loaded] = await Promise.all([load(`${assetBase}arena.webp`), ...requests.map(request => load(request.url))]);
+    const [arena, ...loaded] = await Promise.all([load(arenaUrl), ...requests.map(request => load(request.url))]);
     const images = Object.fromEntries(spriteCategories.map(category => [category, [] as HTMLImageElement[]])) as SpriteImages;
     requests.forEach((request, position) => {
       const image = loaded[position], frame = manifest[request.category][request.index];
@@ -107,7 +121,7 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
       if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
       images[request.category][request.index] = image;
     });
-    return { arena, ...images, manifest };
+    return { arena, arenaEntry, ...images, manifest };
   } finally {
     signal?.removeEventListener('abort', forwardAbort);
   }
@@ -634,16 +648,21 @@ export class FightRenderer {
     this.folders(s);
     this.shotTracers(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
-    const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
-    glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');
-    c.fillStyle = glow; c.fillRect(1120, 0, 350, 330);
-    c.save(); c.globalAlpha = .24;
-    for (let i = 0; i < 22; i++) {
-      const x = 850 + (i * 113 + s.time * (5 + i % 4)) % 600;
-      const y = 190 + (i * 79 - s.time * 8) % 500;
-      c.fillStyle = '#ffd1a4'; c.fillRect(x, y, 1.5, 1.5);
+    const stageExtras = this.assets.arenaEntry.extras ?? [];
+    if (stageExtras.includes('warm-glow')) {
+      const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
+      glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');
+      c.fillStyle = glow; c.fillRect(1120, 0, 350, 330);
     }
-    c.restore();
+    if (stageExtras.includes('motes')) {
+      c.save(); c.globalAlpha = .24;
+      for (let i = 0; i < 22; i++) {
+        const x = 850 + (i * 113 + s.time * (5 + i % 4)) % 600;
+        const y = 190 + (i * 79 - s.time * 8) % 500;
+        c.fillStyle = '#ffd1a4'; c.fillRect(x, y, 1.5, 1.5);
+      }
+      c.restore();
+    }
     for (const p of this.particles) {
       c.globalAlpha = p.life / p.max; c.fillStyle = p.color;
       c.fillRect(p.x, p.y, p.size * 2, p.size); c.globalAlpha = 1;
