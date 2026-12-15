@@ -52,7 +52,7 @@ export const stages: readonly Stage[] = [
   { id: 'worker', scene: 'worker', encounter: { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: 'courtyard' }, next: 'precinct' },
   { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office' }, next: 'animator' },
   { id: 'animator', scene: 'animator', encounter: { kind: 'stub', opponent: 'Аниматор', message: 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.', arena: 'shopfront' }, next: 'slider' },
-  { id: 'slider', scene: 'slider', encounter: { kind: 'stub', opponent: 'Неформал', message: 'Заглушка боя с Неформалом. После победы Боксёр продолжил бы путь к зданию МФЦ.', arena: DEFAULT_ARENA_ID }, next: 'service' },
+  { id: 'slider', scene: 'slider', encounter: { kind: 'stub', opponent: 'Неформал', message: 'Заглушка боя с Неформалом. После победы Боксёр продолжил бы путь к зданию МФЦ.', arena: 'underpass' }, next: 'service' },
   { id: 'service', scene: 'service', encounter: { kind: 'stub', opponent: 'Анжелика', message: 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.', arena: 'dressing-room' }, next: 'queue' },
   { id: 'queue', scene: 'queue', encounter: { kind: 'stub', opponent: 'Бабка', message: 'Заглушка боя с Бабкой. После победы Боксёр прошёл бы к окошку.', arena: DEFAULT_ARENA_ID }, next: 'bandit' },
   { id: 'bandit', scene: 'bandit', encounter: { kind: 'stub', opponent: 'Бандит', message: 'Заглушка боя с Бандитом. После победы Боксёр забрал бы пустой бланк справки.', arena: DEFAULT_ARENA_ID }, next: 'epilogue' },
