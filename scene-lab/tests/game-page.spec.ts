@@ -210,6 +210,7 @@ async function expectReachable(page: Page, selector: string): Promise<void> {
 test('a full run: menu, backstory, a new game, seven fights in order, five temporary dummy wins and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
   test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await installPad(page);
