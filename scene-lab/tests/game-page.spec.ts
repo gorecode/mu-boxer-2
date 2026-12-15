@@ -85,6 +85,8 @@ interface FightRoute extends GameRoute {
 async function reachFight(page: Page, route: FightRoute = {}): Promise<void> {
   await openGame(page, route);
   await page.locator('#new-game').click();
+  // A saved chapter from an earlier run asks once before New Game replaces it.
+  if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await skipIntro(page);
@@ -338,10 +340,16 @@ test('an intermediate stub card exits to the menu by pad, Escape and the button;
   await installPad(page);
   await openGame(page, { difficulty: 'warmup' });
 
+  /** A fresh run from the menu; a saved chapter replaces only after its confirmation. */
+  const startNewRun = async (): Promise<void> => {
+    await page.locator('#new-game').click();
+    if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
+    await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  };
+
   /** Starts a new run from the menu, plays it into the first stub card and reports the intro token. */
   const reachFirstStub = async (): Promise<number> => {
-    await page.locator('#new-game').click();
-    await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+    await startNewRun();
     const introToken = Number(await body(page).getAttribute('data-token'));
     await skipIntro(page);
     await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
@@ -389,8 +397,7 @@ test('an intermediate stub card exits to the menu by pad, Escape and the button;
   expect(thirdToken).toBeGreaterThan(secondToken);
   await page.locator('#stub-back-to-menu').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-  await page.locator('#new-game').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
+  await startNewRun();
 });
 
 test('the game host keeps the full arena raster unless a test opts into the reduced backing store', async ({ page }, info) => {
@@ -509,11 +516,13 @@ test('the story pause exits to the main menu; the guide and resume keep the figh
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#arena')).toHaveCount(0);
   await page.keyboard.up('d');
-  // Focus lands on the menu's first action for keyboard and pad right away.
-  await expect(page.locator('#new-game')).toBeFocused();
+  // Focus lands on the menu's first action for keyboard and pad right away;
+  // the exited chapter stays saved, so that first action is Continue.
+  await expect(page.locator('#continue')).toBeFocused();
 
-  // A fresh run starts straight from the menu: no stuck movement while nothing is held.
+  // A fresh run replaces the saved chapter only after its confirmation.
   await page.locator('#new-game').click();
+  await page.locator('#confirm-new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await skipIntro(page);
@@ -549,7 +558,8 @@ test('the pause menu exit answers the pad: the menu button pauses and East confi
   await press(page, 1);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#arena')).toHaveCount(0);
-  await expect(page.locator('#new-game')).toBeFocused();
+  // The exited chapter stays saved, so the menu opens on its Continue action.
+  await expect(page.locator('#continue')).toBeFocused();
 });
 
 test('a fight that finishes loading blurred stays paused through the flow until an explicit resume', async ({ page }) => {

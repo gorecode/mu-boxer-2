@@ -38,7 +38,11 @@ export const common = {
 export const game = {
   menu: {
     label: 'Main menu',
+    continue: 'Continue',
     newGame: 'New game',
+    newGameConfirm: 'Restart the story? Current progress will be lost.',
+    newGameConfirmAccept: 'Start over',
+    newGameConfirmCancel: 'Cancel',
     practice: 'Practice',
     backstory: 'Backstory',
     devTools: 'DEV tools',

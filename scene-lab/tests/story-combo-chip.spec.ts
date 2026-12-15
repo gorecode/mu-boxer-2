@@ -52,6 +52,8 @@ async function beginStoryFight(page: Page, locale: 'en' | 'ru'): Promise<void> {
   await page.clock.pauseAt(new Date('2026-12-15T09:00:00Z'));
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#new-game').click();
+  // A saved chapter from the earlier locale pass asks once before it is replaced.
+  if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
   await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');

@@ -241,6 +241,8 @@ async function expectMenuAtRest(page: Page, stages: StageReferences, errors: str
 /** Маршрут «Новая игра» до настоящего боя: интро и обе кат-сцены штатными жестами. */
 async function newGameThroughScenes(page: Page, stages: StageReferences): Promise<void> {
   await page.locator('#new-game').click();
+  // Прогресс прежнего запуска заменяется только после подтверждения.
+  if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await stages.check(page, 'intro');

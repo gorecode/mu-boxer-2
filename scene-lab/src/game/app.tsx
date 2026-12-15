@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stageArena, stageById, stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
+import { readStoredCampaign, writeStoredCampaign } from './campaign-store.ts';
 import { practiceEntryHref } from './navigation.ts';
 import { devPortraits, devTools, type DevTool } from './dev-tools.ts';
 import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
@@ -138,12 +139,20 @@ const QuickFullscreen = ({ fullscreen }: { fullscreen: GameFullscreen }) => {
 };
 
 /**
- * The title screen: a scenic art background, the big wordmark and three menu
+ * The title screen: a scenic art background, the big wordmark and the menu
  * items with one clearly selected at all times. Selection is focus, shared by
  * keyboard, pad, mouse and touch; arrows move it, Enter confirms once.
+ * A saved chapter adds Continue, and New Game then confirms before it
+ * replaces the one save slot.
  */
-const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatch }) => {
+const MenuScreen = ({
+  screen,
+  dispatch,
+  savedChapter,
+}: { screen: MenuState; dispatch: Dispatch; savedChapter: StageId | null }) => {
   const { t } = useTranslation();
+  const [confirmNewGame, setConfirmNewGame] = useState(false);
+  const confirmRef = useRef(false);
   const keyboard = useMemo(() => createMenuKeyboard((delta) => {
     const items = menuItems();
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -167,13 +176,30 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
     initial?.focus({ preventScroll: true });
     return () => keyboard.reset();
   }, [screen.focus, keyboard]);
+  const cancelConfirm = () => setConfirmNewGame(false);
+  useEffect(() => {
+    // Focus follows the layer: the confirm answer while it is open, New Game
+    // once it closes. The list only exists after the re-render, so both run
+    // in an effect instead of the event handlers.
+    if (confirmNewGame) document.getElementById('confirm-new-game')?.focus({ preventScroll: true });
+    else if (confirmRef.current) document.getElementById('new-game')?.focus({ preventScroll: true });
+    confirmRef.current = confirmNewGame;
+  }, [confirmNewGame]);
   // The corner fullscreen control is a sibling of the menu, so the selection
   // handler listens on the document instead of only on the menu element.
+  // While the New Game confirmation is open, Escape cancels it.
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => keyboard.handle(event);
+    const onKey = (event: KeyboardEvent) => {
+      if (confirmNewGame && event.key === 'Escape') {
+        event.preventDefault();
+        if (!event.repeat) cancelConfirm();
+        return;
+      }
+      keyboard.handle(event);
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [keyboard]);
+  }, [keyboard, confirmNewGame]);
   return (
     <main className="game-menu" id="menu">
       <img className="game-menu-art" src={menuArt} alt="" />
@@ -183,24 +209,53 @@ const MenuScreen = ({ screen, dispatch }: { screen: MenuState; dispatch: Dispatc
           МЕСТЬ БОКСЁРА <span>II</span>
         </h1>
         <nav className="game-menu-actions" aria-label={t('game:menu.label')}>
-          <button className="game-menu-item" id="new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
-            {t('game:menu.newGame')}
-          </button>
-          <button className="game-menu-item" id="versus" onClick={() => dispatch({ type: 'open-versus' })}>
-            {t('game:menu.versus')}
-          </button>
-          <a className="game-menu-item" id="practice" href={practiceEntryHref('menu')}>
-            <span className="game-menu-item-label">{t('game:menu.practice')}</span>
-          </a>
-          <button className="game-menu-item" id="backstory" onClick={() => dispatch({ type: 'backstory' })}>
-            {t('game:menu.backstory')}
-          </button>
-          <button className="game-menu-item" id="dev-tools" onClick={() => dispatch({ type: 'open-dev-tools' })}>
-            {t('game:menu.devTools')}
-          </button>
-          <button className="game-menu-item" id="settings" onClick={() => dispatch({ type: 'open-settings' })}>
-            {t('game:menu.settings')}
-          </button>
+          {confirmNewGame ? (
+            <div className="game-menu-confirm" role="group" aria-label={t('game:menu.newGameConfirm')}>
+              <p className="game-menu-confirm-text" id="new-game-confirm-text">{t('game:menu.newGameConfirm')}</p>
+              <button className="game-menu-item" id="confirm-new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
+                {t('game:menu.newGameConfirmAccept')}
+              </button>
+              <button className="game-menu-item" id="cancel-new-game" data-pad-back onClick={cancelConfirm}>
+                {t('game:menu.newGameConfirmCancel')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {savedChapter && (
+                <button
+                  className="game-menu-item"
+                  id="continue"
+                  data-pad-default
+                  onClick={() => dispatch({ type: 'resume-chapter', stage: savedChapter })}
+                >
+                  {t('game:menu.continue')}
+                </button>
+              )}
+              <button
+                className="game-menu-item"
+                id="new-game"
+                {...(savedChapter ? {} : { 'data-pad-default': true })}
+                onClick={() => (savedChapter ? setConfirmNewGame(true) : dispatch({ type: 'new-game' }))}
+              >
+                {t('game:menu.newGame')}
+              </button>
+              <button className="game-menu-item" id="versus" onClick={() => dispatch({ type: 'open-versus' })}>
+                {t('game:menu.versus')}
+              </button>
+              <a className="game-menu-item" id="practice" href={practiceEntryHref('menu')}>
+                <span className="game-menu-item-label">{t('game:menu.practice')}</span>
+              </a>
+              <button className="game-menu-item" id="backstory" onClick={() => dispatch({ type: 'backstory' })}>
+                {t('game:menu.backstory')}
+              </button>
+              <button className="game-menu-item" id="dev-tools" onClick={() => dispatch({ type: 'open-dev-tools' })}>
+                {t('game:menu.devTools')}
+              </button>
+              <button className="game-menu-item" id="settings" onClick={() => dispatch({ type: 'open-settings' })}>
+                {t('game:menu.settings')}
+              </button>
+            </>
+          )}
         </nav>
       </div>
     </main>
@@ -348,7 +403,8 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
  * (`backstory`), the new-game prologue and the DEV tools submenu. Screens mount
  * per flow state; the menu, dev, stub and completed screens need no adapter.
  * The page starts at the menu on every ordinary load and ignores the stand's
- * `#scene=` links: only this shell moves the story. A named return entry opens
+ * `#scene=` links: only this shell moves the story. The persisted chapter
+ * checkpoint seeds the menu with Continue; a named return entry opens
  * the menu with that item focused.
  */
 export function GameApp({
@@ -358,8 +414,10 @@ export function GameApp({
   const [state, dispatch] = useReducer(
     reduceFlow,
     initialMenuFocus,
-    (focus) => createFlowState(focus ?? undefined),
+    (focus) => createFlowState(focus ?? undefined, readStoredCampaign()),
   );
+  // Every flow-level chapter change lands in the one save slot; `null` clears it.
+  useEffect(() => { writeStoredCampaign(state.campaign); }, [state.campaign]);
   const { screen } = state;
   const settings = useGameSettings();
   const soundEnabled = settings.soundEnabled;
@@ -411,7 +469,7 @@ export function GameApp({
           dispatch={dispatch}
         />
       ) : screen.kind === 'menu' ? (
-        <MenuScreen screen={screen} dispatch={dispatch} />
+        <MenuScreen screen={screen} dispatch={dispatch} savedChapter={state.campaign} />
       ) : screen.kind === 'stub' ? (
         <StubScreen screen={screen} dispatch={dispatch} />
       ) : screen.kind === 'dev' ? (

@@ -139,11 +139,16 @@ export type FlowAction =
   | { type: 'versus-quit'; token: number }
   | { type: 'versus-reselect'; token: number };
 
-export function createFlowState(focus?: MenuFocus): FlowState {
+/**
+ * `campaign` seeds the shell with the persisted chapter position; a shell
+ * without a save passes nothing. The menu offers Continue exactly when this
+ * holds a valid stage.
+ */
+export function createFlowState(focus?: MenuFocus, campaign?: StageId | null): FlowState {
   return {
     screen: focus ? { kind: 'menu', focus } : { kind: 'menu' },
     nextToken: 1,
-    campaign: null,
+    campaign: campaign ?? null,
   };
 }
 
