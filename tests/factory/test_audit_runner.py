@@ -1,7 +1,9 @@
 import fcntl
 import io
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -9,7 +11,9 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/factory'))
+REPO_ROOT = Path(__file__).resolve().parents[2]
+BASE, HEAD = 'a' * 40, 'b' * 40
+sys.path.insert(0, str(REPO_ROOT / 'scripts/factory'))
 import audit_runner as runner
 import swarm_audit as audit
 
@@ -93,6 +97,12 @@ def commit_all(root, message):
 
 
 class InstalledPackTest(PackFixture):
+    def setUp(self):
+        super().setUp()
+        launcher = patch.object(runner, 'ROOT', self.root)
+        launcher.start()
+        self.addCleanup(launcher.stop)
+
     def test_both_modes_report_the_same_installed_revision(self):
         seen = []
         for mode in ('scheduled', 'manual'):
@@ -427,3 +437,222 @@ class RunnerMainTest(PackFixture):
         run_mode.assert_not_called()
         run_audit.assert_not_called()
         self.assertEqual(events(stream)[-1]['event'], 'report')
+
+
+class LauncherRootTest(unittest.TestCase):
+    """Two real launcher checkouts with offline git, gh and codex stubs."""
+
+    def setUp(self):
+        storage = tempfile.TemporaryDirectory()
+        self.addCleanup(storage.cleanup)
+        self.base = Path(storage.name)
+        self.stub_bin = self.base / 'bin'
+        self.stub_bin.mkdir()
+        self.write_stubs()
+        self.packs = {label: self.make_pack(label) for label in ('a', 'b')}
+        self.assertNotEqual(self.packs['a']['head'], self.packs['b']['head'])
+
+    def write_stubs(self):
+        binary = sys.executable
+        git = f'''#!{binary}
+import json, os, subprocess, sys
+args = sys.argv[1:]
+with open(os.environ['STUB_LOG'], 'a') as out:
+    out.write(json.dumps({{'tool': 'git', 'cwd': os.getcwd(), 'args': args}}) + '\\n')
+if args[:1] == ['fetch']:
+    sys.exit(0)
+if args[:1] == ['log']:
+    print(os.environ['STUB_ANCESTRY'])
+    sys.exit(0)
+sys.exit(subprocess.run([os.environ['STUB_REAL_GIT'], *args]).returncode)
+'''
+        gh = f'''#!{binary}
+import json, os, sys
+args = sys.argv[1:]
+with open(os.environ['STUB_LOG'], 'a') as out:
+    out.write(json.dumps({{'tool': 'gh', 'cwd': os.getcwd(), 'args': args}}) + '\\n')
+sha = os.environ['STUB_HEAD']
+if args[:2] == ['api', 'user']:
+    print('enikey87')
+elif args[:1] == ['api']:
+    endpoint = args[-1]
+    if endpoint.endswith('/branches/main'):
+        print(json.dumps({{'commit': {{'sha': sha}}}}))
+    elif 'issues/comments' in endpoint:
+        print(json.dumps([[]]))
+    elif '/commits/' in endpoint and endpoint.endswith('/pulls?per_page=100'):
+        pr = {{'number': 99, 'merged_at': '2026-12-10T00:00:00Z',
+               'merge_commit_sha': sha, 'base': {{'ref': 'main'}},
+               'head': {{'ref': 'feature/agent-issue-98',
+                         'repo': {{'full_name': 'gorecode/mu-boxer-2'}}}}}}
+        print(json.dumps([[pr]]))
+    else:
+        raise SystemExit(f'unsupported gh api {{endpoint}}')
+elif args[:2] == ['pr', 'comment']:
+    print(f'https://github.com/gorecode/mu-boxer-2/pull/{{args[2]}}#issuecomment-1')
+elif args[:2] == ['issue', 'create']:
+    print('https://github.com/gorecode/mu-boxer-2/issues/1')
+else:
+    raise SystemExit(f'unsupported gh {{args}}')
+'''
+        codex = f'''#!{binary}
+import json, os, sys
+from pathlib import Path
+args = sys.argv[1:]
+prompt = sys.stdin.read()
+with open(os.environ['STUB_LOG'], 'a') as out:
+    out.write(json.dumps({{'tool': 'codex', 'cwd': os.getcwd(), 'args': args}}) + '\\n')
+Path(os.environ['STUB_PROMPT']).write_text(prompt)
+output = Path(args[args.index('-o') + 1])
+output.write_text(Path(os.environ['STUB_REPORT']).read_text())
+'''
+        for name, body in (('git', git), ('gh', gh), ('codex', codex)):
+            path = self.stub_bin / name
+            path.write_text(body)
+            path.chmod(0o755)
+
+    def make_pack(self, label):
+        root = self.base / f'pack-{label}'
+        scripts = root / 'scripts/factory'
+        scripts.mkdir(parents=True)
+        for name in ('audit_runner.py', 'swarm_audit.py', 'swarm_watch.py', 'pack.json'):
+            shutil.copy2(REPO_ROOT / 'scripts/factory' / name, scripts / name)
+        skill = root / '.claude/skills/swarm-audit'
+        skill.mkdir(parents=True)
+        marker = f'FIXTURE_SKILL_{label.upper()}'
+        (skill / 'SKILL.md').write_text(
+            f'# Swarm audit skill\n\nSource: {marker}.\n\n'
+            f'## Review checklist\n\n- Use the {marker} checklist.\n')
+        run_git(root, 'init', '-q', '-b', 'main')
+        head = commit_all(root, f'pack {label}')
+        return {'root': root, 'head': head, 'label': label, 'marker': marker}
+
+    def output_events(self, result):
+        return [json.loads(line) for line in result.stdout.splitlines()
+                if line.startswith('{')]
+
+    def invoke(self, pack, *args, root=None, state=None, mode=None):
+        run_dir = Path(tempfile.mkdtemp(prefix='run-', dir=self.base))
+        state = state or run_dir / 'state'
+        state.mkdir(parents=True, exist_ok=True)
+        log = run_dir / 'stub-log.jsonl'
+        prompt = run_dir / 'prompt.txt'
+        report = run_dir / 'codex-report.json'
+        if mode == 'scheduled':
+            report.write_text(json.dumps({'entries': [{
+                'kind': 'pr', 'pr': 99, 'revision': pack['head'], 'complete': True,
+                'browser': 'Fixture browser check', 'technical': 'Fixture technical check',
+                'findings': []}]}))
+            if not (state / 'pending.json').exists() and not (state / 'checkpoint.json').exists():
+                audit.write_json(state / 'checkpoint.json', {'revision': BASE})
+                audit.write_json(state / 'pending.json', {
+                    'base': BASE, 'head': pack['head'],
+                    'started': '2026-12-14T00:00:00+00:00',
+                    'commits': [{'sha': pack['head'], 'message': 'fixture'}],
+                    'items': [{'kind': 'pr', 'pr': 99, 'issue': 98, 'head': pack['head']}]})
+        elif mode == 'manual':
+            report.write_text(json.dumps({
+                'revision': pack['head'], 'complete': True,
+                'browser': 'Fixture browser check', 'technical': 'Fixture technical check',
+                'findings': []}))
+        else:
+            report.write_text('{}')
+        env = {**os.environ,
+               'PATH': str(self.stub_bin) + os.pathsep + os.environ.get('PATH', ''),
+               'PYTHONDONTWRITEBYTECODE': '1',
+               'STUB_LOG': str(log),
+               'STUB_REAL_GIT': shutil.which('git'),
+               'STUB_HEAD': pack['head'],
+               'STUB_ANCESTRY': f"{pack['head']}\n{audit.LEGACY_BASELINE}",
+               'STUB_PROMPT': str(prompt),
+               'STUB_REPORT': str(report)}
+        command = [sys.executable,
+                   str(pack['root'] / 'scripts/factory/audit_runner.py'),
+                   '--root', str(root or pack['root']),
+                   '--state-dir', str(state), *args]
+        result = subprocess.run(command, cwd=str(self.base), env=env,
+                                text=True, capture_output=True, timeout=30)
+        entries = []
+        if log.exists():
+            entries = [json.loads(line) for line in log.read_text().splitlines()]
+        return result, entries, prompt, state
+
+    def assert_same_root_agreement(self, mode):
+        for label, pack in self.packs.items():
+            with self.subTest(mode=mode, pack=label):
+                result, entries, prompt_file, state = self.invoke(
+                    pack, '--mode', mode, mode=mode)
+                self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+                output = self.output_events(result)
+                report = next(event for event in output if event['event'] == 'report')
+                self.assertEqual(report['root'], str(pack['root']))
+                self.assertEqual(report['revision'], pack['head'])
+                self.assertEqual(report['mode']['resolved'], mode)
+                self.assertEqual(output[-1]['disposition'], 'completed')
+                self.assertTrue(entries)
+                self.assertEqual(
+                    {entry['cwd'] for entry in entries if entry['tool'] in ('git', 'gh')},
+                    {str(pack['root'])})
+                if mode == 'manual':
+                    self.assertTrue(any(entry['tool'] == 'git' and entry['args'][:1] == ['fetch']
+                                        for entry in entries))
+                    self.assertTrue(any(entry['tool'] == 'git' and entry['args'][:1] == ['log']
+                                        for entry in entries))
+                prompt = prompt_file.read_text()
+                self.assertIn(pack['marker'], prompt)
+                self.assertIn(f"Work from {pack['root']}", prompt)
+                other = 'b' if label == 'a' else 'a'
+                self.assertNotIn(f"FIXTURE_SKILL_{other.upper()}", prompt)
+                self.assertTrue((state / 'prs' / f"99-{pack['head']}" / 'result.json').exists())
+                if mode == 'scheduled':
+                    self.assertEqual(
+                        json.loads((state / 'checkpoint.json').read_text())['revision'],
+                        pack['head'])
+                    self.assertFalse((state / 'pending.json').exists())
+
+    def test_scheduled_same_root_reports_and_uses_the_launcher_pack(self):
+        self.assert_same_root_agreement('scheduled')
+
+    def test_manual_same_root_reports_and_uses_the_launcher_pack(self):
+        self.assert_same_root_agreement('manual')
+
+    def test_mismatched_root_is_refused_before_discovery_and_preserves_state(self):
+        pack_a, pack_b = self.packs['a'], self.packs['b']
+        state = self.base / 'mismatch-state'
+        state.mkdir()
+        audit.write_json(state / 'state_format.json', {'format': 1})
+        audit.write_json(state / 'checkpoint.json', {'revision': BASE})
+        audit.write_json(state / 'pending.json', {
+            'base': BASE, 'head': pack_b['head'],
+            'started': '2026-12-14T00:00:00+00:00',
+            'commits': [{'sha': pack_b['head'], 'message': 'pending'}],
+            'items': [{'kind': 'pr', 'pr': 99, 'issue': 98, 'head': pack_b['head']}]})
+        audit.write_json(state / 'prs' / f"99-{HEAD}" / 'result.json', {
+            'revision': HEAD, 'complete': True, 'browser': 'kept',
+            'technical': 'kept', 'findings': []})
+        audit.write_json(state / 'runs' / HEAD / 'complete.json', {
+            'range': {'commits': [{'sha': HEAD}]}, 'issues': []})
+        (state / 'updates.jsonl').write_text('{"result": "kept"}\n')
+
+        def snapshot():
+            return {str(path.relative_to(state)): path.read_bytes()
+                    for path in sorted(state.rglob('*')) if path.is_file()}
+
+        before = snapshot()
+        for mode in ('scheduled', 'manual'):
+            for status in ([], ['--status']):
+                with self.subTest(mode=mode, status=bool(status)):
+                    result, entries, prompt, returned_state = self.invoke(
+                        pack_a, '--mode', mode, *status,
+                        root=pack_b['root'], state=state, mode=None)
+                    self.assertEqual(result.returncode, runner.EXIT_REFUSED,
+                                     result.stderr or result.stdout)
+                    self.assertEqual(returned_state, state)
+                    output = self.output_events(result)
+                    self.assertEqual(output[-1]['event'], 'refused')
+                    self.assertEqual(output[-1]['mode'], mode)
+                    self.assertIn(str(pack_b['root']), output[-1]['reason'])
+                    self.assertIn(str(pack_a['root']), output[-1]['reason'])
+                    self.assertEqual(entries, [])
+                    self.assertFalse(prompt.exists())
+                    self.assertEqual(snapshot(), before)
