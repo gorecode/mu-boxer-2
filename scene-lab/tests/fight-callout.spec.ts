@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 test.setTimeout(90_000);
 
-const COMBO_TEXT = /\d+\s+(?:HITS? IN A ROW|УДАР(?:А|ОВ)? ПОДРЯД) · −\d+ HP \(\d+%\)/;
+const COMBO_TEXT = /\d+\s+(?:HITS? IN A ROW|УДАР(?:А|ОВ)? ПОДРЯД) ·\s−\d+ HP \(\d+%\)/;
 const COMBO_DAMAGE = /−\d+ HP \(\d+%\)/;
 
 async function begin(page: Page, training: boolean, locale?: string): Promise<void> {
