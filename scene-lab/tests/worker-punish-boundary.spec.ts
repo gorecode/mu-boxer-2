@@ -69,6 +69,32 @@ function driftedHeavyMoment(agencyStep: number): string {
   return serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
 }
 
+/**
+ * The #773 moment: the same 300px heavy layout, with execution ids 1–4 written on the
+ * hits and the live actions, and an armed observation of execution 5. `actionSeq` is
+ * omitted or set explicitly so the codec's high-water mark is what the file claims.
+ */
+function observedHeavyMoment(actionSeq: number | undefined): string {
+  const s = createFight('street', true);
+  s.phase = 'fighting'; s.training.dummy = 'cpu';
+  s.player.x = 600; s.worker.x = 900; s.player.facing = 1; s.worker.facing = -1; s.aiWait = 0;
+  s.time = 1.7583333333333295;
+  recordOpponentHit(s, 'heavy', 'mid', 0, 1);
+  recordOpponentHit(s, 'heavy', 'mid', 0, 2);
+  s.player.action = { kind: 'heavy', time: 0.6000000000000003, connected: false, exec: 3 };
+  s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - 6 * dt + 1e-9, connected: false, exec: 4 };
+  s.brain.timer = 0.2;
+  s.brain.punishUntil = s.time + 0.06;
+  s.brain.observedAttack = 'heavy';
+  s.brain.observedOutcome = null;
+  s.brain.observedExec = 5;
+  s.brain.recovering = true;
+  const draft = JSON.parse(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })) as { state: { actionSeq?: number } };
+  if (actionSeq === undefined) delete draft.state.actionSeq;
+  else draft.state.actionSeq = actionSeq;
+  return JSON.stringify(draft);
+}
+
 function heavyMoment(agencyStep: number): string {
   const s = createFight('street', true);
   s.phase = 'fighting'; s.training.dummy = 'cpu';
@@ -280,6 +306,48 @@ for (const [label, key, kind] of [['heavy', 'KeyK', 'heavy'], ['jab', 'KeyJ', 'j
  * sits ahead of the clock, so only the identity of the observed execution keeps the prepared
  * defense. A different move on the same step must not spend it either.
  */
+test('a counter behind the observed execution is refused, and the retry keeps the defense (#773)', async ({ page }, info) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await begin(page);
+  const arena = page.locator('#arena');
+  const intact = {
+    time: await attr(page, 'time'),
+    playerX: await attr(page, 'player-x'),
+    workerX: await attr(page, 'worker-x'),
+    playerAction: await attr(page, 'player-action'),
+    workerAction: await attr(page, 'worker-action'),
+    prepared: await attr(page, 'worker-prepared'),
+  };
+  const low = info.outputPath('observed-exec-counter-low.json');
+  await writeFile(low, observedHeavyMoment(4));
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#training-import').click();
+  await (await chooser).setFiles(low);
+  await expect(page.locator('#training-status')).toHaveText('Снимок: недопустимое поле «actionSeq».');
+  expect(await attr(page, 'time')).toBe(intact.time);
+  expect(await attr(page, 'player-x')).toBe(intact.playerX);
+  expect(await attr(page, 'worker-x')).toBe(intact.workerX);
+  expect(await attr(page, 'player-action')).toBe(intact.playerAction);
+  expect(await attr(page, 'worker-action')).toBe(intact.workerAction);
+  expect(await attr(page, 'worker-prepared')).toBe(intact.prepared);
+  const retry = info.outputPath('observed-exec-counter-retry.json');
+  await writeFile(retry, observedHeavyMoment(5));
+  await importMoment(page, retry, 'heavy');
+  expect(await num(page, 'time')).toBeCloseTo(1.7583333333333295, 10);
+  await step(page, 5);
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await attr(page, 'worker-action')).toBe('poke');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  await arena.focus();
+  await page.keyboard.press('KeyK');
+  await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await num(page, 'player-action-time')).toBe(0);
+  expect(await attr(page, 'worker-action')).toBe('');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  expect(errors).toEqual([]);
+});
+
 for (const [label, key, kind] of [['heavy', 'KeyK', 'heavy'], ['jab', 'KeyJ', 'jab']] as const) {
   test(`a fresh ${label} pressed on the completion step of the imported whiff keeps the prepared defense (#446)`, async ({ page }, info) => {
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
