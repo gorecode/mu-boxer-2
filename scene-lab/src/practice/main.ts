@@ -53,6 +53,7 @@ const app = createFightApp({
   page: true,
   // This page owns the lesson harness; the game host never mounts it.
   practice: mountPractice,
+  arenaMode: 'practice',
   // Lessons keep the baseline view their poses and exchange frames were checked against.
   cameraEnabled: false,
   startLabelKey: 'practice:start',
