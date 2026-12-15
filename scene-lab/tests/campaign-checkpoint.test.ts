@@ -237,6 +237,22 @@ test('a confirmed new game clears the saved chapter and starts again at the prol
   assert.equal(loadCampaign(storage), 'prologue');
 });
 
+test('the shell initializer seeds the menu with the persisted chapter', () => {
+  const storage = memoryStorage({ [campaignStorageKey]: encodeCampaign('bandit') });
+  const state = createFlowState(undefined, loadCampaign(storage));
+  assert.equal(state.screen.kind, 'menu');
+  assert.equal(state.campaign, 'bandit');
+  const resumed = act(state, { type: 'resume-chapter', stage: state.campaign! });
+  assert.equal(currentStage(resumed), 'bandit');
+  assert.equal(resumed.campaign, 'bandit');
+
+  assert.equal(createFlowState(undefined, undefined).campaign, null);
+  assert.equal(createFlowState(undefined, null).campaign, null);
+  const corrupt = memoryStorage({ [campaignStorageKey]: '{' });
+  assert.equal(loadCampaign(corrupt), null);
+  assert.equal(createFlowState(undefined, loadCampaign(corrupt)).campaign, null);
+});
+
 test('campaign records round-trip and reject missing, invalid or unknown data', () => {
   for (const stage of stages.map((stage) => stage.id)) {
     assert.equal(decodeCampaign(encodeCampaign(stage)), stage);

@@ -307,6 +307,8 @@ test('the story fight launches with the difficulty chosen in settings', async ({
   const arena = page.locator('#arena');
   const reachFight = async (): Promise<void> => {
     await page.locator('#new-game').click();
+    // A saved chapter from an earlier run asks once before New Game replaces it.
+    if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
     await skipIntro(page);
     const cutscene = page.locator('#game-scene');
     await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
@@ -649,6 +651,8 @@ test('the DEV camera choice reaches each new embedded fight without a page reloa
   const arena = page.locator('#arena');
   const reachFight = async (): Promise<void> => {
     await page.locator('#new-game').click();
+    // A saved chapter from an earlier run asks once before New Game replaces it.
+    if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
     await skipIntro(page);
     const cutscene = page.locator('#game-scene');
     await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
