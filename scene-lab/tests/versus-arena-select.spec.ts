@@ -315,7 +315,8 @@ test('a required pad disconnect on the arena step returns to seat recovery and n
   await frames(page);
 
   // One pad answers the CPU visit: join, move focus to the CPU mode, answer,
-  // own fighter confirm, then CPU opponent confirm into the arena step.
+  // own fighter confirm, a CPU opponent move, then its confirm into the arena
+  // step with the previous opponent highlighted.
   await padPress(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await padPress(page, 0, 15);
@@ -326,6 +327,8 @@ test('a required pad disconnect on the arena step returns to seat recovery and n
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
   await padPress(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await padPress(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await padPress(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await padPress(page, 0, 15);
@@ -348,6 +351,33 @@ test('a required pad disconnect on the arena step returns to seat recovery and n
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'choosing');
   await expect(page.locator('.versus-fight')).toHaveCount(0);
+
+  // The CPU pick reopens with the previous opponent highlighted and its ready
+  // lock cleared: directions choose a different opponent, Ready is enabled and
+  // both fresh confirmations are required before the arena step returns (#803).
+  await padPress(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-status', 'choosing');
+  await expect(page.locator('#versus-ready-p2')).toBeEnabled();
+  await padPress(page, 0, 15);
+  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', '');
+  await padPress(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#arena-lineup')).toContainText('Боксёр');
+  await expect(page.locator('#arena-lineup')).toContainText('Участковый');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('.versus-fight')).toHaveCount(0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+
+  // The fresh lineup reaches the explicitly selected arena; the old opponent
+  // and the pre-disconnect choice never launch by themselves.
+  await padPress(page, 0, 15);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await padPress(page, 0, 0);
+  await waitArenaPaint(page, ALIASES.alley);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   expect(errors).toEqual([]);
 });
 
