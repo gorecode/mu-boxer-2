@@ -84,7 +84,11 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
   if (!states) return null;
   if (f.hp <= 0 || f.reaction === 'down' || f.reaction === 'getup') {
     const falling = f.y > 0 || (f.reaction !== 'getup' && f.hurt > 0);
-    return (falling ? states.falling : states.down) ?? null;
+    // A fighter without dedicated fall and ground cels keeps its declared hit
+    // drawing through the whole knockdown and ending (#791): the same drawing
+    // the shared fall transforms tip over, so the drawn cel, the diagnostic
+    // pose and the registered contact envelope stay one drawing.
+    return (falling ? states.falling : states.down) ?? states.hurt ?? null;
   }
   if (f.blocking || f.reaction === 'guard') return (f.crouch ? states.blockLow : states.blockHigh) ?? null;
   if (f.crouch) return states.crouch ?? null;

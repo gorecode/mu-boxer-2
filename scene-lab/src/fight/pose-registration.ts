@@ -22,7 +22,8 @@ export type PoseContactTable =
   | 'officer' | 'officerStates' | 'officerWalk' | 'officerShot' | 'officerShotDown'
   | 'officerBaton' | 'officerBatonReturn' | 'officerBatonUpper' | 'officerBatonUpperStand'
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
-  | 'officerRearKick' | 'officerCrouchPunch';
+  | 'officerRearKick' | 'officerCrouchPunch'
+  | 'storyDummy' | 'storyDummyStates';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -58,6 +59,8 @@ export class PoseRegistrationError extends Error {}
 
 type ContactSource = readonly (readonly Box[])[] | Readonly<Partial<Record<number, readonly Box[]>>>;
 const contactSource = (table: PoseContactTable): ContactSource => combatData.geometry[table] as ContactSource;
+/** The measured whole-silhouette envelopes: one flat table per fighter's rest pose. */
+const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy'];
 const entryBoxes = (source: ContactSource, entry: number): readonly Box[] | undefined =>
   (source as Readonly<Record<number, readonly Box[] | undefined>>)[entry];
 const entryValid = (source: ContactSource, entry: number): boolean => {
@@ -69,7 +72,7 @@ const entryValid = (source: ContactSource, entry: number): boolean => {
 export function poseContactBoxes(reference: PoseContactRef): readonly Box[] {
   const source = contactSource(reference.table);
   if (!source) throw new PoseRegistrationError(`Contact table ${JSON.stringify(reference.table)} is not registered`);
-  if (reference.table === 'officer') {
+  if (FLAT_TABLES.includes(reference.table)) {
     const boxes = source as unknown as readonly Box[];
     if (reference.entry !== undefined) throw new PoseRegistrationError('The flat idle envelope takes no entry');
     if (!boxes.length) throw new PoseRegistrationError('The idle envelope is empty');
@@ -202,6 +205,22 @@ export const OFFICER_POSE_REGISTRATION: PoseRegistration = {
     officerLeadKick: clipSet('officerLeadKick'), officerRearKick: clipSet('officerRearKick'),
     officerCrouchPunch: clipSet('officerCrouchPunch'),
   },
+};
+
+/**
+ * The approved passive story dummy (#791): the resting pose and the dedicated
+ * taking-hit pose, each bound to its own measured body-and-legs envelope at the
+ * handoff's approved scale and ground anchors. The dummy grants no action, so
+ * the registration carries no clip; the fall, ground and ending drawings keep
+ * the rest envelope like the Officer's reactions do.
+ */
+export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
+  baseSet: 'storyDummy',
+  base: [
+    { pose: 0, set: 'storyDummy', frame: 0, contact: { table: 'storyDummy' } },
+    { pose: 1, set: 'storyDummy', frame: 1, contact: { table: 'storyDummyStates', entry: 1 } },
+  ],
+  clips: {},
 };
 
 /**
