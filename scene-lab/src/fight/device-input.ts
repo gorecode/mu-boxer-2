@@ -71,6 +71,8 @@ export function createDeviceInput(
   const padInput = new PadFightInput(pad);
   let pendingJump = false;
   let pendingDodge = false;
+  /** The directions the pending dodge press captured at its edge (#770). */
+  let pendingDodgeContext: DirectionFrame | null = null;
   /** The touch panel's direct dog button: one voluntary call request of the next step (#569). */
   let pendingDog = false;
   let pendingEvents: InputEvent[] = [];
@@ -131,9 +133,11 @@ export function createDeviceInput(
     const dog = pendingDog;
     current.jump = pendingJump; pendingJump = false;
     current.dodge = pendingDodge; pendingDodge = false;
+    const dodgeContext = pendingDodgeContext; pendingDodgeContext = null;
     pendingDog = false;
     current.events = pendingEvents; pendingEvents = [];
-    return fightInput({ held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge, dog });
+    return fightInput({ held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge,
+      ...(current.dodge && dodgeContext ? { dodgeContext } : {}), dog });
   }
   function heldInput(): Input {
     const held = keyboardInput();
@@ -181,7 +185,15 @@ export function createDeviceInput(
   function noteBinding(action: Button, duplicate = false, trace?: number, context?: DirectionFrame): boolean {
     if ((action as string) === 'dogSummon') { if (!duplicate) pendingDog = true; }
     else if (action === 'jump') { if (!duplicate) pendingJump = true; }
-    else if (action === 'dodge') { if (!duplicate) pendingDodge = true; }
+    else if (action === 'dodge') {
+      if (!duplicate) {
+        pendingDodge = true;
+        // The press is classified by the direction it was made in (#770): a
+        // deferred tap keeps the chord captured at its contact, a direct press
+        // reads the held frame at this edge.
+        pendingDodgeContext = context ?? directionFrame(heldInput());
+      }
+    }
     else if (directionButtons.has(action)) noteDirections();
     else if (attackButtons.has(action)) return !duplicate && notePress(action as PressButton, trace, context);
     else if (directButtons.has(action)) return noteAttack(action as Attack, trace, context);
@@ -279,7 +291,11 @@ export function createDeviceInput(
       if (playing) {
         if (result.directionsChanged) noteDirections();
         if (result.jump) pendingJump = true;
-        if (result.dodge) pendingDodge = true;
+        if (result.dodge) {
+          pendingDodge = true;
+          // The pad dodge press is classified by the directions of this poll (#770).
+          pendingDodgeContext = directionFrame(heldInput());
+        }
         for (const press of result.presses) {
           const trace = traceId();
           if (trace !== undefined) latency?.press({ source: 'pad', request: press, at: performance.now(), trace });
@@ -293,6 +309,7 @@ export function createDeviceInput(
       releasePointers();
       pendingJump = false;
       pendingDodge = false;
+      pendingDodgeContext = null;
       pendingDog = false;
       pendingEvents = [];
       padHeld = new Set();
