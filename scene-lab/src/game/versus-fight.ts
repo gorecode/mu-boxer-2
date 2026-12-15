@@ -144,6 +144,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let raf = 0;
   let lastFrame = 0;
   let loadGeneration = 0;
+  let loadAbort: AbortController | undefined;
   let guideSeat: Seat = 'p1';
   let guideOpen = false;
   /** Rendered row text of the guide list; equal text skips the DOM rebuild. */
@@ -915,11 +916,27 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   settingsButton.addEventListener('click', () => setPanel(panel === 'settings' ? 'menu' : 'settings'), { signal });
   guideBack.addEventListener('click', () => setPanel('menu'), { signal });
   deviceBack.addEventListener('click', () => setPanel('menu'), { signal });
-  quit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
+  function cancelLoad(): void {
+    loadGeneration++;
+    loadAbort?.abort();
+    loadAbort = undefined;
+  }
+
+  function quitToMenu(): void {
+    cancelLoad();
+    apply({ type: 'quit' });
+  }
+
+  quit.addEventListener('click', () => quitToMenu(), { signal });
   rematch.addEventListener('click', () => apply({ type: 'rematch' }), { signal });
   reselect.addEventListener('click', () => apply({ type: 'reselect' }), { signal });
-  resultQuit.addEventListener('click', () => apply({ type: 'quit' }), { signal });
-  query('load-quit')?.addEventListener('click', () => options.onQuit(), { signal });
+  resultQuit.addEventListener('click', () => quitToMenu(), { signal });
+  const loadQuit = query<HTMLButtonElement>('load-quit');
+  if (loadQuit) {
+    loadQuit.hidden = false;
+    loadQuit.textContent = i18n.t('hud:actions.toMenu');
+    loadQuit.addEventListener('click', () => quitToMenu(), { signal });
+  }
   window.addEventListener('keydown', event => {
     if (!paused && match.phase !== 'result') return;
     const binding = keyboardActionOf(keyGroupsOfProfiles(settings().controls.keyboard), event.code);
@@ -929,6 +946,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (closed || typingTarget(event.target) || spaceOnControl(event)) return;
     if ((event.code === 'Escape' || event.code === 'KeyP') && !event.repeat) {
       event.preventDefault();
+      if (!round && match.phase === 'between') {
+        quitToMenu();
+        return;
+      }
       if (panel !== 'menu') setPanel('menu');
       else togglePause();
       return;
@@ -944,9 +965,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
 
   async function load(): Promise<void> {
     const generation = ++loadGeneration;
-    const loadAbort = new AbortController();
-    const timedOut = (): boolean => loadAbort.signal.reason instanceof DOMException && loadAbort.signal.reason.name === 'TimeoutError';
-    const timeout = setTimeout(() => loadAbort.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    const request = new AbortController();
+    loadAbort = request;
+    const timedOut = (): boolean => request.signal.reason instanceof DOMException && request.signal.reason.name === 'TimeoutError';
+    const timeout = setTimeout(() => request.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
     const status = query('load-status');
     if (status) status.textContent = i18n.t('hud:load.prepare');
     // The shell marks the start button with the loading key (#456); the text is
@@ -954,7 +976,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const start = query<HTMLButtonElement>('start');
     if (start) start.textContent = i18n.t('hud:load.art');
     try {
-      const assets = await loadAssets({ signal: loadAbort.signal });
+      const assets = await loadAssets({ signal: request.signal });
       if (closed || generation !== loadGeneration) return;
       renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale), matchup.fighters);
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
@@ -975,6 +997,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       options.onError();
     } finally {
       clearTimeout(timeout);
+      if (loadAbort === request) loadAbort = undefined;
     }
   }
 
@@ -987,6 +1010,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     close() {
       if (closed) return;
       closed = true;
+      cancelLoad();
       closeSettings();
       cancelAnimationFrame(raf);
       controller.abort();

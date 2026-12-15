@@ -1448,6 +1448,14 @@
 .versus-fight #pause::before { content: 'Ⅱ'; font: 900 24px/1 Arial, sans-serif; }
 .versus-fight #pause kbd, .versus-fight .lang-switch, .versus-fight #sound, .versus-fight #fullscreen { display: none; }
 .versus-fight #player-technique { position: absolute; left: 8px; bottom: 8px; max-width: 80%; margin: 0; font-size: 13px; pointer-events: none; }
+.versus-fight .intro-card #load-quit { display: flex; width: fit-content; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; margin: 14px auto 0; padding: 10px 18px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+@media (pointer: coarse), (max-width: 600px) { .versus-fight .intro-card #load-quit { font-size: 16px; } }
+@media (max-width: 230px) {
+  .versus-fight .overlay { padding: 6px 8px; }
+  .versus-fight .intro-card button.primary { min-width: 0; width: 100%; padding: 8px 10px; }
+  .versus-fight .intro-card #load-quit { margin-top: 6px; }
+  .versus-fight .intro-card > .load-note { margin-top: 6px; }
+}
 .versus-fight { position: relative; }
 .versus-fight #versus-devices { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The versus host centers the K.O. callout on the visible arena on both axes; solo keeps the shared 40% row (#353). */
