@@ -75,6 +75,276 @@ function singleStepByName(steps: Step[], name: string): Step {
   return step;
 }
 
+type JobResult = 'success' | 'failure' | 'cancelled' | 'skipped';
+
+type ConditionContext = {
+  eventName: string;
+  ref: string;
+  sha: string;
+  matrixShard?: number;
+  results: Record<string, JobResult>;
+  outputs: Record<string, string | undefined>;
+  cancelled: boolean;
+};
+
+type Token = { kind: 'ident' | 'string' | 'number' | 'op' | 'lparen' | 'rparen'; value: string };
+
+function tokenize(expression: string): Token[] {
+  const tokens: Token[] = [];
+  let index = 0;
+  while (index < expression.length) {
+    const char = expression[index];
+    if (char === undefined) break;
+    if (/\s/.test(char)) {
+      index += 1;
+      continue;
+    }
+    if (char === '(') {
+      tokens.push({ kind: 'lparen', value: char });
+      index += 1;
+      continue;
+    }
+    if (char === ')') {
+      tokens.push({ kind: 'rparen', value: char });
+      index += 1;
+      continue;
+    }
+    const two = expression.slice(index, index + 2);
+    if (two === '&&' || two === '||' || two === '==' || two === '!=') {
+      tokens.push({ kind: 'op', value: two });
+      index += 2;
+      continue;
+    }
+    if (char === '!') {
+      tokens.push({ kind: 'op', value: char });
+      index += 1;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      const end = expression.indexOf(char, index + 1);
+      assert.ok(end > index, `unterminated string in condition: ${expression}`);
+      tokens.push({ kind: 'string', value: expression.slice(index + 1, end) });
+      index = end + 1;
+      continue;
+    }
+    if (/[0-9]/.test(char)) {
+      const match = /^[0-9]+/.exec(expression.slice(index));
+      assert.ok(match, `bad number in condition: ${expression}`);
+      tokens.push({ kind: 'number', value: match[0] });
+      index += match[0].length;
+      continue;
+    }
+    const identifier = /^[A-Za-z_][A-Za-z0-9_.-]*/.exec(expression.slice(index));
+    if (identifier) {
+      tokens.push({ kind: 'ident', value: identifier[0] });
+      index += identifier[0].length;
+      continue;
+    }
+    assert.fail(`unexpected token in condition at ${index}: ${expression}`);
+  }
+  return tokens;
+}
+
+function conditionExpression(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  const wrapped = /^\$\{\{\s*([\s\S]*?)\s*\}\}$/.exec(trimmed);
+  return (wrapped?.[1] ?? trimmed).trim();
+}
+
+function truthy(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'string') return value.length > 0;
+  if (typeof value === 'number') return value !== 0;
+  return Boolean(value);
+}
+
+function evaluateExpression(expression: string, context: ConditionContext): unknown {
+  const tokens = tokenize(expression);
+  let position = 0;
+  const peek = (): Token | undefined => tokens[position];
+  const next = (): Token => {
+    const token = tokens[position];
+    assert.ok(token, `unexpected end of condition: ${expression}`);
+    position += 1;
+    return token;
+  };
+  const expect = (kind: Token['kind'], value?: string): Token => {
+    const token = next();
+    assert.equal(token.kind, kind, `expected ${kind} in condition: ${expression}`);
+    if (value !== undefined) assert.equal(token.value, value);
+    return token;
+  };
+  const resolveIdentifier = (name: string): unknown => {
+    const parts = name.split('.');
+    if (parts[0] === 'github' && parts[1] === 'event_name') return context.eventName;
+    if (parts[0] === 'github' && parts[1] === 'ref') return context.ref;
+    if (parts[0] === 'github' && parts[1] === 'sha') return context.sha;
+    if (parts[0] === 'matrix' && parts[1] === 'shard') return context.matrixShard;
+    if (parts[0] === 'needs' && parts[2] === 'result' && parts[1]) {
+      return context.results[parts[1]] ?? 'skipped';
+    }
+    if (parts[0] === 'needs' && parts[2] === 'outputs' && parts[3] === 'mode' && parts[1]) {
+      return context.outputs[parts[1]] ?? '';
+    }
+    return '';
+  };
+  function parseOr(): unknown {
+    let left = parseAnd();
+    while (peek()?.kind === 'op' && peek()?.value === '||') {
+      next();
+      const right = parseAnd();
+      left = truthy(left) || truthy(right);
+    }
+    return left;
+  }
+  function parseAnd(): unknown {
+    let left = parseComparison();
+    while (peek()?.kind === 'op' && peek()?.value === '&&') {
+      next();
+      const right = parseComparison();
+      left = truthy(left) && truthy(right);
+    }
+    return left;
+  }
+  function parseComparison(): unknown {
+    const left = parseUnary();
+    const token = peek();
+    if (token?.kind === 'op' && (token.value === '==' || token.value === '!=')) {
+      next();
+      const right = parseUnary();
+      const equal = left === right;
+      return token.value === '==' ? equal : !equal;
+    }
+    return left;
+  }
+  function parseUnary(): unknown {
+    const token = peek();
+    if (token?.kind === 'op' && token.value === '!') {
+      next();
+      return !truthy(parseUnary());
+    }
+    return parsePrimary();
+  }
+  function parsePrimary(): unknown {
+    const token = next();
+    if (token.kind === 'lparen') {
+      const value = parseOr();
+      expect('rparen');
+      return value;
+    }
+    if (token.kind === 'string') return token.value;
+    if (token.kind === 'number') return Number(token.value);
+    if (token.kind === 'ident') {
+      if (token.value === 'true') return true;
+      if (token.value === 'false') return false;
+      if (token.value === 'null') return null;
+      if (peek()?.kind === 'lparen') {
+        next();
+        expect('rparen');
+        if (token.value === 'cancelled') return context.cancelled;
+        if (token.value === 'always') return true;
+        if (token.value === 'success') {
+          return Object.values(context.results).every(result => result === 'success');
+        }
+        if (token.value === 'failure') {
+          return Object.values(context.results).some(result => result === 'failure');
+        }
+        assert.fail(`unsupported status function ${token.value}`);
+      }
+      return resolveIdentifier(token.value);
+    }
+    assert.fail(`unexpected token ${token.value} in condition: ${expression}`);
+  }
+  const result = parseOr();
+  assert.equal(position, tokens.length, `unexpected trailing tokens in condition: ${expression}`);
+  return result;
+}
+
+function workflowJobScheduled(rawIf: string | undefined, needs: string[], context: ConditionContext): boolean {
+  const needsSucceeded = needs.every(name => (context.results[name] ?? 'skipped') === 'success');
+  const expression = conditionExpression(rawIf);
+  if (expression === undefined) return needsSucceeded;
+  const explicitStatus = /\b(?:always|success|failure|cancelled)\s*\(/.test(expression);
+  return (explicitStatus || needsSucceeded) && truthy(evaluateExpression(expression, context));
+}
+
+function stepConditionRuns(rawIf: string | undefined, context: ConditionContext): boolean {
+  const expression = conditionExpression(rawIf);
+  if (expression === undefined) return true;
+  return truthy(evaluateExpression(expression, context));
+}
+
+function jobNames(): string[] {
+  const lines = workflow.split('\n');
+  const jobsIndex = lines.findIndex(line => line === 'jobs:');
+  assert.ok(jobsIndex >= 0, 'jobs section is missing');
+  return lines
+    .slice(jobsIndex + 1)
+    .map(line => /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line)?.[1])
+    .filter((name): name is string => Boolean(name));
+}
+
+function parseNeeds(block: string): string[] {
+  const raw = (jobProps(block).get('needs') ?? '').trim();
+  if (!raw) return [];
+  const inner = raw.startsWith('[') ? raw.slice(1, -1) : raw;
+  return inner
+    .split(',')
+    .map(name => name.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean);
+}
+
+type WorkflowEvent = {
+  eventName: string;
+  ref: string;
+  sha: string;
+  classificationMode?: string;
+  outcomes?: Partial<Record<string, JobResult>>;
+};
+
+type SimulatedJob = { scheduled: boolean; result: JobResult };
+
+function simulateWorkflow(event: WorkflowEvent): Map<string, SimulatedJob> {
+  const names = jobNames();
+  const results: Record<string, JobResult> = {};
+  const outputs: Record<string, string | undefined> = {};
+  const simulated = new Map<string, SimulatedJob>();
+  const visiting = new Set<string>();
+  const visit = (name: string): void => {
+    if (name in results) return;
+    assert.ok(!visiting.has(name), `cycle at job ${name}`);
+    visiting.add(name);
+    const block = jobBlock(name);
+    const needs = parseNeeds(block);
+    for (const need of needs) visit(need);
+    const context: ConditionContext = {
+      eventName: event.eventName,
+      ref: event.ref,
+      sha: event.sha,
+      results,
+      outputs,
+      cancelled: false,
+    };
+    const scheduled = workflowJobScheduled(jobProps(block).get('if'), needs, context);
+    if (!scheduled) {
+      results[name] = 'skipped';
+      simulated.set(name, { scheduled: false, result: 'skipped' });
+      visiting.delete(name);
+      return;
+    }
+    const result = event.outcomes?.[name] ?? 'success';
+    results[name] = result;
+    if (name === 'classify' && result === 'success') {
+      outputs[name] = event.classificationMode ?? 'full';
+    }
+    simulated.set(name, { scheduled: true, result });
+    visiting.delete(name);
+  };
+  for (const name of names) visit(name);
+  return simulated;
+}
+
 test('one shard owns typecheck, lint and unit tests while every shard builds the head', () => {
   assert.match(workflow, /^on:$/m);
   assert.match(workflow, /^ {2}push:\n {4}branches: \[main\]$/m);
@@ -146,7 +416,7 @@ test('Pages publishes the packaged release bundle of the same head from shard 1 
   assert.ok(upload);
   assert.equal(
     upload.props.get('if'),
-    "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.shard == 1",
+    "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 1",
   );
   assert.match(upload.raw, /path: scene-lab\/release\/pages/);
 });
@@ -160,7 +430,7 @@ test('shard 1 stages the release package and smokes it after the browser gate', 
   assert.ok(upload, 'the pages upload exists');
 
   assert.equal(pack.props.get('if'), 'matrix.shard == 1');
-  assert.equal(pack.props.get('run'), 'npm run package:pages');
+  assert.equal(pack.props.get('run'), 'npm run package:pages -- --revision "${{ github.sha }}"');
   assert.equal(smoke.props.get('if'), 'matrix.shard == 1');
   assert.equal(smoke.props.get('run'), 'npm run release:smoke');
   assert.ok(browser.index < pack.index, 'the full browser gate runs before staging');
@@ -168,18 +438,136 @@ test('shard 1 stages the release package and smokes it after the browser gate', 
   assert.ok(smoke.index < upload.index, 'only the smoked package is uploaded');
 });
 
+test('main push runs check, stages the push revision, smokes and deploys without candidate classification', () => {
+  const sha = '379732e6fa4d683545229585d1bdc79b6593ade3';
+  const simulated = simulateWorkflow({ eventName: 'push', ref: 'refs/heads/main', sha });
+
+  assert.deepEqual(simulated.get('classify'), { scheduled: false, result: 'skipped' });
+  assert.deepEqual(simulated.get('check'), { scheduled: true, result: 'success' });
+  assert.deepEqual(simulated.get('deploy'), { scheduled: true, result: 'success' });
+
+  const steps = jobSteps(jobBlock('check'));
+  const pack = singleStepByName(steps, 'Package release Pages bundle');
+  const smoke = singleStepByName(steps, 'Release staging browser smoke');
+  const upload = steps.find(step => step.props.get('uses') === 'actions/upload-pages-artifact@v4');
+  assert.ok(upload, 'the Pages artifact upload exists');
+
+  assert.match(pack.props.get('run') ?? '', /\$\{\{\s*github\.sha\s*\}\}/, 'the package uses the actual main push SHA');
+  assert.equal(smoke.props.get('run'), 'npm run release:smoke');
+  assert.ok(pack.index < smoke.index, 'main push packages before the staging smoke');
+  assert.ok(smoke.index < upload.index, 'main push smokes before uploading the Pages artifact');
+
+  const context: ConditionContext = {
+    eventName: 'push',
+    ref: 'refs/heads/main',
+    sha,
+    matrixShard: 1,
+    results: { classify: 'skipped', check: 'success' },
+    outputs: {},
+    cancelled: false,
+  };
+  assert.equal(stepConditionRuns(upload.props.get('if'), context), true, 'main push shard 1 uploads Pages');
+  assert.equal(simulated.get('verdict')?.scheduled, true, 'the contract verdict still verifies the main push evidence');
+});
+
+test('a failed or cancelled main push release check keeps deployment blocked', () => {
+  for (const outcome of ['failure', 'cancelled'] as const) {
+    const simulated = simulateWorkflow({
+      eventName: 'push',
+      ref: 'refs/heads/main',
+      sha: '379732e6fa4d683545229585d1bdc79b6593ade3',
+      outcomes: { check: outcome },
+    });
+    assert.equal(simulated.get('check')?.result, outcome);
+    assert.deepEqual(simulated.get('deploy'), { scheduled: false, result: 'skipped' });
+  }
+});
+
+test('candidate events fail closed on classification and never publish Pages', () => {
+  const sha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const events = [
+    { eventName: 'pull_request', ref: 'refs/pull/768/merge' },
+    { eventName: 'merge_group', ref: 'refs/heads/gh-readonly-queue/main/pr-768-abc' },
+  ];
+  const upload = jobSteps(jobBlock('check')).find(
+    step => step.props.get('uses') === 'actions/upload-pages-artifact@v4',
+  );
+  assert.ok(upload, 'the Pages artifact upload exists');
+  const classificationDownload = singleStepByName(
+    jobSteps(jobBlock('verdict')),
+    'Download the classification evidence',
+  );
+  assert.doesNotMatch(workflow, /continue-on-error/);
+
+  for (const { eventName, ref } of events) {
+    const full = simulateWorkflow({ eventName, ref, sha, classificationMode: 'full' });
+    assert.deepEqual(full.get('classify'), { scheduled: true, result: 'success' });
+    assert.deepEqual(full.get('check'), { scheduled: true, result: 'success' });
+    assert.deepEqual(full.get('verdict'), { scheduled: true, result: 'success' });
+    assert.deepEqual(full.get('deploy'), { scheduled: false, result: 'skipped' });
+
+    const docsOnly = simulateWorkflow({ eventName, ref, sha, classificationMode: 'docs-only' });
+    assert.deepEqual(docsOnly.get('classify'), { scheduled: true, result: 'success' });
+    assert.deepEqual(docsOnly.get('check'), { scheduled: false, result: 'skipped' });
+    assert.deepEqual(docsOnly.get('verdict'), { scheduled: true, result: 'success' });
+    assert.deepEqual(docsOnly.get('deploy'), { scheduled: false, result: 'skipped' });
+
+    const failed = simulateWorkflow({
+      eventName,
+      ref,
+      sha,
+      classificationMode: 'full',
+      outcomes: { classify: 'failure', verdict: 'failure' },
+    });
+    assert.deepEqual(failed.get('classify'), { scheduled: true, result: 'failure' });
+    assert.deepEqual(failed.get('check'), { scheduled: false, result: 'skipped' });
+    assert.deepEqual(failed.get('verdict'), { scheduled: true, result: 'failure' });
+    assert.deepEqual(failed.get('deploy'), { scheduled: false, result: 'skipped' });
+    const failureContext: ConditionContext = {
+      eventName,
+      ref,
+      sha,
+      results: { classify: 'failure' },
+      outputs: {},
+      cancelled: false,
+    };
+    assert.equal(
+      stepConditionRuns(classificationDownload.props.get('if'), failureContext),
+      true,
+      `${eventName} still downloads classification evidence after a classification failure`,
+    );
+
+    const context: ConditionContext = {
+      eventName,
+      ref: 'refs/heads/main',
+      sha,
+      matrixShard: 1,
+      results: { classify: 'success', check: 'success' },
+      outputs: { classify: 'full' },
+      cancelled: false,
+    };
+    assert.equal(stepConditionRuns(upload.props.get('if'), context), false, `${eventName} never uploads Pages`);
+  }
+});
+
 test('a failed, cancelled or skipped check keeps deploy closed', () => {
   const check = jobBlock('check');
   const deploy = jobBlock('deploy');
   const deployProps = jobProps(deploy);
 
-  // The shard matrix is skipped only by the docs-only fast path. The
-  // classification job never runs on `push`, so the main deployment path
-  // always builds every shard.
-  assert.equal(jobProps(check).get('if'), "${{ needs.classify.outputs.mode != 'docs-only' }}");
+  // The shard matrix is skipped only by the docs-only fast path on candidate
+  // events. Push and workflow_dispatch always build every shard even though
+  // the classification job does not run and is skipped.
+  assert.equal(
+    jobProps(check).get('if'),
+    "${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}",
+  );
   assert.equal(jobProps(jobBlock('classify')).get('if'), "${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}");
   assert.equal(deployProps.get('needs'), 'check');
-  assert.equal(deployProps.get('if'), "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'");
+  assert.equal(
+    deployProps.get('if'),
+    "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group'",
+  );
 
   // GitHub only starts a job whose needs are all `success`; a matrix job is
   // `failure`/`cancelled` when any leg is. No status function in deploy may
