@@ -159,23 +159,25 @@ export class WorkerBrain {
     if (brain.prepared && p.stun <= 0 && !p.reaction) {
       const prepared = brain.prepared, ranged = prepared.kind === 'dirtFlick';
       const inReach = ranged ? inboundDirtThreat(s) : distance <= moves[prepared.kind].range + HIT_MEMORY_REACH_MARGIN;
+      // Recovery is still live only when the session still holds the observed execution
+      // past its active phase (#769). The armed punishUntil stays a recorded deadline for
+      // the poll, not a veto: s.time and the action timer accumulate apart, so the
+      // deadline can sit an epsilon behind a whiff the session has not cleaned up, or an
+      // epsilon ahead after that cleanup (#442).
+      const live = p.action;
+      const liveRecovery = live !== null && brain.observedExec !== null && live.exec === brain.observedExec
+        && live.time > moves[live.kind].windup + moves[live.kind].active;
       if (!inReach) brain.prepared = null;
       // The familiar move whiffed past — the observed execution connected nothing (#412):
       // the existing answers take over at the real distance. Recovery after a hit or a
       // block keeps the window; a successful block answers through the regular counter.
-      // The counter may start only inside the observed execution's own remaining life
-      // (#428): past its armed end the old whiff is stale and the held stance keeps
-      // waiting for the next observation instead of answering it. The deadline alone
-      // cannot decide the boundary (#442): s.time and the action timer accumulate in
-      // separate float sums, so on the completion step the drifted deadline can still
-      // sit an epsilon ahead of the clock. The live action must still be the very
-      // execution the poll observed (#446): the same base command is not enough, because a
-      // fresh heavy begun on the completion step of the old one passes that check. An
-      // execution with no id can never be answered — identity, not resemblance, opens the window.
+      // The counter may start only for that same execution while the session still holds
+      // it in recovery (#428, #769). A fresh move on the completion step is another
+      // execution and keeps the prepared defense (#446). An execution with no id can
+      // never be answered — identity, not resemblance, opens the window.
       else if (!ranged && brain.recovering && brain.observedAttack && !brain.observedOutcome
         && hitBaseCommand(brain.observedAttack) === hitBaseCommand(prepared.kind)
-        && brain.observedExec !== null && p.action?.exec === brain.observedExec
-        && s.time < brain.punishUntil) {
+        && liveRecovery) {
         brain.prepared = null;
         if (distance <= 320) {
           const kind = distance <= moves.shove.range ? 'shove' : 'poke';
