@@ -258,6 +258,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * muzzle released inside the far half of the hurtbox meets the facing guard it
  * faced at mid-range, and a moment recorded before the change replays with
  * another guarded-arrival outcome.
+ * Version 65 is that bump for the Worker's prepared counter on a still-live heavy
+ * (#769): the answer follows the observed execution and the session's current
+ * recovery phase, so the separately accumulated punish deadline can no longer veto
+ * a whiff the session has not cleaned up, and a moment recorded before the change
+ * replays with another counter on that last live step.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -265,7 +270,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 64;
+export const RULES_IDENTITY_VERSION = 65;
 
 export interface RulesIdentity { version: number; digest: string }
 

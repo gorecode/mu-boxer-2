@@ -51,6 +51,24 @@ function boundaryMoment(agencyStep: number): string {
  * is unfinished the Worker answers the moment he is free, and on the completion step the
  * window closes with the fight's own cleanup — no fresh poke, the stance kept.
  */
+/**
+ * The #769 edition: the same layout at fight time 5s with the heavy exactly at 0.6s.
+ * Six steps later the session still holds that heavy at 0.6499999999999998s, below its
+ * 0.65s end, while the accumulated deadline has drifted behind the clock.
+ */
+function driftedHeavyMoment(agencyStep: number): string {
+  const s = createFight('street', true);
+  s.phase = 'fighting'; s.training.dummy = 'cpu';
+  s.player.x = 600; s.worker.x = 900; s.player.facing = 1; s.worker.facing = -1; s.aiWait = 0;
+  s.time = 5;
+  recordOpponentHit(s, 'heavy', 'mid', 0, 1);
+  recordOpponentHit(s, 'heavy', 'mid', 0, 2);
+  s.player.action = { kind: 'heavy', time: 0.6, connected: false };
+  s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - agencyStep * dt + 1e-9, connected: false };
+  s.brain.timer = 0;
+  return serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+}
+
 function heavyMoment(agencyStep: number): string {
   const s = createFight('street', true);
   s.phase = 'fighting'; s.training.dummy = 'cpu';
@@ -191,6 +209,69 @@ test('an imported heavy whiff answers on the last live recovery step: the freed 
   expect(await attr(page, 'worker-prepared')).toBe('');
   expect(errors).toEqual([]);
 });
+
+test('an imported 5s heavy answers on step six while it is still live, and the cleanup step keeps the defense (#769)', async ({ page }, info) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await begin(page);
+  const path = info.outputPath('heavy-drifted-live-step.json');
+  await writeFile(path, driftedHeavyMoment(6));
+  await importMoment(page, path, 'heavy');
+  // Five real Step presses: the heavy is still the observed recovery and the Worker is still busy.
+  for (let i = 0; i < 5; i++) await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await attr(page, 'player-cel')).toBe('recovery');
+  expect(await attr(page, 'worker-action')).toBe('poke');
+  expect(await num(page, 'worker-action-time')).toBeGreaterThan(dt);
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  // The sixth press is the last live recovery step: the heavy is still below its .65s end,
+  // the Worker starts a fresh poke and the prepared defense is spent.
+  await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await attr(page, 'player-cel')).toBe('recovery');
+  expect(await num(page, 'player-action-time')).toBeCloseTo(0.6499999999999998, 12);
+  expect(await attr(page, 'worker-action')).toBe('poke');
+  expect(await num(page, 'worker-action-time')).toBeLessThanOrEqual(dt);
+  expect(await attr(page, 'worker-prepared')).toBe('');
+  expect(errors).toEqual([]);
+});
+
+test('an imported 5s heavy keeps the defense when the cleanup step clears it (#769)', async ({ page }, info) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await begin(page);
+  const path = info.outputPath('heavy-drifted-cleanup.json');
+  await writeFile(path, driftedHeavyMoment(7));
+  await importMoment(page, path, 'heavy');
+  for (let i = 0; i < 6; i++) await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('heavy');
+  expect(await attr(page, 'worker-action')).toBe('poke');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  // The seventh press clears the heavy and frees the Worker together. The old whiff stays unanswered.
+  await page.locator('#training-step').click();
+  expect(await attr(page, 'player-action')).toBe('');
+  expect(await attr(page, 'worker-action')).toBe('');
+  expect(await attr(page, 'worker-prepared')).toBe('heavy');
+  expect(errors).toEqual([]);
+});
+
+for (const [label, key, kind] of [['heavy', 'KeyK', 'heavy'], ['jab', 'KeyJ', 'jab']] as const) {
+  test(`a fresh ${label} pressed on the cleanup step of the imported 5s heavy keeps the prepared defense (#769)`, async ({ page }, info) => {
+    const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+    await begin(page);
+    const path = info.outputPath(`fresh-${label}-on-drifted-cleanup.json`);
+    await writeFile(path, driftedHeavyMoment(7));
+    await importMoment(page, path, 'heavy');
+    for (let i = 0; i < 6; i++) await page.locator('#training-step').click();
+    expect(await attr(page, 'worker-prepared')).toBe('heavy');
+    await page.locator('#arena').focus();
+    await page.keyboard.press(key);
+    await page.locator('#training-step').click();
+    expect(await attr(page, 'player-action')).toBe(kind);
+    expect(await num(page, 'player-action-time')).toBe(0);
+    expect(await attr(page, 'worker-action')).toBe('');
+    expect(await attr(page, 'worker-prepared')).toBe('heavy');
+    expect(errors).toEqual([]);
+  });
+}
 
 /**
  * The #446 boundary with the real device path: the sixth press completes the imported whiff,
