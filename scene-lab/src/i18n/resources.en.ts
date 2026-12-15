@@ -262,6 +262,7 @@ export const hud = {
     'precinct-office': "Officer's Office",
     shopfront: 'Outside the Shop',
     underpass: 'Underpass',
+    'mfc-queue': 'Public Services Center Queue',
   },
   guard: {
     label: 'GUARD',

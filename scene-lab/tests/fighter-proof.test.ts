@@ -168,7 +168,7 @@ test('the versus select state machine discovers the fixture through its roster',
   assert.equal(versusCharacter(state, 'p2', roster), 'scout');
   state = reduceVersusSelect(state, { type: 'confirm', seat: 'p2', token: 1 }, roster).state;
   assert.equal(state.phase, 'arena');
-  assert.deepEqual(state.arena?.options, ['courtyard', 'precinct-office', 'shopfront', 'underpass']);
+  assert.deepEqual(state.arena?.options, ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue']);
   state = reduceVersusSelect(state, { type: 'arena-confirm', seat: 'p1', token: 1 }, roster).state;
   assert.deepEqual(state.launch && { ...state.launch.lineup }, { p1: 'scout', p2: 'scout' });
   assert.equal(state.launch?.p2Controller, 'ai');
