@@ -263,6 +263,7 @@ export const hud = {
     shopfront: 'Outside the Shop',
     underpass: 'Underpass',
     'mfc-queue': 'Public Services Center Queue',
+    'dressing-room': "Angelika's Dressing Room",
   },
   guard: {
     label: 'GUARD',

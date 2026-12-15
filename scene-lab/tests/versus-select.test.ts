@@ -298,7 +298,7 @@ describe('versus mode: two players or CPU', () => {
     assert.equal(relaunched.launched[0]?.p2Controller, 'human');
   });
 
-  it('offers the shipped office, shopfront, underpass and mfc-queue arenas after any lineup for both two-player and CPU visits', () => {
+  it('offers the shipped office, shopfront, underpass, mfc-queue and dressing-room arenas after any lineup for both two-player and CPU visits', () => {
     for (const [p1, p2] of [['boxer', 'worker'], ['worker', 'officer'], ['officer', 'officer']] as const) {
       const p1Index = VERSUS_ROSTER.indexOf(p1);
       const p2Index = VERSUS_ROSTER.indexOf(p2);
@@ -312,7 +312,7 @@ describe('versus mode: two players or CPU', () => {
         confirm('p2', 2),
       ], createVersusSelectState(), ARENAS);
       assert.equal(two.state.phase, 'arena');
-      assert.deepEqual(two.state.arena, { options: ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue'], cursor: 0 });
+      assert.deepEqual(two.state.arena, { options: ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room'], cursor: 0 });
       const launched = run([
         { type: 'arena-move', seat: 'p1', token: 1, delta: 1 },
         { type: 'arena-confirm', seat: 'p1', token: 1 },
@@ -354,7 +354,7 @@ describe('versus mode: two players or CPU', () => {
         confirm('p2', 3),
       ], createVersusSelectState(), ARENAS);
       assert.equal(cpu.state.phase, 'arena');
-      assert.deepEqual(cpu.state.arena, { options: ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue'], cursor: 0 });
+      assert.deepEqual(cpu.state.arena, { options: ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room'], cursor: 0 });
       const cpuLaunched = run([
         { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
         { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
@@ -363,7 +363,7 @@ describe('versus mode: two players or CPU', () => {
       assert.equal(cpuLaunched.launched[0]?.p2Controller, 'ai');
       assert.equal(cpuLaunched.launched[0]?.arena, 'shopfront');
       assert.deepEqual(cpuLaunched.launched[0]?.lineup, { p1, p2 });
-
+      // A third move reaches the underpass, a fourth the dressing room, on the same visit.
       const cpuUnderpass = run([
         { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
         { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
@@ -373,7 +373,7 @@ describe('versus mode: two players or CPU', () => {
       assert.equal(cpuUnderpass.launched[0]?.arena, 'underpass');
       assert.equal(cpuUnderpass.launched[0]?.p2Controller, 'ai');
       assert.deepEqual(cpuUnderpass.launched[0]?.lineup, { p1, p2 });
-
+      // Later moves reach the queue, then the dressing room, on the same visit.
       const cpuMfcQueue = run([
         { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
         { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
@@ -384,6 +384,17 @@ describe('versus mode: two players or CPU', () => {
       assert.equal(cpuMfcQueue.launched[0]?.arena, 'mfc-queue');
       assert.equal(cpuMfcQueue.launched[0]?.p2Controller, 'ai');
       assert.deepEqual(cpuMfcQueue.launched[0]?.lineup, { p1, p2 });
+      const cpuDressing = run([
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-confirm', seat: 'p1', token: 3 },
+      ], cpu.state, ARENAS);
+      assert.equal(cpuDressing.launched[0]?.arena, 'dressing-room');
+      assert.equal(cpuDressing.launched[0]?.p2Controller, 'ai');
+      assert.deepEqual(cpuDressing.launched[0]?.lineup, { p1, p2 });
     }
   });
 

@@ -30,9 +30,9 @@ const descriptor = (overrides: Partial<ArenaDescriptor> & Pick<ArenaDescriptor, 
   ...overrides,
 });
 
-test('the shipped catalog declares the courtyard default, precinct office, shopfront, underpass and mfc-queue with approved art and availability', () => {
+test('the shipped catalog declares the courtyard default, precinct office, shopfront, underpass, mfc-queue and dressing-room with approved art and availability', () => {
   assert.equal(DEFAULT_ARENA_ID, 'courtyard');
-  assert.deepEqual(ARENAS.ids, ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue']);
+  assert.deepEqual(ARENAS.ids, ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room']);
   assert.equal(new Set(ARENAS.ids).size, ARENAS.ids.length);
   const courtyard = defaultArena();
   assert.equal(ARENAS.resolve().id, DEFAULT_ARENA_ID);
@@ -100,14 +100,28 @@ test('the shipped catalog declares the courtyard default, precinct office, shopf
   assert.equal(arenaImageUrl('mfc-queue'), publicAssetUrl('art/fight/mfc-queue.webp'));
   assert.equal(arenaThumbnailUrl('mfc-queue'), publicAssetUrl('art/fight/mfc-queue-thumb.webp'));
 
-  // Story and both Versus controllers see the office, shopfront, underpass and queue; solo modes keep the courtyard default.
-  assert.deepEqual(ARENAS.availableIn('story').map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue']);
+  const dressingRoom = ARENAS.resolve('dressing-room');
+  assert.equal(ARENAS.descriptor('dressing-room'), dressingRoom);
+  assert.equal(dressingRoom.image, 'art/fight/dressing-room.webp');
+  assert.equal(dressingRoom.thumbnail, 'art/fight/dressing-room-thumb.webp');
+  assert.deepEqual(dressingRoom.availability.modes, ['story', 'versus']);
+  assert.deepEqual(dressingRoom.availability.versusControllers, ['human', 'ai']);
+  assert.equal(dressingRoom.extras, undefined, 'the dressing room draws only the shared layers, never the courtyard extras');
+  assert.ok(Object.isFrozen(dressingRoom) && Object.isFrozen(dressingRoom.availability));
+  assert.equal(arenaName('dressing-room'), 'Гримёрная Анжелики');
+  assert.equal(i18n.t('hud:arenas.dressing-room', { lng: 'en' }), "Angelika's Dressing Room");
+  assert.equal(arenaImageUrl('dressing-room'), publicAssetUrl('art/fight/dressing-room.webp'));
+  assert.equal(arenaThumbnailUrl('dressing-room'), publicAssetUrl('art/fight/dressing-room-thumb.webp'));
+
+  // Story and both Versus controllers see the office, shopfront, underpass, queue and dressing room; solo modes keep the courtyard default.
+  assert.deepEqual(ARENAS.availableIn('story').map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room']);
   for (const controller of ['human', 'ai'] as const) {
-    assert.deepEqual(ARENAS.availableIn('versus', controller).map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue']);
+    assert.deepEqual(ARENAS.availableIn('versus', controller).map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room']);
     assert.equal(ARENAS.resolveFor('versus', 'precinct-office', controller).id, 'precinct-office');
     assert.equal(ARENAS.resolveFor('versus', 'shopfront', controller).id, 'shopfront');
     assert.equal(ARENAS.resolveFor('versus', 'underpass', controller).id, 'underpass');
     assert.equal(ARENAS.resolveFor('versus', 'mfc-queue', controller).id, 'mfc-queue');
+    assert.equal(ARENAS.resolveFor('versus', 'dressing-room', controller).id, 'dressing-room');
   }
   assert.deepEqual(ARENAS.availableIn('practice').map(entry => entry.id), ['courtyard']);
   assert.deepEqual(ARENAS.availableIn('standalone').map(entry => entry.id), ['courtyard']);
@@ -115,7 +129,8 @@ test('the shipped catalog declares the courtyard default, precinct office, shopf
   assert.equal(ARENAS.resolveFor('story', 'shopfront').id, 'shopfront');
   assert.equal(ARENAS.resolveFor('story', 'underpass').id, 'underpass');
   assert.equal(ARENAS.resolveFor('story', 'mfc-queue').id, 'mfc-queue');
-  for (const id of ['precinct-office', 'shopfront', 'underpass', 'mfc-queue'] as const) {
+  assert.equal(ARENAS.resolveFor('story', 'dressing-room').id, 'dressing-room');
+  for (const id of ['precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room'] as const) {
     assert.throws(() => ARENAS.resolveFor('practice', id), ArenaUnavailableError);
     assert.throws(() => ARENAS.resolveFor('standalone', id), ArenaUnavailableError);
   }
@@ -350,7 +365,12 @@ test('story looks up the authored arena on both real fights and future stub enco
   assert.equal(encounterArena(stageById('animator').encounter!), 'shopfront');
   assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
   assert.equal(stageById('animator').next, 'slider', 'the stub continuation stays unchanged');
-  for (const id of ['slider', 'service', 'queue', 'bandit'] as const) {
+  // The Angelika encounter stays a stub, but its authored location is already the dressing room.
+  assert.equal(stageArena(stageById('service')), 'dressing-room');
+  assert.equal(encounterArena(stageById('service').encounter!), 'dressing-room');
+  assert.equal(stubMessage('service'), 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.');
+  assert.equal(stageById('service').next, 'queue', 'the stub continuation stays unchanged');
+  for (const id of ['slider', 'queue', 'bandit'] as const) {
     const stage = stageById(id);
     const expected = id === 'slider' ? 'underpass' : id === 'queue' ? 'mfc-queue' : 'courtyard';
     assert.equal(stage.encounter?.kind, 'stub');
@@ -368,6 +388,7 @@ test('story looks up the authored arena on both real fights and future stub enco
   assert.equal(fightArena('worker'), 'courtyard');
   assert.equal(fightArena('precinct'), 'precinct-office');
   assert.equal(fightArena('animator'), 'shopfront', 'a future real fight at the animator inherits the authored shopfront');
+  assert.equal(fightArena('service'), 'dressing-room', 'a future real fight at the service inherits the authored dressing room');
   assert.throws(() => fightArena('prologue'), /no encounter arena/);
 });
 
@@ -416,6 +437,20 @@ test('versus accepts an arena independent of lineup and controller and rejects u
       assert.equal(matchup.arena, 'shopfront');
       assert.equal(matchup.arenas, ARENAS);
       assert.deepEqual(createVersusMatch(matchup).arena, 'shopfront');
+    }
+  }
+
+  // The shipped dressing room runs a Versus match with any registered lineup, both controllers.
+  for (const controller of ['human', 'ai'] as const) {
+    for (const lineup of [
+      { p1: 'boxer', p2: 'worker' },
+      { p1: 'worker', p2: 'boxer' },
+      { p1: 'officer', p2: 'officer' },
+    ]) {
+      const matchup = resolveVersusMatchup({ lineup, p2Controller: controller, fighters: FIGHTERS, arena: 'dressing-room' });
+      assert.equal(matchup.arena, 'dressing-room');
+      assert.equal(matchup.arenas, ARENAS);
+      assert.deepEqual(createVersusMatch(matchup).arena, 'dressing-room');
     }
   }
   assert.equal(resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, fighters: FIGHTERS }).arena, 'courtyard',

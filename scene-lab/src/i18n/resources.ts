@@ -263,6 +263,7 @@ export const hud = {
     shopfront: 'У магазина',
     underpass: 'Подземный переход',
     'mfc-queue': 'Очередь в МФЦ',
+    'dressing-room': 'Гримёрная Анжелики',
   },
   guard: {
     label: 'ЗАЩИТА',
