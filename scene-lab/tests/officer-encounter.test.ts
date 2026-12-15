@@ -9,7 +9,7 @@ import { moves } from '../src/fight/moves.ts';
 import { validateSpriteManifest, type SpriteManifest } from '../src/fight/sprite-sets.ts';
 import { FightSession } from '../src/fight/session.ts';
 import type { Fight } from '../src/fight/types.ts';
-import { fightCharacter, stubMessage, stages } from '../src/game/route.ts';
+import { fightCharacter, fightOpponent, stageOpponent, stages, temporaryEncounter } from '../src/game/route.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 const manifest: SpriteManifest = validateSpriteManifest(manifestJson);
@@ -28,23 +28,31 @@ function officerFight(): Fight {
   return state;
 }
 
-test('the story route selects the Worker then the Officer, and the precinct stub is gone', () => {
+test('the story route selects the Worker and Officer, and the five temporary dummy fights keep the narrative names', () => {
   assert.equal(fightCharacter('worker'), 'worker');
   assert.equal(fightCharacter('precinct'), 'officer');
-  assert.throws(() => fightCharacter('animator'), /no real fight/);
   assert.deepEqual(stages.find(stage => stage.id === 'precinct')!.encounter, {
     kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office',
   });
-  assert.throws(() => stubMessage('precinct'), /no stub fight/);
-  assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
-  // The Animator encounter stays a stub and carries the authored shopfront for the future real fight.
-  assert.deepEqual(stages.find(stage => stage.id === 'animator')!.encounter, {
-    kind: 'stub', opponent: 'Аниматор', message: 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.', arena: 'shopfront',
-  });
-  // The Angelika encounter stays a stub and carries the authored dressing room for the future real fight.
-  assert.deepEqual(stages.find(stage => stage.id === 'service')!.encounter, {
-    kind: 'stub', opponent: 'Анжелика', message: 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.', arena: 'dressing-room',
-  });
+  const temporary = {
+    animator: { opponent: 'Аниматор', arena: 'shopfront' },
+    slider: { opponent: 'Неформал', arena: 'underpass' },
+    service: { opponent: 'Анжелика', arena: 'dressing-room' },
+    queue: { opponent: 'Бабка', arena: 'mfc-queue' },
+    bandit: { opponent: 'Бандит', arena: 'mfc-manager-office' },
+  } as const;
+  for (const [id, authored] of Object.entries(temporary) as Array<[keyof typeof temporary, typeof temporary[keyof typeof temporary]]>) {
+    const stage = stages.find(entry => entry.id === id)!;
+    assert.equal(fightCharacter(id), 'story-dummy');
+    assert.equal(stage.encounter?.kind, 'fight');
+    assert.equal(stage.encounter?.character, 'story-dummy');
+    assert.equal(fightOpponent(stage), 'story-dummy');
+    assert.equal(stageOpponent(stage), authored.opponent);
+    assert.equal(stage.encounter?.arena, authored.arena);
+    assert.equal(temporaryEncounter(stage), true);
+  }
+  assert.throws(() => fightCharacter('prologue'), /no real fight/);
+  assert.throws(() => fightCharacter('epilogue'), /no real fight/);
 });
 
 test('the Officer walks in, takes a passive hit and answers at standing reach', () => {

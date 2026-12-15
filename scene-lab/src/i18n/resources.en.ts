@@ -217,11 +217,6 @@ export const game = {
     queue: 'Old woman',
     bandit: 'Bandit',
   },
-  stub: {
-    eyebrow: 'THE FIGHT IS STILL AHEAD',
-    continue: 'Continue the story',
-    back: 'Main menu',
-  },
   completed: {
     eyebrow: 'STORY COMPLETE',
     back: 'Main menu',
@@ -274,6 +269,7 @@ export const hud = {
     aria: 'Rounds left: {{name}}',
   },
   roundNote: 'ONE ROUND',
+  temporaryOpponent: 'Temporary opponent: dummy',
   aria: {
     shell: 'Fight arena',
     arena: 'Fight against the Worker.',

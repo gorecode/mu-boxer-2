@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ARENAS } from '../src/fight/arenas.ts';
+import { idleFallbackStatePose } from '../src/fight/boxer-animation.ts';
+import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
+import { createFightState, directionFrame, idleInput } from '../src/fight/state.ts';
+import { FightSession } from '../src/fight/session.ts';
+import type { DirectionFrame, Fight, InputEvent, PressButton } from '../src/fight/types.ts';
+import { stageArena, stageById, stageOpponent, temporaryEncounter, type StageId } from '../src/game/route.ts';
+
+const TEMPORARY_STAGES = ['animator', 'slider', 'service', 'queue', 'bandit'] as const;
+
+const AUTHORED: Record<(typeof TEMPORARY_STAGES)[number], { opponent: string; arena: string }> = {
+  animator: { opponent: 'Аниматор', arena: 'shopfront' },
+  slider: { opponent: 'Неформал', arena: 'underpass' },
+  service: { opponent: 'Анжелика', arena: 'dressing-room' },
+  queue: { opponent: 'Бабка', arena: 'mfc-queue' },
+  bandit: { opponent: 'Бандит', arena: 'mfc-manager-office' },
+};
+
+const neutral = (): DirectionFrame => directionFrame(idleInput());
+const frame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []): FightInput =>
+  ({ held: { ...neutral(), ...held }, events, jump: false, dodge: false });
+const press = (button: PressButton): InputEvent => ({ type: 'press', button });
+
+function sessionFor(id: StageId): { session: FightSession; s: Fight } {
+  const stage = stageById(id);
+  const encounter = stage.encounter!;
+  assert.equal(encounter.kind, 'fight');
+  const s = createFightState('street', false, {
+    p1: 'boxer', p2: encounter.character, controllers: { p1: 'human', p2: 'ai' },
+  });
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  session.start();
+  for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
+  assert.equal(s.phase, 'fighting');
+  return { session, s };
+}
+
+test('all five temporary Story stages author their narrative name, story-dummy identity and arena', () => {
+  for (const id of TEMPORARY_STAGES) {
+    const stage = stageById(id);
+    const encounter = stage.encounter;
+    assert.equal(encounter?.kind, 'fight');
+    assert.equal(encounter?.temporary, true);
+    assert.equal(encounter?.opponent, AUTHORED[id].opponent);
+    assert.equal(stageOpponent(stage), AUTHORED[id].opponent, `${id}: narrative name`);
+    assert.equal(encounter?.character, 'story-dummy');
+    assert.equal(FIGHTERS.descriptor(encounter!.character).id, 'story-dummy');
+    assert.equal(stageArena(stage), AUTHORED[id].arena);
+    assert.equal(encounter?.arena, AUTHORED[id].arena);
+    assert.equal(ARENAS.resolveFor('story', encounter!.arena).id, AUTHORED[id].arena);
+    assert.equal(temporaryEncounter(stage), true);
+  }
+  assert.equal(stageById('worker').encounter?.character, 'worker');
+  assert.equal(stageById('precinct').encounter?.character, 'officer');
+  assert.equal(temporaryEncounter(stageById('worker')), false);
+  assert.equal(temporaryEncounter(stageById('precinct')), false);
+});
+
+test('the passive dummy cannot win a Story placeholder on time without contact despite the lower max HP', () => {
+  for (const id of TEMPORARY_STAGES) {
+    const fixture = sessionFor(id);
+    const { session, s } = fixture;
+    assert.equal(s.player.maxHp, 200);
+    assert.equal(s.worker.maxHp, 90);
+    // No input at all: the real round runs through countdown and the full timer
+    // with both fighters at full health, then the ending clock.
+    for (let i = 0; i < 12_000 && s.phase === 'fighting'; i++) session.stepFrame(idleFightInput());
+    assert.equal(s.player.hp, 200);
+    assert.equal(s.worker.hp, 90);
+    assert.equal(s.hits, 0);
+    assert.equal(s.ending?.reason, 'time');
+    assert.equal(s.ending?.result, 'draw', `${id}: no-contact timeout is not a free win for the lower-HP dummy`);
+    for (let i = 0; i < 400 && s.phase === 'ending'; i++) session.stepFrame(idleFightInput());
+    assert.equal(s.phase, 'draw');
+    session.dispose();
+  }
+});
+
+test('ordinary Boxer contacts knock out the temporary dummy and reach the usual win result on every stage', () => {
+  for (const id of TEMPORARY_STAGES) {
+    const fixture = sessionFor(id);
+    const { session, s } = fixture;
+    let hurtSeen = false;
+    let landed = 0;
+    const attack = (button: PressButton): void => {
+      session.stepFrame(frame({}, [press(button)]));
+      for (let i = 0; i < 240 && s.player.action !== null; i++) {
+        session.stepFrame(frame());
+        if (idleFallbackStatePose('story-dummy', s.worker, FIGHTERS) === 1) hurtSeen = true;
+      }
+      if (s.worker.reaction !== null) landed++;
+      for (let i = 0; i < 200 && s.phase === 'fighting' && (s.worker.reaction !== null || s.worker.hurt > 0 || s.worker.stun > 0); i++) {
+        session.stepFrame(frame());
+      }
+    };
+    for (let round = 0; round < 24 && s.phase === 'fighting'; round++) {
+      for (let i = 0; i < 1800 && Math.abs(s.worker.x - s.player.x) > 210; i++) {
+        session.stepFrame(frame({ right: s.worker.x > s.player.x, left: s.worker.x < s.player.x }));
+      }
+      const before = s.worker.hp;
+      attack(round % 2 === 0 ? 'light' : 'heavy');
+      if (s.worker.hp < before) landed++;
+    }
+    assert.ok(landed >= 1, `${id}: landing contacts moved the dummy`);
+    assert.ok(hurtSeen, `${id}: the mannequin hurt drawing played on contact`);
+    assert.equal(s.worker.hp, 0);
+    assert.equal(s.ending?.reason, 'ko');
+    assert.equal(s.ending?.result, 'win');
+    for (let i = 0; i < 400 && s.phase === 'ending'; i++) session.stepFrame(idleFightInput());
+    assert.equal(s.phase, 'win');
+    assert.equal(s.player.hp, 200);
+    session.dispose();
+  }
+});

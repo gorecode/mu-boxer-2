@@ -468,13 +468,7 @@
   .game-root:has(> .game-quick-system) .game-dev-scroll { padding-right: calc(10px + 44px); }
 }
 
-.game-stub, .game-completed { width: 100%; max-width: none; height: 100%; margin: 0; padding: clamp(24px, 6vmin, 56px) 24px; display: grid; justify-items: center; align-content: center; text-align: center; gap: 10px; overflow-y: auto; }
-.game-stub-name { margin: 0; font-family: Impact, 'Arial Narrow', sans-serif; font-size: clamp(30px, 4.4vw, 54px); letter-spacing: 1px; color: #f4dec7; text-shadow: 0 3px 0 #150a08, 0 0 28px #e06b3933; }
-.game-stub-text { margin: 6px 0 16px; max-width: 420px; font-size: 14px; line-height: 1.6; color: #cbb7ab; }
-.game-stub .text-button { min-height: 44px; padding: 10px 6px; font-size: 12px; }
-@media (max-width: 540px) {
-  .game-stub .text-button { font-size: 14px; }
-}
+.game-completed { width: 100%; max-width: none; height: 100%; margin: 0; padding: clamp(24px, 6vmin, 56px) 24px; display: grid; justify-items: center; align-content: center; text-align: center; gap: 10px; overflow-y: auto; }
 
 .game-fight {
   position: relative;
@@ -721,6 +715,7 @@
   .game-fight #player-technique,
   .game-fight .touch-controls { grid-column: 2; min-width: 0; min-height: 0; }
   .game-fight .toolbar { grid-row: 1; height: 32px; min-height: 0; flex-wrap: nowrap; gap: 6px; overflow: hidden; border-bottom: 0; }
+  .game-fight .fight-stage-label { padding: 2px 6px; font-size: 11px; line-height: 1.15; }
   .game-fight .toolbar .toolbar-actions { flex-wrap: nowrap; gap: 10px; }
   .game-fight .toolbar button { padding: 6px 0; font-size: 9px; white-space: nowrap; }
   .game-fight #guard-state { grid-row: 2; padding: 3px 8px; font-size: 9px; line-height: 1.35; }
@@ -790,7 +785,7 @@
   .game-menu { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
   .game-menu-card { padding: 4px 14px; }
   .game-menu-item { min-height: 48px; font-size: 13px; }
-  .game-stub, .game-completed { padding: 24px 14px; }
+  .game-completed { padding: 24px 14px; }
   .game-fight .fight-page { padding: 6px max(6px, env(safe-area-inset-right)) 12px max(6px, env(safe-area-inset-left)); }
 }
 

@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, winWithPad } from './gamepad-helpers.ts';
+import { installPad, winPassiveWithKeys, winWithPad } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { campaignStorageKey, encodeCampaign } from '../src/game/campaign.ts';
@@ -212,24 +212,41 @@ test('an exited chapter survives reload, Continue reopens it, and New Game repla
 
 test('Continue reaches a later chapter and the epilogue across reloads and clears once the run completes', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop route');
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.setViewportSize({ width: 1366, height: 768 });
   await seedCampaign(page, 'queue');
   await openGame(page);
 
-  // The saved chapter's cutscene and its stub card continue the authored route.
+  // The saved chapter's cutscene opens its temporary fight on the authored arena.
   await page.locator('#continue').click();
-  await playStage(page, 'queue', { screen: 'stub', stage: 'queue' });
-  await expect(page.locator('#stub-continue')).toBeVisible();
-  await page.locator('#stub-continue').click();
+  await playStage(page, 'queue', { screen: 'fight', stage: 'queue' });
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await winPassiveWithKeys(page)).toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await page.locator('#fight-continue').click();
 
   // A reload in the middle of the Bandit chapter keeps the checkpoint.
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
   expect(await storedStage(page)).toBe('bandit');
   await reloadGame(page);
   await page.locator('#continue').click();
-  await playStage(page, 'bandit', { screen: 'stub', stage: 'bandit' });
-  await page.locator('#stub-continue').click();
+  await playStage(page, 'bandit', { screen: 'fight', stage: 'bandit' });
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await winPassiveWithKeys(page)).toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await page.locator('#fight-continue').click();
 
   // The epilogue itself is a resumable chapter: reload before it plays out.
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');

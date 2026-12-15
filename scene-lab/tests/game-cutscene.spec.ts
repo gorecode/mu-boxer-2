@@ -276,9 +276,10 @@ test('the epilogue keeps «За ВСЁ» → siren → fade → «КОНЕЦ» w
   for (const stage of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
     await ready(stage);
     await page.locator('#fixture-end-scene').click();
-    await expect(body).toHaveAttribute('data-screen', 'stub');
-    await expect(page.locator('#stub')).toContainText(stageById(stage).encounter!.opponent);
-    await page.locator('#stub-continue').click();
+    await expect(body).toHaveAttribute('data-screen', 'fight');
+    await expect(body).toHaveAttribute('data-stage', stage);
+    await expect(page.locator('#fight-stub')).toContainText(stageById(stage).encounter!.opponent);
+    await page.locator('#fight-win').click();
   }
   await ready('epilogue');
   await expect(cutscene).toHaveAttribute('data-playing', 'true');

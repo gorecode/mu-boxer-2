@@ -2,8 +2,8 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { skipIntro } from './cutscene-input.ts';
 import { scenes } from '../src/scenes.ts';
+import { winPassiveWithKeys } from './gamepad-helpers.ts';
 
 const preview = harness.previewBase;
 const shopfrontHost = harness.devUrl('/tests/fixtures/shopfront-story.html');
@@ -22,13 +22,17 @@ interface OpenOptions {
   renderScale?: number;
   locale?: 'ru' | 'en';
   cameraEnabled?: boolean;
+  campaignStage?: 'animator';
 }
 
-async function openGame(page: Page, { renderScale = 0.25, locale = 'ru', cameraEnabled = true }: OpenOptions = {}): Promise<void> {
-  await page.addInitScript(({ locale, cameraEnabled }) => localStorage.setItem('mu-boxer.settings', JSON.stringify({
-    version: 1, locale, difficulty: 'warmup', soundEnabled: false,
-    dev: { showHitboxes: false, combatCameraEnabled: cameraEnabled },
-  })), { locale, cameraEnabled });
+async function openGame(page: Page, { renderScale = 0.25, locale = 'ru', cameraEnabled = true, campaignStage }: OpenOptions = {}): Promise<void> {
+  await page.addInitScript(({ locale, cameraEnabled, campaignStage }) => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1, locale, difficulty: 'warmup', soundEnabled: false,
+      dev: { showHitboxes: false, combatCameraEnabled: cameraEnabled },
+    }));
+    if (campaignStage) localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: campaignStage }));
+  }, { locale, cameraEnabled, campaignStage });
   await page.clock.install({ time: new Date('2026-12-15T09:00:00Z') });
   await page.goto(`${preview}/game.html?renderScale=${renderScale}`);
   await page.clock.pauseAt(new Date('2026-12-15T10:00:00Z'));
@@ -51,73 +55,6 @@ function artRequests(page: Page): string[] {
     if (url.includes('/art/fight/')) requests.push(url.split('/').pop() ?? url);
   });
   return requests;
-}
-
-async function startToWorkerFight(page: Page): Promise<void> {
-  await page.locator('#new-game').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-  await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  await skipIntro(page);
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await skipIntro(page);
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'worker');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await skipIntro(page);
-  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expect(body(page)).toHaveAttribute('data-stage', 'worker');
-  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-  await page.clock.runFor(1800);
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-}
-
-async function winFightWithKeys(page: Page): Promise<void> {
-  await arena(page).focus();
-  for (let i = 0; i < 300; i++) {
-    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
-    const px = await number(page, 'player-x');
-    const wx = await number(page, 'worker-x');
-    const key = wx >= px ? 'KeyD' : 'KeyA';
-    await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
-    await page.keyboard.down(key);
-    await page.clock.runFor(120);
-    await page.keyboard.press('KeyJ');
-    await page.clock.runFor(220);
-  }
-  await page.keyboard.up('KeyA');
-  await page.keyboard.up('KeyD');
-  await page.clock.runFor(3000);
-}
-
-async function winWorkerToPrecinctCutscene(page: Page): Promise<void> {
-  await winFightWithKeys(page);
-  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
-  await expect(body(page)).toHaveAttribute('data-result', 'win');
-  await page.locator('#fight-continue').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
-  await expect(body(page)).toHaveAttribute('data-stage', 'precinct');
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'precinct');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-}
-
-async function enterPrecinctFight(page: Page, mode: 'natural' | 'skip'): Promise<void> {
-  if (mode === 'natural') {
-    await page.clock.runFor(duration('precinct') + 500);
-  } else {
-    await skipIntro(page);
-  }
-  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expect(body(page)).toHaveAttribute('data-stage', 'precinct');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'precinct-office');
-  await expect(arena(page)).toHaveAttribute('data-arena', 'precinct-office');
-  await expect(body(page)).toHaveAttribute('data-arena', 'precinct-office');
-}
-
-async function startOfficerFight(page: Page): Promise<void> {
-  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
-  await page.clock.runFor(1800);
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
 interface Pixel { r: number; g: number; b: number }
@@ -209,51 +146,43 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   }
 }
 
-test('the Animator chapter stays a stub on the production route and keeps its slider continuation', async ({ page }, info) => {
+test('the Animator chapter runs the temporary dummy fight on the shopfront and keeps its slider continuation', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(300_000);
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
   await page.setViewportSize({ width: 1366, height: 768 });
-  await openGame(page);
+  await openGame(page, { campaignStage: 'animator' });
 
-  await startToWorkerFight(page);
-  await winWorkerToPrecinctCutscene(page);
-  await enterPrecinctFight(page, 'skip');
-  await startOfficerFight(page);
-  await winFightWithKeys(page);
+  await page.locator('#continue').click();
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'animator');
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(duration('animator') + 500);
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expect(body(page)).toHaveAttribute('data-stage', 'animator');
+  await expect(body(page)).toHaveAttribute('data-arena', 'shopfront');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'shopfront');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Аниматор');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-arena', 'shopfront');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  expect(requests).toContain(SHOPFRONT_PLATE);
+  expect(requests).not.toContain(YARD_PLATE);
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await page.locator('#fight-continue').click();
-  await expect(body(page)).toHaveAttribute('data-stage', 'animator');
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'animator');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.screenshot({ path: info.outputPath('animator-lead-in-1366x768-ru-full.png') });
-  if (process.env.CAPTURE_ISSUE_784 === '1') {
-    mkdirSync(shots, { recursive: true });
-    copyFileSync(info.outputPath('animator-lead-in-1366x768-ru-full.png'), path.join(shots, 'animator-lead-in-1366x768-ru-full.png'));
-  }
-
-  // The chapter end still opens the stub screen with its approved message, not a fight.
-  requests.length = 0;
-  await page.clock.runFor(duration('animator') + 500);
-  await expect(body(page)).toHaveAttribute('data-screen', 'stub');
-  await expect(body(page)).toHaveAttribute('data-stage', 'animator');
-  await expect(body(page)).toHaveAttribute('data-arena', '');
-  await expect(page.locator('#stub-opponent')).toHaveText('Аниматор');
-  await expect(page.locator('#stub-text')).toHaveText('Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
-  expect(requests.filter(name => name.endsWith('.webp')), 'the stub mounts no fight host and loads no arena plate').toEqual([]);
-  await page.screenshot({ path: info.outputPath('animator-stub-1366x768-ru-full.png') });
-  if (process.env.CAPTURE_ISSUE_784 === '1') {
-    copyFileSync(info.outputPath('animator-stub-1366x768-ru-full.png'), path.join(shots, 'animator-stub-1366x768-ru-full.png'));
-  }
-
-  // The approved continuation to slider is unchanged.
-  await page.locator('#stub-continue').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'slider');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'slider');
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(errors).toEqual([]);
 });
 

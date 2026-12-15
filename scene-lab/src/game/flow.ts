@@ -46,11 +46,6 @@ export interface FightScreen {
   result: Outcome | null;
 }
 
-export interface StubScreen {
-  kind: 'stub';
-  stage: StageId;
-}
-
 export interface CompletedScreen {
   kind: 'completed';
 }
@@ -84,7 +79,6 @@ export type Screen =
   | MenuScreen
   | CutsceneScreen
   | FightScreen
-  | StubScreen
   | DevScreen
   | SettingsScreen
   | VersusSelectScreen
@@ -124,7 +118,6 @@ export type FlowAction =
   | { type: 'fight-continue'; token: number }
   | { type: 'fight-retry'; token: number }
   | { type: 'quit-to-menu'; token: number }
-  | { type: 'stub-continue' }
   | { type: 'back-to-menu' }
   | { type: 'open-dev-tools' }
   | { type: 'dev-back' }
@@ -161,7 +154,7 @@ export function currentToken(state: FlowState): number | undefined {
 
 export function currentStage(state: FlowState): StageId | undefined {
   const { screen } = state;
-  return screen.kind === 'cutscene' || screen.kind === 'fight' || screen.kind === 'stub'
+  return screen.kind === 'cutscene' || screen.kind === 'fight'
     ? screen.stage
     : undefined;
 }
@@ -226,9 +219,6 @@ function finishCutscene(state: FlowState): FlowState {
   const definition = stageById(screen.stage);
   if (definition.encounter?.kind === 'fight') {
     return launched(state, (token) => fight(screen.stage, token));
-  }
-  if (definition.encounter?.kind === 'stub') {
-    return { ...state, screen: { kind: 'stub', stage: screen.stage } };
   }
   return advance(state, screen.stage);
 }
@@ -356,13 +346,8 @@ export function reduceFlow(state: FlowState, action: FlowAction, arenas: ArenaRe
       return toMenu(state);
     }
 
-    case 'stub-continue': {
-      if (screen.kind !== 'stub') return state;
-      return advance(state, screen.stage);
-    }
-
     case 'back-to-menu': {
-      if (screen.kind !== 'completed' && screen.kind !== 'stub') return state;
+      if (screen.kind !== 'completed') return state;
       return toMenu(state);
     }
 
