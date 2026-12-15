@@ -420,6 +420,30 @@ test('the Slider chapter stays a stub on the authored underpass arena and contin
   }
 });
 
+test('the Queue chapter stays a stub on the authored mfc-queue arena and continues to bandit', () => {
+  const animator = finishCutscene(winFight(precinctFight()));
+  assert.deepEqual(animator.screen, { kind: 'stub', stage: 'animator' });
+  const sliderStub = finishCutscene(act(animator, { type: 'stub-continue' }));
+  assert.deepEqual(sliderStub.screen, { kind: 'stub', stage: 'slider' });
+  const serviceStub = finishCutscene(act(sliderStub, { type: 'stub-continue' }));
+  assert.deepEqual(serviceStub.screen, { kind: 'stub', stage: 'service' });
+  const queue = act(serviceStub, { type: 'stub-continue' });
+  assert.equal(queue.screen.kind, 'cutscene');
+  assert.equal(currentStage(queue), 'queue');
+
+  for (const transition of ['scene-end', 'scene-skip'] as const) {
+    const context = ready(queue);
+    assert.equal(context.screen.kind, 'cutscene');
+    const stub = act(context, { type: transition, token: token(context) });
+    assert.deepEqual(stub.screen, { kind: 'stub', stage: 'queue' });
+    assert.equal(currentStage(stub), 'queue');
+    assert.equal(fightArena('queue'), 'mfc-queue');
+    const next = act(stub, { type: 'stub-continue' });
+    assert.equal(next.screen.kind, 'cutscene');
+    assert.equal(currentStage(next), 'bandit');
+  }
+});
+
 test('a fight waits for the result screen, then a win and the continue button before the next chapter', () => {
   const state = workerFight();
   assert.equal(state.screen.kind, 'fight');

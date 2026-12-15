@@ -30,9 +30,9 @@ const descriptor = (overrides: Partial<ArenaDescriptor> & Pick<ArenaDescriptor, 
   ...overrides,
 });
 
-test('the shipped catalog declares the courtyard default, precinct office, shopfront, underpass and dressing-room with approved art and availability', () => {
+test('the shipped catalog declares the courtyard default, precinct office, shopfront, underpass, mfc-queue and dressing-room with approved art and availability', () => {
   assert.equal(DEFAULT_ARENA_ID, 'courtyard');
-  assert.deepEqual(ARENAS.ids, ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'dressing-room']);
+  assert.deepEqual(ARENAS.ids, ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room']);
   assert.equal(new Set(ARENAS.ids).size, ARENAS.ids.length);
   const courtyard = defaultArena();
   assert.equal(ARENAS.resolve().id, DEFAULT_ARENA_ID);
@@ -87,6 +87,19 @@ test('the shipped catalog declares the courtyard default, precinct office, shopf
   assert.equal(arenaImageUrl('underpass'), publicAssetUrl('art/fight/underpass.webp'));
   assert.equal(arenaThumbnailUrl('underpass'), publicAssetUrl('art/fight/underpass-thumb.webp'));
 
+  const mfcQueue = ARENAS.resolve('mfc-queue');
+  assert.equal(ARENAS.descriptor('mfc-queue'), mfcQueue);
+  assert.equal(mfcQueue.image, 'art/fight/mfc-queue.webp');
+  assert.equal(mfcQueue.thumbnail, 'art/fight/mfc-queue-thumb.webp');
+  assert.deepEqual(mfcQueue.availability.modes, ['story', 'versus']);
+  assert.deepEqual(mfcQueue.availability.versusControllers, ['human', 'ai']);
+  assert.equal(mfcQueue.extras, undefined, 'the public-services queue draws only the shared layers, never the courtyard extras');
+  assert.ok(Object.isFrozen(mfcQueue) && Object.isFrozen(mfcQueue.availability));
+  assert.equal(arenaName('mfc-queue'), 'Очередь в МФЦ');
+  assert.equal(i18n.t('hud:arenas.mfc-queue', { lng: 'en' }), 'Public Services Center Queue');
+  assert.equal(arenaImageUrl('mfc-queue'), publicAssetUrl('art/fight/mfc-queue.webp'));
+  assert.equal(arenaThumbnailUrl('mfc-queue'), publicAssetUrl('art/fight/mfc-queue-thumb.webp'));
+
   const dressingRoom = ARENAS.resolve('dressing-room');
   assert.equal(ARENAS.descriptor('dressing-room'), dressingRoom);
   assert.equal(dressingRoom.image, 'art/fight/dressing-room.webp');
@@ -100,13 +113,14 @@ test('the shipped catalog declares the courtyard default, precinct office, shopf
   assert.equal(arenaImageUrl('dressing-room'), publicAssetUrl('art/fight/dressing-room.webp'));
   assert.equal(arenaThumbnailUrl('dressing-room'), publicAssetUrl('art/fight/dressing-room-thumb.webp'));
 
-  // Story and both Versus controllers see the office, shopfront, underpass and dressing room; solo modes keep the courtyard default.
-  assert.deepEqual(ARENAS.availableIn('story').map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'dressing-room']);
+  // Story and both Versus controllers see the office, shopfront, underpass, queue and dressing room; solo modes keep the courtyard default.
+  assert.deepEqual(ARENAS.availableIn('story').map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room']);
   for (const controller of ['human', 'ai'] as const) {
-    assert.deepEqual(ARENAS.availableIn('versus', controller).map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'dressing-room']);
+    assert.deepEqual(ARENAS.availableIn('versus', controller).map(entry => entry.id), ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room']);
     assert.equal(ARENAS.resolveFor('versus', 'precinct-office', controller).id, 'precinct-office');
     assert.equal(ARENAS.resolveFor('versus', 'shopfront', controller).id, 'shopfront');
     assert.equal(ARENAS.resolveFor('versus', 'underpass', controller).id, 'underpass');
+    assert.equal(ARENAS.resolveFor('versus', 'mfc-queue', controller).id, 'mfc-queue');
     assert.equal(ARENAS.resolveFor('versus', 'dressing-room', controller).id, 'dressing-room');
   }
   assert.deepEqual(ARENAS.availableIn('practice').map(entry => entry.id), ['courtyard']);
@@ -114,8 +128,9 @@ test('the shipped catalog declares the courtyard default, precinct office, shopf
   assert.equal(ARENAS.resolveFor('story', 'precinct-office').id, 'precinct-office');
   assert.equal(ARENAS.resolveFor('story', 'shopfront').id, 'shopfront');
   assert.equal(ARENAS.resolveFor('story', 'underpass').id, 'underpass');
+  assert.equal(ARENAS.resolveFor('story', 'mfc-queue').id, 'mfc-queue');
   assert.equal(ARENAS.resolveFor('story', 'dressing-room').id, 'dressing-room');
-  for (const id of ['precinct-office', 'shopfront', 'underpass', 'dressing-room'] as const) {
+  for (const id of ['precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room'] as const) {
     assert.throws(() => ARENAS.resolveFor('practice', id), ArenaUnavailableError);
     assert.throws(() => ARENAS.resolveFor('standalone', id), ArenaUnavailableError);
   }
@@ -221,6 +236,59 @@ test('the underpass entry uses the approved Slider story handoff plate and thumb
   assert.equal(ARENAS.resolveFor('story', stageArena(upgraded)!).image, underpass.image);
 });
 
+test('the mfc-queue entry uses the approved public-services queue handoff plate and thumbnail and serves every registered lineup', () => {
+  const runtimeArt = (file: string): Buffer => readFileSync(new URL(`../public/art/fight/${file}`, import.meta.url));
+  const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
+  const plate = runtimeArt('mfc-queue.webp');
+  const thumbnail = runtimeArt('mfc-queue-thumb.webp');
+  assert.equal(plate.subarray(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(plate.subarray(8, 12).toString('ascii'), 'WEBP');
+  assert.equal(thumbnail.subarray(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(thumbnail.subarray(8, 12).toString('ascii'), 'WEBP');
+  assert.equal(sha256(plate), 'abc4ea0b3199189edccba8c52edc94dd9c514b41c80990463dd980226a41222e');
+  assert.equal(plate.length, 516062);
+  assert.equal(sha256(thumbnail), '50ba6c0f72e67d9d6c1fc28f3b29d6397d0696e91399a12fd49cf0b185840c0c');
+  assert.equal(thumbnail.length, 51970);
+
+  const mfcQueue = ARENAS.resolveFor('story', 'mfc-queue');
+  assert.equal(mfcQueue.id, 'mfc-queue');
+  assert.equal(mfcQueue.image, 'art/fight/mfc-queue.webp');
+  assert.equal(mfcQueue.thumbnail, 'art/fight/mfc-queue-thumb.webp');
+  for (const controller of ['human', 'ai'] as const) {
+    for (const p1 of FIGHTERS.ids) {
+      for (const p2 of FIGHTERS.ids) {
+        const matchup = resolveVersusMatchup({ lineup: { p1, p2 }, p2Controller: controller, fighters: FIGHTERS, arena: mfcQueue.id });
+        assert.equal(matchup.arena, mfcQueue.id);
+        assert.equal(ARENAS.descriptor(matchup.arena).image, mfcQueue.image);
+      }
+    }
+  }
+
+  const queue = stageById('queue');
+  assert.deepEqual(queue.encounter, {
+    kind: 'stub',
+    opponent: 'Бабка',
+    message: 'Заглушка боя с Бабкой. После победы Боксёр прошёл бы к окошку.',
+    arena: 'mfc-queue',
+  });
+  assert.equal(queue.next, 'bandit');
+  assert.equal(stageArena(queue), 'mfc-queue');
+  assert.equal(encounterArena(queue.encounter!), 'mfc-queue');
+  assert.equal(fightArena('queue'), 'mfc-queue');
+  assert.equal(ARENAS.resolveFor('story', fightArena('queue')).image, mfcQueue.image);
+  assert.equal(arenaImageUrl(fightArena('queue')), publicAssetUrl(mfcQueue.image));
+
+  // A future real fight upgrade keeps the authored route arena without a second selection rule.
+  const upgraded: Stage = {
+    id: 'queue',
+    scene: 'queue',
+    encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: fightArena('queue') },
+    next: 'bandit',
+  };
+  assert.equal(stageArena(upgraded), 'mfc-queue');
+  assert.equal(ARENAS.resolveFor('story', stageArena(upgraded)!).image, mfcQueue.image);
+});
+
 test('the catalog rejects duplicate ids and malformed descriptors', () => {
   assert.throws(() => defineArenaRegistry([descriptor({ id: 'yard' }), descriptor({ id: 'yard' })]), ArenaDescriptorError);
   const invalid: Array<[string, ArenaDescriptor]> = [
@@ -304,9 +372,10 @@ test('story looks up the authored arena on both real fights and future stub enco
   assert.equal(stageById('service').next, 'queue', 'the stub continuation stays unchanged');
   for (const id of ['slider', 'queue', 'bandit'] as const) {
     const stage = stageById(id);
+    const expected = id === 'slider' ? 'underpass' : id === 'queue' ? 'mfc-queue' : 'courtyard';
     assert.equal(stage.encounter?.kind, 'stub');
-    assert.equal(stageArena(stage), id === 'slider' ? 'underpass' : 'courtyard');
-    assert.equal(encounterArena(stage.encounter!), id === 'slider' ? 'underpass' : 'courtyard');
+    assert.equal(stageArena(stage), expected);
+    assert.equal(encounterArena(stage.encounter!), expected);
   }
   const fixtureStub: Stage = {
     id: 'animator',
