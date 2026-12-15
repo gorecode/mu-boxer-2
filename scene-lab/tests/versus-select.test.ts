@@ -312,7 +312,7 @@ describe('versus mode: two players or CPU', () => {
         confirm('p2', 2),
       ], createVersusSelectState(), ARENAS);
       assert.equal(two.state.phase, 'arena');
-      assert.deepEqual(two.state.arena, { options: ['courtyard', 'precinct-office'], cursor: 0 });
+      assert.deepEqual(two.state.arena, { options: ['courtyard', 'precinct-office', 'underpass'], cursor: 0 });
       const launched = run([
         { type: 'arena-move', seat: 'p1', token: 1, delta: 1 },
         { type: 'arena-confirm', seat: 'p1', token: 1 },
@@ -324,6 +324,15 @@ describe('versus mode: two players or CPU', () => {
         arena: 'precinct-office',
       }]);
 
+      // Two right moves select the underpass independently of the lineup.
+      const underpass = run([
+        { type: 'arena-move', seat: 'p1', token: 1, delta: 1 },
+        { type: 'arena-move', seat: 'p1', token: 1, delta: 1 },
+        { type: 'arena-confirm', seat: 'p1', token: 1 },
+      ], two.state, ARENAS);
+      assert.equal(underpass.launched[0]?.arena, 'underpass');
+      assert.deepEqual(underpass.launched[0]?.lineup, { p1, p2 });
+
       const cpu = run([
         { type: 'mode', mode: 'cpu' },
         join('p1', 3),
@@ -333,7 +342,7 @@ describe('versus mode: two players or CPU', () => {
         confirm('p2', 3),
       ], createVersusSelectState(), ARENAS);
       assert.equal(cpu.state.phase, 'arena');
-      assert.deepEqual(cpu.state.arena, { options: ['courtyard', 'precinct-office'], cursor: 0 });
+      assert.deepEqual(cpu.state.arena, { options: ['courtyard', 'precinct-office', 'underpass'], cursor: 0 });
       const cpuLaunched = run([
         { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
         { type: 'arena-confirm', seat: 'p1', token: 3 },
@@ -341,6 +350,15 @@ describe('versus mode: two players or CPU', () => {
       assert.equal(cpuLaunched.launched[0]?.p2Controller, 'ai');
       assert.equal(cpuLaunched.launched[0]?.arena, 'precinct-office');
       assert.deepEqual(cpuLaunched.launched[0]?.lineup, { p1, p2 });
+
+      const cpuUnderpass = run([
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-confirm', seat: 'p1', token: 3 },
+      ], cpu.state, ARENAS);
+      assert.equal(cpuUnderpass.launched[0]?.arena, 'underpass');
+      assert.equal(cpuUnderpass.launched[0]?.p2Controller, 'ai');
+      assert.deepEqual(cpuUnderpass.launched[0]?.lineup, { p1, p2 });
     }
   });
 
