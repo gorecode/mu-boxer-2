@@ -433,9 +433,13 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     dash: b.dash === undefined ? initialDashMemory() : parseDashMemory(b.dash, s),
   };
   if (brain.hitSeq < Math.max(0, ...brain.history.map(r => r.application))) s.bad('hitSeq');
-  // The execution counter (#410) never runs behind an id the moment still carries; a file
-  // written before #410 has no field and derives it from the restored actions and history.
-  const issued = Math.max(0, player.action?.exec ?? 0, worker.action?.exec ?? 0, ...brainHistory.map(r => r.exec ?? 0));
+  // The execution counter (#410) never runs behind an id the moment still carries.
+  // The observed execution is one of those ids after the action that wore it has left
+  // the seats and the hit history (#773): a missing counter derives from that mark, and
+  // an explicit counter below it is rejected before the snapshot is applied. A file
+  // written before #410 has no counter and derives it from whatever it still carries;
+  // a file written before #446 has no observed execution, so that id does not raise the mark.
+  const issued = Math.max(0, player.action?.exec ?? 0, worker.action?.exec ?? 0, brain.observedExec ?? 0, ...brainHistory.map(r => r.exec ?? 0));
   const actionSeq = v.actionSeq === undefined ? issued : s.int(v.actionSeq, issued, 1e9, 'actionSeq');
   // Files written before #461 carry no leftover-overlap marker: the pair loads as already apart.
   const dashResidual = v.dashResidual === undefined ? false : s.bool(v.dashResidual, 'dashResidual');
