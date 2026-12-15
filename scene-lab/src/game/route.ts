@@ -50,7 +50,7 @@ export interface Stage {
 export const stages: readonly Stage[] = [
   { id: 'prologue', scene: 'prologue', encounter: null, next: 'worker' },
   { id: 'worker', scene: 'worker', encounter: { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: DEFAULT_ARENA_ID }, next: 'precinct' },
-  { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: DEFAULT_ARENA_ID }, next: 'animator' },
+  { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office' }, next: 'animator' },
   { id: 'animator', scene: 'animator', encounter: { kind: 'stub', opponent: 'Аниматор', message: 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.', arena: DEFAULT_ARENA_ID }, next: 'slider' },
   { id: 'slider', scene: 'slider', encounter: { kind: 'stub', opponent: 'Неформал', message: 'Заглушка боя с Неформалом. После победы Боксёр продолжил бы путь к зданию МФЦ.', arena: DEFAULT_ARENA_ID }, next: 'service' },
   { id: 'service', scene: 'service', encounter: { kind: 'stub', opponent: 'Анжелика', message: 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.', arena: DEFAULT_ARENA_ID }, next: 'queue' },

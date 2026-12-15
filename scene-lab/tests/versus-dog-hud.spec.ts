@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { driveToTimeUp, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Issue #644: the dog call is repeatable within a round, so the versus HUD
@@ -43,10 +44,12 @@ async function openLineup(
     await press(`#versus-card-${p2}`);
     await press('#versus-ready-p1');
     await press('#versus-ready-p2');
+    await confirmArenaStep(page);
   } else {
     await press('#versus-ready-p1');
     await press(`#versus-card-${p2}`);
     await press('#versus-ready-p2');
+    await confirmArenaStep(page);
   }
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   const arena = page.locator('#arena');

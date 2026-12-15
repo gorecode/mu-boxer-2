@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The real Versus menu answers arrows on the CPU opponent picker (#539). The
@@ -46,6 +47,7 @@ test('arrows select and confirm every CPU opponent through the focused picker', 
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await page.screenshot({ path: path.join(shots, 'cpu-pick-arrow-worker-1366x768-ru.png') });
   await page.keyboard.press('Enter');
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-worker');
 
   // Officer: the pick wraps backwards from the first card.
@@ -53,6 +55,7 @@ test('arrows select and confirm every CPU opponent through the focused picker', 
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-officer');
 
   // Boxer: the P1 group still walks the pick, and a forward press wraps
@@ -65,6 +68,7 @@ test('arrows select and confirm every CPU opponent through the focused picker', 
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-boxer');
 });
 

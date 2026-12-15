@@ -9,6 +9,7 @@ import { FightReplayRecorder, checkFightReplay, parseFightReplay, replayArenaId,
 import { FightSession } from '../src/fight/session.ts';
 import { fightReplayFinal } from '../src/fight/replay.ts';
 import { currentRulesIdentity } from '../src/fight/rules-identity.ts';
+import { i18n } from '../src/i18n/index.ts';
 import type { DirectionFrame } from '../src/fight/types.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 import { encounterArena, fightArena, stageArena, stageById, type Stage } from '../src/game/route.ts';
@@ -27,9 +28,9 @@ const descriptor = (overrides: Partial<ArenaDescriptor> & Pick<ArenaDescriptor, 
   ...overrides,
 });
 
-test('the shipped catalog declares one unique courtyard default with approved art and availability', () => {
+test('the shipped catalog declares the courtyard default and the precinct office with approved art and availability', () => {
   assert.equal(DEFAULT_ARENA_ID, 'courtyard');
-  assert.deepEqual(ARENAS.ids, ['courtyard']);
+  assert.deepEqual(ARENAS.ids, ['courtyard', 'precinct-office']);
   assert.equal(new Set(ARENAS.ids).size, ARENAS.ids.length);
   const courtyard = defaultArena();
   assert.equal(ARENAS.resolve().id, DEFAULT_ARENA_ID);
@@ -44,6 +45,31 @@ test('the shipped catalog declares one unique courtyard default with approved ar
   assert.equal(arenaName('courtyard'), 'Двор у участкового');
   assert.equal(arenaImageUrl('courtyard'), publicAssetUrl('art/fight/arena.webp'));
   assert.equal(arenaThumbnailUrl('courtyard'), publicAssetUrl('art/fight/arena-thumb.webp'));
+
+  const office = ARENAS.resolve('precinct-office');
+  assert.equal(ARENAS.descriptor('precinct-office'), office);
+  assert.equal(office.image, 'art/fight/precinct-office.webp');
+  assert.equal(office.thumbnail, 'art/fight/precinct-office-thumb.webp');
+  assert.deepEqual(office.availability.modes, ['story', 'versus']);
+  assert.deepEqual(office.availability.versusControllers, ['human', 'ai']);
+  assert.equal(office.extras, undefined, 'the office draws only the shared layers, never the courtyard extras');
+  assert.ok(Object.isFrozen(office) && Object.isFrozen(office.availability));
+  assert.equal(arenaName('precinct-office'), 'Кабинет участкового');
+  assert.equal(i18n.t('hud:arenas.precinct-office', { lng: 'en' }), "Officer's Office");
+  assert.equal(arenaImageUrl('precinct-office'), publicAssetUrl('art/fight/precinct-office.webp'));
+  assert.equal(arenaThumbnailUrl('precinct-office'), publicAssetUrl('art/fight/precinct-office-thumb.webp'));
+
+  // Story and both Versus controllers see the office; solo modes keep the courtyard default.
+  assert.deepEqual(ARENAS.availableIn('story').map(entry => entry.id), ['courtyard', 'precinct-office']);
+  for (const controller of ['human', 'ai'] as const) {
+    assert.deepEqual(ARENAS.availableIn('versus', controller).map(entry => entry.id), ['courtyard', 'precinct-office']);
+    assert.equal(ARENAS.resolveFor('versus', 'precinct-office', controller).id, 'precinct-office');
+  }
+  assert.deepEqual(ARENAS.availableIn('practice').map(entry => entry.id), ['courtyard']);
+  assert.deepEqual(ARENAS.availableIn('standalone').map(entry => entry.id), ['courtyard']);
+  assert.equal(ARENAS.resolveFor('story', 'precinct-office').id, 'precinct-office');
+  assert.throws(() => ARENAS.resolveFor('practice', 'precinct-office'), ArenaUnavailableError);
+  assert.throws(() => ARENAS.resolveFor('standalone', 'precinct-office'), ArenaUnavailableError);
 });
 
 test('the catalog rejects duplicate ids and malformed descriptors', () => {
@@ -115,7 +141,7 @@ test('shared validation is distinct from mode eligibility and lists filter by mo
 
 test('story looks up the authored arena on both real fights and future stub encounters', () => {
   assert.equal(stageArena(stageById('worker')), 'courtyard');
-  assert.equal(stageArena(stageById('precinct')), 'courtyard');
+  assert.equal(stageArena(stageById('precinct')), 'precinct-office');
   for (const id of ['prologue', 'epilogue'] as const) assert.equal(stageArena(stageById(id)), null);
   for (const id of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
     const stage = stageById(id);
@@ -132,6 +158,7 @@ test('story looks up the authored arena on both real fights and future stub enco
   assert.equal(stageArena(fixtureStub), FIXTURE_ALLEY_ID);
   assert.equal(encounterArena(fixtureStub.encounter!), FIXTURE_ALLEY_ID);
   assert.equal(fightArena('worker'), 'courtyard');
+  assert.equal(fightArena('precinct'), 'precinct-office');
   assert.throws(() => fightArena('prologue'), /no encounter arena/);
 });
 
@@ -154,6 +181,20 @@ test('versus accepts an arena independent of lineup and controller and rejects u
   assert.equal(defaultMatchup.arena, 'courtyard');
   assert.equal(defaultMatchup.arenas, ARENAS);
   assert.throws(() => resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, fighters: FIGHTERS, arena: 'missing' }), UnknownArenaError);
+
+  // The shipped catalog offers the office independently of fighter selection and controller.
+  for (const controller of ['human', 'ai'] as const) {
+    for (const lineup of [
+      { p1: 'boxer', p2: 'worker' },
+      { p1: 'worker', p2: 'boxer' },
+      { p1: 'officer', p2: 'officer' },
+    ]) {
+      assert.equal(
+        resolveVersusMatchup({ lineup, p2Controller: controller, fighters: FIGHTERS, arena: 'precinct-office' }).arena,
+        'precinct-office',
+      );
+    }
+  }
 
   // The catalog decides Versus eligibility, not the fighter registry or controller.
   const humanOnly = defineArenaRegistry([{

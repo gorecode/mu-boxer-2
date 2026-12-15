@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Browser acceptance of #573: the Versus pause guide shows the Officer's
@@ -26,6 +27,7 @@ async function openVersus(page: Page, p1: string, p2: string): Promise<void> {
   await page.locator(`#versus-card-${p2}`).click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);
@@ -77,6 +79,7 @@ test.describe('touch-only versus guide', () => {
     await page.locator('#versus-ready-p1').tap();
     // The CPU seat keeps its default Boxer, the issue's touch pairing.
     await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page);
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);

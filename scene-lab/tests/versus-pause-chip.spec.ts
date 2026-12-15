@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Issue #355: the versus pause chip owns the fourth HUD column. The P2 plate
@@ -39,6 +40,7 @@ async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: strin
   await page.locator(`#versus-card-${p2}`).click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);

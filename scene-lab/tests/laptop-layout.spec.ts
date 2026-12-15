@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 // Issue #322: MacBook Pro 2019 laptop conditions. The reproduced conditions are
 // CSS-viewports only (retina DPR does not change CSS layout), so the matrix pins
@@ -129,6 +130,7 @@ test('the versus select keeps seats, roster and exit usable at laptop sizes', as
   }
   await page.click('#versus-ready-p1');
   await page.click('#versus-ready-p2');
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus', { timeout: 20_000 });
 });
 
