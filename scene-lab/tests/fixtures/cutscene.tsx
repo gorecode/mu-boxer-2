@@ -11,7 +11,7 @@ configure({ enforceActions: 'always' });
 
 /** Test shell around the real flow: menu, stubs and the ending are plain buttons, so a test can walk the route. */
 function Harness() {
-  const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
+  const [state, dispatch] = useReducer((current: ReturnType<typeof createFlowState>, action: Parameters<typeof reduceFlow>[1]) => reduceFlow(current, action), undefined, createFlowState);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const { screen } = state;
   useEffect(() => {
