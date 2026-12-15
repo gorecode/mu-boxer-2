@@ -1,6 +1,7 @@
 import { FIGHTERS } from '../fight/fighters.ts';
 import { fighterName } from '../fight/presentation.ts';
-import { checkFightReplay, FightReplayRunner, LOCAL_BUILD, parseFightReplay, REPLAY_STEP, type FightReplay, type ReplayCheck } from '../fight/replay.ts';
+import { checkFightReplay, FightReplayRunner, LOCAL_BUILD, parseFightReplay, REPLAY_STEP, replayArenaId, type FightReplay, type ReplayCheck } from '../fight/replay.ts';
+import { ARENAS, DEFAULT_ARENA_ID, type ArenaId } from '../fight/arenas.ts';
 import { FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
 import { i18n } from '../i18n/index.ts';
 import { installEscapeReturnPanel } from '../return-panel.ts';
@@ -54,6 +55,10 @@ let replay: FightReplay | null = null;
 let runner: FightReplayRunner | null = null;
 let assets: Assets | null = null;
 let renderer: FightRenderer | null = null;
+/** Arena of the loaded renderer and of the current/pending load; stale art never paints. */
+let loadedArenaId: ArenaId | null = null;
+let requestedArenaId: ArenaId | null = null;
+let artAbort: AbortController | undefined;
 let playing = false;
 let accumulator = 0;
 let last = 0;
@@ -158,6 +163,7 @@ function updateHud(): void {
 function draw(): void {
   updateHud();
   updateSeek();
+  canvas.dataset.arena = replay ? replayArenaId(replay) : loadedArenaId ?? requestedArenaId ?? '';
   if (!runner) {
     canvas.dataset.ready = String(!!renderer);
     canvas.dataset.step = '0';
@@ -280,6 +286,14 @@ function publishImport(generation: number, text: string): void {
     if (isCurrent(generation)) reportImportError(error);
     return;
   }
+  let arenaId: ArenaId;
+  try {
+    // Presentation boundary: a replay resolves its arena through the shared catalog.
+    arenaId = ARENAS.resolve(replayArenaId(parsed)).id;
+  } catch (error) {
+    if (isCurrent(generation)) reportImportError(error);
+    return;
+  }
   let next: FightReplayRunner;
   try {
     next = new FightReplayRunner(parsed);
@@ -291,8 +305,17 @@ function publishImport(generation: number, text: string): void {
     disposeRunner(next);
     return;
   }
+  // Art of another location must not paint the newly accepted recording while
+  // its own plate is loading; the accepted runner and validation stay live.
+  if (loadedArenaId !== arenaId) {
+    assets = null;
+    renderer = null;
+    loadedArenaId = null;
+    clearCanvas();
+  }
   replay = parsed;
   swapRunner(next, false);
+  ensureArenaArt(arenaId);
   syncControls();
   summary.textContent = `Сборка ${parsed.build === 'local' ? 'local · SHA неизвестен' : parsed.build} · ${parsed.truncated ? 'запись ограничена по длительности · ' : ''}финал ${parsed.final.phase}`;
   runCheck();
@@ -356,6 +379,10 @@ function frame(now: number): void {
   if (dirty) { draw(); dirty = false; }
 }
 
+function clearCanvas(): void {
+  canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+}
+
 function attachRenderer(loaded: Assets): void {
   assets = loaded;
   renderer = new FightRenderer(canvas, loaded, matchMedia('(prefers-reduced-motion: reduce)').matches, () => {
@@ -365,29 +392,54 @@ function attachRenderer(loaded: Assets): void {
   renderer.clear();
 }
 
+/** Requests the requested recording arena once; a matching in-flight or loaded plate is reused. */
+function ensureArenaArt(arenaId: ArenaId): void {
+  if (loadedArenaId === arenaId && renderer) return;
+  if (requestedArenaId === arenaId && artAbort) return;
+  void loadArena(arenaId);
+}
+
 /**
- * The arena line owns every art outcome. The file line keeps the latest import
- * or validation result, so a late manifest failure cannot hide it; Play and
- * restart stay tied to the renderer through syncControls.
+ * The arena line owns every art outcome for the requested arena. The file line
+ * keeps the latest import or validation result, so a late manifest failure
+ * cannot hide it; Play and restart stay tied to the matching renderer through
+ * syncControls. A newer request aborts the pending one and a stale answer never
+ * attaches or repaints.
  */
-async function load(): Promise<void> {
+async function loadArena(arenaId: ArenaId): Promise<void> {
   const token = ++artToken;
+  artAbort?.abort();
+  const controller = new AbortController();
+  artAbort = controller;
+  requestedArenaId = arenaId;
+  if (loadedArenaId !== arenaId) {
+    assets = null;
+    renderer = null;
+    loadedArenaId = null;
+    clearCanvas();
+  }
   setArenaStatus('loading', ARENA_LOADING);
+  syncControls();
+  dirty = true;
+  draw();
   try {
-    const loaded = await loadAssets();
-    if (token !== artToken) return;
+    const loaded = await loadAssets({ signal: controller.signal, arena: arenaId });
+    if (token !== artToken || !mounted) return;
+    loadedArenaId = arenaId;
     attachRenderer(loaded);
     setArenaStatus('ready', ARENA_READY);
     syncControls();
     dirty = true;
     draw();
   } catch (error) {
-    if (token !== artToken) return;
+    if (token !== artToken || !mounted || controller.signal.aborted) return;
     const message = error instanceof Error ? error.message : 'Не удалось подготовить рисунки.';
     setArenaStatus('error', `${message} Арена не готова, поэтому проигрывание недоступно; проверка файла работает.`);
     syncControls();
     dirty = true;
     draw();
+  } finally {
+    if (artAbort === controller) artAbort = undefined;
   }
 }
 
@@ -421,7 +473,7 @@ function resumeSession(): void {
 }
 
 draw();
-void load();
+void loadArena(DEFAULT_ARENA_ID);
 raf = requestAnimationFrame(frame);
 window.addEventListener('pagehide', () => { retireSession(); });
 window.addEventListener('pageshow', event => { if (event.persisted) resumeSession(); });

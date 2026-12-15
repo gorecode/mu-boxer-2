@@ -242,6 +242,9 @@ export const hud = {
     worker: 'WORKER',
     officer: 'OFFICER',
   },
+  arenas: {
+    courtyard: 'Yard by the Precinct',
+  },
   guard: {
     label: 'GUARD',
   },

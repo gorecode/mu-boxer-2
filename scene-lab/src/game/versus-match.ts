@@ -1,3 +1,4 @@
+import { ARENAS, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
 import { seatCanScore } from '../fight/cpu-policy.ts';
 import type { RoundOutcome } from '../fight/pvp.ts';
 import type { FighterRegistry } from '../fight/fighters.ts';
@@ -23,6 +24,10 @@ export interface VersusMatchup {
   readonly lineup: VersusLineup;
   readonly p2Controller: ControllerKind;
   readonly fighters: FighterRegistry;
+  /** The resolved arena identity bound for the whole match; independent of the seated fighters. */
+  readonly arena: ArenaId;
+  /** Shared arena catalog that validated the selected location and the mode eligibility. */
+  readonly arenas: ArenaRegistry;
 }
 
 export interface VersusMatchupSource {
@@ -31,18 +36,28 @@ export interface VersusMatchupSource {
   p2Controller?: ControllerKind;
   /** The descriptor registry both seats resolve by. Required: no internal Versus call may fall back to a fresh default (#715). */
   fighters: FighterRegistry;
+  /** Arena identity for the match; absent keeps the explicit default courtyard. */
+  arena?: ArenaId;
+  /** Shared arena catalog; defaults to the shipped one. */
+  arenas?: ArenaRegistry;
 }
 
 /**
  * Resolves the matchup once: both seats are registered names, the controller is
- * the resolved kind, and the whole context is frozen — a later mutation of the
- * registration input cannot change the active match.
+ * the resolved kind, the arena is eligible for Versus under that controller, and
+ * the whole context is frozen — a later mutation of the registration input
+ * cannot change the active match.
  */
 export function resolveVersusMatchup(source: VersusMatchupSource): VersusMatchup {
+  const p2Controller = controllerOf(source.p2Controller);
+  const arenas = source.arenas ?? ARENAS;
+  const arena = arenas.resolveFor('versus', source.arena, p2Controller);
   return Object.freeze({
     lineup: Object.freeze(assertLineup(source.lineup, source.fighters)),
-    p2Controller: controllerOf(source.p2Controller),
+    p2Controller,
     fighters: source.fighters,
+    arena: arena.id,
+    arenas,
   });
 }
 
@@ -58,6 +73,8 @@ export interface VersusMatchState {
   lineup: VersusLineup;
   /** Who drives seat p2 for the whole match; seat p1 is always human. */
   p2Controller: ControllerKind;
+  /** Arena identity bound to the live match; rematch and later rounds keep it. */
+  arena: ArenaId;
   score: Record<Seat, number>;
   targetWins: number;
   phase: VersusMatchPhase;
@@ -83,7 +100,7 @@ export type VersusMatchEvent =
   | { type: 'quit' }
   | { type: 'rematch' }
   | { type: 'reselect' }
-  | { type: 'confirm'; lineup: VersusLineup; p2Controller?: ControllerKind };
+  | { type: 'confirm'; lineup: VersusLineup; p2Controller?: ControllerKind; arena?: ArenaId };
 
 export type VersusMatchIntent =
   | { type: 'launch'; launchId: number; matchup: VersusMatchup; releaseHeld: true }
@@ -139,6 +156,7 @@ export function createVersusMatch(matchup: VersusMatchup, devices?: Partial<Vers
   return {
     lineup: matchup.lineup,
     p2Controller: matchup.p2Controller,
+    arena: matchup.arena,
     score: emptyScore(),
     targetWins: VERSUS_TARGET_WINS,
     phase: 'between',
@@ -162,6 +180,7 @@ function launch(state: VersusMatchState, matchup: VersusMatchup, score: Record<S
       ...state,
       lineup: matchup.lineup,
       p2Controller: matchup.p2Controller,
+      arena: matchup.arena,
       score,
       phase: 'round',
       launchId,
@@ -272,8 +291,14 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
     case 'confirm': {
       if (state.phase !== 'select' || state.suspended) return idle(state);
       // A new accepted selection resolves a new context under the same source
-      // registry: no internal event reaches for a fresh default (#715).
-      const next = resolveVersusMatchup({ lineup: event.lineup, p2Controller: event.p2Controller, fighters: matchup.fighters });
+      // registry and catalog: no internal event reaches for a fresh default (#715).
+      const next = resolveVersusMatchup({
+        lineup: event.lineup,
+        p2Controller: event.p2Controller,
+        fighters: matchup.fighters,
+        arena: event.arena ?? matchup.arena,
+        arenas: matchup.arenas,
+      });
       return launch(state, next, emptyScore());
     }
     default: {

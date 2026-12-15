@@ -15,6 +15,7 @@ import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18
 import { applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from './shell.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive, fighterName } from './presentation.ts';
 import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
+import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
 import { idleFallbackPose, idleFallbackWalkPosition } from './boxer-animation.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
@@ -89,6 +90,15 @@ export interface FightAppOptions {
    * app follows the seated descriptors — no per-mode selector, no slot art.
    */
   fighters?: FighterRegistry;
+  /**
+   * Explicit arena identity for this presentation; absent keeps the mode's
+   * default courtyard. A mode entry validates the id through the shared catalog.
+   */
+  arena?: ArenaId;
+  /** Shared arena catalog used to resolve and load the presentation; defaults to the shipped catalog. */
+  arenas?: ArenaRegistry;
+  /** Consumer mode for arena eligibility; absent infers practice from a practice mount, else standalone. */
+  arenaMode?: ArenaMode;
   /** Shared game sound setting; applied to fight audio on start and change. */
   soundEnabled?: boolean;
   /** DEV hitbox overlay chosen in settings; applied to every draw. */
@@ -121,6 +131,8 @@ export interface FightApp {
   readonly frames: number;
   /** The lineup both seats currently run. */
   readonly lineup: { p1: CharacterId; p2: CharacterId };
+  /** The arena resolved once for this presentation. */
+  readonly arena: ArenaId;
   load(): Promise<void>;
   start(): void;
   pause(): void;
@@ -319,6 +331,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const page = options.page ?? false;
   /** The registry both seats, every label and every drawing resolve by (#517). */
   const fighters: FighterRegistry = options.fighters ?? FIGHTERS;
+  // One arena resolved at the mode entry: retries, restarts and resets reuse it.
+  const arenas = options.arenas ?? ARENAS;
+  const arenaMode = options.arenaMode ?? (options.practice ? 'practice' : 'standalone');
+  const arena = arenas.resolveFor(arenaMode, options.arena);
   const query = <T extends HTMLElement>(id: string): T | null => root.querySelector<T>(`#${id}`);
   const required = <T extends HTMLElement>(id: string): T => {
     const node = query<T>(id);
@@ -805,6 +821,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('getupProgress', getup.state?.phase === 'getup' ? getup.state.progress.toFixed(3) : '');
     hud.dataset('getupDeadline', getup.state?.deadline != null ? Math.max(0, getup.state.deadline - fight.time).toFixed(3) : '');
     hud.dataset('phase', phase);
+    hud.dataset('arena', arena.id);
     hud.dataset('loaded', renderer ? 'true' : 'false');
     const view = camera.view();
     hud.dataset('camera', camera.active ? 'on' : 'off');
@@ -890,7 +907,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     setLoadNote({ key: 'hud:load.prepare' });
     try {
-      const loaded = await loadAssets({ signal: controller.signal });
+      const loaded = await loadAssets({ signal: controller.signal, arena: arena.id, arenas });
       if (closed || generation !== loadGeneration) return;
       assets = loaded;
       renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale), fighters);
@@ -1107,6 +1124,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     get closed() { return closed; },
     get frames() { return frames; },
     get lineup() { return lineup; },
+    get arena() { return arena.id; },
     load,
     start(): void { if (closed || fight.phase !== 'menu') return; if (!renderer) { void load(); return; } reset(); },
     pause: setPause,
