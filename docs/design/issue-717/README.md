@@ -27,10 +27,11 @@ credential.
   pinned by
   `tests/factory/test_lfs_gate.py::MergeGroupRangeTest::test_group_range_catches_an_asset_introduced_by_the_earlier_pr`.
 - `scene-lab/tests/fight-versus-acceptance.spec.ts` — the one short real
-  Versus acceptance route: expected lineup (Boxer versus Worker, the shipped
-  matchup), the real keyboard controller (walk plus a light attack action) and
-  a reached result (a real knockout with the K.O. callout). It runs inside the
-  existing 4-shard browser pass — no extra full browser run per candidate.
+  Versus acceptance route: it enters through the production menu (Play
+  Together → Against CPU), explicitly selects Boxer against the Worker CPU
+  opponent, asserts the live lineup and controller assignment, accepts a real
+  keyboard walk and jab, and reaches the Versus result board. It runs inside
+  the existing 4-shard browser pass — no extra full browser run per candidate.
 - GitHub Pages is unchanged: it keeps deploying only from the trusted
   `push` → `main` path with its own build identity. `merge_group` candidates
   never deploy.

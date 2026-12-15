@@ -142,7 +142,7 @@
     "[desktop] fight-components.spec.ts › closing a standalone training host releases its UI listeners and a fresh host still fights": 4301,
     "[desktop] fight-components.spec.ts › editor profile survives a session restart, saved moments restore their own profile, undo follows the restored session": 4137,
     "[desktop] fight-ending.spec.ts › reduced motion keeps the ordered knockout and restart cancels the entire ending": 6043,
-    "[desktop] fight-versus-acceptance.spec.ts › the versus route launches boxer versus worker, accepts keyboard input and reaches a knockout": 2500,
+    "[desktop] fight-versus-acceptance.spec.ts › the versus route launches boxer versus worker, accepts keyboard input and reaches a knockout": 15000,
     "[desktop] fight-getup.spec.ts › fight.html: a real knockdown delays on held down, pause freezes it, release and the limit rise": 7506,
     "[desktop] fight-getup.spec.ts › the embedded game host takes the same adopted policy and the down hold works there": 8106,
     "[desktop] fight-guard.spec.ts › crouching uppercut stays planted, launches only within reach and does not chase a distant target": 2790,
