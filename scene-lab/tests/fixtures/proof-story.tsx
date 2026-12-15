@@ -24,7 +24,7 @@ const params = new URLSearchParams(location.search);
 const stage: Stage = {
   id: 'precinct',
   scene: 'precinct',
-  encounter: { kind: 'fight', opponent: 'Разведчик', character: SCOUT_ID },
+  encounter: { kind: 'fight', opponent: 'Разведчик', character: SCOUT_ID, arena: 'courtyard' },
   next: null,
 };
 const screen: FightState = { kind: 'fight', stage: stage.id, token: 1, load: 'loading', paused: false, result: null };

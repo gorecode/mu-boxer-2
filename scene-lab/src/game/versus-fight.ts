@@ -12,6 +12,7 @@ import { idleFallbackDrawData } from '../fight/boxer-animation.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { FightAudio } from '../fight/fight-audio.ts';
 import { dashPhase } from '../fight/dash.ts';
+import type { ArenaId, ArenaRegistry } from '../fight/arenas.ts';
 import { endingTiming, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
@@ -59,6 +60,10 @@ export interface VersusFightOptions {
   fighters?: FighterRegistry;
   /** Controller of seat p2 for the whole match; defaults to the two-human game. */
   p2Controller?: ControllerKind;
+  /** Arena identity bound for the match; absent keeps the explicit default courtyard. */
+  arena?: ArenaId;
+  /** Shared arena catalog used for eligibility and loading; defaults to the shipped one. */
+  arenas?: ArenaRegistry;
   soundEnabled: boolean;
   showHitboxes: boolean;
   cameraEnabled: boolean;
@@ -72,6 +77,7 @@ export interface VersusFightOptions {
 }
 
 export interface VersusFight {
+  readonly arena: ArenaId;
   close(): void;
   setSound(enabled: boolean): void;
 }
@@ -114,8 +120,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     lineup: options.lineup,
     p2Controller: options.p2Controller,
     fighters: options.fighters ?? FIGHTERS,
+    arena: options.arena,
+    arenas: options.arenas,
   });
   const page = shell(opened.lineup, opened.fighters);
+  page.dataset.arena = opened.arena;
   options.root.replaceChildren(page);
   const query = <T extends HTMLElement>(id: string): T | null => page.querySelector<T>(`#${id}`);
   const required = <T extends HTMLElement>(id: string): T => {
@@ -124,6 +133,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     return node;
   };
   const canvas = required<HTMLCanvasElement>('arena');
+  canvas.dataset.arena = opened.arena;
   const audio = new FightAudio();
   const controller = new AbortController();
   const signal = controller.signal;
@@ -511,6 +521,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     // The controller the match actually runs seat p2 with; a CPU seat holds no device.
     // Published on the first paint and only when the authoritative value changes (#646).
     if (page.dataset.p2Controller !== match.p2Controller) page.dataset.p2Controller = match.p2Controller;
+    page.dataset.arena = matchup.arena;
+    canvas.dataset.arena = matchup.arena;
     page.dataset.p1Lost = String(pair.seatStatus('p1').lost);
     page.dataset.p2Lost = String(pair.seatStatus('p2').lost);
     page.dataset.versusPhase = match.phase;
@@ -976,9 +988,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const start = query<HTMLButtonElement>('start');
     if (start) start.textContent = i18n.t('hud:load.art');
     try {
-      const assets = await loadAssets({ signal: request.signal });
+      const assets = await loadAssets({ signal: request.signal, arena: opened.arena, arenas: opened.arenas });
       if (closed || generation !== loadGeneration) return;
       renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale), matchup.fighters);
+      canvas.dataset.arena = opened.arena;
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       if (status) status.hidden = true;
       applyTouchKeyHints(page);
@@ -1003,6 +1016,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
 
   void load();
   return {
+    get arena() { return matchup.arena; },
     setSound(enabled: boolean) {
       soundEnabled = enabled;
       audio.setEnabled(enabled);

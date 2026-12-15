@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { stubMessage, type StageId } from './route.ts';
+import { stageArena, stageById, stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
 import { practiceEntryHref } from './navigation.ts';
 import { devPortraits, devTools, type DevTool } from './dev-tools.ts';
@@ -93,6 +93,7 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
     body.paused = 'paused' in screen ? String(screen.paused) : '';
     body.result = screen.kind === 'fight' ? (screen.result ?? '') : '';
     body.lineup = screen.kind === 'versus' ? `${screen.lineup.p1}-${screen.lineup.p2}` : '';
+    body.arena = screen.kind === 'versus' ? screen.arena : screen.kind === 'fight' ? (stageArena(stageById(screen.stage)) ?? '') : '';
   }, [state]);
 }
 

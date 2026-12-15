@@ -10,8 +10,10 @@ import { createMoveCatalog, editCel, snapshotCels } from '../src/fight/moves.ts'
 import type { MatchConfig } from '../src/fight/types.ts';
 import {
   checkFightReplay, FightReplayRecorder, FightReplayRunner, fightReplayFinal, MAX_REPLAY_BYTES, MAX_REPLAY_STEPS,
-  parseFightReplay, REPLAY_STEP, serializeFightReplay, type FightReplay,
+  parseFightReplay, replayArenaId, REPLAY_STEP, serializeFightReplay, type FightReplay,
 } from '../src/fight/replay.ts';
+import { UnknownArenaError } from '../src/fight/arenas.ts';
+import { FIXTURE_ALLEY_ID, fixtureArenas } from './arena-fixtures.ts';
 
 const BUILD = 'test-build';
 const frame = (overrides: Partial<DirectionFrame> = {}): DirectionFrame =>
@@ -642,4 +644,67 @@ test('an imported checkpoint is judged against the embedded profile, including a
   assert.throws(() => parseFightReplay(mutate(replay, copy => {
     (copy.profile as { moves: { jab: { cels: { duration: number }[] } } }).moves.jab.cels[3]!.duration = 0.1;
   }), { build: BUILD }), /«time»/);
+});
+
+
+test('recordings carry an optional named arena, resolve legacy omissions to the courtyard and refuse unknown ids', () => {
+  const recorded = started();
+  advance(recorded, 200);
+  advance(recorded, 1, frameInput({}, [directions(), press('light')]));
+  advance(recorded, 60);
+  const legacy = exportReplay(recorded, true);
+  assert.equal(legacy.presentation?.arena, 'courtyard', 'new recordings carry the explicit presentation identity');
+  assert.equal(replayArenaId(legacy), 'courtyard');
+
+  // A named fixture arena records, validates and replays through the shared catalog.
+  const catalog = fixtureArenas();
+  const namedSession = new FightSession('street', true);
+  namedSession.training.setDummy('idle');
+  const namedRecorder = new FightReplayRecorder({
+    difficulty: 'street', training: true, dummy: 'idle', build: BUILD,
+    presentation: { arena: FIXTURE_ALLEY_ID }, arenas: catalog,
+  }, namedSession.profile());
+  namedSession.start();
+  namedRecorder.transition('start');
+  const namedStep = (input: FightInput): void => { namedSession.stepFrame(input); namedRecorder.record(namedSession.state, input); };
+  for (let index = 0; index < 130; index++) namedStep(frameInput());
+  namedStep(frameInput({}, [directions(), press('light')]));
+  for (let index = 0; index < 80; index++) namedStep(frameInput());
+  namedSession.pause();
+  namedRecorder.transition('pause');
+  const named = parseFightReplay(serializeFightReplay(namedRecorder.snapshot(namedSession.state, namedSession.profile())), {
+    build: BUILD, arenas: catalog,
+  });
+  assert.deepEqual(named.presentation, { arena: FIXTURE_ALLEY_ID });
+  assert.equal(replayArenaId(named), FIXTURE_ALLEY_ID);
+  const namedCheck = checkFightReplay(named, { build: BUILD });
+  assert.equal(namedCheck.ok, true);
+  assert.deepEqual(namedCheck.mismatches, []);
+  // The explicit fixture id is invalid under the shipped catalog at the presentation boundary.
+  assert.throws(
+    () => parseFightReplay(serializeFightReplay(named), { build: BUILD }),
+    /неизвестная арена/,
+  );
+
+  // Legacy payload without presentation resolves the legacy courtyard under the same checks.
+  const legacyText = mutate(legacy, copy => { delete copy.presentation; });
+  const omitted = parseFightReplay(legacyText, { build: BUILD });
+  assert.deepEqual(omitted.presentation, { arena: 'courtyard' });
+  assert.equal(replayArenaId(omitted), 'courtyard');
+  assert.equal(checkFightReplay(omitted, { build: BUILD }).ok, true);
+
+  // Unknown, malformed and extra presentation fields are refused before a runner exists.
+  for (const [change, expected] of [
+    [(copy: Record<string, unknown>) => { copy.presentation = { arena: 'ghost' }; }, /неизвестная арена/],
+    [(copy: Record<string, unknown>) => { copy.presentation = { arena: '' }; }, /«arena»/],
+    [(copy: Record<string, unknown>) => { copy.presentation = { arena: 'courtyard', extra: true }; }, /неизвестное поле/],
+    [(copy: Record<string, unknown>) => { copy.presentation = null; }, /«presentation»/],
+  ] as const) {
+    assert.throws(() => parseFightReplay(mutate(legacy, change), { build: BUILD }), expected);
+  }
+  const session = new FightSession();
+  assert.throws(() => new FightReplayRecorder({
+    difficulty: 'street', training: false, dummy: 'idle', build: BUILD,
+    presentation: { arena: 'ghost' },
+  }, session.profile()), UnknownArenaError);
 });

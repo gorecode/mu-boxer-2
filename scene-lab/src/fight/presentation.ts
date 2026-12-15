@@ -7,6 +7,7 @@
  * name, render or load change anywhere.
  */
 import { i18n } from '../i18n/index.ts';
+import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import type { SpriteCategory, SpriteFrame } from './sprite-sets.ts';
 import type { SpriteDraw } from './sprite.ts';
@@ -29,7 +30,28 @@ export function fighterDisplayNameGenitive(character: CharacterId, source: Fight
 
 /** Relative public URL of the fighter's portrait: the descriptor path through the host's asset base. */
 export function fighterPortraitUrl(character: CharacterId, source: FighterRegistry = FIGHTERS): string {
-  return `${import.meta.env?.BASE_URL ?? './'}${source.descriptor(character).portrait}`;
+  return publicAssetUrl(source.descriptor(character).portrait);
+}
+
+
+/** Public URL of a catalog-owned asset path through the host asset base. */
+export function publicAssetUrl(path: string): string {
+  return `${import.meta.env?.BASE_URL ?? './'}${path}`;
+}
+
+/** Localized display name of an arena: the catalog name key resolved fresh at call time. */
+export function arenaName(arena: ArenaId, source: ArenaRegistry = ARENAS): string {
+  return i18n.t(`hud:arenas.${source.descriptor(arena).name.key}`);
+}
+
+/** Relative public URL of the arena's approved full plate. */
+export function arenaImageUrl(arena: ArenaId, source: ArenaRegistry = ARENAS): string {
+  return publicAssetUrl(source.descriptor(arena).image);
+}
+
+/** Relative public URL of the arena's approved thumbnail. */
+export function arenaThumbnailUrl(arena: ArenaId, source: ArenaRegistry = ARENAS): string {
+  return publicAssetUrl(source.descriptor(arena).thumbnail);
 }
 
 /** The loaded sprite images a draw op reads; the asset loader's `Assets` satisfies it. */

@@ -1,0 +1,251 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  ARENAS, ArenaDescriptorError, ArenaUnavailableError, DEFAULT_ARENA_ID, UnknownArenaError,
+  arenaAvailableIn, defaultArena, defineArenaRegistry, type ArenaDescriptor,
+} from '../src/fight/arenas.ts';
+import { arenaImageUrl, arenaName, arenaThumbnailUrl, publicAssetUrl } from '../src/fight/presentation.ts';
+import { FightReplayRecorder, checkFightReplay, parseFightReplay, replayArenaId, serializeFightReplay } from '../src/fight/replay.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { fightReplayFinal } from '../src/fight/replay.ts';
+import { currentRulesIdentity } from '../src/fight/rules-identity.ts';
+import type { DirectionFrame } from '../src/fight/types.ts';
+import type { FightInput } from '../src/fight/control-input.ts';
+import { encounterArena, fightArena, stageArena, stageById, type Stage } from '../src/game/route.ts';
+import { createFlowState, reduceFlow, type VersusScreen } from '../src/game/flow.ts';
+import { createVersusMatch, reduceVersusMatch, resolveVersusMatchup } from '../src/game/versus-match.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
+import {
+  FIXTURE_ALLEY_ID, FIXTURE_YARD_ID, fixtureArenaDescriptors, fixtureArenas, installProofArenaNames,
+} from './arena-fixtures.ts';
+
+const descriptor = (overrides: Partial<ArenaDescriptor> & Pick<ArenaDescriptor, 'id'>): ArenaDescriptor => ({
+  name: { key: overrides.id },
+  image: `art/fight/${overrides.id}.webp`,
+  thumbnail: `art/fight/${overrides.id}-thumb.webp`,
+  availability: { modes: ['story', 'standalone', 'practice'] },
+  ...overrides,
+});
+
+test('the shipped catalog declares one unique courtyard default with approved art and availability', () => {
+  assert.equal(DEFAULT_ARENA_ID, 'courtyard');
+  assert.deepEqual(ARENAS.ids, ['courtyard']);
+  assert.equal(new Set(ARENAS.ids).size, ARENAS.ids.length);
+  const courtyard = defaultArena();
+  assert.equal(ARENAS.resolve().id, DEFAULT_ARENA_ID);
+  assert.equal(ARENAS.resolve('courtyard'), courtyard);
+  assert.deepEqual(ARENAS.descriptor('courtyard'), courtyard);
+  assert.equal(courtyard.image, 'art/fight/arena.webp');
+  assert.equal(courtyard.thumbnail, 'art/fight/arena-thumb.webp');
+  assert.deepEqual(courtyard.availability.modes, ['story', 'versus', 'standalone', 'practice']);
+  assert.deepEqual(courtyard.availability.versusControllers, ['human', 'ai']);
+  assert.deepEqual(courtyard.extras, ['warm-glow', 'motes']);
+  assert.ok(Object.isFrozen(courtyard) && Object.isFrozen(courtyard.availability) && Object.isFrozen(courtyard.extras));
+  assert.equal(arenaName('courtyard'), 'Двор у участкового');
+  assert.equal(arenaImageUrl('courtyard'), publicAssetUrl('art/fight/arena.webp'));
+  assert.equal(arenaThumbnailUrl('courtyard'), publicAssetUrl('art/fight/arena-thumb.webp'));
+});
+
+test('the catalog rejects duplicate ids and malformed descriptors', () => {
+  assert.throws(() => defineArenaRegistry([descriptor({ id: 'yard' }), descriptor({ id: 'yard' })]), ArenaDescriptorError);
+  const invalid: Array<[string, ArenaDescriptor]> = [
+    ['bad id', descriptor({ id: 'Bad ID' })],
+    ['missing name', descriptor({ id: 'yard', name: { key: '' } })],
+    ['leading slash path', descriptor({ id: 'yard', image: '/art/fight/yard.webp' })],
+    ['parent traversal', descriptor({ id: 'yard', thumbnail: '../yard.webp' })],
+    ['versus without controllers', descriptor({ id: 'yard', availability: { modes: ['versus'] } })],
+    ['controllers outside versus', descriptor({ id: 'yard', availability: { modes: ['story'], versusControllers: ['human'] } })],
+    ['unknown mode', descriptor({ id: 'yard', availability: { modes: ['arcade' as 'story'] } })],
+    ['duplicate extras', descriptor({ id: 'yard', extras: ['motes', 'motes'] })],
+  ];
+  for (const [name, value] of invalid) assert.throws(() => defineArenaRegistry([value]), ArenaDescriptorError, name);
+});
+
+test('two fixture entries resolve through one catalog and expose distinct art paths', () => {
+  const catalog = fixtureArenas();
+  assert.deepEqual(catalog.ids, [FIXTURE_YARD_ID, FIXTURE_ALLEY_ID]);
+  assert.equal(catalog.resolve(FIXTURE_YARD_ID).image, 'tests/fixtures/art/fixture-yard.png');
+  assert.equal(catalog.resolve(FIXTURE_ALLEY_ID).image, 'tests/fixtures/art/fixture-alley.png');
+  assert.notEqual(catalog.resolve(FIXTURE_YARD_ID).image, catalog.resolve(FIXTURE_ALLEY_ID).image);
+  assert.notEqual(catalog.resolve(FIXTURE_YARD_ID).thumbnail, catalog.resolve(FIXTURE_ALLEY_ID).thumbnail);
+  assert.deepEqual(catalog.availableIn('story').map(entry => entry.id), [FIXTURE_YARD_ID, FIXTURE_ALLEY_ID]);
+  assert.deepEqual(catalog.availableIn('versus', 'ai').map(entry => entry.id), [FIXTURE_YARD_ID, FIXTURE_ALLEY_ID]);
+  assert.equal(catalog.resolveFor('versus', FIXTURE_ALLEY_ID, 'human').id, FIXTURE_ALLEY_ID);
+  installProofArenaNames();
+  const ru = arenaName(FIXTURE_YARD_ID, catalog), en = arenaName(FIXTURE_ALLEY_ID, catalog);
+  assert.notEqual(ru, FIXTURE_YARD_ID);
+  assert.notEqual(en, FIXTURE_ALLEY_ID);
+  assert.equal(arenaImageUrl(FIXTURE_YARD_ID, catalog), publicAssetUrl('tests/fixtures/art/fixture-yard.png'));
+  assert.equal(arenaThumbnailUrl(FIXTURE_ALLEY_ID, catalog), publicAssetUrl('tests/fixtures/art/fixture-alley-thumb.png'));
+});
+
+test('shared validation is distinct from mode eligibility and lists filter by mode and controller', () => {
+  const storyOnly = descriptor({ id: 'story-only', availability: { modes: ['story'] } });
+  const humanOnly = descriptor({
+    id: 'human-only',
+    availability: { modes: ['story', 'versus'], versusControllers: ['human'] },
+  });
+  const cpuOnly = descriptor({
+    id: 'cpu-only',
+    availability: { modes: ['versus', 'practice'], versusControllers: ['ai'] },
+  });
+  const everywhere = descriptor({ id: 'everywhere', availability: { modes: ['story', 'versus', 'standalone', 'practice'], versusControllers: ['human', 'ai'] } });
+  const catalog = defineArenaRegistry([storyOnly, humanOnly, cpuOnly, everywhere]);
+
+  // Existence is answered for every declared entry regardless of consumer mode.
+  assert.equal(catalog.resolve('cpu-only').id, 'cpu-only');
+  assert.equal(catalog.has('missing'), false);
+  assert.throws(() => catalog.resolve('missing'), UnknownArenaError);
+  assert.throws(() => catalog.descriptor('missing'), UnknownArenaError);
+
+  assert.deepEqual(catalog.availableIn('story').map(a => a.id), ['story-only', 'human-only', 'everywhere']);
+  assert.deepEqual(catalog.availableIn('practice').map(a => a.id), ['cpu-only', 'everywhere']);
+  assert.deepEqual(catalog.availableIn('standalone').map(a => a.id), ['everywhere']);
+  assert.deepEqual(catalog.availableIn('versus', 'human').map(a => a.id), ['human-only', 'everywhere']);
+  assert.deepEqual(catalog.availableIn('versus', 'ai').map(a => a.id), ['cpu-only', 'everywhere']);
+  assert.equal(arenaAvailableIn(catalog.resolve('human-only'), 'versus', 'human'), true);
+  assert.equal(arenaAvailableIn(catalog.resolve('human-only'), 'versus', 'ai'), false);
+
+  assert.throws(() => catalog.resolveFor('practice', 'human-only'), ArenaUnavailableError);
+  assert.throws(() => catalog.resolveFor('versus', 'story-only', 'human'), ArenaUnavailableError);
+  assert.throws(() => catalog.resolveFor('versus', 'human-only', 'ai'), ArenaUnavailableError);
+  assert.equal(catalog.resolveFor('versus', 'human-only', 'human').id, 'human-only');
+  assert.equal(catalog.resolveFor('practice', 'cpu-only').id, 'cpu-only');
+});
+
+test('story looks up the authored arena on both real fights and future stub encounters', () => {
+  assert.equal(stageArena(stageById('worker')), 'courtyard');
+  assert.equal(stageArena(stageById('precinct')), 'courtyard');
+  for (const id of ['prologue', 'epilogue'] as const) assert.equal(stageArena(stageById(id)), null);
+  for (const id of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+    const stage = stageById(id);
+    assert.equal(stage.encounter?.kind, 'stub');
+    assert.equal(stageArena(stage), 'courtyard');
+    assert.equal(encounterArena(stage.encounter!), 'courtyard');
+  }
+  const fixtureStub: Stage = {
+    id: 'animator',
+    scene: 'animator',
+    encounter: { kind: 'stub', opponent: 'Аниматор', message: 'stub', arena: FIXTURE_ALLEY_ID },
+    next: 'slider',
+  };
+  assert.equal(stageArena(fixtureStub), FIXTURE_ALLEY_ID);
+  assert.equal(encounterArena(fixtureStub.encounter!), FIXTURE_ALLEY_ID);
+  assert.equal(fightArena('worker'), 'courtyard');
+  assert.throws(() => fightArena('prologue'), /no encounter arena/);
+});
+
+test('versus accepts an arena independent of lineup and controller and rejects unknown or unavailable ids', () => {
+  const catalog = fixtureArenas();
+  for (const controller of ['human', 'ai'] as const) {
+    for (const lineup of [
+      { p1: 'boxer', p2: 'worker' },
+      { p1: 'officer', p2: 'officer' },
+      { p1: 'worker', p2: 'boxer' },
+    ]) {
+      const matchup = resolveVersusMatchup({ lineup, p2Controller: controller, fighters: FIGHTERS, arena: FIXTURE_ALLEY_ID, arenas: catalog });
+      assert.equal(matchup.arena, FIXTURE_ALLEY_ID);
+      assert.equal(matchup.arenas, catalog);
+      assert.equal(matchup.p2Controller, controller);
+      assert.deepEqual(createVersusMatch(matchup).arena, FIXTURE_ALLEY_ID);
+    }
+  }
+  const defaultMatchup = resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, fighters: FIGHTERS });
+  assert.equal(defaultMatchup.arena, 'courtyard');
+  assert.equal(defaultMatchup.arenas, ARENAS);
+  assert.throws(() => resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, fighters: FIGHTERS, arena: 'missing' }), UnknownArenaError);
+
+  // The catalog decides Versus eligibility, not the fighter registry or controller.
+  const humanOnly = defineArenaRegistry([{
+    ...descriptor({ id: 'human-only' }),
+    availability: { modes: ['story', 'versus'], versusControllers: ['human'] },
+  }]);
+  assert.throws(
+    () => resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, fighters: FIGHTERS, arena: 'human-only', p2Controller: 'ai', arenas: humanOnly }),
+    ArenaUnavailableError,
+  );
+  assert.equal(
+    resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, fighters: FIGHTERS, arena: 'human-only', p2Controller: 'human', arenas: humanOnly }).arena,
+    'human-only',
+  );
+
+  // The flow carries the selected id to the presentation and keeps it on retry; a new launch may change it.
+  const select = reduceFlow(createFlowState(), { type: 'open-versus' });
+  const launched = reduceFlow(select, {
+    type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'ai', arena: 'courtyard',
+  });
+  assert.equal(launched.screen.kind, 'versus');
+  const first = launched.screen as VersusScreen;
+  assert.equal(first.arena, 'courtyard');
+  const failed = reduceFlow(launched, { type: 'versus-error', token: first.token });
+  const retried = reduceFlow(failed, { type: 'versus-retry' });
+  assert.equal(retried.screen.kind, 'versus');
+  assert.equal(retried.screen.kind === 'versus' && retried.screen.arena, 'courtyard');
+  assert.notEqual(retried.screen.kind === 'versus' && retried.screen.token, first.token);
+  // Unknown and unavailable ids never launch a screen.
+  const unknown = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'human', arena: 'missing' });
+  assert.equal(unknown.screen.kind, 'versus-select');
+
+  // The reducer keeps the bound arena across rounds, rematch and internal confirm.
+  const bound = resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'ai', fighters: FIGHTERS, arena: FIXTURE_YARD_ID, arenas: catalog });
+  let match = createVersusMatch(bound);
+  const start = reduceVersusMatch(match, { type: 'start' }, bound);
+  match = start.state;
+  assert.equal(start.intent?.type, 'launch');
+  assert.equal(match.arena, FIXTURE_YARD_ID);
+  const finish = reduceVersusMatch({ ...match, phase: 'round', launchId: 1 }, { type: 'presented', launchId: 1, stage: 'fade', outcome: { winner: 'p1', reason: 'ko' } }, bound);
+  assert.equal(finish.intent?.type, 'launch');
+  assert.equal(finish.intent?.type === 'launch' && finish.intent.matchup.arena, FIXTURE_YARD_ID);
+  const done = reduceVersusMatch({ ...finish.state, phase: 'round', launchId: 2 }, { type: 'presented', launchId: 2, stage: 'fade', outcome: { winner: 'p1', reason: 'ko' } }, bound);
+  assert.equal(done.state.phase, 'result');
+  const rematch = reduceVersusMatch(done.state, { type: 'rematch' }, bound);
+  assert.equal(rematch.intent?.type === 'launch' && rematch.intent.matchup.arena, FIXTURE_YARD_ID);
+  const reselected = reduceVersusMatch({ ...done.state, phase: 'select' }, {
+    type: 'confirm', lineup: { p1: 'worker', p2: 'boxer' }, p2Controller: 'human', arena: FIXTURE_ALLEY_ID,
+  }, bound);
+  assert.equal(reselected.intent?.type === 'launch' && reselected.intent.matchup.arena, FIXTURE_ALLEY_ID);
+});
+
+test('an art-only catalog change leaves the fight result and contact sequence identical', () => {
+  const original = fixtureArenas().resolveFor('standalone', FIXTURE_YARD_ID);
+  const changedArt = defineArenaRegistry(fixtureArenaDescriptors.map(entry => entry.id === FIXTURE_YARD_ID
+    ? { ...entry, image: 'tests/fixtures/art/fixture-alley.png', thumbnail: 'tests/fixtures/art/fixture-alley-thumb.png' }
+    : entry));
+  const before = currentRulesIdentity();
+  const run = (catalog: ReturnType<typeof defineArenaRegistry>): { final: ReturnType<typeof fightReplayFinal>; contacts: unknown[]; arena: string } => {
+    const session = new FightSession('street', true);
+    session.training.setDummy('idle');
+    const resolver = catalog.resolveFor('standalone', FIXTURE_YARD_ID);
+    const recorder = new FightReplayRecorder({
+      difficulty: 'street', training: true, dummy: 'idle', build: 'art-only',
+      presentation: { arena: resolver.id }, arenas: catalog,
+    }, session.profile());
+    session.start();
+    recorder.transition('start');
+    const frame = (overrides: Partial<DirectionFrame> = {}): DirectionFrame =>
+      ({ left: false, right: false, down: false, up: false, block: false, ...overrides });
+    const idle: FightInput = { held: frame(), events: [], jump: false, dodge: false };
+    const step = (input: FightInput): void => { session.stepFrame(input); recorder.record(session.state, input); };
+    for (let i = 0; i < 130; i++) step(idle);
+    step({ ...idle, events: [{ type: 'directions', frame: frame() }, { type: 'press', button: 'light' }] });
+    for (let i = 0; i < 200; i++) step(idle);
+    session.pause();
+    recorder.transition('pause');
+    const replay = parseFightReplay(serializeFightReplay(recorder.snapshot(session.state, session.profile())), {
+      build: 'art-only', arenas: catalog,
+    });
+    assert.equal(replayArenaId(replay), resolver.id);
+    assert.equal(replay.presentation?.arena, resolver.id);
+    const check = checkFightReplay(replay, { build: 'art-only' });
+    assert.deepEqual(check.mismatches, []);
+    assert.equal(check.ok, true);
+    return { final: fightReplayFinal(session.state), contacts: replay.contacts, arena: replayArenaId(replay) };
+  };
+  const a = run(fixtureArenas());
+  const b = run(changedArt);
+  assert.notEqual(original.image, changedArt.resolve(FIXTURE_YARD_ID).image);
+  assert.equal(a.arena, b.arena);
+  assert.deepEqual(a.final, b.final);
+  assert.deepEqual(a.contacts, b.contacts);
+  assert.equal(currentRulesIdentity().digest, before.digest, 'the arena catalog stays outside the rules identity');
+});
