@@ -1390,9 +1390,11 @@
    so the arena never jumps, but it stops drawing under the card. */
 .versus-fight:has(.pause-card:not([hidden])) .touch-controls,
 .versus-fight:has(#versus-result:not([hidden])) .touch-controls { visibility: hidden; }
-@media (max-height: 560px) {
-  /* Short landscape phones: the panel owns a column beside the arena, the way
-     the story fight keeps its controls beside the same arena. */
+@media (max-height: 560px) and (orientation: landscape) {
+  /* Short landscape phones have room for the HUD and the control column side by
+     side. A short portrait stays stacked (#775): the same column crushes the
+     arena until Pause sits outside the visible HUD. The technique list scrolls
+     inside its own panel in both arrangements. */
   .game-fight:has(.versus-fight[data-touch-seat]) .fight-page {
     grid-template-columns: minmax(0, 1fr) clamp(210px, 30vw, 280px);
     grid-template-rows: minmax(0, 1fr) auto;
@@ -1410,6 +1412,14 @@
     align-self: stretch;
     max-height: 100%;
   }
+}
+@media (max-height: 560px) and (orientation: portrait) {
+  /* The shared short-height fight grid parks controls in column 2. Versus
+     portrait has no room for that column (#775), so the arena, the move line
+     and the panel stack in one column and the technique list scrolls inside
+     the panel. */
+  .game-fight:has(.versus-fight[data-touch-seat]) .fight-page { grid-template-columns: minmax(0, 1fr); }
+  .game-fight:has(.versus-fight[data-touch-seat]) :is(.arena-shell, #player-technique, .touch-controls) { grid-column: 1; }
 }
 .versus-fight .hud {
   top: 2%; left: 3%; right: 3%; height: auto; max-height: none; padding: 0;
