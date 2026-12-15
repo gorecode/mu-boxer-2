@@ -238,6 +238,17 @@ const MFC_QUEUE: ArenaDescriptor = {
   },
 };
 
+const DRESSING_ROOM: ArenaDescriptor = {
+  id: 'dressing-room',
+  name: { key: 'dressing-room' },
+  image: 'art/fight/dressing-room.webp',
+  thumbnail: 'art/fight/dressing-room-thumb.webp',
+  availability: {
+    modes: ['story', 'versus'],
+    versusControllers: ['human', 'ai'],
+  },
+};
+
 const MFC_MANAGER_OFFICE: ArenaDescriptor = {
   id: 'mfc-manager-office',
   name: { key: 'mfc-manager-office' },
@@ -251,7 +262,7 @@ const MFC_MANAGER_OFFICE: ArenaDescriptor = {
 
 /** The shipped arena catalog: the existing courtyard stays the default location. */
 export const ARENAS: ArenaRegistry = defineArenaRegistry([
-  COURTYARD, PRECINCT_OFFICE, SHOPFRONT, UNDERPASS, MFC_QUEUE, MFC_MANAGER_OFFICE,
+  COURTYARD, PRECINCT_OFFICE, SHOPFRONT, UNDERPASS, MFC_QUEUE, DRESSING_ROOM, MFC_MANAGER_OFFICE,
 ]);
 
 /** The explicit default descriptor of a catalog; a catalog without it is a named error. */

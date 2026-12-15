@@ -41,6 +41,10 @@ test('the story route selects the Worker then the Officer, and the precinct stub
   assert.deepEqual(stages.find(stage => stage.id === 'animator')!.encounter, {
     kind: 'stub', opponent: 'Аниматор', message: 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.', arena: 'shopfront',
   });
+  // The Angelika encounter stays a stub and carries the authored dressing room for the future real fight.
+  assert.deepEqual(stages.find(stage => stage.id === 'service')!.encounter, {
+    kind: 'stub', opponent: 'Анжелика', message: 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.', arena: 'dressing-room',
+  });
 });
 
 test('the Officer walks in, takes a passive hit and answers at standing reach', () => {
