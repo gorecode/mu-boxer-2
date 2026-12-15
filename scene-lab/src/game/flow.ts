@@ -1,4 +1,4 @@
-import { ARENAS, type ArenaId } from '../fight/arenas.ts';
+import { ARENAS, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
 import type { ControllerKind } from '../fight/types.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
 import type { VersusLineup } from './versus-match.ts';
@@ -228,7 +228,7 @@ function finishCutscene(state: FlowState): FlowState {
   return advance(state, screen.stage);
 }
 
-export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
+export function reduceFlow(state: FlowState, action: FlowAction, arenas: ArenaRegistry = ARENAS): FlowState {
   const { screen } = state;
 
   switch (action.type) {
@@ -400,7 +400,7 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
       if (action.p2Controller !== 'human' && action.p2Controller !== 'ai') return state;
       let arena: ArenaId;
       try {
-        arena = ARENAS.resolveFor('versus', action.arena, action.p2Controller).id;
+        arena = arenas.resolveFor('versus', action.arena, action.p2Controller).id;
       } catch {
         return state;
       }

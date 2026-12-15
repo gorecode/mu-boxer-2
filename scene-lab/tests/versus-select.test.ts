@@ -42,7 +42,12 @@ describe('versus character select', () => {
     assert.equal(versusCharacter(state, 'p1'), 'worker');
     assert.equal(versusCharacter(state, 'p2'), 'boxer');
     assert.equal(state.seats.p2.index, 0);
-    assert.deepEqual(launched, [{ id: 1, lineup: { p1: 'worker', p2: 'boxer' }, p2Controller: 'human' }]);
+    assert.deepEqual(launched, [{
+      id: 1,
+      lineup: { p1: 'worker', p2: 'boxer' },
+      p2Controller: 'human',
+      arena: 'courtyard',
+    }]);
 
     const same = run([
       join('p1', 1), join('p2', 2),
@@ -172,6 +177,7 @@ describe('versus mode: two players or CPU', () => {
       id: 1,
       lineup: { p1: 'boxer', p2: 'boxer' },
       p2Controller: 'ai',
+      arena: 'courtyard',
     }]);
     assert.equal(picked.state.launch?.id, 1);
   });

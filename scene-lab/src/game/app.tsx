@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ArenaRegistry } from '../fight/arenas.ts';
 import { stageArena, stageById, stubMessage, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
 import { practiceEntryHref } from './navigation.ts';
@@ -354,9 +355,18 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
 export function GameApp({
   initialMenuFocus,
   renderScale,
-}: { initialMenuFocus?: MenuFocus; renderScale?: number } = {}) {
+  arenas,
+  random,
+}: {
+  initialMenuFocus?: MenuFocus;
+  renderScale?: number;
+  /** Shared arena catalog for fixture hosts; production uses the shipped one. */
+  arenas?: ArenaRegistry;
+  /** Injectable random source for the Versus arena Random row; production uses Math.random. */
+  random?: () => number;
+} = {}) {
   const [state, dispatch] = useReducer(
-    reduceFlow,
+    (current: ReturnType<typeof createFlowState>, action: FlowAction) => reduceFlow(current, action, arenas),
     initialMenuFocus,
     (focus) => createFlowState(focus ?? undefined),
   );
@@ -391,12 +401,20 @@ export function GameApp({
           renderScale={renderScale}
           dispatch={dispatch}
           adapter={versusSession?.adapter}
+          arenas={arenas}
         />
       ) : screen.kind === 'versus-select' ? (
         versusSession && (
           <VersusSelectScreen
             adapter={versusSession.adapter}
-            onLaunch={launch => dispatch({ type: 'versus-launch', lineup: launch.lineup, p2Controller: launch.p2Controller })}
+            arenas={arenas}
+            random={random}
+            onLaunch={launch => dispatch({
+              type: 'versus-launch',
+              lineup: launch.lineup,
+              p2Controller: launch.p2Controller,
+              arena: launch.arena,
+            })}
             onExit={() => dispatch({ type: 'versus-exit' })}
           />
         )
