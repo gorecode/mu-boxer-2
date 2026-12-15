@@ -108,17 +108,19 @@ test('one simulation drives both views; lighting off reproduces the baseline and
   const boxes = await page.evaluate(() => {
     const l = window.lightingLab;
     l.scenario('jabs'); l.seek(.62); l.setBoxes(true); l.setLight({ preset: 'strong' });
-    const a = l.capture('baseline'), b = l.capture('lit');
+    const a = l.capture('baseline'), b = l.capture('lit'), overlay = l.capture('overlay');
     let hurt = 0, mismatch = 0;
     for (let i = 0; i < a.length; i += 4) {
-      if (!(a[i] === 66 && a[i + 1] === 232 && a[i + 2] === 239 || a[i] === 255 && a[i + 1] === 66 && a[i + 2] === 100)) continue;
+      // Read the opaque outline from the effect layer so a scene pixel that merely matches the stroke colour is not a box.
+      if (overlay[i + 3] !== 255) continue;
+      if (!(overlay[i] === 66 && overlay[i + 1] === 232 && overlay[i + 2] === 239 || overlay[i] === 255 && overlay[i + 1] === 66 && overlay[i + 2] === 100)) continue;
       hurt++; if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) mismatch++;
     }
     return { hurt, mismatch };
   });
   expect(boxes.hurt).toBeGreaterThan(500); expect(boxes.mismatch).toBe(0);
   expect(await page.locator('.view-lit .lab-hud').evaluate(el => getComputedStyle(el).filter)).toContain('drop-shadow');
-  // Residual: bilinear GL resampling of the 1672 × 941 arena against the Canvas 2D filter (≈ 0.6/255 mean) and the
+  // Residual: bilinear GL resampling of the 1600 × 900 arena plate against the Canvas 2D filter (≈ 0.6/255 mean) and the
   // sub-pixel sampling phase of 1.19× drawings on single-pixel ink lines. No structural difference remains.
   for (const [name, d] of Object.entries(report)) {
     expect(d.mean, `${name}: mean abs channel difference`).toBeLessThan(1);

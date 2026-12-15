@@ -314,6 +314,39 @@ test('the Officer fight continues into the Animator chapter only from its win re
   assert.notEqual(token(retried), token(failedFight));
 });
 
+test('the Worker fight keeps the shared courtyard on normal scene end, skip and retry, and victory opens the precinct scene', () => {
+  const natural = finishCutscene(finishCutscene(beginRun()));
+  assert.equal(natural.screen.kind, 'fight');
+  assert.equal(currentStage(natural), 'worker');
+  assert.equal(fightArena(currentStage(natural)!), 'courtyard');
+
+  const failed = act(natural, { type: 'stage-error', token: token(natural) });
+  assert.equal(failed.screen.kind, 'fight');
+  assert.equal(failed.screen.kind === 'fight' && failed.screen.load, 'error');
+  const retried = act(failed, { type: 'stage-retry' });
+  assert.equal(currentStage(retried), 'worker');
+  assert.equal(fightArena(currentStage(retried)!), 'courtyard');
+
+  const retryReady = ready(retried);
+  const lost = act(retryReady, { type: 'fight-result', token: token(retryReady), outcome: 'loss' });
+  const fightRetry = act(lost, { type: 'fight-retry', token: token(lost) });
+  assert.equal(currentStage(fightRetry), 'worker');
+  assert.equal(fightArena(currentStage(fightRetry)!), 'courtyard');
+  const naturalNext = winFight(fightRetry);
+  assert.equal(currentStage(naturalNext), 'precinct');
+  assert.equal(stageById(currentStage(naturalNext)!).scene, 'precinct');
+
+  const workerCutscene = finishCutscene(beginRun());
+  const skipReady = ready(workerCutscene);
+  const skipped = act(skipReady, { type: 'scene-skip', token: token(skipReady) });
+  assert.equal(skipped.screen.kind, 'fight');
+  assert.equal(currentStage(skipped), 'worker');
+  assert.equal(fightArena(currentStage(skipped)!), 'courtyard');
+  const skippedNext = winFight(skipped);
+  assert.equal(currentStage(skippedNext), 'precinct');
+  assert.equal(stageById(currentStage(skippedNext)!).scene, 'precinct');
+});
+
 test('normal cutscene end and skip both launch the Officer fight in the office', () => {
   for (const transition of ['scene-end', 'scene-skip'] as const) {
     const cutscene = winFight(workerFight());
