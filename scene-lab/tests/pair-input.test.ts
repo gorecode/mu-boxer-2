@@ -7,7 +7,7 @@ import { TAP_SLOP_PX } from '../src/input/tap-gesture.ts';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, DEFAULT_PAD_PROFILE, KEYBOARD_ACTIONS, keyboardCodeMap, normalizePadProfile } from '../src/game/controls.ts';
 import { type Attack } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
-import type { Fight } from '../src/fight/types.ts';
+import type { DirectionFrame, Fight } from '../src/fight/types.ts';
 
 type ButtonPatch = { pressed?: boolean; value?: number };
 
@@ -1363,6 +1363,82 @@ test('the screen touch panel claims one seat, drives it and never joins by itsel
   assert.equal(declined[0] && declined[0].type === 'declined' ? declined[0].reason : '', 'full');
   adapter.keyUp('KeyJ');
   assert.deepEqual(adapter.seatStatuses().map(status => status.device?.kind ?? null), ['touch', null]);
+
+});
+
+test('a dodge press keeps the directions of its edge on every seat device (#770)', () => {
+  const neutral = (): DirectionFrame => ({ left: false, right: false, down: false, up: false, block: false });
+  // Keyboard: the press lands from neutral and the direction arrives before the sample.
+  const keys = fixture();
+  keys.adapter.keyDown('KeyJ'); keys.adapter.drainEvents(); keys.adapter.keyUp('KeyJ');
+  keys.adapter.keyDown('KeyU');
+  keys.adapter.keyDown('KeyD');
+  const late = keys.input('p1');
+  assert.equal(late.dodge, true);
+  assert.equal(late.held.right, true, 'the consuming step holds the late direction');
+  assert.deepEqual(late.dodgeContext, neutral(), 'the press keeps the neutral frame it was made in');
+  assert.equal(keys.input('p1').dodge, false, 'one-shot consumed');
+  keys.adapter.keyUp('KeyU'); keys.adapter.keyUp('KeyD');
+
+  // Keyboard: the direction leaves before the sample, the captured edge stays forward.
+  keys.adapter.keyDown('KeyD');
+  keys.adapter.keyDown('KeyU');
+  keys.adapter.keyUp('KeyD');
+  const released = keys.input('p1');
+  assert.equal(released.dodge, true);
+  assert.equal(released.held.right, false, 'the consuming step holds no direction');
+  assert.deepEqual(released.dodgeContext, { ...neutral(), right: true }, 'the release cannot redefine the press');
+  keys.adapter.keyUp('KeyU');
+
+  // A held key never re-presses: only the real front is a fresh press.
+  keys.adapter.keyDown('KeyU');
+  assert.equal(keys.input('p1').dodge, true, 'a fresh press still asks once');
+  keys.adapter.keyDown('KeyU', true);
+  keys.adapter.keyDown('KeyU', true);
+  assert.equal(keys.input('p1').dodge, false, 'auto-repeat holds invent no fresh press');
+  keys.adapter.keyUp('KeyU');
+
+  // Touch: the panel's dodge button captures the directions held at its contact.
+  const panel = fixture();
+  panel.adapter.claimTouch('p1');
+  panel.adapter.drainEvents();
+  panel.adapter.touchDown(1, 'right');
+  panel.adapter.touchDown(2, 'dodge');
+  const touch = panel.input('p1');
+  assert.equal(touch.dodge, true);
+  assert.equal(touch.held.right, true);
+  assert.deepEqual(touch.dodgeContext, { ...neutral(), right: true });
+  panel.adapter.touchUp(1);
+  panel.adapter.touchUp(2);
+
+  // Pad: a Standard-mapped sample captures the directions of the same poll.
+  const pad = gamepad();
+  const pads = fixture(pad);
+  pads.poll();
+  setButton(pad, 0, true); pads.poll();
+  setButton(pad, 0, false); pads.poll();
+  setButton(pad, 15, true);
+  setButton(pad, 7, true);
+  pads.poll();
+  const padSample = pads.input('p1');
+  assert.equal(padSample.dodge, true, 'the RT front is the dodge');
+  assert.equal(padSample.held.right, true);
+  assert.deepEqual(padSample.dodgeContext, { ...neutral(), right: true });
+  // The direction leaves before the sample: the captured edge stays forward.
+  setButton(pad, 15, false);
+  pads.poll();
+  const padReleased = pads.input('p1');
+  assert.equal(padReleased.dodge, false, 'one dodge front, one request');
+  assert.equal(padReleased.held.right, false, 'the pad direction really left');
+  // The press made without the direction stays neutral.
+  setButton(pad, 7, false); pads.poll();
+  setButton(pad, 15, true); pads.poll();
+  setButton(pad, 15, false);
+  setButton(pad, 7, true);
+  pads.poll();
+  const padLate = pads.input('p1');
+  assert.equal(padLate.dodge, true, 'the fresh front asks again');
+  assert.deepEqual(padLate.dodgeContext, neutral(), 'the press made without the direction stays neutral');
 });
 
 test('a touch seat keeps its device through clear, gates the resume and records nothing outside combat (#455)', () => {

@@ -83,6 +83,8 @@ interface SeatState {
   touch: Map<number, PairTouchAction>;
   pendingJump: boolean;
   pendingDodge: boolean;
+  /** The directions the pending dodge press captured at its edge (#770). */
+  pendingDodgeContext: DirectionFrame | null;
   /** A committed Dog tap waiting for the next sample: the seat's one-shot voluntary call (#623). */
   pendingDog: boolean;
   pending: InputEvent[];
@@ -414,7 +416,7 @@ export class PairInputAdapter {
     // attack event of that kind (#623).
     if (action === 'dogSummon') this.seats[seat].pendingDog = true;
     else if (action === 'jump') this.seats[seat].pendingJump = true;
-    else if (action === 'dodge') this.seats[seat].pendingDodge = true;
+    else if (action === 'dodge') this.pendingDodgePress(seat, context);
     else if (DIRECTION_ACTIONS.includes(action as PairAction)) this.noteDirections(seat);
     else if (TOUCH_PRESSES.includes(action as PairAction)) this.notePress(seat, action as PressButton, context);
     else this.noteAttack(seat, action as Attack, context);
@@ -599,7 +601,7 @@ export class PairInputAdapter {
       for (const action of snapshot.pressed) {
         if (action === 'pause') continue;
         if (action === 'jump') { state.pendingJump = true; continue; }
-        if (action === 'dodge') { state.pendingDodge = true; continue; }
+        if (action === 'dodge') { this.pendingDodgePress(seat); continue; }
         this.notePress(seat, action as PressButton);
       }
       this.noteDirections(seat);
@@ -722,9 +724,20 @@ export class PairInputAdapter {
 
   private noteButton(seat: Seat, action: PairAction): void {
     if (action === 'jump') { this.seats[seat].pendingJump = true; return; }
-    if (action === 'dodge') { this.seats[seat].pendingDodge = true; return; }
+    if (action === 'dodge') { this.pendingDodgePress(seat); return; }
     if (DIRECTION_ACTIONS.includes(action)) { this.noteDirections(seat); return; }
     this.notePress(seat, action as PressButton);
+  }
+
+  /**
+   * Records one fresh dodge press with the directions of its edge (#770): the
+   * press is classified by this captured frame on the consuming step, so a
+   * direction that arrives or leaves after the press cannot redefine it.
+   */
+  private pendingDodgePress(seat: Seat, context?: DirectionFrame): void {
+    const state = this.seats[seat];
+    state.pendingDodge = true;
+    state.pendingDodgeContext = context ? { ...context } : this.heldFrame(seat);
   }
 
   /**
@@ -757,9 +770,12 @@ export class PairInputAdapter {
     state.pendingJump = false;
     const dodge = state.pendingDodge;
     state.pendingDodge = false;
+    const dodgeContext = state.pendingDodgeContext;
+    state.pendingDodgeContext = null;
     const dog = state.pendingDog;
     state.pendingDog = false;
-    return fightInput({ held: this.heldFrame(seat), events: pending, jump, dodge, dog });
+    return fightInput({ held: this.heldFrame(seat), events: pending, jump, dodge,
+      ...(dodge && dodgeContext ? { dodgeContext } : {}), dog });
   }
 
   /** Drops held keys, pads, pending technique taps and both histories; every held button needs a fresh press. */
@@ -811,7 +827,7 @@ export class PairInputAdapter {
 function blankSeat(): SeatState {
   return {
     device: null, lost: false, keys: new Map(), suppressedKeys: new Set(), touch: new Map(),
-    pendingJump: false, pendingDodge: false, pendingDog: false, pending: [], lastNoted: neutralFrame(),
+    pendingJump: false, pendingDodge: false, pendingDodgeContext: null, pendingDog: false, pending: [], lastNoted: neutralFrame(),
     padHeld: new Set(), padDirections: neutralDirections(), menuDirections: neutralDirections(),
   };
 }
@@ -823,6 +839,7 @@ function resetSeatInput(state: SeatState): void {
   state.pending = [];
   state.pendingJump = false;
   state.pendingDodge = false;
+  state.pendingDodgeContext = null;
   state.pendingDog = false;
   state.lastNoted = neutralFrame();
   state.padHeld = new Set();

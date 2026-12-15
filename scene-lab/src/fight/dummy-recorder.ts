@@ -62,6 +62,8 @@ interface RecordedStep {
   events: SemanticEvent[];
   jump: boolean;
   dodge: boolean;
+  /** The directions the dodge press captured at its edge, stored relative to the recorded facing (#770). */
+  dodgeContext?: SemanticFrame;
 }
 
 interface Slot {
@@ -294,6 +296,7 @@ export class DummyRecorder {
       events: [],
       jump: owned.jump,
       dodge: owned.dodge,
+      ...(owned.dodge && owned.dodgeContext ? { dodgeContext: semanticFrame(owned.dodgeContext, side) } : {}),
     };
     // The model reads the events in order against the frames they carry: the same
     // tracked frame decides here whether an injection was blocked and must stay out.
@@ -375,6 +378,9 @@ export class DummyRecorder {
     const events = entry.events.map((event): InputEvent => event.type === 'directions'
       ? { type: 'directions', frame: screenFrame(event.frame, side) }
       : { type: 'press', button: event.button });
-    return { held: screenFrame(entry.held, side), events, jump: entry.jump, dodge: entry.dodge };
+    return {
+      held: screenFrame(entry.held, side), events, jump: entry.jump, dodge: entry.dodge,
+      ...(entry.dodge && entry.dodgeContext ? { dodgeContext: screenFrame(entry.dodgeContext, side) } : {}),
+    };
   }
 }
