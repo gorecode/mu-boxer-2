@@ -89,6 +89,11 @@ test('route is the approved ordered chain with two real fights and five stubs', 
   assert.equal(animator?.kind, 'stub');
   assert.equal(animator?.kind === 'stub' ? animator.arena : null, 'shopfront');
   assert.equal(stageById('animator').next, 'slider');
+  // The Bandit encounter stays a stub on the manager's office before the epilogue.
+  const bandit = stageById('bandit').encounter;
+  assert.equal(bandit?.kind, 'stub');
+  assert.equal(bandit?.kind === 'stub' ? bandit.arena : null, 'mfc-manager-office');
+  assert.equal(stageById('bandit').next, 'epilogue');
   assert.equal(stageById('prologue').encounter, null);
   assert.equal(stageById('epilogue').encounter, null);
   assert.equal(isStageId('intro'), false);
@@ -422,6 +427,24 @@ test('the Queue chapter stays a stub on the authored mfc-queue arena and continu
     const next = act(stub, { type: 'stub-continue' });
     assert.equal(next.screen.kind, 'cutscene');
     assert.equal(currentStage(next), 'bandit');
+  }
+});
+
+test("the Bandit chapter stays a stub on the authored mfc-manager-office arena and continues to epilogue", () => {
+  const bandit = act(createFlowState(), { type: 'resume-chapter', stage: 'bandit' });
+  assert.equal(bandit.screen.kind, 'cutscene');
+  assert.equal(currentStage(bandit), 'bandit');
+
+  for (const transition of ['scene-end', 'scene-skip'] as const) {
+    const context = ready(bandit);
+    assert.equal(context.screen.kind, 'cutscene');
+    const stub = act(context, { type: transition, token: token(context) });
+    assert.deepEqual(stub.screen, { kind: 'stub', stage: 'bandit' });
+    assert.equal(currentStage(stub), 'bandit');
+    assert.equal(fightArena('bandit'), 'mfc-manager-office');
+    const next = act(stub, { type: 'stub-continue' });
+    assert.equal(next.screen.kind, 'cutscene');
+    assert.equal(currentStage(next), 'epilogue');
   }
 });
 

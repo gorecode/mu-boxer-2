@@ -263,6 +263,7 @@ export const hud = {
     shopfront: 'У магазина',
     underpass: 'Подземный переход',
     'mfc-queue': 'Очередь в МФЦ',
+    'mfc-manager-office': 'Кабинет начальника МФЦ',
   },
   guard: {
     label: 'ЗАЩИТА',
