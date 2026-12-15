@@ -253,6 +253,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * the aimed pose before either release and waits longer after a committed shot,
  * so a moment recorded before the change replays with another aim clock and
  * another request cadence and stays rejected.
+ * Version 64 is that bump for the swept shot guard facing (#762): the contact
+ * reads the flight's fixed travel direction instead of the segment start, so a
+ * muzzle released inside the far half of the hurtbox meets the facing guard it
+ * faced at mid-range, and a moment recorded before the change replays with
+ * another guarded-arrival outcome.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -260,7 +265,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 63;
+export const RULES_IDENTITY_VERSION = 64;
 
 export interface RulesIdentity { version: number; digest: string }
 

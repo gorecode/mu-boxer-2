@@ -255,6 +255,60 @@ test('a facing guard breaks outright with zero HP damage (#642)', () => {
   round.dispose();
 });
 
+test('a close muzzle-inside release still honors the facing guard (#762)', () => {
+  // At 164 world units the straight muzzle (188.32 ahead) starts 24 px past the
+  // defender's center, inside the far half of the standing hurt envelope, and
+  // the contact lands on the release step's very next sweep. The facing verdict
+  // reads the flight's fixed travel direction there, not the segment start:
+  // the correctly facing standing guard breaks for zero HP and the turned back
+  // takes the full share, while the ordinary mid-range arrival keeps its
+  // verdict from either seat.
+  const closeGap = 164;
+  for (const shooter of ['p1', 'p2'] as const) {
+    const victim = shooter === 'p1' ? 'p2' : 'p1';
+    const ammoKey = shooter === 'p1' ? 'player' : 'worker';
+    const lineup = shooter === 'p1'
+      ? { p1: 'armedOfficer', p2: 'boxer' } as const
+      : { p1: 'boxer', p2: 'armedOfficer' } as const;
+    const closeX = (): number => shooter === 'p1' ? 430 + closeGap : 1170 - closeGap;
+    const frames = shooter === 'p1' ? { p2: holdBlock() } : { p1: holdBlock() };
+
+    // The correctly facing standing guard breaks outright from the muzzle-inside release.
+    const guarded = createPvPRound(lineup, fixtureRegistry());
+    const sg = begin(guarded);
+    slot(sg, victim).x = closeX();
+    assert.equal(guarded.requestShot(shooter), true);
+    stepUntil(guarded, events => shotEvents(events, 'release').length > 0, 90, frames);
+    const broken = stepUntil(guarded, events => events.some(event => event.type === 'break'), 140, frames);
+    assert.equal(shotEvents(broken.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the facing guard meets the close contact`);
+    assert.equal(slot(sg, victim).hp, 200, `${shooter}: the guard keeps its HP against the muzzle-inside release`);
+    assert.equal(sg.shot.ammo[ammoKey], 5, `${shooter}: the guarded close release still spends one cartridge`);
+    assert.equal(broken.events.some(event => event.type === 'hit'), false, `${shooter}: no damage rides on the close break`);
+    guarded.dispose();
+
+    // The turned back takes the full share where the same close contact lands.
+    const away = createPvPRound(lineup, fixtureRegistry());
+    const sa = begin(away);
+    slot(sa, victim).x = closeX();
+    slot(sa, victim).facing = shooter === 'p1' ? 1 : -1;
+    assert.equal(away.requestShot(shooter), true);
+    const hit = stepUntil(away, events => shotEvents(events, 'contact').length > 0, 140);
+    assert.equal(shotEvents(hit.events, 'contact')[0]!.shot!.outcome, 'hit', `${shooter}: the wrong facing does not guard the close contact`);
+    assert.equal(slot(sa, victim).hp, 150, `${shooter}: the turned back loses the full share`);
+    away.dispose();
+
+    // The ordinary mid-range arrival keeps its guarded verdict from this seat.
+    const mid = createPvPRound(lineup, fixtureRegistry());
+    const sm = begin(mid);
+    assert.equal(mid.requestShot(shooter), true);
+    stepUntil(mid, events => shotEvents(events, 'release').length > 0, 90, frames);
+    const midBroken = stepUntil(mid, events => events.some(event => event.type === 'break'), 140, frames);
+    assert.equal(shotEvents(midBroken.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the mid-range guard verdict stands`);
+    assert.equal(slot(sm, victim).hp, 200, `${shooter}: the mid-range guard keeps its HP`);
+    mid.dispose();
+  }
+});
+
 test('a guarded shot breaks a full meter the same as an empty one, and the next shot flies clean (#642)', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
