@@ -84,6 +84,11 @@ test('route is the approved ordered chain with two real fights and five stubs', 
   assert.equal(stageById('service').encounter?.opponent, 'Анжелика');
   assert.equal(stageById('worker').encounter?.opponent, 'Рабочий');
   assert.equal(stageById('precinct').encounter?.opponent, 'Участковый');
+  // The Animator encounter stays a stub and carries its authored shopfront location.
+  const animator = stageById('animator').encounter;
+  assert.equal(animator?.kind, 'stub');
+  assert.equal(animator?.kind === 'stub' ? animator.arena : null, 'shopfront');
+  assert.equal(stageById('animator').next, 'slider');
   assert.equal(stageById('prologue').encounter, null);
   assert.equal(stageById('epilogue').encounter, null);
   assert.equal(isStageId('intro'), false);
@@ -291,6 +296,15 @@ test('the Officer fight continues into the Animator chapter only from its win re
   const next = act(win, { type: 'fight-continue', token: token(win) });
   assert.equal(next.screen.kind, 'cutscene');
   assert.equal(currentStage(next), 'animator');
+
+  // The Animator chapter is still a stub: its screen keeps the approved message
+  // and the continuation to slider, while the stage already carries the shopfront.
+  const animatorStub = finishCutscene(next);
+  assert.deepEqual(animatorStub.screen, { kind: 'stub', stage: 'animator' });
+  assert.equal(fightArena('animator'), 'shopfront');
+  const slider = act(animatorStub, { type: 'stub-continue' });
+  assert.equal(slider.screen.kind, 'cutscene');
+  assert.equal(currentStage(slider), 'slider');
 
   for (const outcome of ['loss', 'draw'] as const) {
     let lost = ready(precinctFight());
