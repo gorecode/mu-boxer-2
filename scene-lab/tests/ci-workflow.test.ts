@@ -261,8 +261,25 @@ function evaluateExpression(expression: string, context: ConditionContext): unkn
   return result;
 }
 
-function workflowJobScheduled(rawIf: string | undefined, needs: string[], context: ConditionContext): boolean {
-  const needsSucceeded = needs.every(name => (context.results[name] ?? 'skipped') === 'success');
+function transitiveNeeds(name: string): string[] {
+  const ancestors = new Set<string>();
+  const walk = (job: string): void => {
+    for (const need of parseNeeds(jobBlock(job))) {
+      if (ancestors.has(need)) continue;
+      ancestors.add(need);
+      walk(need);
+    }
+  };
+  walk(name);
+  return [...ancestors];
+}
+
+function workflowJobScheduled(rawIf: string | undefined, ancestors: string[], context: ConditionContext): boolean {
+  // GitHub starts a job by default only when every job in its needs graph
+  // succeeded, and a skipped ancestor propagates through the whole graph.
+  // An explicit status check function allows continuation, after which the
+  // expression itself verifies the needed job outcomes.
+  const needsSucceeded = ancestors.every(name => (context.results[name] ?? 'skipped') === 'success');
   const expression = conditionExpression(rawIf);
   if (expression === undefined) return needsSucceeded;
   const explicitStatus = /\b(?:always|success|failure|cancelled)\s*\(/.test(expression);
@@ -326,7 +343,7 @@ function simulateWorkflow(event: WorkflowEvent): Map<string, SimulatedJob> {
       outputs,
       cancelled: false,
     };
-    const scheduled = workflowJobScheduled(jobProps(block).get('if'), needs, context);
+    const scheduled = workflowJobScheduled(jobProps(block).get('if'), transitiveNeeds(name), context);
     if (!scheduled) {
       results[name] = 'skipped';
       simulated.set(name, { scheduled: false, result: 'skipped' });
@@ -445,6 +462,7 @@ test('main push runs check, stages the push revision, smokes and deploys without
   assert.deepEqual(simulated.get('classify'), { scheduled: false, result: 'skipped' });
   assert.deepEqual(simulated.get('check'), { scheduled: true, result: 'success' });
   assert.deepEqual(simulated.get('deploy'), { scheduled: true, result: 'success' });
+  assert.equal(jobProps(jobBlock('deploy')).get('needs'), '[check, verdict]', 'deploy waits for the contract verdict as well');
 
   const steps = jobSteps(jobBlock('check'));
   const pack = singleStepByName(steps, 'Package release Pages bundle');
@@ -470,16 +488,29 @@ test('main push runs check, stages the push revision, smokes and deploys without
   assert.equal(simulated.get('verdict')?.scheduled, true, 'the contract verdict still verifies the main push evidence');
 });
 
-test('a failed or cancelled main push release check keeps deployment blocked', () => {
-  for (const outcome of ['failure', 'cancelled'] as const) {
+test('a failed or cancelled main push release check or verdict keeps deployment blocked', () => {
+  const sha = '379732e6fa4d683545229585d1bdc79b6593ade3';
+  const blockedOutcomes: Array<Partial<Record<string, JobResult>>> = [
+    { check: 'failure' },
+    { check: 'cancelled' },
+    { verdict: 'failure' },
+    { verdict: 'cancelled' },
+  ];
+  for (const outcomes of blockedOutcomes) {
     const simulated = simulateWorkflow({
       eventName: 'push',
       ref: 'refs/heads/main',
-      sha: '379732e6fa4d683545229585d1bdc79b6593ade3',
-      outcomes: { check: outcome },
+      sha,
+      outcomes,
     });
-    assert.equal(simulated.get('check')?.result, outcome);
-    assert.deepEqual(simulated.get('deploy'), { scheduled: false, result: 'skipped' });
+    for (const [job, result] of Object.entries(outcomes)) {
+      assert.equal(simulated.get(job)?.result, result);
+    }
+    assert.deepEqual(
+      simulated.get('deploy'),
+      { scheduled: false, result: 'skipped' },
+      `deploy stays skipped for ${JSON.stringify(outcomes)}`,
+    );
   }
 });
 
@@ -550,7 +581,7 @@ test('candidate events fail closed on classification and never publish Pages', (
   }
 });
 
-test('a failed, cancelled or skipped check keeps deploy closed', () => {
+test('deploy continues past the skipped classification only through explicit outcome checks', () => {
   const check = jobBlock('check');
   const deploy = jobBlock('deploy');
   const deployProps = jobProps(deploy);
@@ -563,23 +594,29 @@ test('a failed, cancelled or skipped check keeps deploy closed', () => {
     "${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}",
   );
   assert.equal(jobProps(jobBlock('classify')).get('if'), "${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}");
-  assert.equal(deployProps.get('needs'), 'check');
-  assert.equal(
-    deployProps.get('if'),
-    "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group'",
-  );
 
-  // GitHub only starts a job whose needs are all `success`; a matrix job is
-  // `failure`/`cancelled` when any leg is. No status function in deploy may
-  // override that default, and no step result may be swallowed anywhere.
-  assert.doesNotMatch(deploy, /always\(|failure\(|cancelled\(/);
-  assert.doesNotMatch(workflow, /continue-on-error/);
+  // GitHub propagates a skipped dependency (the classification on push)
+  // through the whole needs graph unless the dependent condition carries an
+  // explicit status check function. Deploy states its continuation explicitly
+  // and verifies every outcome itself: a failed or cancelled release check or
+  // verdict never deploys, and candidate events never reach it.
+  assert.equal(deployProps.get('needs'), '[check, verdict]');
+  const deployIf = deployProps.get('if');
+  assert.ok(deployIf, 'deploy declares an explicit scheduling condition');
+  assert.match(deployIf, /!\s*cancelled\(\)/, 'deploy continues past the transitively skipped classification');
+  assert.match(deployIf, /needs\.check\.result == 'success'/, 'a failed or cancelled release check never deploys');
+  assert.match(deployIf, /needs\.verdict\.result == 'success'/, 'a failed or cancelled contract verdict never deploys');
+  assert.match(deployIf, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(deployIf, /github\.event_name != 'pull_request'/);
+  assert.match(deployIf, /github\.event_name != 'merge_group'/);
+  assert.doesNotMatch(deploy, /continue-on-error/);
   assert.match(deploy, /uses: actions\/deploy-pages@v4/);
 
   // The aggregate verdict joins the same run, consumes the shard evidence and
   // still runs on failure paths.
   assert.equal(jobProps(jobBlock('verdict')).get('needs'), '[classify, check]');
   assert.equal(jobProps(jobBlock('verdict')).get('if'), '${{ !cancelled() }}');
+  assert.doesNotMatch(workflow, /continue-on-error/);
 });
 
 test('permissions stay minimal', () => {

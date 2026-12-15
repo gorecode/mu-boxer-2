@@ -145,8 +145,11 @@ the verified target base, and the Versus route record
 - The docs-only fast path applies to `pull_request` and `merge_group`
   candidates; `push` to `main` and `workflow_dispatch` always run the full
   set. An empty diff is never classified docs-only.
-- The `deploy` job is intentionally unchanged: it keeps gating on the shard
-  matrix only, preserving the trusted main deployment path.
+- The `deploy` job runs only on the trusted main push path, after both the
+  shard matrix and the contract verdict succeeded. Its condition carries the
+  explicit `!cancelled()` continuation GitHub requires to run past the skipped
+  candidate classification (issue #768), and failed or cancelled release
+  checks or verdicts never deploy.
 - The verdict's classification audit trusts the classification artifact's file
   list (produced by `verdict.py classify` in the same run) and re-validates it
   against the exclusion rules; the diff itself is computed once per run on the

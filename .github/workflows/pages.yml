@@ -233,8 +233,8 @@ jobs:
             --summary "$GITHUB_STEP_SUMMARY"
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group'
-    needs: check
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.verdict.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+    needs: [check, verdict]
     runs-on: ubuntu-latest
     permissions:
       pages: write
