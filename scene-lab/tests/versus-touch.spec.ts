@@ -1447,4 +1447,96 @@ test.describe('touch-only versus', () => {
     expect(errors, 'no page error at all').toEqual([]);
     await page.screenshot({ path: info.outputPath('versus-touch-dog-call.png') });
   });
+
+  test('a short portrait keeps the arena, HUD and Pause usable (#775)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openTouchCpuMatch(page);
+
+    const shell = '.versus-fight .arena-shell';
+    const hud = ['#timer', '.worker-hud .health-track', '.player-hud .health-track', '#pause'] as const;
+    const primaries = ['left', 'right', 'down', 'up', 'block', 'light', 'heavy', 'leadKick', 'rearKick'] as const;
+
+    const boxOf = async (selector: string) => {
+      const box = await page.locator(selector).boundingBox();
+      expect(box, `${selector} has a box`).not.toBeNull();
+      return box!;
+    };
+
+    const expectStacked = async (): Promise<void> => {
+      const arena = await boxOf(shell);
+      const controls = await boxOf('.versus-fight .touch-controls');
+      expect(arena.width, 'the stacked arena keeps a readable width').toBeGreaterThanOrEqual(240);
+      expect(arena.height, 'the stacked arena keeps a readable height').toBeGreaterThanOrEqual(120);
+      expect(controls.y, 'the panel sits below the arena').toBeGreaterThanOrEqual(arena.y + arena.height - 8);
+      const list = await page.locator('.versus-fight .technique-controls').evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return { overflowY: getComputedStyle(element).overflowY, top: box.top, bottom: box.bottom };
+      });
+      expect(['auto', 'scroll'], 'the technique list scrolls in its own area').toContain(list.overflowY);
+      const viewport = page.viewportSize()!;
+      expect(list.top, 'the technique list starts on screen').toBeGreaterThanOrEqual(-1);
+      expect(list.bottom, 'the technique list ends on screen').toBeLessThanOrEqual(viewport.height + 1);
+    };
+
+    const expectSideBySide = async (): Promise<void> => {
+      const arena = await boxOf(shell);
+      const controls = await boxOf('.versus-fight .touch-controls');
+      expect(controls.x, 'the panel owns the column beside the arena').toBeGreaterThanOrEqual(arena.x + arena.width - 8);
+      expect(controls.y, 'the panel shares the arena row').toBeLessThan(arena.y + arena.height / 2);
+    };
+
+    const expectPlayable = async (): Promise<void> => {
+      const arena = await boxOf(shell);
+      await expectInsideViewport(page, shell);
+      for (const selector of hud) {
+        await expectInsideViewport(page, selector);
+        const box = await boxOf(selector);
+        expect(box.width, `${selector} has a visible width`).toBeGreaterThanOrEqual(8);
+        expect(box.height, `${selector} has a visible height`).toBeGreaterThanOrEqual(8);
+        expect(box.x, `${selector} stays inside the arena`).toBeGreaterThanOrEqual(arena.x - 1);
+        expect(box.y, `${selector} stays inside the arena`).toBeGreaterThanOrEqual(arena.y - 1);
+        expect(box.x + box.width, `${selector} stays inside the arena`).toBeLessThanOrEqual(arena.x + arena.width + 1);
+        expect(box.y + box.height, `${selector} stays inside the arena`).toBeLessThanOrEqual(arena.y + arena.height + 1);
+      }
+      const pause = await boxOf('#pause');
+      expect(pause.width, 'pause hit width').toBeGreaterThanOrEqual(44);
+      expect(pause.height, 'pause hit height').toBeGreaterThanOrEqual(44);
+      await expectReachable(page, '#pause');
+      for (const action of primaries) {
+        await expectInsideViewport(page, panel(action));
+        await expectReachable(page, panel(action));
+      }
+    };
+
+    for (const size of [{ width: 320, height: 540 }, { width: 320, height: 560 }, { width: 320, height: 561 }] as const) {
+      await page.setViewportSize(size);
+      await expectStacked();
+      await expectPlayable();
+      await page.screenshot({ path: info.outputPath(`versus-short-portrait-${size.width}x${size.height}.png`) });
+    }
+
+    await page.setViewportSize({ width: 320, height: 540 });
+    await page.locator('#pause').tap();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    await page.locator('#pause').tap();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await page.locator('#versus-quit').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openTouchCpuMatch(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectSideBySide();
+    await expectPlayable();
+    await page.locator('#pause').tap();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    await page.screenshot({ path: info.outputPath('versus-short-portrait-844x390.png') });
+  });
 });
