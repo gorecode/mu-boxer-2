@@ -51,7 +51,7 @@ jobs:
   check:
     name: check (${{ matrix.shard }})
     needs: [classify]
-    if: ${{ needs.classify.outputs.mode != 'docs-only' }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -122,7 +122,7 @@ jobs:
         run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 4 --workers 2
       - name: Package release Pages bundle
         if: matrix.shard == 1
-        run: npm run package:pages
+        run: npm run package:pages -- --revision "${{ github.sha }}"
       - name: Release staging browser smoke
         if: matrix.shard == 1
         run: npm run release:smoke
@@ -139,7 +139,7 @@ jobs:
             scene-lab/test-results/browser-shard-report.json
             scene-lab/test-results/browser-test-results.json
           if-no-files-found: warn
-      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.shard == 1
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 1
         uses: actions/upload-pages-artifact@v4
         with:
           path: scene-lab/release/pages
@@ -233,7 +233,7 @@ jobs:
             --summary "$GITHUB_STEP_SUMMARY"
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group'
     needs: check
     runs-on: ubuntu-latest
     permissions:
