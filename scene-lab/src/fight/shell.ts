@@ -129,7 +129,7 @@ export function fightShell(options: FightShellOptions): string {
     `      ${options.roundClock}`,
     `      ${WORKER_HUD}`,
     '    </div>',
-    '    <div id="callout" aria-hidden="true"></div>',
+    '    <div class="callout-layer" aria-hidden="true"><div id="callout" aria-hidden="true"></div></div>',
     '    <div id="ko-callout" aria-hidden="true" hidden></div>',
     '    <div id="finish-fade" aria-hidden="true"></div>',
     '    <div id="overlay" class="overlay">',

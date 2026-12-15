@@ -854,7 +854,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       : i18n.t('hud:callout.fight');
     else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
       const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
-      callout = `${i18n.t('hud:callout.combo', { count: fight.combo })} · ${i18n.t('hud:callout.comboDamage', { damage: fight.comboDamage, percent })}`;
+      // The narrow chip wraps at the separator: the damage figure stays glued to the dot.
+      callout = `${i18n.t('hud:callout.combo', { count: fight.combo })} ·\u00A0${i18n.t('hud:callout.comboDamage', { damage: fight.comboDamage, percent })}`;
       calloutMode = 'combo';
     }
     hud.text('callout', callout);
