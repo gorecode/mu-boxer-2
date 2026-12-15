@@ -291,9 +291,12 @@ def evaluate_versus_route(evidence_dir, expected_sha, test_id=VERSUS_TEST_ID, sh
         return reasons, []
     source, test, run = found[0]
     status = test.get("status")
-    record = {"source": source, "status": status, "sha": run.get("sha")}
-    if run.get("sha") not in (None, expected_sha):
-        reasons.append(f"mismatched: the Versus acceptance route ran on {run.get('sha')!r}, not the candidate {expected_sha}")
+    run_sha = run.get("sha")
+    record = {"source": source, "status": status, "sha": run_sha}
+    if run_sha is None:
+        reasons.append(f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {expected_sha})")
+    elif run_sha != expected_sha:
+        reasons.append(f"mismatched: the Versus acceptance route ran on {run_sha!r}, not the candidate {expected_sha}")
     elif status == "skipped":
         reasons.append("skipped: the Versus acceptance route was skipped")
     elif status not in ("expected", "flaky"):

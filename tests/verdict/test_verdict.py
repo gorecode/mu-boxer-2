@@ -96,6 +96,12 @@ def write_classification(root, artifact):
     return path
 
 
+def write_versus_results(evidence, results, versus_shard=3):
+    path = Path(evidence) / "shards" / f"browser-shard-report-{versus_shard}" / "browser-test-results.json"
+    path.write_text(json.dumps(results))
+    return path
+
+
 def full_mode_check_runs(sha):
     return payload(
         *(check_run(f"check ({index})", sha) for index in range(1, 5)),
@@ -404,6 +410,34 @@ class VersusRouteTest(unittest.TestCase):
             self.assertEqual(reasons,
                              [f"mismatched: the Versus acceptance route ran on {OTHER!r}, not the candidate {SHA}"])
 
+    def test_a_null_run_sha_is_missing_identity(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=3)
+            write_versus_results(evidence, versus_results(None))
+            reasons, _records = self.evaluate(evidence)
+            self.assertEqual(reasons,
+                             [f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {SHA})"])
+
+    def test_an_omitted_run_sha_is_missing_identity(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=3)
+            results = versus_results(SHA)
+            results["run"].pop("sha")
+            write_versus_results(evidence, results)
+            reasons, _records = self.evaluate(evidence)
+            self.assertEqual(reasons,
+                             [f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {SHA})"])
+
+    def test_a_missing_run_object_is_missing_identity(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=3)
+            results = versus_results(SHA)
+            results.pop("run")
+            write_versus_results(evidence, results)
+            reasons, _records = self.evaluate(evidence)
+            self.assertEqual(reasons,
+                             [f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {SHA})"])
+
 
 class ClassificationEvidenceTest(unittest.TestCase):
     def evaluate(self, evidence, mode="pull_request", sha=SHA, tree=TREE, base=BASE, bind=True):
@@ -523,6 +557,30 @@ class EvaluateTest(unittest.TestCase):
             write_classification(evidence, classification_artifact("full", ["scene-lab/src/fight/x.ts"], event="merge_group"))
             verdict = evaluate_full(evidence, mode="merge_group")
             self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
+
+    def test_the_mandatory_route_identity_matrix_fails_closed_in_both_candidate_modes(self):
+        variants = (
+            ("matching", lambda results: None, "pass"),
+            ("omitted-sha", lambda results: results["run"].pop("sha"), "missing"),
+            ("null-sha", lambda results: results["run"].update(sha=None), "missing"),
+            ("no-run-object", lambda results: results.pop("run"), "missing"),
+            ("wrong-sha", lambda results: results["run"].update(sha=OTHER), "mismatched"),
+        )
+        for mode in ("pull_request", "merge_group"):
+            for label, mutate, expectation in variants:
+                with tempfile.TemporaryDirectory() as location:
+                    evidence = build_evidence(location, SHA)
+                    write_classification(evidence, classification_artifact("full", ["README.md", "scene-lab/src/fight/x.ts"], event=mode))
+                    results = versus_results(SHA)
+                    mutate(results)
+                    write_versus_results(evidence, results)
+                    verdict = evaluate_full(evidence, mode=mode)
+                    if expectation == "pass":
+                        self.assertEqual(verdict["verdict"], "pass", (mode, label, verdict["reasons"]))
+                    else:
+                        self.assertEqual(verdict["verdict"], "fail", (mode, label, verdict["reasons"]))
+                        self.assertEqual(len(verdict["reasons"]), 1, (mode, label, verdict["reasons"]))
+                        self.assertTrue(verdict["reasons"][0].startswith(expectation), (mode, label, verdict["reasons"]))
 
     def test_a_push_candidate_needs_no_classification_or_lfs(self):
         with tempfile.TemporaryDirectory() as location:
