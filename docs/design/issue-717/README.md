@@ -49,8 +49,9 @@ run per name from the `github-actions` app on the candidate SHA, and rejects
 anything else (`missing`, `duplicate`, `skipped`, `neutral`, `incomplete`,
 `failed`, `mismatched`). Shard evidence artifacts are validated per shard
 (version, index, candidate SHA, exit status, failed/missing/extra counts), and
-the Versus route record must appear exactly once with a passed status on the
-candidate SHA.
+the Versus route record must appear exactly once with a passed status and a run
+SHA equal to the candidate SHA; a result that omits or nulls its run SHA is
+rejected as missing identity.
 
 ## Dry activation checklist
 
