@@ -1,7 +1,7 @@
 import type { ControllerKind } from '../fight/types.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
 import type { VersusLineup } from './versus-match.ts';
-import { firstStageId, stageById, type StageId } from './route.ts';
+import { firstStageId, isStageId, stageById, type StageId } from './route.ts';
 
 export type Outcome = 'win' | 'loss' | 'draw';
 export type LoadState = 'loading' | 'ready' | 'error';
@@ -92,10 +92,16 @@ export interface FlowState {
   screen: Screen;
   /** Monotonic launch counter. Every new intro, cutscene or fight consumes one. */
   nextToken: number;
+  /**
+   * Chapter position of the active run. `null` means no resumable chapter.
+   * Persistence stays outside this reducer.
+   */
+  campaign: StageId | null;
 }
 
 export type FlowAction =
   | { type: 'new-game' }
+  | { type: 'resume-chapter'; stage: string }
   | { type: 'backstory' }
   | { type: 'intro-ready'; token: number }
   | { type: 'intro-error'; token: number }
@@ -134,6 +140,7 @@ export function createFlowState(focus?: MenuFocus): FlowState {
   return {
     screen: focus ? { kind: 'menu', focus } : { kind: 'menu' },
     nextToken: 1,
+    campaign: null,
   };
 }
 
@@ -168,7 +175,9 @@ function intro(context: IntroContext, token: number): IntroScreen {
 }
 
 function finishIntro(state: FlowState, screen: IntroScreen): FlowState {
-  if (screen.context === 'new-game') return launched(state, (token) => cutscene(firstStageId, token));
+  if (screen.context === 'new-game') {
+    return launched(remember(state, firstStageId), (token) => cutscene(firstStageId, token));
+  }
   return { ...state, screen: { kind: 'menu', focus: 'backstory' } };
 }
 
@@ -184,10 +193,18 @@ function versusFight(lineup: VersusLineup, p2Controller: ControllerKind, token: 
   return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 }, p2Controller };
 }
 
+function remember(state: FlowState, stage: StageId): FlowState {
+  return state.campaign === stage ? state : { ...state, campaign: stage };
+}
+
+function forget(state: FlowState): FlowState {
+  return state.campaign === null ? state : { ...state, campaign: null };
+}
+
 function advance(state: FlowState, stage: StageId): FlowState {
   const next = stageById(stage).next;
-  if (!next) return { ...state, screen: { kind: 'completed' } };
-  return launched(state, (token) => cutscene(next, token));
+  if (!next) return { ...forget(state), screen: { kind: 'completed' } };
+  return launched(remember(state, next), (token) => cutscene(next, token));
 }
 
 function matches(screen: IntroScreen | CutsceneScreen | FightScreen, token: number): boolean {
@@ -214,7 +231,13 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
     case 'new-game': {
       if (screen.kind !== 'menu') return state;
-      return launched(state, (token) => intro('new-game', token));
+      return launched(forget(state), (token) => intro('new-game', token));
+    }
+
+    case 'resume-chapter': {
+      const stage = action.stage;
+      if (screen.kind !== 'menu' || !isStageId(stage)) return state;
+      return launched(remember(state, stage), (token) => cutscene(stage, token));
     }
 
     case 'backstory': {
@@ -301,7 +324,9 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
     case 'fight-result': {
       if (screen.kind !== 'fight' || !matches(screen, action.token) ||
         screen.load !== 'ready' || screen.paused || screen.result !== null) return state;
-      return { ...state, screen: { ...screen, result: action.outcome } };
+      const successor = action.outcome === 'win' ? stageById(screen.stage).next : null;
+      const progressed = successor ? remember(state, successor) : state;
+      return { ...progressed, screen: { ...screen, result: action.outcome } };
     }
 
     case 'fight-continue': {
