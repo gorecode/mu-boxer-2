@@ -264,6 +264,7 @@ export const hud = {
     underpass: 'Подземный переход',
     'mfc-queue': 'Очередь в МФЦ',
     'dressing-room': 'Гримёрная Анжелики',
+    'mfc-manager-office': 'Кабинет начальника МФЦ',
   },
   guard: {
     label: 'ЗАЩИТА',

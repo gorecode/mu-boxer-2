@@ -264,6 +264,7 @@ export const hud = {
     underpass: 'Underpass',
     'mfc-queue': 'Public Services Center Queue',
     'dressing-room': "Angelika's Dressing Room",
+    'mfc-manager-office': "Manager's Office",
   },
   guard: {
     label: 'GUARD',

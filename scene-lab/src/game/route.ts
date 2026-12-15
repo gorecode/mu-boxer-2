@@ -1,5 +1,5 @@
 import type { CharacterId } from '../fight/types.ts';
-import { DEFAULT_ARENA_ID, type ArenaId } from '../fight/arenas.ts';
+import type { ArenaId } from '../fight/arenas.ts';
 
 export type StageId =
   | 'prologue'
@@ -55,7 +55,7 @@ export const stages: readonly Stage[] = [
   { id: 'slider', scene: 'slider', encounter: { kind: 'stub', opponent: 'Неформал', message: 'Заглушка боя с Неформалом. После победы Боксёр продолжил бы путь к зданию МФЦ.', arena: 'underpass' }, next: 'service' },
   { id: 'service', scene: 'service', encounter: { kind: 'stub', opponent: 'Анжелика', message: 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.', arena: 'dressing-room' }, next: 'queue' },
   { id: 'queue', scene: 'queue', encounter: { kind: 'stub', opponent: 'Бабка', message: 'Заглушка боя с Бабкой. После победы Боксёр прошёл бы к окошку.', arena: 'mfc-queue' }, next: 'bandit' },
-  { id: 'bandit', scene: 'bandit', encounter: { kind: 'stub', opponent: 'Бандит', message: 'Заглушка боя с Бандитом. После победы Боксёр забрал бы пустой бланк справки.', arena: DEFAULT_ARENA_ID }, next: 'epilogue' },
+  { id: 'bandit', scene: 'bandit', encounter: { kind: 'stub', opponent: 'Бандит', message: 'Заглушка боя с Бандитом. После победы Боксёр забрал бы пустой бланк справки.', arena: 'mfc-manager-office' }, next: 'epilogue' },
   { id: 'epilogue', scene: 'epilogue', encounter: null, next: null },
 ];
 
