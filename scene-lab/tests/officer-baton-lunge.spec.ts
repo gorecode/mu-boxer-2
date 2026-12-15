@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { installPad, type PadWindow } from './gamepad-helpers.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The Officer's closing baton lunge (#734) on the real hosts: the versus host
@@ -41,6 +42,7 @@ async function openVersus(page: Page, p1: 'officer' | 'boxer', p2: 'officer' | '
   await page.locator(`#versus-card-${p2}`).click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   for (let i = 0; i < 100 && (await attr(page, 'phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);

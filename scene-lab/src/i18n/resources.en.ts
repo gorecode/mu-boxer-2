@@ -259,6 +259,7 @@ export const hud = {
   },
   arenas: {
     courtyard: 'Yard by the Precinct',
+    'precinct-office': "Officer's Office",
   },
   guard: {
     label: 'GUARD',

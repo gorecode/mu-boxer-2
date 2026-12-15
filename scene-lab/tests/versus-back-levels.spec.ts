@@ -439,8 +439,10 @@ test('a confirm on its own poll still starts the match: only the shared front is
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
 
   // The same South front without a shared East confirms on its own poll and
-  // the match starts: the arena replaces the select.
+  // opens the arena step; P1's next South confirms the default arena and starts the match.
   await press(page, 1, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
 });
 

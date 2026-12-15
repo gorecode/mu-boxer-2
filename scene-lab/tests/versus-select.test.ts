@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { ARENAS, DEFAULT_ARENA_ID, defineArenaRegistry } from '../src/fight/arenas.ts';
 import {
   VERSUS_ROSTER,
   createVersusSelectState,
@@ -10,16 +11,23 @@ import {
   type VersusSelectState,
 } from '../src/game/versus-select.ts';
 
+/** Legacy single-arena catalog for the pre-content flow tests. */
+const courtyardOnly = defineArenaRegistry([ARENAS.descriptor(DEFAULT_ARENA_ID)]);
+
 /** The default runs answer the mode row like the screen does: «Два игрока». */
 function twoPlayers(): VersusSelectState {
   return reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'two' }).state;
 }
 
-function run(events: VersusSelectEvent[], start = twoPlayers()): { state: VersusSelectState; launched: VersusLaunch[] } {
+function run(
+  events: VersusSelectEvent[],
+  start = twoPlayers(),
+  catalog = courtyardOnly,
+): { state: VersusSelectState; launched: VersusLaunch[] } {
   const launched: VersusLaunch[] = [];
   let state = start;
   for (const event of events) {
-    const step = reduceVersusSelect(state, event);
+    const step = reduceVersusSelect(state, event, undefined, { arenas: catalog });
     state = step.state;
     if (step.launched) launched.push(step.launched);
   }
@@ -288,6 +296,52 @@ describe('versus mode: two players or CPU', () => {
     assert.equal(cancelled.seats.p1.joined, false);
     const relaunched = run([join('p1', 4), confirm('p1', 4), join('p2', 5), confirm('p2', 5)], cancelled);
     assert.equal(relaunched.launched[0]?.p2Controller, 'human');
+  });
+
+  it('offers the shipped office arena after any lineup for both two-player and CPU visits', () => {
+    for (const [p1, p2] of [['boxer', 'worker'], ['worker', 'officer'], ['officer', 'officer']] as const) {
+      const p1Index = VERSUS_ROSTER.indexOf(p1);
+      const p2Index = VERSUS_ROSTER.indexOf(p2);
+      const two = run([
+        { type: 'mode', mode: 'two' },
+        join('p1', 1),
+        { type: 'point', seat: 'p1', token: 1, index: p1Index },
+        join('p2', 2),
+        { type: 'point', seat: 'p2', token: 2, index: p2Index },
+        confirm('p1', 1),
+        confirm('p2', 2),
+      ], createVersusSelectState(), ARENAS);
+      assert.equal(two.state.phase, 'arena');
+      assert.deepEqual(two.state.arena, { options: ['courtyard', 'precinct-office'], cursor: 0 });
+      const launched = run([
+        { type: 'arena-move', seat: 'p1', token: 1, delta: 1 },
+        { type: 'arena-confirm', seat: 'p1', token: 1 },
+      ], two.state, ARENAS);
+      assert.deepEqual(launched.launched, [{
+        id: 1,
+        lineup: { p1, p2 },
+        p2Controller: 'human',
+        arena: 'precinct-office',
+      }]);
+
+      const cpu = run([
+        { type: 'mode', mode: 'cpu' },
+        join('p1', 3),
+        { type: 'point', seat: 'p1', token: 3, index: p1Index },
+        confirm('p1', 3),
+        { type: 'point', seat: 'p2', token: 3, index: p2Index },
+        confirm('p2', 3),
+      ], createVersusSelectState(), ARENAS);
+      assert.equal(cpu.state.phase, 'arena');
+      assert.deepEqual(cpu.state.arena, { options: ['courtyard', 'precinct-office'], cursor: 0 });
+      const cpuLaunched = run([
+        { type: 'arena-move', seat: 'p1', token: 3, delta: 1 },
+        { type: 'arena-confirm', seat: 'p1', token: 3 },
+      ], cpu.state, ARENAS);
+      assert.equal(cpuLaunched.launched[0]?.p2Controller, 'ai');
+      assert.equal(cpuLaunched.launched[0]?.arena, 'precinct-office');
+      assert.deepEqual(cpuLaunched.launched[0]?.lineup, { p1, p2 });
+    }
   });
 
   it('ignores an unknown mode and starts fresh after reset', () => {

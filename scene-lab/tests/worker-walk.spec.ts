@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The production route from the main menu to local versus, driven only by real
@@ -49,6 +50,7 @@ async function lineUp(page: Page, p1: 'boxer' | 'worker', p2: 'boxer' | 'worker'
   await expect(page.locator(`#versus-card-${p2}`)).toHaveAttribute('data-p2', 'cursor');
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
@@ -161,6 +163,8 @@ test('worker seats walk from two Gamepad API devices on the same route', async (
   await pressPad(page, 1, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await pressPad(page, 1, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await pressPad(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-worker');
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-p1-device', 'pad:1');

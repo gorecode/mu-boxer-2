@@ -33,7 +33,7 @@ test('the story route selects the Worker then the Officer, and the precinct stub
   assert.equal(fightCharacter('precinct'), 'officer');
   assert.throws(() => fightCharacter('animator'), /no real fight/);
   assert.deepEqual(stages.find(stage => stage.id === 'precinct')!.encounter, {
-    kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'courtyard',
+    kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office',
   });
   assert.throws(() => stubMessage('precinct'), /no stub fight/);
   assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');

@@ -191,7 +191,9 @@ test('rebound combat buttons keep the physical menu keys from the main menu to t
   await pressUntil(page, 0, 0, () => page.locator('#versus-seat-p1').getAttribute('data-joined').then(value => value === 'true'));
   await pressUntil(page, 0, 0, () => page.locator('#versus-seat-p1').getAttribute('data-ready').then(value => value === 'true'));
   await pressUntil(page, 1, 0, () => page.locator('#versus-seat-p2').getAttribute('data-joined').then(value => value === 'true'));
-  await pressUntil(page, 1, 0, () => screenIs(page, 'versus'));
+  await pressUntil(page, 1, 0, () => page.locator('#versus-select').getAttribute('data-phase').then(value => value === 'arena'));
+  await settle(page);
+  await pressUntil(page, 0, 0, () => screenIs(page, 'versus'));
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   await settle(page);
 

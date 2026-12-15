@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 
@@ -74,6 +75,7 @@ test('pause keeps the round, opens the real settings store and scrolls the move 
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   await expect(page.locator('#versus-score')).toHaveAttribute('data-p1', '0');
   await expect(page.locator('.versus-pips-p1 i[data-won="true"]')).toHaveCount(0);
@@ -137,6 +139,7 @@ test('the result board keeps rematch, reselect and menu reachable at low landsca
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   // Real match: two round wins with light punches open the actual result board.
   for (let burst = 0; burst < 80; burst += 1) {
