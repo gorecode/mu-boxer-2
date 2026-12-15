@@ -174,7 +174,7 @@ class InstalledPackTest(PackFixture):
             self.assertEqual(runner.run_mode('scheduled', self.root, self.state), 2)
             run_audit.assert_not_called()
 
-    def test_manual_mode_delegates_the_blocked_publication_contract(self):
+    def test_manual_mode_delegates_snapshot_while_preserving_publication_state(self):
         audit.write_json(self.state / 'pending.json', {
             'base': 'a' * 40, 'head': 'b' * 40, 'started': '2026-12-14T00:00:00+00:00',
             'commits': [], 'items': []})
@@ -462,7 +462,7 @@ with open(os.environ['STUB_LOG'], 'a') as out:
 if args[:1] == ['fetch']:
     sys.exit(0)
 if args[:1] == ['log']:
-    print(os.environ['STUB_ANCESTRY'])
+    print(os.environ['STUB_HEAD'] + ' current snapshot')
     sys.exit(0)
 sys.exit(subprocess.run([os.environ['STUB_REAL_GIT'], *args]).returncode)
 '''
@@ -476,9 +476,11 @@ if args[:2] == ['api', 'user']:
     print('enikey87')
 elif args[:1] == ['api']:
     endpoint = args[-1]
-    if endpoint.endswith('/branches/main'):
+    if args[1:3] == ['--method', 'POST']:
+        print(json.dumps({{'html_url': 'https://github.com/gorecode/mu-boxer-2/pull/99#issuecomment-1'}}))
+    elif endpoint.endswith('/branches/main'):
         print(json.dumps({{'commit': {{'sha': sha}}}}))
-    elif 'issues/comments' in endpoint:
+    elif 'issues/comments' in endpoint or '/issues/99/comments?' in endpoint:
         print(json.dumps([[]]))
     elif '/commits/' in endpoint and endpoint.endswith('/pulls?per_page=100'):
         pr = {{'number': 99, 'merged_at': '2026-12-10T00:00:00Z',
@@ -554,6 +556,7 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
             report.write_text(json.dumps({
                 'revision': pack['head'], 'complete': True,
                 'browser': 'Fixture browser check', 'technical': 'Fixture technical check',
+                'blocked': '', 'scenarios': '# Scenarios', 'defects': '# Defects',
                 'findings': []}))
         else:
             report.write_text('{}')
@@ -563,7 +566,6 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
                'STUB_LOG': str(log),
                'STUB_REAL_GIT': shutil.which('git'),
                'STUB_HEAD': pack['head'],
-               'STUB_ANCESTRY': f"{pack['head']}\n{audit.LEGACY_BASELINE}",
                'STUB_PROMPT': str(prompt),
                'STUB_REPORT': str(report)}
         command = [sys.executable,
@@ -603,8 +605,15 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
                 self.assertIn(f"Work from {pack['root']}", prompt)
                 other = 'b' if label == 'a' else 'a'
                 self.assertNotIn(f"FIXTURE_SKILL_{other.upper()}", prompt)
-                self.assertTrue((state / 'prs' / f"99-{pack['head']}" / 'result.json').exists())
-                if mode == 'scheduled':
+                if mode == 'manual':
+                    snapshot = state / 'snapshots' / pack['head']
+                    self.assertEqual((snapshot / 'scenarios.md').read_text(), '# Scenarios\n')
+                    self.assertEqual((snapshot / 'defects.md').read_text(), '# Defects\n')
+                    self.assertTrue((snapshot / 'complete.json').exists())
+                    self.assertEqual(sum(entry['tool'] == 'codex' for entry in entries), 1)
+                    self.assertFalse((state / 'prs').exists())
+                else:
+                    self.assertTrue((state / 'prs' / f"99-{pack['head']}" / 'result.json').exists())
                     self.assertEqual(
                         json.loads((state / 'checkpoint.json').read_text())['revision'],
                         pack['head'])

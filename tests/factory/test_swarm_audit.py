@@ -258,7 +258,7 @@ class PublishedAuditTest(RangeTest):
         error = json.loads((self.state / 'prs' / f'99-{HEAD}' / 'last-incomplete.json').read_text())
         self.assertIn('browser', error['error'])
 
-    def test_manual_report_is_reused_by_scheduled_discovery(self):
+    def test_legacy_manual_pr_report_is_reused_by_scheduled_discovery(self):
         self.use_range([{'sha': HEAD, 'message': 'feat: a'}], {HEAD: dict(PR_A)})
         directory = self.state / 'prs' / f'99-{HEAD}'
         directory.mkdir(parents=True)
@@ -350,12 +350,7 @@ class PublishedAuditTest(RangeTest):
             with redirect_stdout(stream):
                 self.assertEqual(audit.run(self.state, status=True, swarm=True), 'busy')
             self.assertIn('Audit busy', stream.getvalue())
-            self.assertNotIn('No unaudited', stream.getvalue())
-        with patch.object(audit, 'swarm_candidates', return_value=[]):
-            stream = io.StringIO()
-            with redirect_stdout(stream):
-                self.assertEqual(audit.run(self.state, status=True, swarm=True), 'done')
-            self.assertIn('No unaudited merged swarm PRs.', stream.getvalue())
+            self.assertNotIn('Pending main snapshot', stream.getvalue())
 
     def test_busy_exit_code_differs_from_success(self):
         with patch.object(audit, 'STATE', self.state), patch.object(sys, 'argv', ['swarm_audit.py']), \
@@ -533,58 +528,10 @@ class AuditScratchTest(unittest.TestCase):
         self.assertEqual(observed['env']['npm_config_cache'],
                          str(observed['scratch'] / 'npm-cache'))
         self.assertEqual(observed['env']['GIT_LFS_SKIP_SMUDGE'], '1')
-        self.assertIn('scratch data is removed when the reviewer exits',
-                      ' '.join(REAL_PROMPT(batch).split()))
         self.assertEqual(list(self.directory.glob('scratch-*')), [])
 
 
-def REAL_PROMPT(batch):
-    """Rebuild the single-PR review prompt to keep the scratch rules pinned."""
-    captured = {}
-
-    def reviewer(scratch, schema, output, prompt, lock):
-        captured['prompt'] = prompt
-
-    with tempfile.TemporaryDirectory() as directory, \
-         patch.object(audit, 'run_codex', side_effect=reviewer):
-        audit.review(batch, Path(directory), 3)
-    return captured['prompt']
-
-
-class SwarmSelectionTest(unittest.TestCase):
-    def setUp(self):
-        storage = tempfile.TemporaryDirectory()
-        self.addCleanup(storage.cleanup)
-        self.state = Path(storage.name)
-
-    def test_selects_merged_swarm_work_from_main_and_respects_both_audit_records(self):
-        legacy, reviewed, direct = 'c' * 40, 'd' * 40, 'e' * 40
-        old_run = self.state / 'runs' / legacy
-        old_run.mkdir(parents=True)
-        audit.write_json(old_run / 'complete.json', {'range': {'commits': [{'sha': legacy}]}})
-        ancestry = '\n'.join([HEAD, direct, reviewed, legacy, audit.LEGACY_BASELINE, BASE])
-        associations = {HEAD: {'pr': 99, 'issue': 98, 'head': HEAD},
-                        reviewed: {'pr': 97, 'head': reviewed}, direct: None}
-        with patch.object(audit, 'gh_json', return_value={'commit': {'sha': HEAD}}), \
-             patch.object(audit, 'command', side_effect=['', ancestry]), \
-             patch.object(audit, 'receipts', return_value={(97, reviewed), (96, HEAD)}), \
-             patch.object(audit, 'swarm_pr', side_effect=associations.__getitem__) as lookup:
-            self.assertEqual(audit.swarm_candidates(self.state),
-                             [{'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}])
-            self.assertEqual([call.args[0] for call in lookup.call_args_list], [reviewed, direct, HEAD])
-
-    def test_ignores_non_swarm_and_nonmatching_associated_prs(self):
-        good = {'number': 99, 'merged_at': '2026-12-10', 'merge_commit_sha': HEAD,
-                'base': {'ref': 'main'}, 'head': {'ref': 'feature/agent-issue-98',
-                                                'repo': {'full_name': audit.REPO}}}
-        others = [dict(good, merged_at=None), dict(good, merge_commit_sha=BASE),
-                  dict(good, base={'ref': 'other'}),
-                  dict(good, head=dict(good['head'], ref='feature/manual')),
-                  dict(good, head=dict(good['head'], repo={'full_name': 'someone/fork'}))]
-        with patch.object(audit, 'gh_json', side_effect=[[others], [others, [good]]]):
-            self.assertIsNone(audit.swarm_pr(HEAD))
-            self.assertEqual(audit.swarm_pr(HEAD), {'pr': 99, 'issue': 98, 'head': HEAD})
-
+class PublishedAssociationTest(unittest.TestCase):
     def test_only_accepts_owner_receipts_on_the_pr_number_in_the_marker(self):
         comment = {'user': {'login': audit.OWNER}, 'issue_url': f'https://api.github.com/repos/{audit.REPO}/issues/99',
                    'body': f'<!-- swarm-audit-pr:v1:99:{HEAD} -->\n## Swarm audit complete\n'}
@@ -607,11 +554,10 @@ class SwarmSelectionTest(unittest.TestCase):
         unrelated = [dict(manual, merged_at=None), dict(manual, merge_commit_sha=BASE),
                      dict(manual, base={'ref': 'other'})]
         with patch.object(audit, 'gh_json', side_effect=[[[manual]], [unrelated],
-                                                        [[worker]], [[manual]], [[fork]]]):
+                                                        [[worker]], [[fork]]]):
             self.assertEqual(audit.published_pr(HEAD), {'pr': 100, 'issue': None, 'head': HEAD})
             self.assertIsNone(audit.published_pr(HEAD))
             self.assertEqual(audit.published_pr(HEAD), {'pr': 99, 'issue': 98, 'head': HEAD})
-            self.assertIsNone(audit.swarm_pr(HEAD))
             self.assertEqual(audit.published_pr(HEAD), {'pr': 101, 'issue': None, 'head': HEAD})
 
     def test_range_discovery_reserves_direct_for_commits_without_a_merged_pr(self):
@@ -632,93 +578,147 @@ class SwarmSelectionTest(unittest.TestCase):
                               {'kind': 'pr', 'pr': 99, 'issue': 98, 'head': DIRECT}])
 
 
-class ManualAuditTest(unittest.TestCase):
+class SnapshotAuditTest(unittest.TestCase):
     def setUp(self):
         storage = tempfile.TemporaryDirectory()
         self.addCleanup(storage.cleanup)
         self.state = Path(storage.name)
-        audit.run(self.state, initialize=BASE)
-        self.batch = {'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}
-        self.report = {'revision': HEAD, 'complete': True, 'technical': 'Verified transitions',
-                       'browser': 'Completed the player route', 'findings': []}
+        self.head = HEAD
+        self.directory = self.state / 'snapshots' / HEAD
+        self.report = {
+            'revision': HEAD, 'complete': True, 'browser': 'Chrome snapshot checks',
+            'technical': 'Targeted tests pass', 'blocked': '', 'findings': [FINDING],
+            'scenarios': '# Scenarios\n\nStart and finish a round.',
+            'defects': '# Defects\n\nRound restart fails.',
+        }
 
-    def test_manual_delivery_recovers_from_failed_receipt_without_reviewing_again(self):
-        report = {**self.report, 'findings': [dict(FINDING)]}
+    def run_snapshot(self, *, status=False):
+        return audit.run(self.state, status=status, swarm=True)
 
-        def write_report(batch, directory, lock):
-            audit.write_json(directory / 'candidate.json', report)
+    def cli(self, args):
+        if args == ['gh', 'api', 'user', '--jq', '.login']:
+            return audit.OWNER
+        if args == ['git', 'fetch', '--no-tags', 'origin', 'refs/heads/main']:
+            return ''
+        if args == ['git', 'log', '--first-parent', '-n', '20', '--oneline', self.head]:
+            return f'{self.head[:7]} Current change\n{BASE[:7]} Historical change'
+        raise AssertionError(args)
 
-        with patch.object(audit, 'swarm_candidates', return_value=[dict(self.batch)]), \
-             patch.object(audit, 'command', return_value=audit.OWNER), \
-             patch.object(audit, 'review', side_effect=write_report) as review, \
-             patch.object(audit, 'deliver', return_value=['issue']) as deliver, \
-             patch.object(audit, 'publish_receipt', side_effect=[RuntimeError('interrupted'), 'receipt']) as publish:
-            with self.assertRaises(RuntimeError):
-                audit.run(self.state, swarm=True)
-            audit.run(self.state, swarm=True)
-            review.assert_called_once()
-            self.assertEqual(deliver.call_count, 2)
-            self.assertEqual(publish.call_args.args[2], ['issue'])
+    def fake_review(self, batch, directory, lock):
+        self.assertEqual(batch['head'], self.head)
+        self.assertIn('Current change', batch['changes'])
+        audit.write_json(directory / 'candidate.json', self.report)
 
-    def test_incomplete_review_writes_no_github_result_and_other_prs_can_finish(self):
-        other = dict(self.batch, pr=100, head=SECOND)
-        with patch.object(audit, 'swarm_candidates', return_value=[dict(self.batch), other]), \
-             patch.object(audit, 'command', return_value=audit.OWNER), \
-             patch.object(audit, 'save_report', side_effect=[ValueError('No browser'), self.report]), \
-             patch.object(audit, 'deliver') as deliver, \
-             patch.object(audit, 'publish_receipt', return_value='receipt') as publish:
-            with self.assertRaisesRegex(RuntimeError, r'PRs: 99$'):
-                audit.run(self.state, swarm=True)
-            deliver.assert_not_called()
-            self.assertEqual(publish.call_args.args[0]['pr'], 100)
+    def test_manual_runs_one_review_and_leaves_scheduled_batch_alone(self):
+        pending = self.state / 'pending.json'
+        pending.write_text('old pending batch')
+        checkpoint = self.state / 'checkpoint.json'
+        checkpoint.write_text('existing publication checkpoint')
+        old_report = self.state / 'prs' / f'99-{HEAD}' / 'result.json'
+        audit.write_json(old_report, {'revision': HEAD, 'complete': True})
+        with patch.object(audit, 'gh_json', return_value={'commit': {'sha': self.head}}) as discovery, \
+             patch.object(audit, 'command', side_effect=self.cli), \
+             patch.object(audit, 'run_published') as scheduled, \
+             patch.object(audit, 'review', side_effect=self.fake_review) as review, \
+             patch.object(audit, 'deliver', return_value=['task']) as deliver, \
+             patch.object(audit, 'publish_snapshot_receipt', return_value='receipt') as receipt:
+            self.assertEqual(self.run_snapshot(), 'done')
+            self.assertEqual(self.run_snapshot(), 'done')
+            self.head = SECOND
+            self.report['revision'] = SECOND
+            discovery.return_value = {'commit': {'sha': SECOND}}
+            self.assertEqual(self.run_snapshot(), 'done')
+        self.assertEqual([call.args[0]['head'] for call in review.call_args_list], [HEAD, SECOND])
+        self.assertEqual(deliver.call_count, 2)
+        self.assertEqual(receipt.call_count, 2)
+        self.assertTrue(all(call.args == ('api', f'repos/{audit.REPO}/branches/main')
+                            for call in discovery.call_args_list))
+        scheduled.assert_not_called()
+        self.assertEqual(pending.read_text(), 'old pending batch')
+        self.assertEqual(checkpoint.read_text(), 'existing publication checkpoint')
+        self.assertTrue(old_report.exists())
+        self.assertEqual((self.directory / 'scenarios.md').read_text(), self.report['scenarios'] + '\n')
+        self.assertEqual((self.directory / 'defects.md').read_text(), self.report['defects'] + '\n')
+        self.assertEqual(json.loads((self.directory / 'complete.json').read_text()),
+                         {'revision': HEAD, 'issues': ['task'], 'receipt': 'receipt'})
 
-    def test_manual_audit_reuses_a_scheduled_report_without_a_new_review(self):
-        directory = self.state / 'prs' / f'99-{HEAD}'
-        directory.mkdir(parents=True)
-        audit.write_json(directory / 'item.json', {**self.batch, 'kind': 'pr',
-                                                   'started': '2026-12-14T00:00:00+00:00'})
-        audit.write_json(directory / 'result.json', self.report)
-        with patch.object(audit, 'swarm_candidates', return_value=[dict(self.batch)]), \
-             patch.object(audit, 'command', return_value=audit.OWNER), \
-             patch.object(audit, 'receipts', return_value=set()), \
-             patch.object(audit, 'review') as review, \
-             patch.object(audit, 'deliver', return_value=[]) as deliver, \
-             patch.object(audit, 'publish_receipt', return_value='receipt') as publish:
-            audit.run(self.state, swarm=True)
-        review.assert_not_called()
-        deliver.assert_not_called()
-        publish.assert_called_once()
-
-    def test_blocked_publication_batch_does_not_stop_unrelated_manual_work(self):
-        audit.write_json(self.state / 'pending.json', {
-            'base': BASE, 'head': DIRECT, 'started': '2026-12-14T00:00:00+00:00',
-            'commits': [{'sha': HEAD, 'message': 'feat: a'}],
-            'items': [{**self.batch, 'kind': 'pr'}]})
-        manual = {'pr': 101, 'issue': 102, 'head': SECOND, 'main': DIRECT}
-        with patch.object(audit, 'review_range', return_value={'entries': [
-                   pr_entry(HEAD, 99, complete=False, browser='', blocked='Missing artifact')]}), \
-             patch.object(audit, 'swarm_candidates', return_value=[manual]), \
-             patch.object(audit, 'command', return_value=audit.OWNER), \
-             patch.object(audit, 'receipts', return_value=set()), \
-             patch.object(audit, 'save_report', return_value=self.report), \
-             patch.object(audit, 'deliver', return_value=[]), \
-             patch.object(audit, 'publish_receipt', return_value='receipt') as publish:
-            with self.assertRaisesRegex(RuntimeError, 'publication'):
-                audit.run(self.state, swarm=True)
-        self.assertTrue((self.state / 'pending.json').exists())
-        self.assertEqual([call.args[0]['pr'] for call in publish.call_args_list], [101])
-
-    def test_status_reports_prs_held_by_the_pending_publication_batch(self):
-        audit.write_json(self.state / 'pending.json', {
-            'base': BASE, 'head': DIRECT, 'started': '2026-12-14T00:00:00+00:00',
-            'commits': [{'sha': HEAD, 'message': 'feat: a'}],
-            'items': [{**self.batch, 'kind': 'pr'}]})
-        manual = {'pr': 100, 'issue': 101, 'head': SECOND, 'main': DIRECT}
-        held = {'pr': 99, 'issue': 98, 'head': HEAD, 'main': DIRECT}
+    def test_preview_reads_only_the_head_and_does_not_start_a_review(self):
         stream = io.StringIO()
-        with patch.object(audit, 'swarm_candidates', return_value=[held, manual]), \
+        with patch.object(audit, 'gh_json', return_value={'commit': {'sha': HEAD}}) as gh, \
+             patch.object(audit, 'command') as cli, patch.object(audit, 'review') as review, \
              redirect_stdout(stream):
-            audit.run(self.state, status=True, swarm=True)
-        text = stream.getvalue()
-        self.assertIn(f'PR #99 at {HEAD} waits for the pending publication batch', text)
-        self.assertIn(f'Pending PR #100 at {SECOND}', text)
+            self.assertEqual(self.run_snapshot(status=True), 'done')
+        gh.assert_called_once_with('api', f'repos/{audit.REPO}/branches/main')
+        cli.assert_not_called()
+        review.assert_not_called()
+        self.assertFalse(self.directory.exists())
+        self.assertIn(f'Pending main snapshot {HEAD}', stream.getvalue())
+
+    def test_failed_delivery_reuses_same_snapshot_evidence(self):
+        with patch.object(audit, 'gh_json', return_value={'commit': {'sha': HEAD}}), \
+             patch.object(audit, 'command', side_effect=self.cli) as cli, \
+             patch.object(audit, 'review', side_effect=self.fake_review) as review, \
+             patch.object(audit, 'deliver', return_value=['task']), \
+             patch.object(audit, 'publish_snapshot_receipt', side_effect=[RuntimeError('interrupted'), 'receipt']):
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                self.run_snapshot()
+            self.assertTrue((self.directory / 'result.json').exists())
+            self.assertFalse((self.directory / 'complete.json').exists())
+            self.assertEqual(self.run_snapshot(), 'done')
+        review.assert_called_once()
+        self.assertEqual(sum(call.args[0][0:2] == ['git', 'fetch'] for call in cli.call_args_list), 1)
+        self.assertTrue((self.directory / 'complete.json').exists())
+
+    def test_incomplete_or_wrong_revision_cannot_publish(self):
+        for changes, error in [
+            ({'complete': False, 'blocked': 'No matching build'}, 'No matching build'),
+            ({'revision': SECOND}, 'does not match'),
+            ({'scenarios': ''}, 'needs scenarios and defects'),
+        ]:
+            with self.subTest(changes=changes):
+                original = self.report.copy()
+                self.report.update(changes)
+                with patch.object(audit, 'gh_json', return_value={'commit': {'sha': HEAD}}), \
+                     patch.object(audit, 'command', side_effect=self.cli), \
+                     patch.object(audit, 'review', side_effect=self.fake_review), \
+                     patch.object(audit, 'deliver') as deliver, \
+                     patch.object(audit, 'publish_snapshot_receipt') as publish:
+                    with self.assertRaisesRegex(ValueError, error):
+                        self.run_snapshot()
+                    deliver.assert_not_called()
+                    publish.assert_not_called()
+                    self.assertFalse((self.directory / 'complete.json').exists())
+                self.report = original
+
+    def test_state_for_a_different_revision_cannot_start_or_skip_the_audit(self):
+        audit.write_item(self.directory, {'head': SECOND})
+        with patch.object(audit, 'gh_json', return_value={'commit': {'sha': HEAD}}), \
+             patch.object(audit, 'command', side_effect=self.cli), \
+             patch.object(audit, 'review') as review:
+            with self.assertRaisesRegex(ValueError, 'Saved review revision'):
+                self.run_snapshot()
+            audit.write_json(self.directory / 'complete.json', {'revision': SECOND})
+            with self.assertRaisesRegex(ValueError, 'Completion revision'):
+                self.run_snapshot(status=True)
+        review.assert_not_called()
+
+    def test_snapshot_receipt_reuses_owner_comment_at_either_destination(self):
+        marker = f'<!-- swarm-audit-snapshot:v1:{HEAD} -->'
+        for pr, target, link in [
+            ({'pr': 99}, 'issues/99', '/pull/99#issuecomment-1'),
+            (None, f'commits/{HEAD}', f'/commit/{HEAD}#commitcomment-1'),
+        ]:
+            with self.subTest(pr=pr):
+                self.directory.mkdir(parents=True, exist_ok=True)
+                url = f'https://github.com/{audit.REPO}' + link
+                endpoint = f'repos/{audit.REPO}/{target}/comments'
+                duplicate = {'user': {'login': audit.OWNER}, 'body': marker, 'html_url': url}
+                other = {**duplicate, 'user': {'login': 'someone-else'}}
+                with patch.object(audit, 'published_pr', return_value=pr), \
+                     patch.object(audit, 'gh_json', side_effect=[[[other]], {'html_url': url}, [[duplicate]]]) as api:
+                    first = audit.publish_snapshot_receipt(HEAD, self.report, [], self.directory)
+                    retry = audit.publish_snapshot_receipt(HEAD, self.report, [], self.directory)
+                self.assertEqual(first, url)
+                self.assertEqual(retry, url)
+                self.assertEqual(api.call_args_list[1].args[0:4], ('api', '--method', 'POST', endpoint))
+                self.assertTrue((self.directory / 'receipt.md').read_text().startswith(marker + '\n'))

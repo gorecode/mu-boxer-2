@@ -274,8 +274,7 @@ activation commands are in the
 опубликованный диапазон. `--initialize <полный SHA>` однократно задаёт уже
 проверенную ревизию.
 
-Единица работы — PR и точный merge SHA; тот же элемент используется ручным и
-периодическим поиском. Отчёт по диапазону может содержать несколько записей,
+Единица периодической проверки — PR и точный merge SHA. Отчёт по диапазону может содержать несколько записей,
 и каждая проверяется отдельно: своя ревизия, технические и браузерные
 доказательства, причина блокировки и findings. Прямые изменения main без PR
 хранятся отдельно в `direct/<merge SHA>/`. Задача и PR-квитанция создаются
@@ -301,19 +300,19 @@ The same audit runs from the repository root with:
 python3 scripts/factory/audit_runner.py --mode manual
 ```
 
-The command selects merged factory PRs from main, even when Pages is behind.
-For each audited delivery, the owner-authored PR comment includes the merge SHA,
-the technical and player checks, and any new defect tasks. Both audit modes use
-those receipts and share the host lock. Existing `runs/*/complete.json` records
-still count. History through `b8cc0411d058b3d504e70ef911ebd1093646724a` is the
-original initialized audit baseline. The launcher checks the main history
-against that baseline, so a failed scan cannot silently skip merges.
+The command pins one current GitHub `main` SHA, including when Pages is behind.
+Completed tasks inform a consolidated set of user journeys and targeted
+regressions on that build. The manual mode uses the snapshot journal and the
+scheduled mode uses its publication range journal. The legacy
+`swarm_audit.py --swarm` entry runs the same snapshot review.
 
-Use `--mode manual --status` to list pending PRs without GitHub writes. Logs and saved
-reports for this mode are under `audit/prs/<PR>-<merge SHA>/` in the same factory
-state directory. Direct main changes without a PR keep their report under
-`audit/direct/<merge SHA>/`. An incomplete review leaves its own PR eligible for a
-later run without blocking other merged PRs or a blocked publication range.
+Use `--mode manual --status` to preview the current SHA without GitHub writes.
+The resulting `scenarios.md` and `defects.md` live in
+`audit/snapshots/<SHA>/` in the same factory state directory. A completed
+snapshot has its own GitHub receipt on the associated PR or commit, plus links
+to confirmed defect tasks. Repeat runs reuse saved evidence for that SHA.
+The scheduled range journal and previous per-PR receipts remain available for
+scheduled audits.
 
 ## Audit pack entry point and host updates
 
@@ -327,7 +326,7 @@ in `state_format.json`, and each pack declares the formats it accepts in
 ```sh
 python3 scripts/factory/audit_runner.py --version           # installed pack report
 python3 scripts/factory/audit_runner.py --mode scheduled    # published-range audit (cron semantics)
-python3 scripts/factory/audit_runner.py --mode manual       # manual swarm audit
+python3 scripts/factory/audit_runner.py --mode manual       # current main snapshot
 python3 scripts/factory/audit_runner.py --mode manual --status
 python3 scripts/factory/audit_runner.py --update --dry-run  # rehearse a pack switch
 python3 scripts/factory/audit_runner.py --update [main|SHA] # authorized host activation
