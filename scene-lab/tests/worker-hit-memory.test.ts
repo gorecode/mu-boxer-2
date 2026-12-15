@@ -647,6 +647,63 @@ test('a fresh heavy begun on the completion step of the old one never spends the
   assert.equal(preparedOf(last), null, 'the answer did not spend the prepared window');
 });
 
+test('an imported 5s heavy at 0.6s still answers on the last live recovery step when the deadline has drifted behind the clock (#769)', () => {
+  const end = moves.heavy.windup + moves.heavy.active + moves.heavy.recovery; // .65
+  // The audited moment (#769): fight time 5s, the Boxer at x=600, the Worker at x=900,
+  // two confirmed heavies, a contactless heavy at 0.6s, the brain due on the first tick
+  // and an old poke that frees the Worker on `agencyStep`. Imported under current rules.
+  const imported = (agencyStep: number): Fight => {
+    const s = cpuFight();
+    s.player.x = 600; s.worker.x = 900;
+    s.time = 5;
+    hit(s, 'heavy', 'mid', 0);
+    hit(s, 'heavy', 'mid', 0);
+    s.player.action = { kind: 'heavy', time: 0.6, connected: false };
+    s.worker.action = { kind: 'poke', time: moves.poke.windup + moves.poke.active + moves.poke.recovery - agencyStep * dt + 1e-9, connected: false };
+    s.brain.timer = 0;
+    return restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
+  };
+  // The step before the boundary: the original heavy is still live and the Worker is still busy.
+  const before = imported(6);
+  for (let i = 0; i < 5; i++) stepFight(before, { ...idleInput() }, dt);
+  assert.equal(before.player.action?.kind, 'heavy', 'the heavy did not survive the steps before the boundary');
+  assert.ok(before.player.action!.time < end, 'the heavy ended before the boundary step');
+  assert.equal(before.player.action!.exec, before.brain.observedExec, 'the live heavy is not the observed execution');
+  assert.equal(before.worker.action?.kind, 'poke', 'the busy poke ran out early');
+  assert.ok(before.worker.action!.time > dt, 'the busy poke was replaced before the boundary');
+  assert.equal(preparedOf(before)?.kind, 'heavy', 'the busy steps lost the window');
+  // Step six frees the Worker while the original heavy is still live below its .65s end.
+  // The accumulated deadline is already behind the clock; it must not veto the poke.
+  stepFight(before, { ...idleInput() }, dt);
+  assert.equal(before.player.action?.kind, 'heavy', 'the original heavy was cleaned up on step six');
+  assert.equal(before.player.action!.exec, before.brain.observedExec, 'step six is no longer the observed execution');
+  assert.ok(before.player.action!.time < end, 'step six is not inside the live recovery');
+  assert.equal(before.player.action!.time, 0.6499999999999998, 'the heavy clock missed the reported live time');
+  assert.ok(before.brain.punishUntil - before.time < 0, 'the fixture lost the deadline drift behind the clock');
+  assert.equal(before.worker.action?.kind, 'poke', 'the Worker missed the last live recovery step');
+  assert.ok(before.worker.action!.time <= dt, 'the close answer was not a fresh poke');
+  assert.equal(preparedOf(before), null, 'the answer did not spend the prepared window');
+  // The cleanup step clears that heavy. The freed Worker keeps the defense and does not answer.
+  const cleanup = imported(7);
+  for (let i = 0; i < 6; i++) stepFight(cleanup, { ...idleInput() }, dt);
+  assert.equal(cleanup.worker.action?.kind, 'poke', 'the busy poke ran out before cleanup');
+  assert.equal(preparedOf(cleanup)?.kind, 'heavy', 'the busy steps lost the window before cleanup');
+  stepFight(cleanup, { ...idleInput() }, dt);
+  assert.equal(cleanup.player.action, null, 'the heavy did not clear on the cleanup step');
+  assert.equal(cleanup.worker.action, null, 'the Worker answered the cleaned-up whiff');
+  assert.equal(preparedOf(cleanup)?.kind, 'heavy', 'the cleanup step spent the prepared window');
+  // A fresh heavy, jab or cross begun on that cleanup step is not the observed whiff.
+  for (const follow of ['heavy', 'jab', 'cross'] as const) {
+    const f = imported(7);
+    for (let i = 0; i < 6; i++) stepFight(f, { ...idleInput() }, dt);
+    stepFight(f, { ...idleInput(), ...(follow === 'heavy' ? { heavy: true } : { attackPressed: follow }) }, dt);
+    assert.equal(f.player.action?.kind, follow, `${follow} did not start on the cleanup step`);
+    assert.notEqual(f.player.action!.exec, f.brain.observedExec, `${follow} reused the observed execution id`);
+    assert.equal(f.worker.action, null, `the Worker answered the stale whiff under ${follow}`);
+    assert.equal(preparedOf(f)?.kind, 'heavy', `the cleanup step spent the window under ${follow}`);
+  }
+});
+
 test('every started execution carries its own id, contact or no contact (#446)', () => {
   const s = cpuFight();
   s.player.invulnerable = 999; s.worker.invulnerable = 999;
