@@ -78,6 +78,11 @@ describe('i18n catalogs', () => {
     assert.equal(en('callout.combo', { count: 5 }), '5 HITS IN A ROW');
   });
 
+  it('the temporary Story opponent notice is localized in both languages', () => {
+    assert.equal(i18n.getFixedT('ru', 'hud')('temporaryOpponent'), 'Временный противник: манекен');
+    assert.equal(i18n.getFixedT('en', 'hud')('temporaryOpponent'), 'Temporary opponent: dummy');
+  });
+
   it('result counters decline with the hit and block counts', () => {
     const ru = i18n.getFixedT('ru', 'hud');
     const en = i18n.getFixedT('en', 'hud');
@@ -105,13 +110,13 @@ describe('i18n catalogs', () => {
       defaultNS: 'game',
       initAsync: false,
       resources: {
-        ru: { game: { stub: { eyebrow: 'БОЙ ПОКА ЕЩЁ ВПЕРЕДИ' } } },
-        en: { game: { stub: { continue: 'Continue the story' } } },
+        ru: { game: { completed: { eyebrow: 'ИСТОРИЯ ПРОЙДЕНА' } } },
+        en: { game: { completed: { back: 'Main menu' } } },
       },
     });
     partial.init();
-    assert.equal(partial.t('game:stub.eyebrow'), 'БОЙ ПОКА ЕЩЁ ВПЕРЕДИ');
-    assert.equal(partial.t('game:stub.continue'), 'Continue the story');
+    assert.equal(partial.t('game:completed.eyebrow'), 'ИСТОРИЯ ПРОЙДЕНА');
+    assert.equal(partial.t('game:completed.back'), 'Main menu');
   });
 });
 

@@ -14,7 +14,7 @@ import { currentRulesIdentity } from '../src/fight/rules-identity.ts';
 import { i18n } from '../src/i18n/index.ts';
 import type { CharacterId, DirectionFrame } from '../src/fight/types.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
-import { encounterArena, fightArena, stageArena, stageById, stubMessage, type Stage } from '../src/game/route.ts';
+import { encounterArena, fightArena, stageArena, stageById, temporaryEncounter, type Stage } from '../src/game/route.ts';
 import { createFlowState, reduceFlow, type VersusScreen } from '../src/game/flow.ts';
 import { createVersusMatch, reduceVersusMatch, resolveVersusMatchup } from '../src/game/versus-match.ts';
 import { FIGHTERS } from '../src/fight/fighters.ts';
@@ -228,12 +228,14 @@ test('the underpass entry uses the approved Slider story handoff plate and thumb
 
   const slider = stageById('slider');
   assert.deepEqual(slider.encounter, {
-    kind: 'stub',
+    kind: 'fight',
     opponent: 'Неформал',
-    message: 'Заглушка боя с Неформалом. После победы Боксёр продолжил бы путь к зданию МФЦ.',
+    character: 'story-dummy',
+    temporary: true,
     arena: 'underpass',
   });
   assert.equal(slider.next, 'service');
+  assert.equal(temporaryEncounter(slider), true);
   assert.equal(stageArena(slider), 'underpass');
   assert.equal(encounterArena(slider.encounter!), 'underpass');
   assert.equal(fightArena('slider'), 'underpass');
@@ -281,12 +283,14 @@ test('the mfc-queue entry uses the approved public-services queue handoff plate 
 
   const queue = stageById('queue');
   assert.deepEqual(queue.encounter, {
-    kind: 'stub',
+    kind: 'fight',
     opponent: 'Бабка',
-    message: 'Заглушка боя с Бабкой. После победы Боксёр прошёл бы к окошку.',
+    character: 'story-dummy',
+    temporary: true,
     arena: 'mfc-queue',
   });
   assert.equal(queue.next, 'bandit');
+  assert.equal(temporaryEncounter(queue), true);
   assert.equal(stageArena(queue), 'mfc-queue');
   assert.equal(encounterArena(queue.encounter!), 'mfc-queue');
   assert.equal(fightArena('queue'), 'mfc-queue');
@@ -334,12 +338,14 @@ test("the mfc-manager-office entry uses the approved manager's office handoff pl
 
   const bandit = stageById('bandit');
   assert.deepEqual(bandit.encounter, {
-    kind: 'stub',
+    kind: 'fight',
     opponent: 'Бандит',
-    message: 'Заглушка боя с Бандитом. После победы Боксёр забрал бы пустой бланк справки.',
+    character: 'story-dummy',
+    temporary: true,
     arena: 'mfc-manager-office',
   });
   assert.equal(bandit.next, 'epilogue');
+  assert.equal(temporaryEncounter(bandit), true);
   assert.equal(stageArena(bandit), 'mfc-manager-office');
   assert.equal(encounterArena(bandit.encounter!), 'mfc-manager-office');
   assert.equal(fightArena('bandit'), 'mfc-manager-office');
@@ -424,39 +430,52 @@ test('shared validation is distinct from mode eligibility and lists filter by mo
   assert.equal(catalog.resolveFor('practice', 'cpu-only').id, 'cpu-only');
 });
 
-test('story looks up the authored arena on both real fights and future stub encounters', () => {
-  assert.equal(stageArena(stageById('worker')), 'courtyard');
-  assert.equal(stageArena(stageById('precinct')), 'precinct-office');
-  for (const id of ['prologue', 'epilogue'] as const) assert.equal(stageArena(stageById(id)), null);
-  // The Animator encounter stays a stub, but its authored location is already the shopfront.
-  assert.equal(stageArena(stageById('animator')), 'shopfront');
-  assert.equal(encounterArena(stageById('animator').encounter!), 'shopfront');
-  assert.equal(stubMessage('animator'), 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.');
-  assert.equal(stageById('animator').next, 'slider', 'the stub continuation stays unchanged');
-  // The Angelika encounter stays a stub, but its authored location is already the dressing room.
-  assert.equal(stageArena(stageById('service')), 'dressing-room');
-  assert.equal(encounterArena(stageById('service').encounter!), 'dressing-room');
-  assert.equal(stubMessage('service'), 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.');
-  assert.equal(stageById('service').next, 'queue', 'the stub continuation stays unchanged');
-  for (const id of ['slider', 'queue', 'bandit'] as const) {
-    const stage = stageById(id);
-    const expected = id === 'slider' ? 'underpass' : id === 'queue' ? 'mfc-queue' : id === 'bandit' ? 'mfc-manager-office' : 'courtyard';
-    assert.equal(stage.encounter?.kind, 'stub');
-    assert.equal(stageArena(stage), expected);
-    assert.equal(encounterArena(stage.encounter!), expected);
+test('story looks up the authored arena on every real fight, including the five temporary encounters', () => {
+  const expected: Record<string, string | null> = {
+    prologue: null,
+    worker: 'courtyard',
+    precinct: 'precinct-office',
+    animator: 'shopfront',
+    slider: 'underpass',
+    service: 'dressing-room',
+    queue: 'mfc-queue',
+    bandit: 'mfc-manager-office',
+    epilogue: null,
+  };
+  for (const [id, arena] of Object.entries(expected)) {
+    const stage = stageById(id as Parameters<typeof stageById>[0]);
+    assert.equal(stageArena(stage), arena, `${id} arena`);
+    if (arena) {
+      assert.equal(encounterArena(stage.encounter!), arena);
+      assert.equal(fightArena(id as Parameters<typeof fightArena>[0]), arena);
+      assert.equal(ARENAS.resolveFor('story', fightArena(id as Parameters<typeof fightArena>[0])).id, arena);
+    } else {
+      assert.equal(stage.encounter, null);
+    }
   }
-  const fixtureStub: Stage = {
+  assert.equal(stageById('animator').next, 'slider');
+  assert.equal(stageById('slider').next, 'service');
+  assert.equal(stageById('service').next, 'queue');
+  assert.equal(stageById('queue').next, 'bandit');
+  assert.equal(stageById('bandit').next, 'epilogue');
+  for (const id of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+    const stage = stageById(id);
+    assert.equal(stage.encounter?.kind, 'fight');
+    assert.equal(stage.encounter?.character, 'story-dummy');
+    assert.equal(temporaryEncounter(stage), true);
+  }
+  assert.equal(temporaryEncounter(stageById('worker')), false);
+  assert.equal(temporaryEncounter(stageById('precinct')), false);
+  // A fixture encounter keeps its own arena and narrative fields.
+  const fixtureStage: Stage = {
     id: 'animator',
     scene: 'animator',
-    encounter: { kind: 'stub', opponent: 'Аниматор', message: 'stub', arena: FIXTURE_ALLEY_ID },
+    encounter: { kind: 'fight', opponent: 'Разведчик', character: 'scout', arena: FIXTURE_ALLEY_ID },
     next: 'slider',
   };
-  assert.equal(stageArena(fixtureStub), FIXTURE_ALLEY_ID);
-  assert.equal(encounterArena(fixtureStub.encounter!), FIXTURE_ALLEY_ID);
-  assert.equal(fightArena('worker'), 'courtyard');
-  assert.equal(fightArena('precinct'), 'precinct-office');
-  assert.equal(fightArena('animator'), 'shopfront', 'a future real fight at the animator inherits the authored shopfront');
-  assert.equal(fightArena('service'), 'dressing-room', 'a future real fight at the service inherits the authored dressing room');
+  assert.equal(stageArena(fixtureStage), FIXTURE_ALLEY_ID);
+  assert.equal(encounterArena(fixtureStage.encounter!), FIXTURE_ALLEY_ID);
+  assert.equal(temporaryEncounter(fixtureStage), false);
   assert.throws(() => fightArena('prologue'), /no encounter arena/);
 });
 

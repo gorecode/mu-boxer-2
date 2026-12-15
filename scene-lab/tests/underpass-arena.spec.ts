@@ -4,6 +4,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { scenes } from '../src/scenes.ts';
+import { winPassiveWithKeys } from './gamepad-helpers.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 
 const origin = harness.previewBase;
@@ -140,18 +141,25 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   }
 }
 
-async function expectProductionStub(page: Page): Promise<void> {
-  await expect(body(page)).toHaveAttribute('data-screen', 'stub');
-  await expect(page.locator('#stub')).toBeVisible();
-  await expect(page.locator('#stub-opponent')).toHaveText('Неформал');
-  await expect(page.locator('#stub-text')).toHaveText('Заглушка боя с Неформалом. После победы Боксёр продолжил бы путь к зданию МФЦ.');
-  await expect(page.locator('#game-fight')).toHaveCount(0);
-  await expect(page.locator('#arena')).toHaveCount(0);
+async function expectTemporaryFight(page: Page): Promise<void> {
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expect(body(page)).toHaveAttribute('data-stage', 'slider');
+  await expect(body(page)).toHaveAttribute('data-arena', 'underpass');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'underpass');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Неформал');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-arena', 'underpass');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
-test('production Slider natural cutscene end keeps the stub and continues to the service cutscene', async ({ page }, info) => {
+test('production Slider natural cutscene end starts the temporary fight on underpass and continues to service', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -163,10 +171,13 @@ test('production Slider natural cutscene end keeps the stub and continues to the
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await expect(body(page)).toHaveAttribute('data-stage', 'slider');
   await page.clock.runFor(duration('slider') + 500);
-  await expectProductionStub(page);
-  expect(requests).toEqual([]);
-
-  await page.locator('#stub-continue').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expectTemporaryFight(page);
+  expect(requests).toContain(UNDERPASS_PLATE);
+  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'service');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'service');
@@ -174,9 +185,9 @@ test('production Slider natural cutscene end keeps the stub and continues to the
   expect(errors).toEqual([]);
 });
 
-test('production Slider cutscene skip keeps the stub and continues to the service cutscene', async ({ page }, info) => {
+test('production Slider cutscene skip starts the temporary fight on underpass and continues to service', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -187,10 +198,13 @@ test('production Slider cutscene skip keeps the stub and continues to the servic
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'slider');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
-  await expectProductionStub(page);
-  expect(requests).toEqual([]);
-
-  await page.locator('#stub-continue').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expectTemporaryFight(page);
+  expect(requests).toContain(UNDERPASS_PLATE);
+  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'service');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'service');

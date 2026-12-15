@@ -134,3 +134,32 @@ export async function winWithPad(page: Page): Promise<void> {
   });
   await page.clock.runFor(3000);
 }
+
+/**
+ * Wins a passive Story placeholder with real keyboard input: walks toward the
+ * dummy, throws jabs and reports whether the dedicated hurt pose appeared.
+ */
+export async function winPassiveWithKeys(page: Page, onHurt?: () => Promise<void>): Promise<boolean> {
+  await arena(page).focus();
+  let hurt = false;
+  for (let i = 0; i < 240; i++) {
+    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    const key = wx >= px ? 'KeyD' : 'KeyA';
+    await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
+    await page.keyboard.down(key);
+    await page.clock.runFor(120);
+    await page.keyboard.press('KeyJ');
+    for (let step = 0; step < 6; step++) {
+      await page.clock.runFor(30);
+      if (!hurt && await arena(page).getAttribute('data-worker-pose') === '1') {
+        hurt = true;
+        await onHurt?.();
+      }
+    }
+  }
+  await page.keyboard.up('KeyA');
+  await page.keyboard.up('KeyD');
+  await page.clock.runFor(3000);
+  return hurt;
+}

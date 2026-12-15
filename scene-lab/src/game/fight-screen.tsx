@@ -5,8 +5,9 @@ import { fightHost, fightShell } from '../fight/shell.ts';
 import type { Difficulty } from '../fight/difficulty.ts';
 import type { FighterRegistry } from '../fight/fighters.ts';
 import { ARENAS, type ArenaRegistry } from '../fight/arenas.ts';
-import { fightOpponent, stageArena, stageById, type Stage } from './route.ts';
+import { fightOpponent, stageArena, stageById, temporaryEncounter, type Stage } from './route.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
+import { i18n } from '../i18n/index.ts';
 import '../fight/style.css';
 
 /**
@@ -17,11 +18,16 @@ import '../fight/style.css';
  * fighter rides in `opponent`; the app resolves the seat labels through the
  * descriptor registry, so no host-side character branch remains (#511).
  */
-function fightView(): HTMLElement {
+function fightView(stageLabel?: string): HTMLElement {
   const view = document.createElement('main');
   view.className = 'fight-page';
-  view.innerHTML = fightShell({ ...fightHost(), intro: '' });
+  view.innerHTML = fightShell({ ...fightHost(), intro: '', ...(stageLabel ? { stageLabel } : {}) });
   return view;
+}
+
+/** Persistent temporary-opponent notice for a temporary Story encounter. */
+function temporaryOpponentLabel(): string {
+  return `<p class="fight-stage-label" id="fight-temporary-opponent" role="note" data-i18n="hud:temporaryOpponent">${i18n.t('hud:temporaryOpponent')}</p>`;
 }
 
 export interface FightScreenProps {
@@ -45,7 +51,7 @@ export interface FightScreenProps {
 }
 
 /**
- * One launch of the real Worker fight. The adapter owns the arena, the result
+ * One launch of a real story fight. The adapter owns the arena, the result
  * screen and its pause rules; the shell relays its callbacks to the flow with
  * this launch token and closes it when the flow moves on. A load error never
  * becomes a result: the flow keeps the screen at `error` and offers retry or
@@ -58,6 +64,9 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   const token = screen.token;
   const stageAtLaunch = stage ?? stageById(screen.stage);
   const opponent = fightOpponent(stageAtLaunch);
+  const encounter = stageAtLaunch.encounter!;
+  const storyOpponent = encounter.opponent;
+  const temporary = temporaryEncounter(stageAtLaunch);
   // Story binds the authored encounter's arena once for this presentation.
   const authoredArena = stageArena(stageAtLaunch);
   if (!authoredArena) throw new Error(`Stage ${stageAtLaunch.id} has no encounter arena`);
@@ -78,7 +87,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   useEffect(() => {
     const node = host.current;
     if (!node) return;
-    node.replaceChildren(fightView());
+    node.replaceChildren(fightView(temporary ? temporaryOpponentLabel() : undefined));
     const root = node.querySelector<HTMLElement>('.fight-page')!;
     const app = createFightApp({
       root,
@@ -109,7 +118,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
       fight.current = undefined;
       app.close();
     };
-  }, [token, stageAtLaunch.id, opponent, fighters, arena.id, arenas]);
+  }, [token, stageAtLaunch.id, opponent, temporary, fighters, arena.id, arenas]);
 
   useEffect(() => {
     fight.current?.setSound(soundEnabled);
@@ -120,7 +129,15 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   }, [screen.load]);
 
   return (
-    <section className="game-fight" id="game-fight" data-stage={screen.stage} data-arena={arena.id}>
+    <section
+      className="game-fight"
+      id="game-fight"
+      data-stage={screen.stage}
+      data-arena={arena.id}
+      data-opponent-character={opponent}
+      data-opponent-name={storyOpponent}
+      data-temporary={temporary ? 'true' : undefined}
+    >
       <div className="game-fight-host" ref={host} />
       {screen.load === 'error' && (
         <div className="game-fight-recovery">

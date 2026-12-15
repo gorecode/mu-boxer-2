@@ -151,9 +151,6 @@ test('the authored route records each entered successor and clears the checkpoin
       assert.equal(state.screen.kind, 'fight');
       assert.equal(state.campaign, stage.next);
       state = act(state, { type: 'fight-continue', token: token(state) });
-    } else if (stage.encounter?.kind === 'stub') {
-      assert.equal(state.campaign, stage.id);
-      state = act(state, { type: 'stub-continue' });
     }
   }
 

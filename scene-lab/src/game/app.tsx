@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ArenaRegistry } from '../fight/arenas.ts';
-import { stageArena, stageById, stubMessage, type StageId } from './route.ts';
+import { stageArena, stageById, stageOpponent, temporaryEncounter, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
 import { readStoredCampaign, writeStoredCampaign } from './campaign-store.ts';
 import { practiceEntryHref } from './navigation.ts';
@@ -96,6 +96,9 @@ function useFlowDiagnostics(state: ReturnType<typeof createFlowState>): void {
     body.result = screen.kind === 'fight' ? (screen.result ?? '') : '';
     body.lineup = screen.kind === 'versus' ? `${screen.lineup.p1}-${screen.lineup.p2}` : '';
     body.arena = screen.kind === 'versus' ? screen.arena : screen.kind === 'fight' ? (stageArena(stageById(screen.stage)) ?? '') : '';
+    const storyStage = screen.kind === 'cutscene' || screen.kind === 'fight' ? stageById(screen.stage) : null;
+    body.opponent = storyStage ? (stageOpponent(storyStage) ?? '') : '';
+    body.temporary = storyStage && screen.kind === 'fight' && temporaryEncounter(storyStage) ? 'true' : '';
   }, [state]);
 }
 
@@ -355,38 +358,6 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
   );
 };
 
-const StubScreen = ({ screen, dispatch }: { screen: { stage: StageId }; dispatch: Dispatch }) => {
-  const { t } = useTranslation();
-  // Escape mirrors the visible exit: the card sits above the whole run, so both
-  // leave for the menu while «Продолжить историю» stays the primary action.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      if (!event.repeat) dispatch({ type: 'back-to-menu' });
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [dispatch]);
-  return (
-    <main className="game-stub" id="stub">
-      <p className="eyebrow">{t('game:stub.eyebrow')}</p>
-      <p className="game-stub-name" id="stub-opponent">
-        {t(`game:opponents.${screen.stage}`)}
-      </p>
-      <p className="game-stub-text" id="stub-text" lang="ru">
-        {stubMessage(screen.stage)}
-      </p>
-      <button className="primary" id="stub-continue" data-pad-default onClick={() => dispatch({ type: 'stub-continue' })}>
-        {t('game:stub.continue')}
-      </button>
-      <button className="text-button" id="stub-back-to-menu" data-pad-back onClick={() => dispatch({ type: 'back-to-menu' })}>
-        {t('game:stub.back')}
-      </button>
-    </main>
-  );
-};
-
 const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
   const { t } = useTranslation();
   return (
@@ -402,7 +373,7 @@ const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
 /**
  * The game page shell: menu → story stages → completed, plus the intro replay
  * (`backstory`), the new-game prologue and the DEV tools submenu. Screens mount
- * per flow state; the menu, dev, stub and completed screens need no adapter.
+ * per flow state; the menu, dev and completed screens need no adapter.
  * The page starts at the menu on every ordinary load and ignores the stand's
  * `#scene=` links: only this shell moves the story. The persisted chapter
  * checkpoint seeds the menu with Continue; a named return entry opens
@@ -488,8 +459,6 @@ export function GameApp({
         />
       ) : screen.kind === 'menu' ? (
         <MenuScreen screen={screen} dispatch={dispatch} savedChapter={state.campaign} />
-      ) : screen.kind === 'stub' ? (
-        <StubScreen screen={screen} dispatch={dispatch} />
       ) : screen.kind === 'dev' ? (
         <DevScreen dispatch={dispatch} />
       ) : screen.kind === 'settings' ? (

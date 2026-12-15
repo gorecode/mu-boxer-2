@@ -1,7 +1,7 @@
 /**
  * Static RU/EN catalogs for the game shell and the fight HUD. Russian is the
- * source of truth and the fallback; scene data, cutscene speech, narrative
- * stub paragraphs, internal tools and drawn artwork stay Russian.
+ * source of truth and the fallback; scene data, cutscene speech, internal tools
+ * and drawn artwork stay Russian.
  */
 
 export const common = {
@@ -217,11 +217,6 @@ export const game = {
     queue: 'Бабка',
     bandit: 'Бандит',
   },
-  stub: {
-    eyebrow: 'БОЙ ПОКА ЕЩЁ ВПЕРЕДИ',
-    continue: 'Продолжить историю',
-    back: 'В главное меню',
-  },
   completed: {
     eyebrow: 'ИСТОРИЯ ПРОЙДЕНА',
     back: 'В главное меню',
@@ -274,6 +269,7 @@ export const hud = {
     aria: 'Патроны: {{name}}',
   },
   roundNote: 'ОДИН БОЙ',
+  temporaryOpponent: 'Временный противник: манекен',
   aria: {
     shell: 'Арена боя',
     arena: 'Бой с Рабочим.',
