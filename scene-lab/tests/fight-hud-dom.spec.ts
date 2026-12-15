@@ -95,6 +95,13 @@ async function installWriteCounter(page: Page): Promise<void> {
 const stats = (page: Page): Promise<WriteStats> =>
   page.evaluate(() => (window as unknown as { __hudWrites: WriteStats }).__hudWrites);
 
+/** Reads the write counters and the arena phase in one task so the fighting frame cannot slip into a countdown slice. */
+const statsWithPhase = (page: Page): Promise<WriteStats & { phase: string | null }> =>
+  page.evaluate(() => ({
+    ...(window as unknown as { __hudWrites: WriteStats }).__hudWrites,
+    phase: document.querySelector('#arena')?.getAttribute('data-phase') ?? null,
+  }));
+
 const delta = (after: WriteStats, before: WriteStats): WriteStats => ({
   text: after.text - before.text,
   attr: after.attr - before.attr,
@@ -230,8 +237,9 @@ test('stable hud frames make no pointless DOM writes', async ({ page }, info) =>
   for (let elapsed = 0; elapsed < 800 && await arena.getAttribute('data-phase') === 'countdown'; elapsed += 50) {
     const before = await stats(page);
     await page.clock.runFor(50);
-    if (await arena.getAttribute('data-phase') !== 'countdown') break;
-    const slice = delta(await stats(page), before);
+    const after = await statsWithPhase(page);
+    if (after.phase !== 'countdown') break;
+    const slice = delta(after, before);
     for (const key of ['text', 'attr', 'bool', 'style', 'dataset', 'setterMs', 'writes'] as const) steady[key] += slice[key];
   }
   await info.attach('hud-writes-countdown.json', { body: JSON.stringify(steady, null, 2), contentType: 'application/json' });
